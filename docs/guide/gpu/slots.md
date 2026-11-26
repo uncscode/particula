@@ -1,7 +1,10 @@
 # Slots
 
-Run the [container construction](../data-model/index.md#shape-conventions)
-first; the code below continues with its `particle_data` object and imports.
+A slot is one position in a fixed-capacity, particle-resolved population.
+Start in a fresh Python session with Particula installed. The first example
+creates a box with two slots and inspects it on the CPU. Keep its
+`particle_data` object for the [direct Warp example](#direct-gpu-slot-activation),
+which also runs on the CPU as written.
 
 ## CPU slot diagnostics
 
@@ -20,6 +23,11 @@ particle_data = ParticleData(
 )
 free_indices, active_counts, free_counts = get_slot_diagnostics(particle_data)
 ```
+
+In this box, slot 0 holds a particle and slot 1 is free. The count arrays
+`active_counts` and `free_counts` therefore each contain `[1]`.
+The single row of `free_indices` is `[1, -1]`: the first entry identifies
+slot 1, and the second pads the row to the box capacity.
 
 CPU and direct-Warp primitives classify slots identically before diagnostics or
 activation:
