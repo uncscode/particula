@@ -33,6 +33,11 @@ For using Particula in a scientific study, the plugin separately provides
 [simulation design](plugins/particula-helper/skills/particula-build/SKILL.md),
 [chamber fitting and microphysics](plugins/particula-helper/skills/particula-chamber-analysis/SKILL.md),
 [reaction-network discovery with CUDA and AD](plugins/particula-helper/skills/particula-reaction-discovery/SKILL.md),
+[gas chemistry](plugins/particula-helper/skills/particula-gas-chemistry/SKILL.md),
+[aerosol chemistry](plugins/particula-helper/skills/particula-aerosol-chemistry/SKILL.md),
+[particle optics](plugins/particula-helper/skills/particula-optics/SKILL.md),
+[solar radiative transfer](plugins/particula-helper/skills/particula-solar-radiation/SKILL.md),
+[instrument measurements](plugins/particula-helper/skills/particula-measurements/SKILL.md),
 [execution](plugins/particula-helper/skills/particula-run/SKILL.md),
 [study analysis and literature reports](plugins/particula-helper/skills/particula-studies-literature/SKILL.md),
 [debugging](plugins/particula-helper/skills/particula-debug/SKILL.md), and

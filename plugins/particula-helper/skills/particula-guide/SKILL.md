@@ -15,6 +15,14 @@ description: "Explain aerosol science and Particula APIs with authoritative sour
 6. For GPU questions, consult the feature-specific contract and verify device, precision, transfers, synchronization and supported combinations. Do not infer a high-level GPU runnable or fallback from a direct kernel.
 Return a concise explanation, a practical next step, and source links. Route implementation to particula-build and execution to particula-run.
 
+For a specialized calculation, use the workflow that owns its inputs and checks:
+
+- [Gas chemistry](../particula-gas-chemistry/SKILL.md) for catalog selection, rate laws and gas boxes.
+- [Aerosol chemistry](../particula-aerosol-chemistry/SKILL.md) for bulk reactions, uptake and coupled inventories.
+- [Particle optics](../particula-optics/SKILL.md) for particle spectra and population coefficients.
+- [Solar radiative transfer](../particula-solar-radiation/SKILL.md) for column fluxes and sensor radiance.
+- [Instrument measurements](../particula-measurements/SKILL.md) for profiled imports, QC and measurement grids.
+
 ## Shared operating rules
 Use the selected interpreter’s `python -m particula_docs --json` to locate and search version-matched installed docs before relying on the live site; see `../../references/sources.md` for commands and older-version fallback.
 Read `../../references/compatibility.md` for tested versions and known numerical limitations.

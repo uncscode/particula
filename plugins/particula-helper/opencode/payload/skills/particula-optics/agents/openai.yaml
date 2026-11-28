@@ -1,0 +1,3 @@
+interface:
+  display_name: "Particula Particle optics"
+  short_description: "Calculate and interpret aerosol optical spectra"

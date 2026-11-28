@@ -11,9 +11,27 @@ const { default: plugin, loadSkills } = await import(
 );
 
 const expectedSkills = [
-  "particula-build", "particula-chamber-analysis", "particula-debug", "particula-develop",
-  "particula-docs", "particula-examples", "particula-guide", "particula-plan", "particula-reaction-discovery", "particula-report", "particula-review",
-  "particula-run", "particula-setup", "particula-studies-literature", "particula-test", "particula-toc",
+  "particula-aerosol-chemistry",
+  "particula-build",
+  "particula-chamber-analysis",
+  "particula-debug",
+  "particula-develop",
+  "particula-docs",
+  "particula-examples",
+  "particula-gas-chemistry",
+  "particula-guide",
+  "particula-measurements",
+  "particula-optics",
+  "particula-plan",
+  "particula-reaction-discovery",
+  "particula-report",
+  "particula-review",
+  "particula-run",
+  "particula-setup",
+  "particula-solar-radiation",
+  "particula-studies-literature",
+  "particula-test",
+  "particula-toc",
 ];
 
 test("installed package loads science and repository skills with supporting files", async () => {

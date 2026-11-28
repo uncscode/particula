@@ -1,0 +1,3 @@
+interface:
+  display_name: "Particula Gas chemistry"
+  short_description: "Select and run atmospheric gas reactions"
