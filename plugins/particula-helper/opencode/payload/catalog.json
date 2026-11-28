@@ -36,7 +36,7 @@
     "name": "particula-guide"
   },
   {
-    "description": "Read particle-counter logs and mobility-sizer spectra, validate custom instrument profiles, preserve measurement quality flags, and stream large Particula datasets to Parquet.",
+    "description": "Import CPC and SMPS data, align instrument campaigns on UTC windows, apply quality policies and dated calibrations, and replay derived measurement products from Python, YAML or JSON.",
     "name": "particula-measurements"
   },
   {

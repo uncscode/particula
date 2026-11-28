@@ -2,7 +2,6 @@
 
 | Plan | Remaining work |
 | --- | --- |
-| [Measurement data and instruments](measurement-data-and-instruments.md) | Deliveries 4–6 cover campaign alignment, calibration and replayable processing. [Measurement processing PR](https://github.com/uncscode/particula/pull/1761) |
 | [CFD coupling architecture](cfd-coupling.md) | Steps 3–5 cover live exchange, a DP-SCREAM/BOMEX test and global EAMxx. Reconcile cell-volume assumptions with the [0.4.0 population contract](../docs/guide/migration/v0.4.0/index.md) before implementing the adapter. |
 | [Atmospheric chemistry comparisons](atmospheric-chemistry-comparisons.md) | Reproduce the York methane/CO box against AtChem, then compare sulfur oxidation, organic aerosol aging and α-pinene mechanism reductions. |
 
@@ -10,8 +9,7 @@
 
 - The [data-source catalog](datasources.md) links papers to chamber runs, field measurements and model outputs.
 - The [AIOMFAC release procedure](aiomfac-pypi-release.md) covers checksum verification and recovery from a partial publication.
-- Measurement design references include the [donor index](measurement-import/beta-index.md), [streaming design](measurement-import/streaming.md) and [instrument processes](measurement-import/instrument-processes.md). The [measurement import study](../docs/studies/validation/workflows-and-releases/measurement-import.md) records the 108-million-row qualification.
-- The measurement plan includes example profiles for the CPC in [JSON](measurement-import/cpc-3010.json) and [YAML](measurement-import/cpc-3010.yaml), the [SMPS profile](measurement-import/smps-aim.json) and a [draft schema](measurement-import/profile.schema.json). The loader uses the [packaged profiles and schema](../particula/data/profiles/).
+- The [measurement donor index](measurement-import/beta-index.md) records the original formats and fixtures for future instrument ports.
 
 ## Continuous literature discovery, outside the stages
 

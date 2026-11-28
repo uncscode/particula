@@ -1,3 +1,3 @@
 interface:
   display_name: "Particula Instrument measurements"
-  short_description: "Import and check aerosol instrument records"
+  short_description: "Align, calibrate and replay instrument measurements"
