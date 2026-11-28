@@ -58,3 +58,34 @@ test('one config view, successful shares and marked downloads only', () => {
   assert.equal(child.dataLayer[3][2].item_id, location.pathname);
   assert.equal(child.dataLayer[6][2].file_name, 'demo.zip');
 });
+
+test('topic changes and shares retain their page context while the tag is loading', () => {
+  const listeners = new Map();
+  const location = new URL(site + base + 'guide/topics/?q=private');
+  const original = site + location.pathname;
+  const child = { history: { replaceState() {} }, document: {
+    createElement: () => ({}), head: { append() {} },
+  } };
+  const frame = { contentWindow: child, addEventListener(_, ready) { this.ready = ready; } };
+  const document = {
+    title: 'Aerosols', referrer: '', createElement: () => frame,
+    body: { append() {} }, addEventListener: (name, listener) => listeners.set(name, listener),
+  };
+  startAnalytics({ document, location }, 'G-TEST123', base);
+  location.pathname += 'chemistry/';
+  document.title = 'Chemistry';
+  const next = site + location.pathname;
+  listeners.get('particula:topic-navigation')();
+  listeners.get('particula:topic-navigation')();
+  listeners.get('particula:share')({ detail: 'copy_link' });
+  frame.ready();
+
+  assert.equal(child.dataLayer.find(args => args[0] === 'config')[2].page_location, original);
+  const events = child.dataLayer.filter(args => args[0] === 'event');
+  assert.deepEqual(events.map(args => args[1]), ['page_view', 'share']);
+  for (const [, , data] of events) {
+    assert.equal(data.page_location, next);
+    assert.equal(data.page_referrer, original);
+    assert.equal(data.page_title, 'Chemistry');
+  }
+});
