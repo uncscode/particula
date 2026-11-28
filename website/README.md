@@ -49,9 +49,6 @@ fingerprint does not claim execution against every later library revision.
 See [authoring instructions](AUTHORING.md) and
 [API diagnostics](API_DIAGNOSTICS.md).
 
-For site visits, sharing, local funnel reports and activation, see the
-[documentation analytics guide](ANALYTICS.md).
-
 ## Validation and publishing
 
 ```bash
@@ -74,3 +71,5 @@ Production builds alone upload the verified site for the deployment job.
 Only successful upstream main builds publish to the existing `gh-pages` branch.
 PRs and merge-queue builds never publish production. Historical migration and
 rollback notes remain in Git history at `4f669de11`.
+
+Site maintainers can [configure GA4 and review traffic reports](ANALYTICS.md).
