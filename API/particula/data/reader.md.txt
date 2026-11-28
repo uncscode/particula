@@ -14,7 +14,7 @@ Stream one delimited measurement export, preserving physical source spans.
 ISSUE_SCHEMA = {'code': pl.String, 'source_line_start': pl.UInt64, 'source_line_end': pl.UInt64, 'message': pl.String}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L28-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L29-L34)
 
 ## particula.data.reader._COMPLETE
 
@@ -24,7 +24,7 @@ ISSUE_SCHEMA = {'code': pl.String, 'source_line_start': pl.UInt64, 'source_line_
 _COMPLETE = re.compile('[0-9]{10}(?:,[0-9]+(?:\\.[0-9]+)?){4}')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L41-L41)
 
 ## particula.data.reader._CSV_LIMIT_LOCK
 
@@ -34,7 +34,7 @@ _COMPLETE = re.compile('[0-9]{10}(?:,[0-9]+(?:\\.[0-9]+)?){4}')
 _CSV_LIMIT_LOCK = Lock()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L26-L26)
 
 ## particula.data.reader._FRAGMENT
 
@@ -44,7 +44,7 @@ _CSV_LIMIT_LOCK = Lock()
 _FRAGMENT = re.compile('[0-9]{10},(?:[0-9]+(?:\\.[0-9]+)?,){0,2}')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L40-L40)
 
 ## particula.data.reader._LINE_END
 
@@ -54,7 +54,7 @@ _FRAGMENT = re.compile('[0-9]{10},(?:[0-9]+(?:\\.[0-9]+)?,){0,2}')
 _LINE_END = re.compile(b'[\\r\\n]')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L27-L27)
 
 ## particula.data.reader._PLAIN
 
@@ -64,7 +64,53 @@ _LINE_END = re.compile(b'[\\r\\n]')
 _PLAIN = re.compile(b'[12][0-9]{9},[0-9]{1,9},[0-9]{1,3}\\.[0-9]{1,4},[0-9]{1,3},[0-9]{1,3}\\.[0-9]{1,6}\\r?\\n')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L36-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L37-L39)
+
+## particula.data.reader.BatchReader
+
+*class*
+
+```python
+class BatchReader(Protocol)
+```
+
+Bases: `Protocol`
+
+Normalized batches, active source layout and final import manifest.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L336-L344)
+
+### particula.data.reader.BatchReader.manifest
+
+*attribute* · *instance attribute*
+
+```python
+manifest: dict | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L340-L340)
+
+### particula.data.reader.BatchReader.segment
+
+*attribute* · *instance attribute*
+
+```python
+segment: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L339-L339)
+
+### particula.data.reader.BatchReader.batches
+
+*method*
+
+```python
+def batches() -> Iterator[tuple[pl.DataFrame, pl.DataFrame]]
+```
+
+Yield scan and diagnostic frames and finalize metadata at EOF.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L342-L344)
 
 ## particula.data.reader.MeasurementReader
 
@@ -82,7 +128,7 @@ Read one source in batches while tracking layouts and diagnostics.
 - `segment` — Zero-based source layout index for the current batch.
 - `issue_counts` (`Counter[str]`) — Number of diagnostics emitted per code during decoding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L335-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L347-L540)
 
 ### particula.data.reader.MeasurementReader.count
 
@@ -92,7 +138,7 @@ Read one source in batches while tracking layouts and diagnostics.
 count = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L378-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L390-L390)
 
 ### particula.data.reader.MeasurementReader.issue_counts
 
@@ -102,7 +148,7 @@ count = 0
 issue_counts: Counter[str] = Counter()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L377-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L389-L389)
 
 ### particula.data.reader.MeasurementReader.manifest
 
@@ -112,7 +158,7 @@ issue_counts: Counter[str] = Counter()
 manifest: dict | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L379-L379)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L391-L391)
 
 ### particula.data.reader.MeasurementReader.profile
 
@@ -122,7 +168,7 @@ manifest: dict | None = None
 profile = load_profile(profile)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L372-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L384-L384)
 
 ### particula.data.reader.MeasurementReader.segment
 
@@ -132,7 +178,7 @@ profile = load_profile(profile)
 segment = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L380-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L392-L392)
 
 ### particula.data.reader.MeasurementReader.source
 
@@ -142,7 +188,7 @@ segment = 0
 source = Path(source)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L371-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L383-L383)
 
 ### particula.data.reader.MeasurementReader.__init__
 
@@ -168,7 +214,7 @@ Configure the source and batching limits.
 - `ValueError` — A limit is not a positive integer.
 - `ProfileError` — The profile cannot be loaded or validated.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L345-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L357-L392)
 
 ### particula.data.reader.MeasurementReader._decoded
 
@@ -178,7 +224,7 @@ Configure the source and batching limits.
 def _decoded(records, binding)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L459-L508)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L471-L520)
 
 ### particula.data.reader.MeasurementReader._issue
 
@@ -188,7 +234,7 @@ def _decoded(records, binding)
 def _issue(code, start, end, message)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L521-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L533-L540)
 
 ### particula.data.reader.MeasurementReader._missing
 
@@ -198,7 +244,7 @@ def _issue(code, start, end, message)
 def _missing(row, binding, start, end)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L510-L519)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L522-L531)
 
 ### particula.data.reader.MeasurementReader.batches
 
@@ -223,7 +269,7 @@ Read scans in source order and finalize the manifest at end of file.
 import.
 - `OSError` — The source cannot be opened or read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L382-L457)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L394-L469)
 
 ## particula.data.reader._Lines
 
@@ -235,7 +281,7 @@ class _Lines
 
 Track inclusive physical line spans and bytes used by each CSV record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L58-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L59-L124)
 
 ### particula.data.reader._Lines.block
 
@@ -245,7 +291,7 @@ Track inclusive physical line spans and bytes used by each CSV record.
 block = b''
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L65-L65)
 
 ### particula.data.reader._Lines.cursor
 
@@ -255,7 +301,7 @@ block = b''
 cursor = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L66-L66)
 
 ### particula.data.reader._Lines.__init__
 
@@ -265,7 +311,7 @@ cursor = 0
 def __init__(reader, encoding, maximum, first)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L61-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L62-L66)
 
 ### particula.data.reader._Lines.__iter__
 
@@ -275,7 +321,7 @@ def __init__(reader, encoding, maximum, first)
 def __iter__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L67-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L68-L69)
 
 ### particula.data.reader._Lines.__next__
 
@@ -285,7 +331,7 @@ def __iter__()
 def __next__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L97-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L98-L124)
 
 ### particula.data.reader._Lines._has_bytes
 
@@ -295,7 +341,7 @@ def __next__()
 def _has_bytes()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L70-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L71-L75)
 
 ### particula.data.reader._Lines._readline
 
@@ -307,7 +353,7 @@ def _readline()
 
 Frame CR, LF and CRLF lines while retaining their original bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L76-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L77-L96)
 
 ## particula.data.reader._Source
 
@@ -321,7 +367,7 @@ Bases: `io.RawIOBase`
 
 Hash bytes received from the file and cap each underlying read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L43-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L44-L56)
 
 ### particula.data.reader._Source.__init__
 
@@ -331,7 +377,7 @@ Hash bytes received from the file and cap each underlying read.
 def __init__(stream, chunk, hasher)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L46-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L47-L48)
 
 ### particula.data.reader._Source.readable
 
@@ -341,7 +387,7 @@ def __init__(stream, chunk, hasher)
 def readable()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L49-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L50-L51)
 
 ### particula.data.reader._Source.readinto
 
@@ -351,7 +397,7 @@ def readable()
 def readinto(buffer)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L52-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L53-L56)
 
 ## particula.data.reader._events
 
@@ -363,7 +409,7 @@ def _events(records, profile)
 
 Recognize only a comma-terminated prefix and its numeric continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L303-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L304-L333)
 
 ## particula.data.reader._fast_counter
 
@@ -373,7 +419,7 @@ Recognize only a comma-terminated prefix and its numeric continuation.
 def _fast_counter(block, start)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L249-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L250-L275)
 
 ## particula.data.reader._frames
 
@@ -383,7 +429,7 @@ def _fast_counter(block, start)
 def _frames(rows, issues, binding)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L531-L539)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L543-L551)
 
 ## particula.data.reader._layout
 
@@ -393,7 +439,7 @@ def _frames(rows, issues, binding)
 def _layout(records, profile)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L157-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L158-L174)
 
 ## particula.data.reader._next_record
 
@@ -403,7 +449,7 @@ def _layout(records, profile)
 def _next_record(rows, maximum)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L126-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L127-L138)
 
 ## particula.data.reader._plain_batches
 
@@ -413,7 +459,7 @@ def _next_record(rows, maximum)
 def _plain_batches(stream, hasher, size, row_limit)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L277-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L278-L301)
 
 ## particula.data.reader._records
 
@@ -423,7 +469,7 @@ def _plain_batches(stream, hasher, size, row_limit)
 def _records(lines, delimiter)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L140-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L141-L155)
 
 ## particula.data.reader._sections
 
@@ -435,7 +481,7 @@ def _sections(records, profile, binding, header)
 
 Split concatenated AIM exports when the preamble or header recurs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L176-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L177-L205)
 
 ## particula.data.reader.inspect_source
 
@@ -463,4 +509,4 @@ Inspect the preamble, header and first observation in a delimited export.
 - `ProfileError` — The profile or source layout fails validation.
 - `OSError` — The source cannot be opened or read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L207-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/reader.py#L208-L247)

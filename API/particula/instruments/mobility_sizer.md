@@ -34,12 +34,60 @@ profile: ProfileSource = 'smps-aim'
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L21-L21)
 
+### particula.instruments.mobility_sizer.MobilitySizer._products
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+_products: dict[str, Measurement] = field(default_factory=dict, init=False, repr=False)
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L39-L41)
+
+### particula.instruments.mobility_sizer.MobilitySizer.deployment
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+deployment: Deployment | None = field(default=None, kw_only=True)
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L34-L34)
+
+### particula.instruments.mobility_sizer.MobilitySizer.reader
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+reader: str = field(default='delimited', kw_only=True)
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L38-L38)
+
+### particula.instruments.mobility_sizer.MobilitySizer.registry
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+registry: OperationRegistry = field(default_factory=OperationRegistry, kw_only=True)
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L35-L37)
+
 ### particula.instruments.mobility_sizer.MobilitySizer.__init__
 
 *method*
 
 ```python
-def __init__(profile: ProfileSource = 'smps-aim') -> None
+def __init__(profile: ProfileSource = 'smps-aim', *, deployment: Deployment | None = None, registry: OperationRegistry = OperationRegistry(), reader: str = 'delimited') -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/mobility_sizer.py#L0-L0)
@@ -56,14 +104,70 @@ Inherited from: `particula.instruments.instrument.Instrument`
 
 Resolve the supplied profile before reading any sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L25-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L43-L48)
+
+### particula.instruments.mobility_sizer.MobilitySizer.available_operations
+
+*method*
+
+```python
+def available_operations(as_product: str) -> dict[str, dict]
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+Describe registered operations compatible with a bound product.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L121-L123)
+
+### particula.instruments.mobility_sizer.MobilitySizer.compatible_product
+
+*method*
+
+```python
+def compatible_product(contract: FieldContract) -> Measurement
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+Choose a unique product that can fill a physical input role.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L104-L119)
+
+### particula.instruments.mobility_sizer.MobilitySizer.process
+
+*method*
+
+```python
+def process(operation: str, version: str) -> MeasurementProcess
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+Look up a named measurement operation for explicit execution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L129-L131)
+
+### particula.instruments.mobility_sizer.MobilitySizer.product
+
+*method*
+
+```python
+def product(name: str) -> Measurement
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+Return the named product previously read for this instrument.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L100-L102)
 
 ### particula.instruments.mobility_sizer.MobilitySizer.read
 
 *method*
 
 ```python
-def read(source: str | PathLike[str], **limits: int) -> Measurement
+def read(source: str | PathLike[str], *, as_product: str | None = None, **limits: int) -> Measurement
 ```
 
 Inherited from: `particula.instruments.instrument.Instrument`
@@ -73,6 +177,7 @@ Read one export into memory using this instrument's profile.
 **Parameters**
 
 - `source` (`str | PathLike[str]`) — Path to the delimited instrument export.
+- `as_product` (`str | None`) (default: `None`) — Optional unique name for later role binding.
 - `**limits` (`int`) (default: `{}`) — Optional chunk, record and batch limits accepted by MeasurementReader.
 
 **Returns**
@@ -80,7 +185,21 @@ Read one export into memory using this instrument's profile.
 - (`Measurement`) — Measurement with scans in the profile's output units, source
 - (`Measurement`) — diagnostics and the import manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L29-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L50-L98)
+
+### particula.instruments.mobility_sizer.MobilitySizer.register_process
+
+*method*
+
+```python
+def register_process(process: MeasurementProcess) -> None
+```
+
+Inherited from: `particula.instruments.instrument.Instrument`
+
+Expose a trusted versioned process on this instrument's registry.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/instrument.py#L125-L127)
 
 ## particula.instruments.mobility_sizer.read_mobility_sizer
 

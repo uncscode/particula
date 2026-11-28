@@ -6,6 +6,18 @@ Collect reader batches in memory or publish a complete Parquet dataset.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L1-L1)
 
+## particula.data.storage._open_import
+
+*function*
+
+```python
+def _open_import(root: Path, manifest: dict) -> Measurement
+```
+
+Validate and reopen the complete raw import at the given path.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L80-L110)
+
 ## particula.data.storage._sync
 
 *function*
@@ -14,14 +26,14 @@ Collect reader batches in memory or publish a complete Parquet dataset.
 def _sync(path: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L97-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L113-L120)
 
 ## particula.data.storage.import_to_parquet
 
 *function*
 
 ```python
-def import_to_parquet(source: str | os.PathLike[str], destination: str | os.PathLike[str], *, profile: ProfileSource, **limits: int) -> Measurement
+def import_to_parquet(source: str | os.PathLike[str], destination: str | os.PathLike[str], *, profile: ProfileSource, reader_factory: Callable[..., BatchReader] = MeasurementReader, **limits: int) -> Measurement
 ```
 
 Write bounded Parquet parts and atomically publish a completed import.
@@ -31,23 +43,24 @@ Write bounded Parquet parts and atomically publish a completed import.
 - `source` (`str | os.PathLike[str]`) — Path to a delimited instrument export.
 - `destination` (`str | os.PathLike[str]`) — Directory to publish after all parts have been written.
 - `profile` (`ProfileSource`) — Built-in ID, mapping, or path to a JSON or YAML profile.
+- `reader_factory` (`Callable[..., BatchReader]`) (default: `MeasurementReader`) — Trusted strategy constructing a new batch reader.
 - `**limits` (`int`) (default: `{}`) — Optional MeasurementReader chunk, record and batch limits.
 
 **Returns**
 
 - (`Measurement`) — Disk-backed measurement with lazy scans and source diagnostics.
-- (`Measurement`) — An existing dataset is reused when the source digest, profile digest
-- (`Measurement`) — and parser version match.
+- (`Measurement`) — An existing raw import is reused when the source digest, profile
+- (`Measurement`) — digest and parser version match.
 
 **Raises**
 
-- `FileExistsError` — The destination holds an incomplete or different
-dataset.
+- `FileExistsError` — The destination holds a saved snapshot, an incomplete
+import or a different dataset.
 - `ProfileError` — The profile or source violates the input rules.
 - `ValueError` — A reader limit is invalid or the source changes during
 import.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L107-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L123-L203)
 
 ## particula.data.storage.open_measurement
 
@@ -61,7 +74,7 @@ Open a completed Parquet measurement for lazy analysis.
 
 **Parameters**
 
-- `destination` (`str | os.PathLike[str]`) — Dataset directory created by import_to_parquet.
+- `destination` (`str | os.PathLike[str]`) — Dataset directory created by import_to_parquet or save_measurement.
 
 **Returns**
 
@@ -74,14 +87,14 @@ Open a completed Parquet measurement for lazy analysis.
 - `ValueError` — The format, profile or grid digests, part inventory, or
 scan layout fails validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L49-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L55-L77)
 
 ## particula.data.storage.read_measurement
 
 *function*
 
 ```python
-def read_measurement(source: str | os.PathLike[str], *, profile: ProfileSource, **limits: int) -> Measurement
+def read_measurement(source: str | os.PathLike[str], *, profile: ProfileSource, reader_factory: Callable[..., BatchReader] = MeasurementReader, **limits: int) -> Measurement
 ```
 
 Read a single instrument export into memory.
@@ -90,6 +103,7 @@ Read a single instrument export into memory.
 
 - `source` (`str | os.PathLike[str]`) — Path to the delimited export.
 - `profile` (`ProfileSource`) — Built-in ID, mapping, or path to a JSON or YAML profile.
+- `reader_factory` (`Callable[..., BatchReader]`) (default: `MeasurementReader`) — Trusted strategy constructing a new batch reader.
 - `**limits` (`int`) (default: `{}`) — Optional MeasurementReader chunk, record and batch limits.
 
 **Returns**
@@ -103,4 +117,4 @@ Read a single instrument export into memory.
 - `ValueError` — A reader limit is invalid or the source changes during
 import.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L21-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L22-L52)
