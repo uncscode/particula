@@ -116,8 +116,21 @@ class InstrumentProducts(Protocol):
         ...
 
 
+def _anchor_clock(product: Measurement) -> tuple[tuple[str, ...], dict]:
+    """Select timestamp columns and matching records for the output clock."""
+    records = product.manifest.get("clock_corrections")
+    if records:
+        return ("time_utc", "reported_time_utc"), {
+            "clock_corrections": deepcopy(records)
+        }
+    return ("time_utc",), {}
+
+
 def _project_role(
-    product: Measurement, role: str, contract: FieldContract
+    product: Measurement,
+    role: str,
+    contract: FieldContract,
+    clock_columns: tuple[str, ...],
 ) -> tuple[pl.LazyFrame, dict]:
     """Normalize one input and qualify its columns and upstream scan IDs."""
     definition = contract.resolve(product_fields(product))
@@ -143,7 +156,7 @@ def _project_role(
     )
 
     projection = checked_clock(product).select(
-        "time_utc",
+        *clock_columns,
         pl.col("scan_id").alias(link),
         value.alias(f"value_{role}"),
         flags.alias(f"flags_{role}"),
@@ -350,9 +363,16 @@ class MeasurementProcess:
             else value.compatible_product(self.inputs[role])
             for role, value in inputs.items()
         }
+        primary = next(iter(self.inputs))
+        anchor_clock, clock_metadata = _anchor_clock(products[primary])
         for role, contract in self.inputs.items():
             product = products[role]
-            projection, definition = _project_role(product, role, contract)
+            projection, definition = _project_role(
+                product,
+                role,
+                contract,
+                anchor_clock if role == primary else ("time_utc",),
+            )
             role_frames.append(projection)
             link = f"parent_{role}_scan_id"
             value = pl.col(f"value_{role}")
@@ -387,7 +407,6 @@ class MeasurementProcess:
                 "lineage": product.manifest.get("lineage"),
                 "corrections": sorted(_applied_corrections(product)),
             }
-        primary = next(iter(self.inputs))
         deployment = products[primary].manifest.get("deployment") or {}
         self._check_compatibility(products, parents)
         frame = role_frames[0]
@@ -453,7 +472,7 @@ class MeasurementProcess:
             _tag(pl.col("_output").is_not_null() & ~finite, "nonfinite_output")
         )
         result = frame.select(
-            "time_utc",
+            *anchor_clock,
             pl.col(f"parent_{primary}_scan_id").alias("scan_id"),
             pl.selectors.starts_with("parent_"),
             "repaired",
@@ -498,6 +517,7 @@ class MeasurementProcess:
                 | ({self.correction} if self.correction else set())
             ),
             "lineage": lineage,
+            **clock_metadata,
         }
         return DerivedMeasurement(
             result, pl.LazyFrame(schema=ISSUE_SCHEMA), manifest

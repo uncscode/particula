@@ -684,6 +684,71 @@ def test_signed_clock_correction_retains_reported_time(tmp_path):
     )
 
 
+def test_derived_clock_follows_anchor_through_snapshot(tmp_path):
+    """Inherit only the anchor's reported timestamps and correction intervals."""
+    from particula.data import correct_clock
+
+    raw = read_measurement(DATA / "counter.csv", profile="cpc-3010")
+    boundary = "2024-01-01T00:00:02Z"
+    correction = dict(
+        start=UTC_START, stop=boundary, offset_seconds=0.25, source="pulse A"
+    )
+    anchor = correct_clock(raw, **correction)
+    secondary = correct_clock(raw, **{**correction, "source": "pulse B"})
+    rate = FieldContract("count_rate", "count/s")
+    difference = MeasurementProcess(
+        "lab.counter.difference",
+        "1",
+        inputs={"anchor": rate, "other": rate},
+        output=rate,
+        output_field="difference",
+        implementation=lambda anchor, other: anchor - other,
+    )
+    result = difference.execute(other=secondary, anchor=anchor)
+    saved = save_measurement(result, tmp_path / "derived")
+    for product in (result, saved):
+        assert (
+            product.manifest["clock_corrections"]
+            == anchor.manifest["clock_corrections"]
+        )
+        assert product.frame["reported_time_utc"].equals(raw.frame["time_utc"])
+        assert product.frame["time_utc"].equals(anchor.frame["time_utc"])
+        with pytest.raises(ValueError, match="Overlapping"):
+            correct_clock(product, **correction)
+    later = correct_clock(
+        saved,
+        start=boundary,
+        stop=UTC_STOP,
+        offset_seconds=-0.125,
+        source="pulse C",
+    )
+    shifts = (
+        later.frame["time_utc"] - later.frame["reported_time_utc"]
+    ).dt.total_milliseconds()
+    assert shifts.to_list() == [250, 250, -125, -125, -125]
+
+    unshifted = difference.execute(other=secondary, anchor=raw)
+    assert "reported_time_utc" not in unshifted.frame.columns
+    assert not unshifted.manifest.get("clock_corrections")
+    assert (
+        correct_clock(unshifted, **correction)
+        .frame["time_utc"]
+        .equals(anchor.frame["time_utc"])
+    )
+
+    # Older derived snapshots kept the correction only in the anchor lineage.
+    legacy_metadata = dict(result.manifest)
+    legacy_metadata.pop("clock_corrections")
+    legacy = type(result)(
+        result.lazy_frame.drop("reported_time_utc"),
+        result.lazy_issues,
+        legacy_metadata,
+    )
+    for product in (legacy, difference.execute(anchor=legacy, other=raw)):
+        with pytest.raises(ValueError, match="anchor clock history"):
+            correct_clock(product, **correction)
+
+
 def test_raw_import_retry_preserves_existing_snapshots(tmp_path):
     """A raw import cannot reuse a selected or time-corrected snapshot."""
     from particula.data import correct_clock

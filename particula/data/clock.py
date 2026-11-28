@@ -9,6 +9,22 @@ from particula.data.deployment import utc_time
 from particula.data.measurement import Measurement
 
 
+def _check_anchor_clock_history(manifest: dict) -> None:
+    """Reject shifts when a legacy product lost an inherited correction."""
+    records = manifest.get("clock_corrections", [])
+    lineage = manifest.get("lineage")
+    while lineage:
+        anchor = lineage["parents"][lineage["alignment"]["anchor"]]
+        if any(
+            record not in records
+            for record in anchor.get("clock_corrections", [])
+        ):
+            raise ValueError(
+                "Incomplete anchor clock history; reprocess the original inputs"
+            )
+        lineage = anchor.get("lineage")
+
+
 def correct_clock(
     product: Measurement,
     *,
@@ -32,8 +48,9 @@ def correct_clock(
         Scan identity and acquisition durations remain tied to the source.
 
     Raises:
-        ValueError: The interval overlaps an existing clock correction or the
-            offset cannot be expressed as whole nanoseconds.
+        ValueError: The interval overlaps an existing clock correction, the
+            anchor's correction history is incomplete, or the offset cannot
+            be expressed as whole nanoseconds.
     """
     low, high = utc_time(start), utc_time(stop)
     ticks = Decimal(str(offset_seconds)) * 10**9
@@ -48,6 +65,7 @@ def correct_clock(
             "Expected a reference, valid interval and finite offset in ns"
         )
     records = product.manifest.get("clock_corrections", [])
+    _check_anchor_clock_history(product.manifest)
     if any(
         utc_time(item["stop"]) > low and utc_time(item["start"]) < high
         for item in records

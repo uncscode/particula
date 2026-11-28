@@ -113,7 +113,10 @@ use `meter.product("voltage")`.
 Inspect `registry.available_operations(rate)` to find which roles the
 counter product can fill. For `particula.particle_counter.number_concentration`,
 the count rate fills `rate` and the operation also requires `sample_flow`.
-The first role supplies the output timestamps. The built-in operation
+The first role supplies the output timestamps. If its instrument clock was
+corrected, the derived product retains the originally reported timestamps
+and correction intervals. Applying a second correction over an overlapping
+interval raises an error. The built-in operation
 joins on exact UTC timestamps, requires unique matches, and checks that both
 deployments declare the same inlet and volume basis. When both instruments
 declare a site, those sites must also match. For signals integrated

@@ -121,6 +121,8 @@ class DerivedMeasurement(Measurement):
                 for role in lineage["parents"]
             },
         }
+        if manifest.get("clock_corrections"):
+            required["reported_time_utc"] = pl.Datetime("ns", "UTC")
         schema = scans.collect_schema()
         if any(schema.get(name) != dtype for name, dtype in required.items()):
             raise ValueError(
