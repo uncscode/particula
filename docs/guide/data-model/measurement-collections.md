@@ -80,8 +80,9 @@ at 12:00:45 contributes 15 s before 12:01 and 60 s after it. In those
 minutes, `.exposure_s` is 15 and 60 seconds and `.coverage` is 0.25 and 1.0
 if this was the only acquisition. Duration and overlap checks apply after
 flag and repair exclusions, to scans starting in the selection and earlier
-scans with verified exposure extending into it. Overlapping retained exposures
-on the same member are ambiguous and raise an error. Recorded pulse totals lack
+scans with verified exposure extending into it. For each selected field,
+Particula removes excluded event intervals and missing observations before
+checking for overlap. Any remaining overlap raises an error. Pulse totals lack
 within-interval timing, so exposure weighting rejects those fields. Retrace
 time lies outside sample exposure. An incomplete mobility scan's nominal scan
 duration cannot establish its actual exposure or an individual channel's dwell
@@ -153,6 +154,12 @@ Keep the returned window object to save the analysis policy with the values.
 `minute["inlet"]` selects one member’s summaries. `minute.save("july-minutes")`
 writes the lazy comparison and its manifest, and
 `WindowComparison.open("july-minutes")` restores the units, grids, UTC bounds,
-QC choices and parent product identities. For a sample mean, supplying a
-verified exposure field also reports valid seconds and coverage independently
-of the equal sample weights.
+QC choices and parent product identities. Reopening checks that every selected
+field has its value, valid sample count and any requested exposure columns.
+
+With sample weighting, a verified duration adds `.exposure_s` and `.coverage`
+to the pulse sum, scalar mean or per-channel spectrum means. A pulse reading
+of zero contributes its measured live time. A missing reading contributes zero
+seconds. For a spectrum, both columns describe **scan-level exposure**. A scan
+with at least one observed channel contributes its verified duration once.
+Individual channel dwell times require separate measurements.

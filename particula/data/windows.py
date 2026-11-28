@@ -154,9 +154,18 @@ class WindowComparison:
             raise ValueError("Invalid window comparison manifest")
         frame = pl.scan_parquet(root / "windows.parquet")
         schema = frame.collect_schema()
-        if schema.get("window_start") != pl.Datetime("ns", "UTC") or not set(
-            metadata["units"]
-        ).issubset(schema):
+        required = set(metadata["units"])
+        for member, fields in metadata["fields"].items():
+            for field in fields:
+                label = f"{member}.{field}"
+                required.update((label, label + ".n"))
+                if member in metadata["exposure"]:
+                    required.update(
+                        (label + ".exposure_s", label + ".coverage")
+                    )
+        if schema.get("window_start") != pl.Datetime(
+            "ns", "UTC"
+        ) or not required.issubset(schema):
             raise ValueError("Comparison columns disagree with manifest")
         return cls(frame, metadata)
 
@@ -178,60 +187,96 @@ def _event_intervals(
     return merged
 
 
-def _field_summary(
+def _retained_duration(
+    begin: pl.Expr, end: pl.Expr, exclusions: list[tuple[int, int]]
+) -> pl.Expr:
+    """Return nanoseconds of an interval outside the merged exclusions."""
+    duration = (end - begin).clip(lower_bound=0)
+    for start, stop in exclusions:
+        duration -= (
+            pl.min_horizontal(end, pl.lit(stop))
+            - pl.max_horizontal(begin, pl.lit(start))
+        ).clip(lower_bound=0)
+    return duration
+
+
+def _exposure_summary(
+    frame: pl.LazyFrame,
+    grid: pl.LazyFrame,
+    field: str,
+    label: str,
+    exclusions: list[tuple[int, int]],
+    *,
+    weighted_mean: bool,
+    spectrum: bool,
+) -> pl.LazyFrame:
+    """Measure retained scan support and optionally average interval means."""
+    value = pl.col(field)
+    observed = value.is_not_null()
+    if spectrum:
+        observed = (
+            value.cast(pl.List(pl.Float64)).list.drop_nulls().list.len() > 0
+        )
+    begin, end = pl.col("_begin"), pl.col("_end")
+    duration = _retained_duration(begin, end, exclusions)
+    frame = frame.filter(observed).with_columns(duration.alias("_duration"))
+    frame = frame.filter(pl.col("_duration") > 0).sort("_begin")
+    # With starts in order, only the furthest preceding end can extend
+    # the overlap. An intersection entirely inside an exclusion is harmless.
+    prior_end = end.cum_max().shift(1).fill_null(begin)
+    overlap = _retained_duration(
+        begin, pl.min_horizontal(end, prior_end), exclusions
+    )
+    frame = checked_rows(
+        frame, (overlap > 0).any(), "Overlapping verified exposure intervals"
+    )
+    weight = pl.col("_duration")
+    aggregates = [weight.sum().alias("_weight_ns")]
+    # Split whole seconds before float conversion for both Polars engines.
+    weight_ns = pl.col("_weight_ns").fill_null(0)
+    seconds = weight_ns // 10**9 + (weight_ns % 10**9) / 10**9
+    outputs = [seconds.alias(label + ".exposure_s")]
+    if weighted_mean:
+        aggregates.extend(
+            [
+                (value * weight).sum().alias("_integral"),
+                value.count().alias(label + ".n"),
+            ]
+        )
+        outputs = [
+            pl.col(label + ".n").fill_null(0),
+            *outputs,
+            pl.when(weight_ns > 0)
+            .then(pl.col("_integral") / weight_ns)
+            .alias(label),
+        ]
+    summary = frame.group_by(pl.col("_window_start").alias("window_start")).agg(
+        aggregates
+    )
+    return grid.join(summary, on="window_start", how="left").select(
+        "window_start",
+        *outputs,
+        (weight_ns / (pl.col("_hi") - pl.col("_lo"))).alias(
+            label + ".coverage"
+        ),
+    )
+
+
+def _sample_summary(
     frame: pl.LazyFrame,
     grid: pl.LazyFrame,
     field: str,
     label: str,
     quantity: str,
-    events: list[CampaignEvent],
-    weighting: str,
+    exclusions: list[tuple[int, int]],
     width: int | None,
 ) -> pl.LazyFrame:
-    duration = pl.col("_end") - pl.col("_begin")
-    keep = pl.lit(True)
-    for start, stop in _event_intervals(events, field):
-        keep &= ~pl.col("_time").is_between(start, stop, closed="left")
-        duration -= (
-            pl.min_horizontal("_end", pl.lit(stop))
-            - pl.max_horizontal("_begin", pl.lit(start))
-        ).clip(lower_bound=0)
+    """Reduce samples by start time and count valid observations."""
+    for start, stop in exclusions:
+        frame = frame.filter(
+            ~pl.col("_time").is_between(start, stop, closed="left")
+        )
     value = pl.col(field)
-    if weighting == "exposure":
-        if width is not None or quantity == "count":
-            raise ValueError(
-                "Exposure weighting requires an interval-mean scalar"
-            )
-        weight = pl.when(value.is_not_null()).then(duration)
-        summary = (
-            frame.filter(duration > 0)
-            .group_by(pl.col("_window_start").alias("window_start"))
-            .agg(
-                (value * weight).sum().alias("_integral"),
-                weight.sum().alias("_weight_ns"),
-                value.count().alias(label + ".n"),
-            )
-        )
-        result = grid.join(summary, on="window_start", how="left").with_columns(
-            pl.col(label + ".n").fill_null(0),
-            pl.col("_weight_ns").fill_null(0),
-        )
-        # Split whole seconds before float conversion to keep exact whole
-        # exposures in both the in-memory and streaming Polars engines.
-        weight_ns = pl.col("_weight_ns")
-        seconds = weight_ns // 10**9 + (weight_ns % 10**9) / 10**9
-        return result.select(
-            "window_start",
-            label + ".n",
-            seconds.alias(label + ".exposure_s"),
-            pl.when(pl.col("_weight_ns") > 0)
-            .then(pl.col("_integral") / pl.col("_weight_ns"))
-            .alias(label),
-            (pl.col("_weight_ns") / (pl.col("_hi") - pl.col("_lo"))).alias(
-                label + ".coverage"
-            ),
-        )
-    data = frame.filter(keep)
     if width is not None:
         channels = [
             value.cast(pl.List(pl.Float64)).list.get(i) for i in range(width)
@@ -256,7 +301,7 @@ def _field_summary(
             value.count().alias(label + ".n"),
         ]
         zero = pl.lit(0)
-    summary = data.group_by(pl.col("_window_start").alias("window_start")).agg(
+    summary = frame.group_by(pl.col("_window_start").alias("window_start")).agg(
         *aggregations
     )
     return (
@@ -295,16 +340,12 @@ def _assign_windows(
         )
         # Keep in-range starts (including invalid durations) and verified
         # intervals which start earlier and extend into the selection.
-        frame = frame.filter(
-            (pl.col("_time") >= low) | (pl.col("_stop") > low)
-        ).sort("_time")
+        frame = frame.filter((pl.col("_time") >= low) | (pl.col("_stop") > low))
         invalid = (
-            pl.col("_stop").is_null()
-            | (pl.col("_stop") <= pl.col("_time"))
-            | (pl.col("_time") < pl.col("_stop").cum_max().shift(1))
+            pl.col("_stop").is_null() | (pl.col("_stop") <= pl.col("_time"))
         ).any()
         frame = checked_rows(
-            frame, invalid, "Invalid or overlapping verified exposure intervals"
+            frame, invalid, "Invalid verified exposure duration"
         )
         begin = pl.max_horizontal("_time", pl.lit(low))
         end = pl.min_horizontal("_stop", pl.lit(high))
@@ -425,11 +466,6 @@ def average_members(
         definitions = {d["name"]: d for d in profile.get("fields", [])}
         spectrum = profile.get("spectrum", {})
         support = exposure.get(alias)
-        modes = (
-            ("sample", "exposure")
-            if weighting == "sample" and support
-            else (weighting,)
-        )
         frame = _quality_filter(
             frame,
             product,
@@ -437,15 +473,19 @@ def average_members(
             exclude_repaired,
             exclude_flags.get(alias, []),
         )
-        frames = {
-            mode: _assign_windows(
-                frame, definitions, support, mode, anchor, step, low, high
+        samples = (
+            _assign_windows(
+                frame, definitions, support, "sample", anchor, step, low, high
             )
-            for mode in modes
-        }
-        frame = frames[weighting]
-        exposure_frame = (
-            frames.get("exposure") if weighting == "sample" else None
+            if weighting == "sample"
+            else None
+        )
+        intervals = (
+            _assign_windows(
+                frame, definitions, support, "exposure", anchor, step, low, high
+            )
+            if weighting == "exposure" or support is not None
+            else None
         )
         annotations = [
             e for e in events if e.member == alias and e.kind in exclude_events
@@ -458,37 +498,36 @@ def average_members(
             )
             label = f"{alias}.{name}"
             units[label] = definition["output_unit"]
-            summary = _field_summary(
-                frame,
-                grid,
-                name,
-                label,
-                definition["quantity"],
-                annotations,
-                weighting,
-                width,
-            )
-            if exposure_frame is not None:
-                durations = _field_summary(
-                    exposure_frame,
+            exclusions = _event_intervals(annotations, name)
+            if samples is not None:
+                summary = _sample_summary(
+                    samples,
                     grid,
                     name,
                     label,
                     definition["quantity"],
-                    annotations,
-                    "exposure",
+                    exclusions,
                     width,
                 )
-                summary = summary.join(
-                    durations.select(
-                        "window_start",
-                        label + ".exposure_s",
-                        label + ".coverage",
-                    ),
-                    on="window_start",
-                    how="left",
+                result = result.join(summary, on="window_start", how="left")
+            if intervals is not None:
+                weighted_mean = weighting == "exposure"
+                if weighted_mean and (
+                    width is not None or definition["quantity"] == "count"
+                ):
+                    raise ValueError(
+                        "Exposure weighting requires an interval-mean scalar"
+                    )
+                summary = _exposure_summary(
+                    intervals,
+                    grid,
+                    name,
+                    label,
+                    exclusions,
+                    weighted_mean=weighted_mean,
+                    spectrum=width is not None,
                 )
-            result = result.join(summary, on="window_start", how="left")
+                result = result.join(summary, on="window_start", how="left")
     return WindowComparison(
         result.sort("window_start").with_columns(
             pl.col("window_start").cast(pl.Datetime("ns", "UTC"))

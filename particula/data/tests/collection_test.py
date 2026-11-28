@@ -192,7 +192,7 @@ def test_exposure_validates_only_retained_intervals(tmp_path):
         exposure=exposure,
         exclude_flags=flags,
     )
-    with pytest.raises(ValueError, match="Invalid or overlapping"):
+    with pytest.raises(ValueError, match="Invalid verified exposure duration"):
         selected.average(
             every="1m",
             origin=START,
@@ -357,12 +357,20 @@ def test_channel_means_require_compatible_grids(tmp_path):
     header, scan = source[-2:]
     first = header.index("Diameter Midpoint (nm)") + 1
     last = header.index("Scan Time (s)")
+    header.append("Verified exposure (s)")
+    scan.append("2")
     changed = scan.copy()
+    scan_start = datetime.strptime(scan[2], "%H:%M:%S")
+    changed[2] = (scan_start + timedelta(seconds=10)).strftime("%H:%M:%S")
+    changed[-1] = "3"
     changed[first] = "."
     changed[first + 1] = str(3 * float(scan[first + 1]))
+    missing = scan.copy()
+    missing[2] = (scan_start + timedelta(seconds=20)).strftime("%H:%M:%S")
+    missing[first:last] = ["."] * (last - first)
     raw = tmp_path / "spectra.csv"
     with raw.open("w", newline="") as stream:
-        csv.writer(stream).writerows([*source, changed])
+        csv.writer(stream).writerows([*source, changed, missing])
     stamp = datetime.strptime(
         f"{scan[1]} {scan[2]}", "%m/%d/%Y %H:%M:%S"
     ).replace(tzinfo=UTC)
@@ -380,6 +388,41 @@ def test_channel_means_require_compatible_grids(tmp_path):
     assert count == [1, *([2] * (last - first - 1))]
     assert means[0] == pytest.approx(float(scan[first]) * 1e6)
     assert means[1] == pytest.approx(float(scan[first + 1]) * 2e6)
+    profile = describe_profile("smps-aim")
+    profile["fields"].append(
+        {
+            "name": "live_seconds",
+            "column": "Verified exposure (s)",
+            "description": "Measured scan exposure",
+            "quantity": "duration",
+            "source_unit": "s",
+            "output_unit": "s",
+            "dtype": "float64",
+        }
+    )
+    campaign = MeasurementCollection(
+        {"sizer": read_measurement(raw, profile=profile)}
+    )
+    covered = _minute_grid(
+        campaign,
+        fields,
+        start=begin,
+        weighting="sample",
+        exposure={"sizer": "live_seconds"},
+    )
+    assert covered.select(frame.columns).equals(frame)
+    assert covered["sizer.number_spectrum.exposure_s"].to_list() == [5, 0]
+    np.testing.assert_allclose(
+        covered["sizer.number_spectrum.coverage"], [5 / 60, 0]
+    )
+    with pytest.raises(ValueError, match="interval-mean scalar"):
+        _minute_grid(
+            campaign,
+            fields,
+            start=begin,
+            weighting="exposure",
+            exposure={"sizer": "live_seconds"},
+        )
     second_grid = header.copy()
     second_grid[first:last] = [
         str(2 * float(diameter)) for diameter in header[first:last]
@@ -449,7 +492,10 @@ def test_event_clips_exposure_across_windows(tmp_path, exclude_events):
 def test_actual_detector_counts_add_within_window(tmp_path):
     """Preserve pulse totals, a measured zero, and the empty window."""
     observation = _counter(
-        tmp_path, "pulses", [(1, 2, 1), (10, 6, 1), (61, 0, 1)], count=True
+        tmp_path,
+        "pulses",
+        [(1, 2, 1), (10, 6, 1), (20, ".", 3), (61, 0, 1)],
+        count=True,
     )
     campaign = MeasurementCollection({"detector": observation})
     fields = {"detector": ["pulses"]}
@@ -458,6 +504,18 @@ def test_actual_detector_counts_add_within_window(tmp_path):
     )
     assert sampled["detector.pulses.n"].to_list() == [2, 1, 0]
     assert sampled["detector.pulses"].to_list() == [8, 0, None]
+    covered = _minute_grid(
+        campaign,
+        fields,
+        stop=START + timedelta(minutes=3),
+        weighting="sample",
+        exposure={"detector": "live_seconds"},
+    )
+    assert covered.select(sampled.columns).equals(sampled)
+    assert covered["detector.pulses.exposure_s"].to_list() == [2, 1, 0]
+    np.testing.assert_allclose(
+        covered["detector.pulses.coverage"], [2 / 60, 1 / 60, 0]
+    )
     with pytest.raises(ValueError, match="(?i)exposure|interval|count"):
         _minute_grid(
             campaign,
@@ -501,3 +559,70 @@ def test_offset_grid_round_trip_with_verified_coverage(tmp_path):
             weighting="sample",
             fields=field,
         )
+
+
+@pytest.mark.parametrize("weighting", ["exposure", "sample"])
+def test_overlap_within_scoped_exclusion(tmp_path, weighting):
+    """Reject only simultaneous exposure retained for the selected field."""
+    inlet = _counter(tmp_path, "one", [(0, 10, 40), (30, 30, 30)])
+    event = CampaignEvent(
+        "zero_check",
+        START + timedelta(seconds=30),
+        START + timedelta(seconds=40),
+        "inlet",
+        field="count_rate",
+    )
+    campaign = MeasurementCollection({"inlet": inlet}, events=[event])
+    policy = dict(
+        weighting=weighting,
+        exposure={"inlet": "live_seconds"},
+        exclude_events="zero_check",
+    )
+    row = _minute_grid(campaign, {"inlet": ["count_rate"]}, **policy).row(
+        0, named=True
+    )
+    assert row["inlet.count_rate.exposure_s"] == 50
+    assert row["inlet.count_rate.coverage"] == pytest.approx(50 / 60)
+    # The second reading starts inside the exclusion. Only an interval
+    # mean can contribute its retained tail to the value.
+    assert row["inlet.count_rate"] == (18 if weighting == "exposure" else 10)
+    with pytest.raises(ValueError, match="(?i)overlap"):
+        _minute_grid(campaign, {"inlet": ["temperature"]}, **policy)
+    shorter = CampaignEvent(
+        "zero_check",
+        event.start,
+        START + timedelta(seconds=39),
+        "inlet",
+        field="count_rate",
+    )
+    with pytest.raises(ValueError, match="(?i)overlap"):
+        _minute_grid(
+            MeasurementCollection({"inlet": inlet}, events=[shorter]),
+            {"inlet": ["count_rate"]},
+            **policy,
+        )
+
+
+@pytest.mark.parametrize("suffix", [".n", ".coverage", ".exposure_s"])
+def test_window_snapshot_requires_summary_columns(tmp_path, suffix):
+    """Reopening and repeat saves detect a missing policy-derived column."""
+    inlet = _counter(tmp_path, "one", [(0, 10, 15)])
+    window = (
+        MeasurementCollection({"inlet": inlet})
+        .select_time(START, START + timedelta(minutes=1))
+        .average(
+            every="1m",
+            origin=START,
+            weighting="sample",
+            fields={"inlet": ["count_rate"]},
+            exposure={"inlet": "live_seconds"},
+        )
+    )
+    dest = tmp_path / "window"
+    window.save(dest)
+    file = dest / "windows.parquet"
+    pl.read_parquet(file).drop("inlet.count_rate" + suffix).write_parquet(file)
+    with pytest.raises(ValueError, match="columns disagree"):
+        type(window).open(dest)
+    with pytest.raises(FileExistsError, match="incomplete or invalid"):
+        window.save(dest)
