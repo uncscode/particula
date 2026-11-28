@@ -109,6 +109,9 @@ class Measurement:
         """
         if isinstance(predicate, Iterator):
             predicate = list(predicate)
+        if isinstance(predicate, bool):
+            # Bare True and False serialize to the same plan on an empty frame.
+            predicate = pl.lit(predicate)
         selected = self.lazy_frame.filter(predicate)
         # Stamp the actual Polars predicate so filtered products can be
         # persisted or used as distinct parents without collecting their scans.

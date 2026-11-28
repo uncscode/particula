@@ -182,6 +182,7 @@ class MeasurementProcess:
             For array roles, a missing or nonpositive channel masks the
             entire input array for that scan before calling the implementation.
         same_volume_basis: Require a common inlet and declared volume basis.
+            Input deployments with known sites must also agree on the site.
         history_parameters: Names of the trailing sample count and maximum
             clock gap (seconds) for an ordered process.
         correction: Optional correction identifier, also checked against
@@ -514,11 +515,14 @@ class MeasurementProcess:
         if any(grid != grids[0] for grid in grids[1:]):
             raise ValueError("Array roles require a common coordinate grid")
         if self.same_volume_basis:
+            deployments = [
+                p.manifest.get("deployment") or {} for p in products.values()
+            ]
+            sites = {d["site"] for d in deployments if d.get("site")}
+            if len(sites) > 1:
+                raise ValueError("Input deployments declare different sites")
             for key in ("volume_basis", "inlet"):
-                values = {
-                    (p.manifest.get("deployment") or {}).get(key)
-                    for p in products.values()
-                }
+                values = {d.get(key) for d in deployments}
                 if None in values or "" in values or len(values) != 1:
                     raise ValueError(f"Inputs require a common declared {key}")
         correction = self.correction

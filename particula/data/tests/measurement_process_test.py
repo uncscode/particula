@@ -57,16 +57,30 @@ def _lab():
     return registry, process, cert
 
 
-def _inputs(registry, certs, *, basis="ambient", batch=64):
+def _inputs(
+    registry,
+    certs,
+    *,
+    basis="ambient",
+    batch=64,
+    meter_site=None,
+    counter_site=None,
+):
     meter = Instrument(
         DATA / "flow-profile.yaml",
         registry=registry,
         deployment=Deployment(
-            "meter", inlet="A", volume_basis=basis, calibrations=certs
+            "meter",
+            inlet="A",
+            volume_basis=basis,
+            calibrations=certs,
+            site=meter_site,
         ),
     )
     counter = ParticleCounter(
-        deployment=Deployment("inlet", inlet="A", volume_basis="ambient"),
+        deployment=Deployment(
+            "inlet", inlet="A", volume_basis="ambient", site=counter_site
+        ),
         registry=registry,
     )
     signal = meter.read(
@@ -225,6 +239,79 @@ def test_registry_calibration_and_binding_failures():
     assert proc.operation + "@1" not in registry.available_operations(rate)
     with pytest.raises(ValueError, match="voltage"):
         proc.configure(calibration="F-1").execute(signal=rate)
+
+
+@pytest.mark.parametrize("meter_site", ["Boulder", None, "Boston"])
+def test_concentration_checks_declared_sites(meter_site):
+    """Local inlet names can repeat across sites that sample different air."""
+    registry, process, cert = _lab()
+    _, _, voltage, rate = _inputs(
+        registry, (cert,), meter_site=meter_site, counter_site="Boulder"
+    )
+    flow = process.configure(calibration="F-1").execute(signal=voltage)
+    derive = registry.resolve(
+        "particula.particle_counter.number_concentration", "1"
+    )
+    if meter_site == "Boston":
+        with pytest.raises(ValueError, match="site"):
+            derive.execute(rate=rate, sample_flow=flow)
+    else:
+        result = derive.execute(rate=rate, sample_flow=flow)
+        assert result.frame["number_concentration"][0] == pytest.approx(10)
+
+
+def test_boolean_selection_identity_and_retry(tmp_path):
+    """A drop-all selection cannot reuse a snapshot containing every scan."""
+    raw = read_measurement(
+        DATA / "flow.csv", profile=DATA / "flow-profile.yaml"
+    )
+    keep, drop = raw.filter(True), raw.filter(False)
+    assert keep.frame.height == 4 and drop.frame.is_empty()
+    assert keep.product_id != drop.product_id
+    destination = tmp_path / "selection"
+    save_measurement(keep, destination)
+    with pytest.raises(FileExistsError):
+        save_measurement(drop, destination)
+    assert save_measurement(raw.filter(True), destination).frame.equals(
+        raw.frame
+    )
+
+
+def test_python_filter_selection_round_trip(tmp_path):
+    """A local Python predicate can select scans and persist their identity."""
+    raw = read_measurement(
+        DATA / "flow.csv", profile=DATA / "flow-profile.yaml"
+    )
+    accepted = {2.0}
+    predicate = pl.col("voltage").map_elements(
+        accepted.__contains__, return_dtype=pl.Boolean
+    )
+    filtered = raw.filter(predicate)
+    assert filtered.frame["voltage"].to_list() == [2, 2, 2]
+    saved = save_measurement(filtered, tmp_path / "python-filter")
+    assert saved.product_id == filtered.product_id
+    assert saved.frame.equals(filtered.frame)
+
+
+@pytest.mark.parametrize("damage", ["truncated", "wrong_schema"])
+def test_snapshot_retry_validates_diagnostics(tmp_path, damage):
+    """Reject unreadable or incompatible diagnostics even on a matching retry."""
+    raw = read_measurement(
+        DATA / "flow.csv", profile=DATA / "flow-profile.yaml"
+    )
+    destination = tmp_path / "snapshot"
+    save_measurement(raw, destination)
+    issues = destination / "issues.parquet"
+    if damage == "truncated":
+        issues.write_bytes(b"PAR1")
+    else:
+        raw.issues.with_columns(
+            pl.col("source_line_start").cast(pl.String)
+        ).write_parquet(issues)
+    with pytest.raises((ValueError, pl.exceptions.PolarsError)):
+        open_measurement(destination)
+    with pytest.raises(FileExistsError):
+        save_measurement(raw, destination)
 
 
 def test_failed_recipe_publishes_nothing(tmp_path):

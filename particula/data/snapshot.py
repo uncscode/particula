@@ -11,6 +11,7 @@ import polars as pl
 from particula.data.measurement import Measurement, measurement
 from particula.data.product import DerivedMeasurement
 from particula.data.profile import canonical, digest
+from particula.data.reader import ISSUE_SCHEMA
 
 
 def publish_directory(
@@ -127,6 +128,11 @@ def open_snapshot(root: Path, envelope: dict) -> Measurement:
             raise ValueError(f"Incomplete measurement snapshot: missing {name}")
     scans = pl.scan_parquet(root / "scans.parquet")
     issues = pl.scan_parquet(root / "issues.parquet")
+    issue_fields = issues.collect_schema()
+    if any(
+        issue_fields.get(name) != dtype for name, dtype in ISSUE_SCHEMA.items()
+    ):
+        raise ValueError("Snapshot diagnostics disagree with the issue schema")
     product = (
         DerivedMeasurement(scans, issues, metadata)
         if "lineage" in metadata
