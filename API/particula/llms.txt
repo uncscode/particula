@@ -19101,7 +19101,7 @@ TITRATION_DECKS = {'camx': {'8d267b966a4cf3d9be236f4bbed5fdd52bd3cfe3e463f97c454
 def _deck_entry(raw, line_num, pinned, units, photo, listings, tables)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L117-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L118-L160)
 
 ## particula.dynamics.chemistry.catalog.camx._deck_header
 
@@ -19131,7 +19131,7 @@ def _deck_rate(kind, values)
 def _deck_units(pinned, header)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L103-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L103-L115)
 
 ## particula.dynamics.chemistry.catalog.camx._soap_aging
 
@@ -19143,7 +19143,7 @@ def _soap_aging(text)
 
 Read the literal bin gain terms in the published SOAP aging loops.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L285-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L286-L341)
 
 ## particula.dynamics.chemistry.catalog.camx._soap_tables
 
@@ -19153,7 +19153,7 @@ Read the literal bin gain terms in the published SOAP aging loops.
 def _soap_tables(text)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L185-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L186-L217)
 
 ## particula.dynamics.chemistry.catalog.camx.equations
 
@@ -19177,7 +19177,7 @@ def rate_deck(text, source, digest, listings, tables)
 
 Join numbered rate rows to an optional matching mechanism listing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L162-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L163-L183)
 
 ## particula.dynamics.chemistry.catalog.camx.soap
 
@@ -19189,7 +19189,7 @@ def soap(text, digest=None)
 
 Inventory PMCAMx-SR SOAP precursor rates and paired NOx yield tables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L219-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/camx.py#L220-L283)
 
 ---
 
