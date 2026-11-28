@@ -1,5 +1,5 @@
 ---
-import AnalyticsConsent from './AnalyticsConsent.astro';
+import AnalyticsPreferences from './AnalyticsPreferences.astro';
 import Sidebar from './Sidebar.astro';
 const { hasSidebar } = Astro.locals.starlightRoute;
 ---
@@ -12,8 +12,8 @@ const { hasSidebar } = Astro.locals.starlightRoute;
       <button class="drawer-close" popovertarget="starlight__sidebar" popovertargetaction="hide" aria-label="Close navigation menu">✕</button>
     </div>
     <div class="sidebar-content">
-      {import.meta.env.PROD && import.meta.env.PUBLIC_GA4_MEASUREMENT_ID && <AnalyticsConsent />}
       {hasSidebar ? <slot name="sidebar" /> : <Sidebar />}
+      {import.meta.env.PROD && import.meta.env.PUBLIC_GA4_MEASUREMENT_ID && <AnalyticsPreferences />}
     </div>
   </nav>
   <div class="main-frame"><slot /></div>
