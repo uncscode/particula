@@ -141,6 +141,45 @@ try {
         h.get('dl') === site + base + catalog).length, 1);
       assert.ok(hits.every(h => [...h.values()].every(v => !v.includes('PRIVATE'))));
     }
+    // The explorer swaps topic content in the same document, including on Back/Forward.
+    const topics = site + base + 'guide/topics/';
+    await page.goto(topics + '?q=PRIVATE#topic');
+    const branch = page.locator('topic-explorer a.topic-card').first();
+    const destination = new URL(await branch.getAttribute('href'), topics).href;
+    const topicTags = tags.length;
+    const previous = [topics, destination, topics];
+    const destinations = [destination, topics, destination];
+    for (const [index, navigate] of [() => branch.click(), () => page.goBack(), () => page.goForward()].entries()) {
+      await navigate();
+      const url = destinations[index];
+      await page.waitForFunction(expected => {
+        const frame = document.querySelector('iframe[title="Documentation analytics"]')?.contentWindow;
+        return frame?.location.href === expected && frame.document.title === document.title;
+      }, url);
+      await share.click();
+      const events = await actions();
+      const views = events.filter(([name]) => name === 'page_view');
+      assert.equal(views.length, index + 1);
+      assert.equal(views.at(-1)[1].page_referrer, previous[index]);
+      const [name, data] = events.at(-1);
+      assert.equal(name, 'share');
+      assert.equal(data.page_location, url);
+      assert.equal(data.page_title, await page.title());
+      assert.equal(data.item_id, new URL(url).pathname);
+    }
+    assert.equal(tags.length, topicTags);
+    if (process.env.GA4_TAG_FILE) {
+      const topicHits = name => hits.filter(hit => hit.get('en') === name &&
+        [topics, destination].includes(hit.get('dl')));
+      const until = Date.now() + 15000;
+      while (topicHits('share').length < 3 && Date.now() < until) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.deepEqual(topicHits('page_view').map(hit => hit.get('dl')), [topics, ...destinations]);
+      assert.deepEqual(topicHits('share').map(hit => hit.get('dl')), destinations);
+      assert.deepEqual(topicHits('share').map(hit => hit.get('dr')), previous);
+      assert.ok(hits.every(hit => [...hit.values()].every(value => !value.includes('PRIVATE'))));
+    }
     for (const width of [360, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       for (const path of ['', 'guide/getting-started/first-simulation/', study, 'api/']) {

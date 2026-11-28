@@ -101,6 +101,7 @@ const icon = (id) => `${base.replace(/\/$/, '')}/topic-icons/${id}.svg`;
           const canonical = documentNext.querySelector('link[rel="canonical"]')?.getAttribute('href');
           if (canonical) document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
           if (push) history.pushState({}, '', url);
+          document.dispatchEvent(new Event('particula:topic-navigation'));
           this.querySelector<HTMLElement>('.topic-title')?.focus({ preventScroll: true });
           this.scrollIntoView({ block: 'start', behavior: 'instant' });
         } catch {

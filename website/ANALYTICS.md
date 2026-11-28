@@ -20,7 +20,9 @@ Google Cloud setup is only needed for the optional local reporting workflow belo
 
 1. In the GA4 web stream, turn off enhanced measurement for history changes,
    file downloads, outbound clicks, form interactions and site search. The
-   initial Google tag configuration sends one page view per document. The site
+   initial Google tag configuration sends one page view per document. Moving
+   between topics in the explorer also records a page view, including when
+   readers use Back or Forward. The site
    supplies explicit share and example-download events. Register the
    event-scoped custom dimension **Share method** for the parameter `method`.
    Allow processing time for this dimension to appear in reporting metadata.

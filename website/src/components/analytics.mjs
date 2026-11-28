@@ -14,14 +14,17 @@ export function matchesSite(id, origin, base, location) {
     location.pathname.startsWith(base);
 }
 
-export function configureTag(win, id, base, page, referrer, title) {
+export function configureTag(win, id, base, context) {
   // Enhanced measurement can read its document URL independently of gtag fields.
   // Execute it on a same-origin document containing only the public page context.
-  win.history.replaceState(null, '', page);
-  win.document.title = title;
+  const replaceLocation = win.history.replaceState.bind(win.history);
+  function updateFrame(page) {
+    replaceLocation(null, '', page.page_location);
+    win.document.title = page.page_title;
+  }
+  updateFrame(context);
   win.dataLayer = [];
   function gtag() { win.dataLayer.push(arguments); }
-  const context = { page_location: page, page_referrer: referrer };
   gtag('set', context);
   gtag('config', id, {
     ...context, cookie_path: base, cookie_domain: 'none',
@@ -33,7 +36,14 @@ export function configureTag(win, id, base, page, referrer, title) {
   tag.referrerPolicy = 'no-referrer';
   tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
   win.document.head.append(tag);
-  return (event, parameters) => gtag('event', event, { ...context, ...parameters, send_to: id });
+  return (event, parameters) => {
+    if (event === 'page_view') {
+      updateFrame(parameters);
+      gtag('set', parameters);
+      context = parameters;
+    }
+    gtag('event', event, { ...context, ...parameters, send_to: id });
+  };
 }
 
 export function startAnalytics(win, id, base) {
@@ -43,15 +53,26 @@ export function startAnalytics(win, id, base) {
   frame.title = 'Documentation analytics';
   frame.referrerPolicy = 'no-referrer';
   frame.src = base + 'analytics-frame.html';
+  const initial = {
+    page_location: location.origin + location.pathname,
+    page_referrer: safeReferrer(document.referrer, location, base),
+    page_title: document.title,
+  };
+  let currentPage = initial.page_location;
   const pending = [];
   let send = (event, parameters) => pending.push([event, parameters]);
   frame.addEventListener('load', () => {
-    send = configureTag(frame.contentWindow, id, base, location.origin + location.pathname,
-      safeReferrer(document.referrer, location, base), document.title);
+    send = configureTag(frame.contentWindow, id, base, initial);
     for (const [event, parameters] of pending) send(event, parameters);
     pending.length = 0;
   }, { once: true });
   const listeners = new AbortController();
+  document.addEventListener('particula:topic-navigation', () => {
+    const page = location.origin + location.pathname;
+    if (page === currentPage) return;
+    send('page_view', { page_location: page, page_referrer: currentPage, page_title: document.title });
+    currentPage = page;
+  }, { signal: listeners.signal });
   document.addEventListener('particula:share', ({ detail: method }) => {
     if (method === 'native_share' || method === 'copy_link') {
       send('share', { method, content_type: 'page', item_id: location.pathname });
