@@ -19,7 +19,7 @@ your selected Particula installation.
 | `particula-aerosol-chemistry` | Bind an uptake or aging mechanism and balance the gas and particle reservoirs. | [Aerosol chemistry](../processes/resolved-chemistry.md) |
 | `particula-optics` | Convert a measured size distribution into wavelength-dependent extinction. | [Particle optics](../optics/index.md) |
 | `particula-solar-radiation` | Compare reflected solar flux above the same aerosol layer over ocean and soil. | [Solar radiative transfer](../optics/index.md#solar-flux-through-a-parcel-or-column) |
-| `particula-measurements` | Read CPC or SMPS exports, inspect quality flags and reopen a Parquet dataset. | [Instrument measurements](../data-model/measurements.md) |
+| `particula-measurements` | Align counter and sizer records on a UTC grid, then use a calibrated flow meter to derive number concentration from count rate. | [Import](../data-model/measurements.md) · [Compare](../data-model/measurement-collections.md) · [Calibrate](../data-model/measurement-processing.md) |
 
 Use `particula-studies-literature` for simulation analysis and literature reports. In plugin versions through 0.3.4, the analysis skill is named `particula-analyze`.
 

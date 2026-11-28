@@ -9,7 +9,7 @@ measurements and field observations.
 | --- | --- |
 | Select published gas reactions or model particle aging and uptake | [Gas mechanisms and reaction catalog](https://uncscode.github.io/particula/guide/processes/gas-chemistry/) · [Resolved particle chemistry](https://uncscode.github.io/particula/guide/processes/resolved-chemistry/) |
 | Predict aerosol scattering, absorption or the change in reflected sunlight | [Particle optics](https://uncscode.github.io/particula/guide/optics/) · [Solar flux through a parcel or column](https://uncscode.github.io/particula/guide/optics/#solar-flux-through-a-parcel-or-column) |
-| Read particle-counter logs and mobility spectra, including quality flags and size grids | [Instrument measurements](https://uncscode.github.io/particula/guide/data-model/measurements/) |
+| Import counter logs and mobility spectra, compare sampling windows, and replay a calibrated product | [Instrument measurements](https://uncscode.github.io/particula/guide/data-model/measurements/) · [Campaign alignment](https://uncscode.github.io/particula/guide/data-model/measurement-collections/) · [Calibration and processing](https://uncscode.github.io/particula/guide/data-model/measurement-processing/) |
 
 <!-- RECENT_NEWS_START -->
 <!-- RECENT_NEWS_END -->

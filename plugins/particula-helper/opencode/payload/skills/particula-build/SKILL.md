@@ -18,7 +18,7 @@ For a specialized calculation, use the workflow that owns its inputs and checks:
 - [Aerosol chemistry](../particula-aerosol-chemistry/SKILL.md) for bulk reactions, uptake and coupled inventories.
 - [Particle optics](../particula-optics/SKILL.md) for particle spectra and population coefficients.
 - [Solar radiative transfer](../particula-solar-radiation/SKILL.md) for column fluxes and sensor radiance.
-- [Instrument measurements](../particula-measurements/SKILL.md) for profiled imports, QC and measurement grids.
+- [Instrument measurements](../particula-measurements/SKILL.md) for instrument imports, campaign alignment, calibration and replayable products.
 
 ## Shared operating rules
 Use the selected interpreter’s `python -m particula_docs --json` to locate and search version-matched installed docs before relying on the live site; see `../../references/sources.md` for commands and older-version fallback.

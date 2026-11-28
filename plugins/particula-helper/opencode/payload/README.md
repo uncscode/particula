@@ -46,7 +46,7 @@ See `references/sources.md` for search commands and older-version fallback.
 | [Aerosol chemistry](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-aerosol-chemistry/SKILL.md) | Bind an uptake or aging mechanism and balance the gas and particle reservoirs. |
 | [Particle optics](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-optics/SKILL.md) | Convert a measured size distribution into wavelength-dependent extinction. |
 | [Solar radiative transfer](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-solar-radiation/SKILL.md) | Compare reflected solar flux above the same aerosol layer over ocean and soil. |
-| [Instrument measurements](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-measurements/SKILL.md) | Read CPC or SMPS exports, inspect quality flags and reopen a Parquet dataset. |
+| [Instrument measurements](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-measurements/SKILL.md) | Align counter and sizer records on a UTC grid, then use a calibrated flow meter to derive number concentration from count rate. |
 
 ## Fit a chamber experiment or discover a reaction network
 
