@@ -7,14 +7,14 @@ The site uses the Google tag directly. A Tag Manager container is unnecessary.
 
 ## Read the GA4 dashboard
 
+The dashboard is private. Contact the Particula developers to request access.
+
 Open **Reports → Particula documentation → Website activity** in the
 Particula GA4 property. **Visits and pages** shows sessions, page views,
 traffic sources, landing pages and a country map. **Visitor locations**
 shows sessions by region, country or city. **Shares by page** counts
 successful Share actions and the readers who used the button on each page.
-Maintainers with access to the Particula GA4 property can view these reports.
-Google Cloud setup is only
-needed for the optional local reporting workflow below.
+Google Cloud setup is only needed for the optional local reporting workflow below.
 
 ## Activate, verify or disable collection
 
