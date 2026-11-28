@@ -7,7 +7,7 @@ import pytest
 
 pl = pytest.importorskip("polars")
 pytest.importorskip("pint")
-pytest.importorskip("jsonschema")
+jsonschema = pytest.importorskip("jsonschema")
 from particula.data import (  # noqa: E402
     Calibration,
     Deployment,
@@ -155,6 +155,41 @@ def test_execute_compose_and_replay(tmp_path):
         if reference_frame is not None:
             assert reference_frame.equals(materialized.frame)
         reference_frame = materialized.frame
+
+
+def test_input_roles_reserve_nested_parent_separator():
+    """A direct role cannot claim the scan ID of a nested input."""
+    _, proc, _ = _lab()
+    signal = proc.inputs["signal"]
+    with pytest.raises(ValueError, match="double underscores"):
+        replace(proc, inputs={"flow": signal, "flow__signal": signal})
+    recipe = proc.bind(signal="volts__raw", output="flow").describe()
+    schema = jsonschema.Draft202012Validator(describe_recipe())
+    assert schema.is_valid(recipe)
+    recipe["steps"][0]["inputs"] = {"flow__signal": "volts__raw"}
+    assert not schema.is_valid(recipe)
+
+
+@pytest.mark.parametrize("discovery", ["describe", "available_operations"])
+def test_editing_discovery_preserves_calibration_and_schema(discovery):
+    """Editing a returned contract leaves numerical flow and validation intact."""
+    registry, proc, cert = _lab()
+    _, _, voltage, _ = _inputs(registry, (cert,))
+    if discovery == "describe":
+        records = registry.describe()
+    else:
+        records = list(registry.available_operations(voltage).values())
+    descriptions = {record["operation"]: record for record in records}
+    descriptions[proc.operation]["coefficient_units"]["gain"] = "cm^3/s/V"
+    rolling = "particula.signal.voltage_mean"
+    descriptions[rolling]["parameters"]["properties"]["window"]["minimum"] = 10
+
+    flow = registry.resolve(proc.operation, "1").configure(calibration="F-1")
+    assert flow.execute(signal=voltage).frame[
+        "flow"
+    ].to_list() == pytest.approx([0.6, 0.6, 0.6, 0.0])
+    mean = registry.resolve(rolling, "1").configure(window=3, max_gap_seconds=2)
+    assert mean.execute(signal=voltage).frame["mean_voltage"].to_list()[2] == 2
 
 
 def test_registry_calibration_and_binding_failures():

@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
 from typing import TYPE_CHECKING, Protocol
 
@@ -146,8 +147,9 @@ class MeasurementProcess:
     Args:
         operation: Package-qualified operation ID.
         version: Implementation version used to replay recipes.
-        inputs: Ordered roles with scalar quantity and required unit. The
-            first role supplies the output clock for exact-time alignment.
+        inputs: Ordered roles with scalar quantity and required unit. Double
+            underscores in scan IDs separate nested roles and are reserved.
+            The first role supplies the output clock for exact-time alignment.
         output: Result quantity and unit.
         output_field: Column name for the computed values.
         implementation: Trusted callable receiving named input expressions,
@@ -194,9 +196,11 @@ class MeasurementProcess:
         ):
             raise ValueError("Expected a qualified operation ID and version")
         if not self.inputs or not all(
-            _NAME.fullmatch(key) for key in self.inputs
+            _NAME.fullmatch(key) and "__" not in key for key in self.inputs
         ):
-            raise ValueError("Expected named input roles")
+            raise ValueError(
+                "Expected named input roles without double underscores"
+            )
 
         if (
             not _NAME.fullmatch(self.output_field)
@@ -223,7 +227,7 @@ class MeasurementProcess:
         Draft202012Validator.check_schema(self.parameter_schema)
 
     def describe(self) -> dict:
-        """Return a portable description for discovery and recipe authors."""
+        """Return an independently editable description for recipe authors."""
         return {
             "operation": self.operation,
             "version": self.version,
@@ -232,8 +236,8 @@ class MeasurementProcess:
             },
             "output": asdict(self.output),
             "output_field": self.output_field,
-            "coefficient_units": self.coefficient_units,
-            "parameters": self.parameter_schema,
+            "coefficient_units": self.coefficient_units.copy(),
+            "parameters": deepcopy(self.parameter_schema),
             "mode": self.mode,
             "positive_inputs": list(self.positive_inputs),
             "history_parameters": list(self.history_parameters)

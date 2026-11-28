@@ -14,7 +14,7 @@
       "properties":{
         "operation":{"type":"string","pattern":"^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$","description":"Qualified registered operation ID."},
         "version":{"type":"string","minLength":1,"description":"Exact implementation version."},
-        "inputs":{"type":"object","minProperties":1,"additionalProperties":{"$ref":"#/$defs/alias"},"description":"Map each physical role to an external input or preceding step."},
+        "inputs":{"type":"object","minProperties":1,"propertyNames":{"$ref":"#/$defs/alias","not":{"pattern":"__"}},"additionalProperties":{"$ref":"#/$defs/alias"},"description":"Map each physical role to an external input or preceding step. Double underscores are reserved for nested scan IDs in role names."},
         "output":{"$ref":"#/$defs/alias","description":"New alias for the step's product."},
         "parameters":{"type":"object","description":"Operation parameters, including an effective-dated calibration reference when required."}
       }

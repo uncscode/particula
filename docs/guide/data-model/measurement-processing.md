@@ -47,8 +47,10 @@ registry.register(MeasurementProcess(
 Give the operation a qualified name and version. The registry rejects a
 duplicate pair. If the implementation or its interpretation changes, give
 the new implementation a new version for replay. `registry.describe()`
-returns the role names, quantities, units, execution mode and parameter
-schemas as ordinary data. For a custom process with additional settings,
+returns an editable copy of the role names, quantities, units, execution mode
+and parameter schemas. Use single underscores in names such as `sample_flow`.
+Particula uses double underscores to separate roles in nested parent scan IDs.
+For a custom process with additional settings,
 supply its JSON Schema through `parameter_schema`. Use
 `FieldContract("voltage", "V", field="sensor_voltage")` when an export has
 several voltage fields and only one can drive the calibration.
