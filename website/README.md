@@ -49,6 +49,9 @@ fingerprint does not claim execution against every later library revision.
 See [authoring instructions](AUTHORING.md) and
 [API diagnostics](API_DIAGNOSTICS.md).
 
+For site visits, sharing, local funnel reports and activation, see the
+[documentation analytics guide](ANALYTICS.md).
+
 ## Validation and publishing
 
 ```bash

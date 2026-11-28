@@ -187,6 +187,9 @@ def test_download_bundle_runs_with_declared_helpers(tmp_path, monkeypatch):
         {"inputs": ["helpers/fixture.py"], "device": "cpu"},
         "from helpers.fixture import VALUE\nprint(VALUE)\n",
     )
+    assert links.count('data-example-key="demo"') == 2
+    assert 'data-example-format="py"' in links
+    assert 'data-example-format="zip"' in links
     assert "demo.zip" in links
     extracted = tmp_path / "extracted"
     with zipfile.ZipFile(

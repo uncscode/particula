@@ -1,0 +1,22 @@
+{
+  "pages": [
+    ["/particula/", 540, 2, 3, 0],
+    ["/particula/guide/getting-started/installation/", 400, 2, 4, 0],
+    ["/particula/guide/getting-started/first-simulation/", 290, 2, 4, 0],
+    ["/particula/studies/tutorials/first_cpu_workflow/", 270, 4, 11, 84],
+    ["/particula/studies/", 230, 1, 3, 0],
+    ["/particula/studies/tutorials/figure_styles/", 180, 6, 9, 36],
+    ["/particula/mock/other-pages/", 790, 3, 6, 30]
+  ],
+  "sessions": {"metricHeaders":[{"name":"sessions"}],"rows":[{"metricValues":[{"value":"1200"}]}],"rowCount":1},
+  "onboarding": {"funnelTable":{
+    "dimensionHeaders":[{"name":"funnelStepName"}],
+    "metricHeaders":[{"name":"funnelStepCompletionRate"},{"name":"activeUsers"}],
+    "rows":[
+      {"dimensionValues":[{"value":"1. Installation"}],"metricValues":[{"value":"0.4"},{"value":"300"}]},
+      {"dimensionValues":[{"value":"2. First simulation"}],"metricValues":[{"value":"0.75"},{"value":"120"}]},
+      {"dimensionValues":[{"value":"3. First CPU study"}],"metricValues":[{"value":"0.4"},{"value":"90"}]},
+      {"dimensionValues":[{"value":"4. Download"}],"metricValues":[{"value":"0"},{"value":"36"}]}
+    ]}},
+  "journeys": [[220,44,16],[200,70],[200,13]]
+}

@@ -1,6 +1,7 @@
 ---
 import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
 import Search from './Search.astro';
+import SharePage from './SharePage.astro';
 import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
 import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 ---
@@ -17,5 +18,5 @@ import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
   <SiteTitle />
   </div>
   <div class="header-search"><Search /></div>
-  <div class="header-tools"><SocialIcons /><ThemeSelect /></div>
+  <div class="header-tools"><SharePage /><SocialIcons /><ThemeSelect /></div>
 </div>
