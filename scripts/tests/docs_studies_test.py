@@ -115,6 +115,7 @@ def test_shared_companion_multiscript_and_prose_only_studies(tmp_path):
             if f"Calculation · {key}]" in line
         )
         assert f"{key}/#python-source" in row
+        assert f'data-example-key="{key}"' in row
         assert f'/downloads/{key}.py"' in row
         assert (f'/downloads/{key}.zip"' in row) == bool(
             runs[key].get("inputs")

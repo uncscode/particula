@@ -36,6 +36,8 @@ def download_links(key, has_inputs, base):
         files.append((f"{key}.zip", "Download complete ZIP"))
     return " · ".join(
         f'<a href="{base}downloads/{html.escape(name)}" '
+        f'data-example-key="{html.escape(key)}" '
+        f'data-example-format="{Path(name).suffix[1:]}" '
         f'download="{html.escape(name)}">{label}</a>'
         for name, label in files
     )

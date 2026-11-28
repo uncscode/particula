@@ -57,6 +57,8 @@ jobs:
             python scripts/docs_examples.py check --changed --base "$base"
           fi
       - name: Build and verify the full site
+        env:
+          PUBLIC_GA4_MEASUREMENT_ID: ${{ github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.PUBLIC_GA4_MEASUREMENT_ID || '' }}
         run: npm --prefix website run build
       - name: Generate execution inventory
         run: python scripts/docs_report.py

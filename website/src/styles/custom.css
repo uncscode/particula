@@ -90,9 +90,10 @@ pre.mermaid svg { display: block; margin: auto; max-width: 100%; }
 .reading-layout .sl-container { margin-inline: auto; }
 @media (max-width: 49.999rem) {
   :root { --sl-nav-height: 7.25rem; }
-  .particula-header { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: .5rem; }
-  .header-search { grid-row: 2; }
-  .navigation-toggle span, .header-tools { display: none; }
+  .particula-header { grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: .5rem; }
+  .header-search { grid-row: 2; grid-column: 1 / -1; }
+  .header-tools { grid-row: 1; grid-column: 2; }
+  .navigation-toggle span, .header-tools > :not(.share-page) { display: none; }
   .navigation-toggle { min-height: 2.5rem; min-width: 2.5rem; }
 }
 /* Equal outer gutters center the article itself, independent of either menu. */

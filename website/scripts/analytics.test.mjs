@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { matchesSite, safeReferrer, startAnalytics } from '../src/components/analytics.mjs';
+
+const site = 'https://uncscode.github.io';
+const base = '/particula/';
+const location = new URL(site + base + 'studies/?query=private#method');
+test('only a matching origin, project path and GA4 ID enable collection', () => {
+  assert.ok(matchesSite('G-TEST123', site, base, location));
+  for (const id of [undefined, '', 'GTM-CONTAINER']) {
+    assert.equal(matchesSite(id, site, base, location), false);
+  }
+  for (const url of ['http://localhost:4321/particula/', site + '/other/', site + '/particula-copy/']) {
+    assert.equal(matchesSite('G-TEST123', site, base, new URL(url)), false);
+  }
+});
+
+test('referrers contain only the external origin or internal documentation path', () => {
+  assert.equal(safeReferrer('https://example.org/path?person=x', location, base), 'https://example.org');
+  assert.equal(safeReferrer(site + '/another-project/private', location, base), site);
+  assert.equal(safeReferrer(location.href, location, base), site + base + 'studies/');
+  for (const value of ['', 'bad url', 'file:///home/user/document']) {
+    assert.equal(safeReferrer(value, location, base), '');
+  }
+});
+
+test('one config view, successful shares and marked downloads only', () => {
+  const listeners = new Map();
+  const tags = [];
+  const child = { history: { replaceState() {} }, document: {
+    createElement: () => ({}), head: { append: tag => tags.push(tag) },
+  } };
+  const frame = { contentWindow: child, addEventListener(_, ready) { this.ready = ready; }, remove() {} };
+  const document = {
+    body: { append: f => f.ready() },
+    referrer: location.href, createElement: () => frame,
+    addEventListener: (name, listener) => listeners.set(name, listener),
+  };
+  const win = { document, location };
+  startAnalytics(win, 'G-TEST123', base);
+  assert.equal(tags.length, 1);
+  assert.equal(tags[0].referrerPolicy, 'no-referrer');
+  const config = child.dataLayer[1][2];
+  assert.equal(config.page_location, site + location.pathname);
+  assert.equal(config.page_referrer, config.page_location);
+  assert.equal(config.cookie_path, base);
+  for (const detail of ['native_share', 'copy_link', 'cancel']) {
+    listeners.get('particula:share')({ detail });
+  }
+  for (const format of ['py', 'zip']) {
+    listeners.get('click')({ target: { closest: () => ({
+      dataset: { exampleKey: 'demo', exampleFormat: format }, download: 'demo.' + format,
+    }) } });
+  }
+  listeners.get('click')({ target: { closest: () => null } });
+  assert.deepEqual(child.dataLayer.slice(3).map(args => args[1]),
+    ['share', 'share', 'example_download', 'example_download']);
+  assert.equal(child.dataLayer[3][2].item_id, location.pathname);
+  assert.equal(child.dataLayer[6][2].file_name, 'demo.zip');
+});

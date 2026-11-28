@@ -1,0 +1,65 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<div id="analytics-settings" data-id={import.meta.env.PUBLIC_GA4_MEASUREMENT_ID}
+  data-origin={Astro.site?.origin} data-base={base} hidden>
+  <button type="button" class="settings">Analytics preferences</button>
+  <section aria-label="Analytics preferences" class="choice" hidden>
+    <p>Allow Google Analytics cookies to help improve Particula? We count visits, example downloads, and use of Share. You can change this in the navigation menu.</p>
+    <button type="button" value="allow">Allow analytics</button>
+    <button type="button" value="decline">Decline</button>
+  </section>
+</div>
+<script>
+  import { matchesSite, startAnalytics } from './analytics.mjs';
+  const root = document.querySelector<HTMLElement>('#analytics-settings');
+  if (root) {
+    const { id, origin, base } = root.dataset;
+    if (id && base && matchesSite(id, origin, base, location)) {
+      const key = 'particula.analytics.consent';
+      const settings = root.querySelector<HTMLButtonElement>('.settings')!;
+      const choice = root.querySelector<HTMLElement>('.choice')!;
+      // Move the prompt outside the closed navigation popover.
+      document.body.append(choice);
+      let stop: (() => void) | undefined;
+      function apply(value: string | null) {
+        choice.hidden = value === 'allow' || value === 'decline';
+        if (value === 'allow' && !stop) {
+          stop = startAnalytics(window, id, base);
+        } else if (stop && value !== 'allow') {
+          stop();
+          stop = undefined;
+        }
+      }
+      settings.onclick = () => {
+        document.querySelector<HTMLElement>('#starlight__sidebar')?.hidePopover();
+        choice.hidden = false;
+        choice.querySelector('button')?.focus();
+      };
+      choice.querySelectorAll('button').forEach((button) => {
+        button.onclick = () => {
+          try { localStorage.setItem(key, button.value); } catch { /* Current document only. */ }
+          apply(button.value);
+        };
+      });
+      window.addEventListener('storage', (event) => {
+        if (event.key === key || event.key === null) apply(event.newValue);
+      });
+      root.hidden = false;
+      let saved = null;
+      try { saved = localStorage.getItem(key); } catch { /* Ask before collection. */ }
+      apply(saved);
+    }
+  }
+</script>
+<style>
+  .choice {
+    position: fixed; inset: auto 1rem 1rem auto; z-index: calc(var(--sl-z-index-navbar) + 1);
+    max-width: min(26rem, calc(100vw - 2rem)); background: var(--sl-color-bg-nav);
+    color: var(--sl-color-text); border: 1px solid var(--sl-color-gray-5);
+    border-radius: .5rem; padding: 1rem; box-shadow: var(--sl-shadow-lg);
+  }
+  .choice p { margin: 0 0 .75rem; }
+  button { font: inherit; cursor: pointer; color: var(--sl-color-white); background: var(--sl-color-bg-nav);
+    border: 1px solid var(--sl-color-gray-5); border-radius: .35rem; padding: .35rem .6rem; }
+</style>

@@ -1,0 +1,67 @@
+<div class="share-page">
+  <button type="button" aria-label="Share this page" hidden>Share</button>
+  <span role="status"></span>
+</div>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.share-page button');
+  const status = document.querySelector<HTMLElement>('.share-page [role="status"]');
+  if (button && status && (typeof navigator.share === 'function' || typeof navigator.clipboard?.writeText === 'function')) {
+    button.hidden = false;
+    let clearStatus: number;
+    button.addEventListener('click', async () => {
+      clearTimeout(clearStatus);
+      status.textContent = '';
+      const url = new URL(location.href);
+      url.search = '';
+      const nativeShare = typeof navigator.share === 'function';
+      try {
+        if (nativeShare) {
+          await navigator.share({ title: document.title, url: url.href });
+        } else {
+          await navigator.clipboard.writeText(url.href);
+          status.textContent = 'Link copied';
+        }
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) {
+          status.textContent = 'Use the address bar to copy this link.';
+        }
+        clearStatus = window.setTimeout(() => { status.textContent = ''; }, 5000);
+        return;
+      }
+      document.dispatchEvent(new CustomEvent('particula:share', {
+        detail: nativeShare ? 'native_share' : 'copy_link',
+      }));
+      clearStatus = window.setTimeout(() => { status.textContent = ''; }, 3000);
+    });
+  }
+</script>
+
+<style>
+  .share-page { position: relative; }
+  button {
+    background: transparent;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .4rem;
+    color: var(--sl-color-white);
+    cursor: pointer;
+    font: inherit;
+    font-size: .85rem;
+    min-height: 2.5rem;
+    padding-inline: .7rem;
+  }
+  button:hover { background: var(--sl-color-gray-6); }
+  [role="status"]:not(:empty) {
+    position: absolute;
+    top: calc(100% + .25rem);
+    right: 0;
+    z-index: 1;
+    width: max-content;
+    max-width: 15rem;
+    background: var(--sl-color-bg-nav);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .4rem;
+    padding: .35rem .6rem;
+    font-size: .85rem;
+  }
+</style>
