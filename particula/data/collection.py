@@ -56,7 +56,7 @@ class MeasurementCollection(Mapping[str, Measurement]):
             if event.member not in members:
                 raise ValueError(f"Unknown event member {event.member!r}")
             if (
-                event.field
+                event.field is not None
                 and event.field
                 not in members[event.member].lazy_frame.collect_schema()
             ):
@@ -114,7 +114,8 @@ class MeasurementCollection(Mapping[str, Measurement]):
             fields: Per-member scalar or common-grid spectrum field names.
             exposure: Verified duration in seconds per member, starting at the
                 scan timestamp. Nominal scan or retrace times are insufficient.
-            exclude_events: Event kinds to omit within their field/member scope.
+            exclude_events: One event kind or a sequence of kinds to omit
+                within their field or member scope.
             exclude_flags: Vendor or derived flags to omit by member.
             exclude_repaired: Omit reconstructed records if true.
 
@@ -135,7 +136,9 @@ class MeasurementCollection(Mapping[str, Measurement]):
             weighting=weighting,
             fields=fields,
             exposure=exposure,
-            exclude_events=tuple(exclude_events),
+            exclude_events=(exclude_events,)
+            if isinstance(exclude_events, str)
+            else tuple(exclude_events),
             exclude_flags=exclude_flags,
             exclude_repaired=exclude_repaired,
         )

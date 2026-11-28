@@ -97,8 +97,9 @@ retains all of its samples. Use `exclude_repaired=True` when the analysis
 should omit reconstructed logger records.
 
 For a documented change in sampling conditions, record a time-bounded
-campaign event. This example represents a hypothetical five-minute zero
-check on the inlet counter. Exclude that event in analyses of ambient air.
+campaign event. Omit `field` for a member-wide event, or supply the name
+of an existing field to limit the exclusion to that channel. This example
+excludes a five-minute zero check from the inlet counter's ambient readings.
 
 ```python
 from particula.data import CampaignEvent
@@ -110,7 +111,7 @@ zero_check = CampaignEvent(
 annotated = MeasurementCollection(members, events=[zero_check])
 ambient = annotated.select_time(start, stop).average(
     every="1m", origin=start, weighting="sample", fields=fields,
-    exclude_events=("zero_check",),
+    exclude_events="zero_check",
 ).align_windows(how="grid")
 ```
 

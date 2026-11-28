@@ -69,7 +69,8 @@ def _minute_grid(campaign, fields, *, start=START, stop=None, **policy):
     )
 
 
-def test_sample_scopes_and_time_boundaries(tmp_path):
+@pytest.mark.parametrize("exclude_events", ["zero_check", ["zero_check"]])
+def test_sample_scopes_and_time_boundaries(tmp_path, exclude_events):
     """Equal clocks on distinct records or deployments preserve each reading."""
     inlet = _counter(
         tmp_path, "inlet", [(0, 10, 1), (0, 20, 1), (60, 0, 1), (120, 1, 1)]
@@ -88,7 +89,7 @@ def test_sample_scopes_and_time_boundaries(tmp_path):
     fields = {"inlet": ["count_rate", "temperature"], "outlet": ["count_rate"]}
     unmasked = _minute_grid(campaign, fields, weighting="sample")
     masked = _minute_grid(
-        campaign, fields, weighting="sample", exclude_events=["zero_check"]
+        campaign, fields, weighting="sample", exclude_events=exclude_events
     )
     assert unmasked["inlet.count_rate"].to_list() == [15.0, 0.0]
     assert unmasked["inlet.count_rate.n"].to_list() == [2, 1]
@@ -98,6 +99,16 @@ def test_sample_scopes_and_time_boundaries(tmp_path):
     assert masked["outlet.count_rate"].to_list() == [90.0, None]
     assert masked["outlet.count_rate.n"].to_list() == [1, 0]
     assert inlet.frame.height == 4
+
+
+def test_empty_event_field_is_rejected(tmp_path):
+    """An empty field name cannot silently disable a campaign exclusion."""
+    inlet = _counter(tmp_path, "inlet", [(0, 10, 1)])
+    event = CampaignEvent(
+        "zero_check", START, START + timedelta(minutes=1), "inlet", field=""
+    )
+    with pytest.raises(ValueError, match="Unknown event field"):
+        MeasurementCollection({"inlet": inlet}, events=[event])
 
 
 def test_verified_exposure_across_window_and_selection(tmp_path):
@@ -404,7 +415,8 @@ def test_nearest_matches_within_tolerance(tmp_path):
     assert matches["time_offset_ns"].to_list() == [-(10**9), 2 * 10**9, None]
 
 
-def test_event_clips_exposure_across_windows(tmp_path):
+@pytest.mark.parametrize("exclude_events", ["zero_check", ("zero_check",)])
+def test_event_clips_exposure_across_windows(tmp_path, exclude_events):
     """Subtract the union of scoped exclusions from the observed support."""
     inlet = _counter(tmp_path, "one", [(45, 20, 75)])
     events = [
@@ -427,7 +439,7 @@ def test_event_clips_exposure_across_windows(tmp_path):
         {"inlet": ["count_rate", "temperature"]},
         weighting="exposure",
         exposure={"inlet": "live_seconds"},
-        exclude_events=("zero_check",),
+        exclude_events=exclude_events,
     )
     assert masked["inlet.count_rate.exposure_s"].to_list() == [5.0, 45.0]
     assert masked["inlet.temperature.exposure_s"].to_list() == [5.0, 50.0]
