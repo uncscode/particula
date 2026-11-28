@@ -101,7 +101,8 @@ def _deck_rate(kind, values):
 
 
 def _deck_units(pinned, header):
-    # See the deck-level verification in plans/chemical-channel-catalog.md.
+    # Deck-level unit checks are recorded in the CAMx and PMCAMx section of
+    # docs/studies/validation/condensation/gas-chemistry.md.
     if pinned:
         return "molecule/cm^3", "s", "verified source deck SHA-256"
     clauses = re.split(r"[:;,]", header.get("description", ""))

@@ -88,6 +88,63 @@ weights rejected before export even when an inert weight was absent. The
 rejection preserved the existing destination file. The pinned NCAR full example
 also rejected its unsupported emissions section.
 
+## Reaction catalog checks
+
+The source comparison runs all seven gas options through one CPU solver.
+Starting with 1 µmol m⁻³ each of NO and O₃, the 298 K NO remaining after
+60 s is 0.586070 µmol m⁻³ for WACCM, E3SM, WRF-Chem, CMAQ and PMCAMx,
+0.594653 for CAMx and 0.615928 for MCM. Across all four gas species
+and all three temperatures, the largest absolute concentration error was
+2.47 × 10⁻⁹ µmol m⁻³ against the analytical solution. The separate SOAP comparison checks
+the CG20→CG19 gain of 1.075 in the base archive and 1.000 in the alternative.
+Prescribed OH, host rate inputs, yields and partitioning require additional
+modeling before running SOAP as a particle chemistry process.
+[Reproduce the qualification](https://github.com/uncscode/particula/blob/7bb3ad29b2056aec1245c3ab3a5d8c6db60796ef/scripts/assess_chemical_catalog.py) ·
+[PMCAMx-SR source archives](https://doi.org/10.5281/zenodo.4071362)
+
+### Unit evidence for CAMx and PMCAMx imports
+
+Both model readers select one unit system for the entire gas rate deck.
+For CAMx 7.20, `readchm.f` counts rows of absolute type 2 or 3. A first
+parameter above 1 counts toward ppm, and a value at or below 1 counts toward
+molecular units. The archived PMCAMx-SR reader applies the same comparison
+to positive types 2 and 3. Both select ppm only when it has more votes, choose
+molecular on a nonempty tie, and report failure when there are no votes.
+This reconstructs the host's interpretation. The physical provenance of an
+unlabelled local or reduced deck can still be ambiguous.
+[CAMx 7.20 reader](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/readchm.f#L1306-L1346) ·
+[PMCAMx-SR archive, `PMCAMx-SR-CB05/readchm.f`, lines 1047–1096](https://doi.org/10.5281/zenodo.4071362)
+
+| Exact input pinned in the catalog | Molecular / ppm votes | Independent check for NO + O₃ at 298 K |
+| --- | ---: | --- |
+| EPA CAMx 7.20 CB6r5_CF2E | 96 / 3 | Row 3 gives 1.887 × 10⁻¹⁴ cm³ molecule⁻¹ s⁻¹ from the IUPAC expression reported by Silvern et al. |
+| PMCAMx-SR v1.0 CB05 | 73 / 2 | The header explicitly declares molecular units. Row 3 gives 1.955 × 10⁻¹⁴ cm³ molecule⁻¹ s⁻¹ from the JPL expression reported in the same study. |
+
+For reaction order *n*, the molecular system uses
+(cm³ molecule⁻¹)ⁿ⁻¹ s⁻¹ and the mixing-ratio system uses ppm¹⁻ⁿ min⁻¹.
+For type 3, the source activation parameter and reference temperature are in
+kelvin. The host builds an internal table in ppm¹⁻ⁿ h⁻¹. Its conversion uses
+order and temperature/pressure scaling, with a reference state of 298 K and
+1013 mb. The catalog retains the original input parameters. Its native
+compiler accepts verified molecular inputs and reports an explicit conversion
+requirement for declared ppm inputs. The literature comparison checks one
+channel independently of the deck-level evidence.
+[CAMx 7.20 guide, §3.1, Table 3-3b](https://www.camx.com/Files/CAMxUsersGuide_v7.20.pdf) ·
+[CAMx rate-table implementation](https://github.com/wcd940816/camx7.2modified/blob/dc4351b4dd5499cc53fc230317875ab831772473/src.v7.20/CAMx/exptbl.f#L53-L115) ·
+[Silvern et al. (2018)](https://doi.org/10.1029/2018GL077728)
+
+The PMCAMx-SR aerosol module has its own unit contract. In both archived
+`SOAP/soachem.f` files, the precursor prefactor is cm³ molecule⁻¹ s⁻¹ and
+the exponential parameter is in kelvin. The module uses pressure (mb) and
+temperature (K) to convert the precursor rate to ppm⁻¹ h⁻¹ before multiplying
+by oxidant mixing ratio (ppm) and integrating in hours. It labels the raw
+low/high-NOₓ yields ppm/ppm and applies density scaling during production.
+The aging rate argument has units ppm⁻¹ h⁻¹ at the call site, as follows
+from its product with OH in ppm and elapsed time in hours. Records from the
+two verified files expose these distinctions.
+[PMCAMx-SR base and alternative sources](https://doi.org/10.5281/zenodo.4071362) ·
+[Model and VBS study](https://gmd.copernicus.org/articles/14/2041/2021/)
+
 ## Warp compatibility
 
 The ROS3 back substitution uses an explicit read, divide and store for its
