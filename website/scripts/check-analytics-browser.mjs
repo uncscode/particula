@@ -68,23 +68,18 @@ try {
 
   async function verifyConfigured() {
     const share = page.getByRole('button', { name: 'Share this page' });
-    const choice = page.getByRole('region', { name: 'Analytics preferences' });
+    const toggle = page.getByRole('switch', { name: 'Visit analytics' });
+    const frame = page.locator('iframe[title="Documentation analytics"]');
     const actions = () => page.evaluate(() => (document.querySelector('iframe[hidden]')?.contentWindow.dataLayer || [])
       .filter(item => item[0] === 'event').map(item => [item[1], item[2]]));
     await page.goto('https://preview.test' + base);
     await share.waitFor();
-    assert.equal(await choice.isVisible(), false);
+    assert.equal(await frame.count(), 0);
+    assert.equal(await toggle.isVisible(), false);
     assert.equal(tags.length, 0);
     await page.goto(site + base + study + '?q=PRIVATE#python-source');
-    await choice.waitFor();
-    assert.equal(tags.length, 0);
-    await page.getByRole('button', { name: 'Decline', exact: true }).click();
-    await share.click();
-    assert.equal(await page.evaluate(() => window.copiedURL), site + base + study + '#python-source');
-    assert.deepEqual(await actions(), []);
-    await page.getByRole('button', { name: 'Open navigation menu' }).click();
-    await page.getByRole('button', { name: 'Analytics preferences' }).click();
-    await page.getByRole('button', { name: 'Allow analytics' }).click();
+    assert.equal(await page.getByRole('region', { name: 'Analytics preferences' }).count(), 0);
+    assert.equal(await toggle.isVisible(), false);
     await page.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer?.some(v => v[0] === 'config'));
     await share.click();
     await page.evaluate(() => { navigator.share = async () => {}; });
@@ -158,17 +153,35 @@ try {
         assert.equal(tags.length, before + 1);
       }
     }
+    // Opting out in one tab also stops collection in other open tabs.
+    const other = await context.newPage();
+    await other.goto(site + base + study);
+    await other.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
-    await page.getByRole('button', { name: 'Analytics preferences' }).click();
-    await page.getByRole('button', { name: 'Decline', exact: true }).click();
+    assert.equal(await toggle.isChecked(), true);
+    assert.equal(await page.locator('.sidebar-content > :visible').last().getAttribute('id'), 'analytics-settings');
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await toggle.isChecked(), false);
+    await frame.waitFor({ state: 'detached' });
+    await other.locator('iframe[title="Documentation analytics"]').waitFor({ state: 'detached' });
+    await other.close();
     const beforeReload = tags.length;
-    assert.equal(await page.locator('iframe[title="Documentation analytics"]').count(), 0);
     await page.reload();
+    await page.locator('.drawer-close').click();
     await share.click();
     assert.deepEqual(await actions(), []);
     assert.equal(tags.length, beforeReload);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    assert.equal(await toggle.isChecked(), false);
+    await toggle.check();
+    await page.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer);
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer);
+    assert.equal(tags.length, beforeReload + 2);
     assert.deepEqual(errors, []);
-    console.log('Verified desktop/mobile layouts, opt-in, shares, downloads and one tag per page.');
+    console.log('Verified default-on collection, menu switch, persistent opt-out, cross-tab updates, sharing and downloads.');
     if (process.env.GA4_TAG_FILE) console.log('Verified Google tag payloads with all collection requests intercepted.');
   }
 } finally {

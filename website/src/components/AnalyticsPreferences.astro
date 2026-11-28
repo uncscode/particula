@@ -1,0 +1,78 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<div id="analytics-settings" data-id={import.meta.env.PUBLIC_GA4_MEASUREMENT_ID}
+  data-origin={Astro.site?.origin} data-base={base} hidden>
+  <label>
+    <input type="checkbox" role="switch" aria-describedby="analytics-description" />
+    Visit analytics
+  </label>
+  <p id="analytics-description">Allow Google Analytics to count visits, shares and example downloads on this browser.</p>
+</div>
+
+<script>
+  import { matchesSite, startAnalytics } from './analytics.mjs';
+  const root = document.querySelector<HTMLElement>('#analytics-settings');
+  if (root) {
+    const { id, origin, base } = root.dataset;
+    if (id && base && matchesSite(id, origin, base, location)) {
+      const key = 'particula.analytics.consent';
+      const toggle = root.querySelector('input')!;
+      let stop: (() => void) | undefined;
+
+      function apply(enabled: boolean) {
+        toggle.checked = enabled;
+        if (enabled && !stop) {
+          stop = startAnalytics(window, id, base);
+        } else if (!enabled && stop) {
+          stop();
+          stop = undefined;
+        }
+      }
+
+      function restore() {
+        try {
+          apply(localStorage.getItem(key) !== 'decline');
+        } catch {
+          // When preferences cannot be read, wait for an explicit choice.
+          apply(false);
+        }
+      }
+
+      toggle.addEventListener('change', () => {
+        const enabled = toggle.checked;
+        try { localStorage.setItem(key, enabled ? 'allow' : 'decline'); } catch { /* Current page only. */ }
+        apply(enabled);
+      });
+      window.addEventListener('storage', (event) => {
+        if (event.key === key || event.key === null) restore();
+      });
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) restore();
+      });
+      restore();
+      root.hidden = false;
+    }
+  }
+</script>
+<style>
+  #analytics-settings {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  label { display: flex; align-items: center; gap: .65rem; cursor: pointer; }
+  input {
+    appearance: none; position: relative; width: 2.25rem; height: 1.3rem;
+    margin: 0; border: 1px solid currentColor; border-radius: 1rem;
+    color: var(--sl-color-gray-2); cursor: pointer;
+  }
+  input::before {
+    content: ''; position: absolute; top: 50%; left: .16rem;
+    transform: translateY(-50%); width: .85rem; height: .85rem;
+    border-radius: 50%; background: currentColor;
+  }
+  input:checked { color: var(--sl-color-text-accent); }
+  input:checked::before { left: auto; right: .16rem; }
+  p { margin: .35rem 0 0; font-size: var(--sl-text-sm); }
+</style>

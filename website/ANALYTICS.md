@@ -29,15 +29,16 @@ Google Cloud setup is only needed for the optional local reporting workflow belo
    implementation has landed, run the Documentation workflow on `main`.
    The deployment job publishes the previously built artifact. With the
    variable absent, the site builds with the Share button alone.
-3. On the published site, allow analytics and check Realtime for a page
+3. On the published site, leave visit analytics on and check Realtime for a page
    view, a share and an example download. If using the local report, compare
    the same date range and step conditions in GA4 after processing. Record the
    activation date and property reporting time zone.
 4. To disable collection, remove the variable and rebuild/deploy on `main`.
 
-Readers choose **Allow analytics** or **Decline**. They can change that choice
-under **Menu → Analytics preferences**. The choice is saved in their browser.
-The tag loads only on the canonical site after opt-in. A hidden same-origin
+On a configured production site, visit analytics starts on by default. The
+**Visit analytics** switch at the bottom of the navigation menu turns it off or
+back on. The browser remembers the choice, including a previous **Decline**,
+and updates other open Particula tabs. A hidden same-origin
 document gives it a canonical URL, the public page title and a sanitized
 referrer. Search terms and fragments stay in the reader’s tab. Use explicit
 events for engagement analysis; scrolling and time spent reading are outside
@@ -121,4 +122,4 @@ ES module and `CHROMIUM_EXECUTABLE` to an installed Chromium binary. To
 inspect Google's actual event serialization, provide `GA4_TAG_FILE` pointing
 to a local copy of the public gtag.js script for the ID used in the build.
 Run the check with `--disabled` after building without a measurement ID to
-verify analytics stays off even when the browser previously opted in.
+verify analytics stays off even when the browser previously enabled visit analytics.
