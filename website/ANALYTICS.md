@@ -1,4 +1,4 @@
-# Documentation analytics
+# Site analytics for Particula maintainers
 
 The **Particula Documentation** GA4 web stream covers
 `https://uncscode.github.io/particula/`. Its public measurement ID is
@@ -12,7 +12,8 @@ Particula GA4 property. **Visits and pages** shows sessions, page views,
 traffic sources, landing pages and a country map. **Visitor locations**
 shows sessions by region, country or city. **Shares by page** counts
 successful Share actions and the readers who used the button on each page.
-These reports use your existing GA4 login. Google Cloud setup is only
+Maintainers with access to the Particula GA4 property can view these reports.
+Google Cloud setup is only
 needed for the optional local reporting workflow below.
 
 ## Activate, verify or disable collection
