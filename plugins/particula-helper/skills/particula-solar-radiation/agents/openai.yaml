@@ -1,0 +1,3 @@
+interface:
+  display_name: "Particula Solar radiative transfer"
+  short_description: "Solve spectral shortwave flux and radiance"

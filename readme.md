@@ -5,6 +5,12 @@ collide, and deposit. Combine physical processes in a simulation, track how
 particle size and composition change, and compare the results with laboratory
 measurements and field observations.
 
+| Research task | Start here |
+| --- | --- |
+| Select published gas reactions or model particle aging and uptake | [Gas mechanisms and reaction catalog](https://uncscode.github.io/particula/guide/processes/gas-chemistry/) · [Resolved particle chemistry](https://uncscode.github.io/particula/guide/processes/resolved-chemistry/) |
+| Predict aerosol scattering, absorption or the change in reflected sunlight | [Particle optics](https://uncscode.github.io/particula/guide/optics/) · [Solar flux through a parcel or column](https://uncscode.github.io/particula/guide/optics/#solar-flux-through-a-parcel-or-column) |
+| Read particle-counter logs and mobility spectra, including quality flags and size grids | [Instrument measurements](https://uncscode.github.io/particula/guide/data-model/measurements/) |
+
 <!-- RECENT_NEWS_START -->
 <!-- RECENT_NEWS_END -->
 
@@ -28,7 +34,8 @@ conda install -c conda-forge particula
 - [Browse literature studies](https://uncscode.github.io/particula/studies/literature/) for comparisons with published experiments and models.
 - [Find runnable studies](https://uncscode.github.io/particula/studies/) and the [theory behind the models](https://uncscode.github.io/particula/theory/).
 - [Explore aerosol topics](https://uncscode.github.io/particula/guide/topics/) or look up a function in the [API reference](https://uncscode.github.io/particula/api/).
-- [Set up Particula Helper](https://uncscode.github.io/particula/guide/agent-plugins/) or [contribute to Particula](https://uncscode.github.io/particula/contribute/CONTRIBUTING/).
+- [Set up Particula Helper](https://uncscode.github.io/particula/guide/agent-plugins/) and [choose a science skill](https://uncscode.github.io/particula/guide/agent-plugins/#choose-a-science-skill) for your research question.
+- [Contribute to Particula](https://uncscode.github.io/particula/contribute/CONTRIBUTING/).
 
 ## Citation
 

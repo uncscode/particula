@@ -1,0 +1,3 @@
+interface:
+  display_name: "Particula Aerosol chemistry"
+  short_description: "Model particle aging and reactive gas uptake"

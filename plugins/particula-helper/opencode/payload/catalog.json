@@ -1,5 +1,9 @@
 [
   {
+    "description": "Build resolved particle bulk reactions and gas-to-particle reactive uptake in Particula, bind material columns, and check coupled gas and particle inventories.",
+    "name": "particula-aerosol-chemistry"
+  },
+  {
     "description": "Design and write Particula aerosol simulations; use for scripts, notebooks, process selection, parameter sweeps, or translating a research question into a model.",
     "name": "particula-build"
   },
@@ -24,8 +28,20 @@
     "name": "particula-examples"
   },
   {
+    "description": "Select, lock and run atmospheric gas mechanisms from the Particula reaction catalog, author gas-phase rate laws, or check source kinetics against a box model.",
+    "name": "particula-gas-chemistry"
+  },
+  {
     "description": "Explain aerosol science and Particula APIs with authoritative sources; use for tutorials, feature questions, equations, units, or choosing a modeling approach.",
     "name": "particula-guide"
+  },
+  {
+    "description": "Read particle-counter logs and mobility-sizer spectra, validate custom instrument profiles, preserve measurement quality flags, and stream large Particula datasets to Parquet.",
+    "name": "particula-measurements"
+  },
+  {
+    "description": "Calculate Mie scattering, absorption, polarization and population optical coefficients, record optical histories, or fit particle optical measurements in Particula.",
+    "name": "particula-optics"
   },
   {
     "description": "Plan Particula repository features, maintenance, or research when a development plan or issue scope is requested; define code boundaries, scientific acceptance criteria, dependencies, and evidence. Not for designing an aerosol simulation study.",
@@ -50,6 +66,10 @@
   {
     "description": "Set up and inspect a local Particula Python environment; use for installation, dependency problems, environment selection, or first-run verification.",
     "name": "particula-setup"
+  },
+  {
+    "description": "Model solar shortwave transfer through aerosol parcels and layered columns, compare surfaces, or match broadband flux and directional sensor radiance in Particula.",
+    "name": "particula-solar-radiation"
   },
   {
     "description": "Reproduce a published aerosol comparison and extend it with existing data and controlled Particula simulations. Use for process discovery, uncertainty analysis and finding-led literature reports.",

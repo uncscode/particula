@@ -3,12 +3,23 @@
 <a id="ai-assistants"></a>
 <a id="agentic-plugins"></a>
 
-Particula Helper provides ten researcher workflows covering environment setup,
-guidance, simulation design, chamber fitting, reaction discovery, execution, analysis, TOC figure design, debugging and issue reporting,
-plus six repository development skills for planning, implementation, testing,
-documentation, example authoring and review. It packages instructions and Python examples; your
-assistant supplies the tools to read files and execute Python. No hosted
-simulation service or MCP server is included.
+Particula Helper supports aerosol simulation design, measurement analysis and
+scientific comparisons, plus six repository development skills for planning,
+implementation, testing, documentation, example authoring and review. Your
+assistant runs the packaged instructions and examples in your selected environment.
+
+## Choose a science skill
+
+Particula Helper 0.3.14 adds these workflows. Each uses the APIs available in
+your selected Particula installation.
+
+| Skill | Example task | Guide |
+| --- | --- | --- |
+| `particula-gas-chemistry` | Select a published reaction, lock its source and check a box-model trajectory. | [Gas chemistry](../processes/gas-chemistry.md) |
+| `particula-aerosol-chemistry` | Bind an uptake or aging mechanism and balance the gas and particle reservoirs. | [Aerosol chemistry](../processes/resolved-chemistry.md) |
+| `particula-optics` | Convert a measured size distribution into wavelength-dependent extinction. | [Particle optics](../optics/index.md) |
+| `particula-solar-radiation` | Compare reflected solar flux above the same aerosol layer over ocean and soil. | [Solar radiative transfer](../optics/index.md#solar-flux-through-a-parcel-or-column) |
+| `particula-measurements` | Read CPC or SMPS exports, inspect quality flags and reopen a Parquet dataset. | [Instrument measurements](../data-model/measurements.md) |
 
 Use `particula-studies-literature` for simulation analysis and literature reports. In plugin versions through 0.3.4, the analysis skill is named `particula-analyze`.
 

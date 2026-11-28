@@ -1,7 +1,7 @@
 {
   "name": "particula-helper",
-  "version": "0.3.13",
-  "description": "Build, run and analyze aerosol simulations; report concerns; develop, test and document Particula with illustrated examples.",
+  "version": "0.3.14",
+  "description": "Model aerosol and gas chemistry, particle optics and solar radiation, analyze instrument data, and develop and test Particula.",
   "skills": "./skills/",
   "interface": {
     "category": "Scientific Research",
@@ -16,7 +16,7 @@
     "displayName": "Particula Helper",
     "logo": "./assets/icon.png",
     "logoDark": "./assets/icon-dark.png",
-    "longDescription": "Ten researcher workflows for setup, guidance, simulation design, chamber analysis, reaction discovery, execution, analysis, TOC figure design, debugging and issue reporting, plus six Particula repository skills for planning, development, testing, documentation, illustrated example authoring and review. Uses the selected checkout and environment. Reports require researcher review before posting. No hosted service, automatic Python installation or MCP server is included.",
+    "longDescription": "Design and run aerosol simulations, select atmospheric reaction mechanisms, model particle chemistry and optics, solve shortwave transfer and analyze instrument measurements. Includes chamber fitting, reaction discovery, literature studies and six repository development skills. Uses the selected checkout and Python environment.",
     "shortDescription": "Learn, run, analyze aerosols"
   },
   "requires_local_executor": true

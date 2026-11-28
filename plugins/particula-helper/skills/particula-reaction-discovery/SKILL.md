@@ -5,6 +5,12 @@ description: Discover precursor-compatible aerosol reaction networks by screenin
 
 # Discover and test aerosol reaction networks
 
+For a specified mechanism, use [gas chemistry](../particula-gas-chemistry/SKILL.md)
+to select published channels or [aerosol chemistry](../particula-aerosol-chemistry/SKILL.md)
+to bind resolved material reactions. Use the discovery workflow below when the
+candidate pathways or their fitted rates are the research question.
+
+
 Start with the measured precursors, accessible product or phase measurements, forcing, and the residual the new chemistry should explain. For joint fits across experiments, keep intrinsic chemistry shared and bound run-specific inputs such as injection uncertainty. For setting up multiple chamber observables and physical controls use [chamber analysis](../particula-chamber-analysis/SKILL.md).
 
 ## Search one addition at a time

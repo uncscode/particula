@@ -1,7 +1,7 @@
 # Particula Helper
 
-Ten researcher skills for environment setup, aerosol science guidance, simulation
-design, chamber fitting, reaction discovery, execution, analysis, TOC graphics, debugging and issue reporting, plus six repository
+Particula Helper includes researcher workflows for designing simulations, comparing
+them with observations and interpreting the results, plus six repository
 development skills. The host supplies filesystem and
 Python execution tools. Installing this plugin does not install Particula,
 change Python environments, start a server, or run simulations.
@@ -38,6 +38,16 @@ installs include local guides, theory, contributor guidance, Python examples,
 and data/images; editable installs point to the maintained repository docs.
 See `references/sources.md` for search commands and older-version fallback.
 
+## Choose a science workflow
+
+| Skill | Example task |
+| --- | --- |
+| [Gas chemistry](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-gas-chemistry/SKILL.md) | Select a published reaction, lock its source and check a box-model trajectory. |
+| [Aerosol chemistry](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-aerosol-chemistry/SKILL.md) | Bind an uptake or aging mechanism and balance the gas and particle reservoirs. |
+| [Particle optics](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-optics/SKILL.md) | Convert a measured size distribution into wavelength-dependent extinction. |
+| [Solar radiative transfer](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-solar-radiation/SKILL.md) | Compare reflected solar flux above the same aerosol layer over ocean and soil. |
+| [Instrument measurements](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-measurements/SKILL.md) | Read CPC or SMPS exports, inspect quality flags and reopen a Parquet dataset. |
+
 ## Fit a chamber experiment or discover a reaction network
 
 Use [particula-chamber-analysis](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-chamber-analysis/SKILL.md) to screen total SOA yield, carry competing fits into size-resolved comparisons, and determine which chemistry or microphysics the measurements constrain.
@@ -67,7 +77,7 @@ GitHub access, it provides copyable Markdown.
 ## Repository development skills
 
 Use these in a selected Particula source checkout. They do not apply to every
-Python project or replace the ten researcher-oriented skills.
+Python project or replace the researcher-oriented skills.
 
 | Skill | Use |
 | --- | --- |
