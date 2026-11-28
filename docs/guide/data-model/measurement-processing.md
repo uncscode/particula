@@ -245,6 +245,9 @@ same names, order, units and coordinate values. Spectra must also share a
 diameter basis and bin geometry.
 A missing channel at any depth adds `missing:<role>` to the scan, including
 when the operation can compute a partial result from the remaining channels.
+For a role listed in `positive_inputs`, every channel must be present and
+strictly positive. A zero or negative channel adds `nonpositive:<role>`.
+The process receives a null array for that scan if either check fails.
 
 The causal voltage mean records the individual source IDs in
 `parent_signal_scan_ids` for each trailing window. Quality flags, repair

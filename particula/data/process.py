@@ -37,14 +37,25 @@ def _tag(condition: pl.Expr, reason: str) -> pl.Expr:
     return pl.when(condition).then(pl.lit(reason)).otherwise(None)
 
 
-def _missing_input(value: pl.Expr, dimensions: int) -> pl.Expr:
-    """Flag a null scalar, array or channel at any depth of a scan."""
+def _any_channel(
+    value: pl.Expr,
+    dimensions: int,
+    predicate: Callable[[pl.Expr], pl.Expr],
+    *,
+    match_null_array: bool = False,
+) -> pl.Expr:
+    """Reduce a scalar channel check to one Boolean per scan."""
     if dimensions == 0:
-        return value.is_null()
-    missing_channels = value.arr.to_list().list.eval(
-        _missing_input(pl.element(), dimensions - 1)
+        return predicate(value)
+    matches = value.arr.to_list().list.eval(
+        _any_channel(
+            pl.element(),
+            dimensions - 1,
+            predicate,
+            match_null_array=match_null_array,
+        )
     )
-    return value.is_null() | missing_channels.list.any()
+    return matches.list.any().fill_null(match_null_array)
 
 
 def _field_axes(definition: dict) -> list[dict]:
@@ -63,6 +74,15 @@ def _field_axes(definition: dict) -> list[dict]:
             "edge_convention": grid["edge_convention"],
         }
     ]
+
+
+def _mask_input(value: pl.Expr, keep: pl.Expr, dimensions: int) -> pl.Expr:
+    """Mask rejected scans while preserving the input's channel shape."""
+    if dimensions:
+        # Mask the list before restoring the fixed shape so channel access
+        # cannot expose underlying values from a null array on Polars 1.32.
+        return pl.when(keep).then(value.arr.to_list()).cast(pl.dtype_of(value))
+    return pl.when(keep).then(value)
 
 
 def _unit_transform(source: str, target: str) -> tuple[float, float]:
@@ -159,6 +179,8 @@ class MeasurementProcess:
         parameter_schema: JSON Schema for ordinary operation parameters.
         mode: Elementwise, ordered (e.g. rolling), or whole-record evaluation.
         positive_inputs: Roles requiring values strictly greater than zero.
+            For array roles, a missing or nonpositive channel masks the
+            entire input array for that scan before calling the implementation.
         same_volume_basis: Require a common inlet and declared volume basis.
         history_parameters: Names of the trailing sample count and maximum
             clock gap (seconds) for an ordered process.
@@ -333,19 +355,23 @@ class MeasurementProcess:
             role_frames.append(projection)
             link = f"parent_{role}_scan_id"
             value = pl.col(f"value_{role}")
+            dimensions = len(contract.axes)
+            missing = _any_channel(
+                value, dimensions, pl.Expr.is_null, match_null_array=True
+            )
             reasons.extend(
                 [
                     _tag(pl.col(link).is_null(), f"unmatched:{role}"),
                     _tag(
-                        pl.col(link).is_not_null()
-                        & _missing_input(value, len(contract.axes)),
+                        pl.col(link).is_not_null() & missing,
                         f"missing:{role}",
                     ),
                 ]
             )
             if role in self.positive_inputs:
-                reasons.append(_tag(value <= 0, f"nonpositive:{role}"))
-                value = pl.when(value > 0).then(value)
+                nonpositive = _any_channel(value, dimensions, lambda x: x <= 0)
+                reasons.append(_tag(nonpositive, f"nonpositive:{role}"))
+                value = _mask_input(value, ~missing & ~nonpositive, dimensions)
             bound[role] = value
             refs.append(pl.col(f"refs_{role}").fill_null(_empty_labels()))
             repairs.append(pl.col(f"repaired_{role}").fill_null(False))

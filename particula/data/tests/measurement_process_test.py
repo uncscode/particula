@@ -492,10 +492,10 @@ def test_array_roles_compare_selected_fields_coordinates(tmp_path):
 
 
 @pytest.mark.parametrize("multidimensional", [False, True])
-def test_missing_array_channel_flags_partial_reduction(
+def test_array_channel_quality_and_positive_input_mask(
     tmp_path, multidimensional
 ):
-    """A finite sum from an incomplete scan is excludable by its quality flag."""
+    """Partial sums flag missing channels; positive roles mask invalid scans."""
     profile = describe_profile("cpc-3010")
     profile["on_bad_record"] = "error"
     field = profile.pop("fields")[0]
@@ -530,6 +530,42 @@ def test_missing_array_channel_flags_partial_reduction(
         "partial_sum", exclude_flags=["missing:signal"]
     )
     assert summary.collect()["retained"].item() == 1
+
+    # Select the first channel, but require every channel in the scan
+    # (including the second row of a matrix) to be present and positive.
+    src.write_text(
+        "1700000040,1,2,3,4\n1700000041,1,0,3,4\n"
+        "1700000042,-1,2,3,4\n1700000043,1,.,3,4\n1700000044,1,2,3,0\n"
+        "1700000045,0,.,3,4\n"
+    )
+    positive = (
+        replace(
+            operation,
+            positive_inputs=("signal",),
+            output_field="first_channel",
+            implementation=lambda signal: (
+                signal.arr.get(0) if multidimensional else signal
+            ).arr.get(0),
+        )
+        .execute(signal=read_measurement(src, profile=profile))
+        .frame
+    )
+    assert positive["first_channel"].to_list() == [
+        1,
+        None,
+        None,
+        None,
+        None if multidimensional else 1,
+        None,
+    ]
+    assert positive["quality_flags"].to_list() == [
+        [],
+        ["nonpositive:signal"],
+        ["nonpositive:signal"],
+        ["missing:signal"],
+        ["nonpositive:signal"] if multidimensional else [],
+        ["missing:signal", "nonpositive:signal"],
+    ]
 
 
 def test_signed_clock_correction_retains_reported_time(tmp_path):
