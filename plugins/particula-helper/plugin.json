@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Four archive skills cover credential setup, ARM surface meteorology, NASA Earthdata catalog search and Copernicus ADS job retrieval, with offline verification of downloaded files."
+        "release_notes": "The ARM skill covers aerosol instrument measurements alongside surface meteorology. The Copernicus skill guides dataset licence setup and plotting 550 nm aerosol optical depth from a verified EAC4 download or the bundled offline example."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "license": "MIT",
   "homepage": "https://uncscode.github.io/particula/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"
