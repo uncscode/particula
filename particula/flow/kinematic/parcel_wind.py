@@ -51,12 +51,14 @@ class TabulatedUpdraft:
         if (
             not np.isfinite(t).all()
             or np.any(t < 0)
-            or np.any(t > self.times[-1])
+            or np.any(t > np.nextafter(self.times[-1], np.inf))
         ):
             raise ValueError(
                 "requested time outside the prescribed wind history"
             )
-        return t
+        # A nominally matching output endpoint can round one float above
+        # the last knot (e.g., three 0.1 s intervals ending at 0.3 s).
+        return np.minimum(t, self.times[-1])
 
     @cached_property
     def _cumulative_height(self):
@@ -85,7 +87,7 @@ class TabulatedUpdraft:
 
     def breakpoints(self, stop):
         """Return interior forcing knots before stop time (s)."""
-        self._query(stop)
+        stop = self._query(stop)
         return self.times[(self.times > 0) & (self.times < stop)]
 
 

@@ -120,3 +120,14 @@ def test_tabulated_ownership_and_support(initial):
         run_parcel(initial, updraft=wind, timestep=4, steps=1)
     with pytest.raises(ValueError):
         run_parcel(initial, updraft=wind, timestep=1, steps=1, gradient=True)
+
+
+def test_decimal_output_endpoint(initial, device):
+    """Three nominal tenths of a second end on the final tabulated knot."""
+    wind = TabulatedUpdraft(np.array([0.0, 0.3]), np.array([1.0, 1.0]))
+    result = run_parcel(
+        initial, updraft=wind, steps=3, timestep=0.1, device=device
+    )
+    np.testing.assert_allclose(result.height[-1], 0.3, rtol=0, atol=1e-15)
+    with pytest.raises(ValueError, match="outside"):
+        wind.velocity(0.300001)
