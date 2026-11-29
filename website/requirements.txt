@@ -12,6 +12,8 @@ pymdown-extensions==11.0.1
 
 # Tested Python 3.12 scientific and validation environment.
 numpy==2.3.4
+# Read the original CAMS GRIB field during example validation.
+eccodes==2.50.1
 scipy==1.16.2
 matplotlib==3.10.7
 pandas==2.3.3
