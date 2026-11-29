@@ -1,0 +1,12 @@
+{
+  "flow": {
+    "modes": 1,
+    "speed": 0.0,
+    "penetration": 0.35,
+    "inlet_width": 0.16,
+    "inflow": 0.0003333333333333333
+  },
+  "diffusivity_m2_s": 0.0005,
+  "tracer_lifetime_s": 15.0,
+  "fit_row": 5
+}

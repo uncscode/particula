@@ -2,7 +2,7 @@
 
 The Π Chamber experiments counted both haze and cloud droplets over fresh-water and salt-water floors. The haze and cloud study uses haze to fit interior humidity and tests the prediction against the measured cloud counts. The companion asks which seed particles the chamber optics could detect if the seed chemistry changed.
 
-A separate [dry-air entrainment study](../pi-chamber-lidar/index.md) follows continuously supplied NaCl seeds and compares cloud counts with height-resolved lidar returns.
+In the dry-air entrainment experiment, polluted clouds gained small droplets as the lidar return weakened. The analysis compares a two-layer model that grows droplets from salt seeds with a prescribed-flow model that transports a fitted supply of wet particles. [Dry-air entrainment study](../pi-chamber-lidar/index.md)
 
 For single-particle water uptake and activation thresholds under prescribed conditions, see [Particle water uptake and activation](../particle-water-uptake/index.md).
 

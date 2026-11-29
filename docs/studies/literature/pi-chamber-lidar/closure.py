@@ -1,6 +1,8 @@
 # %% [markdown]
 # Can a simulation match a cloud droplet gain while starting with too few
-# droplets? Replay the localized dry-inlet case from the [study](index.md).
+# droplets? In this two-layer seed-growth model, a localized dry inlet acts
+# on droplets grown from a continuous salt and vapor supply. The [study](index.md)
+# also tests prescribed air velocities with a fitted wet-droplet supply.
 # Use the ZIP download with Particula, NumPy, Matplotlib, Warp, a CUDA GPU
 # and the CUDA compiler (`nvcc` on PATH, or set `NVCC`).
 #
@@ -9,7 +11,7 @@
 # Both seed loadings evolve for six hours from empty, saturated air. A control
 # and a dry-air branch each continue six hours from that same background.
 # The two-layer model uses a fixed four-second NaCl water-transfer table.
-# The local upper counter records the final hour. Each stage checks number
+# The counter samples the upper-layer mean during the final hour. Each stage checks number
 # and water conservation. Published measurements are read only for comparison.
 
 # %%
@@ -53,7 +55,9 @@ for axis, title, values in zip(
     strict=True,
 ):
     bars = axis.bar(
-        ["Measured", "Particula"], values, color=["#243E43", "#135963"]
+        ["Measured", "Two-layer seed growth"],
+        values,
+        color=["#243E43", "#135963"],
     )
     axis.bar_label(bars, fmt="%.0f", padding=4)
     axis.set(
@@ -63,7 +67,8 @@ for axis, title, values in zip(
 plt.show()
 
 # %% [markdown]
-# The simulated polluted gain is close to the measured gain even though
-# the simulation retains fewer than one-third of the measured background
-# cloud droplets. The report tests this interpretation against complete
-# counter spectra, lidar profiles and matched side-inlet seed histories.
+# The two-layer seed-growth model gains 73 droplets/cm³ in polluted air,
+# close to the measured gain of 72. Its background contains only 456
+# droplets/cm³ against 1,562 measured. For the spectrum and lidar comparison,
+# the study uses a two-layer case with both vapor and dry air supplied locally.
+# It compares that case with prescribed flow and a fitted wet-droplet supply.

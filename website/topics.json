@@ -5631,7 +5631,7 @@
     },
     {
       "source": "docs/studies/literature/pi-chamber-lidar/closure.py",
-      "title": "Replay the Π Chamber droplet gain and background count",
+      "title": "Π Chamber droplet gain and background count in a two-layer seed-growth model",
       "topic": "chambers",
       "also": [
         "condensation",
@@ -5642,7 +5642,7 @@
     },
     {
       "source": "docs/studies/literature/pi-chamber-lidar/index.md",
-      "title": "Particula reproduces the polluted Π Chamber’s droplet gain but underestimates the background count",
+      "title": "Smaller droplets reconcile rising counts with a weaker lidar return in the polluted Π Chamber",
       "topic": "chambers",
       "also": [
         "optics",
@@ -5656,7 +5656,11 @@
         "runs": [
           "pi-chamber-lidar"
         ],
-        "companions": [],
+        "companions": [
+          "docs/studies/literature/pi-chamber-lidar/instrument-constraints.md",
+          "docs/studies/literature/pi-chamber-lidar/extinction.md",
+          "docs/studies/literature/pi-chamber-lidar/seed-growth.md"
+        ],
         "relations": [
           {
             "target": "docs/studies/literature/pi-chamber/haze-and-cloud/index.md",
@@ -5669,7 +5673,39 @@
         ]
       },
       "tocFigure": "pi-chamber-lidar/graphical-abstract.svg",
-      "tocSource": "docs/studies/literature/pi-chamber-lidar/toc.svg.in"
+      "tocSource": "studies/pi-chamber-flow/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/pi-chamber-lidar/instrument-constraints.md",
+      "title": "What liquid water and lidar each constrain in the Π Chamber",
+      "topic": "chambers",
+      "also": [
+        "optics",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/pi-chamber-lidar/extinction.md",
+      "title": "How droplet area sets the Π Chamber extinction reference",
+      "topic": "optics",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/pi-chamber-lidar/seed-growth.md",
+      "title": "Can continuous seeding sustain the polluted Π Chamber cloud?",
+      "topic": "chambers",
+      "also": [
+        "condensation",
+        "losses-deposition"
+      ],
+      "role": "Studies",
+      "start_here": false
     },
     {
       "source": "docs/studies/examples/thermodynamics/parcel-experiments/parcel_replay.py",
