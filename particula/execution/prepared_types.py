@@ -27,7 +27,8 @@ class SimulationCheckpoint:
     and bytes, declared adapter-state bytes, and the device clock. Python
     implementations are supplied again through the registry at restart.
     The explicit v1 reader accepts built-in-only state with a zero time origin.
-    Auxiliary bytes preserve last-step latent energy.
+    Auxiliary bytes preserve process ledgers, including crossing counts and
+    run identity when the diameter observer is enabled.
     Resident CPU inspection arrays are detached but are not restart authority.
     This is not a portable disk format or a device-migration interface.
     """

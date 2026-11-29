@@ -160,6 +160,7 @@ def _preflight(processes, saved, backend, device, process_registry=None):
     )
     from particula.execution.gpu_session import _preflight_cpu_session
     from particula.execution.prepared_cohort import validate_cohort_plans
+    from particula.execution.prepared_crossings import validate_crossings
     from particula.execution.prepared_ions import validate_ion_plans
     from particula.execution.prepared_processes import (
         _plan_process,
@@ -222,6 +223,7 @@ def _preflight(processes, saved, backend, device, process_registry=None):
 
     validate_particle_fields(host, plans)
     validate_extension_freshness(plans)
+    validate_crossings(plans, target)
     validate_cohort_plans(plans)
     validate_ion_plans(plans)
     if configurations(plans) != saved.processes or len(
@@ -241,6 +243,7 @@ def _preflight(processes, saved, backend, device, process_registry=None):
             "ion_cleanup",
             "ion_condensation",
             "cohort",
+            "crossings",
         }
         or saved.resident.communication is not None
     ):
@@ -256,21 +259,18 @@ def _preflight(processes, saved, backend, device, process_registry=None):
     return target, dt, plans, host
 
 
-def _validate_auxiliary(saved, plans):
-    """Validate the optional last-step energy before setup or upload."""
-    from particula.execution.checkpoint import _validate_payload
-    from particula.execution.prepared_cohort import validate_cohort_checkpoint
-
+def _auxiliary_layout(dimensions, plans):
+    """Return canonical array types and shapes for the planned observers."""
     latent = any(
         p.family == "condensation" and p.values["latent"] is not None
         for p in plans
     )
     expected = {}
-    boxes = saved.resident.dimensions.n_boxes
+    boxes = dimensions.n_boxes
     if latent:
         expected["latent_heat_energy"] = (
             "<f8",
-            (boxes, saved.resident.dimensions.gas_species),
+            (boxes, dimensions.gas_species),
         )
     if any(p.family == "ion_source" for p in plans):
         expected["ion_source_rng"] = ("<u4", (boxes,))
@@ -280,13 +280,25 @@ def _validate_auxiliary(saved, plans):
         expected["ion_cleanup_phase"] = ("<i8", (boxes,))
         expected["ion_export_mass"] = (
             "<f8",
-            (boxes, saved.resident.dimensions.n_species),
+            (boxes, dimensions.n_species),
         )
+    if any(p.family == "crossings" for p in plans):
+        expected["crossing_counts"] = ("<i8", (boxes, 2))
+        expected["crossing_run_id"] = ("|u1", (16,))
     if any(p.family == "cohort" for p in plans):
-        shape = (boxes, saved.resident.dimensions.n_particles)
+        shape = (boxes, dimensions.n_particles)
         expected["cohort_pending"] = ("<i8", shape)
         expected["cohort_background"] = ("<i4", shape)
         expected["cohort_statistics"] = ("<i8", (boxes, 4))
+    return expected
+
+
+def _validate_auxiliary(saved, plans):
+    """Validate auxiliary inventories and counts before setup or upload."""
+    from particula.execution.checkpoint import _validate_payload
+    from particula.execution.prepared_cohort import validate_cohort_checkpoint
+
+    expected = _auxiliary_layout(saved.resident.dimensions, plans)
     if type(saved.auxiliary) is not tuple or len(saved.auxiliary) != len(
         expected
     ):
@@ -309,6 +321,8 @@ def _validate_auxiliary(saved, plans):
         values = np.frombuffer(item.data, dtype=item.dtype)
         if not np.all(np.isfinite(values)):
             raise ValueError("checkpoint auxiliary values must be finite")
+        if item.role == "crossing_counts" and np.any(values < 0):
+            raise ValueError("checkpoint crossing counts must be nonnegative")
         if item.role in (
             "ion_source_pairs",
             "ion_export_particles",

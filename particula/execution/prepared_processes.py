@@ -135,6 +135,10 @@ def _builtin_adapters_by_family() -> dict[str, _BuiltinAdapter]:
         compile_condensation,
         plan_condensation,
     )
+    from particula.execution.prepared_crossings import (
+        compile_crossings,
+        plan_crossings,
+    )
     from particula.execution.prepared_ions import (
         compile_ion_cleanup,
         compile_ion_exclusion,
@@ -156,6 +160,7 @@ def _builtin_adapters_by_family() -> dict[str, _BuiltinAdapter]:
             plan_condensation, compile_condensation
         ),
         "nucleation": _BuiltinAdapter(plan_nucleation, compile_nucleation),
+        "crossings": _BuiltinAdapter(plan_crossings, compile_crossings),
         "cohort": _BuiltinAdapter(plan_cohort, compile_cohort),
         "ion_source": _BuiltinAdapter(plan_ion_source, compile_ion_source),
         "ion_cleanup": _BuiltinAdapter(plan_ion_cleanup, compile_ion_cleanup),
@@ -179,9 +184,11 @@ def _builtin_registry() -> ProcessRegistry[_BuiltinAdapter]:
         WallLoss,
     )
     from particula.execution.cohort import SeedCohort
+    from particula.execution.crossings import DiameterCrossings
     from particula.execution.prepared_atmospheric import plan_atmospheric
     from particula.execution.prepared_cohort import plan_cohort
     from particula.execution.prepared_condensation import plan_condensation
+    from particula.execution.prepared_crossings import plan_crossings
     from particula.execution.prepared_ions import (
         plan_ion_cleanup,
         plan_ion_exclusion,
@@ -192,6 +199,7 @@ def _builtin_registry() -> ProcessRegistry[_BuiltinAdapter]:
     planners: dict[type, Callable[[Any, Aerosol], _ProcessPlan]] = {
         AtmosphericCoagulation: plan_atmospheric,
         IonCondensationExclusion: plan_ion_exclusion,
+        DiameterCrossings: plan_crossings,
         SeedCohort: plan_cohort,
         IonNeutralCleanup: plan_ion_cleanup,
         IonPairSource: plan_ion_source,
@@ -205,6 +213,7 @@ def _builtin_registry() -> ProcessRegistry[_BuiltinAdapter]:
     families = {
         AtmosphericCoagulation: "coagulation",
         IonCondensationExclusion: "ion_condensation",
+        DiameterCrossings: "crossings",
         SeedCohort: "cohort",
         IonNeutralCleanup: "ion_cleanup",
         IonPairSource: "ion_source",

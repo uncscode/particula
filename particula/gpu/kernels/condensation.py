@@ -311,6 +311,7 @@ class _PreparedCondensationCall:
     flux_guard: Any = None
     staged_arrays: tuple = ()
     committed_transfer: Any = None
+    after_substep: Any = None
 
 
 def _read_float64_array(array: Any) -> np.ndarray:
@@ -3366,6 +3367,8 @@ def _advance_fixed_substeps(  # noqa: C901
             + ([] if p.failure is None else [p.failure]),
             device=p.device,
         )
+        if p.after_substep is not None:
+            p.after_substep()
         if p.energy_transfer is not None:
             if p.parallel_reductions is not None:
                 parallel_kernels.energy(p)

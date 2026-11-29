@@ -197,12 +197,26 @@ class PreparedSimulation:
                 auxiliary=self._auxiliary,
                 observers=self._observers,
             )
+            crossing = next((p for p in plans if p.family == "crossings"), None)
+            if crossing is not None:
+                from particula.execution.prepared_crossings import (
+                    PreparedCrossings,
+                )
+
+                context.crossings = PreparedCrossings(
+                    context, crossing.values["diameter"]
+                )
             operations = tuple(
                 compile_extension(plan, self)
                 if type(plan) is _RegisteredPlan
                 else _compile_process(plan, context)
                 for plan in plans
             )
+            if context.crossings is not None:
+                operations = tuple(
+                    context.crossings.wrap(op, plan.family, context.bindings)
+                    for op, plan in zip(operations, plans, strict=True)
+                )
             operations = wrap_particle_fields(context, plans, operations)
             operations = wrap_cohort_operations(context, plans, operations)
             coag = self._bindings.get("coagulation")
@@ -404,6 +418,7 @@ class PreparedSimulation:
             9: ("coagulation budget exceeded; reduce timestep"),
             10: "pair exceeds van der Waals capture table domain",
             12: "invalid coagulation rate majorant",
+            14: "crossings require finite, monotonically growing volume",
             90: "GPU process produced invalid field values",
             91: "GPU particle-field event contract violated",
         }
@@ -644,6 +659,31 @@ class PreparedSimulation:
                 .copy(),
             }
 
+    def crossing_observation(self):
+        """Read cumulative per-box growth and merger counts at the current time.
+
+        Returns:
+            A detached CrossingObservation with raw counts, box identities,
+            represented volumes [m³] and completed simulation time [s].
+
+        Raises:
+            ValueError: The observer is absent or a substep violated its
+                monotone-growth contract.
+        """
+        from particula.execution.crossings import CrossingObservation
+
+        with self._lock:
+            self.synchronize()
+            if "crossing_counts" not in self._auxiliary:
+                raise ValueError("simulation has no diameter crossing observer")
+            return CrossingObservation(
+                self.current_time,
+                self._session.metadata.stream.logical_box_ids,
+                self._session.particles.volume.numpy().copy(),
+                self._auxiliary["crossing_counts"].numpy().copy(),
+                self._auxiliary["crossing_run_id"].numpy().tobytes(),
+            )
+
     def cohort_diagnostics(self):
         """Observe detached per-box original-lineage outcome counts.
 
@@ -761,6 +801,7 @@ def prepare_simulation(
     from particula._cpu_batch import duration
     from particula.execution.gpu_session import _preflight_cpu_session
     from particula.execution.prepared_cohort import validate_cohort_plans
+    from particula.execution.prepared_crossings import validate_crossings
     from particula.execution.prepared_ions import validate_ion_plans
     from particula.execution.prepared_processes import _plan_process
 
@@ -809,6 +850,7 @@ def prepare_simulation(
 
     validate_particle_fields(aerosol, plans)
     validate_extension_freshness(plans)
+    validate_crossings(plans, target)
     validate_cohort_plans(plans)
     validate_ion_plans(plans)
     if len({plan.family for plan in plans}) != len(plans):

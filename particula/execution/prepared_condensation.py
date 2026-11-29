@@ -441,6 +441,9 @@ def compile_condensation(
         prepared=replace(
             binding.prepared,
             failure=context.failure,
+            after_substep=context.crossings.growth
+            if context.crossings
+            else None,
             ion_material_indices=ion_materials,
             kelvin_density=config.get("kelvin_density", 0.0),
         ),
