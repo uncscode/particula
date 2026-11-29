@@ -26,6 +26,20 @@ _UNITS = {
 }
 
 
+_MASS_UNITS = {
+    **_UNITS,
+    "transfer": "kg dry air outward",
+    "mixing": "kg dry air",
+    "dry_air_mass": "kg dry air per cell",
+}
+_FRAME_FIELDS = ("air", "transfer", "mixing", "speed", "diffusivity")
+
+
+def same_carrier(first, second):
+    """Compare the reference cell masses (or the volume convention)."""
+    return np.array_equal(first.dry_air_mass, second.dry_air_mass)
+
+
 def save_archive(path, metadata, **arrays):
     """Atomically replace an archive after all arrays have been written."""
     path = Path(path)
@@ -63,6 +77,27 @@ class TrajectoryReplay(FlowStrategy):
         return self.trace
 
 
+def _dry_mass(value, transfer, mix, diffusivity):
+    """Check the fixed dry-air reference mass and local balance."""
+    mass = None
+    if value is not None:
+        mass = frozen_array(value, (len(transfer),))
+        if np.any(mix) or np.any(diffusivity):
+            raise ValueError(
+                "dry-mass forcing requires a separate mixing closure"
+            )
+        if (mass <= 0).any():
+            raise ValueError("dry-air masses must be positive")
+        scale = np.abs(transfer).sum(axis=1)
+        if np.any(
+            np.abs(transfer.sum(axis=1)) > 64 * np.finfo(float).eps * scale
+        ):
+            raise ValueError(
+                "fixed dry-air masses require balanced face fluxes"
+            )
+    return mass
+
+
 def validated_interval(grid, f):
     """Own one accepted interval and check volume and mixing conservation."""
     n = len(grid.volume)
@@ -88,7 +123,10 @@ def validated_interval(grid, f):
             grid.boundaries[side] != "open" and np.any(transfer[~inside, side])
         ):
             raise ValueError("invalid exterior transfers")
-    return GridInterval(f.start, f.end, air, transfer, mix, speed, diffusivity)
+    mass = _dry_mass(f.dry_air_mass, transfer, mix, diffusivity)
+    return GridInterval(
+        f.start, f.end, air, transfer, mix, speed, diffusivity, mass
+    )
 
 
 class GridReplay(FlowStrategy):
@@ -106,6 +144,10 @@ class GridReplay(FlowStrategy):
             for a, b in zip(self.frames[:-1], self.frames[1:], strict=True)
         ):
             raise ValueError("grid forcing times must be contiguous")
+        if any(not same_carrier(self.frames[0], f) for f in self.frames[1:]):
+            raise ValueError(
+                "carrier measure must remain fixed across intervals"
+            )
         self.times = np.array(
             [self.frames[0].start, *[f.end for f in self.frames]],
             dtype=np.float64,
@@ -115,6 +157,10 @@ class GridReplay(FlowStrategy):
             json.dumps(asdict(grid), sort_keys=True).encode()
         )
         digest.update(self.times.tobytes())
+        mass = self.frames[0].dry_air_mass
+        if mass is not None:
+            digest.update(b"dry-air-mass-v2")
+            digest.update(mass.tobytes())
         for frame in self.frames:
             for key in ("air", "speed", "transfer", "mixing", "diffusivity"):
                 digest.update(getattr(frame, key).tobytes())
@@ -168,11 +214,12 @@ class GridReplay(FlowStrategy):
 
     def save(self, path):
         """Write the forcing, geometry, conventions and provenance."""
+        mass = self.frames[0].dry_air_mass
         meta = dict(
-            schema=1,
+            schema=1 if mass is None else 2,
             grid=asdict(self.grid),
             provenance=self.provenance,
-            units=_UNITS,
+            units=_UNITS if mass is None else _MASS_UNITS,
             cell_id="C-order xyz",
             ownership="provider owns air and face forcing",
         )
@@ -180,9 +227,10 @@ class GridReplay(FlowStrategy):
             path,
             meta,
             time=self.times,
+            **({} if mass is None else {"dry_air_mass": mass}),
             **{
                 k: np.stack([getattr(f, k) for f in self.frames])
-                for k in ("air", "speed", "transfer", "mixing", "diffusivity")
+                for k in _FRAME_FIELDS
             },
         )
 
@@ -192,22 +240,24 @@ class GridReplay(FlowStrategy):
         with np.load(path, allow_pickle=False) as data:
             meta = json.loads(str(data["metadata"]))
             if (
-                meta["schema"] != 1
-                or meta["units"] != _UNITS
+                meta["schema"] not in (1, 2)
+                or meta["units"]
+                != (_UNITS if meta["schema"] == 1 else _MASS_UNITS)
+                or ("dry_air_mass" in data) != (meta["schema"] == 2)
                 or meta["ownership"] != "provider owns air and face forcing"
                 or meta["cell_id"] != "C-order xyz"
             ):
                 raise ValueError("unsupported grid forcing conventions")
             grid = FlowGrid(**meta["grid"])
             t = data["time"]
-            arrays = [
-                data[k]
-                for k in ("air", "transfer", "mixing", "speed", "diffusivity")
-            ]
+            mass = data["dry_air_mass"] if meta["schema"] == 2 else None
+            arrays = [data[k] for k in _FRAME_FIELDS]
             if any(len(a) != len(t) - 1 for a in arrays):
                 raise ValueError("misaligned forcing archive")
             frames = [
-                GridInterval(t[i], t[i + 1], *(a[i] for a in arrays))
+                GridInterval(
+                    t[i], t[i + 1], *(a[i] for a in arrays), dry_air_mass=mass
+                )
                 for i in range(len(t) - 1)
             ]
             return cls(grid, frames, meta["provenance"])

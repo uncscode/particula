@@ -4,6 +4,7 @@
 | --- | --- |
 | [Authenticated archive imports](datasources.md#implementation-plan-and-acceptance-checks) | Verify a protected Copernicus ADS result and its receipt. ARM and Earthdata have live download checks. |
 | [CFD coupling architecture](cfd-coupling.md) | Steps 3–5 cover live exchange, a DP-SCREAM/BOMEX test and global EAMxx. Reconcile cell-volume assumptions with the [0.4.0 population contract](../docs/guide/migration/v0.4.0/index.md) before implementing the adapter. |
+| [Kinematic cloud flows](kinematic-cloud-flows.md) | Establish the flow package with a stratocumulus parcel and grid benchmark, migrate existing providers, and add five further cloud regimes with particle-forcing examples. |
 | [Atmospheric chemistry comparisons](atmospheric-chemistry-comparisons.md) | Reproduce the York methane/CO box against AtChem, then compare sulfur oxidation, organic aerosol aging and α-pinene mechanism reductions. |
 
 ## Reference material

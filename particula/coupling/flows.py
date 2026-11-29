@@ -11,10 +11,12 @@ from particula.coupling.prescribed import DuneFlow, Sounding
 
 @dataclass(frozen=True)
 class GridInterval:
-    """Accepted forcing. Face values are outward signed m³ and mixing m³.
+    """Accepted forcing for one interval, with outward-positive transfers.
 
     air columns are u,v,w (m/s), T (K), p (Pa), vapor (kg/kg dry air).
     speed contains cell-centered reference-coordinate velocities (m/s).
+    With dry_air_mass absent, transfer and mixing are in m³. With fixed
+    dry_air_mass (kg per cell), both face arrays are in kg of dry air.
     """
 
     start: float
@@ -24,6 +26,7 @@ class GridInterval:
     mixing: np.ndarray
     speed: np.ndarray
     diffusivity: np.ndarray
+    dry_air_mass: np.ndarray | None = None
 
 
 class FlowStrategy:
