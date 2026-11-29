@@ -157,7 +157,9 @@ When updating code that used particle, gas species or atmosphere facades,
 follow the [native construction example](../data-model/construction.md#assemble-three-containers)
 and select the particle representation explicitly.
 
-## Native source integration (v0.3.0)
+<span id="native-source-integration-v030"></span>
+
+## Nucleation and particle counts
 
 `Nucleation(source_config, commit_config)` reads the currently held native
 `Aerosol.gas` and `Aerosol.environment` on each equal substep. Its source config

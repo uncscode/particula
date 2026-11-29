@@ -26,7 +26,7 @@ existing counts, provisional source counts and volume together, preserving
 pre-existing number/mass density and gas concentration. This is distinct from
 physical volume evolution, which retains particle counts and dilutes gas.
 The native source consumer supplies explicit ordered species mapping; see
-[native source integration](../processes/index.md#native-source-integration-v030).
+[Nucleation and particle counts](../processes/index.md#nucleation-and-particle-counts).
 Direct and prepared GPU exhaustion calls reject untagged, discrete, and PDF
 metadata before payload access. Native source staging requires an explicit
 species binding and carries raw event counts through scaling; final demand
