@@ -2454,6 +2454,14 @@
     "device": "cpu",
     "timeout": 300,
     "inputs": [],
+    "science_inputs": [
+      "particula/execution/crossings.py",
+      "particula/execution/prepared_crossings.py",
+      "particula/execution/prepared_condensation.py",
+      "particula/gpu/kernels/crossings.py",
+      "particula/gpu/kernels/condensation.py",
+      "particula/gpu/kernels/coagulation.py"
+    ],
     "invoke": "report = run_example()\nplot_results(report)\nplt.show()",
     "data_expression": "report",
     "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
