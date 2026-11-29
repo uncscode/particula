@@ -1782,7 +1782,7 @@
     "full_canvas": true
   },
   "pi-chamber-lidar": {
-    "title": "Replay the Π Chamber droplet gain and background count",
+    "title": "Π Chamber droplet gain and background count in a two-layer seed-growth model",
     "source": "docs/studies/literature/pi-chamber-lidar/closure.py",
     "policy": "cuda",
     "device": "cuda",
