@@ -132,7 +132,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L36-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
 
 ## particula.coupling.sounding_sequence.SoundingSequence
 

@@ -20,7 +20,7 @@ Re-exported from: `particula.coupling.flow_factory`
 
 Construct an independent builder for each supported flow provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L173-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L174-L187)
 
 ### particula.coupling.FlowFactory.get_builders
 
@@ -32,7 +32,7 @@ def get_builders()
 
 Map flow names to fresh builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L176-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L177-L187)
 
 ### particula.coupling.FlowFactory.get_strategy
 
@@ -290,7 +290,7 @@ Re-exported from: `particula.coupling.flows`
 
 A forcing provider exposing the operations its data support.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L29-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L32-L41)
 
 ### particula.coupling.FlowStrategy.interval
 
@@ -302,7 +302,7 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L32-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L35-L37)
 
 ### particula.coupling.FlowStrategy.trajectory
 
@@ -314,7 +314,7 @@ def trajectory(parcel_id)
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L36-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
 
 **Modules**
 
@@ -327,6 +327,7 @@ Return a recorded native parcel history by stable identity.
 - `particula.coupling.grid_inventory`
 - `particula.coupling.grid_run`
 - `particula.coupling.grid_warp`
+- `particula.coupling.kinematic`
 - `particula.coupling.particle_dispersion`
 - `particula.coupling.prescribed`
 - `particula.coupling.sounding_sequence`

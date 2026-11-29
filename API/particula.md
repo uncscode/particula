@@ -64,6 +64,7 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.equilibria`
 - `particula.execution`
 - `particula.extension_fields`
+- `particula.flow`
 - `particula.gas`
 - `particula.gpu`
 - `particula.instruments`

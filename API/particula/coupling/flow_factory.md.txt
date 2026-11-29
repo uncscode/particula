@@ -18,7 +18,7 @@ Bases: `particula.coupling.flow_factory.SoundingFlowBuilder`
 
 Build the Gaussian dune with a vertical sounding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L102-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L103-L143)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.height
 
@@ -28,7 +28,7 @@ Build the Gaussian dune with a vertical sounding.
 height = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L110-L110)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.lid
 
@@ -38,7 +38,7 @@ height = None
 lid = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L110-L110)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.width
 
@@ -48,7 +48,7 @@ lid = None
 width = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L110-L110)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.sounding
 
@@ -60,7 +60,7 @@ sounding = None
 
 Inherited from: `particula.coupling.flow_factory.SoundingFlowBuilder`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L67-L67)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.required_parameters
 
@@ -84,7 +84,7 @@ def __init__()
 
 Declare the parameters required by this provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L105-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L106-L110)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.build
 
@@ -96,7 +96,7 @@ def build()
 
 Construct terrain-following forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L133-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L134-L143)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.set_height
 
@@ -108,7 +108,7 @@ def set_height(value, units='m')
 
 Set crest elevation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L118-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L119-L122)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.set_lid
 
@@ -120,7 +120,7 @@ def set_lid(value, units='m')
 
 Set lid height above datum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L128-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L129-L132)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.set_sounding
 
@@ -132,7 +132,7 @@ def set_sounding(value)
 
 Use either a steady profile or timestamped profiles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L111-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L112-L117)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.set_width
 
@@ -144,7 +144,7 @@ def set_width(value, units='m')
 
 Set the Gaussian standard deviation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L123-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L124-L127)
 
 ### particula.coupling.flow_factory.DuneFlowBuilder.check_keys
 
@@ -253,7 +253,7 @@ Bases: `particula.abc_factory.StrategyFactoryABC`
 
 Construct an independent builder for each supported flow provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L173-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L174-L187)
 
 ### particula.coupling.flow_factory.FlowFactory.get_builders
 
@@ -265,7 +265,7 @@ def get_builders()
 
 Map flow names to fresh builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L176-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L177-L187)
 
 ### particula.coupling.flow_factory.FlowFactory.get_strategy
 
@@ -322,7 +322,7 @@ Bases: `particula.coupling.flow_factory.TrajectoryReplayBuilder`
 
 Load accepted grid forcing from its numerical archive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L164-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L165-L171)
 
 ### particula.coupling.flow_factory.GridReplayBuilder.path
 
@@ -334,7 +334,7 @@ path = None
 
 Inherited from: `particula.coupling.flow_factory.TrajectoryReplayBuilder`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L152-L152)
 
 ### particula.coupling.flow_factory.GridReplayBuilder.required_parameters
 
@@ -358,7 +358,7 @@ def build()
 
 Validate and return exact gridded forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L167-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L168-L171)
 
 ### particula.coupling.flow_factory.GridReplayBuilder.__init__
 
@@ -372,7 +372,7 @@ Inherited from: `particula.coupling.flow_factory.TrajectoryReplayBuilder`
 
 Declare the parameters required by this provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L148-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L149-L152)
 
 ### particula.coupling.flow_factory.GridReplayBuilder.set_path
 
@@ -386,7 +386,7 @@ Inherited from: `particula.coupling.flow_factory.TrajectoryReplayBuilder`
 
 Select the forcing archive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L153-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L154-L157)
 
 ### particula.coupling.flow_factory.GridReplayBuilder.check_keys
 
@@ -495,7 +495,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Build from a normalized SI sounding object or CSV path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L60-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L61-L79)
 
 ### particula.coupling.flow_factory.SoundingFlowBuilder.sounding
 
@@ -505,7 +505,7 @@ Build from a normalized SI sounding object or CSV path.
 sounding = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L67-L67)
 
 ### particula.coupling.flow_factory.SoundingFlowBuilder.required_parameters
 
@@ -529,7 +529,7 @@ def __init__()
 
 Declare the parameters required by this provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L63-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L64-L67)
 
 ### particula.coupling.flow_factory.SoundingFlowBuilder.build
 
@@ -541,7 +541,7 @@ def build()
 
 Construct horizontally uniform profile forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L75-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L76-L79)
 
 ### particula.coupling.flow_factory.SoundingFlowBuilder.set_sounding
 
@@ -553,7 +553,7 @@ def set_sounding(value)
 
 Supply a sounding or normalized CSV.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L68-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L69-L74)
 
 ### particula.coupling.flow_factory.SoundingFlowBuilder.check_keys
 
@@ -662,7 +662,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Construct time-indexed profile forcing with explicit provenance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L81-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L82-L100)
 
 ### particula.coupling.flow_factory.SoundingSequenceBuilder.sequence
 
@@ -672,7 +672,7 @@ Construct time-indexed profile forcing with explicit provenance.
 sequence = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L88-L88)
 
 ### particula.coupling.flow_factory.SoundingSequenceBuilder.required_parameters
 
@@ -696,7 +696,7 @@ def __init__()
 
 Require the timestamped set of normalized SI profiles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L84-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L85-L88)
 
 ### particula.coupling.flow_factory.SoundingSequenceBuilder.build
 
@@ -708,7 +708,7 @@ def build()
 
 Construct time-dependent spatial forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L96-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L97-L100)
 
 ### particula.coupling.flow_factory.SoundingSequenceBuilder.set_sequence
 
@@ -720,7 +720,7 @@ def set_sequence(value)
 
 Bind a SoundingSequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L89-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L90-L95)
 
 ### particula.coupling.flow_factory.SoundingSequenceBuilder.check_keys
 
@@ -829,7 +829,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Build from a native parcel CSV and its sibling metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L145-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L146-L162)
 
 ### particula.coupling.flow_factory.TrajectoryReplayBuilder.path
 
@@ -839,7 +839,7 @@ Build from a native parcel CSV and its sibling metadata.
 path = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L152-L152)
 
 ### particula.coupling.flow_factory.TrajectoryReplayBuilder.required_parameters
 
@@ -863,7 +863,7 @@ def __init__()
 
 Declare the parameters required by this provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L148-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L149-L152)
 
 ### particula.coupling.flow_factory.TrajectoryReplayBuilder.build
 
@@ -875,7 +875,7 @@ def build()
 
 Load a trajectory by its recorded identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L158-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L159-L162)
 
 ### particula.coupling.flow_factory.TrajectoryReplayBuilder.set_path
 
@@ -887,7 +887,7 @@ def set_path(value)
 
 Select the forcing archive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L153-L156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L154-L157)
 
 ### particula.coupling.flow_factory.TrajectoryReplayBuilder.check_keys
 
@@ -996,7 +996,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Build a spatially uniform flow with conversion to SI.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L24-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L25-L58)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.pressure
 
@@ -1006,7 +1006,7 @@ Build a spatially uniform flow with conversion to SI.
 pressure = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L31-L31)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.temperature
 
@@ -1016,7 +1016,7 @@ pressure = None
 temperature = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L31-L31)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.vapor
 
@@ -1026,7 +1026,7 @@ temperature = None
 vapor = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L31-L31)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.velocity
 
@@ -1036,7 +1036,7 @@ vapor = None
 velocity = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L31-L31)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.required_parameters
 
@@ -1060,7 +1060,7 @@ def __init__()
 
 Declare the parameters required by this provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L27-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L28-L31)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.build
 
@@ -1072,7 +1072,7 @@ def build()
 
 Construct validated constant fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L52-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L53-L58)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.set_pressure
 
@@ -1084,7 +1084,7 @@ def set_pressure(value, units='Pa')
 
 Set the total pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L42-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L43-L46)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.set_temperature
 
@@ -1096,7 +1096,7 @@ def set_temperature(value, units='K')
 
 Set the air temperature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L37-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L38-L41)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.set_vapor
 
@@ -1108,7 +1108,7 @@ def set_vapor(value, units='kg/kg')
 
 Set water mass per kg dry air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L47-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L48-L51)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.set_velocity
 
@@ -1120,7 +1120,7 @@ def set_velocity(value, units='m/s')
 
 Set the east, north and vertical wind components.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L32-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L33-L36)
 
 ### particula.coupling.flow_factory.UniformFlowBuilder.check_keys
 
@@ -1225,4 +1225,4 @@ builder = Builder().set_parameters({
 def _convert(units, target, *, value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L16-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L17-L22)
