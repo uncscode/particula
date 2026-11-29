@@ -59,10 +59,12 @@ class StratocumulusFlow(SpatialFlow):
             or grid.boundaries[:2] != ("periodic", "periodic")
         ):
             raise ValueError("require flat periodic grid spanning the eddy")
-        if mixing is not None and (
-            not isinstance(mixing, DirectionalMixing) or any(mixing.diffusivity)
-        ):
-            raise ValueError("the reference eddy uses zero unresolved mixing")
+        if mixing is None:
+            mixing = DirectionalMixing()
+        if not isinstance(mixing, DirectionalMixing):
+            raise ValueError(
+                "the eddy supports constant directional diffusivity"
+            )
         x, _, z = grid.edges
         psi = self.eddy.streamfunction(x[:, None], z[None, :])
         psi[-1] = psi[0]
@@ -71,14 +73,38 @@ class StratocumulusFlow(SpatialFlow):
         mass = self.eddy.profile.column_mass(z[:-1], z[1:]) * dx * dy
         mass = np.broadcast_to(mass, grid.shape).ravel()
         air = self.sample(grid.centers, start, device=device)
+        exchange = np.zeros_like(transfer)
+        for side in range(6):
+            axis = side // 2
+            coefficient = mixing.diffusivity[axis]
+            if coefficient and grid.shape[axis] > 1:
+                points, area = grid.face_geometry(side)
+                # Horizontal faces sample density at the interface. Vertical
+                # faces integrate density over exactly the same cell layer.
+                density = (
+                    self.eddy.profile.density(points[:, 2])
+                    if axis == 2
+                    else mass / grid.volume
+                )
+                exchange[:, side] = (
+                    (end - start)
+                    * coefficient
+                    * density
+                    * (np.abs(area[:, axis]) / grid.spacing[axis])
+                )
+                exchange[grid.neighbors[:, side] < 0, side] = 0.0
+        for side in (1, 3, 5):
+            neighbors = grid.neighbors[:, side]
+            active = neighbors >= 0
+            exchange[neighbors[active], side - 1] = exchange[active, side]
         return GridInterval(
             start,
             end,
             air,
             transfer,
-            np.zeros_like(transfer),
+            exchange,
             air[:, :3],
-            np.zeros_like(air[:, :3]),
+            np.broadcast_to(mixing.diffusivity, (len(mass), 3)),
             mass,
         )
 

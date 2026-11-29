@@ -77,15 +77,11 @@ class TrajectoryReplay(FlowStrategy):
         return self.trace
 
 
-def _dry_mass(value, transfer, mix, diffusivity):
+def _dry_mass(value, transfer):
     """Check the fixed dry-air reference mass and local balance."""
     mass = None
     if value is not None:
         mass = frozen_array(value, (len(transfer),))
-        if np.any(mix) or np.any(diffusivity):
-            raise ValueError(
-                "dry-mass forcing requires a separate mixing closure"
-            )
         if (mass <= 0).any():
             raise ValueError("dry-air masses must be positive")
         scale = np.abs(transfer).sum(axis=1)
@@ -123,7 +119,7 @@ def validated_interval(grid, f):
             grid.boundaries[side] != "open" and np.any(transfer[~inside, side])
         ):
             raise ValueError("invalid exterior transfers")
-    mass = _dry_mass(f.dry_air_mass, transfer, mix, diffusivity)
+    mass = _dry_mass(f.dry_air_mass, transfer)
     return GridInterval(
         f.start, f.end, air, transfer, mix, speed, diffusivity, mass
     )

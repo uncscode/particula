@@ -7465,6 +7465,34 @@
       ],
       "role": "Theory",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/examples/gas-transport/cloud_particle_settling.py",
+      "title": "Which particles reach the surface beneath a cloud eddy?",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "cloud-particle-settling",
+        "runs": [
+          "cloud-particle-settling"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/stratocumulus-eddy.md",
+            "label": "Connect settling to the resolved wind"
+          },
+          {
+            "target": "docs/studies/examples/gas-transport/turbulent_puff.py",
+            "label": "Check the random walk against uniform wind"
+          }
+        ]
+      }
     }
   ],
   "supporting": [
