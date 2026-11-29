@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from fit import (
     DATA,
-    HERE,
+    WORK,
     chamber_grid,
     gate_samples,
     model,
@@ -14,6 +14,7 @@ from fit import (
     score,
     tracer,
 )
+from scripts.pi_chamber_lidar.data import member
 
 PARAMS = ["family", "speed", "length", "K", "tau", "width"]
 SHIFTS = np.arange(0, 0.071, 0.01)
@@ -66,7 +67,7 @@ def interfaces(markers, predictions):
 
 def shifted_fit(data, out):
     """Check whether a common downward optical shift changes flow selection."""
-    markers = pd.read_csv(data / "observations/lidar_profiles.csv")
+    markers = pd.read_csv(member(data, "observations/lidar_profiles.csv"))
     pairs = observations(data)
     variants = shifted_profiles(pairs, markers, SHIFTS)
     coarse = chamber_grid(24)
@@ -135,6 +136,6 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
     args = parser.parse_args()
     shifted_fit(args.data, args.out)

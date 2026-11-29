@@ -4,8 +4,9 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
-from fit import DATA, HERE
+from fit import DATA, WORK
 from joint import CASES, Instruments
+from scripts.pi_chamber_lidar.data import member
 from water import calibrate
 
 
@@ -13,7 +14,7 @@ def run(data, out):
     """Hold transport fixed and refit wet sources and gain at each position."""
     inst = Instruments(data)
     water = (
-        pd.read_csv(data / "observations/microphysics.csv")
+        pd.read_csv(member(data, "observations/microphysics.csv"))
         .set_index("case")
         .loc[list(CASES), "liquid_water_mg_m3"]
         .to_numpy()
@@ -61,7 +62,7 @@ def run(data, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
     parser.add_argument("--data", type=Path, default=DATA)
     args = parser.parse_args()
     run(args.data, args.out)

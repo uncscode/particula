@@ -1,15 +1,13 @@
 """Render the study listing artwork from saved changes in droplet number."""
 
-from pathlib import Path
-
 import pandas as pd
+from scripts.pi_chamber_lidar.data import FIGURE_DATA, member
 from scripts.render_literature_tocs import IMAGES, ROOT, render_svg
 
 
 def render():
     """Draw paired number changes on a shared scale for both size bands."""
-    study = Path(__file__).resolve().parent
-    data = pd.read_csv(study / "results/size_optics.csv")
+    data = pd.read_csv(member(FIGURE_DATA, "size_optics.csv"))
     values = data.pivot(
         index=["band", "population"], columns="case", values="number_cm3"
     )

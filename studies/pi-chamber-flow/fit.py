@@ -9,11 +9,12 @@ import pandas as pd
 from scipy.optimize import minimize_scalar
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.linalg import spsolve
+from scripts.pi_chamber_lidar.data import ROOT, SOURCE_DATA, member
 
 from flow import ChamberFlow, chamber_grid
 
-HERE = Path(__file__).resolve().parent
-DATA = HERE.parents[1] / "docs/data/pi-chamber-lidar"
+DATA = SOURCE_DATA
+WORK = ROOT / ".artifacts/pi-chamber-flow-replay"
 FAMILIES = {
     "inlet only": (1, 0),
     "single roll": (1, 1),
@@ -24,7 +25,7 @@ FAMILIES = {
 
 def observations(data):
     """Pair only observed heights in each loading and reserve height bands."""
-    markers = pd.read_csv(data / "observations/lidar_profiles.csv")
+    markers = pd.read_csv(member(data, "observations/lidar_profiles.csv"))
     markers[["loading", "state"]] = markers["case"].str.split("-", expand=True)
     pairs = (
         markers.pivot(
@@ -225,7 +226,7 @@ def sweep(pairs, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     sweep(observations(args.data), args.out)

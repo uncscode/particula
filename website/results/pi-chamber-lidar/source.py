@@ -55,7 +55,9 @@ for axis, title, values in zip(
     strict=True,
 ):
     bars = axis.bar(
-        ["Measured", "Two-layer seed growth"], values, color=["#243E43", "#135963"]
+        ["Measured", "Two-layer seed growth"],
+        values,
+        color=["#243E43", "#135963"],
     )
     axis.bar_label(bars, fmt="%.0f", padding=4)
     axis.set(
