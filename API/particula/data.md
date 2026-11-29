@@ -2823,5 +2823,6 @@ Validate a prescription and its named inputs before executing any step.
 - `particula.data.recipe`
 - `particula.data.registry`
 - `particula.data.snapshot`
+- `particula.data.sources`
 - `particula.data.storage`
 - `particula.data.windows`
