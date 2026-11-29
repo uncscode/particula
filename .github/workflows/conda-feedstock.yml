@@ -7,6 +7,7 @@ on:
       - particula/__init__.py
       - particula/conftest.py
       - particula/data/profiles/profile.schema.json
+      - particula/flow/kinematic/data/*_profile.csv
       - conftest.py
       - pyproject.toml
       - _particula_build.py
