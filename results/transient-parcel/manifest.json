@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 5.213120368076488,
+  "package_source_sha256": "c27a9e5aa015a0f2557d736adac26f7410f0e4ddc6716860c13784501301a0cc",
+  "scientific_source_sha256": "878602d1ff85c97d460100c27be61d4371e3edc0e53142b8620d906d6094a537",
+  "input_sha256": {},
+  "example": "transient-parcel",
+  "fingerprint": "fa3d0ca9d636304fef835679f232a3d02b51014b8599a4e3a66afbd229bb08be",
+  "source": "docs/studies/examples/thermodynamics/parcel-experiments/transient_parcel.py",
+  "revision": "00f7bb263a18311dbf76be5c630d295c1c38c34a",
+  "package_dirty": false,
+  "executed_at": "2026-11-29T13:03:15.623037+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-4-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "figure-4-1.png": "70e6b0df9b1a79c25b9dfab9909b249230a44dbceb42211c2481ed4f76e10d80",
+    "executed_source.py": "b587ad0b62fcf7aa5d4b749205c2740fa233722166d8dd08c777ac374bebf4e2",
+    "data.json": "115bbb305400e93eb73829560056726721a99afbbb5996b4aa4a93b49ac16b62",
+    "source.py": "b587ad0b62fcf7aa5d4b749205c2740fa233722166d8dd08c777ac374bebf4e2"
+  },
+  "simulation_fingerprint": "57f1d329ab413c767a5fd6786924783908c873498ff692ef4151510b1922116b",
+  "render_versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "render_device": "CPU",
+  "execution_input_sha256": {},
+  "rendered_at": "2026-11-29T13:03:21.153063+00:00",
+  "render_revision": "00f7bb263a18311dbf76be5c630d295c1c38c34a",
+  "render_elapsed_seconds": 4.063117739977315
+}

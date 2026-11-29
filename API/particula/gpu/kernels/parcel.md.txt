@@ -18,7 +18,7 @@ Köhler relaxation stabilizes the steep subsaturated equilibrium branch.
 D_EXPONENT = wp.constant(F(1.94))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L41-L41)
 
 ## particula.gpu.kernels.parcel.D_REF
 
@@ -28,7 +28,7 @@ D_EXPONENT = wp.constant(F(1.94))
 D_REF = wp.constant(F(2.11e-05))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L40-L40)
 
 ## particula.gpu.kernels.parcel.EPSILON
 
@@ -38,7 +38,7 @@ D_REF = wp.constant(F(2.11e-05))
 EPSILON = wp.constant(F(RD / RV))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L34-L34)
 
 ## particula.gpu.kernels.parcel.ES_REF
 
@@ -48,7 +48,7 @@ EPSILON = wp.constant(F(RD / RV))
 ES_REF = wp.constant(F(611.2))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L39-L39)
 
 ## particula.gpu.kernels.parcel.F
 
@@ -58,7 +58,7 @@ ES_REF = wp.constant(F(611.2))
 F = wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L31-L31)
 
 ## particula.gpu.kernels.parcel.GRAVITY
 
@@ -68,7 +68,7 @@ F = wp.float64
 GRAVITY = wp.constant(F(STANDARD_GRAVITY))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L37-L37)
 
 ## particula.gpu.kernels.parcel.KELVIN_T
 
@@ -78,7 +78,7 @@ GRAVITY = wp.constant(F(STANDARD_GRAVITY))
 KELVIN_T = wp.constant(F(2 * SIGMA / RV * RHO_W))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L32-L32)
 
 ## particula.gpu.kernels.parcel.LATENT_OVER_RV
 
@@ -88,7 +88,7 @@ KELVIN_T = wp.constant(F(2 * SIGMA / RV * RHO_W))
 LATENT_OVER_RV = wp.constant(F(LATENT / RV))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L33-L33)
 
 ## particula.gpu.kernels.parcel.R_DRY
 
@@ -98,7 +98,7 @@ LATENT_OVER_RV = wp.constant(F(LATENT / RV))
 R_DRY = wp.constant(F(RD))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L35-L35)
 
 ## particula.gpu.kernels.parcel.R_VAPOR
 
@@ -108,7 +108,7 @@ R_DRY = wp.constant(F(RD))
 R_VAPOR = wp.constant(F(RV))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L36-L36)
 
 ## particula.gpu.kernels.parcel.T_REF
 
@@ -118,17 +118,17 @@ R_VAPOR = wp.constant(F(RV))
 T_REF = wp.constant(F(273.15))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L38-L38)
 
 ## particula.gpu.kernels.parcel._advance
 
 *function*
 
 ```python
-def _advance(previous: FloatVector, liquid: FloatVector, speed: FloatVector, total_water: F, dry_mass: F, dt: F, result: FloatVector)
+def _advance(previous: FloatVector, liquid: FloatVector, speed: FloatVector, speed_index: int, total_water: F, dry_mass: F, dt: F, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L132-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L133-L163)
 
 ## particula.gpu.kernels.parcel._es
 
@@ -138,7 +138,7 @@ def _advance(previous: FloatVector, liquid: FloatVector, speed: FloatVector, tot
 def _es(t: F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L43-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L44-L46)
 
 ## particula.gpu.kernels.parcel._grow
 
@@ -148,7 +148,7 @@ def _es(t: F)
 def _grow(previous: FloatVector, radius: FloatVector, dry: FloatVector, kappa: F, dt: F, active: bool, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L93-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L94-L113)
 
 ## particula.gpu.kernels.parcel._grown_radius
 
@@ -160,7 +160,7 @@ def _grown_radius(r: F, d: F, kappa: F, t: F, p: F, rh: F, dt: F, bound_dry: boo
 
 One linearly implicit water-growth step, shared with forced replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L64-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L65-L91)
 
 ## particula.gpu.kernels.parcel._growth_resistance
 
@@ -170,7 +170,7 @@ One linearly implicit water-growth step, shared with forced replay.
 def _growth_resistance(t: F, p: F, es: F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L58-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L59-L62)
 
 ## particula.gpu.kernels.parcel._liquid_water
 
@@ -180,7 +180,7 @@ def _growth_resistance(t: F, p: F, es: F)
 def _liquid_water(wet: FloatVector, dry: FloatVector, weights: FloatVector, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L115-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L116-L130)
 
 ## particula.gpu.kernels.parcel._observe
 
@@ -190,7 +190,7 @@ def _liquid_water(wet: FloatVector, dry: FloatVector, weights: FloatVector, resu
 def _observe(state: FloatVector, loss: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L164-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L166-L168)
 
 ## particula.gpu.kernels.parcel._resistance_terms
 
@@ -202,7 +202,7 @@ def _resistance_terms(t: F, p: F, es: F)
 
 Diffusive and thermal components before multiplying by water density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L48-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L49-L56)
 
 ## particula.gpu.kernels.parcel.run_warp_parcel
 
@@ -214,4 +214,4 @@ def run_warp_parcel(initial, wet, time, updraft, device, gradient, phase_exchang
 
 Advance from equilibrated radii, reading host outputs after the tape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L169-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel.py#L171-L273)

@@ -8,6 +8,9 @@ Analytical atmospheric velocity fields in SI coordinates.
 
 **Modules**
 
+- `particula.flow.kinematic._mountain_wave_warp`
 - `particula.flow.kinematic._stratocumulus_warp`
 - `particula.flow.kinematic.dune`
+- `particula.flow.kinematic.mountain_wave`
+- `particula.flow.kinematic.parcel_wind`
 - `particula.flow.kinematic.stratocumulus`
