@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fit import DATA, HERE, chamber_grid, model, tracer
+from fit import DATA, WORK, chamber_grid, model, tracer
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
 )
@@ -15,9 +15,9 @@ from scipy.optimize import least_squares
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.linalg import spsolve
 from scipy.special import ndtr
+from scripts.pi_chamber_lidar.data import member
 
 CASES = ("clean-B", "clean-E", "polluted-B", "polluted-E")
-REF = HERE / "reference"
 
 
 class Instruments:
@@ -25,8 +25,8 @@ class Instruments:
 
     def __init__(self, data):
         """Load observations and visible-bin optical coefficients."""
-        spec = pd.read_csv(data / "observations/spectra_bins.csv")
-        lidar = pd.read_csv(data / "observations/lidar_profiles.csv")
+        spec = pd.read_csv(member(data, "observations/spectra_bins.csv"))
+        lidar = pd.read_csv(member(data, "observations/lidar_profiles.csv"))
         first = spec[spec["case"] == CASES[0]]
         self.edges = np.r_[
             first.diameter_lower_um, first.diameter_upper_um.iloc[-1]
@@ -43,7 +43,9 @@ class Instruments:
         self.gates = [
             np.floor((z + 1e-9) / 0.15).astype(int) % 2 == 0 for z in self.z
         ]
-        with np.load(REF / "optics-coefficients-finest.npz") as a:
+        with np.load(
+            member(data, "reference/optics-coefficients-finest.npz")
+        ) as a:
             source = np.log(a["edges_um"])
             target = np.log(self.edges)
             overlap = np.maximum(
@@ -510,6 +512,6 @@ def run(data, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
     args = parser.parse_args()
     run(args.data, args.out)

@@ -1791,8 +1791,8 @@
       "scripts/pi_chamber_lidar/replay.py",
       "scripts/pi_chamber_lidar/chamber.cu",
       "docs/data/pi-chamber-lidar/four-second-kinetics.npz",
-      "docs/data/pi-chamber-lidar/maintained/matched-example.csv",
-      "docs/data/pi-chamber-lidar/observations/microphysics.csv"
+      "scripts/pi_chamber_lidar/data.py",
+      "website/public/study-data/pi-chamber-lidar/source-data.zip"
     ],
     "data_expression": "report"
   },

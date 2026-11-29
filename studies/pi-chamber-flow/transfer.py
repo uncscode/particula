@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from fit import (
     DATA,
-    HERE,
+    WORK,
     chamber_grid,
     gate_samples,
     model,
@@ -16,6 +16,7 @@ from fit import (
     tracer,
 )
 from interface import PARAMS, SHIFTS, shifted_profiles
+from scripts.pi_chamber_lidar.data import member
 
 
 def load_fit(row, grid, pairs, backgrounds):
@@ -39,7 +40,7 @@ def transfer(data, out):
     pairs["scale"] = pairs.loading.map(
         pairs[pairs.height_m <= 0.7].groupby("loading").B.mean()
     )
-    markers = pd.read_csv(data / "observations/lidar_profiles.csv")
+    markers = pd.read_csv(member(data, "observations/lidar_profiles.csv"))
     backgrounds = shifted_profiles(pairs, markers, SHIFTS)
     candidates = pd.read_csv(out / "screen.csv")[PARAMS].to_dict("records")
     candidates += [dict(family="rigid shift", shift=d) for d in SHIFTS]
@@ -109,6 +110,6 @@ def transfer(data, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
     args = parser.parse_args()
     transfer(args.data, args.out)

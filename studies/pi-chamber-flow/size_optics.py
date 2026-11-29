@@ -5,15 +5,18 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fit import DATA, HERE
+from fit import DATA, WORK
 from joint import CASES, Instruments
+from scripts.pi_chamber_lidar.data import member
 
 
 def run(data, out):
     """Partition observed and modeled per-bin counts on identical wet bins."""
     inst = Instruments(data)
     spectra = pd.read_csv(out / "comparison_spectra.csv")
-    markers = pd.read_csv(HERE / "reference/welas_extinction_reference.csv")
+    markers = pd.read_csv(
+        member(data, "reference/welas_extinction_reference.csv")
+    )
     marker = markers.set_index("case")["welas_mie_extinction_m1"]
     # Use the actual bin edge nearest 8 µm, retaining each recovered bin whole.
     split_um = inst.edges[np.argmin(abs(inst.edges - 8.0))]
@@ -102,6 +105,6 @@ def run(data, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
     args = parser.parse_args()
     run(args.data, args.out)

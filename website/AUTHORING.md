@@ -26,6 +26,17 @@ the generated **Study resources** section after the report. Keep reproduction
 instructions in the report’s closing sections. Check the generated catalog
 and the source and ZIP downloads on the built site.
 
+### Compact data for literature studies
+
+Keep source URLs, extraction steps and checksums with the study. When several
+small tables are needed for replay, the REACh and Π Chamber studies use a ZIP
+under `website/public/study-data/<study>/`. Their scripts read named members
+directly with `ZipFile.open()`. A separate figure ZIP holds the plotted values
+and selected settings so readers can redraw the figures without running a fit.
+Write intermediate sweeps to `.artifacts/` and link to the published image
+wherever the same figure appears. If a registered example reads an archive,
+include it in the example inputs and the source distribution.
+
 ## Refresh results deliberately
 
 From the repository root, in the development Python environment:

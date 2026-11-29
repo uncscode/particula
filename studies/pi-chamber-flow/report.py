@@ -11,9 +11,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from fit import DATA, HERE, chamber_grid, model
-from joint import CASES, REF, Instruments, gate_signal, paired_response
+from fit import DATA, WORK, chamber_grid, model
+from joint import CASES, Instruments, gate_signal, paired_response
 from matplotlib.colors import AsinhNorm
+from scripts.pi_chamber_lidar.data import FIGURE_DATA, member
 from water import calibrate
 
 
@@ -41,8 +42,8 @@ def summarize(data, out):
     lidar = selected("water_profiles.csv")
     source = selected("water_sources.csv")
     source.to_csv(out / "selected-wet-sources.csv", index=False)
-    old_s = pd.read_csv(REF / "optics-spectra.csv")
-    old_l = pd.read_csv(REF / "optics-markers.csv")
+    old_s = pd.read_csv(member(data, "reference/optics-spectra.csv"))
+    old_l = pd.read_csv(member(data, "reference/optics-markers.csv"))
     # Old published text tables round particle diameters and model outputs.
     for case in CASES:
         g = spec["case"] == case
@@ -130,7 +131,7 @@ def summarize(data, out):
         water_mass,
     )
     plot(inst, spec, lidar, out)
-    plot_flows(checks, out)
+    plot_flows(checks, pd.read_csv(out / "counter_placement.csv"), out)
 
 
 def compare_water(inst, data, out, chosen, metrics, first_fit, water_mass):
@@ -143,7 +144,7 @@ def compare_water(inst, data, out, chosen, metrics, first_fit, water_mass):
         .loc[list(CASES)]
     )
     table["figure_1"] = (
-        pd.read_csv(data / "observations/microphysics.csv")
+        pd.read_csv(member(data, "observations/microphysics.csv"))
         .set_index("case")
         .liquid_water_mg_m3
     )
@@ -268,7 +269,7 @@ def plot(inst, spec, lidar, out):
     plt.close(fig)
 
 
-def plot_flows(checks, out):
+def plot_flows(checks, placement, out):
     """Show one entrained velocity field per family on a common speed scale."""
     families = [
         "inlet only",
@@ -277,7 +278,6 @@ def plot_flows(checks, out):
         "central downdraft",
     ]
     offset = 0.135
-    placement = pd.read_csv(out / "counter_placement.csv")
     # Represent each family by its lowest calibration score at this offset.
     scores = (
         placement.loc[placement.counter_x_m == offset]
@@ -396,6 +396,28 @@ def plot_flows(checks, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=DATA)
-    parser.add_argument("--out", type=Path, default=HERE / "results")
+    parser.add_argument("--out", type=Path, default=WORK)
+    parser.add_argument(
+        "--replot",
+        type=Path,
+        metavar="ZIP",
+        nargs="?",
+        const=FIGURE_DATA,
+        help="Render published figures directly from the figure data archive.",
+    )
     args = parser.parse_args()
-    summarize(args.data, args.out)
+    if args.replot is None:
+        summarize(args.data, args.out)
+    else:
+        args.out.mkdir(parents=True, exist_ok=True)
+        plot(
+            Instruments(args.data),
+            pd.read_csv(member(args.replot, "comparison_spectra.csv")),
+            pd.read_csv(member(args.replot, "comparison_lidar.csv")),
+            args.out,
+        )
+        plot_flows(
+            pd.read_csv(member(args.replot, "water_refinement.csv")),
+            pd.read_csv(member(args.replot, "counter_placement.csv")),
+            args.out,
+        )

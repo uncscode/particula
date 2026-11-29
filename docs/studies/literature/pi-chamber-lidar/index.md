@@ -24,7 +24,7 @@ We used two models to ask how the supply and movement of droplets shape the meas
 
 ![Measured size distributions and lidar profiles compared with two-layer seed growth and prescribed flow. The prescribed flow with a fitted wet supply gives smaller spectrum errors in all four clouds. In the polluted background, much of the lower lidar profile remains too weak.](../../../images/pi-chamber-lidar/kinematic-spectra-lidar.png)
 
-In the top row, the clean background has a broad peak near 14 µm. In the polluted background the peak lies near 5 µm and shifts to 4 µm when dry air enters. The prescribed-flow model follows those peaks and gives smaller spectrum errors in every cloud. Across all four clouds its error is 12.4%, compared with 68.2% for two-layer seed growth. We scored both on the same size bins. Those bins were set aside when fitting prescribed flow. The two-layer case was selected using the full spectra and lidar profiles. [Comparison scores](https://github.com/uncscode/particula/blob/main/studies/pi-chamber-flow/results/comparison_metrics.csv)
+In the top row, the clean background has a broad peak near 14 µm. In the polluted background the peak lies near 5 µm and shifts to 4 µm when dry air enters. The prescribed-flow model follows those peaks and gives smaller spectrum errors in every cloud. Across all four clouds its error is 12.4%, compared with 68.2% for two-layer seed growth. We scored both on the same size bins. Those bins were set aside when fitting prescribed flow. The two-layer case was selected using the full spectra and lidar profiles. [Comparison scores (figure ZIP)](../../../../website/public/study-data/pi-chamber-lidar/figure-data.zip)
 
 | Cloud state | Measured / prescribed-flow cloud peak (µm) | Spectrum error, two-layer / prescribed flow | Lidar error, two-layer / prescribed flow |
 | --- | ---: | ---: | ---: |
@@ -37,7 +37,7 @@ The table reports the peak of the count per log-diameter interval. Spectrum erro
 
 ## Why does the polluted lidar return weaken?
 
-In polluted air the counter gained about 202 droplets/cm³ between 2 and 8 µm and lost 130/cm³ above 8 µm. Multiplying each measured size bin by its 515 nm backscatter cross section shows why the return can fall. The smaller droplets contribute slightly more backscatter after entrainment, but the loss from larger drops outweighs that gain. The split uses the measured bin edge nearest 8 µm (8.056 µm). Dividing at 6 or 10 µm gives the same direction of change. [Size-resolved calculation](https://github.com/uncscode/particula/blob/main/studies/pi-chamber-flow/results/size_optics.csv)
+In polluted air the counter gained about 202 droplets/cm³ between 2 and 8 µm and lost 130/cm³ above 8 µm. Multiplying each measured size bin by its 515 nm backscatter cross section shows why the return can fall. The smaller droplets contribute slightly more backscatter after entrainment, but the loss from larger drops outweighs that gain. The split uses the measured bin edge nearest 8 µm (8.056 µm). Dividing at 6 or 10 µm gives the same direction of change. [Size-resolved calculation (figure ZIP)](../../../../website/public/study-data/pi-chamber-lidar/figure-data.zip)
 
 | Polluted wet diameter | Change from counter spectrum (cm⁻³) | Change from prescribed-flow spectrum (cm⁻³) | Calculated local backscatter from counter spectrum, background → entrained (10⁻³ m⁻¹ sr⁻¹) |
 | --- | ---: | ---: | ---: |
@@ -46,7 +46,7 @@ In polluted air the counter gained about 202 droplets/cm³ between 2 and 8 µm a
 | Larger cloud droplets, above 8 µm | −130 | −104 | 3.20 → 1.82 |
 | All visible particles | +207 | +251 | 5.96 → 4.70 |
 
-The reconstructed counter spectrum gives a 21% decrease in local backscatter. The lidar measured a 23% decrease along a different path, averaged over the 27 heights shared by the polluted profiles between 0.30 and 0.70 m. Their agreement in direction is consistent with the loss of larger drops. Predicting the magnitude along the beam requires knowing how droplets are distributed with height. The prescribed-flow model already gives too little return through much of the lower polluted cloud before dry air enters and predicts only an 11% decrease in the interior. Across all four clouds its error at reserved lidar heights was 20.3%, compared with 28.2% for seed growth. [Paired interior returns](https://github.com/uncscode/particula/blob/main/studies/pi-chamber-flow/results/interior_lidar_change.csv)
+The reconstructed counter spectrum gives a 21% decrease in local backscatter. The lidar measured a 23% decrease along a different path, averaged over the 27 heights shared by the polluted profiles between 0.30 and 0.70 m. Their agreement in direction is consistent with the loss of larger drops. Predicting the magnitude along the beam requires knowing how droplets are distributed with height. The prescribed-flow model already gives too little return through much of the lower polluted cloud before dry air enters and predicts only an 11% decrease in the interior. Across all four clouds its error at reserved lidar heights was 20.3%, compared with 28.2% for seed growth. [Paired interior returns (figure ZIP)](../../../../website/public/study-data/pi-chamber-lidar/figure-data.zip)
 
 The dotted curves show why a good lidar profile alone can mislead. Keeping the background wet supply fixed slightly improves the fit to the polluted entrained profile, even though the model loses 267 cloud droplets/cm³ where the counter gained 72. We compare the range-corrected lidar return directly because the paper’s retrieved extinction also uses the counter spectrum. [Fixed wet-supply comparison](instrument-constraints.md#lidar-can-favor-a-model-that-loses-droplets) · [Extinction reference](extinction.md)
 
@@ -85,6 +85,8 @@ A seed-growth mechanism has to sustain the dense background cloud as well as exp
 A separate two-layer run illustrates why both counts matter. A localized dry inlet produced a gain of 73 droplets/cm³, almost exactly the measured 72, from a background of only 456/cm³. Matching the gain alone would therefore accept a simulated cloud missing more than two-thirds of its background droplets. The measured spectrum narrows the question to the extra 2–8 µm droplets. Did they grow into that size range near the counter, arrive from elsewhere, or stay suspended longer? A pulse of tagged salt, sampled at the counter and the floor, could distinguish earlier delivery from slower fallout. [Dry-seed comparison and tracer test](seed-growth.md) · [Two-layer replay](closure.py)
 
 ## Reproducing the comparison
+
+Download the [source data](../../../../website/public/study-data/pi-chamber-lidar/source-data.zip) for the reconstructed observations and model inputs, or the [figure data](../../../../website/public/study-data/pi-chamber-lidar/figure-data.zip) to replot the curves, flow maps and graphical abstract. The [supporting tables](../../../../website/public/study-data/pi-chamber-lidar/supporting-tables.zip) preserve the dry-seed sensitivity calculations.
 
 | Calculation | Inputs and results |
 | --- | --- |

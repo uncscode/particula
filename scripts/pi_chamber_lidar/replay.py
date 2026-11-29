@@ -5,6 +5,7 @@ import ctypes as ct
 import os
 import shutil
 import subprocess
+from io import TextIOWrapper
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,6 +15,7 @@ from particula.gas import WaterBuckStrategy
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
 )
+from scripts.pi_chamber_lidar.data import SOURCE_DATA, member
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "docs/data/pi-chamber-lidar"
@@ -36,7 +38,7 @@ PAR_NAMES = (
 
 def read_rows(name):
     """Read a frozen input or comparison table from the companion download."""
-    with (DATA / name).open(encoding="utf-8") as handle:
+    with TextIOWrapper(member(SOURCE_DATA, name), encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
 
 
