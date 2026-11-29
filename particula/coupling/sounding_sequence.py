@@ -7,111 +7,16 @@ from scipy.optimize import brentq
 from scipy.special import erf
 
 from particula.coupling.flows import DuneFlowStrategy, SoundingFlow, SpatialFlow
-from particula.coupling.prescribed import SOUNDING_COLUMNS, DuneFlow, Sounding
-
-
-@dataclass(frozen=True)
-class SoundingSequence:
-    """Profiles on a common height datum, timed in seconds since time_origin.
-
-    Profiles may have different vertical sampling. All queries use the
-    intersection of their height ranges. The caller supplies the common
-    height datum and measurement or synthetic origin in the provenance.
-    """
-
-    times: tuple
-    profiles: tuple
-    time_origin: str
-    provenance: str
-
-    def __post_init__(self):
-        """Check that every profile shares a nonempty height/time domain."""
-        times = np.asarray(self.times, dtype=float)
-        profiles = tuple(self.profiles)
-        if (
-            times.ndim != 1
-            or len(times) < 2
-            or len(times) != len(profiles)
-            or not np.isfinite(times).all()
-            or np.any(np.diff(times) <= 0)
-        ):
-            raise ValueError(
-                "supply at least two ordered finite sounding times"
-            )
-        if not all(isinstance(p, Sounding) for p in profiles):
-            raise TypeError("each profile must be a normalized SI Sounding")
-        if not all(
-            isinstance(s, str) and s.strip()
-            for s in (self.time_origin, self.provenance)
-        ):
-            raise ValueError("supply the time origin and profile provenance")
-        lo = max(p.height[0] for p in profiles)
-        hi = min(p.height[-1] for p in profiles)
-        if lo >= hi:
-            raise ValueError("sounding profiles need overlapping height ranges")
-        # The union of vertical knots preserves every piecewise linear segment.
-        heights = np.unique(np.concatenate([p.height for p in profiles]))
-        heights = heights[(heights >= lo) & (heights <= hi)]
-        aligned = tuple(
-            Sounding(
-                heights,
-                *(
-                    np.interp(heights, p.height, getattr(p, k))
-                    for k in (
-                        "temperature",
-                        "pressure",
-                        "vapor",
-                        "east",
-                        "north",
-                    )
-                ),
-            )
-            for p in profiles
-        )
-        object.__setattr__(self, "profiles", aligned)
-        object.__setattr__(self, "times", tuple(times))
-
-    @classmethod
-    def from_csv(cls, path, *, time_origin, provenance):
-        """Read profiles grouped by increasing time_s using named SI columns."""
-        table = np.genfromtxt(path, delimiter=",", names=True, ndmin=1)
-        if not {"time_s", *SOUNDING_COLUMNS}.issubset(table.dtype.names or ()):
-            raise ValueError("missing time_s or required SI sounding columns")
-        times = table["time_s"]
-        if not np.isfinite(times).all() or np.any(np.diff(times) < 0):
-            raise ValueError("order sounding rows by finite time then height")
-        knots = np.unique(times)
-        profiles = tuple(
-            Sounding(*(block[k] for k in SOUNDING_COLUMNS))
-            for block in np.split(table, np.searchsorted(times, knots[1:]))
-        )
-        return cls(tuple(knots), profiles, time_origin, provenance)
-
-    def bracket(self, time):
-        """Return the lower interval index, including at the last record."""
-        if not np.isfinite(time) or not self.times[0] <= time <= self.times[-1]:
-            raise ValueError("time outside sounding sequence")
-        return min(
-            int(np.searchsorted(self.times, time, side="right")) - 1,
-            len(self.times) - 2,
-        )
-
-    def at(self, time):
-        """Return the interpolated SI column at one time in seconds."""
-        i = self.bracket(time)
-        a, b = self.profiles[i : i + 2]
-        if time == self.times[i]:
-            return a
-        if time == self.times[i + 1]:
-            return b
-        w = (time - self.times[i]) / (self.times[i + 1] - self.times[i])
-        return Sounding(
-            a.height,
-            *(
-                getattr(a, k) * (1 - w) + getattr(b, k) * w
-                for k in ("temperature", "pressure", "vapor", "east", "north")
-            ),
-        )
+from particula.coupling.prescribed import DuneFlow
+from particula.flow.sounding import (
+    SOUNDING_COLUMNS as SOUNDING_COLUMNS,
+)
+from particula.flow.sounding import (
+    Sounding as Sounding,
+)
+from particula.flow.sounding import (
+    SoundingSequence as SoundingSequence,
+)
 
 
 @dataclass(frozen=True)

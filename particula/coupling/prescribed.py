@@ -12,71 +12,9 @@ from scipy.integrate import solve_ivp
 
 from particula.dynamics.parcel import RD, RV, ParcelInitialState, _initial_radii
 from particula.dynamics.parcel_trace import ParcelTrace
-
-SOUNDING_COLUMNS = (
-    "height_m",
-    "temperature_K",
-    "pressure_Pa",
-    "vapor_kg_per_kg_dry_air",
-    "east_m_s",
-    "north_m_s",
-)
-
-
-@dataclass(frozen=True)
-class Sounding:
-    """Height above a common datum (m), T (K), p (Pa), vapor (kg/kg dry air)
-    and east/north wind components (m/s) at each level.
-    """
-
-    height: np.ndarray
-    temperature: np.ndarray
-    pressure: np.ndarray
-    vapor: np.ndarray
-    east: np.ndarray
-    north: np.ndarray
-
-    def __post_init__(self):
-        """Own a finite sorted column and reject invalid thermodynamics."""
-        for name in self.__dataclass_fields__:
-            a = np.array(getattr(self, name), dtype=float, copy=True)
-            if (
-                a.ndim != 1
-                or a.shape != np.shape(self.height)
-                or not np.isfinite(a).all()
-            ):
-                raise ValueError("sounding needs aligned finite columns")
-            a.setflags(write=False)
-            object.__setattr__(self, name, a)
-        if len(self.height) < 2 or np.any(np.diff(self.height) <= 0):
-            raise ValueError("sounding heights must increase")
-        if (
-            np.any(self.temperature <= 0)
-            or np.any(self.pressure <= 0)
-            or np.any(self.vapor < 0)
-        ):
-            raise ValueError("invalid sounding temperature, pressure or vapor")
-
-    @classmethod
-    def from_csv(cls, path):
-        """Read a normalized radiosonde table with named SI columns."""
-        table = np.genfromtxt(path, delimiter=",", names=True, ndmin=1)
-        if not set(SOUNDING_COLUMNS).issubset(table.dtype.names or ()):
-            raise ValueError("missing required SI sounding columns")
-        return cls(*(table[name] for name in SOUNDING_COLUMNS))
-
-    def thermodynamics(self, z):
-        """Interpolate T, p and vapor at geometric heights in metres."""
-        if (
-            not np.isfinite(z).all()
-            or np.any(np.asarray(z) < self.height[0])
-            or np.any(np.asarray(z) > self.height[-1])
-        ):
-            raise ValueError("height outside sounding")
-        return tuple(
-            np.interp(z, self.height, field)
-            for field in (self.temperature, self.pressure, self.vapor)
-        )
+from particula.flow.kinematic.dune import DuneWind
+from particula.flow.sounding import SOUNDING_COLUMNS as SOUNDING_COLUMNS
+from particula.flow.sounding import Sounding as Sounding
 
 
 @dataclass(frozen=True)
@@ -88,44 +26,8 @@ class Track:
     deposition_time: float | None
 
 
-@dataclass(frozen=True)
-class DuneFlow:
-    """Gaussian ridge centered at x=0 and uniform along y, in metres."""
-
-    sounding: Sounding
-    height: float
-    width: float  # Gaussian standard deviation
-    lid: float
-
-    def __post_init__(self):
-        """Require an open passage and sounding coverage of the layer."""
-        if not np.isfinite([self.height, self.width, self.lid]).all() or not (
-            0 <= self.height < self.lid and self.width > 0
-        ):
-            raise ValueError(
-                "require positive width and 0 <= dune height < lid"
-            )
-        self.sounding.thermodynamics([0.0, self.lid])
-
-    def ground(self, x):
-        """Return bed elevation above the sounding datum in metres."""
-        return self.height * np.exp(-0.5 * (np.asarray(x) / self.width) ** 2)
-
-    def _wind(self, x, eta):
-        jac = 1 - self.ground(x) / self.lid
-        u = np.interp(eta, self.sounding.height, self.sounding.east) / jac
-        v = np.interp(eta, self.sounding.height, self.sounding.north)
-        return u, v, jac
-
-    def velocity(self, x, z):
-        """Sample east, north and vertical wind (m/s) at one world position."""
-        bed = self.ground(x)
-        if not np.isfinite([x, z]).all() or not bed <= z <= self.lid:
-            raise ValueError("wind sample outside the flow layer")
-        eta = (z - bed) / (1 - bed / self.lid)
-        u, v, _ = self._wind(x, eta)
-        slope = -x * bed / self.width**2
-        return np.array([u, v, (1 - eta / self.lid) * slope * u])
+class DuneFlow(DuneWind):
+    """Add parcel tracking and bed interaction to the Gaussian dune wind."""
 
     def track(self, xyz, time, *, settling=0.0):
         """Advect one center or particle with constant downward slip (m/s).

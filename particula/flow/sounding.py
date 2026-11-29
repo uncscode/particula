@@ -1,0 +1,174 @@
+"""Atmospheric soundings on a common physical height datum."""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+SOUNDING_COLUMNS = (
+    "height_m",
+    "temperature_K",
+    "pressure_Pa",
+    "vapor_kg_per_kg_dry_air",
+    "east_m_s",
+    "north_m_s",
+)
+
+
+@dataclass(frozen=True)
+class Sounding:
+    """Height above a common datum (m), T (K), p (Pa), vapor (kg/kg dry air)
+    and east/north wind components (m/s) at each level.
+    """
+
+    height: np.ndarray
+    temperature: np.ndarray
+    pressure: np.ndarray
+    vapor: np.ndarray
+    east: np.ndarray
+    north: np.ndarray
+
+    def __post_init__(self):
+        """Own a finite sorted column and reject invalid thermodynamics."""
+        for name in self.__dataclass_fields__:
+            a = np.array(getattr(self, name), dtype=float, copy=True)
+            if (
+                a.ndim != 1
+                or a.shape != np.shape(self.height)
+                or not np.isfinite(a).all()
+            ):
+                raise ValueError("sounding needs aligned finite columns")
+            a.setflags(write=False)
+            object.__setattr__(self, name, a)
+        if len(self.height) < 2 or np.any(np.diff(self.height) <= 0):
+            raise ValueError("sounding heights must increase")
+        if (
+            np.any(self.temperature <= 0)
+            or np.any(self.pressure <= 0)
+            or np.any(self.vapor < 0)
+        ):
+            raise ValueError("invalid sounding temperature, pressure or vapor")
+
+    @classmethod
+    def from_csv(cls, path):
+        """Read a normalized radiosonde table with named SI columns."""
+        table = np.genfromtxt(path, delimiter=",", names=True, ndmin=1)
+        if not set(SOUNDING_COLUMNS).issubset(table.dtype.names or ()):
+            raise ValueError("missing required SI sounding columns")
+        return cls(*(table[name] for name in SOUNDING_COLUMNS))
+
+    def thermodynamics(self, z):
+        """Interpolate T, p and vapor at geometric heights in metres."""
+        if (
+            not np.isfinite(z).all()
+            or np.any(np.asarray(z) < self.height[0])
+            or np.any(np.asarray(z) > self.height[-1])
+        ):
+            raise ValueError("height outside sounding")
+        return tuple(
+            np.interp(z, self.height, field)
+            for field in (self.temperature, self.pressure, self.vapor)
+        )
+
+
+@dataclass(frozen=True)
+class SoundingSequence:
+    """Profiles on a common height datum, timed in seconds since time_origin.
+
+    Profiles may have different vertical sampling. All queries use the
+    intersection of their height ranges. The caller supplies the common
+    height datum and measurement or synthetic origin in the provenance.
+    """
+
+    times: tuple
+    profiles: tuple
+    time_origin: str
+    provenance: str
+
+    def __post_init__(self):
+        """Check that every profile shares a nonempty height/time domain."""
+        times = np.asarray(self.times, dtype=float)
+        profiles = tuple(self.profiles)
+        if (
+            times.ndim != 1
+            or len(times) < 2
+            or len(times) != len(profiles)
+            or not np.isfinite(times).all()
+            or np.any(np.diff(times) <= 0)
+        ):
+            raise ValueError(
+                "supply at least two ordered finite sounding times"
+            )
+        if not all(isinstance(p, Sounding) for p in profiles):
+            raise TypeError("each profile must be a normalized SI Sounding")
+        if not all(
+            isinstance(s, str) and s.strip()
+            for s in (self.time_origin, self.provenance)
+        ):
+            raise ValueError("supply the time origin and profile provenance")
+        lo = max(p.height[0] for p in profiles)
+        hi = min(p.height[-1] for p in profiles)
+        if lo >= hi:
+            raise ValueError("sounding profiles need overlapping height ranges")
+        # The union of vertical knots preserves every piecewise linear segment.
+        heights = np.unique(np.concatenate([p.height for p in profiles]))
+        heights = heights[(heights >= lo) & (heights <= hi)]
+        aligned = tuple(
+            Sounding(
+                heights,
+                *(
+                    np.interp(heights, p.height, getattr(p, k))
+                    for k in (
+                        "temperature",
+                        "pressure",
+                        "vapor",
+                        "east",
+                        "north",
+                    )
+                ),
+            )
+            for p in profiles
+        )
+        object.__setattr__(self, "profiles", aligned)
+        object.__setattr__(self, "times", tuple(times))
+
+    @classmethod
+    def from_csv(cls, path, *, time_origin, provenance):
+        """Read profiles grouped by increasing time_s using named SI columns."""
+        table = np.genfromtxt(path, delimiter=",", names=True, ndmin=1)
+        if not {"time_s", *SOUNDING_COLUMNS}.issubset(table.dtype.names or ()):
+            raise ValueError("missing time_s or required SI sounding columns")
+        times = table["time_s"]
+        if not np.isfinite(times).all() or np.any(np.diff(times) < 0):
+            raise ValueError("order sounding rows by finite time then height")
+        knots = np.unique(times)
+        profiles = tuple(
+            Sounding(*(block[k] for k in SOUNDING_COLUMNS))
+            for block in np.split(table, np.searchsorted(times, knots[1:]))
+        )
+        return cls(tuple(knots), profiles, time_origin, provenance)
+
+    def bracket(self, time):
+        """Return the lower interval index, including at the last record."""
+        if not np.isfinite(time) or not self.times[0] <= time <= self.times[-1]:
+            raise ValueError("time outside sounding sequence")
+        return min(
+            int(np.searchsorted(self.times, time, side="right")) - 1,
+            len(self.times) - 2,
+        )
+
+    def at(self, time):
+        """Return the interpolated SI column at one time in seconds."""
+        i = self.bracket(time)
+        a, b = self.profiles[i : i + 2]
+        if time == self.times[i]:
+            return a
+        if time == self.times[i + 1]:
+            return b
+        w = (time - self.times[i]) / (self.times[i + 1] - self.times[i])
+        return Sounding(
+            a.height,
+            *(
+                getattr(a, k) * (1 - w) + getattr(b, k) * w
+                for k in ("temperature", "pressure", "vapor", "east", "north")
+            ),
+        )
