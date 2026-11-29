@@ -14,15 +14,19 @@ from particula.flow.kinematic.stratocumulus import StratocumulusEddy
 
 
 def streamfunction_transfers(grid, psi, seconds):
-    """Integrate outward face transfers from corner mass flux (kg/m/s).
+    """Integrate signed outward face transfers from a corner streamfunction.
 
     Args:
         grid: Cartesian grid with uniform slice thickness in metres.
-        psi: Mass streamfunction at x and z edges, shape (nx+1, nz+1).
+        psi: Streamfunction at east and upward edges, shape (nx+1, nz+1).
+            Use kg/(m s) for dry-air mass transport or m²/s for volume
+            transport. Positive eastward flux is minus its z derivative.
+            Positive upward flux is its x derivative.
         seconds: Duration in seconds, or one for a time-integrated field.
 
     Returns:
-        Six signed transfers per cell in kg dry air, ordered west to top.
+        Array of shape (cells, 6), ordered west, east, south, north, bottom,
+        top. Transfers use kg dry air or m³, following the input measure.
     """
     nx, ny, nz = grid.shape
     scale = seconds * grid.spacing[1]
