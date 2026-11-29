@@ -14,6 +14,8 @@ from particula.instruments.arm_met import (
 
 if TYPE_CHECKING:
     from particula.instruments.arm_aerosol import read_arm_aerosol
+    from particula.instruments.atom_amp import read_atom_amp
+    from particula.instruments.earthdata_flight import read_earthdata_flight
     from particula.instruments.instrument import Instrument
     from particula.instruments.mobility_sizer import (
         MobilitySizer,
@@ -28,6 +30,8 @@ if TYPE_CHECKING:
 # base dependencies, including when accessed through the compatibility API.
 _PROFILED_READERS = {
     "read_arm_aerosol": "arm_aerosol",
+    "read_atom_amp": "atom_amp",
+    "read_earthdata_flight": "earthdata_flight",
     "Instrument": "instrument",
     "MobilitySizer": "mobility_sizer",
     "ParticleCounter": "particle_counter",
@@ -37,6 +41,7 @@ _PROFILED_READERS = {
 
 
 def __getattr__(name: str):
+    """Import an instrument reader on first access and cache the export."""
     if name not in _PROFILED_READERS:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     module = import_module(f"{__name__}.{_PROFILED_READERS[name]}")
@@ -49,6 +54,8 @@ __all__ = [
     "ARM_AEROSOL_INSTRUMENTS",
     "ArmAerosolInstrument",
     "read_arm_aerosol",
+    "read_atom_amp",
+    "read_earthdata_flight",
     "Instrument",
     "MobilitySizer",
     "ParticleCounter",
