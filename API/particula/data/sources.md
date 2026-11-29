@@ -160,7 +160,7 @@ def __init__(url: str, granule_id: str, collection_id: str, title: str, start: s
 def arm_environment_from_fields(times_utc: ArrayLike, fields: Mapping[str, ArrayLike], units: Mapping[str, str], when: datetime, *, missing_values: Mapping[str, Sequence[float]] | None = None, other_saturation_ratios: Sequence[float] = (), water_index: int | None = None) -> EnvironmentData
 ```
 
-Re-exported from: `particula.data.sources.arm_met`
+Re-exported from: `particula.instruments.arm_met`
 
 Construct one box at an exact timezone-aware observation time.
 
@@ -169,7 +169,7 @@ times_utc is a 1-D datetime64 array interpreted as UTC. Supply temp_mean
 the same axis. Mask or declare raw missing values before conversion.
 Other species' saturation ratios follow model order with water removed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/arm_met.py#L37-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L37-L78)
 
 ## particula.data.sources.credential_status
 
@@ -280,14 +280,14 @@ Remove this provider's saved credential from the current OS account.
 def read_arm_environment(path: str | Path, when: datetime, *, other_saturation_ratios: Sequence[float] = (), water_index: int | None = None) -> EnvironmentData
 ```
 
-Re-exported from: `particula.data.sources.arm_met`
+Re-exported from: `particula.instruments.arm_met`
 
 Read one exact UTC time from an ARM MET classic NetCDF file.
 
 Requires a time coordinate in seconds since a reference epoch. Use
 arm_environment_from_fields for arrays decoded by other file readers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/arm_met.py#L109-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L81-L124)
 
 ## particula.data.sources.search_earthdata
 
