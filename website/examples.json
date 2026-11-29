@@ -2354,6 +2354,25 @@
     "plot_inputs": [],
     "full_canvas": true
   },
+  "copernicus-aerosol-optical-depth": {
+    "title": "Map aerosol optical depth over New Mexico",
+    "source": "docs/studies/examples/copernicus_aerosol_optical_depth.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [
+      "docs/data/copernicus-eac4/aod550.grib",
+      "docs/data/copernicus-eac4/request.json"
+    ],
+    "invoke": "report = read_field(bundled_grib())\nfigure = plot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "figure = plot_results(saved_data)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
   "measurement-import": {
     "title": "Read a particle counter log and a mobility size spectrum",
     "source": "docs/studies/examples/measurement_import.py",

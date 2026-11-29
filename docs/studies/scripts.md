@@ -116,6 +116,7 @@ The catalog lists each registered Python script once. Each entry leads to its so
 - [How two particle sizes share a reactive gas](examples/custom-processes/resolved_reactive_uptake.py)
 - [How wide is the same puff on a grid and as individual particles?](examples/gas-transport/turbulent_puff.py)
 - [Ion–particle collision kernels](examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation.py)
+- [Map aerosol optical depth over New Mexico](examples/copernicus_aerosol_optical_depth.py)
 - [Map charged collision rates with a builder](examples/particle-processes/coagulation/charged-particles/coagulation_with_charge_objects.py)
 - [Map charged collision rates with a factory](examples/particle-processes/coagulation/charged-particles/coagulation_with_charge_functional.py)
 - [Mean Free Path](examples/gas-transport/mean-free-path.py)

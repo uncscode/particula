@@ -16,7 +16,7 @@
     "name": "particula-data-arm"
   },
   {
-    "description": "Select CAMS atmospheric reanalysis fields, submit or resume Copernicus Atmosphere Data Store jobs and verify downloaded assets with Particula.",
+    "description": "Retrieve and verify CAMS reanalysis fields with Particula, or plot regional 550 nm aerosol optical depth from a local EAC4 GRIB file.",
     "name": "particula-data-copernicus"
   },
   {
