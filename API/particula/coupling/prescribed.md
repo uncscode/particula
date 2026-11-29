@@ -10,27 +10,19 @@ The fixed lid and Gaussian ridge bound a kinematic, attached flow.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L1-L1)
 
-## particula.coupling.prescribed.SOUNDING_COLUMNS
-
-*attribute* · *module attribute*
-
-```python
-SOUNDING_COLUMNS = ('height_m', 'temperature_K', 'pressure_Pa', 'vapor_kg_per_kg_dry_air', 'east_m_s', 'north_m_s')
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L16-L23)
-
 ## particula.coupling.prescribed.DuneFlow
 
 *class* · *dataclass*
 
 ```python
-class DuneFlow
+class DuneFlow(DuneWind)
 ```
 
-Gaussian ridge centered at x=0 and uniform along y, in metres.
+Bases: `particula.flow.kinematic.dune.DuneWind`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L91-L240)
+Add parcel tracking and bed interaction to the Gaussian dune wind.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L29-L142)
 
 ### particula.coupling.prescribed.DuneFlow.height
 
@@ -40,7 +32,9 @@ Gaussian ridge centered at x=0 and uniform along y, in metres.
 height: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L96-L96)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L16-L16)
 
 ### particula.coupling.prescribed.DuneFlow.lid
 
@@ -50,7 +44,9 @@ height: float
 lid: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L98-L98)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L18-L18)
 
 ### particula.coupling.prescribed.DuneFlow.sounding
 
@@ -60,7 +56,9 @@ lid: float
 sounding: Sounding
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L95-L95)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L15-L15)
 
 ### particula.coupling.prescribed.DuneFlow.width
 
@@ -70,51 +68,9 @@ sounding: Sounding
 width: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L97-L97)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
 
-### particula.coupling.prescribed.DuneFlow.__init__
-
-*method*
-
-```python
-def __init__(sounding: Sounding, height: float, width: float, lid: float) -> None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L0-L0)
-
-### particula.coupling.prescribed.DuneFlow.__post_init__
-
-*method*
-
-```python
-def __post_init__()
-```
-
-Require an open passage and sounding coverage of the layer.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L100-L108)
-
-### particula.coupling.prescribed.DuneFlow._wind
-
-*method*
-
-```python
-def _wind(x, eta)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L114-L118)
-
-### particula.coupling.prescribed.DuneFlow.ground
-
-*method*
-
-```python
-def ground(x)
-```
-
-Return bed elevation above the sounding datum in metres.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L110-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L17-L17)
 
 ### particula.coupling.prescribed.DuneFlow.parcel_trace
 
@@ -130,7 +86,7 @@ The sounding supplies initial and subsequent thermodynamics. The
 aerosol template supplies dry mass, represented counts, radii and κ.
 Volume follows the moist gas law. Replay owns aerosol water exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L190-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L92-L106)
 
 ### particula.coupling.prescribed.DuneFlow.pickup
 
@@ -147,7 +103,7 @@ reference_height (m above bed). Above threshold (m/s), release the
 requested pulse capped by available mass (both kg). The caller debits
 the bed once. Cd, threshold and pulse size are experiment inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L206-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L108-L142)
 
 ### particula.coupling.prescribed.DuneFlow.track
 
@@ -163,7 +119,73 @@ xyz is a world position in metres and time contains increasing sample
 seconds. After first impact a settling particle stays at its impact
 point. A zero-slip air marker follows its initial streamline.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L130-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L32-L90)
+
+### particula.coupling.prescribed.DuneFlow.__init__
+
+*method*
+
+```python
+def __init__(sounding: Sounding, height: float, width: float, lid: float) -> None
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L0-L0)
+
+### particula.coupling.prescribed.DuneFlow.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+Require an open passage and sounding coverage of the layer.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L20-L28)
+
+### particula.coupling.prescribed.DuneFlow._wind
+
+*method*
+
+```python
+def _wind(x, eta)
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L34-L38)
+
+### particula.coupling.prescribed.DuneFlow.ground
+
+*method*
+
+```python
+def ground(x)
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+Return bed elevation above the sounding datum in metres.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L30-L32)
+
+### particula.coupling.prescribed.DuneFlow.sample
+
+*method*
+
+```python
+def sample(xyz, time, *, device='cpu')
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+Sample wind, T, pressure and vapor at world positions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L50-L60)
 
 ### particula.coupling.prescribed.DuneFlow.velocity
 
@@ -173,128 +195,11 @@ point. A zero-slip air marker follows its initial streamline.
 def velocity(x, z)
 ```
 
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
 Sample east, north and vertical wind (m/s) at one world position.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L120-L128)
-
-## particula.coupling.prescribed.Sounding
-
-*class* · *dataclass*
-
-```python
-class Sounding
-```
-
-Height above a common datum (m), T (K), p (Pa), vapor (kg/kg dry air)
-and east/north wind components (m/s) at each level.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L26-L79)
-
-### particula.coupling.prescribed.Sounding.east
-
-*attribute* · *instance attribute*
-
-```python
-east: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L36-L36)
-
-### particula.coupling.prescribed.Sounding.height
-
-*attribute* · *instance attribute*
-
-```python
-height: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L32-L32)
-
-### particula.coupling.prescribed.Sounding.north
-
-*attribute* · *instance attribute*
-
-```python
-north: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L37-L37)
-
-### particula.coupling.prescribed.Sounding.pressure
-
-*attribute* · *instance attribute*
-
-```python
-pressure: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L34-L34)
-
-### particula.coupling.prescribed.Sounding.temperature
-
-*attribute* · *instance attribute*
-
-```python
-temperature: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L33-L33)
-
-### particula.coupling.prescribed.Sounding.vapor
-
-*attribute* · *instance attribute*
-
-```python
-vapor: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L35-L35)
-
-### particula.coupling.prescribed.Sounding.__init__
-
-*method*
-
-```python
-def __init__(height: np.ndarray, temperature: np.ndarray, pressure: np.ndarray, vapor: np.ndarray, east: np.ndarray, north: np.ndarray) -> None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L0-L0)
-
-### particula.coupling.prescribed.Sounding.__post_init__
-
-*method*
-
-```python
-def __post_init__()
-```
-
-Own a finite sorted column and reject invalid thermodynamics.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L39-L58)
-
-### particula.coupling.prescribed.Sounding.from_csv
-
-*method* · *classmethod*
-
-```python
-def from_csv(path)
-```
-
-Read a normalized radiosonde table with named SI columns.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L60-L66)
-
-### particula.coupling.prescribed.Sounding.thermodynamics
-
-*method*
-
-```python
-def thermodynamics(z)
-```
-
-Interpolate T, p and vapor at geometric heights in metres.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L68-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L40-L48)
 
 ## particula.coupling.prescribed.Track
 
@@ -306,7 +211,7 @@ class Track
 
 World positions (m), sample times (s), and optional impact time (s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L82-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L20-L26)
 
 ### particula.coupling.prescribed.Track.deposition_time
 
@@ -316,7 +221,7 @@ World positions (m), sample times (s), and optional impact time (s).
 deposition_time: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L26-L26)
 
 ### particula.coupling.prescribed.Track.time
 
@@ -326,7 +231,7 @@ deposition_time: float | None
 time: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L24-L24)
 
 ### particula.coupling.prescribed.Track.xyz
 
@@ -336,7 +241,7 @@ time: np.ndarray
 xyz: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L25-L25)
 
 ### particula.coupling.prescribed.Track.__init__
 
@@ -358,4 +263,4 @@ def make_parcel_trace(parcel_id, track, aerosol, provenance, temperature, pressu
 
 Bind sampled SI thermodynamics and fixed dry air to native replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L243-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L145-L169)

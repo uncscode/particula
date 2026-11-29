@@ -5276,7 +5276,7 @@ Re-exported from: `particula.coupling.flows`
 
 A forcing provider exposing the operations its data support.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L32-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L34-L43)
 
 ### particula.coupling.FlowStrategy.interval
 
@@ -5288,7 +5288,7 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L37-L39)
 
 ### particula.coupling.FlowStrategy.trajectory
 
@@ -5300,7 +5300,7 @@ def trajectory(parcel_id)
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 **Modules**
 
@@ -6957,7 +6957,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.flow_replay.LiveGrid
 
@@ -7128,7 +7128,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L37-L39)
 
 ## particula.coupling.flow_replay._dry_mass
 
@@ -7210,7 +7210,7 @@ class DirectionalMixing
 
 Prescribed directional K in m²/s along x, y and layer coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L285-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L197-L212)
 
 ### particula.coupling.flows.DirectionalMixing.diffusivity
 
@@ -7220,7 +7220,7 @@ Prescribed directional K in m²/s along x, y and layer coordinates.
 diffusivity: tuple = (0.0, 0.0, 0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L289-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L201-L201)
 
 ### particula.coupling.flows.DirectionalMixing.__init__
 
@@ -7242,7 +7242,7 @@ def __post_init__()
 
 Require three finite nonnegative coefficients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L291-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L203-L208)
 
 ### particula.coupling.flows.DirectionalMixing.coefficient
 
@@ -7254,7 +7254,7 @@ def coefficient(flow, grid, ref, axis)
 
 Return K for one face direction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L298-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L210-L212)
 
 ## particula.coupling.flows.DuneFlowStrategy
 
@@ -7268,7 +7268,7 @@ Bases: `particula.coupling.flows.SpatialFlow`
 
 Adapt the moving-parcel dune to point and terrain-grid sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L229-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L149-L194)
 
 ### particula.coupling.flows.DuneFlowStrategy.dune
 
@@ -7278,7 +7278,7 @@ Adapt the moving-parcel dune to point and terrain-grid sampling.
 dune: DuneFlow
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L233-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L153-L153)
 
 ### particula.coupling.flows.DuneFlowStrategy.__init__
 
@@ -7300,7 +7300,7 @@ def parcel_trace(parcel_id, xyz, time, aerosol, *, provenance)
 
 Use the terrain-coordinate integrator on continuous streamlines.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L235-L239)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L155-L159)
 
 ### particula.coupling.flows.DuneFlowStrategy.reference_air
 
@@ -7312,7 +7312,7 @@ def reference_air(grid, coord, time, device)
 
 Evaluate the same streamlines on the piecewise-linear grid bed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L253-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L165-L194)
 
 ### particula.coupling.flows.DuneFlowStrategy.sample
 
@@ -7324,7 +7324,7 @@ def sample(xyz, time, *, device='cpu')
 
 Sample the continuous Gaussian dune at physical xyz.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L241-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L161-L163)
 
 ### particula.coupling.flows.DuneFlowStrategy.interval
 
@@ -7338,7 +7338,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L92-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L94-L138)
 
 ### particula.coupling.flows.DuneFlowStrategy.trajectory
 
@@ -7352,7 +7352,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.flows.FlowStrategy
 
@@ -7364,7 +7364,7 @@ class FlowStrategy
 
 A forcing provider exposing the operations its data support.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L32-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L34-L43)
 
 ### particula.coupling.flows.FlowStrategy.interval
 
@@ -7376,7 +7376,7 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Offer a grid interval or reject an incompatible provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L35-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L37-L39)
 
 ### particula.coupling.flows.FlowStrategy.trajectory
 
@@ -7388,7 +7388,7 @@ def trajectory(parcel_id)
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.flows.GridInterval
 
@@ -7405,7 +7405,7 @@ speed contains cell-centered reference-coordinate velocities (m/s).
 With dry_air_mass absent, transfer and mixing are in m³. With fixed
 dry_air_mass (kg per cell), both face arrays are in kg of dry air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L12-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L14-L31)
 
 ### particula.coupling.flows.GridInterval.air
 
@@ -7415,7 +7415,7 @@ dry_air_mass (kg per cell), both face arrays are in kg of dry air.
 air: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L26-L26)
 
 ### particula.coupling.flows.GridInterval.diffusivity
 
@@ -7425,7 +7425,7 @@ air: np.ndarray
 diffusivity: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L30-L30)
 
 ### particula.coupling.flows.GridInterval.dry_air_mass
 
@@ -7435,7 +7435,7 @@ diffusivity: np.ndarray
 dry_air_mass: np.ndarray | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L31-L31)
 
 ### particula.coupling.flows.GridInterval.end
 
@@ -7445,7 +7445,7 @@ dry_air_mass: np.ndarray | None = None
 end: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L25-L25)
 
 ### particula.coupling.flows.GridInterval.mixing
 
@@ -7455,7 +7455,7 @@ end: float
 mixing: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L28-L28)
 
 ### particula.coupling.flows.GridInterval.speed
 
@@ -7465,7 +7465,7 @@ mixing: np.ndarray
 speed: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L29-L29)
 
 ### particula.coupling.flows.GridInterval.start
 
@@ -7475,7 +7475,7 @@ speed: np.ndarray
 start: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L24-L24)
 
 ### particula.coupling.flows.GridInterval.transfer
 
@@ -7485,7 +7485,7 @@ start: float
 transfer: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L27-L27)
 
 ### particula.coupling.flows.GridInterval.__init__
 
@@ -7502,14 +7502,14 @@ def __init__(start: float, end: float, air: np.ndarray, transfer: np.ndarray, mi
 *class* · *dataclass*
 
 ```python
-class SoundingFlow(SpatialFlow)
+class SoundingFlow(SoundingAir, SpatialFlow)
 ```
 
-Bases: `particula.coupling.flows.SpatialFlow`
+Bases: `particula.flow.fields.SoundingAir`, `particula.coupling.flows.SpatialFlow`
 
-Steady horizontally uniform measured or synthetic vertical profile.
+Adapt a vertical sounding to parcel and grid transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L186-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L145-L146)
 
 ### particula.coupling.flows.SoundingFlow.sounding
 
@@ -7519,7 +7519,9 @@ Steady horizontally uniform measured or synthetic vertical profile.
 sounding: Sounding
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L190-L190)
+Inherited from: `particula.flow.fields.SoundingAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L61-L61)
 
 ### particula.coupling.flows.SoundingFlow.__init__
 
@@ -7529,7 +7531,9 @@ sounding: Sounding
 def __init__(sounding: Sounding) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L0-L0)
+Inherited from: `particula.flow.fields.SoundingAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L0-L0)
 
 ### particula.coupling.flows.SoundingFlow.sample
 
@@ -7539,9 +7543,11 @@ def __init__(sounding: Sounding) -> None
 def sample(xyz, time, *, device='cpu')
 ```
 
+Inherited from: `particula.flow.fields.SoundingAir`
+
 Interpolate wind and thermodynamics against geometric height.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L192-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L63-L69)
 
 ### particula.coupling.flows.SoundingFlow.interval
 
@@ -7555,7 +7561,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L92-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L94-L138)
 
 ### particula.coupling.flows.SoundingFlow.parcel_trace
 
@@ -7569,7 +7575,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L51-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L53-L86)
 
 ### particula.coupling.flows.SoundingFlow.reference_air
 
@@ -7583,7 +7589,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L86-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L88-L92)
 
 ### particula.coupling.flows.SoundingFlow.trajectory
 
@@ -7597,7 +7603,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.flows.SpatialFlow
 
@@ -7611,7 +7617,7 @@ Bases: `particula.coupling.flows.FlowStrategy`, `ABC`
 
 Spatial air sampling and fixed-grid face quadrature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L44-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L46-L138)
 
 ### particula.coupling.flows.SpatialFlow.interval
 
@@ -7623,7 +7629,7 @@ def interval(grid, start, end, mixing, *, device='cpu')
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L92-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L94-L138)
 
 ### particula.coupling.flows.SpatialFlow.parcel_trace
 
@@ -7635,7 +7641,7 @@ def parcel_trace(parcel_id, xyz, time, aerosol, *, provenance)
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L51-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L53-L86)
 
 ### particula.coupling.flows.SpatialFlow.reference_air
 
@@ -7647,7 +7653,7 @@ def reference_air(grid, coord, time, device)
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L86-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L88-L92)
 
 ### particula.coupling.flows.SpatialFlow.sample
 
@@ -7659,7 +7665,7 @@ def sample(xyz, time, *, device='cpu')
 
 Sample the six air fields at (n,3) points in metres and seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L47-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L49-L51)
 
 ### particula.coupling.flows.SpatialFlow.trajectory
 
@@ -7673,7 +7679,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.flows.StabilityMixing
 
@@ -7685,7 +7691,7 @@ class StabilityMixing
 
 Effective transverse K = U/2 d(sigma²)/dx for a flat rural plume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L303-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L215-L254)
 
 ### particula.coupling.flows.StabilityMixing.source_x
 
@@ -7695,7 +7701,7 @@ Effective transverse K = U/2 d(sigma²)/dx for a flat rural plume.
 source_x: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L308-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L220-L220)
 
 ### particula.coupling.flows.StabilityMixing.stability
 
@@ -7705,7 +7711,7 @@ source_x: float
 stability: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L307-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L219-L219)
 
 ### particula.coupling.flows.StabilityMixing.__init__
 
@@ -7727,21 +7733,21 @@ def coefficient(flow, grid, ref, axis)
 
 Differentiate the Briggs open-country variance at positive fetch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L310-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L222-L254)
 
 ## particula.coupling.flows.UniformFlow
 
 *class* · *dataclass*
 
 ```python
-class UniformFlow(SpatialFlow)
+class UniformFlow(UniformAir, SpatialFlow)
 ```
 
-Bases: `particula.coupling.flows.SpatialFlow`
+Bases: `particula.flow.fields.UniformAir`, `particula.coupling.flows.SpatialFlow`
 
-Uniform velocity (m/s), T (K), p (Pa) and dry-air vapor ratio.
+Adapt a uniform atmosphere to parcel and grid transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L151-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L141-L142)
 
 ### particula.coupling.flows.UniformFlow.pressure
 
@@ -7751,7 +7757,9 @@ Uniform velocity (m/s), T (K), p (Pa) and dry-air vapor ratio.
 pressure: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L157-L157)
+Inherited from: `particula.flow.fields.UniformAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L28-L28)
 
 ### particula.coupling.flows.UniformFlow.temperature
 
@@ -7761,7 +7769,9 @@ pressure: float
 temperature: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L156-L156)
+Inherited from: `particula.flow.fields.UniformAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L27-L27)
 
 ### particula.coupling.flows.UniformFlow.vapor
 
@@ -7771,7 +7781,9 @@ temperature: float
 vapor: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L158-L158)
+Inherited from: `particula.flow.fields.UniformAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L29-L29)
 
 ### particula.coupling.flows.UniformFlow.velocity
 
@@ -7781,7 +7793,9 @@ vapor: float
 velocity: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L155-L155)
+Inherited from: `particula.flow.fields.UniformAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L26-L26)
 
 ### particula.coupling.flows.UniformFlow.__init__
 
@@ -7791,7 +7805,9 @@ velocity: tuple
 def __init__(velocity: tuple, temperature: float, pressure: float, vapor: float) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L0-L0)
+Inherited from: `particula.flow.fields.UniformAir`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L0-L0)
 
 ### particula.coupling.flows.UniformFlow.__post_init__
 
@@ -7801,9 +7817,11 @@ def __init__(velocity: tuple, temperature: float, pressure: float, vapor: float)
 def __post_init__()
 ```
 
+Inherited from: `particula.flow.fields.UniformAir`
+
 Check velocity and positive thermodynamic inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L160-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L31-L44)
 
 ### particula.coupling.flows.UniformFlow.sample
 
@@ -7813,9 +7831,11 @@ Check velocity and positive thermodynamic inputs.
 def sample(xyz, time, *, device='cpu')
 ```
 
+Inherited from: `particula.flow.fields.UniformAir`
+
 Broadcast uniform air to each world point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L175-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L46-L54)
 
 ### particula.coupling.flows.UniformFlow.interval
 
@@ -7829,7 +7849,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Integrate steady face volume flux and mixing across one interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L92-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L94-L138)
 
 ### particula.coupling.flows.UniformFlow.parcel_trace
 
@@ -7843,7 +7863,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L51-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L53-L86)
 
 ### particula.coupling.flows.UniformFlow.reference_air
 
@@ -7857,7 +7877,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L86-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L88-L92)
 
 ### particula.coupling.flows.UniformFlow.trajectory
 
@@ -7871,27 +7891,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
-
-## particula.coupling.flows._points
-
-*function*
-
-```python
-def _points(xyz, time)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L139-L148)
-
-## particula.coupling.flows._profile
-
-*function*
-
-```python
-def _profile(sounding, z, eta, jac, gradient, device)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L201-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ---
 
@@ -8964,7 +8964,7 @@ Float64 Warp operations for prescribed field sampling and transport.
 F = Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L26-L26)
 
 ## particula.coupling.grid_warp.Index3
 
@@ -8974,7 +8974,7 @@ F = Any
 Index3 = Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L24-L24)
 
 ## particula.coupling.grid_warp.IntMatrix
 
@@ -8984,7 +8984,7 @@ Index3 = Any
 IntMatrix = Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L22-L22)
 
 ## particula.coupling.grid_warp.Keys
 
@@ -8994,7 +8994,7 @@ IntMatrix = Any
 Keys = Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L23-L23)
 
 ## particula.coupling.grid_warp.Position3
 
@@ -9004,7 +9004,7 @@ Keys = Any
 Position3 = Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L25-L25)
 
 ## particula.coupling.grid_warp._MIX_FIRST
 
@@ -9014,7 +9014,7 @@ Position3 = Any
 _MIX_FIRST = wp.constant(wp.uint64(13787848793156543929))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L86-L86)
 
 ## particula.coupling.grid_warp._MIX_SECOND
 
@@ -9024,7 +9024,7 @@ _MIX_FIRST = wp.constant(wp.uint64(13787848793156543929))
 _MIX_SECOND = wp.constant(wp.uint64(10723151780598845931))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L143-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L87-L87)
 
 ## particula.coupling.grid_warp._TWO_PI
 
@@ -9034,7 +9034,7 @@ _MIX_SECOND = wp.constant(wp.uint64(10723151780598845931))
 _TWO_PI = wp.constant(wp.float64(2.0 * np.pi))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L144-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L88-L88)
 
 ## particula.coupling.grid_warp._array
 
@@ -9044,17 +9044,7 @@ _TWO_PI = wp.constant(wp.float64(2.0 * np.pi))
 def _array(values, device, dtype=F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L29-L30)
-
-## particula.coupling.grid_warp._interp
-
-*function*
-
-```python
-def _interp(table: FloatMatrix, z: F, col: int)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L46-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L35-L36)
 
 ## particula.coupling.grid_warp._mix64
 
@@ -9064,7 +9054,7 @@ def _interp(table: FloatMatrix, z: F, col: int)
 def _mix64(x: wp.uint64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L147-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L91-L96)
 
 ## particula.coupling.grid_warp._normal_draw
 
@@ -9074,27 +9064,7 @@ def _mix64(x: wp.uint64)
 def _normal_draw(key: wp.uint64, interval: int, step: int, axis: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L167-L171)
-
-## particula.coupling.grid_warp._profile
-
-*function*
-
-```python
-def _profile(table: FloatMatrix, query: FloatMatrix, out: FloatMatrix)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L64-L76)
-
-## particula.coupling.grid_warp._uniform
-
-*function*
-
-```python
-def _uniform(row: FloatVector, out: FloatMatrix)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L33-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L111-L115)
 
 ## particula.coupling.grid_warp._uniform_draw
 
@@ -9104,7 +9074,7 @@ def _uniform(row: FloatVector, out: FloatMatrix)
 def _uniform_draw(key: wp.uint64, interval: int, step: int, lane: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L155-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L99-L108)
 
 ## particula.coupling.grid_warp.accumulate
 
@@ -9116,7 +9086,7 @@ def accumulate(ledger: FloatMatrix, increment: FloatMatrix)
 
 Accumulate host-reported boundary totals on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L359-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L303-L307)
 
 ## particula.coupling.grid_warp.diffuse_cells
 
@@ -9128,7 +9098,7 @@ def diffuse_cells(interval: int, step: int, end: F, keys: Keys, fraction: FloatM
 
 Sample conservative face exchanges on variable-K or mapped cells.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L272-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L216-L282)
 
 ## particula.coupling.grid_warp.field_totals
 
@@ -9140,7 +9110,7 @@ def field_totals(state: FloatMatrix, total: FloatVector)
 
 Reduce extensive fields at an observation boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L341-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L285-L289)
 
 ## particula.coupling.grid_warp.move_particles
 
@@ -9152,7 +9122,7 @@ def move_particles(interval: int, step: int, keys: Keys, diffusivity: Position3,
 
 Advance each stable record through mapped cell faces.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L174-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L118-L213)
 
 ## particula.coupling.grid_warp.particle_totals
 
@@ -9164,19 +9134,7 @@ def particle_totals(state: IntVector, inventory: FloatMatrix, total: FloatMatrix
 
 Reduce particle payloads by transport fate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L348-L356)
-
-## particula.coupling.grid_warp.profile_sample
-
-*function*
-
-```python
-def profile_sample(s, z, eta, jac, gradient, device)
-```
-
-Interpolate wind and thermodynamics using the explicit device.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L79-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L292-L300)
 
 ## particula.coupling.grid_warp.transport
 
@@ -9188,19 +9146,7 @@ def transport(nb: IntMatrix, incoming: FloatMatrix, outgoing: FloatMatrix, volum
 
 Gather one conservative substep per cell and inventory lane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L95-L122)
-
-## particula.coupling.grid_warp.uniform_sample
-
-*function*
-
-```python
-def uniform_sample(n, row, device)
-```
-
-Sample uniform forcing on the selected device.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L39-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L39-L66)
 
 ## particula.coupling.grid_warp.uptake
 
@@ -9212,7 +9158,7 @@ def uptake(state: FloatMatrix, gas: int, number: int, material: int, fraction: F
 
 Transfer gas once into an occupied particle bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L125-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/grid_warp.py#L69-L82)
 
 ---
 
@@ -9441,7 +9387,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L51-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L53-L86)
 
 ### particula.coupling.kinematic.StratocumulusFlow.reference_air
 
@@ -9455,7 +9401,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L86-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L88-L92)
 
 ### particula.coupling.kinematic.StratocumulusFlow.trajectory
 
@@ -9469,7 +9415,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.kinematic.streamfunction_transfers
 
@@ -9638,27 +9584,19 @@ The fixed lid and Gaussian ridge bound a kinematic, attached flow.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L1-L1)
 
-## particula.coupling.prescribed.SOUNDING_COLUMNS
-
-*attribute* · *module attribute*
-
-```python
-SOUNDING_COLUMNS = ('height_m', 'temperature_K', 'pressure_Pa', 'vapor_kg_per_kg_dry_air', 'east_m_s', 'north_m_s')
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L16-L23)
-
 ## particula.coupling.prescribed.DuneFlow
 
 *class* · *dataclass*
 
 ```python
-class DuneFlow
+class DuneFlow(DuneWind)
 ```
 
-Gaussian ridge centered at x=0 and uniform along y, in metres.
+Bases: `particula.flow.kinematic.dune.DuneWind`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L91-L240)
+Add parcel tracking and bed interaction to the Gaussian dune wind.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L29-L142)
 
 ### particula.coupling.prescribed.DuneFlow.height
 
@@ -9668,7 +9606,9 @@ Gaussian ridge centered at x=0 and uniform along y, in metres.
 height: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L96-L96)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L16-L16)
 
 ### particula.coupling.prescribed.DuneFlow.lid
 
@@ -9678,7 +9618,9 @@ height: float
 lid: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L98-L98)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L18-L18)
 
 ### particula.coupling.prescribed.DuneFlow.sounding
 
@@ -9688,7 +9630,9 @@ lid: float
 sounding: Sounding
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L95-L95)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L15-L15)
 
 ### particula.coupling.prescribed.DuneFlow.width
 
@@ -9698,51 +9642,9 @@ sounding: Sounding
 width: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L97-L97)
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
 
-### particula.coupling.prescribed.DuneFlow.__init__
-
-*method*
-
-```python
-def __init__(sounding: Sounding, height: float, width: float, lid: float) -> None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L0-L0)
-
-### particula.coupling.prescribed.DuneFlow.__post_init__
-
-*method*
-
-```python
-def __post_init__()
-```
-
-Require an open passage and sounding coverage of the layer.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L100-L108)
-
-### particula.coupling.prescribed.DuneFlow._wind
-
-*method*
-
-```python
-def _wind(x, eta)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L114-L118)
-
-### particula.coupling.prescribed.DuneFlow.ground
-
-*method*
-
-```python
-def ground(x)
-```
-
-Return bed elevation above the sounding datum in metres.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L110-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L17-L17)
 
 ### particula.coupling.prescribed.DuneFlow.parcel_trace
 
@@ -9758,7 +9660,7 @@ The sounding supplies initial and subsequent thermodynamics. The
 aerosol template supplies dry mass, represented counts, radii and κ.
 Volume follows the moist gas law. Replay owns aerosol water exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L190-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L92-L106)
 
 ### particula.coupling.prescribed.DuneFlow.pickup
 
@@ -9775,7 +9677,7 @@ reference_height (m above bed). Above threshold (m/s), release the
 requested pulse capped by available mass (both kg). The caller debits
 the bed once. Cd, threshold and pulse size are experiment inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L206-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L108-L142)
 
 ### particula.coupling.prescribed.DuneFlow.track
 
@@ -9791,7 +9693,73 @@ xyz is a world position in metres and time contains increasing sample
 seconds. After first impact a settling particle stays at its impact
 point. A zero-slip air marker follows its initial streamline.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L130-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L32-L90)
+
+### particula.coupling.prescribed.DuneFlow.__init__
+
+*method*
+
+```python
+def __init__(sounding: Sounding, height: float, width: float, lid: float) -> None
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L0-L0)
+
+### particula.coupling.prescribed.DuneFlow.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+Require an open passage and sounding coverage of the layer.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L20-L28)
+
+### particula.coupling.prescribed.DuneFlow._wind
+
+*method*
+
+```python
+def _wind(x, eta)
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L34-L38)
+
+### particula.coupling.prescribed.DuneFlow.ground
+
+*method*
+
+```python
+def ground(x)
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+Return bed elevation above the sounding datum in metres.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L30-L32)
+
+### particula.coupling.prescribed.DuneFlow.sample
+
+*method*
+
+```python
+def sample(xyz, time, *, device='cpu')
+```
+
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
+Sample wind, T, pressure and vapor at world positions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L50-L60)
 
 ### particula.coupling.prescribed.DuneFlow.velocity
 
@@ -9801,128 +9769,11 @@ point. A zero-slip air marker follows its initial streamline.
 def velocity(x, z)
 ```
 
+Inherited from: `particula.flow.kinematic.dune.DuneWind`
+
 Sample east, north and vertical wind (m/s) at one world position.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L120-L128)
-
-## particula.coupling.prescribed.Sounding
-
-*class* · *dataclass*
-
-```python
-class Sounding
-```
-
-Height above a common datum (m), T (K), p (Pa), vapor (kg/kg dry air)
-and east/north wind components (m/s) at each level.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L26-L79)
-
-### particula.coupling.prescribed.Sounding.east
-
-*attribute* · *instance attribute*
-
-```python
-east: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L36-L36)
-
-### particula.coupling.prescribed.Sounding.height
-
-*attribute* · *instance attribute*
-
-```python
-height: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L32-L32)
-
-### particula.coupling.prescribed.Sounding.north
-
-*attribute* · *instance attribute*
-
-```python
-north: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L37-L37)
-
-### particula.coupling.prescribed.Sounding.pressure
-
-*attribute* · *instance attribute*
-
-```python
-pressure: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L34-L34)
-
-### particula.coupling.prescribed.Sounding.temperature
-
-*attribute* · *instance attribute*
-
-```python
-temperature: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L33-L33)
-
-### particula.coupling.prescribed.Sounding.vapor
-
-*attribute* · *instance attribute*
-
-```python
-vapor: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L35-L35)
-
-### particula.coupling.prescribed.Sounding.__init__
-
-*method*
-
-```python
-def __init__(height: np.ndarray, temperature: np.ndarray, pressure: np.ndarray, vapor: np.ndarray, east: np.ndarray, north: np.ndarray) -> None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L0-L0)
-
-### particula.coupling.prescribed.Sounding.__post_init__
-
-*method*
-
-```python
-def __post_init__()
-```
-
-Own a finite sorted column and reject invalid thermodynamics.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L39-L58)
-
-### particula.coupling.prescribed.Sounding.from_csv
-
-*method* · *classmethod*
-
-```python
-def from_csv(path)
-```
-
-Read a normalized radiosonde table with named SI columns.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L60-L66)
-
-### particula.coupling.prescribed.Sounding.thermodynamics
-
-*method*
-
-```python
-def thermodynamics(z)
-```
-
-Interpolate T, p and vapor at geometric heights in metres.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L68-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L40-L48)
 
 ## particula.coupling.prescribed.Track
 
@@ -9934,7 +9785,7 @@ class Track
 
 World positions (m), sample times (s), and optional impact time (s).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L82-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L20-L26)
 
 ### particula.coupling.prescribed.Track.deposition_time
 
@@ -9944,7 +9795,7 @@ World positions (m), sample times (s), and optional impact time (s).
 deposition_time: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L88-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L26-L26)
 
 ### particula.coupling.prescribed.Track.time
 
@@ -9954,7 +9805,7 @@ deposition_time: float | None
 time: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L86-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L24-L24)
 
 ### particula.coupling.prescribed.Track.xyz
 
@@ -9964,7 +9815,7 @@ time: np.ndarray
 xyz: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L25-L25)
 
 ### particula.coupling.prescribed.Track.__init__
 
@@ -9986,7 +9837,7 @@ def make_parcel_trace(parcel_id, track, aerosol, provenance, temperature, pressu
 
 Bind sampled SI thermodynamics and fixed dry air to native replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L243-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/prescribed.py#L145-L169)
 
 ---
 
@@ -10010,7 +9861,7 @@ Bases: `particula.coupling.flows.SpatialFlow`
 
 Interpolate atmospheric profiles over level ground or a fixed dune.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L117-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L22-L176)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.sequence
 
@@ -10020,7 +9871,7 @@ Interpolate atmospheric profiles over level ground or a fixed dune.
 sequence: SoundingSequence
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L121-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L26-L26)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.terrain
 
@@ -10030,7 +9881,7 @@ sequence: SoundingSequence
 terrain: tuple | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L122-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L27-L27)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.__init__
 
@@ -10052,7 +9903,7 @@ def __post_init__()
 
 Check that the common profile spans the entire prescribed dune.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L124-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L29-L34)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow._provider
 
@@ -10062,7 +9913,7 @@ Check that the common profile spans the entire prescribed dune.
 def _provider(profile)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L131-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L36-L39)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.interval
 
@@ -10074,7 +9925,7 @@ def interval(grid, start, end, mixing=None, *, device='cpu')
 
 Split at knots and face reversals before integrating linear flux.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L243-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L148-L176)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.parcel_trace
 
@@ -10086,7 +9937,7 @@ def parcel_trace(parcel_id, xyz, time, aerosol, *, provenance)
 
 Integrate each linear time segment and retain the profile knots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L148-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L53-L146)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.reference_air
 
@@ -10098,7 +9949,7 @@ def reference_air(grid, coord, time, device)
 
 Sample pointwise atmosphere on the fixed grid geometry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L142-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L47-L51)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.sample
 
@@ -10110,7 +9961,7 @@ def sample(xyz, time, *, device='cpu')
 
 Sample world positions within the common profile coverage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L136-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L41-L45)
 
 ### particula.coupling.sounding_sequence.ChangingSoundingFlow.trajectory
 
@@ -10124,121 +9975,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
-
-## particula.coupling.sounding_sequence.SoundingSequence
-
-*class* · *dataclass*
-
-```python
-class SoundingSequence
-```
-
-Profiles on a common height datum, timed in seconds since time_origin.
-
-Profiles may have different vertical sampling. All queries use the
-intersection of their height ranges. The caller supplies the common
-height datum and measurement or synthetic origin in the provenance.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L13-L114)
-
-### particula.coupling.sounding_sequence.SoundingSequence.profiles
-
-*attribute* · *instance attribute*
-
-```python
-profiles: tuple
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L23-L23)
-
-### particula.coupling.sounding_sequence.SoundingSequence.provenance
-
-*attribute* · *instance attribute*
-
-```python
-provenance: str
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L25-L25)
-
-### particula.coupling.sounding_sequence.SoundingSequence.time_origin
-
-*attribute* · *instance attribute*
-
-```python
-time_origin: str
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L24-L24)
-
-### particula.coupling.sounding_sequence.SoundingSequence.times
-
-*attribute* · *instance attribute*
-
-```python
-times: tuple
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L22-L22)
-
-### particula.coupling.sounding_sequence.SoundingSequence.__init__
-
-*method*
-
-```python
-def __init__(times: tuple, profiles: tuple, time_origin: str, provenance: str) -> None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L0-L0)
-
-### particula.coupling.sounding_sequence.SoundingSequence.__post_init__
-
-*method*
-
-```python
-def __post_init__()
-```
-
-Check that every profile shares a nonempty height/time domain.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L27-L72)
-
-### particula.coupling.sounding_sequence.SoundingSequence.at
-
-*method*
-
-```python
-def at(time)
-```
-
-Return the interpolated SI column at one time in seconds.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L99-L114)
-
-### particula.coupling.sounding_sequence.SoundingSequence.bracket
-
-*method*
-
-```python
-def bracket(time)
-```
-
-Return the lower interval index, including at the last record.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L90-L97)
-
-### particula.coupling.sounding_sequence.SoundingSequence.from_csv
-
-*method* · *classmethod*
-
-```python
-def from_csv(path, *, time_origin, provenance)
-```
-
-Read profiles grouped by increasing time_s using named SI columns.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/sounding_sequence.py#L74-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ---
 
@@ -115224,8 +114961,255 @@ Atmospheric fields and reference profiles for prescribed air motion.
 
 **Modules**
 
+- `particula.flow._sampling_warp`
+- `particula.flow.fields`
 - `particula.flow.kinematic`
 - `particula.flow.profiles`
+- `particula.flow.sounding`
+
+---
+
+# particula.flow._sampling_warp
+
+*module*
+
+Direct Warp uniform-wind and sounding interpolation kernels.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L1-L1)
+
+## particula.flow._sampling_warp.F
+
+*attribute* · *module attribute*
+
+```python
+F = Any
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L14-L14)
+
+## particula.flow._sampling_warp._array
+
+*function*
+
+```python
+def _array(values, device, dtype=F)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L19-L20)
+
+## particula.flow._sampling_warp._interp
+
+*function*
+
+```python
+def _interp(table: FloatMatrix, z: F, col: int)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L36-L51)
+
+## particula.flow._sampling_warp._profile
+
+*function*
+
+```python
+def _profile(table: FloatMatrix, query: FloatMatrix, out: FloatMatrix)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L54-L66)
+
+## particula.flow._sampling_warp._uniform
+
+*function*
+
+```python
+def _uniform(row: FloatVector, out: FloatMatrix)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L23-L26)
+
+## particula.flow._sampling_warp.profile_sample
+
+*function*
+
+```python
+def profile_sample(s, z, eta, jac, gradient, device)
+```
+
+Interpolate wind and thermodynamics using the explicit device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L69-L82)
+
+## particula.flow._sampling_warp.uniform_sample
+
+*function*
+
+```python
+def uniform_sample(n, row, device)
+```
+
+Sample uniform forcing on the selected device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/_sampling_warp.py#L29-L33)
+
+---
+
+# particula.flow.fields
+
+*module*
+
+Sample uniform and vertically stratified atmospheric fields in SI units.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L1-L1)
+
+## particula.flow.fields.SoundingAir
+
+*class* · *dataclass*
+
+```python
+class SoundingAir
+```
+
+Steady horizontally uniform measured or synthetic vertical profile.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L57-L69)
+
+### particula.flow.fields.SoundingAir.sounding
+
+*attribute* · *instance attribute*
+
+```python
+sounding: Sounding
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L61-L61)
+
+### particula.flow.fields.SoundingAir.__init__
+
+*method*
+
+```python
+def __init__(sounding: Sounding) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L0-L0)
+
+### particula.flow.fields.SoundingAir.sample
+
+*method*
+
+```python
+def sample(xyz, time, *, device='cpu')
+```
+
+Interpolate wind and thermodynamics against geometric height.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L63-L69)
+
+## particula.flow.fields.UniformAir
+
+*class* · *dataclass*
+
+```python
+class UniformAir
+```
+
+Uniform velocity (m/s), T (K), p (Pa) and dry-air vapor ratio.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L22-L54)
+
+### particula.flow.fields.UniformAir.pressure
+
+*attribute* · *instance attribute*
+
+```python
+pressure: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L28-L28)
+
+### particula.flow.fields.UniformAir.temperature
+
+*attribute* · *instance attribute*
+
+```python
+temperature: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L27-L27)
+
+### particula.flow.fields.UniformAir.vapor
+
+*attribute* · *instance attribute*
+
+```python
+vapor: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L29-L29)
+
+### particula.flow.fields.UniformAir.velocity
+
+*attribute* · *instance attribute*
+
+```python
+velocity: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L26-L26)
+
+### particula.flow.fields.UniformAir.__init__
+
+*method*
+
+```python
+def __init__(velocity: tuple, temperature: float, pressure: float, vapor: float) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L0-L0)
+
+### particula.flow.fields.UniformAir.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Check velocity and positive thermodynamic inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L31-L44)
+
+### particula.flow.fields.UniformAir.sample
+
+*method*
+
+```python
+def sample(xyz, time, *, device='cpu')
+```
+
+Broadcast uniform air to each world point.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L46-L54)
+
+## particula.flow.fields._points
+
+*function*
+
+```python
+def _points(xyz, time)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L10-L19)
+
+## particula.flow.fields._profile
+
+*function*
+
+```python
+def _profile(sounding, z, eta, jac, gradient, device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/fields.py#L72-L97)
 
 ---
 
@@ -115240,6 +115224,7 @@ Analytical atmospheric velocity fields in SI coordinates.
 **Modules**
 
 - `particula.flow.kinematic._stratocumulus_warp`
+- `particula.flow.kinematic.dune`
 - `particula.flow.kinematic.stratocumulus`
 
 ---
@@ -115323,6 +115308,136 @@ def sample(eddy, xyz, device)
 Launch the full point evaluator and return the requested host sample.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/_stratocumulus_warp.py#L55-L79)
+
+---
+
+# particula.flow.kinematic.dune
+
+*module*
+
+Steady, attached Gaussian dune airflow in terrain coordinates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L1-L1)
+
+## particula.flow.kinematic.dune.DuneWind
+
+*class* · *dataclass*
+
+```python
+class DuneWind
+```
+
+Gaussian ridge centered at x=0 and uniform along y, in metres.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L11-L60)
+
+### particula.flow.kinematic.dune.DuneWind.height
+
+*attribute* · *instance attribute*
+
+```python
+height: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L16-L16)
+
+### particula.flow.kinematic.dune.DuneWind.lid
+
+*attribute* · *instance attribute*
+
+```python
+lid: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L18-L18)
+
+### particula.flow.kinematic.dune.DuneWind.sounding
+
+*attribute* · *instance attribute*
+
+```python
+sounding: Sounding
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L15-L15)
+
+### particula.flow.kinematic.dune.DuneWind.width
+
+*attribute* · *instance attribute*
+
+```python
+width: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L17-L17)
+
+### particula.flow.kinematic.dune.DuneWind.__init__
+
+*method*
+
+```python
+def __init__(sounding: Sounding, height: float, width: float, lid: float) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L0-L0)
+
+### particula.flow.kinematic.dune.DuneWind.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Require an open passage and sounding coverage of the layer.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L20-L28)
+
+### particula.flow.kinematic.dune.DuneWind._wind
+
+*method*
+
+```python
+def _wind(x, eta)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L34-L38)
+
+### particula.flow.kinematic.dune.DuneWind.ground
+
+*method*
+
+```python
+def ground(x)
+```
+
+Return bed elevation above the sounding datum in metres.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L30-L32)
+
+### particula.flow.kinematic.dune.DuneWind.sample
+
+*method*
+
+```python
+def sample(xyz, time, *, device='cpu')
+```
+
+Sample wind, T, pressure and vapor at world positions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L50-L60)
+
+### particula.flow.kinematic.dune.DuneWind.velocity
+
+*method*
+
+```python
+def velocity(x, z)
+```
+
+Sample east, north and vertical wind (m/s) at one world position.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/kinematic/dune.py#L40-L48)
 
 ---
 
@@ -115671,6 +115786,259 @@ Outputs have the shape of the supplied geometric height. Heights
 must be finite and give positive absolute temperature.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/flow/profiles.py#L67-L81)
+
+---
+
+# particula.flow.sounding
+
+*module*
+
+Atmospheric soundings on a common physical height datum.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L1-L1)
+
+## particula.flow.sounding.SOUNDING_COLUMNS
+
+*attribute* · *module attribute*
+
+```python
+SOUNDING_COLUMNS = ('height_m', 'temperature_K', 'pressure_Pa', 'vapor_kg_per_kg_dry_air', 'east_m_s', 'north_m_s')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L7-L14)
+
+## particula.flow.sounding.Sounding
+
+*class* · *dataclass*
+
+```python
+class Sounding
+```
+
+Height above a common datum (m), T (K), p (Pa), vapor (kg/kg dry air)
+and east/north wind components (m/s) at each level.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L17-L70)
+
+### particula.flow.sounding.Sounding.east
+
+*attribute* · *instance attribute*
+
+```python
+east: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L27-L27)
+
+### particula.flow.sounding.Sounding.height
+
+*attribute* · *instance attribute*
+
+```python
+height: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L23-L23)
+
+### particula.flow.sounding.Sounding.north
+
+*attribute* · *instance attribute*
+
+```python
+north: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L28-L28)
+
+### particula.flow.sounding.Sounding.pressure
+
+*attribute* · *instance attribute*
+
+```python
+pressure: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L25-L25)
+
+### particula.flow.sounding.Sounding.temperature
+
+*attribute* · *instance attribute*
+
+```python
+temperature: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L24-L24)
+
+### particula.flow.sounding.Sounding.vapor
+
+*attribute* · *instance attribute*
+
+```python
+vapor: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L26-L26)
+
+### particula.flow.sounding.Sounding.__init__
+
+*method*
+
+```python
+def __init__(height: np.ndarray, temperature: np.ndarray, pressure: np.ndarray, vapor: np.ndarray, east: np.ndarray, north: np.ndarray) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L0-L0)
+
+### particula.flow.sounding.Sounding.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Own a finite sorted column and reject invalid thermodynamics.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L30-L49)
+
+### particula.flow.sounding.Sounding.from_csv
+
+*method* · *classmethod*
+
+```python
+def from_csv(path)
+```
+
+Read a normalized radiosonde table with named SI columns.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L51-L57)
+
+### particula.flow.sounding.Sounding.thermodynamics
+
+*method*
+
+```python
+def thermodynamics(z)
+```
+
+Interpolate T, p and vapor at geometric heights in metres.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L59-L70)
+
+## particula.flow.sounding.SoundingSequence
+
+*class* · *dataclass*
+
+```python
+class SoundingSequence
+```
+
+Profiles on a common height datum, timed in seconds since time_origin.
+
+Profiles may have different vertical sampling. All queries use the
+intersection of their height ranges. The caller supplies the common
+height datum and measurement or synthetic origin in the provenance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L73-L174)
+
+### particula.flow.sounding.SoundingSequence.profiles
+
+*attribute* · *instance attribute*
+
+```python
+profiles: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L83-L83)
+
+### particula.flow.sounding.SoundingSequence.provenance
+
+*attribute* · *instance attribute*
+
+```python
+provenance: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L85-L85)
+
+### particula.flow.sounding.SoundingSequence.time_origin
+
+*attribute* · *instance attribute*
+
+```python
+time_origin: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L84-L84)
+
+### particula.flow.sounding.SoundingSequence.times
+
+*attribute* · *instance attribute*
+
+```python
+times: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L82-L82)
+
+### particula.flow.sounding.SoundingSequence.__init__
+
+*method*
+
+```python
+def __init__(times: tuple, profiles: tuple, time_origin: str, provenance: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L0-L0)
+
+### particula.flow.sounding.SoundingSequence.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Check that every profile shares a nonempty height/time domain.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L87-L132)
+
+### particula.flow.sounding.SoundingSequence.at
+
+*method*
+
+```python
+def at(time)
+```
+
+Return the interpolated SI column at one time in seconds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L159-L174)
+
+### particula.flow.sounding.SoundingSequence.bracket
+
+*method*
+
+```python
+def bracket(time)
+```
+
+Return the lower interval index, including at the last record.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L150-L157)
+
+### particula.flow.sounding.SoundingSequence.from_csv
+
+*method* · *classmethod*
+
+```python
+def from_csv(path, *, time_origin, provenance)
+```
+
+Read profiles grouped by increasing time_s using named SI columns.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/flow/sounding.py#L134-L148)
 
 ---
 

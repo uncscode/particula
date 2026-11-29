@@ -223,7 +223,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Follow air with the point sampler and build a native replay trace.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L51-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L53-L86)
 
 ### particula.coupling.kinematic.StratocumulusFlow.reference_air
 
@@ -237,7 +237,7 @@ Inherited from: `particula.coupling.flows.SpatialFlow`
 
 Sample physical fields on a flat grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L86-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L88-L92)
 
 ### particula.coupling.kinematic.StratocumulusFlow.trajectory
 
@@ -251,7 +251,7 @@ Inherited from: `particula.coupling.flows.FlowStrategy`
 
 Return a recorded native parcel history by stable identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L39-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flows.py#L41-L43)
 
 ## particula.coupling.kinematic.streamfunction_transfers
 
