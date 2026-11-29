@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from particula.execution.field_buffers import FieldBuffers
     from particula.execution.gpu_resources import GPUResourceRegistry
     from particula.execution.gpu_session import ResidentSession
+    from particula.execution.prepared_crossings import PreparedCrossings
     from particula.execution.prepared_processes import _ProcessPlan
     from particula.execution.process_extensions import _RegisteredPlan
     from particula.gpu.warp_types import (
@@ -47,6 +48,7 @@ class BuiltinPreparationContext:
     auxiliary: dict[str, Any]
     observers: list[Callable[[], object]]
     refresh: Callable[[], None] | None = None
+    crossings: PreparedCrossings | None = None
 
     @property
     def particles(self) -> WarpParticleData:

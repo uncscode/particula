@@ -19,7 +19,10 @@ def validate_particle_fields(aerosol, plans):
     if not aerosol.fields.particle_names():
         return
     for plan in plans:
-        if type(plan) is _RegisteredPlan or plan.family == "cohort":
+        if type(plan) is _RegisteredPlan or plan.family in (
+            "cohort",
+            "crossings",
+        ):
             continue
         if plan.family not in {
             "coagulation",
