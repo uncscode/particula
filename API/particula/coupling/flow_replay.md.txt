@@ -48,7 +48,7 @@ Bases: `particula.coupling.flows.FlowStrategy`
 
 Immutable forcing with fixed geometry and exact interval transfers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L132-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L128-L259)
 
 ### particula.coupling.flow_replay.GridReplay.frames
 
@@ -58,7 +58,7 @@ Immutable forcing with fixed geometry and exact interval transfers.
 frames = tuple((validated_interval(grid, f) for f in frames))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L137-L137)
 
 ### particula.coupling.flow_replay.GridReplay.grid
 
@@ -68,7 +68,7 @@ frames = tuple((validated_interval(grid, f) for f in frames))
 grid = grid
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L139-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L135-L135)
 
 ### particula.coupling.flow_replay.GridReplay.identity
 
@@ -78,7 +78,7 @@ grid = grid
 identity = digest.hexdigest()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L167-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L163-L163)
 
 ### particula.coupling.flow_replay.GridReplay.provenance
 
@@ -88,7 +88,7 @@ identity = digest.hexdigest()
 provenance = provenance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L140-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L136-L136)
 
 ### particula.coupling.flow_replay.GridReplay.times
 
@@ -98,7 +98,7 @@ provenance = provenance
 times = np.array([self.frames[0].start, *[f.end for f in self.frames]], dtype=np.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L151-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L147-L150)
 
 ### particula.coupling.flow_replay.GridReplay.__init__
 
@@ -110,7 +110,7 @@ def __init__(grid, frames, provenance)
 
 Validate field alignment, shared faces and accepted times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L135-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L131-L163)
 
 ### particula.coupling.flow_replay.GridReplay.interval
 
@@ -122,7 +122,7 @@ def interval(grid, start, end, mixing=None, *, device='cpu')
 
 Return the exact next recorded interval on matching geometry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L199-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L195-L209)
 
 ### particula.coupling.flow_replay.GridReplay.load
 
@@ -134,7 +134,7 @@ def load(path)
 
 Read versioned numerical data without pickle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L237-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L233-L259)
 
 ### particula.coupling.flow_replay.GridReplay.record
 
@@ -146,7 +146,7 @@ def record(grid, provider, times, mixing=None, *, provenance, device='cpu')
 
 Record forcing through each endpoint, honoring short advances.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L169-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L165-L193)
 
 ### particula.coupling.flow_replay.GridReplay.save
 
@@ -158,7 +158,7 @@ def save(path)
 
 Write the forcing, geometry, conventions and provenance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L215-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L211-L231)
 
 ### particula.coupling.flow_replay.GridReplay.trajectory
 
@@ -187,7 +187,7 @@ A host-driven grid binding, retaining accepted forcing for replay.
 Supply a matched recorded prefix when reopening a host restart. The source
 ID identifies the host experiment and its authoritative field schema.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L266-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L262-L301)
 
 ### particula.coupling.flow_replay.LiveGrid.frames
 
@@ -197,7 +197,7 @@ ID identifies the host experiment and its authoritative field schema.
 frames = list(history.frames) if history else []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L295-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L291-L291)
 
 ### particula.coupling.flow_replay.LiveGrid.grid
 
@@ -207,7 +207,7 @@ frames = list(history.frames) if history else []
 grid = grid
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L281-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L277-L277)
 
 ### particula.coupling.flow_replay.LiveGrid.identity
 
@@ -217,7 +217,7 @@ grid = grid
 identity = digest.hexdigest()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L288-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L284-L284)
 
 ### particula.coupling.flow_replay.LiveGrid.provenance
 
@@ -227,7 +227,7 @@ identity = digest.hexdigest()
 provenance = source_id
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L282-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L278-L278)
 
 ### particula.coupling.flow_replay.LiveGrid.start
 
@@ -237,7 +237,7 @@ provenance = source_id
 start = float(start)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L283-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L279-L279)
 
 ### particula.coupling.flow_replay.LiveGrid.times
 
@@ -247,7 +247,7 @@ start = float(start)
 times = [self.start, *[f.end for f in self.frames]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L296-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L292-L292)
 
 ### particula.coupling.flow_replay.LiveGrid.__init__
 
@@ -259,7 +259,7 @@ def __init__(grid, start, source_id, history=None)
 
 Bind geometry and optionally restore its accepted history.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L273-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L269-L292)
 
 ### particula.coupling.flow_replay.LiveGrid.commit
 
@@ -271,7 +271,7 @@ def commit(frame)
 
 Retain the accepted immutable forcing after a successful step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L302-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L298-L301)
 
 ### particula.coupling.flow_replay.LiveGrid.recording
 
@@ -283,7 +283,7 @@ def recording()
 
 Export the accepted history through the standard replay path.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L298-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L294-L296)
 
 ## particula.coupling.flow_replay.TrajectoryReplay
 
@@ -350,12 +350,12 @@ Offer a grid interval or reject an incompatible provider.
 *function*
 
 ```python
-def _dry_mass(value, transfer, mix, diffusivity)
+def _dry_mass(value, transfer)
 ```
 
 Check the fixed dry-air reference mass and local balance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L80-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L80-L94)
 
 ## particula.coupling.flow_replay.frozen_array
 
@@ -403,4 +403,4 @@ def validated_interval(grid, f)
 
 Own one accepted interval and check volume and mixing conservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L101-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_replay.py#L97-L125)

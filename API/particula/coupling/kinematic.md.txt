@@ -18,7 +18,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Build the fixed 2015 published stratocumulus benchmark.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L86-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L112-L117)
 
 ### particula.coupling.kinematic.StratocumulusBuilder.required_parameters
 
@@ -42,7 +42,7 @@ def build()
 
 Return its spatial and parcel forcing adapter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L89-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L115-L117)
 
 ### particula.coupling.kinematic.StratocumulusBuilder.__init__
 
@@ -165,7 +165,7 @@ Bases: `particula.coupling.flows.SpatialFlow`
 
 Combine the published wind and sounding for parcel and grid forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L39-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L39-L109)
 
 ### particula.coupling.kinematic.StratocumulusFlow.eddy
 
@@ -197,7 +197,7 @@ def interval(grid, start, end, mixing=None, *, device='cpu')
 
 Integrate dry-air transfers on the full periodic eddy domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L51-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L51-L109)
 
 ### particula.coupling.kinematic.StratocumulusFlow.sample
 

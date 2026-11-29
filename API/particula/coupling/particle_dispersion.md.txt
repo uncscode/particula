@@ -21,7 +21,7 @@ Configure seeded particle dispersion on the accepted forcing sequence.
 - `seed` (`int`) — Unsigned 64-bit integer selecting an independent ensemble.
 - `max_step` (`float`) — Maximum particle substep in seconds. Decrease this when resolving first contact with an open or depositing boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L10-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L10-L114)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.algorithm
 
@@ -85,7 +85,7 @@ def _uniform_cartesian(grid, frame, k, active)
 
 Check both cell samples and face conductances against constant K.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L83-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L91-L114)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.coefficients
 
@@ -101,7 +101,7 @@ Each shared face moves an equal fraction of the same physical volume
 in either direction. An absorbing exterior uses the distance from
 the cell center to the face; reflecting faces transfer zero mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L55-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/particle_dispersion.py#L55-L89)
 
 ### particula.coupling.particle_dispersion.ParticleDispersion.configuration
 
