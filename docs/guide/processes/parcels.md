@@ -308,7 +308,10 @@ unresolved mixing. [Stratocumulus transport example](../../studies/examples/gas-
 The warm-conveyor-belt example uses trajectory 1 of ensemble member ID000.
 Its 69 hourly records include 10 hours of inflow before ascent onset. Load
 the compact CSV, convert hPa to Pa and compute dry-basis vapor from the
-six archived ICON water mass fractions. Record the forcing as a `ParcelTrace`
+six archived ICON water mass fractions. Hail is prognostic in the original
+model and absent from the trajectory columns. The replay sets hail to zero,
+which gives a lower bound on vapor per kilogram of dry air if hail is present.
+Record the forcing as a `ParcelTrace`
 with 1 kg dry air and zero aerosol number. Pass the trace to `replay` for
 its recorded volume and expansion history. The example verifies the
 original pressure, altitude, temperature and humidity at every timestamp.
