@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 4.539843556005508,
+  "package_source_sha256": "1d8dd1584e18b4f2b5d7c73ce8427c70932bc00ee255bdc32d385881427986b0",
+  "scientific_source_sha256": "856b807921346ee9e4d755c7fab800713cfd2982e31908e9eb61f7847a8c97dd",
+  "input_sha256": {
+    "docs/data/wcb-trajectory/source.csv": "0b15664c21a94c568f42ff6220340e12235e87895f08f8982653d9f596676f3b",
+    "docs/data/wcb-trajectory/source.json": "88e8454440a11076d2710a44abe88357cb0a756fd858751508a750fdd04db1b5",
+    "docs/data/wcb-trajectory/LICENSE.txt": "2d5460db7a2d2b98fb9d7daf6531539f9d9e183f2d7b3741c76cd4f4e1e11690",
+    "particula/dynamics/parcel_trace.py": "efa73eb2098e108241b1746e06c70adc17aedb8b933b01f17e05c9ca32051acb",
+    "particula/dynamics/parcel_replay.py": "6b7da73dbeb09eba4b8ef0ae5885e913a7cf83510679091577c934b4bb4f89bd",
+    "particula/dynamics/_parcel_experiment.py": "82b86a7e35bfa8a4da773cf6c1db9f31af805a35ca1c053462ec13a0d4ddddfb"
+  },
+  "example": "frontal-trajectory",
+  "fingerprint": "62b3b7954ef9258e700b47784a29a7559b7fa13c99ae908be6a4c2fe77531f03",
+  "source": "docs/studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py",
+  "revision": "e56d5d4f92c449311750c111de77585a43a5418d",
+  "package_dirty": false,
+  "executed_at": "2026-11-29T13:15:13.565895+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "figure-5-1.png": "4bfd5c445f8c458c483a1c51a3e3b68f91c4cebdda0b93fd46271cc6f2bd121c",
+    "executed_source.py": "fa09763c20302f9ffd35ad5b22bd3a8626e9c22115a6437ad564a1a646dc2c38",
+    "data.json": "c32b926dc4fe137cbfb539c305a9ec1a81946081b41bd128ce13e87469f4b4b0",
+    "source.py": "fa09763c20302f9ffd35ad5b22bd3a8626e9c22115a6437ad564a1a646dc2c38"
+  },
+  "simulation_fingerprint": "49319fae16b92f26e37701f307b6e4aadf141a7b54a0812a47b34bebaf00c25c",
+  "render_versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "render_device": "CPU",
+  "execution_input_sha256": {
+    "docs/data/wcb-trajectory/source.csv": "0b15664c21a94c568f42ff6220340e12235e87895f08f8982653d9f596676f3b",
+    "docs/data/wcb-trajectory/source.json": "88e8454440a11076d2710a44abe88357cb0a756fd858751508a750fdd04db1b5",
+    "docs/data/wcb-trajectory/LICENSE.txt": "2d5460db7a2d2b98fb9d7daf6531539f9d9e183f2d7b3741c76cd4f4e1e11690",
+    "particula/dynamics/parcel_trace.py": "efa73eb2098e108241b1746e06c70adc17aedb8b933b01f17e05c9ca32051acb",
+    "particula/dynamics/parcel_replay.py": "6b7da73dbeb09eba4b8ef0ae5885e913a7cf83510679091577c934b4bb4f89bd",
+    "particula/dynamics/_parcel_experiment.py": "82b86a7e35bfa8a4da773cf6c1db9f31af805a35ca1c053462ec13a0d4ddddfb"
+  },
+  "rendered_at": "2026-11-29T13:15:18.298390+00:00",
+  "render_revision": "e56d5d4f92c449311750c111de77585a43a5418d",
+  "render_elapsed_seconds": 3.452807566849515
+}
