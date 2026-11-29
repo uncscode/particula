@@ -17,12 +17,11 @@ Choose a process guide for practical setup and an executable example:
 
 ## Native scientific process calls
 
-V0.3.0 connects the native `Aerosol` aggregate to explicit CPU scientific
-strategies. The aggregate owns `ParticleData`, full-order `GasData`, and
-`EnvironmentData` references; strategies own physical configuration and RNG.
-The integration regression is
-`particula/integration_tests/native_scientific_processes_test.py`. It builds
-through the v0.3.0 public initializers/builders and forbids facade construction.
+Start by [assembling the three containers](../data-model/construction.md#assemble-three-containers).
+Pass your particle, gas and environment containers to
+`par.Aerosol(particles=particles, gas=gas, environment=environment)`.
+The aerosol holds their state. Each CPU strategy holds the physical parameters
+for its process and receives the containers it needs at each step.
 
 ## Representation and inventory
 
@@ -40,6 +39,7 @@ single-box inputs and outputs.
 
 ## Explicit calls and configuration
 
+Run this example from the repository root so Python can load the setup script.
 Pass `aerosol.particles`, `aerosol.gas`, and scalar values from
 `aerosol.environment` to the configured strategy:
 
@@ -51,7 +51,6 @@ example = run_path("docs/studies/tutorials/building-an-aerosol/native_state_acce
 build_aerosol = example["build_aerosol"]
 build_condensation = example["build_condensation"]
 
-# Run from the repository root; the fixture includes ordered inert gas.
 aerosol = build_aerosol()
 condensation = build_condensation(aerosol.gas).condensation_strategy
 coagulation = par.dynamics.BrownianCoagulationStrategy("particle_resolved")
@@ -154,8 +153,9 @@ resident/checkpoint integration are available under their bounded contracts.
 See the source, communication and resident sections below, the
 [migration guide](../migration/v0.3.0/index.md), and the
 [complete direct sequence](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py).
-Temporary facades and untagged compatibility dispatch remain until v0.3.0; these
-examples do not authorize deletion, a release, or GPU performance claims.
+When updating code that used particle, gas species or atmosphere facades,
+follow the [native construction example](../data-model/construction.md#assemble-three-containers)
+and select the particle representation explicitly.
 
 ## Native source integration (v0.3.0)
 
