@@ -22,6 +22,7 @@ from particula.dynamics.parcel import (
     _saturation_pressure,
 )
 from particula.execution._condensation_ode_kernels import FloatVector
+from particula.flow.kinematic.parcel_wind import CirrusWave, TabulatedUpdraft
 from particula.gpu.dynamics.condensation_funcs import _thermal_conductivity_wp
 from particula.util.constants import STANDARD_GRAVITY
 
@@ -134,6 +135,7 @@ def _advance(
     previous: FloatVector,
     liquid: FloatVector,
     speed: FloatVector,
+    speed_index: int,
     total_water: F,
     dry_mass: F,
     dt: F,
@@ -141,7 +143,7 @@ def _advance(
 ):
     ql = liquid[0]
     qv = total_water - ql
-    dz = speed[0] * dt
+    dz = speed[speed_index] * dt
     weight = GRAVITY * (F(1.0) + total_water)
     t = previous[TEMP] + (
         F(LATENT) * (ql - previous[LIQUID]) - weight * dz
@@ -178,6 +180,13 @@ def run_warp_parcel(
     p = initial.pressure
     volume = initial.dry_air_mass * (RD + vapor * RV) * temp / p
     s = p * vapor / (RD / RV + vapor) / _saturation_pressure(temp) - 1
+    history = isinstance(updraft, (TabulatedUpdraft, CirrusWave))
+    output_time = time
+    if history:
+        time = np.union1d(time, updraft.breakpoints(time[-1]))
+        speeds = np.diff(updraft.displacement(time)) / np.diff(time)
+    else:
+        speeds = [updraft]
     options = dict(dtype=F, device=device)
     state = wp.empty((len(time), 7), requires_grad=gradient, **options)
     radius = wp.empty((len(time), len(dry)), requires_grad=gradient, **options)
@@ -188,12 +197,14 @@ def run_warp_parcel(
     radius[0].assign(wet)
     dry_device = wp.array(dry, **options)
     weights_device = wp.array(weights, **options)
-    speed = wp.array([updraft], requires_grad=gradient, **options)
+    speed = wp.array(speeds, requires_grad=gradient, **options)
     tape = wp.Tape() if gradient else None
     sensitivity = None
     dt = time[1]
     with tape if tape is not None else nullcontext():
         for i in range(1, len(time)):
+            if history:
+                dt = time[i] - time[i - 1]
             previous = state[i - 1]
             next_radius = radius[i]
             wp.launch(
@@ -225,6 +236,7 @@ def run_warp_parcel(
                     previous,
                     liquid_row,
                     speed,
+                    i - 1 if history else 0,
                     vapor + liquid,
                     initial.dry_air_mass,
                     dt,
@@ -244,7 +256,18 @@ def run_warp_parcel(
     if tape is not None:
         tape.backward(loss)
         sensitivity = float(speed.grad.numpy()[0])
-    h, p, temp, vol, qv, ql, s = state.numpy().T
+    samples = np.searchsorted(time, output_time) if history else slice(None)
+    h, p, temp, vol, qv, ql, s = state.numpy()[samples].T
     return ParcelTrajectory(
-        time, h, p, temp, vol, qv, ql, s, radius.numpy(), sensitivity, initial
+        output_time,
+        h,
+        p,
+        temp,
+        vol,
+        qv,
+        ql,
+        s,
+        radius.numpy()[samples],
+        sensitivity,
+        initial,
     )
