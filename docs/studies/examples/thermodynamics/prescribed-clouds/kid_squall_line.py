@@ -29,8 +29,8 @@ from particula.dynamics.parcel_motion import Particle
 from particula.flow.kinematic.kid_squall import KidSquallLine
 
 
-def simulate():
-    """Advect imported aerosol and three resolved coarse-particle releases."""
+def experiment(device="cpu"):
+    """Initialize the open storm section and its three particle releases."""
     field = KidSquallLine()
     grid = FlowGrid(
         (80, 1, 48),
@@ -60,12 +60,19 @@ def simulate():
         layout,
         np.zeros((len(grid.volume), 2)),
         releases=groups,
+        device=device,
         inlet_mixing_ratio=np.array([1e6, 1e-12]),
     )
-    paths = [xyz.copy()]
+    return run, field
+
+
+def simulate(device="cpu"):
+    """Advect imported aerosol and three resolved coarse-particle releases."""
+    run, field = experiment(device)
+    paths = [run.snapshot()["world"]]
     rows = []
-    initial = sum(r.particle.count * r.particle.masses[0] for r in groups)
-    for _ in replay.frames:
+    initial = sum(r.particle.count * r.particle.masses[0] for r in run.releases)
+    for _ in run.forcing.frames:
         run.advance()
         paths.append(run.snapshot()["world"])
         b = run.budget()
@@ -85,12 +92,12 @@ def simulate():
     residual = initial + rows[:, 0] - rows[:, 1:].sum(axis=1)
     return {
         "reference": "Adehill/KiD-A dcaf19a592942e7858c6f47fdba3591590e2c532, SQUALL_2D.nml",
-        "east_m": east,
-        "height_m": up,
-        "wind_m_s": field.velocity(pts, 0)[:, 2].reshape(z.shape),
-        "time_s": times[1:],
-        "paths_m": np.array(paths),
-        "budget_kg": rows,
+        "east_m": east.tolist(),
+        "height_m": up.tolist(),
+        "wind_m_s": field.velocity(pts, 0)[:, 2].reshape(z.shape).tolist(),
+        "time_s": [frame.end for frame in run.forcing.frames],
+        "paths_m": np.array(paths).tolist(),
+        "budget_kg": rows.tolist(),
         "initial_kg": initial,
         "max_residual_kg": float(np.max(abs(residual))),
         "resolved_count_by_fate": [

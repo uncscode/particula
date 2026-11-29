@@ -42,12 +42,12 @@ def simulate():
     sample_t = np.arange(0, 2401, 30.0)
     eddy = KidStratocumulus()
     return {
-        "time_s": sample_t,
-        "east_m": east,
-        "height_m": up,
+        "time_s": sample_t.tolist(),
+        "east_m": east.tolist(),
+        "height_m": up.tolist(),
         "stages_s": stages,
-        "vertical_flux_kg_m2_s": flux,
-        "column_m_s": KidColumn().history().velocity(sample_t),
+        "vertical_flux_kg_m2_s": [section.tolist() for section in flux],
+        "column_m_s": KidColumn().history().velocity(sample_t).tolist(),
         "eddy_m_s": [
             eddy.velocity([[375.0, 0, 750.0]], t)[0, 2] for t in sample_t
         ],
