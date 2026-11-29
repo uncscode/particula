@@ -7,8 +7,14 @@ the source profile, any coordinate grids, and diagnostics.
 
 ## Authenticate once and download archive files
 
+Use `particula.data.sources` to find, download, and verify original archive
+files. Use `particula.instruments` for instrument-specific processing and
+analysis, such as applying ARM MET quality flags and converting the measured
+temperature, pressure, and humidity into model inputs. For size distributions,
+optics, composition and particle counters, see [ARM aerosol instruments](arm-aerosol.md).
+
 Choose the archive whose data you need. Each guide walks through registering
-in Brave, obtaining the provider credential, saving it locally and verifying
+in your browser, obtaining the provider credential, saving it locally and verifying
 a first protected download.
 
 | Source | First file or selection |
@@ -18,19 +24,23 @@ a first protected download.
 | [Copernicus ADS](copernicus.md) | One CAMS global reanalysis field over New Mexico |
 
 The archive commands are available in the development checkout containing
-`particula-data`. From its root, use a Python 3.12+ virtual environment.
-For example, in a Linux or macOS terminal:
+`particula-data`. From the repository root, activate a Python 3.12+ environment.
+If you need to create one, use the commands for your shell.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[auth]'
+| Shell | Create the environment | Activate it |
+| --- | --- | --- |
+| Bash or Zsh on Linux or macOS | `python3 -m venv .venv` | `source .venv/bin/activate` |
+| PowerShell on Windows | `py -3 -m venv .venv` | `.\.venv\Scripts\Activate.ps1` |
+| Command Prompt on Windows | `py -3 -m venv .venv` | `.venv\Scripts\activate.bat` |
+
+With the environment active, install the archive commands and check the help.
+
+```text
+python -m pip install -e ".[auth]"
 particula-data --help
 ```
 
-Reuse an existing project environment by running its activation command and
-the install command. In Windows PowerShell use `.\.venv\Scripts\Activate.ps1`
-to activate. The help output should list `login`, `status`, `logout` and the
+The help output should list `login`, `status`, `logout` and the
 archive commands. If the command is missing, try
 `python -m particula.data.sources --help` in the same environment.
 

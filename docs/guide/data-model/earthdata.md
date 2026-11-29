@@ -5,7 +5,7 @@ Mexico for January 1, 2025. NASA calls each downloadable unit a *granule*.
 Discovery through the Common Metadata Repository (CMR) is public. Downloading
 this granule requires an Earthdata Login token.
 
-## Set up Earthdata Login in Brave
+## Set up Earthdata Login in your browser
 
 1. Open Earthdata Login. New users can choose **Register**, complete the
    profile and activate it through the email link. Then sign in.
@@ -14,7 +14,7 @@ this granule requires an Earthdata Login token.
    select **Show Token** and copy it. NASA user tokens expire after 60 days.
    [NASA token instructions](https://urs.earthdata.nasa.gov/documentation/for_users/user_token)
 3. Follow the [Particula installation steps](measurements.md#authenticate-once-and-download-archive-files).
-   In your activated terminal, save the token at the hidden prompt and check
+   With your Python environment active, save the token at the hidden prompt and check
    which credential source Particula will use.
 
 ```bash
@@ -22,11 +22,10 @@ particula-data login earthdata
 particula-data status earthdata
 ```
 
-In a Linux terminal such as Alacritty, use **Ctrl+Shift+V** to paste at
-the access-token prompt, then press **Enter**. The prompt stays blank even
-after a successful paste. If you see `Supply a nonempty provider access
+Use your terminal’s paste command at the access-token prompt, then press
+**Enter**. The prompt stays blank even after a successful paste. If you see `Supply a nonempty provider access
 token.`, copy just the token value again and rerun
-`particula-data login earthdata`. When the standard CLI prints
+`particula-data login earthdata`. Once you see
 `Saved earthdata credential.`, you can close the window. The saved token
 is available to later processes in the same desktop account.
 
@@ -39,9 +38,7 @@ identifies one science file, including its granule ID and collection ID.
 [MAIAC Collection 6.1](https://doi.org/10.5067/MODIS/MCD19A2.061)
 
 ```bash
-particula-data earthdata-search --short-name MCD19A2 --version 061 \
-  --start 2025-01-01T00:00:00Z --end 2025-01-01T23:59:59Z \
-  --bbox -109.1 31.3 -103 37
+particula-data earthdata-search --short-name MCD19A2 --version 061 --start 2025-01-01T00:00:00Z --end 2025-01-01T23:59:59Z --bbox -109.1 31.3 -103 37
 particula-data earthdata-download G3357593965-LPCLOUD data/earthdata/maiac.hdf
 particula-data verify data/earthdata/maiac.hdf
 ```
@@ -123,7 +120,7 @@ and gave a median 550 nm column optical depth of **0.102**.
 
 ## If NASA asks for authorization
 
-Open the science-file link in Brave while signed into Earthdata Login.
+Open the science-file link in your browser while signed into Earthdata Login.
 Review the archive application's authorization prompt if one appears, then
 retry the Python request. If the token has expired, generate a replacement
 and run `particula-data login earthdata` again. An HTTP 403 can also mean

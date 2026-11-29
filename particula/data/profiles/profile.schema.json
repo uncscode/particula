@@ -384,7 +384,7 @@
         },
         "axis": {
           "type": "object",
-          "description": "One ordered mobility-diameter axis from a contiguous range of numeric CSV headers.",
+          "description": "One ordered diameter axis from a contiguous range of numeric CSV headers.",
           "properties": {
             "name": {
               "description": "Axis name.",
@@ -395,7 +395,9 @@
             "basis": {
               "description": "Measurement diameter convention.",
               "enum": [
-                "electrical_mobility"
+                "electrical_mobility",
+                "aerodynamic",
+                "optical"
               ]
             },
             "source_unit": {

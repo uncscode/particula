@@ -5,7 +5,7 @@ of total aerosol optical depth at 550 nm. ADS creates a job for each selection.
 The job ID lets you start the request, close the terminal, and collect the
 result later. This walkthrough uses one analysis time and a New Mexico region.
 
-## Set up ADS access in Brave
+## Set up ADS access in your browser
 
 1. Open the ADS API setup page. Select **Login** or **Register**, complete
    the account steps, and return to the setup page while signed in.
@@ -17,7 +17,7 @@ result later. This walkthrough uses one analysis time and a New Mexico region.
    of the form and accept them if you agree. ADS requires this step in the
    browser before API retrieval. [EAC4 download form](https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4?tab=download)
 4. Follow the [Particula installation steps](measurements.md#authenticate-once-and-download-archive-files).
-   In your activated terminal, run the following commands. Paste the ADS token
+   With your Python environment active, run the following commands. Paste the ADS token
    at the hidden prompt. On a desktop, expect `system credential store`.
 
 ```bash

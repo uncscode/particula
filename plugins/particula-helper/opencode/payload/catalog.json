@@ -12,7 +12,7 @@
     "name": "particula-chamber-analysis"
   },
   {
-    "description": "Discover and download ARM datastreams, verify original files and convert quality-screened ARM surface meteorology to Particula EnvironmentData.",
+    "description": "Discover and download ARM datastreams, verify files and process surface meteorology and aerosol instrument measurements in Particula.",
     "name": "particula-data-arm"
   },
   {

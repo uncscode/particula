@@ -142,6 +142,10 @@
             "collapsed": true,
             "items": [
               {
+                "label": "Process ARM aerosol instrument data",
+                "slug": "guide/data-model/arm-aerosol"
+              },
+              {
                 "label": "Read instrument measurements",
                 "slug": "guide/data-model/measurements"
               },

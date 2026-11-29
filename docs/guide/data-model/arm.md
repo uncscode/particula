@@ -1,19 +1,24 @@
 # Download DOE ARM surface meteorology
 
-Use this walkthrough to retrieve one day of Southern Great Plains surface
-meteorology and turn the first one-minute observation into a water-only
+Use `particula.data.sources` to list and download files from any datastream
+available through ARM Live. Once you have a local file, choose a reader for
+that instrument and data product. For particle sizes, concentrations, optical
+properties or composition, see [Process ARM aerosol instrument data](arm-aerosol.md).
+
+This walkthrough retrieves one day of Southern Great Plains surface
+meteorology and converts the first one-minute observation into a water-only
 Particula environment. The example uses datastream `sgpmetE13.b1`, facility
 E13, on January 1, 2019.
 
-## Get your ARM username and token in Brave
+## Get your ARM username and token in your browser
 
-1. Open ARM Account Management in Brave. Select **Register** if you need an
+1. Open ARM Account Management. Select **Register** if you need an
    account. Complete registration and keep the ARM username you chose.
    [ARM Account Management](https://armuserreg-ui.svcs.arm.gov/)
 2. Open ARM Live Data Web Service and select **Log in**. After signing in,
    copy the access token ARM displays for your account. [ARM Live](https://armlive.svcs.arm.gov/)
 3. Follow the [Particula installation steps](measurements.md#authenticate-once-and-download-archive-files).
-   In your activated terminal, run the commands below. At the prompts, enter
+   With your Python environment active, run the commands below. At the prompts, enter
    the ARM username and paste the access token. Token entry is hidden.
 
 ```bash
@@ -21,11 +26,10 @@ particula-data login arm
 particula-data status arm
 ```
 
-In a Linux terminal such as Alacritty, use **Ctrl+Shift+V** to paste at
-the access-token prompt, then press **Enter**. The prompt stays blank even
-after a successful paste. If you see `Supply a nonempty provider access
+Use your terminal’s paste command at the access-token prompt, then press
+**Enter**. The prompt stays blank even after a successful paste. If you see `Supply a nonempty provider access
 token.`, copy just the token value again and rerun
-`particula-data login arm`. When the standard CLI prints
+`particula-data login arm`. Once you see
 `Saved arm credential.`, you can close the window. The saved token
 is available to later processes in the same desktop account.
 
@@ -67,7 +71,7 @@ same way.
 
 ```python
 from datetime import UTC, datetime
-from particula.data.sources import read_arm_environment
+from particula.instruments import read_arm_environment
 
 path = "data/arm/sgpmetE13.b1.20190101.000000.cdf"
 when = datetime(2019, 1, 1, 0, 0, tzinfo=UTC)
@@ -92,7 +96,7 @@ state = read_arm_environment(path, when, other_saturation_ratios=[0.2], water_in
 
 If your reader already decoded the data, call
 `arm_environment_from_fields(times_utc, fields, units, when)` from
-`particula.data.sources`. Supply a one-dimensional UTC NumPy datetime64
+`particula.instruments`. Supply a one-dimensional UTC NumPy datetime64
 axis and aligned arrays for `temp_mean` (degC), `atmos_pressure` (kPa),
 `rh_mean` (%) and their three `qc_` fields. Mask missing observations or
 supply their source markers in `missing_values`. Both conversion paths
