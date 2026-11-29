@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 5.111659606918693,
+  "package_source_sha256": "93b6d8b37429c8b199ed180f4085b2d0f41c9c3156801b54317b19d666f4bcc0",
+  "scientific_source_sha256": "8b67e4309e952a5077aaae309f31e987a4105f4faa891ac0635d85653649b14b",
+  "input_sha256": {},
+  "example": "stratocumulus-eddy",
+  "fingerprint": "7d853766956a15d8fbd20448773c5dab157567451d25c551914f9ac22a5ff597",
+  "source": "docs/studies/examples/gas-transport/stratocumulus_eddy.py",
+  "revision": "208e2263f88c9ad4bce8f7da815987a9ba265972",
+  "package_dirty": false,
+  "executed_at": "2026-11-29T12:53:29.909201+00:00",
+  "device": "cuda:0: NVIDIA GeForce RTX 5060",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-6-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "figure-6-1.png": "16212a1443619184a639690a555072accd0de5b3266b12861034d7d60da3abeb",
+    "executed_source.py": "741d8a0257b20c706e41a036e596129568a6145ccac2362b07f3515cc8fa916a",
+    "data.json": "ccc1587ea92398fc710225856c864f04266d50d8b522c20532ee75ace445fc56",
+    "source.py": "741d8a0257b20c706e41a036e596129568a6145ccac2362b07f3515cc8fa916a"
+  },
+  "simulation_fingerprint": "90d67331fdb7a12cd7e43533ede45938a64aceaa359d4570f9320139bc2b0666",
+  "render_versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "render_device": "CPU",
+  "execution_input_sha256": {},
+  "rendered_at": "2026-11-29T12:53:35.725952+00:00",
+  "render_revision": "208e2263f88c9ad4bce8f7da815987a9ba265972",
+  "render_elapsed_seconds": 4.228789212880656
+}
