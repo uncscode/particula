@@ -18,7 +18,7 @@ Bases: `particula.abc_builder.BuilderABC`
 
 Build the fixed 2015 published stratocumulus benchmark.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L112-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L116-L121)
 
 ### particula.coupling.kinematic.StratocumulusBuilder.required_parameters
 
@@ -42,7 +42,7 @@ def build()
 
 Return its spatial and parcel forcing adapter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L115-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L119-L121)
 
 ### particula.coupling.kinematic.StratocumulusBuilder.__init__
 
@@ -165,7 +165,7 @@ Bases: `particula.coupling.flows.SpatialFlow`
 
 Combine the published wind and sounding for parcel and grid forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L39-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L43-L113)
 
 ### particula.coupling.kinematic.StratocumulusFlow.eddy
 
@@ -175,7 +175,7 @@ Combine the published wind and sounding for parcel and grid forcing.
 eddy: StratocumulusEddy = field(default_factory=StratocumulusEddy)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L47-L47)
 
 ### particula.coupling.kinematic.StratocumulusFlow.__init__
 
@@ -197,7 +197,7 @@ def interval(grid, start, end, mixing=None, *, device='cpu')
 
 Integrate dry-air transfers on the full periodic eddy domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L51-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L55-L113)
 
 ### particula.coupling.kinematic.StratocumulusFlow.sample
 
@@ -209,7 +209,7 @@ def sample(xyz, time, *, device='cpu')
 
 Return wind, T, p and dry-air vapor ratio at world coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L45-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L49-L53)
 
 ### particula.coupling.kinematic.StratocumulusFlow.parcel_trace
 
@@ -261,16 +261,17 @@ Return a recorded native parcel history by stable identity.
 def streamfunction_transfers(grid, psi, seconds)
 ```
 
-Integrate outward face transfers from corner mass flux (kg/m/s).
+Integrate signed outward face transfers from a corner streamfunction.
 
 **Parameters**
 
 - `grid` — Cartesian grid with uniform slice thickness in metres.
-- `psi` — Mass streamfunction at x and z edges, shape (nx+1, nz+1).
+- `psi` — Streamfunction at east and upward edges, shape (nx+1, nz+1). Use kg/(m s) for dry-air mass transport or m²/s for volume transport. Positive eastward flux is minus its z derivative. Positive upward flux is its x derivative.
 - `seconds` — Duration in seconds, or one for a time-integrated field.
 
 **Returns**
 
-- Six signed transfers per cell in kg dry air, ordered west to top.
+- Array of shape (cells, 6), ordered west, east, south, north, bottom,
+- top. Transfers use kg dry air or m³, following the input measure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L16-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/kinematic.py#L16-L40)

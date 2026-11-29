@@ -20,7 +20,7 @@ Re-exported from: `particula.coupling.flow_factory`
 
 Construct an independent builder for each supported flow provider.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L174-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L175-L191)
 
 ### particula.coupling.FlowFactory.get_builders
 
@@ -32,7 +32,7 @@ def get_builders()
 
 Map flow names to fresh builders.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L177-L187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/coupling/flow_factory.py#L178-L191)
 
 ### particula.coupling.FlowFactory.get_strategy
 
@@ -327,6 +327,7 @@ Return a recorded native parcel history by stable identity.
 - `particula.coupling.grid_inventory`
 - `particula.coupling.grid_run`
 - `particula.coupling.grid_warp`
+- `particula.coupling.kid`
 - `particula.coupling.kinematic`
 - `particula.coupling.particle_dispersion`
 - `particula.coupling.prescribed`
