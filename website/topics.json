@@ -7160,6 +7160,28 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/examples/copernicus_aerosol_optical_depth.py",
+      "title": "Map aerosol optical depth over New Mexico",
+      "topic": "optics",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "study": {
+        "id": "copernicus-aerosol-optical-depth",
+        "runs": [
+          "copernicus-aerosol-optical-depth"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/data-model/copernicus.md",
+            "label": "Download the EAC4 field"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/examples/measurement_import.py",
       "title": "Read a particle counter log and a mobility size spectrum",
       "topic": "size",

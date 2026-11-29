@@ -62,8 +62,10 @@ particula-data verify data/cams/aod550.grib
 The receipt includes the job ID and, when ADS supplies them, the collection
 and selection fields such as variable, time, area and format. Keep your
 request JSON so you can reproduce the selection if the job expires.
-The public catalog and the simulated submit/resume flow have been checked.
-An authenticated EAC4 result still needs live verification.
+For the selection above, a fresh Particula process used the saved ADS token to
+download a 300-byte GRIB edition 1 file. Its size and SHA-256 matched the
+download receipt. A fresh request for the same selection receives its own
+job ID and receipt.
 
 Check the format from Python. Optical depth is dimensionless and describes
 the atmospheric column. Preserve the analysis time, grid cell and wavelength
@@ -78,6 +80,20 @@ with path.open("rb") as stream:
     assert stream.read(4) == b"GRIB"
 print(path, path.stat().st_size, "bytes")
 ```
+
+## Plot aerosol optical depth
+
+The worked example maps aerosol optical depth on the 0.75° EAC4 grid for
+January 1, 2025 at 18:00 UTC. Each value describes how strongly aerosols in
+the atmospheric column scatter and absorb 550 nm light. You can reproduce
+the figure offline with the example data, or use the download steps above
+to retrieve the field directly from ADS.
+[Plot the New Mexico aerosol field](../../studies/examples/copernicus_aerosol_optical_depth.py)
+
+The map uses data from the Copernicus Atmosphere Monitoring Service (CAMS),
+distributed by ECMWF through the Atmosphere Data Store. Cite the dataset
+when reusing the example or its figure.
+[CAMS global reanalysis (EAC4), DOI 10.24381/d58bbf47](https://doi.org/10.24381/d58bbf47)
 
 ## Use the same selection from Python
 

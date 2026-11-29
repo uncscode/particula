@@ -1,0 +1,18 @@
+{
+  "variable": [
+    "total_aerosol_optical_depth_550nm"
+  ],
+  "date": [
+    "2025-01-01/2025-01-01"
+  ],
+  "time": [
+    "18:00"
+  ],
+  "area": [
+    37,
+    -109.1,
+    31.3,
+    -103
+  ],
+  "data_format": "grib"
+}

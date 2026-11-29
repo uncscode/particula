@@ -8,6 +8,7 @@ Choose a process or physical system to see how inputs, assumptions and numerical
 - [Chemistry, custom processes and fields](custom-processes/index.md)
 - [Coupled populations](coupled-populations/index.md)
 - [Gas transport properties](gas-transport/index.md)
+- [Map aerosol optical depth over New Mexico](copernicus_aerosol_optical_depth.py)
 - [Particle processes](particle-processes/index.md)
 - [Thermodynamics](thermodynamics/index.md)
 <!-- STUDY_LIST_END -->

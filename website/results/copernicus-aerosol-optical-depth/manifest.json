@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.7352264649234712,
+  "package_source_sha256": "36511e67377f34a8b70fe42afe18b4cfca5211d3393debcb5724b1e2f7430718",
+  "scientific_source_sha256": "ffc53d052dbf181b68572aff620468002807f9f1cc137f375b7c207500d6b301",
+  "input_sha256": {
+    "docs/data/copernicus-eac4/aod550.grib": "2b76a2c6b5717d0cb113e15918fcb4450cb34deb0ce465c92001b3b436c93627",
+    "docs/data/copernicus-eac4/request.json": "c3d22ed1af89012dbf0831a325ca4067379f41f5d88f71f8085f790fd4b4e611"
+  },
+  "example": "copernicus-aerosol-optical-depth",
+  "fingerprint": "67634966d8d160ca83d73df5bd9822009d65798db5b27f13c7188d8c4c6b4a95",
+  "source": "docs/studies/examples/copernicus_aerosol_optical_depth.py",
+  "revision": "acc17d684d4964dcba8010b8d7e0ecc44be7e426",
+  "package_dirty": false,
+  "executed_at": "2026-11-29T19:40:33.330863+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [
+      {
+        "image": "figure-3-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "8c5ba710ceb9fe0360b0f0221ece50631b46b7d988269ada3169ec3c69625162",
+    "data.json": "28f0ef433bf9ef3ebba7de43430690cd09a830ff318944b381e51dd2f9de9861",
+    "figure-3-1.png": "9aa10e4044d5e9b0ef8a5cd11db41cbae006431d04aac0d9fffcd4fe28c07bf0"
+  },
+  "simulation_fingerprint": "419fc345fcb8e00b4416fb75ced40edf4f0d707710d3f8bc5e34786a3f816c21"
+}
