@@ -54,9 +54,12 @@ def run(out):
                 method="L-BFGS-B",
                 jac=True,
                 bounds=[(0.0, cap / 50)] * A.shape[1],
-                options=dict(maxiter=400, ftol=1e-15, gtol=1e-10),
+                options=dict(maxiter=400, maxls=64, ftol=1e-15, gtol=1e-10),
             )
-            assert fit.success
+            if not fit.success:
+                raise RuntimeError(
+                    f"Parent-size fit failed for split={split}, cap={cap}: {fit.message}"
+                )
             b = fit.x * 50
             oracle = lsq_linear(A[train], y[train], bounds=(0, cap), tol=1e-12)
             np.testing.assert_allclose(A @ b, A @ oracle.x, atol=0.1)
