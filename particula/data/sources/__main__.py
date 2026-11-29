@@ -1,0 +1,145 @@
+"""Manage archive credentials and download science files."""
+
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from particula.data import sources
+from particula.data.sources.auth import PROVIDERS
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="particula-data", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in (
+        (
+            "login",
+            "save or replace a provider token in the system credential store",
+        ),
+        ("status", "show where credentials will be read"),
+        ("logout", "remove a token from the system credential store"),
+    ):
+        commands.add_parser(name, help=help_text).add_argument(
+            "provider", choices=PROVIDERS
+        )
+    arm = commands.add_parser(
+        "arm-list", help="list ARM files for a datastream and UTC interval"
+    )
+    for field in ("datastream", "start", "end"):
+        arm.add_argument(field)
+    for name, source in (
+        ("arm-download", "filename"),
+        ("earthdata-download", "url_or_granule_id"),
+        ("copernicus-download", "job_id"),
+    ):
+        cmd = commands.add_parser(
+            name, help=f"download to a local path by {source}"
+        )
+        cmd.add_argument(source)
+        cmd.add_argument("target", type=Path)
+    search = commands.add_parser(
+        "earthdata-search", help="print NASA science files as JSON lines"
+    )
+    collection = search.add_mutually_exclusive_group(required=True)
+    collection.add_argument("--collection-id")
+    collection.add_argument("--short-name")
+    search.add_argument("--version")
+    search.add_argument("--start", required=True)
+    search.add_argument("--end", required=True)
+    search.add_argument(
+        "--bbox",
+        nargs=4,
+        type=float,
+        metavar=("WEST", "SOUTH", "EAST", "NORTH"),
+    )
+    commands.add_parser(
+        "verify", help="verify a local file and print its receipt"
+    ).add_argument("target", type=Path)
+    submit = commands.add_parser(
+        "copernicus-submit", help="submit an ADS job and print its ID"
+    )
+    submit.add_argument("collection")
+    submit.add_argument(
+        "inputs",
+        type=Path,
+        help="JSON file containing dataset selection fields",
+    )
+    return parser
+
+
+def _submit(collection: str, path: Path) -> str:
+    selection = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(selection, dict):
+        raise ValueError("Supply a JSON object of ADS selection fields.")
+    return sources.submit_copernicus(collection, selection)
+
+
+def _manage_credential(args: argparse.Namespace) -> None:
+    match args.command:
+        case "login":
+            sources.login(args.provider)
+            print(f"Saved {args.provider} credential.")
+        case "status":
+            print(sources.credential_status(args.provider))
+        case "logout":
+            sources.logout(args.provider)
+            print(f"Cleared stored {args.provider} credential.")
+
+
+def _print_search(args: argparse.Namespace) -> None:
+    for asset in sources.search_earthdata(
+        collection_id=args.collection_id,
+        short_name=args.short_name,
+        version=args.version,
+        start=args.start,
+        end=args.end,
+        bounding_box=args.bbox,
+    ):
+        print(json.dumps(asdict(asset)))
+
+
+def _run(args: argparse.Namespace) -> None:
+    match args.command:
+        case "login" | "status" | "logout":
+            _manage_credential(args)
+        case "arm-list":
+            names = sources.list_arm_files(
+                args.datastream, args.start, args.end
+            )
+            for name in names:
+                print(name)
+        case "arm-download":
+            print(sources.download_arm(args.filename, args.target))
+        case "earthdata-search":
+            _print_search(args)
+        case "verify":
+            print(json.dumps(sources.verify_download(args.target), indent=2))
+        case "earthdata-download":
+            print(
+                sources.download_earthdata(args.url_or_granule_id, args.target)
+            )
+        case "copernicus-submit":
+            print(_submit(args.collection, args.inputs))
+        case "copernicus-download":
+            print(sources.download_copernicus(args.job_id, args.target))
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Run the Particula data-source CLI."""
+    parser = _parser()
+    args = parser.parse_args(argv)
+    try:
+        _run(args)
+    except (
+        sources.CredentialError,
+        sources.DownloadError,
+        OSError,
+        ValueError,
+        EOFError,
+    ) as exc:
+        parser.exit(1, f"{exc}\n")
+
+
+if __name__ == "__main__":
+    main()

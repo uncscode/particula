@@ -20,6 +20,10 @@ PLUGIN = ROOT / "plugins" / "particula-helper"
 RESOURCES = ("skills", "scripts", "references", "assets")
 FILES = ("plugin.json", "requirements.txt", "LICENSE", "README.md")
 SKILLS = {
+    "setup-data-sources",
+    "particula-data-arm",
+    "particula-data-earthdata",
+    "particula-data-copernicus",
     "particula-setup",
     "particula-guide",
     "particula-build",

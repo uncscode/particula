@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Five new researcher skills cover atmospheric gas mechanisms, resolved particle chemistry, particle optics, solar radiative transfer and instrument data, including campaign alignment, calibration and recipe replay. The science and simulation guides route users to the appropriate workflow."
+        "release_notes": "Four archive skills cover credential setup, ARM surface meteorology, NASA Earthdata catalog search and Copernicus ADS job retrieval, with offline verification of downloaded files."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "license": "MIT",
   "homepage": "https://uncscode.github.io/particula/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"

@@ -1,0 +1,144 @@
+"""HTTPS transport with origin-scoped credentials and atomic downloads."""
+
+import hashlib
+import json
+from contextlib import contextmanager
+from http.client import HTTPException
+from http.cookiejar import CookieJar
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import (
+    HTTPCookieProcessor,
+    HTTPRedirectHandler,
+    Request,
+    build_opener,
+)
+
+from particula.data.sources.provenance import _record
+
+
+class DownloadError(RuntimeError):
+    """The provider request or file transfer failed."""
+
+
+def https_host(url: str) -> str:
+    parts = urlsplit(url)
+    if (
+        parts.scheme != "https"
+        or not parts.hostname
+        or parts.username is not None
+        or parts.password is not None
+        or parts.port not in (443, None)
+    ):
+        raise DownloadError(
+            "Expected a provider HTTPS URL on the standard port."
+        )
+    return parts.hostname
+
+
+class _Redirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = https_host(newurl)
+        origin = https_host(req.full_url)
+        if origin == "adc.arm.gov" and target != origin:
+            raise DownloadError(
+                "ARM redirected away from its archive endpoint."
+            )
+        redirect = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirect is not None and target == origin:
+            for key in ("Authorization", "Private-token"):
+                if value := req.get_header(key):
+                    redirect.add_unredirected_header(key, value)
+        return redirect
+
+
+@contextmanager
+def response(url: str, *, headers=None, payload=None):
+    https_host(url)
+    body = None if payload is None else json.dumps(payload).encode()
+    req = Request(url, data=body)  # noqa: S310
+    if body is not None:
+        req.add_header("Content-Type", "application/json")
+    for name, value in (headers or {}).items():
+        req.add_unredirected_header(name, value)
+    try:
+        opener = build_opener(_Redirect(), HTTPCookieProcessor(CookieJar()))
+        with opener.open(req, timeout=60) as stream:
+            yield stream
+    except HTTPError as exc:
+        code = exc.code
+        exc.close()
+        advice = (
+            " Check the token, account permissions and dataset terms."
+            if code in (401, 403)
+            else ""
+        )
+        raise DownloadError(f"Provider returned HTTP {code}.{advice}") from None
+    except (URLError, HTTPException, TimeoutError, ConnectionError):
+        raise DownloadError(
+            "The provider connection was interrupted."
+        ) from None
+
+
+def json_response(url: str, **kwargs) -> dict:
+    with response(url, **kwargs) as stream:
+        try:
+            data = json.load(stream)
+        except (ValueError, UnicodeError):
+            raise DownloadError(
+                "Expected provider JSON. Check account access."
+            ) from None
+    if not isinstance(data, dict):
+        raise DownloadError("Unexpected provider response.")
+    return data
+
+
+def download(
+    url: str, target: Path, *, source: dict, headers=None, size=None
+) -> Path:
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with response(url, headers=headers) as stream:
+        content_type = stream.headers.get_content_type()
+        first = stream.read(65536)
+        if (
+            not first
+            or content_type in ("text/html", "application/json")
+            or (
+                first.lstrip()
+                .lower()
+                .startswith(
+                    (
+                        b"<!doctype html",
+                        b"<html",
+                        b"this data file is not available",
+                    )
+                )
+            )
+        ):
+            raise DownloadError(
+                "Expected a data file. Check availability and access."
+            )
+        with NamedTemporaryFile(dir=target.parent, delete=False) as out:
+            partial = Path(out.name)
+            try:
+                digest = hashlib.sha256(first)
+                out.write(first)
+                while chunk := stream.read(1024 * 1024):
+                    out.write(chunk)
+                    digest.update(chunk)
+                for expected in (size, stream.headers.get("Content-Length")):
+                    if expected is not None and out.tell() != int(expected):
+                        raise DownloadError(
+                            "Incomplete download. Retry the request."
+                        )
+                count = out.tell()
+                out.close()
+                _record(target, partial, digest.hexdigest(), count, source)
+                partial.replace(target)
+            finally:
+                out.close()
+                partial.unlink(missing_ok=True)
+    return target

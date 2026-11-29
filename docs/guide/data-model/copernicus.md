@@ -1,0 +1,103 @@
+# Download Copernicus atmospheric reanalysis
+
+Use the Copernicus Atmosphere Data Store (ADS) to retrieve a CAMS EAC4 field
+of total aerosol optical depth at 550 nm. ADS creates a job for each selection.
+The job ID lets you start the request, close the terminal, and collect the
+result later. This walkthrough uses one analysis time and a New Mexico region.
+
+## Set up ADS access in Brave
+
+1. Open the ADS API setup page. Select **Login** or **Register**, complete
+   the account steps, and return to the setup page while signed in.
+   [ADS API setup](https://ads.atmosphere.copernicus.eu/how-to-api)
+2. Under **Setup the CDS Api key**, find the configuration for
+   `https://ads.atmosphere.copernicus.eu/api`. Copy just the personal access
+   token value after `key:`. Particula can save this value directly.
+3. Open the EAC4 dataset's **Download** tab. Review the terms at the bottom
+   of the form and accept them if you agree. ADS requires this step in the
+   browser before API retrieval. [EAC4 download form](https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4?tab=download)
+4. Follow the [Particula installation steps](measurements.md#authenticate-once-and-download-archive-files).
+   In your activated terminal, run the following commands. Paste the ADS token
+   at the hidden prompt. On a desktop, expect `system credential store`.
+
+```bash
+particula-data login copernicus
+particula-data status copernicus
+```
+
+## Submit one job
+
+Save the following as `eac4-request.json`. It requests the January 1, 2025
+18:00 UTC analysis. The area coordinates in degrees are north, west, south,
+east. To adapt the selection, use **Show API request code** on the dataset
+form to find the accepted variable names, dates and formats.
+
+```json
+{
+  "variable": ["total_aerosol_optical_depth_550nm"],
+  "date": ["2025-01-01/2025-01-01"],
+  "time": ["18:00"],
+  "area": [37, -109.1, 31.3, -103],
+  "data_format": "grib"
+}
+```
+
+Run this command once. Copy the job ID it prints. Submission confirms that
+ADS accepted the request. File generation can take longer.
+
+```bash
+particula-data copernicus-submit cams-global-reanalysis-eac4 eac4-request.json
+```
+
+Open a fresh terminal, activate the same environment, and replace `JOB_ID`
+below with the ID you saved. The command waits for the job and writes its
+result to the displayed path. After an interruption or wait timeout, repeat
+this download command with the same ID.
+
+```bash
+particula-data copernicus-download JOB_ID data/cams/aod550.grib
+particula-data verify data/cams/aod550.grib
+```
+
+The receipt includes the job ID and, when ADS supplies them, the collection
+and selection fields such as variable, time, area and format. Keep your
+request JSON so you can reproduce the selection if the job expires.
+The public catalog and the simulated submit/resume flow have been checked.
+An authenticated EAC4 result still needs live verification.
+
+Check the format from Python. Optical depth is dimensionless and describes
+the atmospheric column. Preserve the analysis time, grid cell and wavelength
+when comparing the reanalysis with satellite retrievals or model output.
+[EAC4 product description](https://ads.atmosphere.copernicus.eu/datasets/cams-global-reanalysis-eac4)
+
+```python
+from pathlib import Path
+
+path = Path("data/cams/aod550.grib")
+with path.open("rb") as stream:
+    assert stream.read(4) == b"GRIB"
+print(path, path.stat().st_size, "bytes")
+```
+
+## Use the same selection from Python
+
+For a new request, the programmatic equivalent reads the same JSON and
+records the job ID before waiting. For a job already submitted from the
+terminal, pass its existing ID directly to `download_copernicus`.
+
+```python
+import json
+from pathlib import Path
+from particula.data.sources import submit_copernicus, download_copernicus
+
+inputs = json.loads(Path("eac4-request.json").read_text())
+job_id = submit_copernicus("cams-global-reanalysis-eac4", inputs)
+Path("eac4-job.txt").write_text(job_id)
+path = download_copernicus(job_id, "data/cams/aod550.grib")
+```
+
+If ADS returns HTTP 401 or 403, check that the token came from ADS and
+that the same account accepted the EAC4 terms. Use
+`particula-data login copernicus` to replace the saved token. For a failed
+job, inspect the request in your ADS account and compare its selection with
+the current download form before submitting a corrected request.

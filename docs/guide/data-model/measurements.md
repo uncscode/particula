@@ -5,6 +5,69 @@ Use `particula.data` for a new delimited format and `particula.instruments`
 for a named instrument. A measurement carries a Polars scan table, its units,
 the source profile, any coordinate grids, and diagnostics.
 
+## Authenticate once and download archive files
+
+Choose the archive whose data you need. Each guide walks through registering
+in Brave, obtaining the provider credential, saving it locally and verifying
+a first protected download.
+
+| Source | First file or selection |
+| --- | --- |
+| [DOE ARM](arm.md) | One day of surface meteorology, converted to a Particula environment |
+| [NASA Earthdata](earthdata.md) | One MODIS MAIAC land aerosol optical depth granule |
+| [Copernicus ADS](copernicus.md) | One CAMS global reanalysis field over New Mexico |
+
+The archive commands are available in the development checkout containing
+`particula-data`. From its root, use a Python 3.12+ virtual environment.
+For example, in a Linux or macOS terminal:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[auth]'
+particula-data --help
+```
+
+Reuse an existing project environment by running its activation command and
+the install command. In Windows PowerShell use `.\.venv\Scripts\Activate.ps1`
+to activate. The help output should list `login`, `status`, `logout` and the
+archive commands. If the command is missing, try
+`python -m particula.data.sources --help` in the same environment.
+
+`login` prompts for the token with hidden input. The optional `auth` extra
+stores credentials under your OS account in Linux Secret Service, macOS
+Keychain or Windows Credential Manager. Unlock the desktop credential store
+if prompted. A fresh terminal using the same account can reuse the token.
+`status` reports its source. The first protected request checks provider
+access. Run `login` again to replace an expired token. Use `logout` to
+remove the saved entry and the provider portal to revoke the token itself.
+
+For a batch job, supply the following variables through the job's secret
+store. The base installation supports this path. An environment token takes
+precedence over the saved credential and remains active until unset.
+
+| Provider | Environment variables |
+| --- | --- |
+| ARM | `PARTICULA_ARM_USERNAME` and `PARTICULA_ARM_TOKEN` together |
+| Earthdata | `PARTICULA_EARTHDATA_TOKEN` |
+| Copernicus ADS | `PARTICULA_COPERNICUS_TOKEN` |
+
+### Verify an archive file offline
+
+Each completed download writes a JSON receipt under
+`.particula-provenance/` in the target file's directory. The receipt records
+the provider, source identifier, retrieval time, byte count, SHA-256 and
+available product, selection and citation information. Downloading from a
+bare NASA URL can leave catalog fields unknown. Follow the dataset reference
+for the provider's publication citation.
+
+Run `particula-data verify FILE`, substituting your local path, or call
+`verify_download(path)` from `particula.data.sources`. Both rehash the file and
+return the matching receipt offline. Keep the original local filename and
+copy the adjacent hidden directory when moving data. Verification requires the
+filename, size and digest to match the receipt. For older files without a receipt,
+compare against a known digest or retrieve a fresh copy into a new location.
+
 ## Choose an import profile
 
 `cpc-3010` reads a five-field condensation particle counter log. It returns

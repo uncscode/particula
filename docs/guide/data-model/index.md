@@ -50,6 +50,10 @@ For products from several deployments, [compare instruments on a common time
 grid](measurement-collections.md) or [apply a calibration and derive a
 measurement product](measurement-processing.md).
 
+For authenticated archive downloads, start with [DOE ARM surface meteorology](arm.md),
+[NASA Earthdata aerosol optical depth](earthdata.md), or
+[Copernicus atmospheric reanalysis](copernicus.md).
+
 ## Public imports
 
 ### Concrete CPU structural alignment (API validation)

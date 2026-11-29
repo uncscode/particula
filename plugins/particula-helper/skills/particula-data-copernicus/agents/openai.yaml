@@ -1,0 +1,3 @@
+interface:
+  display_name: Use Copernicus ADS data
+  short_description: Submit and resume CAMS reanalysis requests

@@ -120,6 +120,24 @@
             "slug": "guide/data-model/ownership"
           },
           {
+            "label": "Archive downloads",
+            "collapsed": true,
+            "items": [
+              {
+                "label": "Download DOE ARM surface meteorology",
+                "slug": "guide/data-model/arm"
+              },
+              {
+                "label": "Download NASA Earthdata aerosol optical depth",
+                "slug": "guide/data-model/earthdata"
+              },
+              {
+                "label": "Download Copernicus atmospheric reanalysis",
+                "slug": "guide/data-model/copernicus"
+              }
+            ]
+          },
+          {
             "label": "Instrument measurements",
             "collapsed": true,
             "items": [
