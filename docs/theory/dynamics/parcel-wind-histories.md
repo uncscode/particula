@@ -9,8 +9,8 @@ parcel through both its height and its pressure work.
 ## Vertical work in a closed parcel
 
 Take upward $w$ in m/s, elapsed time $t$ in seconds, pressure $p$ in Pa and
-temperature $T$ in K. Vapor and liquid mixing ratios $r_v,r_l$ and volume
-$\alpha=(R_d+r_v R_v)T/p$ are all per kilogram of dry air. The density of the
+temperature $T$ in K. The vapor and liquid mixing ratios $r_v,r_l$ use kg/kg
+dry air. The specific volume $\alpha=(R_d+r_v R_v)T/p$ uses m³/kg dry air. The density of the
 loaded parcel is $\rho=(1+r_v+r_l)/\alpha$. The dilute first law and
 hydrostatic pressure gradient give
 
@@ -22,8 +22,8 @@ $$
 
 The model tracks growth separately for each dry radius. Water condensing
 onto many droplets can reduce the supersaturation peak and release enough
-latent heat to slow the cooling. An activated class has a wet radius above
-the maximum of its equilibrium κ-Köhler curve at the current temperature.
+latent heat to slow the cooling. A class activates when its wet radius exceeds the radius at the maximum
+of its equilibrium κ-Köhler curve at the current temperature.
 The example counts actual crossings by size class and weights them by
 particle number. [Warm parcel equations](../../guide/processes/parcels.md)
 
