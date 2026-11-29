@@ -29,15 +29,16 @@ Use `particula-toc` to design a 3 × 3 inch graphical abstract around one relati
 
 ## Choose an archive skill
 
-The 0.3.15 development package adds four archive skills. Use them with an
-installation that provides `python -m particula.data.sources --help`.
+Particula Helper 0.3.15 introduced four archive skills. Version 0.3.16
+adds guidance for ARM aerosol instruments and the Copernicus EAC4 map.
+Particula 0.4.1 includes the archive commands and the offline map example.
 
 | Skill | Task |
 | --- | --- |
 | `setup-data-sources` | [Configure desktop or batch credentials](../data-model/measurements.md#authenticate-once-and-download-archive-files) |
-| `particula-data-arm` | [Select ARM files and initialize a surface environment](../data-model/arm.md) |
+| `particula-data-arm` | [Select ARM files](../data-model/arm.md) and [process aerosol measurements](../data-model/arm-aerosol.md) |
 | `particula-data-earthdata` | [Search NASA granules and screen MAIAC optical depth](../data-model/earthdata.md) |
-| `particula-data-copernicus` | [Submit and resume a CAMS download](../data-model/copernicus.md) |
+| `particula-data-copernicus` | [Download a CAMS field and map its aerosol optical depth](../data-model/copernicus.md) |
 
 For a first download, try asking “Use setup-data-sources to connect my NASA
 Earthdata account, then use particula-data-earthdata to download the

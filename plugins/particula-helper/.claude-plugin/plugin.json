@@ -1,6 +1,6 @@
 {
   "name": "particula-helper",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "description": "Model aerosol and gas chemistry, particle optics and solar radiation, analyze instrument data, and develop and test Particula.",
   "author": {
     "email": "kkgorkow@gmail.com",
