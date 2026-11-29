@@ -7,11 +7,27 @@ between `particula.flow`, which describes the atmosphere, and
 `particula.coupling`, which applies forcing to a particular representation of
 particles or gas. Then extend the design to the six cloud regimes below.
 
-This is proposed work, based on upstream `8dbf0946e9`. The first deliverable
-is one eddy, its parcel and grid adapters, tests, and a reproducible worked
-example. Later deliveries cover the provider migration, other meteorological
-cases, and particle-response studies. The existing CFD plan owns live host
-exchange and two-way solver integration. [CFD coupling plan](cfd-coupling.md)
+## Implementation and evidence
+
+The series starts at upstream `8dbf0946e9`. Read the comparison table for
+the measured results, reference inputs and limits of each case.
+[Prescribed-flow validation](../docs/studies/validation/prescribed-flow/index.md)
+
+| Stage | Implemented capability | Reproducible evidence |
+| --- | --- | --- |
+| 1 | VOCALS stratocumulus, separate wind and profile, dry-mass face transfers, schema-2 recording and restart | [Marker crossing and tracer refinement](../docs/studies/examples/gas-transport/stratocumulus_eddy.py) |
+| 2 | Uniform, sounding, time-interpolation and dune physics in `particula.flow`, with existing coupling strategies retained | [Coupling tests](../particula/coupling/tests) |
+| 3 | Tabulated and sinusoidal parcel ascent, plus propagating and evanescent linear mountain waves | [Activation and water budget](../docs/studies/examples/thermodynamics/parcel-experiments/transient_parcel.py) · [Mountain-wave saturation exposure](../docs/studies/examples/thermodynamics/parcel-experiments/mountain_wave.py) |
+| 4 | Explicit dry-air inlet concentrations, symmetric scalar diffusion, and particle settling and stochastic displacement | [Air markers and settling spheres](../docs/studies/examples/gas-transport/cloud_particle_settling.py) |
+| 5 | KiD-A Hawaiian cumulus, column, marine roll and GATE squall, with Fortran reference sections and open-boundary budgets. Lund shares the face stencil and keeps its original open-top circulation. | [KiD-A source extraction](../studies/kinematic-clouds/README.md) · [Storm particle fates](../docs/studies/examples/thermodynamics/prescribed-clouds/kid_squall_line.py) |
+| 6 | Hourly frontal trajectory replay with source-specific conversion from ICON water mass fractions to the dry-air basis | [KIT retrieval and checksums](../studies/kinematic-clouds/frontal/README.md) · [Trajectory replay](../docs/studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py) |
+
+The sections below preserve the original design and acceptance rationale.
+The first case uses an explicit dry-air carrier and the paper-era
+`37967bce` normalization. The parcel-history and open-inlet stages precede
+KiD-A because its column and squall examples use those interfaces.
+Live host exchange and two-way solver integration have their own
+[CFD coupling plan](cfd-coupling.md).
 
 ## 1. Establish the package boundary with one eddy
 
