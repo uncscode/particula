@@ -106,6 +106,8 @@ The catalog lists each registered Python script once. Each entry leads to its so
 - [How does the ground change the sunlight reflected by an aerosol layer?](examples/coupled-populations/radiation/parcel_surfaces.py)
 - [How does water uptake change organic aerosol partitioning?](examples/thermodynamics/equilibria/equilibria_part1.py)
 - [How illumination warms and evaporates a wet aerosol](validation/material-properties/optical-heating/illuminated_evaporation.py)
+- [Where does the Hawaiian shower lift air as it intensifies?](examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py)
+- [Where do particles go in a storm-relative squall line?](examples/thermodynamics/prescribed-clouds/kid_squall_line.py)
 - [How long can a ridge crossing lift a parcel above water saturation?](examples/thermodynamics/parcel-experiments/mountain_wave.py)
 - [How long does an evaporating droplet take to reach two-liquid equilibrium?](examples/thermodynamics/equilibria/aiomfac_evaporating_droplet.py)
 - [How many particles remain eligible to activate as a chamber is diluted?](examples/thermodynamics/activity/equilibrium_ccn_spectrum.py)

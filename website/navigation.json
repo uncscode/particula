@@ -417,6 +417,14 @@
           {
             "label": "Linear mountain waves over a sinusoidal ridge",
             "slug": "theory/dynamics/linear-mountain-waves"
+          },
+          {
+            "label": "Prescribed wind in the KiD-A cloud cases",
+            "slug": "theory/dynamics/kid-cloud-forcing"
+          },
+          {
+            "label": "Storm-relative squall-line forcing",
+            "slug": "theory/dynamics/kid-squall-line"
           }
         ]
       },

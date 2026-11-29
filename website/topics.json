@@ -7493,6 +7493,74 @@
           }
         ]
       }
+    },
+    {
+      "source": "docs/studies/examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py",
+      "title": "Where does the Hawaiian shower lift air as it intensifies?",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "kid-cloud-sections",
+        "runs": [
+          "kid-cloud-sections"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/kid-cloud-forcing.md",
+            "label": "Prescribed wind in the KiD-A cloud cases"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/theory/dynamics/kid-cloud-forcing.md",
+      "title": "Prescribed wind in the KiD-A cloud cases",
+      "topic": "atmosphere",
+      "also": [
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/examples/thermodynamics/prescribed-clouds/kid_squall_line.py",
+      "title": "Where do particles go in a storm-relative squall line?",
+      "topic": "atmosphere",
+      "also": [
+        "transport",
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "kid-squall-line",
+        "runs": [
+          "kid-squall-line"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/kid-squall-line.md",
+            "label": "Storm-relative squall-line forcing"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/theory/dynamics/kid-squall-line.md",
+      "title": "Storm-relative squall-line forcing",
+      "topic": "atmosphere",
+      "also": [
+        "transport"
+      ],
+      "role": "Theory",
+      "start_here": false
     }
   ],
   "supporting": [
@@ -7787,6 +7855,10 @@
     {
       "source": "docs/studies/validation/spectral-radiation/index.md",
       "reason": "Browsing directory for the published shortwave radiation studies."
+    },
+    {
+      "source": "docs/studies/examples/thermodynamics/prescribed-clouds/index.md",
+      "reason": "Browsing directory for the prescribed cloud circulations."
     }
   ],
   "study_group_exceptions": {
@@ -7796,6 +7868,7 @@
     "docs/studies/validation": "The validation collections distinguish prescribed-flow replay against external CFD from local process tests, optics and release qualification.",
     "docs/studies/literature#organic-chemistry-and-evaporation": "The seven studies share a chamber or evaporation comparison. Keeping the three related Manchester reports together preserves navigation alongside the four independent experiments.",
     "docs/studies/literature#cloud-droplets-and-precipitation": "Keep the seven cloud-droplet studies together so readers comparing measured spectra can move between the Jeju expansions, steady Π Chamber cases and field-probe comparisons.",
-    "docs/studies": "Six study categories and a cross-category index of runnable Python scripts."
+    "docs/studies": "Six study categories and a cross-category index of runnable Python scripts.",
+    "docs/studies/examples/thermodynamics": "The prescribed wind collection keeps workshop cloud circulations together alongside the existing parcel, equilibrium, and material-property examples."
   }
 }

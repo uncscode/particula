@@ -2534,5 +2534,43 @@
     ],
     "plot_inputs": [],
     "full_canvas": true
+  },
+  "kid-cloud-sections": {
+    "title": "Where does the Hawaiian shower lift air as it intensifies?",
+    "source": "docs/studies/examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 300,
+    "inputs": [
+      "particula/flow/kinematic/data/column_profile.csv",
+      "particula/flow/kinematic/data/cumulus_profile.csv",
+      "particula/flow/kinematic/data/stratocumulus_profile.csv"
+    ],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
+  "kid-squall-line": {
+    "title": "Where do particles go in a storm-relative squall line?",
+    "source": "docs/studies/examples/thermodynamics/prescribed-clouds/kid_squall_line.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 300,
+    "inputs": [
+      "particula/flow/kinematic/data/squall_profile.csv"
+    ],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
   }
 }
