@@ -37,6 +37,17 @@ The radar beam overhead and the camera at the ground sampled different parts of 
 
 *Figure 2. Left, bulk precipitation reflectivity from the 15:40 UTC C-band scan. The points locate the modeled 409 m crossings of particles reaching the camera at 15:55–16:00. Right, separate five-minute measurements of ice-sensitive radar power at 409 m overhead (top) and downward crystal number flux at the ground (bottom). Shading marks the 15:50–16:00 camera peak. Neither instrument measured small-ice number at the modeled upwind crossings.* [Footprint calculation](radar-and-wind.md#wind-places-the-peak-crystals-farther-upstream-than-the-pellet-halves)
 
+## Could an ice-rich patch cross the camera and leave it quiet?
+
+Which source came closer to the quiet period depended on what the camera revealed about the parent drops. We compared a patch of ice entering 12 km upwind with a temporary increase in visible crystals per breakup pair inside the domain. On the finest grid, the local source came closest when its supply of parents followed the measured pellet record throughout. When we withheld later pellet measurements and carried the earlier supply forward, the incoming patch came closer. Both then predicted more than 1,040 crystals m⁻² s⁻¹ during the decline, when the camera measured 569. These forecasts give no independent attribution of the burst to local breakup or incoming ice. [Open-boundary fits, refinement and number budgets](open-flow.md)
+
+| Parent supply in the finest 12 km calculation | Camera quiet-period mean | Local yield pulse | Incoming patch |
+| --- | ---: | ---: | ---: |
+| Later pellet measurements available | 5.54 | 7.07 | 19.24 |
+| Earlier parent supply held constant | 5.54 | 41.27 | 19.24 |
+
+Fluxes are downward visible crystals m⁻² s⁻¹ from 17:10 to 17:55 UTC. The incoming patch had a fitted background yield of zero, so continuing the earlier parent supply left its prediction unchanged.
+
 ## Follow the small ice and its parents along the wind
 
 For this event a second number-resolving measurement near 409 m, roughly 10–13 km upwind of the camera for the peak crystal paths, would have made the alternatives testable. The most informative interval includes the decline and quiet period. A paired measurement of small-ice number, breakup-pair flux, particle size and air motion at both sites could distinguish a patch arriving already enriched from production as it travels. Both could contribute in the same storm.
@@ -49,10 +60,11 @@ For this event a second number-resolving measurement near 409 m, roughly 10–13
 
 ## Reproduce the comparison
 
-Particula supplied the number-conserving size-spectrum calculations. Study-specific trajectories and inverse fits used Warp CUDA on an NVIDIA GeForce RTX 5060. The linked source includes the models, fitting code and retrieval instructions. Six compact CSVs supply the three figures. A downloadable Python script checks the plotted comparisons.
+Particula supplied the number-conserving size-spectrum calculations and, for the open-boundary comparison, native particle transport with FlowGrid, GridReplay and GridRun. The earlier trajectories and the inverse fits used study-specific Warp CUDA code on an NVIDIA GeForce RTX 5060. The linked source includes the models, fitting code and retrieval instructions. Seven compact CSVs supply the four figures. A downloadable Python script checks the plotted comparisons.
 
 | To repeat | Resource |
 | --- | --- |
 | Reconstruct the camera flux and compare fall-time and supply models | [Burst analysis](burst-fit.md) · [Original observations](https://doi.org/10.5281/zenodo.17434700) · [Authors' plotting notebook](https://doi.org/10.5281/zenodo.17434749) |
 | Test what the vertical and scanning radars can distinguish | [Radar and wind analysis](radar-and-wind.md) · [Original radar record](https://hdl.handle.net/21.12132/1.d980ed07e8924e86) |
+| Test an incoming ice patch against a temporary increase in local yield | [Open-boundary comparison](open-flow.md) · [Open-flow plot data](../../../../website/public/study-data/hyytiala-ice-burst/open-flow-plot.zip) |
 | Inspect model assumptions or regenerate the figures | [Scientific source and replay instructions](https://github.com/uncscode/particula/tree/main/studies/hyytiala-ice-burst) · [Plot data](../../../../website/public/study-data/hyytiala-ice-burst/plot-data.zip) · [Download the worked check, simulation source and plot data](check_burst.py) |

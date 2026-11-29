@@ -7606,7 +7606,8 @@
         ],
         "companions": [
           "docs/studies/literature/hyytiala-ice-burst/burst-fit.md",
-          "docs/studies/literature/hyytiala-ice-burst/radar-and-wind.md"
+          "docs/studies/literature/hyytiala-ice-burst/radar-and-wind.md",
+          "docs/studies/literature/hyytiala-ice-burst/open-flow.md"
         ],
         "relations": [
           {
@@ -7631,6 +7632,16 @@
     {
       "source": "docs/studies/literature/hyytiala-ice-burst/radar-and-wind.md",
       "title": "What the radar and wind can tell us about the source of the ice",
+      "topic": "atmosphere",
+      "also": [
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/hyytiala-ice-burst/open-flow.md",
+      "title": "Could an ice-rich patch pass the camera and leave it quiet?",
       "topic": "atmosphere",
       "also": [
         "transport"
