@@ -11,8 +11,11 @@ if TYPE_CHECKING:
     from particula.data.collection import CampaignEvent, MeasurementCollection
     from particula.data.deployment import Calibration, Deployment
     from particula.data.measurement import (
+        AerodynamicNumberSpectrum,
         Measurement,
         MobilityNumberSpectrum,
+        NumberSizeSpectrum,
+        OpticalNumberSpectrum,
         ParticleCountRate,
     )
     from particula.data.migration import migrate_settings
@@ -63,6 +66,9 @@ __all__ = [
     "Measurement",
     "MeasurementReader",
     "MobilityNumberSpectrum",
+    "AerodynamicNumberSpectrum",
+    "OpticalNumberSpectrum",
+    "NumberSizeSpectrum",
     "ParticleCountRate",
     "ProfileError",
     "migrate_settings",

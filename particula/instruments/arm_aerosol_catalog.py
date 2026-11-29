@@ -1,0 +1,296 @@
+"""ARM aerosol instrument profiles keyed by datastream class and level."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from particula.data.measurement import Measurement
+
+
+@dataclass(frozen=True)
+class Channel:
+    """One calibrated ARM field, its quantity, source unit and QC contract."""
+
+    variable: str
+    quantity: str
+    unit: str
+    qc: bool = True
+
+    @property
+    def is_spectrum(self) -> bool:
+        """Whether this field resolves number by diameter."""
+        return self.quantity in (
+            "number_per_log10_diameter",
+            "number_per_bin",
+            "reported_size_resolved_number_concentration",
+        )
+
+
+@dataclass(frozen=True)
+class ArmAerosolInstrument:
+    """One instrument configuration with its local measurement processing."""
+
+    stream: str
+    name: str
+    revision: str
+    channels: tuple[Channel, ...]
+    axis: str = ""
+    basis: str = ""
+
+    def read(self, path: str | Path) -> "Measurement":
+        """Process the matching local ARM data product from this instrument."""
+        from particula.instruments.arm_aerosol import read_arm_aerosol
+
+        return read_arm_aerosol(path, stream=self.stream)
+
+
+_TOTAL = Channel("total_N_conc", "number_concentration", "1/cm^3")
+_CPC = Channel("concentration", "number_concentration", "1/cm^3")
+_SPECTRUM = Channel("dN_dlogDp", "number_per_log10_diameter", "1/cm^3")
+_CCN = (
+    Channel("N_CCN", "ccn_number_concentration", "1/cm^3"),
+    Channel("supersaturation_calculated", "supersaturation", "%", False),
+)
+_CIMEL_BANDS_NM = (340, 380, 440, 500, 675, 870, 1020, 1640)
+_SPECIES = tuple(
+    Channel(species, "mass_concentration", "ug/m^3")
+    for species in (
+        "total_organics",
+        "sulfate",
+        "nitrate",
+        "ammonium",
+        "chloride",
+    )
+)
+_TRANSMISSION = tuple(
+    Channel("transmittance_" + color, "transmittance", "unitless")
+    for color in ("blue", "green", "red")
+)
+
+
+def _neph(condition: str) -> tuple[Channel, ...]:
+    return (
+        *(
+            Channel(
+                f"Bs_{color}_{condition}_Neph3W",
+                "scattering_coefficient",
+                "1/Mm",
+            )
+            for color in ("B", "G", "R")
+        ),
+        Channel(f"RH_Neph_{condition}", "relative_humidity", "%"),
+    )
+
+
+ARM_AEROSOL_INSTRUMENTS = (
+    ArmAerosolInstrument(
+        "aossmps.b1",
+        "Scanning mobility particle sizer",
+        "3.0",
+        (_SPECTRUM, _TOTAL),
+        "diameter_mobility",
+        "electrical_mobility",
+    ),
+    ArmAerosolInstrument(
+        "aosnanosmps.b1",
+        "Nano scanning mobility particle sizer",
+        "1.0",
+        (_SPECTRUM, _TOTAL),
+        "diameter_mobility",
+        "electrical_mobility",
+    ),
+    ArmAerosolInstrument(
+        "aosaps.b1",
+        "Aerodynamic particle sizer",
+        "1.3",
+        (_SPECTRUM, _TOTAL),
+        "diameter_aerodynamic",
+        "aerodynamic",
+    ),
+    ArmAerosolInstrument(
+        "aosuhsas.b1",
+        "Ultra-high sensitivity aerosol spectrometer",
+        "1.3",
+        (_SPECTRUM, _TOTAL),
+        "diameter_optical",
+        "optical",
+    ),
+    ArmAerosolInstrument(
+        "microaospops1m.b1",
+        "Portable optical particle spectrometer (micro-AOS)",
+        "1.0",
+        (
+            Channel("dN_dlogDp", "number_per_log10_diameter", "1/cm^3", False),
+            _TOTAL,
+        ),
+        "diameter_optical",
+        "optical",
+    ),
+    ArmAerosolInstrument(
+        "aafpcasp.b1",
+        "Passive cavity aerosol spectrometer probe",
+        "1.0",
+        (
+            Channel("size_distribution", "number_per_bin", "1/cm^3"),
+            Channel(
+                "total_number_concentration", "number_concentration", "1/cm^3"
+            ),
+        ),
+        "optical_diameter",
+        "optical",
+    ),
+    ArmAerosolInstrument(
+        "aosopc.b1",
+        "Optical particle counter",
+        "1.1",
+        (Channel("total_N_conc", "number_concentration", "1/cm^3", False),),
+    ),
+    ArmAerosolInstrument(
+        "aoscpcf.b1", "Fine condensation particle counter", "4.0", (_CPC,)
+    ),
+    ArmAerosolInstrument(
+        "aoscpcuf.b1", "Ultrafine condensation particle counter", "5.2", (_CPC,)
+    ),
+    ArmAerosolInstrument(
+        "aosccn1col.b1",
+        "Single-column cloud condensation nuclei counter",
+        "3.9",
+        _CCN,
+    ),
+    ArmAerosolInstrument(
+        "aosacsm.b1",
+        "Quadrupole aerosol chemical speciation monitor",
+        "3.5",
+        _SPECIES,
+    ),
+    ArmAerosolInstrument(
+        "aosacsmtofspec.b1",
+        "Time-of-flight aerosol chemical speciation monitor",
+        "1.1",
+        _SPECIES,
+    ),
+    ArmAerosolInstrument(
+        "aossp2bc60s.b1",
+        "Single-particle soot photometer",
+        "1.2",
+        (
+            Channel(
+                "sp2_rbc_conc",
+                "refractory_black_carbon_mass_concentration",
+                "ng m-3",
+            ),
+        ),
+    ),
+    ArmAerosolInstrument(
+        "aosaeth2spot.b1",
+        "Dual-spot aethalometer",
+        "4.1",
+        (
+            Channel(
+                "equivalent_black_carbon",
+                "equivalent_black_carbon_mass_concentration",
+                "ng/m^3",
+            ),
+        ),
+    ),
+    ArmAerosolInstrument(
+        "aosnephdry.b1", "Dry nephelometer", "3.5", _neph("Dry")
+    ),
+    ArmAerosolInstrument(
+        "aosnephwet.b1", "RH-scanning nephelometer", "3.4", _neph("Wet")
+    ),
+    ArmAerosolInstrument(
+        "aoscaps3w.b1",
+        "Three-wavelength cavity attenuated phase shift monitor",
+        "1.2",
+        tuple(
+            Channel(f"Bext_{color}", "extinction_coefficient", "Mm-1")
+            for color in ("B", "G", "R")
+        ),
+    ),
+    ArmAerosolInstrument(
+        "aosclap3w.c1",
+        "Continuous light absorption photometer",
+        "1.3",
+        tuple(
+            Channel(f"Ba_{color}_CLAP3W_1", "absorption_coefficient", "1/Mm")
+            for color in ("B", "G", "R")
+        ),
+    ),
+    ArmAerosolInstrument(
+        "aospsap3w.b1",
+        "Particle soot absorption photometer",
+        "3.6",
+        _TRANSMISSION,
+    ),
+    ArmAerosolInstrument(
+        "aostaprgb.b1", "Tricolor absorption photometer", "1.1", _TRANSMISSION
+    ),
+    *(
+        ArmAerosolInstrument(
+            f"aosccn2col{column}.b1",
+            f"Dual-column CCN counter, column {column.upper()}",
+            "2.13",
+            (
+                *_CCN,
+                Channel(
+                    "temp_unstable", "temperature_instability_flag", "1", False
+                ),
+                Channel("seconds_after_transition", "elapsed_time", "s", False),
+            ),
+        )
+        for column in ("a", "b")
+    ),
+    ArmAerosolInstrument(
+        "aoshtdmakappa.c1",
+        "Humidified tandem differential mobility analyzer",
+        "1.0",
+        (
+            Channel(
+                "dry_diameter_setting", "dry_mobility_diameter", "nm", False
+            ),
+            Channel("dma_rh_avg", "relative_humidity", "%"),
+            Channel("growth_factor_calculated", "peak_growth_factor", "1"),
+            Channel("kappa_calculated", "hygroscopicity_parameter", "1"),
+        ),
+    ),
+    ArmAerosolInstrument(
+        "csphotaodfiltqav3.a1",
+        "Cimel sun photometer, AERONET V3 Level 2.0",
+        "1.1",
+        tuple(
+            channel
+            for band in _CIMEL_BANDS_NM
+            for channel in (
+                Channel(f"aod_{band}", "aerosol_optical_depth", "1", False),
+                Channel(f"wavelength_{band}", "wavelength", "nm", False),
+            )
+        ),
+    ),
+    ArmAerosolInstrument(
+        "aoscaps.b1",
+        "Single-wavelength CAPS extinction monitor",
+        "1.1",
+        (
+            Channel("Bext_R", "extinction_coefficient", "Mm-1"),
+            Channel("impactor_state", "impactor_state", "1"),
+        ),
+    ),
+    ArmAerosolInstrument(
+        "aaffims.b1",
+        "Airborne fast integrated mobility spectrometer",
+        "1.0",
+        (
+            Channel(
+                "number_concentration",
+                "reported_size_resolved_number_concentration",
+                "1/cm^3",
+                False,
+            ),
+            Channel("heated_flag", "heated_sample_flag", "1", False),
+        ),
+        "geometric_diameter",
+        "geometric",
+    ),
+)

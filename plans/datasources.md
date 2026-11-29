@@ -117,8 +117,8 @@ over the tile and a median 550 nm optical depth of 0.102.
 ### Implementation plan and acceptance checks
 
 The first delivery is a reproducible protected download for each archive and
-one quality-screened ARM environment state. The implementation lives in
-`particula/data/sources/`. The original file remains usable by provider tools.
+one quality-screened ARM environment state. Archive access lives in
+`particula/data/sources/` and MET conversion in `particula/instruments/arm_met.py`. The original file remains usable by provider tools.
 This milestone runs on CPU and adds no GPU work or mandatory provider SDK.
 
 | Work package | Current state | Evidence needed to close |
@@ -126,7 +126,7 @@ This milestone runs on CPU and adds no GPU work or mandatory provider SDK.
 | Local credentials (`auth.py`, CLI, optional `auth` extra) | Save, replace and remove tokens in an OS store. Jobs may supply environment variables. Fresh Linux processes reused saved credentials for live ARM and Earthdata downloads. | Verify the documented steps on supported desktop stores. Record the platform, credential source and outcome. Recheck rotation, logout and batch precedence without recording secrets. |
 | Protected transport (`_http.py`, `providers.py`) | Direct ARM, Earthdata and ADS requests, atomic file replacement, origin-scoped headers, and ADS job resumption have offline tests. | ARM and Earthdata have live acceptance results above. Verify an ADS submission and a resumed result download with an ADS account. A public catalog response or locally saved credential establishes only that step. |
 | Repeatable discovery and provenance | CMR searches by version, UTC interval and region, follows pagination and selects HTTPS science assets. All three download paths record receipts with a byte count, SHA-256 and available provider metadata. Fresh ARM and NASA receipts matched the live digests above. | Inspect a live ADS receipt alongside its original request and result. |
-| Local conversion | The file and decoded-field interfaces produce the same ARM environment. Tests cover exact UTC times, units, missing data, per-variable QC and multispecies water placement. The live SGP file reproduced the state above. | Future ARM aerosol products need separate physical mappings and real-file checks. |
+| Local conversion | The file and decoded-field interfaces produce the same ARM environment. Tests cover exact UTC times, units, missing data, per-variable QC and multispecies water placement. The live SGP file reproduced the state above. | Twenty-six aerosol datastreams now have local readers. See the [profile and verification table](../docs/guide/data-model/arm-aerosol.md#choose-an-instrument) for original-file coverage. |
 | User documentation and assistant skills | Three provider walkthroughs cover login through verification. Particula Helper includes `setup-data-sources` and dedicated ARM, Earthdata and Copernicus skills. | Complete the Copernicus walkthrough on a signed-in account. |
 
 **Live acceptance run.** Keep original data outside Git. For each provider
@@ -149,13 +149,10 @@ the evidence before marking the provider verified.
    inspect the parameter, coordinates and valid time with a GRIB reader.
    [ADS walkthrough](../docs/guide/data-model/copernicus.md)
 
-**Next aerosol mappings.** For ARM SMPS, preserve the electrical-mobility diameter and number-per-decade
-semantics of Particula's measurement products. Convert cm⁻³ to m⁻³,
-then use the existing `get_bin_number_density` with measured diameter
-edges in metres. Compare the per-bin sum with `smps_total_N_conc` on
-valid scans over matching bounds. Record any edge reconstruction,
-mobility-to-volume diameter assumption and material density before
-constructing `ParticleData`. For MAIAC and CAMS, start with a decoded
+**Aerosol mappings.** ARM instrument readers preserve measured diameter basis,
+bin bounds, source QC and reported concentrations. Building simulation
+`ParticleData` still requires a material density and a study-specific
+diameter interpretation. For MAIAC and CAMS, start with a decoded
 array, units, coordinates and quality metadata from the caller's chosen
 reader. Keep AOD as a column comparison quantity. Offer format-specific
 readers only where a real file demonstrates the need. [ARM CoURAGE SMPS example](https://arm-doe.github.io/ACT/auto_examples/workflows/plot_courage_comparison.html) · [Measurement products](../docs/guide/data-model/measurements.md) · [Explicit-edge integration](../particula/particles/properties/number_spectrum.py)

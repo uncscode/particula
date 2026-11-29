@@ -1,0 +1,341 @@
+"""Exercise the ARM instrument schemas with offline NetCDF files."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scipy.io import netcdf_file
+
+pl = pytest.importorskip("polars")
+pytest.importorskip("jsonschema")
+from particula.data import save_measurement  # noqa: E402
+from particula.instruments import (  # noqa: E402
+    ARM_AEROSOL_INSTRUMENTS,
+    read_arm_aerosol,
+)
+
+_FIXTURE = Path(__file__).with_name("fixtures") / "arm_aerosol_dods.txt"
+_SCHEMAS: dict[str, dict] = {}
+for line in _FIXTURE.read_text().splitlines():
+    if line.startswith("#"):
+        continue
+    stream, revision, variable, dimensions, unit, bounds = line.split("|")
+    _SCHEMAS.setdefault(stream, {})[variable] = (
+        dimensions.split(","),
+        unit,
+        bounds,
+    )
+
+
+def _write(path, stream):
+    schema = _SCHEMAS[stream]
+    with netcdf_file(path, "w") as ds:
+        ds.datastream = "sgp" + stream.replace(".", "E13.")
+        dims = {d for coordinates, _, _ in schema.values() for d in coordinates}
+        for dim in dims | {"time"}:
+            ds.createDimension(dim, 2)
+        time = ds.createVariable("time", "d", ("time",))
+        time.units = "seconds since 2024-01-01 00:00:00 0:00"
+        time[:] = [0, 60]
+        for name, (axes, unit, bounds) in schema.items():
+            qc = name.startswith("qc_")
+            v = ds.createVariable(name, "i" if qc else "d", tuple(axes))
+            if unit:
+                v.units = unit
+            if bounds:
+                v.bounds = bounds
+            if qc:
+                v[:] = 0
+                v[-1] = 4
+            elif name == "wavelength":
+                v[:] = [470, 880]
+            elif name.endswith("_bounds"):
+                v[:] = [[1, 10], [10, 20]]
+            elif bounds:
+                v[:] = [3, 15]
+            else:
+                v[:] = 2
+                if name == "equivalent_black_carbon":
+                    v[:, 0] = 999
+
+
+@pytest.mark.parametrize("stream", list(_SCHEMAS))
+def test_instrument_source_contract(tmp_path, stream):
+    """Decode a small file whose variables and units come from the ARM DOD."""
+    path = tmp_path / "local.nc"
+    _write(path, stream)
+    m = read_arm_aerosol(path)
+    f = m.frame
+    assert f.height == 2
+    assert f["time_utc"].dt.epoch("s").to_list() == [1704067200, 1704067260]
+    assert m.manifest["profile"]["id"] == stream
+    scales = {
+        "1/cm^3": 1e6,
+        "%": 0.01,
+        "ug/m^3": 1e-9,
+        "ng/m^3": 1e-12,
+        "ng m-3": 1e-12,
+        "1/Mm": 1e-6,
+        "Mm-1": 1e-6,
+        "unitless": 1.0,
+        "nm": 1e-9,
+        "s": 1.0,
+        "1": 1.0,
+    }
+    for name, (dims, unit, _) in _SCHEMAS[stream].items():
+        if name.startswith("qc_") or dims[0] != "time":
+            continue
+        if name in ("dN_dlogDp", "size_distribution"):
+            widths = np.array([1, np.log10(2)])
+            expected = (
+                [2e6, 2e6] if name == "size_distribution" else 2e6 * widths
+            )
+            np.testing.assert_allclose(
+                m.bin_number_concentration().collect()[0, -1], expected
+            )
+            assert m.integrated_number().collect()[0, -1] == pytest.approx(
+                sum(expected)
+            )
+            if "qc_" + name in f.columns:
+                assert m.integrated_number().collect()[1, -1] is None
+        elif name == "number_concentration" and stream == "aaffims.b1":
+            np.testing.assert_allclose(f[name][0], [2e6, 2e6])
+            assert "integrated_number" not in m.available_operations()
+            grid = next(iter(m.grids.values()))
+            assert grid["axes"][0]["basis"] == "geometric"
+            np.testing.assert_allclose(
+                grid["bounds_m"], [[1e-9, 1e-8], [1e-8, 2e-8]]
+            )
+            saved = save_measurement(m, tmp_path / "saved")
+            assert saved.frame.equals(f)
+        else:
+            assert f[name][0] == pytest.approx(2 * scales[unit], abs=1e-20)
+            if "qc_" + name in _SCHEMAS[stream]:
+                assert f[name][1] is None and f["qc_" + name][1] == 4
+
+
+def test_catalog_and_spectral_persistence(tmp_path):
+    """File hashes, filtered rows, variable-width bins and basis survive storage."""
+    assert {p.stream for p in ARM_AEROSOL_INSTRUMENTS} == set(_SCHEMAS)
+    path = tmp_path / "aps.nc"
+    _write(path, "aosaps.b1")
+    m = read_arm_aerosol(path)
+    subset = m.filter(pl.col("scan_id") == 0)
+    restored = save_measurement(subset, tmp_path / "saved")
+    assert type(restored).__name__ == "AerodynamicNumberSpectrum"
+    assert restored.product_id == subset.product_id
+    assert restored.grids == subset.grids
+    assert (
+        restored.integrated_number()
+        .collect()
+        .equals(subset.integrated_number().collect())
+    )
+    with pytest.raises(ValueError, match="contains"):
+        read_arm_aerosol(path, stream="aossmps.b1")
+
+
+def test_process_uses_aerodynamic_axis_and_per_bin_qc(tmp_path):
+    """A recipe can select a usable APS channel and retain its measured grid."""
+    pytest.importorskip("pint")
+    from particula.data import FieldContract, MeasurementProcess
+
+    path = tmp_path / "aps.nc"
+    _write(path, "aosaps.b1")
+    with netcdf_file(path, "a") as ds:
+        ds.variables["qc_dN_dlogDp"][0] = [0, 4]
+    aps = next(p for p in ARM_AEROSOL_INSTRUMENTS if p.stream == "aosaps.b1")
+    m = aps.read(path)
+    assert m.frame["dN_dlogDp"][0].to_list() == [2e6, None]
+    assert m.frame["qc_dN_dlogDp"][0].to_list() == [0, 4]
+    assert m.integrated_number().collect()["integrated_number"][0] is None
+    process = MeasurementProcess(
+        "example.aps.first_channel",
+        "1",
+        inputs={
+            "spectrum": FieldContract(
+                "number_per_log10_diameter",
+                "1/m^3",
+                axes=("diameter",),
+                basis="aerodynamic",
+            )
+        },
+        output=FieldContract("number_per_log10_diameter", "1/m^3"),
+        output_field="first_channel",
+        implementation=lambda spectrum: spectrum.arr.get(0),
+    )
+    result = process.execute(spectrum=m)
+    assert result.frame["first_channel"][0] == 2e6
+    parent = result.manifest["lineage"]["parents"]["spectrum"]
+    assert parent["field"]["grids"] == m.grids
+
+
+def test_packing_before_conversion_and_qc(tmp_path):
+    """Mask raw fill and QC independently and apply the packed-value scale once."""
+    path = tmp_path / "cpc.nc"
+    _write(path, "aoscpcf.b1")
+    with netcdf_file(path, "a") as ds:
+        v = ds.variables["concentration"]
+        v.scale_factor = 0.5
+        v.add_offset = 1.0
+        v.missing_value = -9999.0
+        v[:] = [10, -9999]
+        ds.variables["qc_concentration"][:] = 0
+    f = read_arm_aerosol(path).frame
+    assert f["concentration"].to_list() == [6e6, None]
+    with netcdf_file(path, "a") as ds:
+        ds.variables["concentration"].units = "counts/s"
+    with pytest.raises(ValueError, match="units"):
+        read_arm_aerosol(path)
+
+
+def test_missing_qc_and_overlapping_bins(tmp_path):
+    """Reject missing required QC, ambiguous grids and incompatible products."""
+    path = tmp_path / "smps.nc"
+    _write(path, "aossmps.b1")
+    with netcdf_file(path, "a") as ds:
+        ds.variables["diameter_mobility_bounds"][1] = [8, 20]
+    with pytest.raises(ValueError, match="grid"):
+        read_arm_aerosol(path)
+    with netcdf_file(path, "a") as ds:
+        del ds.variables["qc_dN_dlogDp"]
+    with pytest.raises(ValueError, match="quality flag"):
+        read_arm_aerosol(path)
+
+
+def test_hdf5_input(tmp_path):
+    """NetCDF-4 yields the same SI values and retains acquisition context."""
+    nc = pytest.importorskip("netCDF4")
+    path = tmp_path / "renamed.nc"
+    with nc.Dataset(path, "w") as ds:
+        ds.createDimension("time", 2)
+        time = ds.createVariable("time", "d", ("time",))
+        time.units = "seconds since 2024-07-01 00:00:00"
+        time[:] = [0, 30]
+        v = ds.createVariable("concentration", "f", ("time",))
+        v.units = "1/cm^3"
+        v[0] = 3
+        ds.createVariable("qc_concentration", "i", ("time",))[:] = 0
+        ds.createVariable("impactor_state", "i", ("time",))[:] = [1, 2]
+    m = read_arm_aerosol(path, stream="aoscpcf.b1")
+    assert m.frame["concentration"].to_list() == [3e6, None]
+    assert m.frame["impactor_state"].to_list() == [1, 2]
+
+
+def test_cimel_band_identity_and_product_screening(tmp_path):
+    """Use the actual wavelength for each observation and the QA product ID."""
+    path = tmp_path / "cimel.nc"
+    _write(path, "csphotaodfiltqav3.a1")
+    with netcdf_file(path, "a") as ds:
+        ds.variables["wavelength_500"][:] = [499.5, 500.2]
+        ds.variables["aod_500"][:] = [0.17, -9999]
+        ds.variables["aod_500"].missing_value = -9999
+    result = read_arm_aerosol(path)
+    profile = result.manifest["profile"]
+    assert profile["screening_level"] == "AERONET V3 Level 2.0"
+    fields = {field["name"]: field for field in profile["fields"]}
+    aod = fields["aod_500"]
+    assert aod["nominal_wavelength_nm"] == 500
+    assert result.frame["aod_500"].to_list() == [0.17, None]
+    np.testing.assert_allclose(
+        result.frame[aod["wavelength_variable"]], [499.5e-9, 500.2e-9]
+    )
+    with netcdf_file(path, "a") as ds:
+        ds.datastream = "sgpcsphotaodfiltv3C1.a1"
+    with pytest.raises(ValueError, match="contains"):
+        read_arm_aerosol(path, stream="csphotaodfiltqav3.a1")
+
+
+def test_htdma_growth_factor_and_kappa_keep_independent_qc(tmp_path):
+    """Select a dry size and RH even if only one retrieved quantity is usable."""
+    path = tmp_path / "htdma.nc"
+    _write(path, "aoshtdmakappa.c1")
+    with netcdf_file(path, "a") as ds:
+        ds.variables["dry_diameter_setting"][:] = [100, 200]
+        ds.variables["dma_rh_avg"][:] = [85, 90]
+        ds.variables["qc_dma_rh_avg"][:] = 0
+        ds.variables["growth_factor_calculated"][:] = [1.4, 1.5]
+        ds.variables["qc_growth_factor_calculated"][:] = [0, 0]
+        ds.variables["kappa_calculated"][:] = [0.2, 0.4]
+    frame = read_arm_aerosol(path).frame
+    np.testing.assert_allclose(frame["dry_diameter_setting"], [100e-9, 200e-9])
+    np.testing.assert_allclose(frame["dma_rh_avg"], [0.85, 0.90])
+    assert frame["growth_factor_calculated"].to_list() == [1.4, 1.5]
+    assert frame["kappa_calculated"].to_list() == [0.2, None]
+
+
+@pytest.mark.parametrize("bad_code", [4, -9999])
+def test_context_quality_survives_snapshot(tmp_path, bad_code):
+    """A usable science value can have an unusable inlet selection."""
+    path = tmp_path / "psap.nc"
+    _write(path, "aospsap3w.b1")
+    with netcdf_file(path, "a") as ds:
+        ds.variables["qc_transmittance_blue"][:] = 0
+        ds.createVariable("impactor_state", "i", ("time",))[:] = [1, 10]
+        qc = ds.createVariable("qc_impactor_state", "i", ("time",))
+        qc.missing_value = -9999
+        qc[:] = [0, bad_code]
+    product = save_measurement(read_arm_aerosol(path), tmp_path / "saved")
+    context = product.manifest["context_variables"]["impactor_state"]
+    assert product.frame["impactor_state"].to_list() == [1, None]
+    assert product.frame[context["qc_variable"]].to_list() == [
+        0,
+        None if bad_code == -9999 else bad_code,
+    ]
+    assert product.frame["transmittance_blue"].null_count() == 0
+
+
+@pytest.mark.parametrize("storage", ["i4", "f8"])
+def test_reject_unwritten_time_without_fill_attribute(tmp_path, storage):
+    """NetCDF default fill in the time axis must fail before epoch conversion."""
+    nc = pytest.importorskip("netCDF4")
+    path = tmp_path / "partial.nc"
+    with nc.Dataset(path, "w") as ds:
+        ds.createDimension("time", 2)
+        t = ds.createVariable("time", storage, ("time",))
+        t.units = "seconds since 2024-01-01"
+        t[0] = 60
+        assert "_FillValue" not in t.ncattrs()
+        v = ds.createVariable("concentration", "d", ("time",))
+        v.units = "1/cm^3"
+        v[:] = [1, 2]
+        ds.createVariable("qc_concentration", "i", ("time",))[:] = 0
+    with pytest.raises(ValueError, match="Invalid ARM time coordinate"):
+        read_arm_aerosol(path, stream="aoscpcf.b1")
+
+
+@pytest.mark.parametrize(
+    ("revision", "variable"),
+    [
+        ("1.0", "SP2_rBC_conc"),
+        ("aossp2bc60s-b1-1.0", "sp2_rbc_conc"),
+        ("1.1", "sp2_rbc_conc"),
+        ("aossp2bc60s-b1-1.1", "sp2_rbc_conc"),
+    ],
+)
+def test_sp2_revision_quality_contract(tmp_path, revision, variable):
+    """Legacy data can lack QC, and any reported QC is still enforced."""
+    path = tmp_path / "sp2.nc"
+    stream = "aossp2bc60s.b1"
+    _write(path, stream)
+    with netcdf_file(path, "a") as ds:
+        ds.dod_version = revision
+        del ds.variables["qc_sp2_rbc_conc"]
+        ds.variables[variable] = ds.variables.pop("sp2_rbc_conc")
+    product = read_arm_aerosol(path)
+    assert product.manifest["profile"]["fields"][0]["qc_variable"] is None
+    np.testing.assert_allclose(product.frame[variable], [2e-12, 2e-12], atol=0)
+    with netcdf_file(path, "a") as ds:
+        ds.createVariable("qc_" + variable, "i", ("time",))[:] = [0, 2]
+    assert read_arm_aerosol(path).frame[variable].to_list() == [2e-12, None]
+
+
+@pytest.mark.parametrize("revision", ["aossp2bc60s-b1-1.2", "1.3", ""])
+def test_sp2_requires_qc_for_current_or_unknown_revision(tmp_path, revision):
+    """Missing QC in a current or unidentified schema must fail closed."""
+    path = tmp_path / "sp2.nc"
+    _write(path, "aossp2bc60s.b1")
+    with netcdf_file(path, "a") as ds:
+        ds.dod_version = revision
+        del ds.variables["qc_sp2_rbc_conc"]
+    with pytest.raises(ValueError, match="Missing required quality flag"):
+        read_arm_aerosol(path)

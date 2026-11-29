@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import numpy as np
 import pytest
-from particula.data.sources import (
+from particula.instruments import (
     arm_environment_from_fields,
     read_arm_environment,
 )
@@ -97,3 +97,12 @@ def test_time_units_and_species(fields):
         arm_environment_from_fields(
             _TIMES, fields, _UNITS, _WHEN, other_saturation_ratios=[0.5]
         )
+
+
+def test_archive_import_compatibility():
+    """Existing archive imports resolve to the instrument implementations."""
+    from particula.data import sources
+    from particula.data.sources import arm_met
+
+    assert sources.read_arm_environment is read_arm_environment
+    assert arm_met.arm_environment_from_fields is arm_environment_from_fields

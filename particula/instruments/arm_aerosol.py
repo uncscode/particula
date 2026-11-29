@@ -1,0 +1,349 @@
+"""Read local ARM NetCDF aerosol observations into measurement products."""
+
+import hashlib
+import os
+import re
+from contextlib import contextmanager
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import polars as pl
+from scipy.io import netcdf_file
+
+from particula.data.measurement import Measurement, measurement
+from particula.data.profile import digest
+from particula.data.reader import ISSUE_SCHEMA
+from particula.instruments._arm_netcdf import _decoded, _file_times, _text
+from particula.instruments.arm_aerosol_catalog import (
+    ARM_AEROSOL_INSTRUMENTS,
+    ArmAerosolInstrument,
+    Channel,
+)
+
+_PROFILES = {item.stream: item for item in ARM_AEROSOL_INSTRUMENTS}
+# ARM uses both spellings of inverse megametre and ng per cubic metre.
+_UNITS = {
+    "1/cm^3": ("1/m^3", 1e6),
+    "ug/m^3": ("kg/m^3", 1e-9),
+    "ng/m^3": ("kg/m^3", 1e-12),
+    "ng m-3": ("kg/m^3", 1e-12),
+    "1/Mm": ("1/m", 1e-6),
+    "Mm-1": ("1/m", 1e-6),
+    "%": ("1", 0.01),
+    "nm": ("m", 1e-9),
+    "s": ("s", 1.0),
+    "unitless": ("1", 1.0),
+    "1": ("1", 1.0),
+}
+_LENGTH = {"nm": 1e-9, "um": 1e-6, "m": 1.0}
+
+
+@contextmanager
+def _open(path):
+    with path.open("rb") as f:
+        signature = f.read(4)
+    if signature in (b"CDF\x01", b"CDF\x02"):
+        with netcdf_file(path, mmap=False) as dataset:
+            yield dataset
+    else:
+        try:
+            from netCDF4 import Dataset
+        except ImportError:
+            raise ImportError(
+                "Install netCDF4 to read NetCDF-4 or CDF-5 aerosol files."
+            ) from None
+        with Dataset(path) as dataset:
+            dataset.set_auto_maskandscale(False)
+            yield dataset
+
+
+def _stream(dataset, path, requested):
+    declared = _text(
+        getattr(dataset, "datastream", getattr(dataset, "zeb_platform", ""))
+    )
+    archive = ".".join(path.name.split(".")[:2])
+    name = declared or archive
+    match = re.fullmatch(
+        r"[a-z0-9]{3}([a-z0-9]+)[A-Z]+[0-9]+\.([a-z][0-9])", name
+    )
+    identified = ".".join(match.groups()) if match else name
+    if declared and not match and hasattr(dataset, "data_level"):
+        # Some campaign files report site + class and a separate level.
+        candidate = declared[3:] + "." + _text(dataset.data_level)
+        if candidate in _PROFILES:
+            identified = candidate
+    if (
+        requested
+        and (match or declared or identified in _PROFILES)
+        and identified != requested
+    ):
+        raise ValueError(f"Requested {requested} but the file contains {name}")
+    key = requested or identified
+    if key not in _PROFILES:
+        raise ValueError(f"Unsupported ARM aerosol datastream: {key}")
+    return name, _PROFILES[key]
+
+
+def _grid(variables, instrument):
+    name = instrument.axis
+    axis = variables[name]
+    unit = _text(axis.units)
+    bounds_name = _text(axis.bounds)
+    bounds = variables[bounds_name]
+    if (
+        axis.dimensions != (name,)
+        or bounds.dimensions != (name, "bound")
+        or unit not in _LENGTH
+        or _text(getattr(bounds, "units", unit)) != unit
+    ):
+        raise ValueError(f"Unexpected diameter units or dimensions for {name}")
+    definition = {
+        "name": "diameter",
+        "basis": instrument.basis,
+        "source_unit": unit,
+        "output_unit": "m",
+    }
+    grid = {
+        "axes": [definition],
+        "coordinates": {"diameter": (_decoded(axis) * _LENGTH[unit]).tolist()},
+        "bounds_m": (_decoded(bounds) * _LENGTH[unit]).tolist(),
+        "source_coordinate": name,
+        "source_bounds": bounds_name,
+    }
+    return definition, grid
+
+
+def _channel_slice(channel, instrument, variables):
+    if channel.is_spectrum:
+        return ("time", instrument.axis), slice(None)
+    if channel.variable == "equivalent_black_carbon":
+        wavelength = variables["wavelength"]
+        if (
+            wavelength.dimensions != ("wavelength",)
+            or _text(wavelength.units) != "nm"
+        ):
+            raise ValueError("Expected a wavelength axis in nm")
+        indices = np.flatnonzero(_decoded(wavelength) == 880)
+        if len(indices) != 1:
+            raise ValueError(
+                "Expected one 880 nm equivalent black carbon channel"
+            )
+        return ("time", "wavelength"), (slice(None), int(indices[0]))
+    return ("time",), slice(None)
+
+
+def _column(name, array, dtype):
+    if array.ndim == 1:
+        return pl.Series(name, array, nan_to_null=True).cast(dtype)
+    # Build the fixed-size series from a flat nullable column without expanding
+    # millions of individual values into Python objects.
+    flat = pl.Series(name, array.ravel(), nan_to_null=True).cast(dtype)
+    return flat.reshape((array.shape[0], array.shape[1]))
+
+
+def _quality_flags(variables, name, dims, index):
+    """Read one QC code per observation or a separate code per channel."""
+    if name not in variables:
+        raise ValueError(f"Missing required quality flag {name}")
+    var = variables[name]
+    if var.dimensions == dims:
+        return _decoded(var, index)
+    if var.dimensions == ("time",):
+        return _decoded(var)
+    raise ValueError(f"Unexpected dimensions for {name}")
+
+
+def _screened_values(variables, name, dims, index, *, require_qc=False):
+    """Mask a field using its own QC and retain the source codes."""
+    values = _decoded(variables[name], index)
+    qc_name = f"qc_{name}"
+    if not require_qc and qc_name not in variables:
+        return values, {}
+    qc = _quality_flags(variables, qc_name, dims, index)
+    bad = qc != 0
+    if bad.ndim < values.ndim:
+        bad = bad[:, None]
+    return np.where(bad, np.nan, values), {
+        qc_name: _column(qc_name, qc, pl.Int64)
+    }
+
+
+def _revision_channels(instrument, dod_version, variables):
+    """Use the documented SP2 channels for the revision present in the file."""
+    if instrument.stream != "aossp2bc60s.b1":
+        return instrument.channels
+    revision = dod_version.removeprefix("aossp2bc60s-b1-")
+    if revision not in ("1.0", "1.1"):
+        return instrument.channels
+    (channel,) = instrument.channels
+    name = channel.variable
+    if (
+        revision == "1.0"
+        and name not in variables
+        and "SP2_rBC_conc" in variables
+    ):
+        name = "SP2_rBC_conc"
+    return (replace(channel, variable=name, qc=False),)
+
+
+def _read_channel(
+    variables, instrument: ArmAerosolInstrument, channel: Channel, grid
+):
+    name = channel.variable
+    if name not in variables:
+        raise ValueError(f"Missing {name} in {instrument.stream} product")
+    v = variables[name]
+    dims, index = _channel_slice(channel, instrument, variables)
+    unit = _text(v.units)
+    if v.dimensions != dims or _UNITS.get(unit) != _UNITS[channel.unit]:
+        raise ValueError(
+            f"Unexpected units or dimensions for {name}: {unit}, {v.dimensions}"
+        )
+    target, factor = _UNITS[unit]
+    values, columns = _screened_values(
+        variables, name, dims, index, require_qc=channel.qc
+    )
+    values *= factor
+    qc_name = f"qc_{name}"
+    if channel.quantity == "number_per_bin":
+        bounds = np.asarray(grid["bounds_m"])
+        if np.any(bounds[:, 0] <= 0) or np.any(bounds[:, 1] <= bounds[:, 0]):
+            raise ValueError("Invalid bin bounds for concentration conversion")
+        values = values / np.log10(bounds[:, 1] / bounds[:, 0])
+    columns[name] = _column(name, values, pl.Float64)
+    field = {
+        "name": name,
+        "quantity": channel.quantity,
+        "source_unit": unit,
+        "output_unit": target,
+        "dtype": "float64",
+        "qc_variable": qc_name if qc_name in columns else None,
+    }
+    if qc_name in columns:
+        field["qc_per_bin"] = isinstance(columns[qc_name].dtype, pl.Array)
+    if name == "equivalent_black_carbon":
+        field["wavelength_nm"] = 880
+    field.update(_channel_metadata(v, channel))
+    return field, columns
+
+
+def _channel_metadata(variable, channel):
+    """Preserve wavelength selectors and the meanings of instrument states."""
+    metadata = {}
+    if channel.quantity == "aerosol_optical_depth":
+        band = channel.variable.removeprefix("aod_")
+        metadata["nominal_wavelength_nm"] = int(band)
+        metadata["wavelength_variable"] = f"wavelength_{band}"
+    for key in ("measured_wavelength", "flag_meanings"):
+        if hasattr(variable, key):
+            metadata[key] = _text(getattr(variable, key))
+    if hasattr(variable, "flag_values"):
+        metadata["flag_values"] = np.atleast_1d(variable.flag_values).tolist()
+    return metadata
+
+
+def read_arm_aerosol(
+    path: str | Path, *, stream: str | None = None
+) -> Measurement:
+    """Process one local NetCDF file from a supported ARM aerosol stream.
+
+    Select the profile from the declared datastream or archive filename. Use
+    stream (e.g. "aosaps.b1") for a renamed file without an identifier.
+    Source fill values and nonzero/missing QC become null per channel. UTC
+    scan rows, original QC codes, measured diameter bounds and the SHA-256
+    remain available on the returned Measurement. Reads one file into memory.
+    """
+    path = Path(path)
+    with path.open("rb") as f:
+        original = os.fstat(f.fileno())
+        checksum = hashlib.file_digest(f, "sha256").hexdigest()
+    with _open(path) as dataset:
+        name, instrument = _stream(dataset, path, stream)
+        variables = dataset.variables
+        times = _file_times(variables["time"])
+        n = len(times)
+        columns = {
+            "time_utc": pl.Series(times).dt.replace_time_zone("UTC"),
+            "scan_id": pl.Series(np.arange(n, dtype=np.uint64)),
+            "repaired": pl.lit(False),
+            "source_line_start": pl.lit(None, dtype=pl.UInt64),
+            "source_line_end": pl.lit(None, dtype=pl.UInt64),
+        }
+        profile = {"id": instrument.stream, "fields": []}
+        if instrument.stream == "csphotaodfiltqav3.a1":
+            profile["screening_level"] = "AERONET V3 Level 2.0"
+        grid = {}
+        grids = {}
+        if instrument.axis:
+            axis, grid = _grid(variables, instrument)
+            grid_id = digest(grid)
+            grids[grid_id] = grid
+            columns["grid_id"] = pl.lit(grid_id)
+        dod_version = _text(getattr(dataset, "dod_version", ""))
+        for channel in _revision_channels(instrument, dod_version, variables):
+            field, data = _read_channel(variables, instrument, channel, grid)
+            columns.update(data)
+            if channel.is_spectrum:
+                profile["spectrum"] = {
+                    **field,
+                    "axis": axis,
+                    "source_quantity": channel.quantity,
+                    "quantity": (
+                        "number_per_log10_diameter"
+                        if channel.quantity == "number_per_bin"
+                        else channel.quantity
+                    ),
+                }
+            else:
+                profile["fields"].append(field)
+        context = {}
+        for key in (
+            "impactor_state",
+            "stack_purge_state",
+            "cloud_flag",
+            "data_flag",
+            "instrument_status",
+            "status_pump",
+            "temp_unstable",
+        ):
+            if (
+                key not in columns
+                and key in variables
+                and variables[key].dimensions == ("time",)
+            ):
+                v = variables[key]
+                values, flags = _screened_values(
+                    variables, key, v.dimensions, slice(None)
+                )
+                columns.update(flags)
+                columns[key] = _column(key, values, pl.Float64)
+                context[key] = {
+                    "long_name": _text(getattr(v, "long_name", key)),
+                    "qc_variable": next(iter(flags), None),
+                }
+        manifest = {
+            "context_variables": context,
+            "source_format": "netcdf",
+            "source_name": path.name,
+            "source_sha256": checksum,
+            "profile_sha256": digest(profile),
+            "parser_version": "arm-aerosol-2",
+            "profile": profile,
+            "datastream": name,
+            "dod_version": dod_version,
+            "grids": grids,
+            "scan_identity": ["source_sha256", "scan_id"],
+        }
+    current = path.stat()
+    if not os.path.samestat(original, current) or (
+        original.st_size,
+        original.st_mtime_ns,
+    ) != (current.st_size, current.st_mtime_ns):
+        raise ValueError("Source file changed during measurement import")
+    frame = pl.DataFrame({"scan_id": columns.pop("scan_id")}).with_columns(
+        **columns
+    )
+    return measurement(
+        frame.lazy(), pl.DataFrame(schema=ISSUE_SCHEMA).lazy(), manifest
+    )

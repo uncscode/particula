@@ -64,14 +64,21 @@ def _field_axes(definition: dict) -> list[dict]:
     if "axes" in definition:
         return grid["variables"][definition["name"]]
     axis = definition["axis"]
+    bin_metadata = (
+        {"bounds_m": grid["bounds_m"], "edge_convention": "instrument_bounds"}
+        if "bounds_m" in grid
+        else {
+            "log10_bin_width": grid["log10_bin_width"],
+            "edge_convention": grid["edge_convention"],
+        }
+    )
     return [
         {
             "name": axis["name"],
             "unit": axis["output_unit"],
             "values": grid["coordinates"][axis["name"]],
             "basis": axis["basis"],
-            "log10_bin_width": grid["log10_bin_width"],
-            "edge_convention": grid["edge_convention"],
+            **bin_metadata,
         }
     ]
 

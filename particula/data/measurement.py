@@ -11,6 +11,68 @@ from particula.data._binding import Binding
 from particula.data.profile import digest
 
 
+def _netcdf_schema(manifest: dict) -> dict:
+    """Validate stored binary-product grids and derive the scan schema."""
+    profile = manifest["profile"]
+    schema = {
+        "scan_id": pl.UInt64,
+        "time_utc": pl.Datetime("ns", "UTC"),
+        "source_line_start": pl.UInt64,
+        "source_line_end": pl.UInt64,
+        "repaired": pl.Boolean,
+    }
+    if digest(profile) != manifest["profile_sha256"]:
+        raise ValueError("Measurement profile digest mismatch")
+    for field in profile["fields"]:
+        schema[field["name"]] = pl.Float64
+        if qc := field.get("qc_variable"):
+            schema[qc] = pl.Int64
+    for name, context in manifest.get("context_variables", {}).items():
+        schema[name] = pl.Float64
+        if isinstance(context, dict) and (qc := context.get("qc_variable")):
+            schema[qc] = pl.Int64
+    if spec := profile.get("spectrum"):
+        schema.update(_netcdf_grid_schema(manifest["grids"], spec))
+    elif manifest["grids"]:
+        raise ValueError("Unexpected grid for scalar measurements")
+    return schema
+
+
+def _netcdf_grid_schema(grids: dict, spec: dict) -> dict:
+    """Validate the instrument diameter grid and its fixed-width columns."""
+    if len(grids) != 1:
+        raise ValueError("Expected one static diameter grid per file")
+    grid_id, grid = next(iter(grids.items()))
+    centers = np.asarray(grid["coordinates"]["diameter"])
+    bounds = np.asarray(grid["bounds_m"])
+    if (
+        digest(grid) != grid_id
+        or centers.ndim != 1
+        or not centers.size
+        or bounds.shape != (centers.size, 2)
+        or not np.all(np.isfinite(bounds))
+        or not np.all(
+            (0 < bounds[:, 0])
+            & (bounds[:, 0] <= centers)
+            & (centers <= bounds[:, 1])
+            & (bounds[:, 0] < bounds[:, 1])
+        )
+        or not np.all(np.diff(centers) > 0)
+        or not np.all(bounds[1:, 0] >= bounds[:-1, 1])
+        or grid["axes"] != [spec["axis"]]
+    ):
+        raise ValueError("Invalid measured diameter grid or bounds")
+    schema = {
+        "grid_id": pl.String,
+        spec["name"]: pl.Array(pl.Float64, centers.size),
+    }
+    if qc := spec.get("qc_variable"):
+        schema[qc] = (
+            pl.Array(pl.Int64, centers.size) if spec["qc_per_bin"] else pl.Int64
+        )
+    return schema
+
+
 class Measurement:
     """Measurements from one source, with a row per accepted scan.
 
@@ -44,6 +106,17 @@ class Measurement:
         self.manifest = manifest
         self.grids = manifest["grids"]
         fields = scans.collect_schema()
+        if manifest.get("source_format") == "netcdf":
+            expected = _netcdf_schema(manifest)
+        else:
+            expected = self._delimited_schema(manifest)
+        for name, dtype in expected.items():
+            if fields.get(name) != dtype:
+                raise ValueError(
+                    f"Expected measurement column {name} with dtype {dtype}"
+                )
+
+    def _delimited_schema(self, manifest):
         layouts = [
             Binding(manifest["profile"], s["header"], s["preamble"])
             for s in manifest["segments"]
@@ -52,13 +125,9 @@ class Measurement:
             [pl.DataFrame(schema=b.schema).lazy() for b in layouts],
             how="vertical_relaxed",
         ).collect_schema()
-        for name, dtype in expected.items():
-            if fields.get(name) != dtype:
-                raise ValueError(
-                    f"Expected measurement column {name} with dtype {dtype}"
-                )
         if self.grids != {k: v for b in layouts for k, v in b.grids.items()}:
             raise ValueError("Grid definitions disagree with the source layout")
+        return expected
 
     @property
     def product_id(self) -> str:
@@ -251,51 +320,95 @@ class ParticleCountRate(Measurement):
         }
 
 
-class MobilityNumberSpectrum(Measurement):
-    """Number per log10 electrical-mobility diameter on a declared grid."""
+class NumberSizeSpectrum(Measurement):
+    """Number per log10 diameter on an explicit physical diameter basis."""
+
+    diameter_basis: str | None = None
 
     def __init__(
         self, scans: pl.LazyFrame, issues: pl.LazyFrame, manifest: dict
     ) -> None:
-        """Require a number-per-decade spectrum and mobility diameter grid."""
+        """Require a number-per-decade spectrum on a compatible grid."""
         super().__init__(scans, issues, manifest)
         spec = manifest["profile"].get("spectrum", {})
         if (
             spec.get("quantity") != "number_per_log10_diameter"
-            or spec["axis"]["basis"] != "electrical_mobility"
+            or (
+                self.diameter_basis is not None
+                and spec["axis"]["basis"] != self.diameter_basis
+            )
             or not self.grids
         ):
             raise ValueError(
-                "Expected a number-per-decade electrical-mobility spectrum"
+                f"Expected a number-per-decade {self.diameter_basis} spectrum"
             )
 
     def integrated_number(self) -> pl.LazyFrame:
-        """Integrate number concentration over measured mobility diameters.
+        """Integrate number concentration over the reported diameter bins.
 
-        Each channel contributes its number density per decade multiplied by
-        the reciprocal of the grid's reported channels per decade.
+        Instrument bounds supply each bin’s log10 width. Uniform AIM grids
+        use the reciprocal of the reported channels per decade.
 
         Returns:
             Lazy table of scan IDs, UTC times and integrated number in the
             profile's concentration unit. A missing channel yields a null
             total for that scan.
         """
-        name = self.manifest["profile"]["spectrum"]["name"]
-        widths = {k: v["log10_bin_width"] for k, v in self.grids.items()}
-        spectrum = pl.col(name).cast(pl.List(pl.Float64))
+        bins = self._per_bin()
         total = pl.when(
-            spectrum.list.drop_nulls().list.len() == spectrum.list.len()
-        ).then(
-            spectrum.list.sum()
-            * pl.col("grid_id").replace_strict(widths, return_dtype=pl.Float64)
-        )
+            bins.list.drop_nulls().list.len() == bins.list.len()
+        ).then(bins.list.sum())
         return self.lazy_frame.select(
             "scan_id", "time_utc", total.alias("integrated_number")
         )
 
+    def _per_bin(self) -> pl.Expr:
+        profile = self.manifest["profile"]
+        spectrum = pl.col(profile["spectrum"]["name"]).cast(pl.List(pl.Float64))
+        if self.manifest.get("source_format") == "netcdf":
+            grid = next(iter(self.grids.values()))
+            bounds = np.asarray(grid["bounds_m"])
+            widths = np.log10(bounds[:, 1] / bounds[:, 0]).tolist()
+            return spectrum * pl.lit(widths)
+        uniform = {k: v["log10_bin_width"] for k, v in self.grids.items()}
+        return spectrum * pl.col("grid_id").replace_strict(
+            uniform, return_dtype=pl.Float64
+        )
+
+    def bin_number_concentration(self) -> pl.LazyFrame:
+        """Return number concentration per measured bin, retaining nulls."""
+        return self.lazy_frame.select(
+            "scan_id",
+            "time_utc",
+            "grid_id",
+            self._per_bin().alias("bin_number_concentration"),
+        )
+
     def available_operations(self) -> dict[str, tuple[str, ...]]:
         """Report the spectrum integral."""
-        return {**super().available_operations(), "integrated_number": ()}
+        return {
+            **super().available_operations(),
+            "integrated_number": (),
+            "bin_number_concentration": (),
+        }
+
+
+class MobilityNumberSpectrum(NumberSizeSpectrum):
+    """Number per log10 electrical-mobility diameter."""
+
+    diameter_basis = "electrical_mobility"
+
+
+class AerodynamicNumberSpectrum(NumberSizeSpectrum):
+    """Number per log10 aerodynamic diameter."""
+
+    diameter_basis = "aerodynamic"
+
+
+class OpticalNumberSpectrum(NumberSizeSpectrum):
+    """Number per log10 optical-equivalent diameter."""
+
+    diameter_basis = "optical"
 
 
 def measurement(
@@ -304,11 +417,15 @@ def measurement(
     """Select the product by measured quantities and coordinate basis."""
     profile = manifest["profile"]
     spectrum = profile.get("spectrum", {})
-    if (
-        spectrum.get("quantity") == "number_per_log10_diameter"
-        and spectrum["axis"]["basis"] == "electrical_mobility"
-    ):
-        return MobilityNumberSpectrum(scans, issues, manifest)
+    if spectrum.get("quantity") == "number_per_log10_diameter":
+        classes = (
+            MobilityNumberSpectrum,
+            AerodynamicNumberSpectrum,
+            OpticalNumberSpectrum,
+        )
+        for cls in classes:
+            if spectrum["axis"]["basis"] == cls.diameter_basis:
+                return cls(scans, issues, manifest)
     if any(f["quantity"] == "count_rate" for f in profile.get("fields", [])):
         return ParticleCountRate(scans, issues, manifest)
     return Measurement(scans, issues, manifest)

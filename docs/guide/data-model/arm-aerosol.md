@@ -1,0 +1,199 @@
+# Process ARM aerosol instrument data
+
+Select an ARM datastream by instrument and processing level, download an
+original file, and process it with `particula.instruments`. A mobility sizer,
+an aerodynamic sizer and an optical instrument each retain their own diameter
+basis. Number concentration, cloud activation, composition and optical
+coefficients are scalar measurement fields with explicit quantities and units.
+
+The catalog covers 26 datastreams from ARM's surface and
+airborne programs. It includes standard Aerosol Observing System equipment
+and instruments used at selected sites or during campaigns. Each linked ARM
+Data Object Design (DOD) specifies the variables for that stream.
+[ARM aerosol operations plan, section 2](https://www.arm.gov/publications/programdocs/DOE-SC-ARM-TR-311.pdf)
+
+## Read a size distribution
+
+Install the `data` extra in the Particula checkout with
+`python -m pip install -e ".[data]"`. SciPy reads classic NetCDF files.
+For NetCDF-4 or CDF-5, also install `netCDF4`. The instrument reader works
+on a local file and reads one file into memory. To obtain the APS example
+through Particula, follow the ARM login guide and run the download command.
+[ARM account setup](arm.md)
+
+```text
+particula-data arm-download sgpaosapsE13.b1.20240701.000000.nc data/aps.nc
+```
+
+The reader identifies the instrument from the datastream. This example
+shows the aerodynamic size bins and compares the first scan's integral with
+the archive's total number concentration. Both quantities are in m⁻³.
+
+```python
+from particula.instruments import read_arm_aerosol
+
+aps = read_arm_aerosol("data/aps.nc")
+grid = next(iter(aps.grids.values()))
+print(grid["axes"][0]["basis"], grid["bounds_m"][:2])
+print(aps.bin_number_concentration().head(1).collect())
+print(aps.integrated_number().head(1).collect())
+print(aps.lazy_frame.select("time_utc", "total_N_conc").head(1).collect())
+```
+
+In the verified July 1, 2024 Southern Great Plains file, the first scan
+integrates to **4.3453 × 10⁶ m⁻³** across the supplied bins. ARM's
+`total_N_conc` is **8.2041 × 10⁶ m⁻³** for that scan. The cause of the
+difference has not been established. Keep both values and check the size
+range and processing notes before using either as a comparison target.
+
+For a number-per-decade spectrum, bin concentration equals
+`dN_dlogDp × log10(upper / lower)` after unit conversion. PCASP supplies
+number per bin. Its reader divides by the measured log width to expose the
+same spectrum interface. A complete-grid integral is null when any bin is
+missing or flagged. Per-bin results retain each usable channel. The POPS
+profile uses the optical axis calibrated with polystyrene latex spheres.
+Converting a diameter to a different physical basis requires additional
+particle properties and assumptions. [ARM size-distribution processing report](https://www.arm.gov/publications/tech_reports/doe-sc-arm-tr-294.pdf)
+
+## Choose an instrument
+
+The file column gives a verified original when available. Use its filename
+with `particula-data arm-download FILENAME TARGET` to repeat the import.
+“Schema fixture” means the reader passed an offline NetCDF test based on
+ARM's published fields, dimensions and units. These profiles
+still need a check against an original file.
+
+| Instrument | ARM datastream and reference DOD revision | Measurement output | Verification file |
+| --- | --- | --- | --- |
+| Scanning mobility particle sizer | [`aossmps.b1`](https://pcm.arm.gov/pcm/api/dods/aossmps.b1) · 3.0 | Mobility number spectrum and reported total | `crgaossmpsS2.b1.20241215.000000.nc` |
+| Nano scanning mobility particle sizer | [`aosnanosmps.b1`](https://pcm.arm.gov/pcm/api/dods/aosnanosmps.b1) · 1.0 | Mobility number spectrum and reported total | `sgpaosnanosmpsE13.b1.20240701.000000.nc` |
+| Aerodynamic particle sizer | [`aosaps.b1`](https://pcm.arm.gov/pcm/api/dods/aosaps.b1) · 1.3 | Aerodynamic number spectrum and reported total | `sgpaosapsE13.b1.20240701.000000.nc` |
+| Ultra-high sensitivity aerosol spectrometer | [`aosuhsas.b1`](https://pcm.arm.gov/pcm/api/dods/aosuhsas.b1) · 1.3 | Optical number spectrum and reported total | `sgpaosuhsasE13.b1.20230420.000003.nc` |
+| Portable optical particle spectrometer (micro-AOS) | [`microaospops1m.b1`](https://pcm.arm.gov/pcm/api/dods/microaospops1m.b1) · 1.0 | Optical number spectrum (PSL calibration) and reported total | Schema fixture |
+| Passive cavity aerosol spectrometer probe | [`aafpcasp.b1`](https://pcm.arm.gov/pcm/api/dods/aafpcasp.b1) · 1.0 | Optical number spectrum from per-bin concentration, plus reported total | `enaaafpcaspF1.b1.20170706.082313.nc` |
+| Optical particle counter | [`aosopc.b1`](https://pcm.arm.gov/pcm/api/dods/aosopc.b1) · 1.1 | Reported total number concentration only | Schema fixture |
+| Fine condensation particle counter | [`aoscpcf.b1`](https://pcm.arm.gov/pcm/api/dods/aoscpcf.b1) · 4.0 | Number concentration | `sgpaoscpcfE13.b1.20240701.000000.nc` |
+| Ultrafine condensation particle counter | [`aoscpcuf.b1`](https://pcm.arm.gov/pcm/api/dods/aoscpcuf.b1) · 5.2 | Number concentration | `sgpaoscpcufE13.b1.20230420.000000.nc` |
+| Single-column cloud condensation nuclei counter | [`aosccn1col.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn1col.b1) · 3.9 | CCN number concentration and calculated supersaturation (fraction) | `enaaosccn1colC1.b1.20190615.000000.nc` |
+| Quadrupole aerosol chemical speciation monitor | [`aosacsm.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsm.b1) · 3.5 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | `sgpaosacsmE13.b1.20230420.000109.nc` |
+| Time-of-flight aerosol chemical speciation monitor | [`aosacsmtofspec.b1`](https://pcm.arm.gov/pcm/api/dods/aosacsmtofspec.b1) · 1.1 | Organics, sulfate, nitrate, ammonium and chloride mass concentrations | Schema fixture |
+| Single-particle soot photometer | [`aossp2bc60s.b1`](https://pcm.arm.gov/pcm/api/dods/aossp2bc60s.b1) · 1.2 | Refractory black carbon mass concentration | `mosaossp2bc60sM1.b1.20200411.000000.nc` |
+| Dual-spot aethalometer | [`aosaeth2spot.b1`](https://pcm.arm.gov/pcm/api/dods/aosaeth2spot.b1) · 4.1 | Equivalent black carbon mass concentration at 880 nm | Schema fixture |
+| Dry nephelometer | [`aosnephdry.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephdry.b1) · 3.5 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephdryE13.b1.20240701.000001.nc` |
+| RH-scanning nephelometer | [`aosnephwet.b1`](https://pcm.arm.gov/pcm/api/dods/aosnephwet.b1) · 3.4 | Blue, green and red scattering coefficients and sample RH (fraction) | `sgpaosnephwetE13.b1.20230420.000004.nc` |
+| Three-wavelength cavity attenuated phase shift monitor | [`aoscaps3w.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps3w.b1) · 1.2 | Blue, green and red extinction coefficients | `sgpaoscaps3wE13.b1.20230420.000000.nc` |
+| Continuous light absorption photometer | [`aosclap3w.c1`](https://pcm.arm.gov/pcm/api/dods/aosclap3w.c1) · 1.3 | Blue, green and red absorption coefficients | Schema fixture |
+| Particle soot absorption photometer | [`aospsap3w.b1`](https://pcm.arm.gov/pcm/api/dods/aospsap3w.b1) · 3.6 | Blue, green and red filter transmittance | `sgpaospsap3wE13.b1.20230420.000000.nc` |
+| Tricolor absorption photometer | [`aostaprgb.b1`](https://pcm.arm.gov/pcm/api/dods/aostaprgb.b1) · 1.1 | Blue, green and red active-spot transmittance | Schema fixture |
+| Dual-column CCN counter, column A | [`aosccn2cola.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn2cola.b1) · 2.13 | CCN concentration, calculated supersaturation, stability flag and time since transition | `sgpaosccn2colaE13.b1.20241030.000000.nc` |
+| Dual-column CCN counter, column B | [`aosccn2colb.b1`](https://pcm.arm.gov/pcm/api/dods/aosccn2colb.b1) · 2.13 | Same measurements for the independent second column | `sgpaosccn2colbE13.b1.20241030.000000.nc` |
+| Humidified tandem differential mobility analyzer | [`aoshtdmakappa.c1`](https://pcm.arm.gov/pcm/api/dods/aoshtdmakappa.c1) · 1.0 | Dry diameter, sample RH, peak growth factor and retrieved κ | Schema fixture |
+| Cimel sun photometer | [`csphotaodfiltqav3.a1`](https://pcm.arm.gov/pcm/api/dods/csphotaodfiltqav3.a1) · 1.1 | AERONET V3 Level 2.0 column aerosol optical depth and exact wavelength at eight nominal bands | `sgpcsphotaodfiltqav3C1.a1.20230708.160016.nc` |
+| Single-wavelength CAPS extinction monitor | [`aoscaps.b1`](https://pcm.arm.gov/pcm/api/dods/aoscaps.b1) · 1.1 | Red extinction coefficient and impactor state | `enaaoscapsC1.b1.20180702.000000.nc` |
+| Airborne fast integrated mobility spectrometer | [`aaffims.b1`](https://pcm.arm.gov/pcm/api/dods/aaffims.b1) · 1.0 | Reported size-resolved number concentration, geometric-diameter bounds and heater flag | `enaaaffimsF1.b1.20170707.103233.nc` |
+
+<details>
+<summary>SHA-256 checksums for the verified archive files</summary>
+
+Compare the checksum in the download receipt or in
+`measurement.manifest["source_sha256"]` with the entry for the original
+filename. A different checksum identifies a different copy or revision.
+
+```text
+f2a6ef602d87e3060445056b9c557cb0e16a0d1523745ed1e24f388aa23dc954  crgaossmpsS2.b1.20241215.000000.nc
+10a40a602f7c6ee52db004e74620bd7b8eba00eeb65bd6496163f6ffcc8a741e  enaaafpcaspF1.b1.20170706.082313.nc
+820a859930723c6b9c2855ac96639a5561b65d9c257b94b2096d8aa4adce3267  enaaosccn1colC1.b1.20190615.000000.nc
+4de80cb0e4304f8db2da8d83d184ca908ae50f6bd8d0e3f247e48826deb748d3  mosaossp2bc60sM1.b1.20200411.000000.nc
+041c0cde508c51c43fba8e358ee8070f7573d71a3dd22c427b57b79d57dd1940  sgpaosacsmE13.b1.20230420.000109.nc
+d03cc630da5e55ae771c31ea04a2d03eaca6ceeb7da51416ef18034812f511c5  sgpaosapsE13.b1.20240701.000000.nc
+1d82aafba338759c1555b306731e5a66189138143369ecefd28a816fa041a59f  sgpaoscaps3wE13.b1.20230420.000000.nc
+5c96b3e25c160f33c7c52406178c5622e04622667203783eb1dd76c66888dc2f  sgpaoscpcfE13.b1.20240701.000000.nc
+64bedfda4d6145390f61e4d0d736046d05836a8f627f40e89f778fdebc0dd8ba  sgpaoscpcufE13.b1.20230420.000000.nc
+879bd6f0b4fcdb2d686ccc1b362c33e0fdb257c099fa6a4efd84c2588111e3cf  sgpaosnanosmpsE13.b1.20240701.000000.nc
+61d6e7a6c9a673e8137740812d33839bd468ae38f5a7a48472a3d96c76ef28b0  sgpaosnephdryE13.b1.20240701.000001.nc
+4eb25947ca667f3d2dfc79677bb2d65943ebe95c16ef13ad9a717168acbe5018  sgpaosnephwetE13.b1.20230420.000004.nc
+587082b1558192d9926c35a9576237171ac36032f453e11db99401ce4f99fbe8  sgpaospsap3wE13.b1.20230420.000000.nc
+cd0f54dc97945134f7ef4317d40cf3ae6d7bee00da0dbb788835992215312da8  sgpaosuhsasE13.b1.20230420.000003.nc
+42c816b9b97992b7bd9256fd8daaf1d618d8125e979f44b524273791bfc3f0d2  sgpaosccn2colaE13.b1.20241030.000000.nc
+bf64a7bfd18b9f78950be7d99d318ba6fd91e7d222113524b1f9eb7cef6f1425  sgpaosccn2colbE13.b1.20241030.000000.nc
+1f2e0e3ce9d268ff4cccdb4a0d62be66641d447974b24a39f6da172aa39dd50e  sgpcsphotaodfiltqav3C1.a1.20230708.160016.nc
+c795ddf625ca8bf7bbfb4327e183919a74ff75639fd91b2ca20d3d246d2033d5  enaaoscapsC1.b1.20180702.000000.nc
+be7d0f07a785c599a4f51825f9216f8e49e13e8d66acb318f5b134923fc82147  enaaaffimsF1.b1.20170707.103233.nc
+```
+
+</details>
+
+## Interpret the additional instruments
+
+- **Dual-column CCN.** Select column A or B by its datastream ID. Keep its
+  `N_CCN`, `supersaturation_calculated`, `temp_unstable` and
+  `seconds_after_transition` together. Supersaturation is a fraction.
+  For stabilized scans, filter for `temp_unstable == 0`. Choose the time
+  to discard after a transition according to the study protocol.
+- **HTDMA.** Select `aoshtdmakappa.c1` for the processed retrieval. Pair
+  `kappa_calculated` and `growth_factor_calculated` with the same scan's
+  `dry_diameter_setting` (m) and `dma_rh_avg` (fraction). ARM reports growth
+  factor at the peak of the number distribution.
+  [ARM HTDMA handbook](https://www.arm.gov/publications/tech_reports/handbooks/htdma_handbook.pdf)
+- **Cimel.** Each column optical depth is dimensionless. For the nominal
+  500 nm band, use `aod_500` with its exact per-scan `wavelength_500`
+  in metres. The profile records the AERONET V3 Level 2.0 screening level
+  and links each optical depth to its wavelength field.
+- **Single-wavelength CAPS.** Use `Bext_R` (m⁻¹) with `impactor_state`.
+  Its field metadata retains the measured wavelength when ARM supplies it.
+  The verified Eastern North Atlantic file reports 630 nm.
+- **Airborne FIMS.** Read `number_concentration` as a fixed-width array
+  of the archive's reported channels in m⁻³. Its grid contains
+  `geometric_diameter` midpoints and bounds converted to metres.
+  Use `heated_flag` to distinguish ambient and heated observations.
+  The ACE-ENA processing code integrates the campaign's original ICARTT
+  channels using natural-log bin widths. The archived NetCDF gives no
+  normalization for its repackaged channels, so this profile exposes the
+  measured values and leaves integration to a separately verified analysis.
+  [ACE-ENA processing code](https://github.com/eagles-project/ESMAC_diags/blob/main/src/esmac_diags/preprocessing/prep_ACEENA_flight.py) · [ARM FIMS dataset](https://doi.org/10.5439/1908565)
+
+## Work with a measurement
+
+`read_arm_aerosol(path)` returns a `Measurement`, or a
+`MobilityNumberSpectrum`, `AerodynamicNumberSpectrum` or
+`OpticalNumberSpectrum` for a supported distribution. For a renamed file
+without a datastream attribute, pass the catalog ID as
+`stream="aosaps.b1"`. To enumerate or select profiles in Python, use
+`ARM_AEROSOL_INSTRUMENTS` from `particula.instruments`. Each entry has a
+`stream`, `name`, `revision`, `channels` and `read(path)` method.
+
+Number concentrations are in m⁻³, mass concentrations in kg m⁻³, optical
+coefficients in m⁻¹, diameters in metres, and humidity and supersaturation
+in fractions. Column names follow the source file. The manifest records
+the source and output units, datastream, actual DOD version when supplied,
+filename and SHA-256. SP2 revisions 1.0 and 1.1 can supply
+`sp2_rbc_conc` without a QC field. The MOSAiC 1.0 file spells it
+`SP2_rBC_conc`. The reader applies QC whenever present and requires it
+for the 1.2 profile and for unrecognized revisions.
+
+The reader masks fill values and values outside declared valid ranges before
+applying scale and offset. Any nonzero or missing field-level QC code masks
+that observation or bin. This also applies to sampling conditions such as
+`impactor_state`. A flagged inlet selection becomes null while a valid
+transmittance from the same scan remains available. QC columns retain
+the source codes for inspection. A missing time coordinate, including
+an unwritten NetCDF timestamp, causes the import to fail before UTC conversion.
+A field without source QC is identified by `qc_variable=None` in its
+profile. Use sampling-context columns such as `impactor_state` or
+`cloud_flag` when provided to select the conditions relevant to your study.
+Interpret the codes with the source metadata. Filter transmittance is
+dimensionless. Estimating a light absorption coefficient from it requires
+additional calibration and corrections.
+
+For a fine CPC file, compute a time-series summary and save the processed
+product with its metadata and source identity. This CPC reports number
+concentration directly.
+
+```python
+from particula.data import save_measurement
+from particula.instruments import read_arm_aerosol
+
+cpc = read_arm_aerosol("data/sgpaoscpcfE13.b1.20240701.000000.nc")
+print(cpc.quality_summary("concentration").collect())
+saved = save_measurement(cpc, "data/processed/cpc")
+```

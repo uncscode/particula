@@ -7096,6 +7096,14 @@
       }
     },
     {
+      "source": "docs/guide/data-model/arm-aerosol.md",
+      "title": "Process ARM aerosol instrument data",
+      "topic": "representations-measures",
+      "also": ["optics"],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/data-model/arm.md",
       "title": "Download DOE ARM surface meteorology",
       "topic": "representations-measures",
