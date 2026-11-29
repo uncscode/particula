@@ -1,0 +1,32 @@
+[
+  {
+    "filename": "240216_140000_P09_ZEN.LV0",
+    "size": 893529922,
+    "md5": "9b773b117a0c4489771f8c05935a3464",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/20e6342f-882d-444c-aaa0-738ad066c493/240216_140000_P09_ZEN.LV0",
+    "instrument": "https://hdl.handle.net/21.12132/3.191564170f8a4686",
+    "owner": [
+      "University of Helsinki (UH)"
+    ]
+  },
+  {
+    "filename": "240216_150002_P09_ZEN.LV0",
+    "size": 943310011,
+    "md5": "47e1ad2b6609cd849115f196d45496a3",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/448750e4-b306-4617-b748-87636b6f400f/240216_150002_P09_ZEN.LV0",
+    "instrument": "https://hdl.handle.net/21.12132/3.191564170f8a4686",
+    "owner": [
+      "University of Helsinki (UH)"
+    ]
+  },
+  {
+    "filename": "240216_160000_P09_ZEN.LV0",
+    "size": 926357198,
+    "md5": "c3c6fc495f6c9024a98f2823423abf6d",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/64ee0d1d-a1d5-406b-a891-137542544d7d/240216_160000_P09_ZEN.LV0",
+    "instrument": "https://hdl.handle.net/21.12132/3.191564170f8a4686",
+    "owner": [
+      "University of Helsinki (UH)"
+    ]
+  }
+]
