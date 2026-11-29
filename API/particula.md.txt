@@ -18,7 +18,7 @@ path.
 *attribute* · *module attribute*
 
 ```python
-__version__ = '0.4.0'
+__version__ = '0.4.1'
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L61-L61)
