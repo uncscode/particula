@@ -263,9 +263,9 @@ def read_arm_aerosol(
         variables = dataset.variables
         times = _file_times(variables["time"])
         n = len(times)
-        columns = {
+        scans = pl.DataFrame({"scan_id": np.arange(n, dtype=np.uint64)})
+        columns: dict[str, pl.Series | pl.Expr] = {
             "time_utc": pl.Series(times).dt.replace_time_zone("UTC"),
-            "scan_id": pl.Series(np.arange(n, dtype=np.uint64)),
             "repaired": pl.lit(False),
             "source_line_start": pl.lit(None, dtype=pl.UInt64),
             "source_line_end": pl.lit(None, dtype=pl.UInt64),
@@ -341,9 +341,7 @@ def read_arm_aerosol(
         original.st_mtime_ns,
     ) != (current.st_size, current.st_mtime_ns):
         raise ValueError("Source file changed during measurement import")
-    frame = pl.DataFrame({"scan_id": columns.pop("scan_id")}).with_columns(
-        **columns
-    )
+    frame = scans.with_columns(**columns)
     return measurement(
         frame.lazy(), pl.DataFrame(schema=ISSUE_SCHEMA).lazy(), manifest
     )
