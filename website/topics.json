@@ -7589,6 +7589,64 @@
           }
         ]
       }
+    },
+    {
+      "source": "docs/studies/literature/hyytiala-ice-burst/index.md",
+      "title": "Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain",
+      "topic": "transport",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "hyytiala-ice-burst",
+        "runs": [
+          "hyytiala-ice-burst"
+        ],
+        "companions": [
+          "docs/studies/literature/hyytiala-ice-burst/burst-fit.md",
+          "docs/studies/literature/hyytiala-ice-burst/radar-and-wind.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/drizzle-settling/index.md",
+            "label": "Compare measured and calculated droplet fall speeds"
+          }
+        ]
+      },
+      "tocFigure": "hyytiala-ice-burst/toc.svg",
+      "tocSource": "studies/hyytiala-ice-burst/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/hyytiala-ice-burst/burst-fit.md",
+      "title": "What the burst and the quiet period reveal about crystal supply",
+      "topic": "transport",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/hyytiala-ice-burst/radar-and-wind.md",
+      "title": "What the radar and wind can tell us about the source of the ice",
+      "topic": "atmosphere",
+      "also": [
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/hyytiala-ice-burst/check_burst.py",
+      "title": "Test the fitted burst against the quiet camera record",
+      "topic": "transport",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [
@@ -7895,7 +7953,7 @@
     "docs/studies/validation/condensation": "The sparse-activity benchmark compares chemistry construction, lookup and fallback costs across both parcel and box workflows. Its reference and timing matrix are shared across integrators.",
     "docs/studies/validation": "The validation collections distinguish prescribed-flow replay against external CFD from local process tests, optics and release qualification.",
     "docs/studies/literature#organic-chemistry-and-evaporation": "The seven studies share a chamber or evaporation comparison. Keeping the three related Manchester reports together preserves navigation alongside the four independent experiments.",
-    "docs/studies/literature#cloud-droplets-and-precipitation": "Keep the seven cloud-droplet studies together so readers comparing measured spectra can move between the Jeju expansions, steady Π Chamber cases and field-probe comparisons.",
+    "docs/studies/literature#cloud-droplets-and-precipitation": "Keep the field and chamber precipitation studies together for comparisons of fall speed, breakup, and size-resolved sampling.",
     "docs/studies": "Six study categories and a cross-category index of runnable Python scripts.",
     "docs/studies/examples/thermodynamics": "The prescribed wind collection keeps workshop cloud circulations together alongside the existing parcel, equilibrium, and material-property examples."
   }

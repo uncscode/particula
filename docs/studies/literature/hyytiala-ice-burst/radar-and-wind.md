@@ -1,0 +1,41 @@
+# What the radar and wind can tell us about the source of the ice
+
+A radar above the Hyytiälä camera detected a real change in the slowly falling, depolarizing population. The point where that radar sampled the storm lay several kilometres from the modeled paths of the ice crystals that reached the camera at the peak. We tested the vertical signal, traced those paths under measured winds, and asked whether a separate scanning radar could follow an ice-rich region between them. [Main study](index.md) · [Pfeifer et al., refreezing event and instrumentation](https://doi.org/10.1038/s43247-025-02953-3)
+
+## The slow echo strengthened at 409 m
+
+An elongated ice particle scatters part of a radar pulse back in the polarization perpendicular to the transmitted pulse. This helps separate a slowly moving, ice-like population from larger drops and pellets in the same beam. We used the University of Helsinki's 94 GHz vertical radar, averaging 3,354 radar profiles into one-minute spectra between 14:00 and 17:00 UTC. The reference detector selected adjacent velocity bins from −0.5 to +1.5 m/s downward where both polarization signals exceeded noise and depolarization exceeded the 2–4 m/s background. The slow return was distinguishable throughout the 15:30–16:30 hour at 511 m. Its median Doppler speed was 0.19 m/s downward, compared with 0.45 m/s for the contemporaneous surface camera sample of descending crystals. It pointed upward in 16 of those 60 minutes. [HYDRA-W raw radar spectra](https://cloudnet.fmi.fi/instrument/19156417-0f8a-4686-ac5d-9d51f62229d7/raw-files?date=2024-02-16) · [Original slow-mode interpretation](https://media.springernature.com/full/springer-static/esm/art%3A10.1038%2Fs43247-025-02953-3/MediaObjects/43247_2025_2953_MOESM2_ESM.pdf)
+
+At 409 m the slow cross-polar excess strengthened 5.67-fold in linear power between onset and the camera peak, then fell to about a tenth of the peak-window value. Matching each peak minute to a distinct onset minute within 1 dB of fast co-polar power and 2 dB of fast depolarization in the 4–8 m/s band retained a 6.01 dB enhancement of slow excess relative to that fast return. The radar detected the slow mode in all ten peak minutes and in five of the ten matched onset minutes. Ice size, habit, orientation, number and air motion all contribute to the measured signal. [Source spectra, processing and archived units](https://hdl.handle.net/21.12132/1.d980ed07e8924e86)
+
+| Mean spectral power at 409 m (dBZ equivalent) | Onset, 15:15–15:30 | Camera peak, 15:50–16:00 | Decline, 16:40–16:50 |
+| --- | ---: | ---: | ---: |
+| Slow, depolarizing cross-polar excess | −29.78 | −22.24 | −32.32 |
+| Fast co-polar return, 4–8 m/s | 9.09 | 9.45 | 4.10 |
+| Fast co-polar return, 6–9 m/s | −4.15 | −1.07 | −20.33 |
+
+The choice of fast return changes what the late decline looks like. Relative to the 4–8 m/s return, the slow excess fell 4.73 dB from peak to decline. Relative to the rapidly fading 6–9 m/s tail it rose 9.18 dB. Neighboring gates at 383 and 434 m showed the same reversal. Neither fast band counts complete breakups. At 16:40–16:45, two fits to the camera predicted very different downward crystal fluxes at 409 m, 151 m⁻² s⁻¹ for a release pulse and at least 6,448 m⁻² s⁻¹ for persistent supply with declining visibility near the ground. The radar detected slow ice-like scattering in three of those five minutes. Converting that power into number flux would require independent particle counts by size and habit, together with a measurement of vertical air motion. [Model assumptions](burst-fit.md#where-could-the-extra-visible-crystals-have-come-from)
+
+## Wind places the peak crystals farther upstream than the pellet halves
+
+For every measured surface diameter bin we followed the observed downward speed backward from the camera to 409 m. Integrating the eastward and northward winds over that transit gave a conditional upwind displacement. The 16:18 sounding measured winds of 3.74 m/s west and 16.86 m/s north near 409 m. A scanning Doppler lidar constrained the lower part of the profile over time. One steep three-beam scan at 15:14 yielded 2.26 m/s west and 18.95 m/s north near 409 m using a signal-to-noise threshold of 0.02. A threshold of 0.03 rejected that measurement. The vertical lidar also sampled moving precipitation, so an independent vertical air speed was unavailable across the full event. [Event sounding and camera spectra](https://doi.org/10.5281/zenodo.17434700) · [Hyytiälä Doppler winds](https://hdl.handle.net/21.12132/1.0d2626e5c4474cea)
+
+| Peak arrivals, 15:50–16:00 UTC | Classified crystals | Broken-pellet hemispheres |
+| --- | ---: | ---: |
+| Median modeled transit from 409 m at camera speeds | 15.1 min | 4.1 min |
+| Median upwind distance with the 16:18 sounding | 10.4 km | 2.8 km |
+| Median upwind distance using time-dependent lower winds and two continuations aloft | 12.2–12.9 km | 3.3–3.5 km |
+
+With the time-dependent wind adjustment fading into the sounding by 409 m, the middle half of the peak crystal flux crossed that height 11.1–14.2 km upwind. These are estimated paths for the particles the camera could classify. Each assumes horizontally uniform wind and uses the measured downward camera speed throughout the layer. Smaller crystals, vertical air motion and growth along a trajectory could shift the crossing locations. [Illustrated footprints](index.md#the-wind-separates-the-crystal-and-broken-pellet-paths)
+
+## Did the scanning radar track an incoming ice-rich region?
+
+We sampled 31 five-minute sweeps from the Finnish Meteorological Institute's Kankaanpää C-band radar. We first tested a prediction for the bulk precipitation. If its reflectivity pattern moved with the sounding wind at 409 m, a value measured about 10 km upwind should predict the value over the camera ten minutes later. We compared it with persistence, which simply carries the earlier local return forward, and with measurements displaced the same distance across the wind. The lowest scan's beam center at the camera was about 1,040 m above the site. Its half-power depth extended from roughly 285 to 1,798 m, spanning both the narrow crystal-bearing layer and other precipitation. [FMI single-radar data and license](https://en.ilmatieteenlaitos.fi/radar-data-on-aws-s3)
+
+| Test | Measured outcome | What it resolves |
+| --- | --- | --- |
+| Ten-minute prediction of local reflectivity, 29 scan pairs | Mean absolute error was 2.28 dB for persistence, 1.92 dB upwind and 1.89 dB for a crosswind control. | Spatial information helped, but the measured wind direction had no distinct advantage. |
+| Predict changes in the independent slow-ice echo at 409 m | Rank correlation was 0.02 over 25 successive five-minute changes using the ten-minute upwind reflectivity forecast. | Changes in the broad precipitation return carried little timing information about the slow ice-like return. |
+| Sample the crystal and hemisphere footprints at their estimated crossing times | Crystal-minus-hemisphere reflectivity was +0.39 and +0.89 dB in the two peak arrival bins. Across wind histories and speed quartiles it ranged from −1.83 to +2.18 dB. | The broad scan detected precipitation over both areas. Small-crystal abundance could differ even where the returns were similar. |
+
+We also fitted a translation to reflectivity measured away from the camera on ten scan pairs ending by 15:25. The best displacement was 6 km east and 2 km north in ten minutes. On 19 later scans it predicted local reflectivity with 2.14 dB mean absolute error, compared with 1.91 dB using the sounding wind and 2.61 dB for persistence. Neither direction consistently predicted changes in the slow echo. These checks leave transport of an existing ice-rich region and generation of new fragments along the path as viable, compatible explanations. An along-wind pair of number-resolving measurements could test how the ice population changes between the inferred crossings and the ground. [Proposed paired observation](index.md#follow-the-small-ice-and-its-parents-along-the-wind) · [Scientific source and retrieval instructions](https://github.com/uncscode/particula/tree/main/studies/hyytiala-ice-burst) · [Compact plot data](../../../../website/public/study-data/hyytiala-ice-burst/plot-data.zip)

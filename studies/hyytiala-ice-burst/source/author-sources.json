@@ -1,0 +1,14 @@
+[
+  {
+    "name": "data.zip",
+    "url": "https://zenodo.org/api/records/17434700/files/data.zip/content",
+    "size": 166099142,
+    "sha256": "0a4c3ce56c9e048aae95186af314153ce5b5f28d2365fab2bba830c9484af54e"
+  },
+  {
+    "name": "plots.ipynb",
+    "url": "https://zenodo.org/api/records/17434749/files/plots.ipynb/content",
+    "size": 967350,
+    "sha256": "93559352192d123815f4e68b10dc90cb9638596a4d1d650c23c4ad6ccf0df604"
+  }
+]

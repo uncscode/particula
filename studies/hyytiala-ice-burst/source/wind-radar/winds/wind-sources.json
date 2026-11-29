@@ -1,0 +1,128 @@
+[
+  {
+    "name": "class.nc",
+    "url": "https://cloudnet.fmi.fi/api/download/product/b3206c66-0d0e-4260-96a3-07ea9c859dc1/20240216_hyytiala_classification.nc",
+    "pid": "https://hdl.handle.net/21.12132/1.b3206c660d0e4260",
+    "sha256": "7a9305d3c9f068241ecdfa3ee67a1bab682d7e9e48b4df3c3f3d17a0a2ef4b73",
+    "source": "classification"
+  },
+  {
+    "name": "wind.nc",
+    "url": "https://cloudnet.fmi.fi/api/download/product/0d2626e5-c447-4cea-85b2-3cddbe18b8ba/20240216_hyytiala_doppler-lidar-wind_421272f2.nc",
+    "pid": "https://hdl.handle.net/21.12132/1.0d2626e5c4474cea",
+    "sha256": "d5293580d8989ce79e7566382539af3b3e0c782584b997531e8b04c49fff4d62",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "stare.nc",
+    "url": "https://cloudnet.fmi.fi/api/download/product/ff7d8c99-0aec-47d8-ba86-64d4205acba6/20240216_hyytiala_halo-doppler-lidar_421272f2.nc",
+    "pid": "https://hdl.handle.net/21.12132/1.ff7d8c990aec47d8",
+    "sha256": "3fbe57b914a1788449b1fd1bad3d56cce6b68059fe8dfd1e8f1a5fe76e9b12db",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "met.nc",
+    "url": "https://cloudnet.fmi.fi/api/download/product/326dd79d-c9e4-4654-946a-105727bbf168/20240216_hyytiala_weather-station_80082867.nc",
+    "pid": "https://hdl.handle.net/21.12132/1.326dd79dc9e44654",
+    "sha256": "c0876c771d9af17940e3d6b6849f69506f24bcdd9417b22eeb03f7785f19d512",
+    "source": "UH weather station"
+  },
+  {
+    "name": "mast.csv",
+    "url": "https://smear-backend.2.rahtiapp.fi/search/timeseries/csv?from=2024-02-16T16:00:00&to=2024-02-16T19:30:00&quality=CHECKED&interval=1&aggregation=NONE&tablevariable=HYY_META.WSU1250&tablevariable=HYY_META.WDU1250&tablevariable=HYY_META.WSU672&tablevariable=HYY_META.WDU672&tablevariable=HYY_META.WSU168&tablevariable=HYY_META.WDU168",
+    "sha256": "8a66465a36363b1a6e38d43afa55c48452e4f931f04f7cc7197abebd2d772add",
+    "source": "University of Helsinki SMEAR II mast, checked one-minute values, queried in UTC+2.",
+    "canonical_values_sha256": "f125afe6f19053bc77196a27c18c0d0fb4b342ef27f26e25a508e5b46fb7b64f",
+    "canonical_columns": [
+      "Day",
+      "HYY_META.WDU1250",
+      "HYY_META.WDU168",
+      "HYY_META.WDU672",
+      "HYY_META.WSU1250",
+      "HYY_META.WSU168",
+      "HYY_META.WSU672",
+      "Hour",
+      "Minute",
+      "Month",
+      "Second",
+      "Year"
+    ]
+  },
+  {
+    "name": "Wind_Profile_46_20240216_171418.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/7e5bbc05-8aa7-4c3d-b96f-bce5b6913f0b/Wind_Profile_46_20240216_171418.hpl",
+    "md5": "da4e7d7b638dce36db900d67590f9e29",
+    "sha256": "9cad834363f25cb93c622120a6375bc80516d83a97ae7734e947d8108fd82d27",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "Wind_Profile_46_20240216_164416.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/ce75e3b0-7eb2-4006-9971-b138906d9602/Wind_Profile_46_20240216_164416.hpl",
+    "md5": "7db144a56dc1aebe3bfb0c140901ac1e",
+    "sha256": "112e3c252656e9322144de239f37ae916ee8202daf83971a2d486c4e39de6c86",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "Wind_Profile_46_20240216_144406.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/74d0e4c6-1119-435f-b058-722face67a8b/Wind_Profile_46_20240216_144406.hpl",
+    "md5": "2769ad40bb2152bdbb4e3388bf9deed2",
+    "sha256": "4b793a0b200add658a12dec8c6d4c9e3f67355b3fdd2478cbc491c2db5c2349a",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "Wind_Profile_46_20240216_161413.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/1e4c9554-1ca0-4f11-a95c-6085c9190d39/Wind_Profile_46_20240216_161413.hpl",
+    "md5": "80609311fc8e5452cfc0da6855930438",
+    "sha256": "3d00b46ee699f0559f05cefd03b4fb16089f035cbe449397f5bdf816aaeed19d",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "Wind_Profile_46_20240216_154412.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/27050883-f100-47a9-8ed0-f9b441ed3806/Wind_Profile_46_20240216_154412.hpl",
+    "md5": "d004ceb0e606f39674ddcf564951b6cf",
+    "sha256": "d5433f0875284012f1ec4ee184cc5ba7612c81d78bec7f2fee4d879bd4b23599",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "Wind_Profile_46_20240216_151408.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/bab9ea42-f63d-4789-a11f-2d2bb60b7eac/Wind_Profile_46_20240216_151408.hpl",
+    "md5": "2f143b861a57bf4029c611557040eee6",
+    "sha256": "2efe053f5e0a40f4e6c343ac576a29fa9a81ea667fbcdf90e8319c96942fb9e3",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "User3_46_20240216_152101.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/5c01454a-0979-4483-818c-e2132ef659ff/User3_46_20240216_152101.hpl",
+    "md5": "ad6c1954fdec7ca879ec1a71a30ced80",
+    "sha256": "8913a1b154ae9d7feede64c48b79adaaa32b2d897c4e4ecbd65d3aa977867399",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "User3_46_20240216_162106.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/f43db895-4854-458e-ab07-ceca20c8b378/User3_46_20240216_162106.hpl",
+    "md5": "72053069ef4936674a2806732d009096",
+    "sha256": "ae7218cc757647b9312029747c84b128589192161437acbcecc52b94bef879fc",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "User3_46_20240216_145059.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/73b3eb3d-c1ab-4a35-b1c6-b57953deb16a/User3_46_20240216_145059.hpl",
+    "md5": "8670c79a573ac12adbb759d4f89ff896",
+    "sha256": "abbdb790f7c3687d383b7a7e3884b4fc82f5d09804b220dffed0c5acfb33281d",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "User3_46_20240216_155104.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/0fb197cd-3228-4629-840f-1a27eb8a3110/User3_46_20240216_155104.hpl",
+    "md5": "90ab16a5bbce0824a6feb94a3307739e",
+    "sha256": "6f44f64cea7516b38f0ea3f23538351ddb56deba8a5e618b7851abc9a51f4e89",
+    "source": "FMI HALO 46 (Hyde)"
+  },
+  {
+    "name": "User3_46_20240216_165110.hpl",
+    "url": "https://cloudnet.fmi.fi/api/download/raw/ca8f2fa0-a9f5-4d83-94a7-7b705f31e28f/User3_46_20240216_165110.hpl",
+    "md5": "cdc8439fa2dcf4050c5326efd7e0f839",
+    "sha256": "d75382d5048ef68ce5780930281f359b0f9d4a8be999d578d981f5f606cdb3cb",
+    "source": "FMI HALO 46 (Hyde)"
+  }
+]
