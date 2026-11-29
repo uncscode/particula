@@ -7113,9 +7113,9 @@
     },
     {
       "source": "docs/guide/data-model/earthdata.md",
-      "title": "Download NASA Earthdata aerosol optical depth",
-      "topic": "optics",
-      "also": [],
+      "title": "NASA Earthdata aerosol products",
+      "topic": "representations-measures",
+      "also": ["optics", "size"],
       "role": "Guide",
       "start_here": false
     },

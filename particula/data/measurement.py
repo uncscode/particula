@@ -11,8 +11,8 @@ from particula.data._binding import Binding
 from particula.data.profile import digest
 
 
-def _netcdf_schema(manifest: dict) -> dict:
-    """Validate stored binary-product grids and derive the scan schema."""
+def _instrument_schema(manifest: dict) -> dict:
+    """Validate stored instrument grids and derive the scan schema."""
     profile = manifest["profile"]
     schema = {
         "scan_id": pl.UInt64,
@@ -32,36 +32,48 @@ def _netcdf_schema(manifest: dict) -> dict:
         if isinstance(context, dict) and (qc := context.get("qc_variable")):
             schema[qc] = pl.Int64
     if spec := profile.get("spectrum"):
-        schema.update(_netcdf_grid_schema(manifest["grids"], spec))
+        schema.update(_instrument_grid_schema(manifest, spec))
     elif manifest["grids"]:
         raise ValueError("Unexpected grid for scalar measurements")
     return schema
 
 
-def _netcdf_grid_schema(grids: dict, spec: dict) -> dict:
+def _instrument_grid_schema(manifest: dict, spec: dict) -> dict:
     """Validate the instrument diameter grid and its fixed-width columns."""
+    grids = manifest["grids"]
     if len(grids) != 1:
         raise ValueError("Expected one static diameter grid per file")
     grid_id, grid = next(iter(grids.items()))
     centers = np.asarray(grid["coordinates"]["diameter"])
-    bounds = np.asarray(grid["bounds_m"])
     if (
         digest(grid) != grid_id
         or centers.ndim != 1
         or not centers.size
-        or bounds.shape != (centers.size, 2)
-        or not np.all(np.isfinite(bounds))
-        or not np.all(
-            (0 < bounds[:, 0])
-            & (bounds[:, 0] <= centers)
-            & (centers <= bounds[:, 1])
-            & (bounds[:, 0] < bounds[:, 1])
-        )
+        or not np.all(np.isfinite(centers) & (centers > 0))
         or not np.all(np.diff(centers) > 0)
-        or not np.all(bounds[1:, 0] >= bounds[:-1, 1])
         or grid["axes"] != [spec["axis"]]
     ):
         raise ValueError("Invalid measured diameter grid or bounds")
+    if manifest["source_format"] == "icartt" and "bounds_m" not in grid:
+        width = np.asarray(grid["log10_bin_width"])
+        if width.shape not in ((), centers.shape) or not np.all(
+            np.isfinite(width) & (width > 0)
+        ):
+            raise ValueError("Invalid reported log10 bin width")
+    else:
+        bounds = np.asarray(grid["bounds_m"])
+        if (
+            bounds.shape != (centers.size, 2)
+            or not np.all(np.isfinite(bounds))
+            or not np.all(
+                (0 < bounds[:, 0])
+                & (bounds[:, 0] <= centers)
+                & (centers <= bounds[:, 1])
+                & (bounds[:, 0] < bounds[:, 1])
+            )
+            or not np.all(bounds[1:, 0] >= bounds[:-1, 1])
+        ):
+            raise ValueError("Invalid measured diameter grid or bounds")
     schema = {
         "grid_id": pl.String,
         spec["name"]: pl.Array(pl.Float64, centers.size),
@@ -106,8 +118,8 @@ class Measurement:
         self.manifest = manifest
         self.grids = manifest["grids"]
         fields = scans.collect_schema()
-        if manifest.get("source_format") == "netcdf":
-            expected = _netcdf_schema(manifest)
+        if manifest.get("source_format") in {"netcdf", "icartt"}:
+            expected = _instrument_schema(manifest)
         else:
             expected = self._delimited_schema(manifest)
         for name, dtype in expected.items():
@@ -117,6 +129,7 @@ class Measurement:
                 )
 
     def _delimited_schema(self, manifest):
+        """Derive the combined scan schema from the recorded file segments."""
         layouts = [
             Binding(manifest["profile"], s["header"], s["preamble"])
             for s in manifest["segments"]
@@ -249,6 +262,7 @@ class Measurement:
         )
 
     def _flag_column(self) -> str | None:
+        """Return the name of the scan-level flag column, if present."""
         if "lineage" in self.manifest:
             return "quality_flags"
         return (
@@ -363,12 +377,16 @@ class NumberSizeSpectrum(Measurement):
         )
 
     def _per_bin(self) -> pl.Expr:
+        """Integrate dN/dlog10(D) over each bin using its grid width."""
         profile = self.manifest["profile"]
         spectrum = pl.col(profile["spectrum"]["name"]).cast(pl.List(pl.Float64))
-        if self.manifest.get("source_format") == "netcdf":
+        if self.manifest.get("source_format") in {"netcdf", "icartt"}:
             grid = next(iter(self.grids.values()))
-            bounds = np.asarray(grid["bounds_m"])
-            widths = np.log10(bounds[:, 1] / bounds[:, 0]).tolist()
+            if "bounds_m" in grid:
+                bounds = np.asarray(grid["bounds_m"])
+                widths = np.log10(bounds[:, 1] / bounds[:, 0]).tolist()
+            else:
+                widths = grid["log10_bin_width"]
             return spectrum * pl.lit(widths)
         uniform = {k: v["log10_bin_width"] for k, v in self.grids.items()}
         return spectrum * pl.col("grid_id").replace_strict(

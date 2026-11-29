@@ -1,0 +1,24 @@
+collection,granule,filename,variable,indices,expected_value,valid_neighbors
+MOD04_L2,G2747940788-LAADS,MOD04_L2.A2023213.1740.061.2023214191104.hdf,Optical_Depth_Land_And_Ocean,"{""Cell_Along_Swath:mod04"":5,""Cell_Across_Swath:mod04"":32}",0.1500000071246177,5
+MYD04_L2,G1465827299-LAADS,MYD04_L2.A2002185.0045.061.2018003214507.hdf,Optical_Depth_Land_And_Ocean,"{""Cell_Along_Swath:mod04"":117,""Cell_Across_Swath:mod04"":109}",0.09700000460725278,5
+MOD04_3K,G2747940771-LAADS,MOD04_3K.A2023213.1740.061.2023214190628.hdf,Optical_Depth_Land_And_Ocean,"{""Cell_Along_Swath:mod04"":5,""Cell_Across_Swath:mod04"":362}",0.23500001116190106,9
+AERDB_L2_VIIRS_SNPP,G4224281913-LAADS,AERDB_L2_VIIRS_SNPP.A2026163.0136.021.2026168014800.nc,Aerosol_Optical_Thickness_550_Land_Ocean_Best_Estimate,"{""Idx_Atrack"":5,""Idx_Xtrack"":350}",0.027719661593437195,9
+AERDB_L2_ABI_G16,G3357039699-LAADS,AERDB_L2_ABI_G16.A2019121.0900.001.2023234172932.nc,Aerosol_Optical_Thickness_550_Land_Ocean_Best_Estimate,"{""Idx_Atrack"":176,""Idx_Xtrack"":858}",0.04918677359819412,9
+AERDB_L2_AHI_H08,G3357096363-LAADS,AERDB_L2_AHI_H08.A2019121.0000.001.2023230114253.nc,Aerosol_Optical_Thickness_550_Land_Ocean_Best_Estimate,"{""Idx_Atrack"":70,""Idx_Xtrack"":468}",0.05073518306016922,5
+AERDB_D3_GEOLEO_Merged,G3357881306-LAADS,AERDB_D3_GEOLEO_Merged.A2019121.001.2024121021021.nc,Merged/Aerosol_Optical_Thickness_550_Land_Ocean,"{""Latitude"":23,""Longitude"":112}",0.015122256241738796,4
+MIL2ASAE,G3408658434-LARC_CLOUD,MISR_AM1_AS_AEROSOL_P103_O001073_F13_0023.nc,4.4_KM_PRODUCTS/Aerosol_Optical_Depth,"{""X_Dim"":1158,""Y_Dim"":401}",0.18432241678237915,2
+MIL3DAE,G3465525329-LARC_CLOUD,MISR_AM1_CGAS_FEB_25_2000_F15_0031.hdf,Optical depth average,"{""YDim:AerosolParameterAverage"":119,""XDim:AerosolParameterAverage"":688,""OpticalDepth:AerosolParameterAverage"":5,""Band:AerosolParameterAverage"":0,""ParticleType:AerosolParameterAverage"":0}",0.5185128450393677,8
+PACE_OCI_L2_AER_UAA,G3645609645-OB_CLOUD,PACE_OCI.20240305T000858.L2.AER_UAA.V3_1.nc,geophysical_data/Aerosol_Optical_Depth,"{""number_of_lines"":5,""pixels_per_line"":134,""Wavelength_Used_all"":0}",0.24300001561641693,16
+PACE_SPEXONE_L2_AER_RTAPLAND,G4256361715-OB_CLOUD,PACE_SPEXONE.20240223T195101.L2.RTAP_LAND.V4_0.nc,geophysical_data/aot550,"{""number_of_lines"":224,""pixels_per_line"":20}",0.027819592505693436,1
+PACE_SPEXONE_L2_AER_RTAPOCEAN,G4256357551-OB_CLOUD,PACE_SPEXONE.20240223T193601.L2.RTAP_OCEAN.V4_0.nc,geophysical_data/aot550,"{""number_of_lines"":24,""pixels_per_line"":24}",0.19127026200294495,1
+OMAERUV,G3713121521-GES_DISC,OMI-Aura_L2-OMAERUV_2004m1001t0003-o001132_v004-2025m0911t114147.nc,SCIDATA/FinalAerosolOpticalDepth,"{""scanline"":310,""ground_pixel"":8,""WavelengthsforSSA"":0}",0.4962897002696991,6
+OMAERO,G3467910867-GES_DISC,OMI-Aura_L2-OMAERO_2004m1001t002513-o001132_v004-2022m1221t182816.nc,PRODUCT/aerosol_index_354_388,"{""time"":0,""scanline"":820,""ground_pixel"":0}",0.7499496936798096,6
+S5P_L2__AER_AI_HiR,G4411407948-GES_DISC,S5P_OFFL_L2__AER_AI_20261107T092325_20261107T110455_46989_03_030000_20261111T150225.nc,PRODUCT/aerosol_index_354_388,"{""time"":0,""scanline"":2091,""ground_pixel"":422}",0.4199860990047455,9
+CAL_LID_L2_05kmAPro-Standard-V5-00,G3552765042-LARC_CLOUD,CAL_LID_L2_05kmAPro-Standard-V5-00.2006-06-12T00-53-43ZN.hdf,Extinction_Coefficient_532,"{""Record_Number"":6,""Lidar_Data_Altitudes"":298}",4.348919913172722e-05,9
+CAL_LID_L2_05kmALay-Standard-V5-00,G3465842278-LARC_CLOUD,CAL_LID_L2_05kmALay-Standard-V5-00.2006-06-12T00-53-43ZN.hdf,Layer_Top_Altitude,"{""Record_Number"":6,""Layers"":2}",3056.087017059326,6
+CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00,G3986365816-LARC_CLOUD,CAL_LID_L3_Tropospheric_APro_AllSky-Standard-V5-00.2006-06N.hdf,Extinction_Coefficient_532_Mean,"{""Latitude"":6,""Longitude"":16,""Altitude"":20}",7.307019084692002e-05,27
+CAL_LID_L3_Stratospheric_APro-Standard-V2-00,G3986370550-LARC_CLOUD,CAL_LID_L3_Stratospheric_APro-Standard-V2-00.2006-06N.hdf,Extinction_Coefficient,"{""Latitude"":5,""Longitude"":10,""Altitude"":42}",5.562847945839166e-07,27
+OMPS_NPP_LP_L2_AER_DAILY,G3623528450-GES_DISC,OMPS-NPP_LP-L2-AER-DAILY_v2.5_2012m0207_2025m0719t174825.h5,ProfileFields/RetrievedExtCoeff,"{""DimAlongTrack"":6,""DimCrossTrack"":2,""DimWavelengthRetGrid"":3,""DimAltitudeLevel"":19}",1.719972206046805e-07,54
+FIREXAQ_AerosolCloud_AircraftRemoteSensing_ER2_CPL_Data,G4172329588-LARC_CLOUD,FIREXAQ-CPL-L2-LAY_ER2_20190801_R2.h5,layer_descriptor/Layer_Top_Altitude,"{""profile"":83,""layer"":0}",2.2631590366363525,2
+ATom_Aerosol_Properties_V2_2111,G4320954636-ORNL_CLOUD,ATom_aerosol_profiles.nc,ext_dry_ambPT,"{""Mid_Date_Time_UTC"":6,""mid_altitude"":1,""wavelength"":0}",4.443384113983484e-06,16
+ATom_Aerosol_Properties_V2_2111,G4320954637-ORNL_CLOUD,ATom_60s_aerosol_data.nc,dndlogd,"{""DateTime_UTC"":40,""Diameter"":0}",539.9896240234375,6
