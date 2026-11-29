@@ -62,6 +62,7 @@ try {
     const toggle = page.getByRole('switch', { name: 'Visit analytics' });
     assert.ok(await toggle.isVisible());
     assert.ok(await toggle.isDisabled());
+    assert.equal(await page.locator('#analytics-settings label').getAttribute('title'), 'Visit analytics is off on this site.');
     assert.equal(await toggle.isChecked(), false);
     assert.equal(tags.length, 0);
     assert.deepEqual(hits, []);
@@ -204,6 +205,12 @@ try {
     await other.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     assert.equal(await toggle.isChecked(), true);
+    const settings = page.locator('#analytics-settings');
+    assert.equal((await settings.innerText()).trim(), 'Visit analytics');
+    const description = await settings.locator('label').getAttribute('title');
+    assert.match(description, /Google Analytics.*visits, shares and example downloads/);
+    assert.equal(await toggle.getAttribute('aria-describedby'), 'analytics-description');
+    assert.equal(await settings.locator('#analytics-description').textContent(), description);
     const toggleBox = await toggle.boundingBox();
     assert.ok(toggleBox && toggleBox.y >= 0 && toggleBox.y + toggleBox.height <= 800);
     assert.equal(await page.locator('.sidebar-content > :visible').last().getAttribute('id'), 'analytics-settings');
