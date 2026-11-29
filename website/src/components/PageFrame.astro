@@ -13,7 +13,7 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     </div>
     <div class="sidebar-content">
       {hasSidebar ? <slot name="sidebar" /> : <Sidebar />}
-      {import.meta.env.PROD && import.meta.env.PUBLIC_GA4_MEASUREMENT_ID && <AnalyticsPreferences />}
+      <AnalyticsPreferences />
     </div>
   </nav>
   <div class="main-frame"><slot /></div>
