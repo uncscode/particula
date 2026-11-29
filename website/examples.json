@@ -2518,5 +2518,21 @@
     ],
     "plot_inputs": [],
     "full_canvas": true
+  },
+  "cloud-particle-settling": {
+    "title": "Which particles reach the surface beneath a cloud eddy?",
+    "source": "docs/studies/examples/gas-transport/cloud_particle_settling.py",
+    "policy": "cuda",
+    "device": "cuda",
+    "timeout": 1800,
+    "inputs": [],
+    "invoke": "report = run_example(\"cuda:0\")",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
   }
 }

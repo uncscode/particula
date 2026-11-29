@@ -61,6 +61,14 @@ class ParticleDispersion:
         """
         active = np.asarray(grid.shape) > 1
         k = frame.diffusivity * active
+        if frame.dry_air_mass is not None:
+            # The Eulerian exchange diffuses a mixing ratio. An independent
+            # spatial random walk uses K in m²/s directly.
+            if grid.bed or not np.all(k == k[0]):
+                raise ValueError(
+                    "dry-mass particle walks require flat grid and constant K"
+                )
+            return k[0], None
         if self._uniform_cartesian(grid, frame, k, active):
             return k[0], None
         exchange = frame.mixing.copy()

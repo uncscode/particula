@@ -63,12 +63,18 @@ class GridRun:
         bed=None,
         surface=None,
         inlet=None,
+        inlet_mixing_ratio=None,
         uptake=None,
         dispersion=None,
         owner="particula",
         device="cpu",
     ):
-        """Bind the forcing, native inventory layout and execution device."""
+        """Bind forcing, inventory lanes and the execution device.
+
+        inlet supplies kg or count per m³ for volume-based transport.
+        inlet_mixing_ratio supplies kg or count per kg dry air for mass
+        forcing. Both broadcast to (cell, face, inventory lane).
+        """
         self.forcing = forcing
         self.grid = forcing.grid
         self.layout = layout
@@ -93,11 +99,9 @@ class GridRun:
             self.releases += surface.bind(forcing, layout)
         n = len(self.grid.volume)
         a = layout.validate(inventory, n)
-        inlet = np.broadcast_to(
-            0.0 if inlet is None else inlet, (n, 6, layout.width)
-        ).copy()
-        layout.validate(inlet.reshape(n * 6, -1), n * 6)
-        self.has_inlet = bool(np.any(inlet))
+        self.inlet_measure, inlet = self._prepare_inlet(
+            inlet, inlet_mixing_ratio, layout, n
+        )
         self.inlet = inlet
         self.neighbor = self.grid.neighbors
         self.volume = self.grid.volume
@@ -110,6 +114,11 @@ class GridRun:
             uptake=asdict(uptake) if uptake else None,
             releases=[asdict(r) for r in self.releases],
             forcing=forcing.identity,
+        )
+        cfg.update(
+            {"inlet_measure": "kg dry air"}
+            if inlet_mixing_ratio is not None
+            else {}
         )
         if dispersion is not None:
             cfg["dispersion"] = dispersion.configuration()
@@ -133,6 +142,21 @@ class GridRun:
                 if self.gpu
                 else self._device_array(self.neighbor, wp.int32)
             )
+
+    @staticmethod
+    def _prepare_inlet(volume, ratio, layout, n):
+        """Bind the inlet values to their declared carrier measure."""
+        if volume is not None and ratio is not None:
+            raise ValueError("specify only one inlet measure")
+        measure = None
+        values = 0.0
+        if ratio is not None:
+            measure, values = "mass", ratio
+        elif volume is not None:
+            measure, values = "volume", volume
+        table = np.broadcast_to(values, (n, 6, layout.width)).copy()
+        layout.validate(table.reshape(n * 6, -1), n * 6)
+        return measure, table
 
     def _device_array(self, a, dtype=wp.float64):
         return wp.array(
@@ -264,8 +288,10 @@ class GridRun:
             raise ValueError(
                 "supply transported fields exactly for a host-owned interval"
             )
-        if f.dry_air_mass is not None and self.has_inlet:
-            raise ValueError("dry-mass forcing requires inlet mixing ratios")
+        if self.inlet_measure is not None and self.inlet_measure != (
+            "mass" if f.dry_air_mass is not None else "volume"
+        ):
+            raise ValueError("inlet measure differs from face forcing")
         dt = f.end - f.start
         outgoing = np.maximum(f.transfer, 0) + f.mixing
         incoming = np.maximum(-f.transfer, 0) + f.mixing

@@ -67,3 +67,26 @@ the same amount. An initially uniform ratio is stationary, while a compact
 patch spreads as different parts follow different streamlines and upwind
 advection introduces numerical diffusion.
 [Conservative forcing and CFD replay](prescribed-transport.md#conservative-forcing-and-independent-cfd-replay)
+
+## Settling and prescribed mixing
+
+A settling sphere samples the air velocity and adds a downward terminal
+slip in m/s. The worked example holds the slip fixed at its reference
+air properties. A depositing floor retains the count and material mass
+of each collected record. [Compare two sizes with air markers](../../studies/examples/gas-transport/cloud_particle_settling.py).
+
+For a cell with dry-air mass $M_i$ and tracer inventory $m_i$, the ratio
+$q_i=m_i/M_i$ drives diffusive exchange. Across a shared face of area
+$A$, center separation $d$, and dry-air density $\rho_f$, the exchange
+from cell $i$ to $j$ is $K\rho_f A\Delta t(q_i-q_j)/d$ in tracer kg.
+Use the layer-average density on vertical faces and the interface density
+on horizontal faces. This stencil preserves uniform $q$ and the total
+inventory. Advection and diffusion share the outgoing-fraction limit.
+
+Resolved particles with prescribed constant Cartesian $K$ receive
+independent increments with variance $2K\Delta t$ along each active
+direction. Their zero-wind equilibrium in a reflecting box is uniform
+per unit volume. A dry-air tracer's equilibrium inventory is proportional
+to $M_i$. An absorbing floor counts first contacts at the particle substep
+resolution. Open air inflow accepts gas or material kg and represented
+counts per kg dry air via `inlet_mixing_ratio`.
