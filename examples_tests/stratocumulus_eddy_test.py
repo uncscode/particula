@@ -5,6 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pytest
 from scripts.docs_examples import import_study
 
 
@@ -25,7 +26,8 @@ def test_crossing_and_refinement():
         assert np.max(np.abs(case["relative_residual"])) < 1e-13
 
 
-def test_replot_saved_sections():
+@pytest.mark.parametrize("alignment", ["left", "center", "right"])
+def test_replot_saved_sections(alignment):
     """The published run contains three grid sections and two refinements."""
     study = import_study("stratocumulus-eddy")
     saved = (
@@ -35,9 +37,10 @@ def test_replot_saved_sections():
     report = json.loads(saved.read_text())
     fine = report["grids"][-1]
     assert np.shape(fine["sections"]) == (3, fine["n"], fine["n"])
-    figure = study.plot_results(report)
+    with plt.rc_context({"axes.titlelocation": alignment}):
+        figure = study.plot_results(report)
     try:
-        assert [axis.get_title() for axis in figure.axes[:3]] == [
+        assert [axis.get_title(loc=alignment) for axis in figure.axes[:3]] == [
             "0 min",
             "5 min",
             "10 min",
