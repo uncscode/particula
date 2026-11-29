@@ -27,6 +27,23 @@ Use `particula-chamber-analysis` to link bulk SOA yield fits to particle-resolve
 
 Use `particula-toc` to design a 3 × 3 inch graphical abstract around one relationship from the study.
 
+## Choose an archive skill
+
+The 0.3.15 development package adds four archive skills. Use them with an
+installation that provides `python -m particula.data.sources --help`.
+
+| Skill | Task |
+| --- | --- |
+| `setup-data-sources` | [Configure desktop or batch credentials](../data-model/measurements.md#authenticate-once-and-download-archive-files) |
+| `particula-data-arm` | [Select ARM files and initialize a surface environment](../data-model/arm.md) |
+| `particula-data-earthdata` | [Search NASA granules and screen MAIAC optical depth](../data-model/earthdata.md) |
+| `particula-data-copernicus` | [Submit and resume a CAMS download](../data-model/copernicus.md) |
+
+For a first download, try asking “Use setup-data-sources to connect my NASA
+Earthdata account, then use particula-data-earthdata to download the
+January 1, 2025 New Mexico MAIAC example and verify the file.” Enter your
+token in the terminal's hidden prompt.
+
 ## Find documentation from an assistant
 
 The [LLM documentation index](https://uncscode.github.io/particula/llms.txt)

@@ -14,6 +14,9 @@ const expectedSkills = [
   "particula-aerosol-chemistry",
   "particula-build",
   "particula-chamber-analysis",
+  "particula-data-arm",
+  "particula-data-copernicus",
+  "particula-data-earthdata",
   "particula-debug",
   "particula-develop",
   "particula-docs",
@@ -32,6 +35,7 @@ const expectedSkills = [
   "particula-studies-literature",
   "particula-test",
   "particula-toc",
+  "setup-data-sources",
 ];
 
 test("installed package loads science and repository skills with supporting files", async () => {

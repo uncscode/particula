@@ -1,6 +1,6 @@
 {
   "name": "particula-helper-opencode",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "description": "Model aerosol and gas chemistry, particle optics and solar radiation, analyze instrument data, and develop and test Particula.",
   "type": "module",
   "license": "MIT",

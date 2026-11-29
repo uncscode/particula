@@ -1,0 +1,155 @@
+"""Store archive tokens in the OS credential store or read job secrets."""
+
+import getpass
+import json
+import os
+import sys
+import warnings
+from dataclasses import dataclass, field
+from importlib import import_module
+
+PROVIDERS = ("arm", "earthdata", "copernicus")
+_SERVICE = "particula.data.sources"
+
+
+class CredentialError(RuntimeError):
+    """A provider credential is missing, invalid or inaccessible."""
+
+
+@dataclass(frozen=True)
+class _Credential:
+    token: str = field(repr=False)
+    username: str = field(default="", repr=False)
+
+
+def _env_name(provider: str) -> str:
+    if provider not in PROVIDERS:
+        raise ValueError("Choose arm, earthdata or copernicus.")
+    return f"PARTICULA_{provider.upper()}_TOKEN"
+
+
+def _validated(provider: str, token: str, username: str) -> _Credential:
+    if (
+        not isinstance(token, str)
+        or not token
+        or not all(33 <= ord(char) <= 126 for char in token)
+    ):
+        raise CredentialError("Supply a nonempty provider access token.")
+    if provider == "arm" and (
+        not isinstance(username, str)
+        or not username.strip()
+        or ":" in username
+        or not username.isprintable()
+    ):
+        raise CredentialError("Supply the ARM username and token together.")
+    return _Credential(token, username)
+
+
+def _vault():
+    # Select a native backend explicitly, including on machines with a
+    # third-party plaintext keyring configured as the default.
+    backend = {
+        "darwin": "macOS.Keyring",
+        "win32": "Windows.WinVaultKeyring",
+        "linux": "SecretService.Keyring",
+    }.get(sys.platform)
+    if backend is None:
+        raise CredentialError("Use provider environment variables on this OS.")
+    module, name = backend.split(".")
+    try:
+        return getattr(import_module(f"keyring.backends.{module}"), name)()
+    except ImportError:
+        raise CredentialError(
+            "Install particula[auth] for the system credential store, "
+            "or set the provider environment variables."
+        ) from None
+
+
+def _stored(provider: str) -> str | None:
+    try:
+        return _vault().get_password(_SERVICE, provider)
+    except CredentialError:
+        raise
+    except Exception:
+        raise CredentialError(
+            "Unlock the system credential store or set job credentials."
+        ) from None
+
+
+def _from_env(provider: str) -> _Credential | None:
+    token = os.getenv(_env_name(provider))
+    username = (
+        os.getenv("PARTICULA_ARM_USERNAME") if provider == "arm" else None
+    )
+    if token is None:
+        if username is not None:
+            raise CredentialError("Supply the ARM username and token together.")
+        return None
+    return _validated(provider, token, username or "")
+
+
+def _credential(provider: str) -> _Credential:
+    credential = _from_env(provider)
+    if credential is not None:
+        return credential
+    value = _stored(provider)
+    if value is None:
+        raise CredentialError(f"Run particula-data login {provider} first.")
+    try:
+        entry = json.loads(value)
+        return _validated(provider, entry["token"], entry.get("username", ""))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise CredentialError(
+            f"Run particula-data login {provider} again."
+        ) from None
+
+
+def credential_status(provider: str) -> str:
+    """Return the credential source without contacting the provider."""
+    if _from_env(provider) is not None:
+        return "environment"
+    return "system credential store" if _stored(provider) else "missing"
+
+
+def login(
+    provider: str, *, token: str | None = None, username: str | None = None
+) -> None:
+    """Save or replace one provider's token, prompting for omitted fields."""
+    _env_name(provider)
+    if provider == "arm" and username is None:
+        username = input("ARM username: ").strip()
+    if token is None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                token = getpass.getpass(f"{provider} access token: ")
+            except getpass.GetPassWarning:
+                raise CredentialError(
+                    "Use a terminal with hidden input."
+                ) from None
+    credential = _validated(provider, token, username or "")
+    vault = _vault()
+    try:
+        vault.set_password(
+            _SERVICE,
+            provider,
+            json.dumps(
+                {"token": credential.token, "username": credential.username}
+            ),
+        )
+    except Exception:
+        raise CredentialError(
+            "Could not save token. Unlock your credential store."
+        ) from None
+
+
+def logout(provider: str) -> None:
+    """Remove this provider's saved credential from the current OS account."""
+    _env_name(provider)
+    if _stored(provider) is not None:
+        try:
+            _vault().delete_password(_SERVICE, provider)
+        except Exception:
+            raise CredentialError(
+                "Could not remove the stored token."
+            ) from None

@@ -1,0 +1,3 @@
+interface:
+  display_name: Use DOE ARM data
+  short_description: Retrieve and convert ARM station observations

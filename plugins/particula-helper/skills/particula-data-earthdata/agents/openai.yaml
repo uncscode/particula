@@ -1,0 +1,3 @@
+interface:
+  display_name: Use NASA Earthdata
+  short_description: Find and verify NASA aerosol science files

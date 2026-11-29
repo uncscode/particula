@@ -36,8 +36,10 @@ repository = "https://github.com/uncscode/particula"
 [project.scripts]
 particula = "particula.dynamics.chemistry.catalog.cli:main"
 particula-docs = "particula_docs:main"
+particula-data = "particula.data.sources.__main__:main"
 
 [project.optional-dependencies]
+auth = ["keyring>=25,<26"]
 data = [
     "polars[cloudpickle]>=1.32,<3", "jsonschema>=4.18", "pint>=0.24", "matplotlib>=3.8",
     "tzdata",
