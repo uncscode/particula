@@ -302,3 +302,15 @@ dry air, initialize each cell with $q_i M_{d,i}$ kg using
 measure for advection. Retain physical volume when converting native aerosol
 concentrations to extensive cell inventories. The example uses zero
 unresolved mixing. [Stratocumulus transport example](../../studies/examples/gas-transport/stratocumulus_eddy.py)
+
+## Replay a frontal ascent from the KIT archive
+
+The warm-conveyor-belt example uses trajectory 1 of ensemble member ID000.
+Its 69 hourly records include 10 hours of inflow before ascent onset. Load
+the compact CSV, convert hPa to Pa and compute dry-basis vapor from the
+six archived ICON water mass fractions. Record the forcing as a `ParcelTrace`
+with 1 kg dry air and zero aerosol number. Pass the trace to `replay` for
+its recorded volume and expansion history. The example verifies the
+original pressure, altitude, temperature and humidity at every timestamp.
+[Run the warm conveyor belt example](../../studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py)
+· [KIT archive](https://doi.org/10.35097/ecgs4f56mp3ymjmt)

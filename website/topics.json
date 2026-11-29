@@ -7561,6 +7561,34 @@
       ],
       "role": "Theory",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py",
+      "title": "How does a parcel ascend through a warm conveyor belt?",
+      "topic": "parcels",
+      "also": [
+        "atmosphere",
+        "transport"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "frontal-trajectory",
+        "runs": [
+          "frontal-trajectory"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Configure a parcel forcing trace"
+          },
+          {
+            "target": "docs/studies/examples/thermodynamics/parcel-experiments/parcel_replay.py",
+            "label": "Replay aerosol growth in a warm parcel"
+          }
+        ]
+      }
     }
   ],
   "supporting": [

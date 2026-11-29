@@ -2572,5 +2572,30 @@
     ],
     "plot_inputs": [],
     "full_canvas": true
+  },
+  "frontal-trajectory": {
+    "title": "How does a parcel ascend through a warm conveyor belt?",
+    "source": "docs/studies/examples/thermodynamics/prescribed-clouds/frontal_trajectory.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 180,
+    "inputs": [
+      "docs/data/wcb-trajectory/source.csv",
+      "docs/data/wcb-trajectory/source.json",
+      "docs/data/wcb-trajectory/LICENSE.txt"
+    ],
+    "science_inputs": [
+      "particula/dynamics/parcel_trace.py",
+      "particula/dynamics/parcel_replay.py",
+      "particula/dynamics/_parcel_experiment.py"
+    ],
+    "invoke": "report = run_example()\nplot_results(report)\nplt.show()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
   }
 }

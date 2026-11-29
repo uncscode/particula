@@ -101,6 +101,7 @@ The catalog lists each registered Python script once. Each entry leads to its so
 - [How did a particle reach 5 nm?](examples/particle-processes/coagulation/diameter_crossings.py)
 - [How do collision models change a water-grown mixed aerosol?](examples/coupled-populations/emissions/biomass_burning_cloud_interactions.py)
 - [How does a faster updraft change cloud water at a fixed time?](examples/thermodynamics/moist_parcel.py)
+- [How does a parcel ascend through a warm conveyor belt?](examples/thermodynamics/prescribed-clouds/frontal_trajectory.py)
 - [How does a tracer patch follow a stratocumulus eddy?](examples/gas-transport/stratocumulus_eddy.py)
 - [How does attraction change a Brownian collision rate?](validation/coagulation/dispersion/van_der_waals.py)
 - [How does the ground change the sunlight reflected by an aerosol layer?](examples/coupled-populations/radiation/parcel_surfaces.py)

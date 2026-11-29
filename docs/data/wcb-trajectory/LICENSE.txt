@@ -1,0 +1,11 @@
+# Attribution and license
+
+The trajectory excerpt and values or plots derived from it are adapted
+from Annika Oertel, Annette Miltenberger, Christian Grams and Corinna Hoose
+(2025), *Research data for “Sensitivities of warm conveyor belt ascent,
+associated precipitation characteristics and large-scale flow pattern –
+insights from a perturbed parameter ensemble”*. One trajectory was
+selected from the archived ICON simulation and its forcing converted
+to SI units and a dry-air water-vapor mixing ratio.
+[Original dataset](https://doi.org/10.35097/ecgs4f56mp3ymjmt)
+· [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)

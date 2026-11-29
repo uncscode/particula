@@ -1,0 +1,22 @@
+{
+  "doi": "10.35097/ecgs4f56mp3ymjmt",
+  "url": "https://www.radar-service.eu/radar-backend/archives/ecgs4f56mp3ymjmt/versions/1/content",
+  "archive_md5": "d8c4144b88538a6feab9e43eaefc3adf",
+  "member": "PPE_WCB_trajs_ID000.nc",
+  "member_sha256": "1d624fe6ceba3eb87a220a80afe2ac8362a3a8c0925ba4ebb764ffb340baa147",
+  "ntra_zero_based": 1,
+  "source_csv_sha256": "0b15664c21a94c568f42ff6220340e12235e87895f08f8982653d9f596676f3b",
+  "units": {
+    "time": "hours",
+    "alt": "m",
+    "p": "hPa",
+    "t": "K",
+    "qv": "kg kg-1",
+    "qc": "kg kg-1",
+    "qr": "kg kg-1",
+    "qi": "kg kg-1",
+    "qs": "kg kg-1",
+    "qg": "kg kg-1"
+  },
+  "license": "CC BY-NC-SA 4.0"
+}
