@@ -7,6 +7,8 @@ for runnable workflows.
 - [Spectral transport in an aerosol column](optics/spectral-transport.md)
 - [Surface reflection and satellite bands](optics/surface-and-sensor.md)
 - [Air motion and tracer transport in a stratocumulus eddy](dynamics/stratocumulus-eddy.md)
+- [Parcel displacement, pressure work and transient activation](dynamics/parcel-wind-histories.md)
+- [Linear mountain waves over a sinusoidal ridge](dynamics/linear-mountain-waves.md)
 - [Turbulent dispersion and conservative flow replay](dynamics/prescribed-transport.md)
 - [Dust emission from a finite bed](dynamics/surface-emission.md)
 - [Water, aerosol, and motion in a parcel](thermodynamics/parcel-dynamics.md)

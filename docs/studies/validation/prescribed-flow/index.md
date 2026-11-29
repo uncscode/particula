@@ -8,6 +8,8 @@ dry-air mass streamfunction.
 | Case and forcing | Reference and result | Tested path and limits |
 | --- | --- | --- |
 | [Marine stratocumulus](../../examples/gas-transport/stratocumulus_eddy.py), steady wind and dry-air face transfers | Ascent from 500 to 750 m at initial east coordinate 250 m took 280.5223 s by parcel integration and streamline quadrature. Maximum tracer mass residual was below 3 × 10⁻¹⁶ over 600 s on 32 × 32 and 64 × 64 meshes. | Host parcel tracing and CUDA grid transport on RTX 5060. After 600 s the freely advected patch had RMS width 79.4 m. The 64 × 64 field had width 107.5 m. This passive transport comparison excludes turbulent mixing and cloud microphysics. |
+| [Transient warm ascent and cirrus cycling](../../examples/thermodynamics/parcel-experiments/transient_parcel.py) | Equal 763 m ascents activated 70% of particles under pulsed lift and 100% under steady lift. A dry 600 s sinusoidal cycle matched its exact displacement to 10⁻⁹ m. | Closed, single-water-species warm parcel with CPU Radau. The dry cirrus control tests motion and pressure work. |
+| [Linear mountain wave](../../examples/thermodynamics/parcel-experiments/mountain_wave.py) | A parcel initially at 1 km and 97% RH spent 625 s above water saturation across a 12 km ridge wavelength. The 3 km ridge and flat control gave zero exposure. | Boussinesq wind, dry adiabatic crossing with conserved vapor. Exposure excludes phase change and precipitation. |
 
 <!-- STUDY_LIST_START -->
 - [Can Particula reproduce the cavity’s tracer circulation?](cavity_replay.py)

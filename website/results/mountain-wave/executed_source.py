@@ -6,7 +6,7 @@
 # disturbance can decay before it reaches the parcel. Compare two sinusoidal
 # ridges of equal amplitude (60 m) under a 10 m/s wind with a uniform
 # buoyancy frequency of 0.01/s. A flat-terrain control follows the same air.
-# The wind uses the [linear mountain-wave solution](../../../theory/dynamics/linear-mountain-waves.md).
+# The wind uses the [linear mountain-wave solution](../../../../theory/dynamics/linear-mountain-waves.md).
 #
 # ## Follow a streamline and count time above saturation
 #

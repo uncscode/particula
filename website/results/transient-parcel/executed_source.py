@@ -168,7 +168,7 @@ if __name__ == "__main__":
 # Both parcels rise 763 m. The pulse first activates droplets 98 s into the
 # ascent and reaches 0.666% supersaturation, activating 70% of the count.
 # Steady lift activates its first droplets at 40 s, peaks at 0.715%, and
-# briefly activates all three size classes. Supersaturation and droplet growth
+# activates all three size classes. Supersaturation and droplet growth
 # depend on *when* the parcel cools relative to its available droplet surface. The separate wave tests displacement during
 # reversals. For a more polluted parcel, increase the represented counts in
 # both warm runs and compare when each size class crosses its Köhler peak.

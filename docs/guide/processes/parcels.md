@@ -64,6 +64,29 @@ for i in (0, -1):
                                direct.vapor[i] * initial.dry_air_mass)
 ```
 
+### Prescribe a changing updraft
+
+Pass `TabulatedUpdraft` as the `updraft` argument to a forward single-water
+parcel. Times start at zero, cover the final output, and use seconds. Speeds
+are signed m/s, positive upward. Height and pressure work both use this wind.
+This example rises 30 m before returning to its initial height.
+
+```python
+from particula.flow.kinematic.parcel_wind import TabulatedUpdraft
+
+wind = TabulatedUpdraft(
+    times=np.array([0, 30, 60, 90, 120]),
+    speeds=np.array([0, 1, 0, -1, 0]),
+)
+cycling = run_parcel(initial, updraft=wind, steps=120, timestep=1)
+```
+
+Use CPU Radau or forward fixed-step Warp for wind histories. Choose an
+output timestep that resolves changes in droplet activation. For an exact
+periodic speed, `CirrusWave(amplitude=0.3, period=600)` starts at peak ascent.
+The scalar updraft remains available for adaptive Warp and gradients.
+[Activation and dry cirrus controls](../../studies/examples/thermodynamics/parcel-experiments/transient_parcel.py)
+
 ### Read or supply a trace
 
 Each CSV contains one parcel ID and strictly increasing times. Its header is

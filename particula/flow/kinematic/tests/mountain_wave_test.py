@@ -42,3 +42,20 @@ def test_propagating_and_evanescent_limits():
         critical.velocity([[700, 0, 0]])[0],
         atol=2e-8,
     )
+
+
+@pytest.mark.parametrize("device", ["warp:cpu", "cuda:0"])
+def test_direct_device_velocity(device):
+    """Both vertical regimes and empty batches agree with the NumPy path."""
+    import warp as wp
+
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    for wavelength in [3000, 12000]:
+        wave = MountainWave(10, 0.01, wavelength, 20)
+        xyz = np.array([[-200, 10, 112], [123, 2, 0], [8900, 0, 1500]])
+        wind = wave.velocity(xyz, device=device)
+        np.testing.assert_allclose(
+            wind, wave.velocity(xyz), atol=2e-15, rtol=1e-14
+        )
+        assert wave.velocity(np.empty((0, 3)), device=device).shape == (0, 3)

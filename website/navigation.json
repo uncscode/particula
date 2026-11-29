@@ -409,6 +409,14 @@
           {
             "label": "Stratocumulus eddy",
             "slug": "theory/dynamics/stratocumulus-eddy"
+          },
+          {
+            "label": "Parcel displacement, pressure work and transient activation",
+            "slug": "theory/dynamics/parcel-wind-histories"
+          },
+          {
+            "label": "Linear mountain waves over a sinusoidal ridge",
+            "slug": "theory/dynamics/linear-mountain-waves"
           }
         ]
       },
