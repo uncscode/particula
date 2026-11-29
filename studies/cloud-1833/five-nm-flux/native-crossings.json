@@ -1,0 +1,26 @@
+{
+  "case": "10-signed-transfer/half_slow",
+  "observer_device": "Warp CPU",
+  "warp_version": "1.11.1",
+  "frozen_gpu": "NVIDIA GeForce RTX 5060",
+  "passages_csv_sha256": "f998a607a25dd6b77cb8b06d6f73e72776d0808637b3b5e9337022fb2842ceda",
+  "channels": [
+    "growth",
+    "merger"
+  ],
+  "sample_volume_m3_per_box": 4e-08,
+  "boxes": 64,
+  "intervals": 356,
+  "inventory_cut": 320.3645696539685,
+  "comparison_volume_cut_m3": 6.544984694978736e-26,
+  "accepted_updates": [
+    164160735,
+    35797
+  ],
+  "crossings": [
+    430921,
+    651
+  ],
+  "mismatched_box_interval_channel_counts": 0,
+  "interval_counts_sha256": "f9b7f20e5cc95763640034b8ff234a28c9504b4f071e72496acb893af43e9c08"
+}
