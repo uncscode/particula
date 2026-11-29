@@ -17,6 +17,7 @@ from particula.coupling.flow_replay import GridReplay
 from particula.coupling.grid_run import GridRun
 from particula.coupling.grid_inventory import InventoryLayout
 from particula.coupling.grid_warp import transport
+from particula.coupling.kinematic import streamfunction_transfers
 
 import physics as gpu
 
@@ -73,11 +74,11 @@ def geometry(c, base_temperature=-11.6, cloud_base=240., profile=None):
     psi=-np.sin(k*x)/k*(c.eddy*np.sin(np.pi*eta)+c.entrain*eta**3)
     psi[-1]=psi[0];psi[:,0]=0.
     if c.entrain==0:psi[:,-1]=0.
-    fx=np.diff(psi,axis=1);fz=-np.diff(psi,axis=0)
-    flux=np.zeros((n,n,6))
-    flux[:,:,0]=-fx[:-1];flux[:,:,1]=fx[1:]
-    flux[:,:,4]=-fz[:,:-1];flux[:,:,5]=fz[:,1:]
-    assert np.max(abs(flux.sum(2)))<1e-10
+    # Lund defines u = +dpsi/dz. The common stencil takes u = -dpsi/dz.
+    # The volume streamfunction gives m³ per interval including top exchange.
+    swept = streamfunction_transfers(grid, psi, c.dt)
+    swept[:, (0, 1, 4, 5)] *= -1
+    assert np.max(abs(swept.sum(axis=1))) < c.dt * 1e-10
     xyz=grid.coordinates;zc=xyz[:,2]
     pressure=np.full(len(zc),88000.)
     tc=base_temperature-.006*zc
@@ -105,7 +106,6 @@ def geometry(c, base_temperature=-11.6, cloud_base=240., profile=None):
     speed[:,0]=-np.sin(k*xc)*(c.eddy*np.pi*np.cos(np.pi*eta)+3*c.entrain*eta**2)/(k*H)
     speed[:,2]=np.cos(k*xc)*(c.eddy*np.sin(np.pi*eta)+c.entrain*eta**3)
     air[:,:3]=speed
-    swept=c.dt*flux.reshape(-1,6)
     assert np.max(np.maximum(swept,0).sum(1))/vol<.8
     mix=np.zeros_like(swept)
     for side in (0,1,4,5):

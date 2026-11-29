@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 3.9711987820919603,
+  "package_source_sha256": "1d8dd1584e18b4f2b5d7c73ce8427c70932bc00ee255bdc32d385881427986b0",
+  "scientific_source_sha256": "856b807921346ee9e4d755c7fab800713cfd2982e31908e9eb61f7847a8c97dd",
+  "input_sha256": {
+    "particula/flow/kinematic/data/column_profile.csv": "f935f45e6ea4cdd9046b117f873d4f42a075ab4abe792a0db3e9a03582b95a85",
+    "particula/flow/kinematic/data/cumulus_profile.csv": "f00e589171efb126ad339e97cb4596dec06a70dd67fa6df4bcdf0fd7fa4a891c",
+    "particula/flow/kinematic/data/stratocumulus_profile.csv": "53fe41f309f4de84566cc669a04c87b863f22d4aa0d7d4778685b59075027514"
+  },
+  "example": "kid-cloud-sections",
+  "fingerprint": "805acdc5a50b655daf629547b45073ecc8d2b634c05fa00565223e175a7b98f9",
+  "source": "docs/studies/examples/thermodynamics/prescribed-clouds/kid_cloud_sections.py",
+  "revision": "2a4ba3c976c84f192f2eb884d28448d2ebb47cc0",
+  "package_dirty": false,
+  "executed_at": "2026-11-29T13:08:07.083044+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [
+      {
+        "image": "figure-3-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "figure-3-1.png": "c5932fbbf21418ace50abbb1533d12979c703915bb2601796a7fc54d9b09b00d",
+    "executed_source.py": "6f2e90ac622f80eb1c6e1a0a767991933a20092788680a5b08f83d8d68df4bc8",
+    "data.json": "b663fa9b3c8b1323e90b645ae166dda763464b0dfc0a0ca06c543dea3736d8b9",
+    "source.py": "6f2e90ac622f80eb1c6e1a0a767991933a20092788680a5b08f83d8d68df4bc8"
+  },
+  "simulation_fingerprint": "c128b4162d17a3a1ed075539994574bf257e4263c46206d1fdbf0395b259e6c2",
+  "render_versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "render_device": "CPU",
+  "execution_input_sha256": {
+    "particula/flow/kinematic/data/column_profile.csv": "f935f45e6ea4cdd9046b117f873d4f42a075ab4abe792a0db3e9a03582b95a85",
+    "particula/flow/kinematic/data/cumulus_profile.csv": "f00e589171efb126ad339e97cb4596dec06a70dd67fa6df4bcdf0fd7fa4a891c",
+    "particula/flow/kinematic/data/stratocumulus_profile.csv": "53fe41f309f4de84566cc669a04c87b863f22d4aa0d7d4778685b59075027514"
+  },
+  "rendered_at": "2026-11-29T13:09:00.076887+00:00",
+  "render_revision": "2a4ba3c976c84f192f2eb884d28448d2ebb47cc0",
+  "render_elapsed_seconds": 4.427024773089215
+}
