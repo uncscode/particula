@@ -118,6 +118,12 @@ def extract_members(stream, destination):
                         "ntra_zero_based": index,
                         "source_csv_sha256": digest(selected, "sha256"),
                         "units": {k: v.decode() for k, v in UNITS.items()},
+                        "replay_humidity_assumption": (
+                            "Unarchived hail mass fraction is set to zero. "
+                            "Vapor per kg dry air is a lower bound if hail "
+                            "was present in the source simulation."
+                        ),
+                        "model_description": "https://doi.org/10.1002/qj.4986",
                         "license": "CC BY-NC-SA 4.0",
                     }
                     (destination / "source.json").write_text(

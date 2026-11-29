@@ -15,8 +15,11 @@
 # [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 #
 # The archived pressure is in hPa and the humidity is a mass fraction of
-# the ICON air mixture. Compute the dry fraction from vapor, cloud water,
-# rain, ice, snow and graupel. Their sum and the dry fraction equal one.
+# the ICON air mixture. The archive supplies vapor, cloud water, rain, ice,
+# snow and graupel. The model also prognoses hail, but the trajectory file
+# omits its mass fraction. Set unarchived hail to zero for the conversion.
+# If hail was present, this assumption overestimates dry mass and gives a
+# lower bound on vapor per kilogram of dry air.
 # For a parcel containing 1 kg dry air, the ideal-gas volume in cubic
 # metres is $(R_d+r_v R_v)T/p$, where $r_v=q_v/q_d$.
 # [ICON constituent mass fractions, section 3.1](https://www.cosmo-model.org/content/model/documentation/core/iconTutorial_dwd_2023.pdf)
@@ -71,7 +74,10 @@ def make_trace(rows, metadata):
     )
     return ParcelTrace(
         parcel_id=f"{metadata['member']}-ntra-{metadata['ntra_zero_based']}",
-        provenance=f"doi:{metadata['doi']} member SHA-256 {metadata['member_sha256']}",
+        provenance=(
+            f"doi:{metadata['doi']} member SHA-256 {metadata['member_sha256']}; "
+            f"{metadata['replay_humidity_assumption']}"
+        ),
         time=hours * 3600,
         height=height,
         pressure=pressure,
@@ -137,6 +143,7 @@ def run_example(source_dir=SOURCE_DIR):
         "trajectory": trace.parcel_id,
         "doi": meta["doi"],
         "member_sha256": meta["member_sha256"],
+        "humidity_assumption": meta["replay_humidity_assumption"],
     }
 
 
@@ -180,6 +187,7 @@ if __name__ == "__main__":
 # Within three hours of ascent onset the parcel drops 614 hPa in pressure
 # and cools from 291.2 to 240.6 K. By hour 58 it reaches 11.63 km with
 # 0.0258 g vapor/kg dry air. Restoring the archived humidity basis recovers
-# every value to within 1.8 × 10⁻¹⁸ kg/kg. The trajectory includes regions
+# every value to within 1.8 × 10⁻¹⁸ kg/kg under the same hail assumption.
+# This round trip checks conversion arithmetic. The trajectory includes regions
 # cold enough for ice. The replay uses the archived vapor and condensates
 # to move between humidity conventions while prescribing the thermal history.

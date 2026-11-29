@@ -45,8 +45,12 @@ and rises 613.91 hPa during hours 0–3. Its source NetCDF SHA-256 is
 `1d624fe6ceba3eb87a220a80afe2ac8362a3a8c0925ba4ebb764ffb340baa147`.
 
 The study converts time to seconds and pressure to Pa. ICON prognoses water
-mass fractions relative to total moist mass, including hydrometeors. With
-$q_d=1-q_v-q_c-q_r-q_i-q_s-q_g$, use $r_v=q_v/q_d$ and a fixed dry
+mass fractions relative to total moist mass, including hydrometeors. The
+simulated cloud scheme also prognoses hail (Oertel et al., section 2.1),
+but the deposited trajectory member omits hail mass. Set $q_h=0$ for this
+replay and take $q_d=1-q_v-q_c-q_r-q_i-q_s-q_g$. Positive unarchived
+hail would give a smaller dry mass fraction and larger true vapor mixing
+ratio. With this assumption, use $r_v=q_v/q_d$ and a fixed dry
 inventory of 1 kg. The gas-law volume follows the recorded pressure and
 temperature. Aerosol number is zero throughout this forcing replay.
 [ICON Model Tutorial, section 3.1](https://www.cosmo-model.org/content/model/documentation/core/iconTutorial_dwd_2023.pdf)
