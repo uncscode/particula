@@ -30,7 +30,8 @@ Google Cloud setup is only needed for the optional local reporting workflow belo
    `PUBLIC_GA4_MEASUREMENT_ID` to the public measurement ID above. After the
    implementation has landed, run the Documentation workflow on `main`.
    The deployment job publishes the previously built artifact. With the
-   variable absent, the site builds with the Share button alone.
+   variable absent, sharing still works and the menu switch shows analytics
+   as off and unavailable.
 3. On the published site, leave visit analytics on and check Realtime for a page
    view, a share and an example download. If using the local report, compare
    the same date range and step conditions in GA4 after processing. Record the

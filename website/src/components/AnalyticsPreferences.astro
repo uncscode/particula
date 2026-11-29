@@ -1,13 +1,13 @@
 ---
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
-<div id="analytics-settings" data-id={import.meta.env.PUBLIC_GA4_MEASUREMENT_ID}
-  data-origin={Astro.site?.origin} data-base={base} hidden>
+<div id="analytics-settings" data-id={import.meta.env.PROD ? import.meta.env.PUBLIC_GA4_MEASUREMENT_ID : undefined}
+  data-origin={Astro.site?.origin} data-base={base}>
   <label>
-    <input type="checkbox" role="switch" aria-describedby="analytics-description" />
+    <input type="checkbox" role="switch" disabled aria-describedby="analytics-description" />
     Visit analytics
   </label>
-  <p id="analytics-description">Allow Google Analytics to count visits, shares and example downloads on this browser.</p>
+  <p id="analytics-description">Visit analytics is off on this site.</p>
 </div>
 
 <script>
@@ -51,13 +51,18 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         if (event.persisted) restore();
       });
       restore();
-      root.hidden = false;
+      toggle.disabled = false;
+      root.querySelector('#analytics-description')!.textContent =
+        'Allow Google Analytics to count visits, shares and example downloads on this browser.';
     }
   }
 </script>
 <style>
   #analytics-settings {
-    margin-top: 1rem;
+    position: sticky;
+    bottom: 0;
+    background: var(--sl-color-bg-sidebar);
+    margin-top: auto;
     padding: 1rem;
     border-top: 1px solid var(--sl-color-hairline);
   }
@@ -72,6 +77,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     transform: translateY(-50%); width: .85rem; height: .85rem;
     border-radius: 50%; background: currentColor;
   }
+  input:disabled { opacity: .65; cursor: default; }
   input:checked { color: var(--sl-color-text-accent); }
   input:checked::before { left: auto; right: .16rem; }
   p { margin: .35rem 0 0; font-size: var(--sl-text-sm); }

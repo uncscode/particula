@@ -1,5 +1,11 @@
 <div class="share-page">
-  <button type="button" aria-label="Share this page" hidden>Share</button>
+  <button type="button" aria-label="Share this page" title="Share this page" hidden>
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" />
+      <circle cx="6" cy="12" r="3" /><circle cx="18" cy="5" r="3" /><circle cx="18" cy="19" r="3" />
+    </svg>
+  </button>
   <span role="status"></span>
 </div>
 
@@ -41,15 +47,17 @@
   .share-page { position: relative; }
   button {
     background: transparent;
-    border: 1px solid var(--sl-color-gray-5);
+    border: 0;
     border-radius: .4rem;
     color: var(--sl-color-white);
     cursor: pointer;
     font: inherit;
     font-size: .85rem;
     min-height: 2.5rem;
-    padding-inline: .7rem;
+    min-width: 2.5rem;
+    padding: 0;
   }
+  button:not([hidden]) { display: grid; place-items: center; }
   button:hover { background: var(--sl-color-gray-6); }
   [role="status"]:not(:empty) {
     position: absolute;

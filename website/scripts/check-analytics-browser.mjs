@@ -58,7 +58,11 @@ try {
     await context.addInitScript(() => { localStorage.setItem('particula.analytics.consent', 'allow'); });
     await page.goto(site + base + study);
     await page.getByRole('button', { name: 'Share this page' }).click();
-    assert.equal(await page.locator('#analytics-settings').count(), 0);
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    const toggle = page.getByRole('switch', { name: 'Visit analytics' });
+    assert.ok(await toggle.isVisible());
+    assert.ok(await toggle.isDisabled());
+    assert.equal(await toggle.isChecked(), false);
     assert.equal(tags.length, 0);
     assert.deepEqual(hits, []);
     console.log('Disabled build shared a link and made zero analytics requests.');
@@ -186,6 +190,8 @@ try {
         const before = tags.length;
         await page.goto(site + base + path);
         await share.waitFor();
+        assert.ok(await share.locator('svg[aria-hidden="true"]').isVisible());
+        assert.equal((await share.innerText()).trim(), '');
         const rect = await share.boundingBox();
         assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= width);
         assert.equal(await page.evaluate(() => document.querySelector('iframe[hidden]').contentWindow.dataLayer.filter(x => x[0] === 'config').length), 1);
@@ -198,6 +204,8 @@ try {
     await other.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer);
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     assert.equal(await toggle.isChecked(), true);
+    const toggleBox = await toggle.boundingBox();
+    assert.ok(toggleBox && toggleBox.y >= 0 && toggleBox.y + toggleBox.height <= 800);
     assert.equal(await page.locator('.sidebar-content > :visible').last().getAttribute('id'), 'analytics-settings');
     await toggle.focus();
     await page.keyboard.press('Space');
