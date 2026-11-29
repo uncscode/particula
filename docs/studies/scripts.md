@@ -168,4 +168,5 @@ The catalog lists each registered Python script once. Each entry leads to its so
 - [Which of 1,000 drying droplets first separate into two liquids?](examples/thermodynamics/equilibria/aiomfac_mixing_state_ramp.py)
 - [Which Pallas dates require salt enrichment at 120 nm?](literature/pallas-activation/daily_salt.py)
 - [Which parcel solver reaches the same accuracy targets faster?](examples/thermodynamics/adaptive_moist_parcel.py)
+- [Which particles reach the surface beneath a cloud eddy?](examples/gas-transport/cloud_particle_settling.py)
 <!-- STUDY_LIST_END -->
