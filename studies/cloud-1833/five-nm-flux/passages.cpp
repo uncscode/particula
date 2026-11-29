@@ -6,6 +6,9 @@
 #include <random>
 #include <vector>
 #include <cstdlib>
+#ifdef CLOUD_CROSSING_REPLAY
+#include "event_stream.hpp"
+#endif
 struct Particle{double mass;int bin;int q;};
 // Count first positive crossings at volume-preserving sulfate mass for 5 nm.
 static std::vector<int> crossings;
@@ -18,9 +21,15 @@ extern "C" int population(int boxes,int nt,int grid,int ni,int discrete,double v
     int k5=int(std::lower_bound(diam,diam+grid,5.)-diam);
     const double cut=mass[k5-1]+(5.-diam[k5-1])*(mass[k5]-mass[k5-1])/(diam[k5]-diam[k5-1]);
     crossings.assign(boxes*(nt-1)*2,0);
+#ifdef CLOUD_CROSSING_REPLAY
+    crossing_replay::Stream stream(boxes, nt - 1, cut);
+#endif
     double nmax=*std::max_element(kernel,kernel+grid*grid);
     #pragma omp parallel for schedule(dynamic)
     for(int box=0;box<boxes;box++){
+#ifdef CLOUD_CROSSING_REPLAY
+        crossing_replay::Batch events(stream);
+#endif
         std::mt19937_64 rng(seed+box*104729u);
         std::uniform_real_distribution<double> uniform(0.,1.);
         auto poisson=[&](double x){return x>0?std::poisson_distribution<int>(x)(rng):0;};
@@ -88,6 +97,9 @@ extern "C" int population(int boxes,int nt,int grid,int ni,int discrete,double v
                     }
                     double expected=dt*gas*(cap[k]+f*(cap[k+1]-cap[k]));
                     double gain=discrete?poisson(expected):expected;
+#ifdef CLOUD_CROSSING_REPLAY
+                    events.add(2*(box*(nt-1)+n), v.mass, 0., v.mass+gain);
+#endif
                     if(v.mass<cut && v.mass+gain>=cut)crossings[2*(box*(nt-1)+n)]++;
                     v.mass+=gain;available+=gain;
                     if(v.mass>=mass[grid-1]){removed+=v.mass;net_out+=v.q;number_lost++;continue;}
@@ -104,6 +116,10 @@ extern "C" int population(int boxes,int nt,int grid,int ni,int discrete,double v
                     double prob=kernel[pop[a].bin*grid+pop[b].bin]/nmax*(double(m)*(m-1)/(double(count)*(count-1)));
                     if(uniform(rng)>=prob)continue;
                     if(a>b)std::swap(a,b);
+#ifdef CLOUD_CROSSING_REPLAY
+                    events.add(2*(box*(nt-1)+n)+1, pop[a].mass, pop[b].mass,
+                               pop[a].mass+pop[b].mass);
+#endif
                     if(pop[a].mass<cut && pop[b].mass<cut && pop[a].mass+pop[b].mass>=cut)
                         crossings[2*(box*(nt-1)+n)+1]++;
                     int merged_q=pop[a].q+pop[b].q;double merged=pop[a].mass+pop[b].mass;pop[b]=pop.back();pop.pop_back();mergers++;

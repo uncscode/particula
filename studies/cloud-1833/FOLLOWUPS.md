@@ -59,6 +59,40 @@ bash recovery-four/replay.sh "$out/recovery-four"
 | [Twenty dark-period designs](dark-twenty/designs.json) and [twenty eddy-parameter designs](eddy-twenty/designs.json) | Each design evaluates a specific perturbation and can inherit the settings chosen in an earlier design. Run the complete design list in order. The [wall treatment](eddy-twenty/treatments.py) and [reference check](eddy-twenty/wall_check.py) specify the size dependence and chamber geometry. [Dark-cycle results](dark-twenty/cycle-results.csv) · [Eddy-cycle selections](eddy-twenty/execution-summary.csv). |
 | [Wall recovery and transfer](recovery-four/campaign.py) | Generates the dark-period response bank and refined grid, runs [synthetic classification](recovery-four/recovery.py), then transfers frozen dark choices to the illuminated record. The replay compares classification and transfer tables with their published values and checks particle number closure. |
 
+## Check how simulated particles reach 5 nm
+
+In the `half_slow` molecular replay, most particles that crossed 5 nm reached it
+by sulfate uptake. The frozen CLOUD model counted 430,921 growth crossings and
+651 merger crossings. The native Particula rule and the frozen counter agreed separately
+for growth and mergers in every box and interval (64 boxes × 356 intervals). A merger contributed one
+crossing only when both parents were smaller than 5 nm and their product
+reached the threshold. These are simulated events. The chamber measurements
+constrain particle abundance and size without identifying individual mergers.
+[Interval rates](five-nm-flux/passages.csv) · [Validation result](five-nm-flux/native-crossings.json)
+
+The comparison feeds the native rule every accepted update, including those
+that stay on one side of the cut. The frozen engine defines 5 nm by interpolation
+on its sulfate-inventory grid. For the comparison, the code scales each
+inventory by the inventory at 5 nm and multiplies by the volume of a 5 nm
+sphere. It checks that rounding preserves each parent's and product's position
+relative to the cut. This mapping tests threshold classification on identical
+events. An independent native chamber trajectory would also depend on its
+growth and collision models. [Event sampling](five-nm-flux/passages.cpp) ·
+[Native comparison](five-nm-flux/compare_crossings.py)
+
+With `ENGINE`, `PY` and `out` as above, run the optional comparison from this
+checkout. The recorded comparison used the frozen engine at `af0dc67bf7`,
+CUDA for cluster transport to 2.9 nm and OpenMP for the downstream 5 nm
+growth and merger events. Warp CPU classifies the streamed events. The command checks
+the archived signed and number trajectories, the per-box counters, and the
+pooled interval rates, then writes `native-crossings.json`. The rate for each
+channel divides its interval count by elapsed seconds and sampled volume
+(64 × 0.04 cm³). Multiply the archived cm⁻³ s⁻¹ rates by 10⁶ for m⁻³ s⁻¹.
+
+```bash
+bash five-nm-flux/replay.sh "$ENGINE" "$out/native-crossings" "$PY" --compare-crossings
+```
+
 ## Check the independent observations
 
 For the ammonium sulfate comparison, save the E-AIM HTML as `observations-source.html` and the original Cheng article PDF as `cheng2015.pdf` in one directory. The extractors check the source bytes before using individual measurements and the vector geometry of Figure 2a. After the water-uptake replay, run the following with `REFERENCE_INPUTS` set to that directory. The generated residuals compare like liquid compositions. Mapping those measurements to a CLOUD particle diameter additionally assumes the model's surface tension, density and Kelvin correction. [E-AIM ammonium sulfate tables](https://www.aim.env.uea.ac.uk/aim/accent3/nh42so4-all.html#section2) · [Cheng et al., 2015](https://doi.org/10.1038/ncomms6923)

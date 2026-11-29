@@ -7,6 +7,7 @@ packet=Path(os.environ['PACKET'])
 parent=packet/'ammonia-sequence'
 sys.path.insert(0,str(parent))
 libdir,output,temp=map(Path,sys.argv[1:4])
+export_box_counts = os.environ.get("CLOUD_CROSSING_FD") is not None
 settings=parent/'10-signed-transfer/half_slow.json'
 sys.argv=[str(parent/'simulate.py'),str(settings),str(temp),str(libdir)]
 res=runpy.run_path(sys.argv[0],run_name='__main__')
@@ -14,6 +15,8 @@ nt=len(res['ch'].hours);boxes=res['boxes']
 counts=np.zeros((boxes,nt-1,2),dtype='i4')
 lib=ct.CDLL(str(libdir/'particles.so'));lib.read_crossings.argtypes=[ct.c_void_p]
 lib.read_crossings(counts.ctypes.data)
+if export_box_counts:
+    np.save(temp/'box-crossings.npy', counts)
 h=res['ch'].hours;dt=np.diff(h)*3600
 pop=counts.sum(0)/(res['vol']*boxes*dt[:,None])
 pd.DataFrame(dict(start_h=h[:-1],end_h=h[1:],stage=res['ch'].st[:-1],growth_cm3_s=pop[:,0],

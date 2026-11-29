@@ -54,6 +54,7 @@ the full collection of CPU strategies or direct GPU mechanism masks.
 | Ion cleanup | `IonNeutralCleanup` | Exports neutral ion-only products from reserved material lanes; retains neutralized aerosol particles and records exported mass. |
 | Ion condensation exclusion | `IonCondensationExclusion` | Companion configuration gating ion-only vapor proposals before inventory limiting in every substep. |
 | Seed cohort | `SeedCohort` | Original unit-count seed lineages; first passage before background capture; observes after every physical process. |
+| Diameter crossings | `DiameterCrossings` | Fixed-step Warp CPU, resolved unit counts, monotone isothermal growth, Brownian coagulation and optional wall loss. |
 
 Prepared charged coagulation accepts `HardSphereKernelStrategy`,
 `CoulombDyachkov2007KernelStrategy`, `CoulombGatti2008KernelStrategy`,
@@ -298,6 +299,43 @@ is exactly zero. Check each species' initial mass plus injected mass against
 remaining mass plus exported mass. The ledgers participate in CUDA capture and
 exact checkpoint continuation. Unit active counts are required throughout;
 evolving fractional counts fault before a box is modified.
+
+## Count products reaching a diameter
+
+Use `DiameterCrossings` to count the particles that reach a chosen diameter by
+vapor uptake or by merging. A 4 nm sphere that grows to 5 nm contributes one
+growth event. Two equal-density 4 nm spheres form one 5.04 nm product and
+contribute one merger event. If either parent was already 5 nm or larger, the
+merger contributes zero. A subsequent loss leaves the recorded event intact.
+The diameter is the spherical equivalent of the summed material volumes.
+
+Compose the observer with the physical processes in their intended order.
+Take two readings on the same trajectory to calculate per-box and pooled
+interval rates. The first column is growth and the second is coagulation.
+
+```python
+from particula.execution.crossings import DiameterCrossings
+
+processes = condensation | coagulation | DiameterCrossings(target_diameter=5e-9)
+with processes.prepare(aerosol, device="cpu", time_step=1.0) as sim:
+    start = sim.crossing_observation()
+    sim.run(10)
+    interval = sim.crossing_observation().interval_since(start)
+    growth_counts = interval.counts[:, 0]
+    merger_rates = interval.rates[:, 1]  # m⁻³ s⁻¹ in each box
+    pooled_rates = interval.pooled_rates  # both channels over total exposure
+```
+
+The observer starts at zero and checks each accepted isothermal condensation
+substep and each applied Brownian pair. A decrease in particle material volume
+faults the simulation when synchronized or observed. Use fixed box volumes,
+one particle per occupied slot, and fixed-step Warp CPU execution. Prepared
+checkpoints preserve the cumulative counts and box identities, so an interval
+can begin before a checkpoint and end after its exact continuation.
+
+The [worked growth and merger examples](../../studies/examples/particle-processes/coagulation/diameter_crossings.py)
+illustrate the effect of sampling cadence. The [CLOUD comparison](../../../studies/cloud-1833/FOLLOWUPS.md#check-how-simulated-particles-reach-5-nm)
+checks the counting rule on the same events as the reference study.
 
 ## Original seed lineages
 
