@@ -3600,6 +3600,7 @@ invalid.
 - `particula.execution.cpu_context`
 - `particula.execution.cpu_restart`
 - `particula.execution.cpu_simulation`
+- `particula.execution.crossings`
 - `particula.execution.diagnostics`
 - `particula.execution.errors`
 - `particula.execution.extension_guards`
@@ -3630,6 +3631,7 @@ invalid.
 - `particula.execution.prepared_checkpoint`
 - `particula.execution.prepared_cohort`
 - `particula.execution.prepared_condensation`
+- `particula.execution.prepared_crossings`
 - `particula.execution.prepared_diagnostics`
 - `particula.execution.prepared_extensions`
 - `particula.execution.prepared_guards`

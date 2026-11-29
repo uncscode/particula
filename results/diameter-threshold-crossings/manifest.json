@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 6.255732194054872,
+  "package_source_sha256": "86027ac925508ec69626f9677e435daadf075322616f6a76f027c3a5701d69b0",
+  "scientific_source_sha256": "eef7c044b3d7d92110863061efa22cbea60714ff5e33aba191c0598c20667eb2",
+  "input_sha256": {
+    "particula/execution/crossings.py": "494c11573f41d65996e94e29bd5ef714451850c740ecea8a627846b0e45c2820",
+    "particula/execution/prepared_crossings.py": "01aa9bd11978868ce6c87ccf8435c6fb3b2975088f69e6f9d3a4541df60d0c85",
+    "particula/execution/prepared_condensation.py": "1f3bc3b614f392fe697257b3ae6162fb789403bcec6e7a8065b7d96567102954",
+    "particula/gpu/kernels/crossings.py": "34cbb09afcb3263f80ed4563a49a8555120baff574e941efd5ac0a7a1e5605af",
+    "particula/gpu/kernels/condensation.py": "7b05bd93c1dc060e79ad53ca0864af8842efeceff94977af37583a21ff42308d",
+    "particula/gpu/kernels/coagulation.py": "39ff2f69a6c8790e8502a7586629ebfa6377f617dde5027eaafc31a3ea7c4fdb"
+  },
+  "example": "diameter-threshold-crossings",
+  "fingerprint": "f4733803c77dc67d11b91efb13713c8b029b27dbcb905f68f6ce47d6310a91f4",
+  "source": "docs/studies/examples/particle-processes/coagulation/diameter_crossings.py",
+  "revision": "2b78d8fb23a7afaf916c4daddbaf2cea58f2b868",
+  "package_dirty": false,
+  "executed_at": "2026-11-29T00:43:45.158704+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.4\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     /tmp/crossing-wp\nModule particula.gpu.kernels.condensation 2735326 load on device 'cpu' took 1.03 ms  (cached)\nModule particula.gpu.kernels.environment 0749c5a load on device 'cpu' took 0.13 ms  (cached)\nModule particula.gpu.kernels._condensation_native 4bb83eb load on device 'cpu' took 0.13 ms  (cached)\nModule particula.gpu.kernels.thermodynamics 48ddd42 load on device 'cpu' took 0.18 ms  (cached)\nModule particula.execution.prepared_guards 9442bd4 load on device 'cpu' took 0.12 ms  (cached)\nModule particula.gpu.kernels.crossings 7eeac75 load on device 'cpu' took 0.19 ms  (cached)\nModule particula.gpu.kernels.condensation 8837791 load on device 'cpu' took 0.13 ms  (cached)\nModule particula.gpu.kernels.condensation 2ef5c50 load on device 'cpu' took 0.12 ms  (cached)\nModule particula.gpu.kernels.condensation 738cb3b load on device 'cpu' took 0.19 ms  (cached)\nModule particula.gpu.kernels._condensation_native dadea1f load on device 'cpu' took 0.13 ms  (cached)\nModule particula.gpu.kernels.condensation c71949e load on device 'cpu' took 0.16 ms  (cached)\nModule particula.gpu.kernels._condensation_native 03a4549 load on device 'cpu' took 0.18 ms  (cached)\nModule particula.gpu.kernels.condensation ede8a9e load on device 'cpu' took 0.30 ms  (cached)\nModule particula.gpu.kernels._condensation_native eaa1bbf load on device 'cpu' took 0.21 ms  (cached)\nModule particula.gpu.kernels._condensation_native 071056c load on device 'cpu' took 0.21 ms  (cached)\nModule particula.gpu.kernels.condensation 67d6284 load on device 'cpu' took 0.29 ms  (cached)\nModule particula.gpu.kernels.condensation 28e2786 load on device 'cpu' took 0.33 ms  (cached)\nModule particula.gpu.kernels.condensation 2cf1f0b load on device 'cpu' took 0.36 ms  (cached)\nModule particula.gpu.kernels._condensation_native a09be9d load on device 'cpu' took 0.20 ms  (cached)\nModule particula.gpu.kernels.coagulation ac676ea load on device 'cpu' took 0.24 ms  (cached)\nModule particula.gpu.kernels._coagulation_native c1df7de load on device 'cpu' took 0.14 ms  (cached)\nModule particula.gpu.kernels._brownian_parallel 1e32053 load on device 'cpu' took 0.35 ms  (cached)\nModule particula.gpu.kernels._brownian_parallel 9a1a29e load on device 'cpu' took 0.30 ms  (cached)\nModule particula.gpu.kernels._coagulation_budget 45a9ea0 load on device 'cpu' took 0.15 ms  (cached)\nModule particula.gpu.kernels._brownian_parallel 0b09bee load on device 'cpu' took 0.31 ms  (cached)\nModule particula.gpu.kernels.coagulation 42589f5 load on device 'cpu' took 0.17 ms  (cached)\nModule particula.gpu.kernels.coagulation 27f6890 load on device 'cpu' took 0.14 ms  (cached)\n"
+      },
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "5732ea8026087c85a7e493b621841604a7fefb833f3db021a86ea28bcf7b70b3",
+    "data.json": "1ad0b9c5e6bfa607dae04b9e827025f904ee022a67933fb18b75ee6dfabe2bae",
+    "figure-5-1.png": "794a11b23f41fca8fa2fd08623f831fc86dde6dc88827d1eb031b44444416dd2"
+  },
+  "simulation_fingerprint": "9c71ec11112c74c6364a712a59324363fd261742fefa891664569eb6db099d3c"
+}

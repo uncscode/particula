@@ -73088,6 +73088,7 @@ invalid.
 - `particula.execution.cpu_context`
 - `particula.execution.cpu_restart`
 - `particula.execution.cpu_simulation`
+- `particula.execution.crossings`
 - `particula.execution.diagnostics`
 - `particula.execution.errors`
 - `particula.execution.extension_guards`
@@ -73118,6 +73119,7 @@ invalid.
 - `particula.execution.prepared_checkpoint`
 - `particula.execution.prepared_cohort`
 - `particula.execution.prepared_condensation`
+- `particula.execution.prepared_crossings`
 - `particula.execution.prepared_diagnostics`
 - `particula.execution.prepared_extensions`
 - `particula.execution.prepared_guards`
@@ -82293,6 +82295,451 @@ def unpack_native(saved)
 Validate and reconstruct native fields with explicit names and shapes.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_simulation.py#L39-L63)
+
+---
+
+# particula.execution.crossings
+
+*module*
+
+Observe product formation at a volume-equivalent diameter threshold.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L1-L1)
+
+## particula.execution.crossings.CrossingInterval
+
+*class* · *dataclass*
+
+```python
+class CrossingInterval
+```
+
+Per-box counts and rates for growth (column 0) and merger (column 1).
+
+Counts and rates have shape (boxes, 2). Per-box and pooled rates use
+m⁻³ s⁻¹. Each pooled channel uses the combined volume-time exposure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L47-L57)
+
+### particula.execution.crossings.CrossingInterval.counts
+
+*attribute* · *instance attribute*
+
+```python
+counts: NDArray[np.int64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L55-L55)
+
+### particula.execution.crossings.CrossingInterval.pooled_rates
+
+*attribute* · *instance attribute*
+
+```python
+pooled_rates: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L57-L57)
+
+### particula.execution.crossings.CrossingInterval.rates
+
+*attribute* · *instance attribute*
+
+```python
+rates: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L56-L56)
+
+### particula.execution.crossings.CrossingInterval.__init__
+
+*method*
+
+```python
+def __init__(counts: NDArray[np.int64], rates: NDArray[np.float64], pooled_rates: NDArray[np.float64]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L0-L0)
+
+## particula.execution.crossings.CrossingObservation
+
+*class* · *dataclass*
+
+```python
+class CrossingObservation
+```
+
+Detached cumulative counts at a completed prepared-runner boundary.
+
+**Attributes**
+
+- `time` (`float`) — Absolute simulation time [s].
+- `box_ids` (`tuple[str, ...]`) — Stable logical identifiers in box order.
+- `volumes` (`NDArray[np.float64]`) — Represented air volume in each box [m³].
+- `counts` (`NDArray[np.int64]`) — Integer product counts (boxes, 2), growth then merger.
+- `run_id` (`bytes`) — Opaque identity preserved by exact checkpoint continuation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L60-L106)
+
+### particula.execution.crossings.CrossingObservation.box_ids
+
+*attribute* · *instance attribute*
+
+```python
+box_ids: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L73-L73)
+
+### particula.execution.crossings.CrossingObservation.counts
+
+*attribute* · *instance attribute*
+
+```python
+counts: NDArray[np.int64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L75-L75)
+
+### particula.execution.crossings.CrossingObservation.run_id
+
+*attribute* · *instance attribute*
+
+```python
+run_id: bytes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L76-L76)
+
+### particula.execution.crossings.CrossingObservation.time
+
+*attribute* · *instance attribute*
+
+```python
+time: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L72-L72)
+
+### particula.execution.crossings.CrossingObservation.volumes
+
+*attribute* · *instance attribute*
+
+```python
+volumes: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L74-L74)
+
+### particula.execution.crossings.CrossingObservation.__init__
+
+*method*
+
+```python
+def __init__(time: float, box_ids: tuple[str, ...], volumes: NDArray[np.float64], counts: NDArray[np.int64], run_id: bytes) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L0-L0)
+
+### particula.execution.crossings.CrossingObservation.interval_since
+
+*method*
+
+```python
+def interval_since(start: CrossingObservation) -> CrossingInterval
+```
+
+Calculate interval counts and rates from two cumulative readings.
+
+**Parameters**
+
+- `start` (`CrossingObservation`) — Earlier observation on the same trajectory, including one retained before restarting that trajectory from a checkpoint.
+
+**Raises**
+
+- `ValueError` — Time does not increase, box exposures or run identity
+differ, or a cumulative count decreases.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L78-L106)
+
+## particula.execution.crossings.DiameterCrossings
+
+*class* · *dataclass*
+
+```python
+class DiameterCrossings(RunnableABC)
+```
+
+Bases: `particula.runnable.RunnableABC`
+
+Count upward crossings by condensation and by applied binary mergers.
+
+Compose with fixed-step prepared Warp CPU processes. Active resolved slots
+must each represent one particle. Condensation must preserve or increase
+each particle's material volume at every substep. Wall loss may remove a
+product after it has crossed. Initial particles contribute zero events.
+
+**Parameters**
+
+- `target_diameter` (`float`) (default: `5e-09`) — Positive volume-equivalent spherical diameter [m]. Equality after an update counts when all parents began below it.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L12-L44)
+
+### particula.execution.crossings.DiameterCrossings.target_diameter
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+target_diameter: float = 5e-09
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L26-L26)
+
+### particula.execution.crossings.DiameterCrossings.__init__
+
+*method*
+
+```python
+def __init__(target_diameter: float = 5e-09) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L0-L0)
+
+### particula.execution.crossings.DiameterCrossings._validate_batch
+
+*method*
+
+```python
+def _validate_batch(aerosol)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L28-L40)
+
+### particula.execution.crossings.DiameterCrossings.execute
+
+*method*
+
+```python
+def execute(*args, **kwargs)
+```
+
+Use prepared execution to observe accepted physical updates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/crossings.py#L42-L44)
+
+### particula.execution.crossings.DiameterCrossings.__or__
+
+*method*
+
+```python
+def __or__(other: RunnableABC) -> RunnableSequence
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Chain this Runnable with another using the '|' operator.
+
+This method enables an easy way to sequence processes, so they
+can be executed in a defined order.
+
+**Parameters**
+
+- `other` (`RunnableABC`) — Another Runnable to append after this one.
+
+**Returns**
+
+- (`RunnableSequence`) — A sequence containing both processes.
+
+**Examples**
+
+```py title="Chaining two processes"
+combined_process = process1 | process2
+final_aerosol = combined_process.execute(aerosol, time_step=1.0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+
+### particula.execution.crossings.DiameterCrossings._advance_box
+
+*method*
+
+```python
+def _advance_box(aerosol, time_step)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Dispatch one staged interval through the native extension seam.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L171-L173)
+
+### particula.execution.crossings.DiameterCrossings._box_worker
+
+*method*
+
+```python
+def _box_worker(box, boxes, transaction)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Create isolated hook state for a single box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L159-L161)
+
+### particula.execution.crossings.DiameterCrossings._execute_box
+
+*method*
+
+```python
+def _execute_box(aerosol, time_step, sub_steps=1)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Execute the single-box numerical building block.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L175-L177)
+
+### particula.execution.crossings.DiameterCrossings._is_stochastic
+
+*method*
+
+```python
+def _is_stochastic(aerosol)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Report whether this process requires independent box streams.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L155-L157)
+
+### particula.execution.crossings.DiameterCrossings._prepare_commit
+
+*method*
+
+```python
+def _prepare_commit(workers, uses_context)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Prepare a non-failing diagnostics publisher before numeric writes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L163-L165)
+
+### particula.execution.crossings.DiameterCrossings._rate_box
+
+*method*
+
+```python
+def _rate_box(aerosol)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Evaluate the single-box numerical building block.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L167-L169)
+
+### particula.execution.crossings.DiameterCrossings._writer_fields
+
+*method*
+
+```python
+def _writer_fields(aerosol)
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Declare numeric destinations for transactional publication.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L151-L153)
+
+### particula.execution.crossings.DiameterCrossings.prepare
+
+*method*
+
+```python
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Upload native state once and prepare supported resident GPU physics.
+
+**Parameters**
+
+- `aerosol` (`Aerosol`) — Initial native particle, gas and environment state.
+- `time_step` (`float`) — Fixed duration of each complete process cycle [s].
+- `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default; CPU execution uses execute().
+- `device` (`str`) (default: `'cuda:0'`) — Explicit Warp device, default CUDA device zero.
+- `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
+- `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
+- `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
+- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
+- `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
+
+**Returns**
+
+- (`PreparedSimulation`) — An owned PreparedSimulation. Use its context manager or close().
+- (`PreparedSimulation`) — snapshot() returns detached CPU state for analysis and plotting.
+
+**Raises**
+
+- `ValueError` — If process physics or state cannot be represented.
+- `RuntimeError` — If the requested runtime/device is unavailable.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+
+### particula.execution.crossings.DiameterCrossings.rate
+
+*method*
+
+```python
+def rate(aerosol: Aerosol) -> Any
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Evaluate detached box hooks and retain a leading box axis.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L72-L87)
+
+### particula.execution.crossings.DiameterCrossings.resume
+
+*method*
+
+```python
+def resume(checkpoint: SimulationCheckpoint, *, backend: Backend | None = None, device: str | None = None, process_registry=None, retry_subcycling=None) -> PreparedSimulation
+```
+
+Inherited from: `particula.runnable.RunnableABC`
+
+Resume exact saved state using the same process configuration.
+
+**Parameters**
+
+- `checkpoint` (`SimulationCheckpoint`) — SimulationCheckpoint from a prepared owner.
+- `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default.
+- `device` (`str | None`) (default: `None`) — Exact checkpoint device by default; migration rejects.
+- `process_registry` (default: `None`) — Compatible caller-supplied GPU implementations.
+- `retry_subcycling` (default: `None`) — Explicitly relax a saved adaptive coagulation policy while retaining the outer timestep and random streams.
+
+**Returns**
+
+- (`PreparedSimulation`) — A new owner preserving state, RNG words, timestep and counters.
+- (`PreparedSimulation`) — Capture is explicit again; native graph handles are never restored.
+
+**Raises**
+
+- `ValueError` — If configuration, order, schema or device differs, or
+current population cannot be admitted (e.g. unequal Brownian
+counts after a later process injected new particles).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
 
 ---
 
@@ -99247,7 +99694,7 @@ Binding and auxiliary maps are shared with the owner to preserve resource
 identity. Only setup mutates these maps; retained operations capture their
 fixed buffers. ``refresh`` publishes the derived-state refresh operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L29-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L30-L66)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.auxiliary
 
@@ -99257,7 +99704,7 @@ fixed buffers. ``refresh`` publishes the derived-state refresh operation.
 auxiliary: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L48-L48)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.bindings
 
@@ -99267,7 +99714,17 @@ auxiliary: dict[str, Any]
 bindings: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L47-L47)
+
+### particula.execution.preparation_context.BuiltinPreparationContext.crossings
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+crossings: PreparedCrossings | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L51-L51)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.device
 
@@ -99277,7 +99734,7 @@ bindings: dict[str, Any]
 device: Device
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L42-L42)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.failure
 
@@ -99287,7 +99744,7 @@ device: Device
 failure: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L44-L44)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.fields
 
@@ -99297,7 +99754,7 @@ failure: Any
 fields: FieldBuffers
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L46-L46)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.observers
 
@@ -99307,7 +99764,7 @@ fields: FieldBuffers
 observers: list[Callable[[], object]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L49-L49)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.plans
 
@@ -99317,7 +99774,7 @@ observers: list[Callable[[], object]]
 plans: tuple[_ProcessPlan | _RegisteredPlan, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L45-L45)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.refresh
 
@@ -99327,7 +99784,7 @@ plans: tuple[_ProcessPlan | _RegisteredPlan, ...]
 refresh: Callable[[], None] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L50-L50)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.registry
 
@@ -99337,7 +99794,7 @@ refresh: Callable[[], None] | None = None
 registry: GPUResourceRegistry
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L41-L41)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.session
 
@@ -99347,7 +99804,7 @@ registry: GPUResourceRegistry
 session: ResidentSession
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L40-L40)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.time_step
 
@@ -99357,7 +99814,7 @@ session: ResidentSession
 time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L43-L43)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.wp
 
@@ -99367,7 +99824,7 @@ time_step: float
 wp: ModuleType
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L39-L39)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.environment
 
@@ -99379,7 +99836,7 @@ environment: WarpEnvironmentData
 
 Expose the already validated box environment buffer layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L62-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L64-L66)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.gas
 
@@ -99391,7 +99848,7 @@ gas: WarpGasData
 
 Expose the already validated full-gas buffer layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L57-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L59-L61)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.particles
 
@@ -99403,14 +99860,14 @@ particles: WarpParticleData
 
 Expose the already validated native particle buffer layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L52-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L54-L56)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.__init__
 
 *method*
 
 ```python
-def __init__(wp: ModuleType, session: ResidentSession, registry: GPUResourceRegistry, device: Device, time_step: float, failure: Any, plans: tuple[_ProcessPlan | _RegisteredPlan, ...], fields: FieldBuffers, bindings: dict[str, Any], auxiliary: dict[str, Any], observers: list[Callable[[], object]], refresh: Callable[[], None] | None = None) -> None
+def __init__(wp: ModuleType, session: ResidentSession, registry: GPUResourceRegistry, device: Device, time_step: float, failure: Any, plans: tuple[_ProcessPlan | _RegisteredPlan, ...], fields: FieldBuffers, bindings: dict[str, Any], auxiliary: dict[str, Any], observers: list[Callable[[], object]], refresh: Callable[[], None] | None = None, crossings: PreparedCrossings | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L0-L0)
@@ -99445,7 +99902,7 @@ pending work, and ``snapshot`` returns detached CPU data for analysis.
 Closing waits for outstanding work and releases owned storage without an
 automatic download. Instances serialize their own operations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L23-L743)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L23-L783)
 
 ### particula.execution.prepared.PreparedSimulation._adaptive_allocation
 
@@ -99747,7 +100204,7 @@ captured: bool
 
 Report whether subsequent steps use this owner's live CUDA graph.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L679-L682)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L719-L722)
 
 ### particula.execution.prepared.PreparedSimulation.closed
 
@@ -99759,7 +100216,7 @@ closed: bool
 
 Report whether owned resources have been released.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L303-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L317-L319)
 
 ### particula.execution.prepared.PreparedSimulation.completed_steps
 
@@ -99771,7 +100228,7 @@ completed_steps: int
 
 Return enqueued steps; synchronization establishes device success.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L282-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L296-L301)
 
 ### particula.execution.prepared.PreparedSimulation.current_time
 
@@ -99783,7 +100240,7 @@ current_time: float
 
 Return absolute enqueued time [s], including the initial time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L298-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L312-L314)
 
 ### particula.execution.prepared.PreparedSimulation.device
 
@@ -99795,7 +100252,7 @@ device: Device
 
 Return the explicit backend and canonical native device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L272-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L286-L288)
 
 ### particula.execution.prepared.PreparedSimulation.gas_names
 
@@ -99807,7 +100264,7 @@ gas_names: tuple[str, ...]
 
 Return the fixed full-gas order for updates and analysis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L537-L541)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L552-L556)
 
 ### particula.execution.prepared.PreparedSimulation.simulated_time
 
@@ -99819,7 +100276,7 @@ simulated_time: float
 
 Return enqueued simulated time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L290-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L304-L309)
 
 ### particula.execution.prepared.PreparedSimulation.time_step
 
@@ -99831,7 +100288,7 @@ time_step: float
 
 Return the frozen duration of one process sequence, in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L277-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L291-L293)
 
 ### particula.execution.prepared.PreparedSimulation.__enter__
 
@@ -99843,7 +100300,7 @@ def __enter__() -> PreparedSimulation
 
 Enter an active simulation's explicit ownership scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L736-L739)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L776-L779)
 
 ### particula.execution.prepared.PreparedSimulation.__exit__
 
@@ -99855,7 +100312,7 @@ def __exit__(*_exc: object) -> None
 
 Release resources on normal exit and exceptions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L741-L743)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L781-L783)
 
 ### particula.execution.prepared.PreparedSimulation.__init__
 
@@ -99879,7 +100336,7 @@ def _bind(plans: tuple[Any, ...]) -> None
 
 Compile a validated process plan against the owned resident state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L167-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L167-L248)
 
 ### particula.execution.prepared.PreparedSimulation._check_device_failure
 
@@ -99891,7 +100348,7 @@ def _check_device_failure(failure)
 
 Interpret the compact device status on the owner stream.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L391-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L405-L444)
 
 ### particula.execution.prepared.PreparedSimulation._empty
 
@@ -99915,7 +100372,7 @@ def _fault() -> None
 
 Preserve resident fault and graph invalidation semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L258-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L272-L283)
 
 ### particula.execution.prepared.PreparedSimulation._finish_adaptive_step
 
@@ -99927,7 +100384,7 @@ def _finish_adaptive_step()
 
 Observe status once and restore before releasing a rejected token.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L350-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L364-L379)
 
 ### particula.execution.prepared.PreparedSimulation._require_active
 
@@ -99939,7 +100396,7 @@ def _require_active() -> None
 
 Reject terminal state before observing or enqueueing anything.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L243-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L257-L265)
 
 ### particula.execution.prepared.PreparedSimulation._scope
 
@@ -99951,7 +100408,7 @@ def _scope()
 
 Select this owner's device/stream without inter-stream events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L236-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L250-L255)
 
 ### particula.execution.prepared.PreparedSimulation._upload
 
@@ -99975,7 +100432,7 @@ def _wait() -> None
 
 Wait only for this simulation's CUDA stream (CPU work is eager).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L253-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L267-L270)
 
 ### particula.execution.prepared.PreparedSimulation.capture
 
@@ -99993,7 +100450,7 @@ identities stay fixed; forcing updates may change values in place.
 Warp CPU rejects. Warp may instantiate its executable on first replay;
 performance measurements should warm up that replay separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L684-L696)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L724-L736)
 
 ### particula.execution.prepared.PreparedSimulation.checkpoint
 
@@ -100009,7 +100466,7 @@ Unlike a CPU snapshot, this in-memory checkpoint preserves random
 streams, GPU-only fields and step counters. Resume on the same device
 through the original runnable or an equivalently configured sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L666-L676)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L706-L716)
 
 ### particula.execution.prepared.PreparedSimulation.close
 
@@ -100021,7 +100478,7 @@ def close() -> None
 
 Wait and release owned storage without downloading a final state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L704-L734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L744-L774)
 
 ### particula.execution.prepared.PreparedSimulation.coagulation_diagnostics
 
@@ -100039,7 +100496,7 @@ With include_pairs=True the ordered collision log is downloaded. Each
 adaptive pass ends at pair_end_offsets[pass, box]. Entries beyond
 the final offset are unused. This observer never downloads particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L485-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L500-L549)
 
 ### particula.execution.prepared.PreparedSimulation.cohort_diagnostics
 
@@ -100055,7 +100512,29 @@ Counts partition initial seeds into reached, captured and unresolved.
 Unresolved lineages are censored at the chosen observation end time.
 These are lineage counts, not the number of surviving particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L647-L664)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L687-L704)
+
+### particula.execution.prepared.PreparedSimulation.crossing_observation
+
+*method*
+
+```python
+def crossing_observation()
+```
+
+Read cumulative per-box growth and merger counts at the current time.
+
+**Returns**
+
+- A detached CrossingObservation with raw counts, box identities,
+- represented volumes [m³] and completed simulation time [s].
+
+**Raises**
+
+- `ValueError` — The observer is absent or a substep violated its
+monotone-growth contract.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L662-L685)
 
 ### particula.execution.prepared.PreparedSimulation.diagnostics
 
@@ -100072,7 +100551,7 @@ Observe detached box/species reductions without downloading slots.
 - (`SimulationDiagnostics`) — SimulationDiagnostics with number, charge and mass concentrations,
 - (`SimulationDiagnostics`) — active-slot counts, forcing, and optional last-step latent energy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L467-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L482-L498)
 
 ### particula.execution.prepared.PreparedSimulation.ion_cleanup_diagnostics
 
@@ -100087,7 +100566,7 @@ Observe cumulative exported particles and mass [kg, box by species].
 Exported charge is exactly zero by construction. Returned arrays are
 detached; this explicit observation synchronizes the prepared owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L628-L645)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L643-L660)
 
 ### particula.execution.prepared.PreparedSimulation.ion_source_diagnostics
 
@@ -100102,7 +100581,7 @@ Return cumulative injected pairs and mass [kg] for each box.
 This explicit observation synchronizes and returns detached arrays.
 Mass is extensive, in the native particle species order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L605-L626)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L620-L641)
 
 ### particula.execution.prepared.PreparedSimulation.run
 
@@ -100114,7 +100593,7 @@ def run(steps: int) -> None
 
 Enqueue a nonnegative integer number of fixed-duration steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L367-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L381-L390)
 
 ### particula.execution.prepared.PreparedSimulation.snapshot
 
@@ -100131,7 +100610,7 @@ snapshots, including when explicitly targeting Warp CPU. Derived vapor
 pressure and random streams belong to execution/checkpoint state rather
 than the CPU aerosol schema.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L431-L465)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L446-L480)
 
 ### particula.execution.prepared.PreparedSimulation.step
 
@@ -100149,7 +100628,7 @@ outer step on-device. Fixed steps defer observation.
 A launch failure faults the binding. Earlier writes are not rolled back.
 Asynchronous errors surface at a later synchronization or snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L307-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L321-L362)
 
 ### particula.execution.prepared.PreparedSimulation.synchronize
 
@@ -100161,7 +100640,7 @@ def synchronize() -> None
 
 Wait for pending work and surface asynchronous execution failures.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L378-L389)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L392-L403)
 
 ### particula.execution.prepared.PreparedSimulation.uncapture
 
@@ -100173,7 +100652,7 @@ def uncapture() -> None
 
 Wait, release the graph and return to ordinary prepared execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L698-L702)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L738-L742)
 
 ### particula.execution.prepared.PreparedSimulation.update_environment
 
@@ -100192,7 +100671,7 @@ condensation, saturation is derived and cannot be prescribed here.
 This explicit forcing boundary waits for prior work and its uploads.
 Invalid values reject before any resident field is changed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L543-L582)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L558-L597)
 
 ### particula.execution.prepared.PreparedSimulation.update_gas
 
@@ -100209,7 +100688,7 @@ This explicit boundary waits for pending work, uploads owned values,
 and refreshes derived saturation when condensation supplies its law.
 It leaves particle state and process configuration unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L584-L603)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L599-L618)
 
 ## particula.execution.prepared.prepare_simulation
 
@@ -100221,7 +100700,7 @@ def prepare_simulation(processes: tuple[Any, ...], aerosol: Aerosol, *, backend:
 
 Validate the ordered process plan before uploading native state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L746-L846)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L786-L888)
 
 ---
 
@@ -100438,6 +100917,18 @@ Prepared configuration around canonical resident continuation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L1-L1)
 
+## particula.execution.prepared_checkpoint._auxiliary_layout
+
+*function*
+
+```python
+def _auxiliary_layout(dimensions, plans)
+```
+
+Return canonical array types and shapes for the planned observers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L262-L293)
+
 ## particula.execution.prepared_checkpoint._host_state
 
 *function*
@@ -100460,7 +100951,7 @@ def _preflight(processes, saved, backend, device, process_registry=None)
 
 Reject schema/configuration/device drift before any allocation/upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L154-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L154-L259)
 
 ## particula.execution.prepared_checkpoint._restore_after_binding
 
@@ -100477,7 +100968,7 @@ direct adapters initialize shared registry buffers and thermodynamics at
 setup, so restore their exact checkpoint contents after compilation. Keep
 staging alive until the dedicated stream finishes every copy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L324-L368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L338-L382)
 
 ## particula.execution.prepared_checkpoint._restore_work_policy
 
@@ -100499,9 +100990,9 @@ Recover the exact sampler and optional adaptive controller versions.
 def _validate_auxiliary(saved, plans)
 ```
 
-Validate the optional last-step energy before setup or upload.
+Validate auxiliary inventories and counts before setup or upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L259-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L296-L335)
 
 ## particula.execution.prepared_checkpoint.checkpoint
 
@@ -100525,7 +101016,7 @@ def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint, *
 
 Restore owned arrays and counters on the exact checkpoint device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L371-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L385-L475)
 
 ---
 
@@ -100669,7 +101160,7 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L454)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -100682,6 +101173,162 @@ def plan_condensation(process, aerosol, *, allow_zero_vapor=False) -> _ProcessPl
 Freeze representable physical parameters before any upload.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L318)
+
+---
+
+# particula.execution.prepared_crossings
+
+*module*
+
+Bind diameter crossing counters to committed prepared process updates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L1-L1)
+
+## particula.execution.prepared_crossings.PreparedCrossings
+
+*class*
+
+```python
+class PreparedCrossings
+```
+
+Own pre-update slot volumes and the cumulative product ledger.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L55-L139)
+
+### particula.execution.prepared_crossings.PreparedCrossings.device
+
+*attribute* · *instance attribute*
+
+```python
+device = device
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L78-L78)
+
+### particula.execution.prepared_crossings.PreparedCrossings.inputs
+
+*attribute* · *instance attribute*
+
+```python
+inputs = volumes + [wp.float64(np.pi / 6 * diameter ** 3), counts, context.failure]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L73-L77)
+
+### particula.execution.prepared_crossings.PreparedCrossings.shape
+
+*attribute* · *instance attribute*
+
+```python
+shape = shape
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L82-L82)
+
+### particula.execution.prepared_crossings.PreparedCrossings.volumes
+
+*attribute* · *instance attribute*
+
+```python
+volumes = volumes
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L81-L81)
+
+### particula.execution.prepared_crossings.PreparedCrossings.wp
+
+*attribute* · *instance attribute*
+
+```python
+wp = wp
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L79-L79)
+
+### particula.execution.prepared_crossings.PreparedCrossings.__init__
+
+*method*
+
+```python
+def __init__(context, diameter)
+```
+
+Allocate buffers once for a fixed box and slot layout.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L58-L82)
+
+### particula.execution.prepared_crossings.PreparedCrossings.growth
+
+*method*
+
+```python
+def growth()
+```
+
+Count new products and verify monotonicity after each substep.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L95-L104)
+
+### particula.execution.prepared_crossings.PreparedCrossings.save
+
+*method*
+
+```python
+def save()
+```
+
+Save each slot's pre-update material volume [m³].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L84-L93)
+
+### particula.execution.prepared_crossings.PreparedCrossings.wrap
+
+*method*
+
+```python
+def wrap(operation, family, bindings)
+```
+
+Snapshot parents before each pass and inspect only applied pairs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L106-L139)
+
+## particula.execution.prepared_crossings.compile_crossings
+
+*function*
+
+```python
+def compile_crossings(_plan, _context)
+```
+
+Physical operations run the observer independent of composition order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L19-L21)
+
+## particula.execution.prepared_crossings.plan_crossings
+
+*function*
+
+```python
+def plan_crossings(process, _aerosol)
+```
+
+Freeze the diameter and channel definition in restart metadata.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L11-L16)
+
+## particula.execution.prepared_crossings.validate_crossings
+
+*function*
+
+```python
+def validate_crossings(plans, device)
+```
+
+Reject unsupported runners and physics before binding resident state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_crossings.py#L24-L52)
 
 ---
 
@@ -101035,7 +101682,7 @@ def _wrap(context: BuiltinPreparationContext, plan, operation, before, fields)
 
 Prepare a single family's event launches against fixed buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L123-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L126-L254)
 
 ## particula.execution.prepared_particle_fields.attach_transport
 
@@ -101047,7 +101694,7 @@ def attach_transport(prepared, context: BuiltinPreparationContext)
 
 Retain sparse overlap records from the native resampling sweep.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L45-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L48-L64)
 
 ## particula.execution.prepared_particle_fields.validate_particle_fields
 
@@ -101059,7 +101706,7 @@ def validate_particle_fields(aerosol, plans)
 
 Reject undefined particle events before uploading any state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L17-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L17-L45)
 
 ## particula.execution.prepared_particle_fields.wrap_particle_fields
 
@@ -101071,7 +101718,7 @@ def wrap_particle_fields(context: BuiltinPreparationContext, plans, operations)
 
 Retain lifecycle operations without per-step allocations or readbacks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L64-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_particle_fields.py#L67-L123)
 
 ---
 
@@ -101217,7 +101864,7 @@ def _builtin_adapters_by_family() -> dict[str, _BuiltinAdapter]
 
 Resolve normalized families without changing scientific admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L131-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L131-L170)
 
 ## particula.execution.prepared_processes._builtin_registry
 
@@ -101229,7 +101876,7 @@ def _builtin_registry() -> ProcessRegistry[_BuiltinAdapter]
 
 Build exact-type native adapters using the common registry contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L168-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L173-L234)
 
 ## particula.execution.prepared_processes._compile_coagulation
 
@@ -101241,7 +101888,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L473-L582)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L482-L591)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -101253,7 +101900,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L408-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L417-L438)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -101265,7 +101912,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L400-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L409-L414)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -101277,7 +101924,7 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L432-L470)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L441-L479)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -101289,7 +101936,7 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze supported collision laws and equal represented counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L244-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L253-L339)
 
 ## particula.execution.prepared_processes._plan_dilution
 
@@ -101301,7 +101948,7 @@ def _plan_dilution(process: Any, _aerosol: Aerosol) -> _ProcessPlan
 
 Freeze the exact exponential dilution coefficient in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L228-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L237-L250)
 
 ## particula.execution.prepared_processes._plan_process
 
@@ -101325,7 +101972,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L333-L397)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L342-L406)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 
@@ -101618,11 +102265,12 @@ runnable sequence. Schema v2 adds absolute initial time, field descriptors
 and bytes, declared adapter-state bytes, and the device clock. Python
 implementations are supplied again through the registry at restart.
 The explicit v1 reader accepts built-in-only state with a zero time origin.
-Auxiliary bytes preserve last-step latent energy.
+Auxiliary bytes preserve process ledgers, including crossing counts and
+run identity when the diameter observer is enabled.
 Resident CPU inspection arrays are detached but are not restart authority.
 This is not a portable disk format or a device-migration interface.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L20-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L20-L47)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.auxiliary
 
@@ -101632,7 +102280,7 @@ This is not a portable disk format or a device-migration interface.
 auxiliary: tuple[CheckpointPayload, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L40-L40)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.clock
 
@@ -101642,7 +102290,7 @@ auxiliary: tuple[CheckpointPayload, ...] = ()
 clock: CheckpointPayload | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L45-L45)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.execution_mode
 
@@ -101652,7 +102300,7 @@ clock: CheckpointPayload | None = None
 execution_mode: str = 'resident'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L46-L46)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.extension_state
 
@@ -101662,7 +102310,7 @@ execution_mode: str = 'resident'
 extension_state: tuple[CheckpointPayload, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L44-L44)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.field_payloads
 
@@ -101672,7 +102320,7 @@ extension_state: tuple[CheckpointPayload, ...] = ()
 field_payloads: tuple[CheckpointPayload, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L43-L43)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.field_specs
 
@@ -101682,7 +102330,7 @@ field_payloads: tuple[CheckpointPayload, ...] = ()
 field_specs: tuple[FieldSpec, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L42-L42)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.host_rng
 
@@ -101692,7 +102340,7 @@ field_specs: tuple[FieldSpec, ...] = ()
 host_rng: bytes | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L47-L47)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.initial_time
 
@@ -101702,7 +102350,7 @@ host_rng: bytes | None = None
 initial_time: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L41-L41)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.processes
 
@@ -101712,7 +102360,7 @@ initial_time: float = 0.0
 processes: tuple[_ProcessPlan | GPUProcessPlan, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L38-L38)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.resident
 
@@ -101722,7 +102370,7 @@ processes: tuple[_ProcessPlan | GPUProcessPlan, ...]
 resident: ResidentCheckpoint
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L37-L37)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.schema_version
 
@@ -101732,7 +102380,7 @@ resident: ResidentCheckpoint
 schema_version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L36-L36)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.time_step
 
@@ -101742,7 +102390,7 @@ schema_version: int
 time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L39-L39)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.__init__
 
@@ -101771,7 +102419,7 @@ includes multiplicity. Latent energy, when configured, is the last step's
 signed per-box/full-gas energy [J]. Temperature is K, pressure Pa,
 and volume m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L49-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L50-L74)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.active_slots
 
@@ -101781,7 +102429,7 @@ and volume m³.
 active_slots: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L65-L65)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.charge_concentration
 
@@ -101791,7 +102439,7 @@ active_slots: np.ndarray
 charge_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L67-L67)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.completed_steps
 
@@ -101801,7 +102449,7 @@ charge_concentration: np.ndarray
 completed_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L62-L62)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.gas_concentration
 
@@ -101811,7 +102459,7 @@ completed_steps: int
 gas_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L69-L69)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.gas_names
 
@@ -101821,7 +102469,7 @@ gas_concentration: np.ndarray
 gas_names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L64-L64)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.latent_heat_energy
 
@@ -101831,7 +102479,7 @@ gas_names: tuple[str, ...]
 latent_heat_energy: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L74-L74)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.number_concentration
 
@@ -101841,7 +102489,7 @@ latent_heat_energy: np.ndarray | None
 number_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L66-L66)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.particle_mass_concentration
 
@@ -101851,7 +102499,7 @@ number_concentration: np.ndarray
 particle_mass_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L68-L68)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.pressure
 
@@ -101861,7 +102509,7 @@ particle_mass_concentration: np.ndarray
 pressure: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L71-L71)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.saturation_ratio
 
@@ -101871,7 +102519,7 @@ pressure: np.ndarray
 saturation_ratio: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L72-L72)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.simulated_time
 
@@ -101881,7 +102529,7 @@ saturation_ratio: np.ndarray
 simulated_time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L63-L63)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.temperature
 
@@ -101891,7 +102539,7 @@ simulated_time: float
 temperature: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L70-L70)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.volume
 
@@ -101901,7 +102549,7 @@ temperature: np.ndarray
 volume: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L73-L73)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.__init__
 
@@ -126163,6 +126811,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels.cohort`
 - `particula.gpu.kernels.communication`
 - `particula.gpu.kernels.condensation`
+- `particula.gpu.kernels.crossings`
 - `particula.gpu.kernels.dilution`
 - `particula.gpu.kernels.environment`
 - `particula.gpu.kernels.exhaustion`
@@ -130914,7 +131563,7 @@ after a writer launches.
 - `device` (`Any`) — Active Warp device for all retained arrays.
 - `substep_time_step` (`Any`) — Equal duration of each of four substeps [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L233-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L233-L314)
 
 ### particula.gpu.kernels.condensation._PreparedCondensationCall.activity_enabled
 
@@ -130935,6 +131584,16 @@ activity_mode: Any
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L277-L277)
+
+### particula.gpu.kernels.condensation._PreparedCondensationCall.after_substep
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+after_substep: Any = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L314-L314)
 
 ### particula.gpu.kernels.condensation._PreparedCondensationCall.candidate
 
@@ -131481,7 +132140,7 @@ work_mass_transfer: Any
 *method*
 
 ```python
-def __init__(particles: Any, gas: Any, thermodynamics: Any, surface_tension: Any, mass_accommodation: Any, diffusion_coefficient_vapor: Any, total_mass_transfer: Any, work_mass_transfer: Any, demand: Any, release: Any, scale: Any, candidate: Any, finalized: Any, gas_delta: Any, dynamic_viscosity: Any, mean_free_path: Any, kappas: Any, molar_mass_reference: Any, activity_enabled: Any, activity_mode: Any, surface_tension_mode: Any, water_species_index: Any, effective_surface_tension: Any, refresh_temperature: Any, kernel_pressure: Any, latent_heat: Any, latent_heat_values: Any, latent_heat_enabled: Any, energy_transfer: Any, dimensions: tuple[int, int, int], device: Any, substep_time_step: Any, particle_masses: Any, particle_concentration: Any, particle_density: Any, gas_concentration: Any, gas_vapor_pressure: Any, gas_molar_mass: Any, gas_partitioning: Any, thermodynamics_modes: Any, thermodynamics_parameters: Any, species_binding: CondensationSpeciesBinding, particle_to_gas: Any, gas_to_particle: Any, particle_volume: Any, particle_charge: Any, distribution_kind: int, gas_species_count: int, failure: Any = None, parallel_reductions: Any = None, ion_material_indices: tuple[int, int] | None = None, kelvin_density: float = 0.0, provider: Any = None, flux_guard: Any = None, staged_arrays: tuple = (), committed_transfer: Any = None) -> None
+def __init__(particles: Any, gas: Any, thermodynamics: Any, surface_tension: Any, mass_accommodation: Any, diffusion_coefficient_vapor: Any, total_mass_transfer: Any, work_mass_transfer: Any, demand: Any, release: Any, scale: Any, candidate: Any, finalized: Any, gas_delta: Any, dynamic_viscosity: Any, mean_free_path: Any, kappas: Any, molar_mass_reference: Any, activity_enabled: Any, activity_mode: Any, surface_tension_mode: Any, water_species_index: Any, effective_surface_tension: Any, refresh_temperature: Any, kernel_pressure: Any, latent_heat: Any, latent_heat_values: Any, latent_heat_enabled: Any, energy_transfer: Any, dimensions: tuple[int, int, int], device: Any, substep_time_step: Any, particle_masses: Any, particle_concentration: Any, particle_density: Any, gas_concentration: Any, gas_vapor_pressure: Any, gas_molar_mass: Any, gas_partitioning: Any, thermodynamics_modes: Any, thermodynamics_parameters: Any, species_binding: CondensationSpeciesBinding, particle_to_gas: Any, gas_to_particle: Any, particle_volume: Any, particle_charge: Any, distribution_kind: int, gas_species_count: int, failure: Any = None, parallel_reductions: Any = None, ion_material_indices: tuple[int, int] | None = None, kelvin_density: float = 0.0, provider: Any = None, flux_guard: Any = None, staged_arrays: tuple = (), committed_transfer: Any = None, after_substep: Any = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L0-L0)
@@ -131496,7 +132155,7 @@ def _accumulate_finalized_mass_transfer_kernel(finalized: Any, total_mass_transf
 
 Add one inventory-limited transfer to the whole-call total.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1212-L1223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1213-L1224)
 
 ## particula.gpu.kernels.condensation._advance_fixed_substeps
 
@@ -131527,7 +132186,7 @@ coupling, and diagnostic sequence four times.
 - (`Any`) — A tuple containing the resident particle container and the accumulated
 - (`Any`) — finalized mass-transfer buffer, both retained by the prepared record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3164-L3403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3165-L3406)
 
 ## particula.gpu.kernels.condensation._bound_evaporation_candidate_kernel
 
@@ -131545,7 +132204,7 @@ Copy a gated proposal while bounding evaporation by owned mass.
 - `gated_transfer` (`Any`) — Already partitioning-gated transfer proposal matching ``masses`` [kg].
 - `candidate` (`Any`) — Output bounded proposal matching ``masses`` [kg].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1279-L1301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1280-L1302)
 
 ## particula.gpu.kernels.condensation._clear_energy_transfer_kernel
 
@@ -131557,7 +132216,7 @@ def _clear_energy_transfer_kernel(energy_transfer: Any) -> None
 
 Clear caller-owned whole-call energy diagnostic storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1201-L1209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1202-L1210)
 
 ## particula.gpu.kernels.condensation._clear_mass_transfer_kernel
 
@@ -131569,7 +132228,7 @@ def _clear_mass_transfer_kernel(total_mass_transfer: Any) -> None
 
 Clear the fixed-shape accumulator before the four-substep update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1188-L1198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1189-L1199)
 
 ## particula.gpu.kernels.condensation._commit_provider_step
 
@@ -131579,7 +132238,7 @@ Clear the fixed-shape accumulator before the four-substep update.
 def _commit_provider_step(staged: wp.array(dtype=Any), live: wp.array(dtype=Any), failure: wp.array(dtype=int))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3092-L3101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3093-L3102)
 
 ## particula.gpu.kernels.condensation._condensation_mass_transfer_impl
 
@@ -131591,7 +132250,7 @@ def _condensation_mass_transfer_impl(masses: Any, concentration: Any, density: A
 
 Shared raw proposal with explicit gas lookup only for native calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L561-L874)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L562-L875)
 
 ## particula.gpu.kernels.condensation._copy_pressure_to_float64_kernel
 
@@ -131608,7 +132267,7 @@ Copy normalized pressures into a float64 device buffer.
 - `pressure` (`Any`) — Normalized per-box pressure array ``(n_boxes,)`` [Pa].
 - `output` (`Any`) — Float64 per-box output array ``(n_boxes,)`` [Pa].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1081-L1094)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1082-L1095)
 
 ## particula.gpu.kernels.condensation._copy_temperature_to_float64_kernel
 
@@ -131628,7 +132287,7 @@ thermodynamic vapor-pressure refresh without changing the input buffer.
 - `temperature` (`Any`) — Normalized per-box temperature array ``(n_boxes,)`` [K].
 - `output` (`Any`) — Float64 per-box output array ``(n_boxes,)`` [K].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1062-L1078)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1063-L1079)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel
 
@@ -131640,7 +132299,7 @@ def _couple_finalized_transfer_to_gas_kernel(gas_delta: Any, gas_concentration: 
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1250-L1260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1251-L1261)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel_body
 
@@ -131656,7 +132315,7 @@ Each box-species lane subtracts a finite, concentration-weighted particle
 transfer delta from gas. Negative finalized transfer therefore adds
 evaporated inventory to gas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1226-L1247)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1227-L1248)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel_guarded
 
@@ -131668,7 +132327,7 @@ def _couple_finalized_transfer_to_gas_kernel_guarded(gas_delta: Any, gas_concent
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1263-L1276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1264-L1277)
 
 ## particula.gpu.kernels.condensation._effective_surface_tension_kernel
 
@@ -131684,7 +132343,7 @@ The output is recalculated from the current mass in each substep and reused
 for every condensing species of that particle, avoiding a full composition
 reduction per species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1043-L1059)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1044-L1060)
 
 ## particula.gpu.kernels.condensation._enqueue_prepared_condensation_call
 
@@ -131696,7 +132355,7 @@ def _enqueue_prepared_condensation_call(p)
 
 Commit a provider step once every refreshed composition passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3104-L3125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3105-L3126)
 
 ## particula.gpu.kernels.condensation._finalize_and_apply_inventory_transfer_kernel
 
@@ -131719,7 +132378,7 @@ therefore does not perform gas coupling.
 - `scale` (`Any`) — Positive-transfer fractions by box and species.
 - `finalized` (`Any`) — Output applied transfer matching ``masses`` [kg].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1379-L1404)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1380-L1405)
 
 ## particula.gpu.kernels.condensation._finalize_inventory_limited_mass_transfer
 
@@ -131768,7 +132427,7 @@ peer storage.
 > failures leave caller-owned state unchanged; this does not promise
 > rollback after a post-launch device-runtime failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2078-L2227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2079-L2228)
 
 ## particula.gpu.kernels.condensation._mapped_condensation_mass_transfer_kernel
 
@@ -131780,7 +132439,7 @@ def _mapped_condensation_mass_transfer_kernel(masses: Any, concentration: Any, d
 
 Compute particle-ordered proposals from full-gas mapped sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L977-L1040)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L978-L1041)
 
 ## particula.gpu.kernels.condensation._mapped_proposal
 
@@ -131790,7 +132449,7 @@ Compute particle-ordered proposals from full-gas mapped sources.
 def _mapped_proposal(p, activities, dest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3128-L3161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3129-L3162)
 
 ## particula.gpu.kernels.condensation._prepare_condensation_step_gpu
 
@@ -131930,7 +132589,7 @@ before launch to prevent non-isothermal arithmetic overflow.
 > only writes it. This write-only contract permits stale finite values and
 > NaN/Inf before a call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2322-L3089)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3090)
 
 ## particula.gpu.kernels.condensation._prepare_environment_properties_kernel
 
@@ -131949,7 +132608,7 @@ Precompute box-level gas properties for one condensation substep.
 - `dynamic_viscosity` (`Any`) — Output dynamic viscosity array ``(n_boxes,)`` [Pa·s].
 - `mean_free_path` (`Any`) — Output mean free path array ``(n_boxes,)`` [m].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1097-L1130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1098-L1131)
 
 ## particula.gpu.kernels.condensation._read_float64_array
 
@@ -131961,7 +132620,7 @@ def _read_float64_array(array: Any) -> np.ndarray
 
 Return a Warp array's values as a float64 NumPy array for validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L316-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L317-L319)
 
 ## particula.gpu.kernels.condensation._reduce_inventory_candidates_kernel
 
@@ -131984,7 +132643,7 @@ negative candidates contribute their magnitude to release.
 - `demand` (`Any`) — Output positive transfer demand ``(n_boxes, n_species)`` [kg/m^3].
 - `release` (`Any`) — Output evaporation release ``(n_boxes, n_species)`` [kg/m^3].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1304-L1340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1305-L1341)
 
 ## particula.gpu.kernels.condensation._scale_inventory_uptake_kernel
 
@@ -132007,7 +132666,7 @@ and otherwise the available-to-demand ratio clamped to ``[0, 1]``.
 - `release` (`Any`) — Evaporation release ``(n_boxes, n_species)`` [kg/m^3].
 - `scale` (`Any`) — Output positive-transfer fractions ``(n_boxes, n_species)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1343-L1376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1344-L1377)
 
 ## particula.gpu.kernels.condensation._validate_binary_activity_table
 
@@ -132019,7 +132678,7 @@ def _validate_binary_activity_table(table, n_species, water_index, device, calle
 
 Check both columns before any state update or device launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L399-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L400-L422)
 
 ## particula.gpu.kernels.condensation._validate_device_arrays
 
@@ -132041,7 +132700,7 @@ Validate particle and gas arrays share the same Warp device.
 
 - `ValueError` — If any particle or gas array is on a different device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2057-L2075)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2058-L2076)
 
 ## particula.gpu.kernels.condensation._validate_device_match
 
@@ -132063,7 +132722,7 @@ Validate that a Warp array is on the expected device.
 
 - `ValueError` — If the array is not on the expected device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2041-L2054)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2042-L2055)
 
 ## particula.gpu.kernels.condensation._validate_energy_transfer_buffer
 
@@ -132075,7 +132734,7 @@ def _validate_energy_transfer_buffer(energy_transfer: Any, expected_shape: tuple
 
 Validate metadata for caller-owned write-only energy output storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1532-L1552)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1533-L1553)
 
 ## particula.gpu.kernels.condensation._validate_energy_transfer_ownership
 
@@ -132087,7 +132746,7 @@ def _validate_energy_transfer_ownership(energy_transfer: Any, mutable_arrays: tu
 
 Reject energy output storage overlapping condensation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1608-L1627)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1609-L1628)
 
 ## particula.gpu.kernels.condensation._validate_finite_gas_delta
 
@@ -132099,7 +132758,7 @@ def _validate_finite_gas_delta(gas_delta: Any, device: Any) -> None
 
 Reject non-finite finalized-transfer reductions before gas mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1802-L1816)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1803-L1817)
 
 ## particula.gpu.kernels.condensation._validate_float64_species_array
 
@@ -132115,7 +132774,7 @@ Numeric-domain validation runs before the step can clear or mutate any
 caller-owned output. CUDA values are checked by a device-side preflight
 kernel; only its one-element validation result is read back.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1436-L1479)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1437-L1480)
 
 ## particula.gpu.kernels.condensation._validate_gas_arrays
 
@@ -132137,7 +132796,7 @@ Validate gas array shapes and lengths.
 
 - `ValueError` — If gas array shapes do not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1958-L1984)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1959-L1985)
 
 ## particula.gpu.kernels.condensation._validate_gas_delta_values_kernel
 
@@ -132149,7 +132808,7 @@ def _validate_gas_delta_values_kernel(gas_delta: Any, invalid: Any) -> None
 
 Record a non-finite finalized-transfer gas reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1688-L1694)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1689-L1695)
 
 ## particula.gpu.kernels.condensation._validate_int32_selector
 
@@ -132161,7 +132820,7 @@ def _validate_int32_selector(name: str, value: Any, allowed: tuple[int, ...]) ->
 
 Validate a non-boolean integer selector before Warp int32 conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L381-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L382-L397)
 
 ## particula.gpu.kernels.condensation._validate_mass_transfer_buffer
 
@@ -132183,7 +132842,7 @@ Validate mass transfer buffer shape and device.
 
 - `ValueError` — If the shape or device does not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1501-L1529)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1502-L1530)
 
 ## particula.gpu.kernels.condensation._validate_mass_transfer_ownership
 
@@ -132195,7 +132854,7 @@ def _validate_mass_transfer_ownership(mass_transfer: Any, state_arrays: tuple[An
 
 Reject a total-transfer output that aliases condensation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1630-L1651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1631-L1652)
 
 ## particula.gpu.kernels.condensation._validate_native_ownership
 
@@ -132210,7 +132869,7 @@ Reject overlaps involving any native writer before normalization.
 Primary arrays, outputs and supplied scratch must not overwrite any peer
 or configuration array. Read-only configuration may share storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2230-L2319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2231-L2320)
 
 ## particula.gpu.kernels.condensation._validate_no_overlap
 
@@ -132222,7 +132881,7 @@ def _validate_no_overlap(read_only_arrays: tuple[Any | None, ...], writable_arra
 
 Reject thermal sidecars that alias writable scratch property storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1586-L1605)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1587-L1606)
 
 ## particula.gpu.kernels.condensation._validate_p2_commit_values
 
@@ -132235,7 +132894,7 @@ def _validate_p2_commit_values(particles: Any, finalized: Any, total_mass_transf
 Validate every prospective inventory finalization state value before its
 first commit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1819-L1863)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1820-L1864)
 
 ## particula.gpu.kernels.condensation._validate_p2_commit_values_kernel
 
@@ -132248,7 +132907,7 @@ def _validate_p2_commit_values_kernel(masses: Any, finalized: Any, total_mass_tr
 Record invalid prospective inventory finalization values before mutating
 public state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1697-L1732)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1698-L1733)
 
 ## particula.gpu.kernels.condensation._validate_p2_primary_state
 
@@ -132261,7 +132920,7 @@ def _validate_p2_primary_state(particles: Any, gas: Any, dimensions: tuple[int, 
 Validate finite, non-negative primary inventory finalization state before
 launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1735-L1778)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1736-L1779)
 
 ## particula.gpu.kernels.condensation._validate_p2_primary_values_kernel
 
@@ -132274,7 +132933,7 @@ def _validate_p2_primary_values_kernel(masses: Any, concentration: Any, gas_conc
 Record invalid primary inventory finalization state without changing
 caller data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1654-L1675)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1655-L1676)
 
 ## particula.gpu.kernels.condensation._validate_p2_proposal_finiteness
 
@@ -132287,7 +132946,7 @@ def _validate_p2_proposal_finiteness(proposal: Any, dimensions: tuple[int, int, 
 Validate a freshly written proposal gating proposal immediately before
 inventory finalization mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1781-L1799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1782-L1800)
 
 ## particula.gpu.kernels.condensation._validate_p2_proposal_values_kernel
 
@@ -132299,7 +132958,7 @@ def _validate_p2_proposal_values_kernel(proposal: Any, invalid: Any) -> None
 
 Record a non-finite freshly generated proposal gating proposal.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1678-L1685)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1679-L1686)
 
 ## particula.gpu.kernels.condensation._validate_p2_sidecar_ownership
 
@@ -132312,7 +132971,7 @@ def _validate_p2_sidecar_ownership(demand: Any | None, release: Any | None, scal
 Reject inventory finalization reduction sidecars overlapping protected or
 peer storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1866-L1893)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1867-L1894)
 
 ## particula.gpu.kernels.condensation._validate_particle_arrays
 
@@ -132335,7 +132994,7 @@ Validate particle array shapes and lengths.
 
 - `ValueError` — If particle array shapes do not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1933-L1955)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1934-L1956)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_metadata
 
@@ -132347,7 +133006,7 @@ def _validate_partitioning_metadata(partitioning: Any, n_boxes: int, n_species: 
 
 Validate an active-device per-box partitioning mask's metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1999-L2015)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2000-L2016)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_values
 
@@ -132363,7 +133022,7 @@ The one-element status buffer is private disposable preflight state. Its
 readback is necessary to make arbitrary device-resident non-binary values
 observable before any caller-owned state is changed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2018-L2038)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2019-L2039)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_values_kernel
 
@@ -132375,7 +133034,7 @@ def _validate_partitioning_values_kernel(partitioning: Any, invalid: Any) -> Non
 
 Record non-binary entries in a per-box partitioning mask.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1987-L1996)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1988-L1997)
 
 ## particula.gpu.kernels.condensation._validate_scratch_ownership
 
@@ -132387,7 +133046,7 @@ def _validate_scratch_ownership(scratch_buffers: CondensationScratchBuffers, pro
 
 Reject all supplied scratch buffers overlapping peers or public state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1896-L1930)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1897-L1931)
 
 ## particula.gpu.kernels.condensation._validate_species_array
 
@@ -132410,7 +133069,7 @@ Validate per-species array length and device.
 
 - `ValueError` — If the array length or device mismatches expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1407-L1433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1408-L1434)
 
 ## particula.gpu.kernels.condensation._validate_species_values_kernel
 
@@ -132422,7 +133081,7 @@ def _validate_species_values_kernel(values: Any, require_nonnegative: wp.int32, 
 
 Record whether a species sidecar has an invalid numeric value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1482-L1498)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1483-L1499)
 
 ## particula.gpu.kernels.condensation._warp_array_memory_range
 
@@ -132437,7 +133096,7 @@ Return a contiguous Warp array's byte range.
 Ownership checks reject strided views because a single address range cannot
 distinguish their gaps from overlapping storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1555-L1583)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1556-L1584)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel
 
@@ -132449,7 +133108,7 @@ def apply_mass_transfer_kernel(masses: Any, mass_transfer: Any) -> None
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1159-L1169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1160-L1170)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel_body
 
@@ -132466,7 +133125,7 @@ Apply condensation mass transfer and clamp masses to non-negative.
 - `masses` (`Any`) — Particle masses array ``(n_boxes, n_particles, n_species)``.
 - `mass_transfer` (`Any`) — Mass transfer array matching ``masses`` shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1133-L1156)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1134-L1157)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel_guarded
 
@@ -132478,7 +133137,7 @@ def apply_mass_transfer_kernel_guarded(masses: Any, mass_transfer: Any, failure:
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1172-L1185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1173-L1186)
 
 ## particula.gpu.kernels.condensation.binary_activity_wp
 
@@ -132490,7 +133149,7 @@ def binary_activity_wp(table: Any, organic_fraction: wp.float64, material: int)
 
 Interpolate one material on the uniform binary mole-fraction grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L547-L558)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L548-L559)
 
 ## particula.gpu.kernels.condensation.condensation_mass_transfer_kernel
 
@@ -132538,7 +133197,7 @@ the original isothermal rate path.
 - `time_step` (`Any`) — Condensation substep duration [s].
 - `mass_transfer` (`Any`) — Output raw mass-transfer proposal array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L877-L974)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L878-L975)
 
 ## particula.gpu.kernels.condensation.condensation_step_gpu
 
@@ -132587,7 +133246,7 @@ API.
 - `ValueError` — If preflight rejects the containers, inputs, sidecars, or
 output ownership, or if a post-launch runtime validation fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3406-L3492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3409-L3495)
 
 ## particula.gpu.kernels.condensation.validate_condensation_activity_surface_config
 
@@ -132623,7 +133282,7 @@ ordered molar-mass reference violates the contract.
 > sidecar therefore leaves particle, gas, environment, and supplied
 > output buffers unchanged; it never falls back to legacy physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L424-L544)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L425-L545)
 
 ## particula.gpu.kernels.condensation.validate_condensation_scratch_buffers
 
@@ -132658,7 +133317,78 @@ synchronizes.
 - `ValueError` — If ``candidate`` is not the exact sidecar type or a
 supplied field has incompatible shape, dtype, or device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L321-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L322-L379)
+
+---
+
+# particula.gpu.kernels.crossings
+
+*module*
+
+Material-volume crossings for resolved, unit-count particle products.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/crossings.py#L1-L1)
+
+## particula.gpu.kernels.crossings._volume
+
+*function*
+
+```python
+def _volume(masses: wp.array3d(dtype=wp.float64), density: wp.array(dtype=wp.float64), box: int, slot: int)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/crossings.py#L19-L30)
+
+## particula.gpu.kernels.crossings.crosses_upward
+
+*function*
+
+```python
+def crosses_upward(parent: wp.float64, product: wp.float64, cut: wp.float64)
+```
+
+Return whether growth or merger of strictly smaller parents reaches cut.
+
+All three arguments use the same increasing size coordinate. Native callers
+pass material volume [m³] and use the larger parent for a binary merger.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/crossings.py#L8-L16)
+
+## particula.gpu.kernels.crossings.observe_growth
+
+*function*
+
+```python
+def observe_growth(masses: wp.array3d(dtype=wp.float64), density: wp.array(dtype=wp.float64), previous: wp.array2d(dtype=wp.float64), cut: wp.float64, counts: wp.array2d(dtype=wp.int64), failure: wp.array(dtype=wp.int32))
+```
+
+Compare consecutive substep volumes and count upward passages.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/crossings.py#L45-L66)
+
+## particula.gpu.kernels.crossings.observe_mergers
+
+*function*
+
+```python
+def observe_mergers(masses: wp.array3d(dtype=wp.float64), density: wp.array(dtype=wp.float64), previous: wp.array2d(dtype=wp.float64), cut: wp.float64, counts: wp.array2d(dtype=wp.int64), failure: wp.array(dtype=wp.int32), pairs: wp.array3d(dtype=wp.int32), applied: wp.array(dtype=wp.int32))
+```
+
+Count applied products whose larger pre-pass parent was below cut.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/crossings.py#L69-L93)
+
+## particula.gpu.kernels.crossings.save_volumes
+
+*function*
+
+```python
+def save_volumes(masses: wp.array3d(dtype=wp.float64), density: wp.array(dtype=wp.float64), previous: wp.array2d(dtype=wp.float64))
+```
+
+Snapshot the material volume [m³] before a physical operation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/crossings.py#L33-L42)
 
 ---
 

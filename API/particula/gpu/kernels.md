@@ -61,6 +61,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels.cohort`
 - `particula.gpu.kernels.communication`
 - `particula.gpu.kernels.condensation`
+- `particula.gpu.kernels.crossings`
 - `particula.gpu.kernels.dilution`
 - `particula.gpu.kernels.environment`
 - `particula.gpu.kernels.exhaustion`
