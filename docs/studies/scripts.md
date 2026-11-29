@@ -97,6 +97,7 @@ The catalog lists each registered Python script once. Each entry leads to its so
 - [From one sphere to a cloud's optical signal](validation/material-properties/sphere-optics/sphere_optics.py)
 - [From stored vapor mass to saturation](tutorials/building-an-aerosol/gas/gas_data.py)
 - [Horizontal droplet velocities in turbulence](validation/cloud-droplet-collisions/dns-horizontal-velocity-comparison.py)
+- [How did a particle reach 5 nm?](examples/particle-processes/coagulation/diameter_crossings.py)
 - [How do collision models change a water-grown mixed aerosol?](examples/coupled-populations/emissions/biomass_burning_cloud_interactions.py)
 - [How does a faster updraft change cloud water at a fixed time?](examples/thermodynamics/moist_parcel.py)
 - [How does attraction change a Brownian collision rate?](validation/coagulation/dispersion/van_der_waals.py)

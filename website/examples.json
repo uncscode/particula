@@ -2446,5 +2446,21 @@
       "docs/data/shortwave/sodankyla-20220715/manifest.json": "sodankyla-20220715/manifest.json",
       "docs/data/shortwave/sodankyla-20220715/power-hourly.json": "sodankyla-20220715/power-hourly.json"
     }
+  },
+  "diameter-threshold-crossings": {
+    "title": "How did a particle reach 5 nm?",
+    "source": "docs/studies/examples/particle-processes/coagulation/diameter_crossings.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 300,
+    "inputs": [],
+    "invoke": "report = run_example()\nplot_results(report)\nplt.show()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
   }
 }

@@ -7300,6 +7300,33 @@
           }
         ]
       }
+    },
+    {
+      "source": "docs/studies/examples/particle-processes/coagulation/diameter_crossings.py",
+      "title": "How did a particle reach 5 nm?",
+      "topic": "brownian-resolved",
+      "also": [
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "diameter-threshold-crossings",
+        "runs": [
+          "diameter-threshold-crossings"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/gpu/prepared.md",
+            "label": "Prepare the crossing observer"
+          },
+          {
+            "target": "docs/studies/literature/cloud-1833/index.md",
+            "label": "CLOUD chamber comparison"
+          }
+        ]
+      }
     }
   ],
   "supporting": [

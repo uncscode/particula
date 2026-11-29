@@ -6,5 +6,6 @@ Bin-integrated counts and densities per unit radius require different quadrature
 
 <!-- STUDY_LIST_START -->
 - [Charged particles](charged-particles/index.md)
+- [How did a particle reach 5 nm?](diameter_crossings.py)
 - [Kernel functions](kernel-functions/index.md)
 <!-- STUDY_LIST_END -->
