@@ -23,6 +23,7 @@ from particula.dynamics.multivapor_parcel import (
     MultiVaporParcelTrajectory,
     cpu_multivapor_reference,
 )
+from particula.flow.kinematic.parcel_wind import CirrusWave, TabulatedUpdraft
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
 from particula.gas.properties.thermal_conductivity import (
@@ -270,7 +271,7 @@ def _cpu_reference(initial, wet, time, updraft, phase_exchange):
     ql_initial = weights @ (wet**3 - dry**3)
     loading = 1 + initial.vapor + ql_initial
 
-    def tendency(_, state):
+    def tendency(now, state):
         pressure, temperature, qv = state[:3]
         # Normalize squared radii to their initial values for the stiff solver.
         radius = wet * np.sqrt(state[3:])
@@ -294,32 +295,49 @@ def _cpu_reference(initial, wet, time, updraft, phase_exchange):
             dr2 = np.zeros_like(radius)
         dliquid = weights @ (1.5 * radius * dr2)
         specific_volume = (RD + qv * RV) * temperature / pressure
-        dp = -loading * STANDARD_GRAVITY * updraft / specific_volume
+        speed = updraft.velocity(now) if history else updraft
+        dp = -loading * STANDARD_GRAVITY * speed / specific_volume
         dtemp = (specific_volume * dp + LATENT * dliquid) / CP
         return np.r_[dp, dtemp, -dliquid, dr2 / wet**2]
 
     y0 = np.r_[
         initial.pressure, initial.temperature, initial.vapor, np.ones_like(wet)
     ]
-    sol = solve_ivp(
-        tendency,
-        (0.0, time[-1]),
-        y0,
-        t_eval=time,
-        method="Radau",
-        rtol=2e-10,
-        atol=np.r_[1e-7, 1e-10, 1e-15, np.full(wet.size, 1e-13)],
+    history = isinstance(updraft, (TabulatedUpdraft, CirrusWave))
+    ends = (
+        np.r_[updraft.breakpoints(time[-1]), time[-1]] if history else time[-1:]
     )
-    if not sol.success:
-        raise ValueError(f"parcel integration failed: {sol.message}")
-    p, temp, qv = sol.y[:3]
-    radius = wet * np.sqrt(sol.y[3:].T)
+    samples = np.empty((len(y0), len(time)))
+    samples[:, 0] = y0
+    start = 0.0
+    for end in ends:
+        selected = (time > start) & (time <= end)
+        # Always carry the solved state at the forcing knot to the next
+        # segment, including knots between requested trajectory samples.
+        evaluation = np.union1d(time[selected], [end])
+        sol = solve_ivp(
+            tendency,
+            (start, end),
+            y0,
+            t_eval=evaluation,
+            method="Radau",
+            rtol=2e-10,
+            atol=np.r_[1e-7, 1e-10, 1e-15, np.full(wet.size, 1e-13)],
+        )
+        if not sol.success:
+            raise ValueError(f"parcel integration failed: {sol.message}")
+        samples[:, selected] = sol.y[:, : np.count_nonzero(selected)]
+        y0 = sol.y[:, -1]
+        start = end
+    p, temp, qv = samples[:3]
+    radius = wet * np.sqrt(samples[3:].T)
     liquid = (radius**3 - dry**3) @ weights
     volume = initial.dry_air_mass * (RD + qv * RV) * temp / p
     supersaturation = p * qv / (RD / RV + qv) / _saturation_pressure(temp) - 1
     return ParcelTrajectory(
         time,
-        initial.height + updraft * time,
+        initial.height
+        + (updraft.displacement(time) if history else updraft * time),
         p,
         temp,
         volume,
@@ -340,7 +358,14 @@ def _parcel_output_times(steps, timestep, updraft):
         or steps < 1
     ):
         raise ValueError("steps must be a positive integer")
-    if not np.isfinite(timestep) or timestep <= 0 or not np.isfinite(updraft):
+    if (
+        not np.isfinite(timestep)
+        or timestep <= 0
+        or (
+            not isinstance(updraft, (TabulatedUpdraft, CirrusWave))
+            and not np.isfinite(updraft)
+        )
+    ):
         raise ValueError(
             "require a positive finite timestep and finite updraft"
         )
@@ -372,10 +397,24 @@ def _run_multivapor(
     raise ValueError("multi-vapor parcel requires CPU or an NVIDIA CUDA device")
 
 
+def _check_history(updraft, stop, initial, adaptive, gradient):
+    """Validate coverage and the available forward integrations."""
+    if isinstance(updraft, (TabulatedUpdraft, CirrusWave)):
+        updraft.displacement(stop)  # Validate coverage before allocation.
+        if (
+            isinstance(initial, MultiVaporParcelInitialState)
+            or adaptive is not None
+            or gradient
+        ):
+            raise ValueError(
+                "wind histories require forward single-water integration"
+            )
+
+
 def run_parcel(
     initial: ParcelInitialState | MultiVaporParcelInitialState,
     *,
-    updraft: float,
+    updraft: float | TabulatedUpdraft | CirrusWave,
     timestep: float,
     steps: int,
     device: str = "cpu",
@@ -383,12 +422,16 @@ def run_parcel(
     phase_exchange: bool = True,
     adaptive: ParcelRK23 | ParcelROS3 | None = None,
 ) -> ParcelTrajectory | MultiVaporParcelTrajectory:
-    """Advance a single parcel under constant signed vertical velocity.
+    """Advance a parcel under prescribed signed vertical velocity.
 
     Args:
         initial: A subsaturated κ parcel or explicit multi-vapor wet classes.
             Multi-vapor input specifies each initial material and gas inventory.
-        updraft: Vertical velocity in m/s, positive upward.
+        updraft: Constant vertical velocity (m/s, positive upward), or a
+            time-dependent wind for the single-water-species parcel. Histories
+            cover all output times and support CPU Radau and fixed-step Warp.
+            Each forcing knot splits a step; reported times retain their
+            requested spacing.
         timestep: Output spacing (s). Also the fixed Warp step by default.
         steps: Positive number of intervals.
         device: 'cpu' selects the independent SciPy Radau reference.
@@ -407,6 +450,7 @@ def run_parcel(
         ValueError: Invalid state, backend, integration interval or trajectory.
     """
     time = _parcel_output_times(steps, timestep, updraft)
+    _check_history(updraft, time[-1], initial, adaptive, gradient)
     if isinstance(initial, MultiVaporParcelInitialState):
         return _run_multivapor(
             initial, time, updraft, device, adaptive, phase_exchange, gradient
