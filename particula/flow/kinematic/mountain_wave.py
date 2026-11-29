@@ -53,12 +53,15 @@ class MountainWave:
             2 * np.pi / self.wavelength
         ) ** 2
 
-    def velocity(self, xyz, time=0.0):
+    def velocity(self, xyz, time=0.0, *, device="cpu"):
         """Return total east, north, and up wind (m/s) at shape (n,3) xyz (m).
 
         The terrain is h(x)=a cos(kx), linearized about z=0. Heights must be
-        nonnegative. Validity requires both ka and |m|a small compared with
-        one. A zero vertical wavenumber uses the height-independent limit.
+        nonnegative. Supply elapsed seconds as a scalar time. Select "cpu" for
+        NumPy, "warp:cpu" for direct Warp CPU or a Warp CUDA device.
+        The returned host array has shape (n, 3). Both ka and |m|a must be
+        small compared with one. Zero vertical wavenumber gives the
+        height-independent limit.
         """
         points = np.asarray(xyz, dtype=float)
         if (
@@ -72,6 +75,10 @@ class MountainWave:
             raise ValueError(
                 "require finite (n,3) positions at z>=0 and a scalar time"
             )
+        if not (isinstance(device, str) and device == "cpu"):
+            from particula.flow.kinematic._mountain_wave_warp import sample
+
+            return sample(self, points, device)
         x, _, z = points.T
         k = 2 * np.pi / self.wavelength
         m2 = self.vertical_wavenumber_squared

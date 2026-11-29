@@ -7399,6 +7399,72 @@
       ],
       "role": "Theory",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/examples/thermodynamics/parcel-experiments/transient_parcel.py",
+      "title": "Can the timing of ascent change cloud activation at the same final height?",
+      "topic": "parcels",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "transient-parcel",
+        "runs": [
+          "transient-parcel"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/parcel-wind-histories.md",
+            "label": "Parcel displacement, pressure work and transient activation"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/theory/dynamics/parcel-wind-histories.md",
+      "title": "Parcel displacement, pressure work and transient activation",
+      "topic": "parcels",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/examples/thermodynamics/parcel-experiments/mountain_wave.py",
+      "title": "How long can a ridge crossing lift a parcel above water saturation?",
+      "topic": "atmosphere",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "mountain-wave",
+        "runs": [
+          "mountain-wave"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/linear-mountain-waves.md",
+            "label": "Linear mountain waves over a sinusoidal ridge"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/theory/dynamics/linear-mountain-waves.md",
+      "title": "Linear mountain waves over a sinusoidal ridge",
+      "topic": "atmosphere",
+      "also": [
+        "parcels"
+      ],
+      "role": "Theory",
+      "start_here": false
     }
   ],
   "supporting": [

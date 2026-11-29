@@ -2486,5 +2486,37 @@
     ],
     "plot_inputs": [],
     "full_canvas": true
+  },
+  "transient-parcel": {
+    "title": "Can the timing of ascent change cloud activation at the same final height?",
+    "source": "docs/studies/examples/thermodynamics/parcel-experiments/transient_parcel.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 300,
+    "inputs": [],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
+  "mountain-wave": {
+    "title": "How long can a ridge crossing lift a parcel above water saturation?",
+    "source": "docs/studies/examples/thermodynamics/parcel-experiments/mountain_wave.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 300,
+    "inputs": [],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
   }
 }

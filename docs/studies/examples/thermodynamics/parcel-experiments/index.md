@@ -12,6 +12,8 @@ For the model assumptions, start with [parcel theory](../../../../theory/thermod
 
 <!-- STUDY_LIST_START -->
 - [Can a recorded ascent reproduce droplet growth and close two gas budgets?](parcel_replay.py)
+- [Can the timing of ascent change cloud activation at the same final height?](transient_parcel.py)
+- [How long can a ridge crossing lift a parcel above water saturation?](mountain_wave.py)
 - [Water and organic uptake in a rising parcel](aiomfac_multivapor_parcel.py)
 - [What crosses a shared parcel face?](parcel_cluster.py)
 - [Where does a particle group travel in wind and updraft?](cluster_lofting.py)
