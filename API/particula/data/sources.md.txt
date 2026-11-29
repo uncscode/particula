@@ -345,5 +345,6 @@ moving a download. Verification requires neither credentials nor network.
 - `particula.data.sources.arm_met`
 - `particula.data.sources.auth`
 - `particula.data.sources.earthdata`
+- `particula.data.sources.earthdata_catalog`
 - `particula.data.sources.provenance`
 - `particula.data.sources.providers`

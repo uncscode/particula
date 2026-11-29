@@ -72,7 +72,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect the selected scans in memory, including their source IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L150-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L163-L165)
 
 ### particula.data.product.DerivedMeasurement.issues
 
@@ -86,7 +86,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Collect source-located diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L155-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L168-L170)
 
 ### particula.data.product.DerivedMeasurement.product_id
 
@@ -100,7 +100,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Identify the source interpretation, deployment and selected scans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L133-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L146-L160)
 
 ### particula.data.product.DerivedMeasurement.__init__
 
@@ -124,7 +124,9 @@ def _delimited_schema(manifest)
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L119-L130)
+Derive the combined scan schema from the recorded file segments.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L131-L143)
 
 ### particula.data.product.DerivedMeasurement._flag_column
 
@@ -136,7 +138,9 @@ def _flag_column() -> str | None
 
 Inherited from: `particula.data.measurement.Measurement`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L251-L258)
+Return the name of the scan-level flag column, if present.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L264-L272)
 
 ### particula.data.product.DerivedMeasurement.available_operations
 
@@ -150,7 +154,7 @@ Inherited from: `particula.data.measurement.Measurement`
 
 Map compatible operation names to their required input names.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L288-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L302-L310)
 
 ### particula.data.product.DerivedMeasurement.filter
 
@@ -173,7 +177,7 @@ Select scans while retaining the original source diagnostics.
 - (`Self`) — Measurement of the same type with a lazily filtered scan table.
 - (`Self`) — The manifest and diagnostics still describe the full source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L159-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L172-L209)
 
 ### particula.data.product.DerivedMeasurement.flag_summary
 
@@ -196,7 +200,7 @@ Count each quality condition once per scan.
 
 - `ValueError` — The measurement has no declared quality flags.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L260-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L274-L300)
 
 ### particula.data.product.DerivedMeasurement.quality_summary
 
@@ -227,7 +231,7 @@ Summarize a scalar field after explicit source-quality exclusions.
 - `ValueError` — The field is undeclared or the requested flag
 exclusions require a missing vendor status field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L198-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/measurement.py#L211-L262)
 
 ## particula.data.product.FieldContract
 

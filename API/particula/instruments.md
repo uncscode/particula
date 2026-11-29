@@ -744,6 +744,66 @@ arm_environment_from_fields for arrays decoded by other file readers.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L81-L124)
 
+## particula.instruments.read_atom_amp
+
+*function*
+
+```python
+def read_atom_amp(path: str | Path) -> Measurement
+```
+
+Re-exported from: `particula.instruments.atom_amp`
+
+Read dry size spectra or integrated properties from one ATom flight.
+
+**Parameters**
+
+- `path` (`str | Path`) — Local AMP SDAerosol or NAerosol ICARTT file.
+
+**Returns**
+
+- (`Measurement`) — An optical number spectrum in m⁻³ per decade of ammonium-sulfate
+- (`Measurement`) — equivalent diameter, or a scalar measurement with SI mode integrals
+- (`Measurement`) — and calculated optics. Both retain UTC scan times, detection flags
+- (`Measurement`) — and the reference air conditions (273.15 K and 101300 Pa).
+
+**Raises**
+
+- `ValueError` — The header, units, channels or diameter grid are
+incompatible with the supported AMP products.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/atom_amp.py#L137-L179)
+
+## particula.instruments.read_earthdata_flight
+
+*function*
+
+```python
+def read_earthdata_flight(path: str | Path) -> Measurement
+```
+
+Re-exported from: `particula.instruments.earthdata_flight`
+
+Load an instrument time series or size spectrum from a NASA campaign.
+
+**Parameters**
+
+- `path` (`str | Path`) — Local ICARTT file from a supported campaign instrument.
+
+**Returns**
+
+- (`Measurement`) — A measurement with UTC scan times, source-named scalar columns and
+- (`Measurement`) — field-level QC. Size spectra use the instrument's diameter basis
+- (`Measurement`) — and m⁻³ per decade of diameter. The profile records output units
+- (`Measurement`) — and original descriptions. Inlet and reference conditions follow
+- (`Measurement`) — the source file.
+
+**Raises**
+
+- `ValueError` — The campaign, instrument channels or grid are unsupported.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_flight.py#L209-L278)
+
 ## particula.instruments.read_mobility_sizer
 
 *function*
@@ -804,9 +864,18 @@ Read a particle counter export and verify its count-rate field.
 **Modules**
 
 - `particula.instruments._arm_netcdf`
+- `particula.instruments._earthdata_profiles`
+- `particula.instruments._icartt`
 - `particula.instruments.arm_aerosol`
 - `particula.instruments.arm_aerosol_catalog`
 - `particula.instruments.arm_met`
+- `particula.instruments.atom_amp`
+- `particula.instruments.earthdata_array`
+- `particula.instruments.earthdata_flight`
+- `particula.instruments.earthdata_intercomparison`
+- `particula.instruments.earthdata_optics`
+- `particula.instruments.earthdata_station`
+- `particula.instruments.earthdata_surface`
 - `particula.instruments.instrument`
 - `particula.instruments.mobility_sizer`
 - `particula.instruments.particle_counter`
