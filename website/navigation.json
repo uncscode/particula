@@ -405,6 +405,10 @@
                 "slug": "theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008"
               }
             ]
+          },
+          {
+            "label": "Stratocumulus eddy",
+            "slug": "theory/dynamics/stratocumulus-eddy"
           }
         ]
       },

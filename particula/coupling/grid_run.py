@@ -10,6 +10,7 @@ import warp as wp
 from particula.coupling import grid_warp as kernels
 from particula.coupling.flow_replay import (
     LiveGrid,
+    same_carrier,
     save_archive,
     validated_interval,
 )
@@ -96,6 +97,7 @@ class GridRun:
             0.0 if inlet is None else inlet, (n, 6, layout.width)
         ).copy()
         layout.validate(inlet.reshape(n * 6, -1), n * 6)
+        self.has_inlet = bool(np.any(inlet))
         self.inlet = inlet
         self.neighbor = self.grid.neighbors
         self.volume = self.grid.volume
@@ -250,6 +252,8 @@ class GridRun:
                 "live host and grid must start at the same boundary"
             )
         f = validated_interval(self.grid, frame)
+        if self.forcing.frames and not same_carrier(self.forcing.frames[0], f):
+            raise ValueError("carrier measure differs from live history")
         end = self._advance_frame(f, host)
         self.forcing.commit(f)
         return end
@@ -260,15 +264,14 @@ class GridRun:
             raise ValueError(
                 "supply transported fields exactly for a host-owned interval"
             )
+        if f.dry_air_mass is not None and self.has_inlet:
+            raise ValueError("dry-mass forcing requires inlet mixing ratios")
         dt = f.end - f.start
         outgoing = np.maximum(f.transfer, 0) + f.mixing
         incoming = np.maximum(-f.transfer, 0) + f.mixing
+        measure = self.grid.volume if f.dry_air_mass is None else f.dry_air_mass
         # Limit total outgoing fraction, including all directional diffusion.
-        cfl = (
-            np.max(outgoing.sum(axis=1) / self.grid.volume)
-            if host is None
-            else 0
-        )
+        cfl = np.max(outgoing.sum(axis=1) / measure) if host is None else 0
         sub, k, jumps = self._step_schedule(f, dt, cfl)
         host_data = self._validate_host(f, host) if host is not None else None
         self._faulted = True
@@ -279,12 +282,17 @@ class GridRun:
             outgoing = outgoing / sub
             incoming = incoming / sub
             if self.gpu:
+                measure = (
+                    self.volume
+                    if f.dry_air_mass is None
+                    else self._device_array(measure)
+                )
                 outgoing = self._device_array(outgoing)
                 incoming = self._device_array(incoming)
         speed = self._device_array(f.speed) if self.releases else None
         for i in range(sub):
             if host is None:
-                self._transport(outgoing, incoming)
+                self._transport(outgoing, incoming, measure)
             if self.releases:
                 self._advance_particles(
                     i, f.start + i * dt / sub, dt / sub, speed, k, jumps
@@ -437,7 +445,7 @@ class GridRun:
             self.imports += imp
             self.exports += exp
 
-    def _transport(self, outgoing, incoming):
+    def _transport(self, outgoing, incoming, measure):
         if self.gpu:
             wp.launch(
                 kernels.transport,
@@ -446,7 +454,7 @@ class GridRun:
                     self.neighbor,
                     incoming,
                     outgoing,
-                    self.volume,
+                    measure,
                     self.inlet,
                     self.state,
                     self.scratch,
@@ -457,8 +465,8 @@ class GridRun:
             )
             self.state, self.scratch = self.scratch, self.state
             return
-        c = self.state / self.volume[:, None]
-        new = self.state * (1 - outgoing.sum(axis=1) / self.volume)[:, None]
+        c = self.state / measure[:, None]
+        new = self.state * (1 - outgoing.sum(axis=1) / measure)[:, None]
         for side in range(6):
             nb = self.neighbor[:, side]
             valid = nb >= 0

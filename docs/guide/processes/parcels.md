@@ -258,3 +258,24 @@ totals to check what each gust removed. [Two gusts over a dune](../../studies/ex
 For an independent CFD comparison, import the pressure-corrected face fluxes
 and compare the replay with the scalar transported by the host at the same
 time. The example download supplies the frozen cavity data. [OpenFOAM cavity replay](../../studies/validation/prescribed-flow/cavity_replay.py)
+
+### Stratocumulus marker and dry-mass transport
+
+Construct the paper-era field with
+`flow = FlowFactory().get_strategy("stratocumulus_eddy")`.
+Sample air velocity in m/s at world positions with
+`flow.eddy.velocity([[250, 0.5, 500]], 0)`, or use `flow.sample` for
+velocity, temperature, pressure and dry-air vapor mixing ratio together.
+Use `flow.parcel_trace` to follow a marker with the existing parcel trace
+interface. Time is in seconds and the vertical coordinate is height in
+metres above the floor.
+
+For a fixed grid, use a periodic east–west domain spanning 0–1500 m,
+closed floor and lid at 0 and 1500 m, and a north–south slice of positive
+physical thickness. Record the provider with `GridReplay.record` and pass
+the result to `GridRun`. For initial tracer mixing ratio $q_i$ in kg/kg
+dry air, initialize each cell with $q_i M_{d,i}$ kg using
+`forcing.frames[0].dry_air_mass`. This mode uses dry-air kg as the carrier
+measure for advection. Retain physical volume when converting native aerosol
+concentrations to extensive cell inventories. The example uses zero
+unresolved mixing. [Stratocumulus transport example](../../studies/examples/gas-transport/stratocumulus_eddy.py)

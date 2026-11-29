@@ -2470,5 +2470,21 @@
     ],
     "plot_inputs": [],
     "full_canvas": true
+  },
+  "stratocumulus-eddy": {
+    "title": "How does a tracer patch follow a stratocumulus eddy?",
+    "source": "docs/studies/examples/gas-transport/stratocumulus_eddy.py",
+    "policy": "cuda",
+    "device": "cuda",
+    "timeout": 1800,
+    "inputs": [],
+    "invoke": "report = run_example(\"cuda:0\")",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
   }
 }

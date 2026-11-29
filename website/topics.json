@@ -7359,6 +7359,46 @@
           }
         ]
       }
+    },
+    {
+      "source": "docs/studies/examples/gas-transport/stratocumulus_eddy.py",
+      "title": "How does a tracer patch follow a stratocumulus eddy?",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "stratocumulus-eddy",
+        "runs": [
+          "stratocumulus-eddy"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/stratocumulus-eddy.md",
+            "label": "Derive the crossing time and dry-air face transfer"
+          },
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Configure the eddy",
+            "fragment": "stratocumulus-marker-and-dry-mass-transport"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/theory/dynamics/stratocumulus-eddy.md",
+      "title": "Air motion and tracer transport in a stratocumulus eddy",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "atmosphere"
+      ],
+      "role": "Theory",
+      "start_here": false
     }
   ],
   "supporting": [
