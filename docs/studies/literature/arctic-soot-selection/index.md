@@ -1,6 +1,6 @@
 # Heavy soot in an Arctic cloud puts a ceiling on size-selective capture
 
-![An Arctic cloud above a soot population. Selecting the largest cores first captures 31.5% of incoming cores and 87.4% of their soot mass.](../../../images/arctic-soot-selection/toc.svg)
+![Soot measured below an Arctic cloud provides the model input. Selecting the largest cores first captures 31.5% of detected cores and 87.4% of their mass.](../../../images/arctic-soot-selection/toc.svg)
 
 Zanatta and colleagues found unusually heavy black-carbon cores near the base of Arctic clouds. Did droplets collect soot-bearing particles and leave larger cores when they evaporated, or did the cloud preferentially capture particles that were already large? We tested the second explanation with Particula. Ice-rich cloud samples on 4 June 2017 carried 12.26 femtograms (fg) of soot per detected core. Starting with the authors’ below-cloud size spectrum and giving the largest cores first access, we could reach that mean by capturing at most **31.5% of incoming detected cores**. Those cores carried 87.4% of the incoming soot mass. Allowing for uncertainty in the spectra and mixing air from above and below the cloud raised the ceiling to 45.6%. If a tracked source fell within that broader envelope and more than 45.6% of its detected cores were recovered at 12.26 fg/core, selection alone could not supply the observed soot mass. [Zanatta et al., 2023](https://doi.org/10.5194/acp-23-7955-2023)
 

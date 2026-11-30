@@ -107,7 +107,7 @@ A cloud activation fit predicts 49% more water than BAT at 95% humidity for one 
 
 <div class="study-figures">
 
-[![A largest-first calculation selects 31.5% of the incoming soot cores and carries 87.4% of their mass in the captured population.](../../images/arctic-soot-selection/toc.svg)\
+[![Soot measured below an Arctic cloud provides the model input. Selecting the largest cores first captures 31.5% of detected cores and 87.4% of their mass.](../../images/arctic-soot-selection/toc.svg)\
 Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
 
 [![Modeled peak ice crystals cross 409 m about 10–13 km upwind and pellet halves about 3 km upwind. The constant-yield fit misses the quiet camera record.](../../images/hyytiala-ice-burst/toc.svg)\
