@@ -7716,6 +7716,53 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/arctic-soot-selection/index.md",
+      "title": "Heavy soot in an Arctic cloud puts a ceiling on size-selective capture",
+      "topic": "atmosphere",
+      "also": [
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "arctic-soot-selection",
+        "runs": [
+          "arctic-soot-selection"
+        ],
+        "companions": [
+          "docs/studies/literature/arctic-soot-selection/flight-comparisons.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/pallas-cloud-probes/index.md",
+            "label": "Compare how cloud probes assign droplet sizes"
+          }
+        ]
+      },
+      "tocFigure": "arctic-soot-selection/toc.svg",
+      "tocSource": "docs/studies/literature/arctic-soot-selection/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/arctic-soot-selection/flight-comparisons.md",
+      "title": "What the four Arctic flights let us compare",
+      "topic": "atmosphere",
+      "also": [
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/arctic-soot-selection/check_selection.py",
+      "title": "Reconstruct the size-selective capture ceiling",
+      "topic": "atmosphere",
+      "also": [
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [

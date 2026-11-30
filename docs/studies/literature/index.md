@@ -107,6 +107,9 @@ A cloud activation fit predicts 49% more water than BAT at 95% humidity for one 
 
 <div class="study-figures">
 
+[![A largest-first calculation selects 31.5% of the incoming soot cores and carries 87.4% of their mass in the captured population.](../../images/arctic-soot-selection/toc.svg)\
+Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
+
 [![Modeled peak ice crystals cross 409 m about 10–13 km upwind and pellet halves about 3 km upwind. The constant-yield fit misses the quiet camera record.](../../images/hyytiala-ice-burst/toc.svg)\
 Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain](hyytiala-ice-burst/index.md)
 
@@ -201,6 +204,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
 - [Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain](hyytiala-ice-burst/index.md)
 - [Where did the large droplets in the REACh cloud chamber come from?](reach-droplets/index.md)
 - [Reconstructing particle growth in the Jeju Island cloud chamber](jeju-chamber/index.md)

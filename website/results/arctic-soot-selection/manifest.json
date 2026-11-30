@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.5674989018589258,
+  "package_source_sha256": "ec6d8f7d55d6cdaf79aab4d9b7a36b202577a713ffffe2af6aa5917241b44f9b",
+  "scientific_source_sha256": "db8eac89f6488b7beec59dc510810f992e9a0ab14f75b3a6001f3381e85f3be8",
+  "input_sha256": {
+    "website/public/study-data/arctic-soot-selection/study.zip": "94c20e9e61e2290c4fd19a4afd4aef618b4250662d8bb976dccb5ad23344a0d6"
+  },
+  "example": "arctic-soot-selection",
+  "fingerprint": "44b9b52b66fddbe49a6d10c0c8abb8184ebc0f7d1b0937a902ce9d467eab9847",
+  "source": "docs/studies/literature/arctic-soot-selection/check_selection.py",
+  "revision": "615239679e11279b9a3d584dac366c8fb48327c3",
+  "package_dirty": false,
+  "executed_at": "2026-11-30T15:36:59.118074+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [
+      {
+        "text": "Incoming mean: 4.42 fg/core\nMaximum core fraction at 12.26 fg/core: 31.5%\nFraction of incoming soot mass in those cores: 87.4%\n"
+      }
+    ],
+    [
+      {
+        "image": "figure-4-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "a012a39e3b0eef73ff5b4ae7a5e55d9484b436174351fdabb141696376c170e3",
+    "figure-4-1.png": "a50ae0112bf718348e7b5ff117a4992fe65609a887115446321a9f3d58810253"
+  }
+}
