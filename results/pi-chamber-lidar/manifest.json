@@ -1,26 +1,26 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 6.870105755049735,
-  "package_source_sha256": "c4d232f44a8d5af6e73efde644c2f3813d62b3da1a55d0169edda55f0b6aa9a8",
-  "scientific_source_sha256": "866c0c5d2fe6b5c2a4d6d09e229ef68c46e81aaf10e2104c95222dbf23f9cebd",
+  "elapsed_seconds": 6.114713081158698,
+  "package_source_sha256": "ec6d8f7d55d6cdaf79aab4d9b7a36b202577a713ffffe2af6aa5917241b44f9b",
+  "scientific_source_sha256": "db8eac89f6488b7beec59dc510810f992e9a0ab14f75b3a6001f3381e85f3be8",
   "input_sha256": {
-    "scripts/pi_chamber_lidar/replay.py": "2b03fbc81d982cad165651926ea2df766097124441ff879e5619e3bb21cce4db",
+    "scripts/pi_chamber_lidar/replay.py": "c10cb5e1d996b27b45b0cda77cedb895f5334ffa672c5e3c6bfafba5e6a2ae30",
     "scripts/pi_chamber_lidar/chamber.cu": "ff3d129166c36d2e179b3103e446f26e0d7814467a2ec42268e8cf03164b5088",
     "docs/data/pi-chamber-lidar/four-second-kinetics.npz": "7c22adcd4de0898b618ed4876bda2b8d99439dc85bb9033bc6691ab3690597c3",
-    "docs/data/pi-chamber-lidar/maintained/matched-example.csv": "a245b868cd71db8948342331e69e7deab5e8ec92281e7a3bba0e6b265d10f0cc",
-    "docs/data/pi-chamber-lidar/observations/microphysics.csv": "82c31aca8c70bc1197417017766f9585f80efa44f443951975c3ab8de2fe22cf"
+    "scripts/pi_chamber_lidar/data.py": "88eab2fa238c3ec6be527a096b2844b894c7eb8020af97a30ff36da5d4936a62",
+    "website/public/study-data/pi-chamber-lidar/source-data.zip": "1fe924a1879d4df94f01475e1321b58999296bfa6fc5d6a332220c25d9b52e8e"
   },
   "example": "pi-chamber-lidar",
-  "fingerprint": "67f2602980a612b35bbf9132e59bb0d702f639b31b5c438e203a21b4587f254a",
+  "fingerprint": "4a01d7a73abaaa9fdebf1831fb565e7e86fb3b66e05ed5eba65eed1e52c96e15",
   "source": "docs/studies/literature/pi-chamber-lidar/closure.py",
-  "revision": "086319330529c374631fe1a10a08a14c042d4a28",
+  "revision": "66995688ca37b25c86df1a5d7c23d5add1ab3870",
   "package_dirty": false,
-  "executed_at": "2026-11-22T00:31:16.009178+00:00",
+  "executed_at": "2026-11-29T21:19:35.212455+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.3",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -45,9 +45,9 @@
     ]
   ],
   "files": {
-    "source.py": "ae5d4ab989f8db66bdc0c06fef949476871001fe8a86ee051b3a8027af49de4c",
+    "source.py": "53b9a73a05a84a03fd55bd7b5f0391e4187241d4f3dbb509df63c7fcfa553ada",
     "data.json": "298c9e4d8bcf7730d8e874caa63751457c7466efb9644bd1068e96ae25f7a39c",
-    "figure-2-1.png": "5220f1a722ef56b6f28326d775ad1931841bb38e84e849da6890c48c4e41a60e"
+    "figure-2-1.png": "da5884ffe6a2da676f690ae1e1844d6bd2c0b39be9db7ab7b8cbf889bc2d1866"
   },
-  "simulation_fingerprint": "c10d4d33e6e85ceb45a76a9d22a51d8a87e41451b9cd621b1827775219c3fd78"
+  "simulation_fingerprint": "60b510567533934ce690b2e984f5a7dcf38f78cc779464703418f138380fb687"
 }
