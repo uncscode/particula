@@ -1,31 +1,13 @@
 # Record, save and restart a simulation
 
-Use this workflow to retain a physical-time history and continue a supported
-calculation from its accepted state. Start with the
-[first CPU experiment](first-simulation.md) for executable native state and
-physics setup. The examples use the concrete `particula.execution` interfaces
-in 0.4.0. Choose tolerances using the
-[numerical-method guide](../processes/numerical-integration.md).
+To plot how an aerosol changes, record the quantities you want at the times
+you plan to compare. To continue the calculation later, save a checkpoint
+with the state the solver needs for its next step.
 
-## Select an execution owner
-
-| Owner | Advance and observe | Exact restart profile |
-| --- | --- | --- |
-| `CPUSimulation` | `run_until`; native CPU runnable cycles | Known native processes, CPU RNG, auxiliary fields and diagnostics |
-| `CondensationODE` | `run_until`; CPU RK23, ROS2 or ROS3 accepted steps | Scaled state, controller and supported forcing table |
-| `GPUCondensationODE` | `run_until`; Warp CPU or CUDA RK23/ROS3 | Same explicit device, scaled device state and controller |
-| `GPUCoupledSimulation` | Fixed complete event cycles, optional resident CUDA adaptation, explicit snapshots | Canonical event/RNG state plus condensation configuration, controls, execution profile and ordering |
-| `SplitSimulation` | `run_until`; complete sequential or Strang cycles | Nested built-in condensation/dilution flows and their controls |
-| `PreparedSimulation` | `run_prepared`; unchanged fixed step grid | Existing qualified prepared configuration and canonical resident checkpoint |
-
-The CPU owner uses native NumPy execution without launching Warp. Adaptive
-condensation supports the physical profiles in the numerical-method guide;
-it does not add adaptive stochastic coagulation or latent-heat integration.
-Prepared execution retains its existing supported stochastic and latent-heat
-profiles. Custom deterministic split callbacks may run but cannot be saved as
-exact restart configurations. Unknown CPU processes are rejected. Registered
-GPU extensions require the caller's matching registry when resuming; an archive
-never supplies executable adapters.
+The CPU example below follows one condensation run from its first observation
+to a saved history and a checkpoint. If you already have a simulation, the
+[execution owner table](#select-an-execution-owner) lists the recording and
+restart interfaces for each solver.
 
 ## Record selected variables at physical times
 
@@ -52,19 +34,22 @@ arrays = history.arrays()
 assert arrays["time"].tolist() == [0.0, 2.0, 5.0, 10.0]
 ```
 
-The final time is always an output target. The initial time is recorded only
-when requested. Times must be finite, nonnegative and strictly increasing;
-requests older than the current accepted time are skipped when continuing.
-Reuse the same recorder across calls to omit an equal-time joining row.
-A new recorder starts a separate history. Layout or species changes require a
-new recorder; matching array widths alone do not establish matching species.
+The four rows have distinct purposes. The request for 0 s captures the initial
+state, 2 and 5 s sample the evolving aerosol, and `run_until` always records
+the final time, here 10 s. Output times must be finite, nonnegative and strictly
+increasing. When continuing a run, past requests are skipped. Reuse the recorder
+to keep a single row at the joining time. Start a new recorder if the layout
+or species change, even when the array widths stay the same.
 
-`run_until` bounds steps at each requested time, without interpolation. Only
-accepted complete steps or split cycles are visible, never RK stages, rejected
-trials or Strang half cycles. Shortened steps can change a numerical or
-stochastic trajectory. Exact continuation and passive-observer invariance
-require the same future step/output schedule; compare different schedules
-against an independent accuracy target or stochastic uncertainty.
+The solver lands on each requested time. The recorder sees only completed,
+accepted steps or split cycles. Adding an output time can shorten a step and
+change the numerical or stochastic trajectory. When checking an exact restart,
+use the same future step and output schedule for both runs. To compare different
+schedules, use an independent accuracy target or stochastic uncertainty.
+
+Choose variables by the question you want to answer. For example,
+`number_density` gives one value per box, while `gas_concentration` retains
+a separate value for each gas in that box.
 
 | Variable | Unit | Axes after time |
 | --- | --- | --- |
@@ -90,8 +75,9 @@ A capacity failure leaves accepted physics intact and appends no partial row.
 
 ## Save analysis output
 
-`save_analysis(history, path, ...)` saves on demand. To save after each requested
-observation, wrap the recorder in `AnalysisWriter` and pass it to `run_until`:
+Continue the same CPU simulation from 10 to 20 s. Wrap its existing recorder
+in `AnalysisWriter` to save the growing history after each observation.
+For a single save on demand, use `save_analysis(history, path, ...)`.
 
 ```python
 from particula.execution.analysis_io import AnalysisWriter, load_analysis
@@ -105,8 +91,12 @@ writer = AnalysisWriter(
 )
 run_until(simulation, 20.0, output_times=[10.0, 15.0], recorder=writer)
 result = load_analysis("growth.analysis")
-assert result.arrays["time"][-1] == 20.0
+assert result.arrays["time"].tolist() == [0.0, 2.0, 5.0, 10.0, 15.0, 20.0]
 ```
+
+The reopened file contains all six observations. Reusing the recorder kept the
+first four and added rows at 15 and 20 s. To continue this trajectory later,
+[save the solver checkpoint](#restart-accepted-cpu-or-adaptive-gpu-state).
 
 Replace the illustrative provenance with the actual physical parameters,
 process ordering, species maps, tolerances, source revision and input identities.
@@ -130,7 +120,7 @@ one caller's control while recording or saving.
 ## Record raw particles with the sampled air volume
 
 For a short raw history, request both `particle_population` and `volume`.
-This example records two prescribed particle samples with the same density.
+This independent example records two prescribed particle samples with the same density.
 At the second time point, twice as much sampled air represents twice as many
 particles. Saving the time-dependent volume lets the reader recover the same
 400 m⁻³ for both observations.
@@ -175,7 +165,9 @@ For older analysis files, see the [particle history migration example](../migrat
 
 ## Apply a reproducible environmental history
 
-For CPU or GPU adaptive condensation, pass an immutable table as `forcing=`:
+If your experiment changes temperature or pressure during the run, define its
+environmental history before constructing the solver. This independent example
+builds an immutable table for the CPU or GPU adaptive solver’s `forcing=` argument.
 
 ```python
 from particula.execution.forcing import EnvironmentForcing
@@ -209,9 +201,31 @@ responsibility, and it has no supported exact disk identity. Prepared GPU
 forcing instead uses its existing explicit environment-update interface;
 `run_prepared` does not install this adaptive table automatically.
 
+## Select an execution owner
+
+| Owner | Advance and observe | Exact restart profile |
+| --- | --- | --- |
+| `CPUSimulation` | `run_until`; native CPU runnable cycles | Known native processes, CPU RNG, auxiliary fields and diagnostics |
+| `CondensationODE` | `run_until`; CPU RK23, ROS2 or ROS3 accepted steps | Scaled state, controller and supported forcing table |
+| `GPUCondensationODE` | `run_until`; Warp CPU or CUDA RK23/ROS3 | Same explicit device, scaled device state and controller |
+| `GPUCoupledSimulation` | Fixed complete event cycles, optional resident CUDA adaptation, explicit snapshots | Canonical event/RNG state plus condensation configuration, controls, execution profile and ordering |
+| `SplitSimulation` | `run_until`; complete sequential or Strang cycles | Nested built-in condensation/dilution flows and their controls |
+| `PreparedSimulation` | `run_prepared`; unchanged fixed step grid | Existing qualified prepared configuration and canonical resident checkpoint |
+
+`CPUSimulation` uses native NumPy execution without launching Warp. Adaptive
+condensation supports the physical profiles in the [numerical-method guide](../processes/numerical-integration.md);
+it does not add adaptive stochastic coagulation or latent-heat integration.
+Prepared execution retains its existing supported stochastic and latent-heat
+profiles. Custom deterministic split callbacks may run but cannot be saved as
+exact restart configurations. Unknown CPU processes are rejected. Registered
+GPU extensions require the caller's matching registry when resuming; an archive
+never supplies executable adapters.
+
 ## Restart accepted CPU or adaptive GPU state
 
-For an adaptive CPU `simulation` and its matching `strategy`:
+Return to the CPU condensation simulation you advanced to 20 s. Keep its `simulation`
+and `strategy` in scope. Save a checkpoint, then reload it with the same
+strategy and check the time from which the calculation will continue.
 
 ```python
 from particula.execution.cpu_restart import (
@@ -268,9 +282,6 @@ parallel reservoir-reduction order. Earlier
 adaptive GPU records are rejected rather than resumed with different numerical
 semantics. This version is distinct from the prepared resident checkpoint and
 the outer archive format. Retain the earlier checkout to continue an older run.
-
-To resume an exact trajectory, load its checkpoint. An analysis history
-contains the recorded observations.
 
 CPU disk restart requires matching package and NumPy versions. GPU restart also
 requires matching Warp and the existing device/configuration contract. Unsupported
