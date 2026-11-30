@@ -169,63 +169,9 @@ np.testing.assert_equal(densities.sum(axis=-1), result.arrays["number_density"])
 np.testing.assert_equal(densities[:, 0, 0], [400, 400])
 ```
 
-## Read a 0.3.6 particle history
+<span id="read-a-036-particle-history"></span>
 
-Load old analysis files with `load_analysis`. A valid 0.3.6 file is returned
-as analysis schema 2. Its `package_version`, `source_analysis_version`, and
-`source_observables` identify the original writer, schema and observable
-units. For new schema-2 files, read the units directly from
-`metadata["science"]["observables"]`. The original files stay intact.
-
-Run this check from the Particula repository root against the four original
-0.3.6 files. The resolved example recorded raw counts and volume. Its number
-density is reconstructed here. The other three examples also saved the total.
-
-```python
-from pathlib import Path
-
-import numpy as np
-from particula.execution.analysis_io import load_analysis
-
-folder = Path("particula/execution/tests/data")
-for kind, old_unit, new_unit, expected in (
-    ("resolved", "count", "count", 200.0),
-    ("discrete", "m^-3", "count", 12.0),
-    ("continuous_pdf", "m^-4", "m^-1", 23e-9),
-    ("derived", None, None, 12.0),
-):
-    data = load_analysis(folder / f"analysis-0.3.6-{kind}.pca")
-    meta, arrays = data.metadata, data.arrays
-    science = meta["science"]
-    assert meta["package_version"] == "0.3.6"
-    assert meta["source_analysis_version"] == 1 and meta["version"] == 2
-    assert science["observables"]["volume"]["unit"] == "m^3"
-    if new_unit is None:
-        assert "particle_population" not in arrays
-        density = arrays["number_density"]
-    else:
-        assert meta["source_observables"]["particle_concentration"]["unit"] == old_unit
-        assert science["observables"]["particle_population"]["unit"] == new_unit
-        slots = arrays["particle_population"] / arrays["volume"][..., None]
-        if kind == "continuous_pdf":
-            radius = np.array(science["radius_grid_m"])
-            density = np.sum((slots[..., 1:] + slots[..., :-1]) * np.diff(radius) / 2,
-                             axis=-1)
-        else:
-            density = slots.sum(axis=-1)
-    np.testing.assert_allclose(density, [[expected]], atol=0)
-    if "number_density" in arrays:
-        assert science["observables"]["number_density"]["unit"] == "m^-3"
-        np.testing.assert_allclose(density, arrays["number_density"], atol=0)
-```
-
-The resolved file represents 100 particles in 0.5 m³. The discrete and PDF
-files both store three raw values, [2, 6, 4], at 1 m³. The discrete values
-sum to 12 m⁻³, while trapezoidal integration on the PDF's [1, 3, 6] nm
-radius grid gives 2.3 × 10⁻⁸ m⁻³. The derived-only file retains its 12 m⁻³
-total without reconstructing missing slots. Legacy binned files require unit
-volume for every recorded box and time. The loader rejects incompatible
-files so the reader can check the original volume provenance.
+For older analysis files, see the [particle history migration example](../migration/v0.4.0/index.md#read-a-036-particle-history).
 
 ## Apply a reproducible environmental history
 
@@ -323,11 +269,8 @@ adaptive GPU records are rejected rather than resumed with different numerical
 semantics. This version is distinct from the prepared resident checkpoint and
 the outer archive format. Retain the earlier checkout to continue an older run.
 
-Reading an analysis history across versions does not resume its RNG,
-integrator or accepted timestep. To continue a 0.3.6 run exactly, use its
-original environment and checkpoint. To initialize 0.4.0 from a physical
-snapshot, convert its measured or extensive inputs and begin a new run.
-[Particle population migration](../migration/v0.4.0/index.md)
+To resume an exact trajectory, load its checkpoint. An analysis history
+contains the recorded observations.
 
 CPU disk restart requires matching package and NumPy versions. GPU restart also
 requires matching Warp and the existing device/configuration contract. Unsupported
