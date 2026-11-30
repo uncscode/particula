@@ -18,6 +18,14 @@ The polluted cloud gained both haze and cloud droplets. Yeom et al. proposed tha
 
 We reconstructed 112 wet-diameter bins per cloud from Figure 1b, scaling each haze and cloud distribution to its published total. We read liquid water from Figure 1 with about ±2 mg/m³ graphical uncertainty and digitized 251 lidar points from Figure 2a. We could not retrieve the native data or estimate run-to-run variability. [Authors’ data archive](https://digitalcommons.mtu.edu/all-datasets/79/)
 
+## Where the counter and lidar see the cloud
+
+Follow three droplets around one of two modeled circulation rolls in the polluted chamber. The diamond marks the counter, which samples droplets at one point. The vertical line marks the lidar beam. Its return here averages 27 sampled heights between 0.30 and 0.70 m. For this illustration we placed the counter 13.5 cm to the side of the beam.
+
+<iframe title="Animated Π Chamber overview with droplet paths, counter size distributions and lidar return" src="/particula/study-data/pi-chamber-lidar/flow-animation/" loading="lazy" height="850" style="display:block;width:100%;border:0"></iframe>
+
+The dashed and dotted curves show the two steady clouds measured by Yeom et al. The moving curves show how the model responds to a 60-second pulse or to continuous dry-air injection. Watch which droplet sizes become more abundant at the counter as the return along the beam weakens. [Open the animation full size](../../../../website/public/study-data/pi-chamber-lidar/flow-animation/index.html)
+
 ## How much of each cloud can one chamber flow describe?
 
 We used two models to ask how the supply and movement of droplets shape the measured spectrum. The two-layer seed-growth model grows droplets from dry salt in four exchanging patches per layer. Particles and vapor mix between patches, and the modeled counter samples the upper-layer mean. The prescribed-flow model fits the supply of wet particles separately for each cloud and lets advection, turbulent diffusion and settling carry them to the instruments. All four states share the flow parameters and one lidar gain. Differences in fit can therefore reflect either the wet supply or how particles move.
