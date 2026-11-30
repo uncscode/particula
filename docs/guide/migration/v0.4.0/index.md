@@ -4,12 +4,19 @@ title: Migrate particle populations from 0.3.6 to 0.4.0
 
 # Migrate particle populations from 0.3.6 to 0.4.0
 
-In 0.4.0, each box stores the particles represented in its air sample. When
-upgrading a study, identify which inputs are particle counts and which are
-measurements per unit air volume. The [input and writer example](../../data-model/index.md#migrating-particle-inputs-and-writers-from-036)
-shows how to import a measurement, edit raw counts and replace a sample. Then
-compare your original number density and species mass budget at two different
-sample volumes. A test confined to 1 m³ can hide a missing volume conversion.
+Start with the units of one particle input in your old study. If it holds
+resolved counts, carry those counts into `population`. If you supply a measured
+density to `set_number_density`, the builder handles the volume conversion.
+If you supply raw `population` yourself, multiply each bin density (m⁻³) or
+radius-PDF ordinate (m⁻⁴) by its box’s represented air volume. The result is a count per bin or a population per metre of radius,
+respectively. At 1 m³ the conversion factor has a numerical value of one,
+so test the conversion at a second volume and compare both number density and
+mass by material.
+
+For a measured input, follow the [sample calculation](#import-and-replace-a-measured-sample)
+below or the [input and writer example](../../data-model/index.md#migrating-particle-inputs-and-writers-from-036).
+To recover a result from an existing analysis file, go directly to
+[Read a 0.3.6 particle history](#read-a-036-particle-history).
 
 ## Choose the quantity your calculation needs
 
@@ -81,11 +88,15 @@ np.testing.assert_equal(volumes, [0.5])
 
 ## Check integration, mass and diameter spectra
 
-For discrete bins or resolved slots, sum the per-slot densities. At
-[4, 8] m⁻³ the two slots store [1, 2] particles in 0.25 m³ and [16, 32] in
-4 m³. Both boxes give 12 m⁻³. To check each material separately, multiply
-each slot's integrated number density by its mass of that material and sum
-over slots. Multiplication by the box's air volume gives its mass inventory.
+A change in sample volume should preserve the measured density when the
+input describes the same air. Suppose two discrete bins or resolved slots
+contribute 4 and 8 particles m⁻³. They represent 1 and 2 particles in
+0.25 m³, or 16 and 32 particles in 4 m³. Dividing each count by its box
+volume and summing recovers 12 m⁻³ in either box.
+
+For a material budget, multiply each slot’s contribution to number density by
+its per-particle mass of that material. The sum is the material mass per m³
+of air. Multiply by the box’s air volume to recover the material inventory in kg.
 
 The example radius PDF integrates to 9 m⁻³ in either sample. Integrate
 over its radius grid in metres. The endpoints receive half their adjacent
@@ -104,11 +115,11 @@ D = 2r). For binned spectra, divide each integrated bin density by
 instead gives density per metre. Use the original diameter edges when
 recovering a reported band from per-decade data.
 
-For example, five illustrative diameter classes with prescribed density
-weights straddle a two-bin band. Interior
-edges go to the bin on their right, and the last bin includes the final upper
-edge. The band contains 10 m⁻³. Adding 1 m⁻³ below it and 5 m⁻³ above it
-recovers the original 16 m⁻³.
+Check the reported diameter band and the particles outside it. Here the
+2–8 µm band contains 10 particles m⁻³. The 4 µm class falls in the bin to
+its right, and the 8 µm class falls in the last bin, which includes its upper
+edge. Including 1 particle m⁻³ below the band and 5 m⁻³ above it recovers
+the original 16 m⁻³.
 
 ```python
 from particula.particles import get_binned_number_spectrum, get_number_per_decade
@@ -156,13 +167,17 @@ at the current volume. [Slot-exhaustion policies](../../gpu/slot-exhaustion.md#n
 
 ## Reopen your study
 
-Record `particle_population` and `volume` together. Open 0.3.6 analysis files
-with `load_analysis`. Its returned metadata identifies the original schema
-in `source_analysis_version` and the original units and axes in
-`source_observables`. For a derived-only history, compare the recorded total directly.
-Continue an exact 0.3.6 checkpoint with its original software, runtime and
-supported device. To start a 0.4.0 calculation from that study, construct a
-new physical state and retain the old checkpoint as provenance.
+For an archived result, identify what the run saved. An analysis history
+lets you check an observable at the recorded times. If it includes raw
+populations, use the air volume from that same box and time to recover the
+density. If it contains only a derived total, compare that total directly.
+Record `particle_population` and `volume` together in new studies so you
+can reconstruct slot densities later.
+
+To continue the exact trajectory, reopen the checkpoint with the original
+software, runtime and supported device. To start a new 0.4.0 calculation
+from the same study, construct its physical state from the migrated inputs
+and keep the old checkpoint as provenance.
 
 Before replacing a figure, reconstruct one unrounded point from its old
 inputs, then repeat the calculation with the migrated state at the same
@@ -172,15 +187,18 @@ record the reference data and comparison for individual studies.
 
 ## Read a 0.3.6 particle history
 
-Load old analysis files with `load_analysis`. A valid 0.3.6 file is returned
-as analysis schema 2. Its `package_version`, `source_analysis_version`, and
-`source_observables` identify the original writer, schema and observable
-units. For new schema-2 files, read the units directly from
-`metadata["science"]["observables"]`. The original files stay intact.
+Open the archive with `load_analysis` and check the units before combining
+its arrays. The loader returns a schema-2 view of a valid 0.3.6 history and
+leaves the file intact. In the returned metadata, `package_version` and
+`source_analysis_version` identify the original writer and schema.
+`source_observables` describes the original fields, while
+`metadata["science"]["observables"]` gives the units of the returned arrays.
 
-Run this check from the Particula repository root against the four original
-0.3.6 files. The resolved example recorded raw counts and volume. Its number
-density is reconstructed here. The other three examples also saved the total.
+Run the check below from the repository root with Particula installed.
+All four files use number density as the observable. The resolved file gives
+you counts and volume to reconstruct it. The discrete and radius-PDF files
+also include a saved total for comparison. The derived-only file gives you
+the total directly.
 
 ```python
 from pathlib import Path
@@ -220,10 +238,12 @@ for kind, old_unit, new_unit, expected in (
         np.testing.assert_allclose(density, arrays["number_density"], atol=0)
 ```
 
-The resolved file represents 100 particles in 0.5 m³. The discrete and PDF
-files both store three raw values, [2, 6, 4], at 1 m³. The discrete values
-sum to 12 m⁻³, while trapezoidal integration on the PDF's [1, 3, 6] nm
-radius grid gives 2.3 × 10⁻⁸ m⁻³. The derived-only file retains its 12 m⁻³
-total without reconstructing missing slots. Legacy binned files require unit
-volume for every recorded box and time. The loader rejects incompatible
-files so the reader can check the original volume provenance.
+The resolved file’s 100 particles in 0.5 m³ give 200 m⁻³. The derived-only
+file supplies its total of 12 m⁻³ directly.
+
+The two binned files illustrate why you need the representation as well as the
+volume. Both store the values [2, 6, 4] at 1 m³. For discrete bins, summing
+the three contributions gives 12 m⁻³. For a radius PDF, integrating over
+the [1, 3, 6] nm grid gives 2.3 × 10⁻⁸ m⁻³. The loader requires a volume of
+1 m³ for every box and time in these legacy binned files. If it rejects a
+file, check the represented air volume in the original study.
