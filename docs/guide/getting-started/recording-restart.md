@@ -29,11 +29,19 @@ never supplies executable adapters.
 
 ## Record selected variables at physical times
 
-Given a configured `simulation`, request absolute times in seconds:
+From the repository root, with Particula installed in your active environment,
+start a fresh CPU condensation simulation using the
+[first CPU experiment’s setup](first-simulation.md#run-both-cases-to-the-same-checkpoint).
+The example starts with 10 µg m⁻³ of organic vapor and records particle number
+density, particle mass density and gas concentration through 10 seconds.
 
 ```python
+from docs.studies.tutorials.first_cpu_workflow import NUMERICS, build_case
+from particula.execution.condensation_ode import CondensationODE
 from particula.execution.recording import Recorder, run_until
 
+aerosol, strategy = build_case(vapor_ug_m3=10.0)
+simulation = CondensationODE(aerosol, strategy, **NUMERICS)
 history = Recorder(
     ("number_density", "particle_mass_density", "gas_concentration"),
     max_records=1000,
@@ -41,7 +49,7 @@ history = Recorder(
 )
 run_until(simulation, 10.0, output_times=[0.0, 2.0, 5.0], recorder=history)
 arrays = history.arrays()
-assert arrays["time"][-1] == 10.0
+assert arrays["time"].tolist() == [0.0, 2.0, 5.0, 10.0]
 ```
 
 The final time is always an output target. The initial time is recorded only
