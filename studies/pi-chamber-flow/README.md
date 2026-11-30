@@ -79,6 +79,11 @@ python -m scripts.render_literature_tocs pi-chamber-lidar
 python studies/pi-chamber-flow/pack_figures.py .artifacts/pi-chamber-flow-replay
 ```
 
+To regenerate the interactive overview from the source and figure ZIPs, run
+`PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python studies/pi-chamber-flow/animation.py`.
+This refreshes the data embedded in the standalone HTML for the 60-second pulse
+and continuous dry-inflow runs. The website build serves this file directly.
+
 The fitting scripts accept an alternate source ZIP with `--data`. To use the selected velocity field in another calculation, run the following from the study directory with the repository on `PYTHONPATH`. The air properties are illustrative.
 
 ```python
