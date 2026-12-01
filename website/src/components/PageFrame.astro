@@ -64,6 +64,38 @@ const { hasSidebar } = Astro.locals.starlightRoute;
       } catch {}
     }
   }
+  function initializeHeader() {
+    const header = document.querySelector<HTMLElement>('.page-header');
+    if (!header || header.dataset.scroll) return;
+
+    // Accumulate small scrolls and ignore minor reversals from wheels or touch.
+    let turningPoint = Math.max(0, window.scrollY);
+    let previous = turningPoint;
+    let descending = false;
+    header.dataset.scroll = previous <= 24 ? 'top' : 'shown';
+    const onScroll = () => {
+      const y = Math.max(0, Math.min(window.scrollY,
+        document.documentElement.scrollHeight - window.innerHeight));
+      if (y === previous) return;
+      const down = y > previous;
+      if (down !== descending) turningPoint = previous;
+      if (y <= 24) header.dataset.scroll = 'top';
+      else if (down && y > header.offsetHeight && y - turningPoint >= 32) {
+        header.dataset.scroll = 'hidden';
+      } else if ((!down && turningPoint - y >= 12) || header.dataset.scroll === 'top') {
+        header.dataset.scroll = 'shown';
+      }
+      descending = down;
+      previous = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('astro:before-swap', () => {
+      window.removeEventListener('scroll', onScroll);
+    }, { once: true });
+  }
+
+  initializeHeader();
+  document.addEventListener('astro:page-load', initializeHeader);
   initializeNavigation();
   document.addEventListener('astro:page-load', initializeNavigation);
 </script>
