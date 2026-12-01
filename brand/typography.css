@@ -1,0 +1,7 @@
+:root {
+  --particula-font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --particula-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --particula-weight-body: 400;
+  --particula-weight-heading: 600;
+  --particula-weight-title: 700;
+}

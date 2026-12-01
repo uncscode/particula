@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Particula scientific poster template</title>
+  <link rel="stylesheet" href="../layout.css">
+  <style>
+    @page { size: 48in 36in; margin: 0; }
+    main { max-width: 80rem; margin: auto; padding: 4%; }
+    header { border-bottom: .12em solid var(--particula-deep-teal); padding-bottom: .8em; }
+    .logo { width: 6em; }
+    h1 { font-size: 2.6em; }
+    .columns { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 1.8em; }
+    .study-figure { display: block; width: 100%; height: auto; }
+    footer { margin-top: 2em; border-top: 1px solid var(--particula-gray); padding-top: .8em; }
+    @media screen and (max-width: 46rem) { .columns { grid-template-columns: 1fr; } }
+    @media print { main { max-width: none; min-height: 36in; padding: 1.5in; font-size: 36pt; display: flex; flex-direction: column; } footer { margin-top: auto; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img class="logo" src="../../logos/horizontal-light.svg" alt="Particula">
+      <h1>[Name the main finding and the observable]</h1>
+      <p>[Authors] · [Affiliations] · [Contact]</p>
+    </header>
+    <div class="columns">
+      <section>
+        <h2>Research question</h2><p>[What change in the particle population needs explaining?]</p>
+        <h2>Approach</h2><p>[Describe the sample, instrument, model inputs, and comparison period.]</p>
+      </section>
+      <section>
+        <h2>[What the comparison shows]</h2>
+        <figure>
+          <!-- Replace this example schematic with the study figure and update its alt text. -->
+          <img class="study-figure" src="../graphical-abstract/toc.svg" alt="A schematic shows water surrounding a particle with an insoluble core.">
+          <figcaption>Example schematic. [Replace with the study figure and identify its reference, conditions, and units.]</figcaption>
+        </figure>
+      </section>
+      <section>
+        <h2>Interpretation</h2><p>[Connect the observed difference to the tested mechanism.]</p>
+        <h2>Open question</h2><p>[What measurement would distinguish the remaining explanations?]</p>
+      </section>
+    </div>
+    <footer>[Data DOI] · [Code revision or archival DOI] · [Acknowledgments]</footer>
+  </main>
+</body>
+</html>

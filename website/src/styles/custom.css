@@ -1,6 +1,7 @@
 @import '@fontsource-variable/inter/wght.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '../../../brand/design-tokens.css';
+@import '../../../brand/typography.css';
 
 :root {
   --sl-color-accent-low: #123c3b;
@@ -8,8 +9,8 @@
   --sl-color-accent-high: #b5eee6;
   --sl-color-text: #eef1f3;
   --sl-color-gray-2: #e0e5e8;
-  --sl-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: var(--particula-font-mono);
+  --sl-font: var(--particula-font-sans);
   --sl-content-width: 52rem;
   --toc-corner-radius: .85rem;
 }
