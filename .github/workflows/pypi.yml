@@ -232,7 +232,7 @@ jobs:
           PARTICULA_PLUGIN_ENTRY="$RUNNER_TEMP/plugin-installed/package/index.js" node plugins/particula-helper/opencode/adapter_test.mjs
       - name: Upload tested plugin packages
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.package.outputs.artifact }}
           path: plugin-dist/*
