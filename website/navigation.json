@@ -78,11 +78,11 @@
         ]
       },
       {
-        "label": "Agent plugins",
+        "label": "Particula Helper",
         "collapsed": true,
         "items": [
           {
-            "label": "Agent plugins",
+            "label": "Install Particula Helper",
             "slug": "guide/agent-plugins"
           },
           {
@@ -96,6 +96,14 @@
           {
             "label": "OpenCode",
             "slug": "guide/agent-plugins/opencode"
+          },
+          {
+            "label": "Skill reference",
+            "slug": "guide/agent-plugins/skills"
+          },
+          {
+            "label": "Downloads and troubleshooting",
+            "slug": "guide/agent-plugins/reference"
           }
         ]
       },
