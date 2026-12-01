@@ -66,8 +66,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <style>
   study-carousel { display: block; margin-block: 1.5rem; }
-  study-carousel[data-featured] { padding: 1.5rem 1rem; border-block: 1px solid var(--sl-color-hairline); background: color-mix(in srgb, var(--particula-paper) 8%, var(--sl-color-bg)); }
-  :global([data-theme="light"]) study-carousel[data-featured] { background: var(--particula-paper); }
+  study-carousel[data-featured] { padding: 1.5rem 1rem; }
+  :global([data-theme="light"]) study-carousel[data-featured] { border-block: 1px solid var(--sl-color-hairline); background: var(--particula-paper); }
   .slides { display: grid; position: relative; overflow: clip; padding-block: .35rem; }
   .slide { grid-area: 1 / 1; width: 61%; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: clamp(.8rem, 2vw, 1.25rem); text-align: center; text-decoration: none; color: var(--sl-color-white); }
   .slide[inert]:not([data-leaving]) { visibility: hidden; }

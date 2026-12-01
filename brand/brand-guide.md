@@ -23,9 +23,9 @@ the file. The dot positions follow the [plotting mark](../particula/plotting/bra
 ## Color and type
 
 [Design tokens](design-tokens.css) supply the website colors. On cloud white,
-use forest for titles, scientific ink for prose and teal for actions. On
-midnight, use mint for actions. Scientific paper provides a warm surround
-for literature study artwork.
+use forest for titles, scientific ink for prose and teal for actions. Dark mode uses
+Starlight’s charcoal page and navigation surfaces with pale mint actions.
+In light mode, scientific paper frames the featured literature artwork.
 
 The website serves Inter for prose and headings and IBM Plex Mono for code.
 Set headings in semibold, with bold reserved for the wordmark and opening
