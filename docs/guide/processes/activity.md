@@ -8,7 +8,8 @@ The activity system provides a unified interface for computing chemical activity
 
 This feature is built around user-facing APIs exposed via `particula.particles`:
 
-- `ActivityIdealMolar`, `ActivityIdealMass` - Ideal activity strategies based on Raoult's Law
+- `ActivityIdealMolar` uses mole fractions for Raoult’s law.
+- `ActivityIdealMass` uses mass fractions for models defined on that basis.
 - `ActivityKappaParameter` - Kappa hygroscopic parameter model for water activity
 - `ActivityNonIdealBinary` - organic activity in a binary water–organic mixture
 - `ActivityBAT` - both particle-phase activities for kinetic water and organic exchange
@@ -226,30 +227,32 @@ All activity strategies share a common interface:
 
 | Strategy | Description | Use Case |
 |----------|-------------|----------|
-| `ActivityIdealMolar` | Raoult's Law based on mole fractions | Simple mixtures, dilute solutions |
-| `ActivityIdealMass` | Ideal activity based on mass fractions | Mass-based calculations |
+| `ActivityIdealMolar` | Activity equals mole fraction | Ideal-solution vapor pressures (Raoult’s law) |
+| `ActivityIdealMass` | Activity equals mass fraction | Calculations that explicitly prescribe mass-fraction activity |
 | `ActivityKappaParameter` | Kappa hygroscopic parameter model | Hygroscopic growth, CCN activation |
 | `ActivityNonIdealBinary` | BAT model for non-ideal mixtures | Organic-water aerosol thermodynamics |
 
 ### Ideal activity strategies
 
-For systems where activity coefficients are approximately 1, use the ideal strategies:
+Both strategies accept species mass concentrations. Choose between them by
+asking which fraction your model uses for activity. Consider equal masses of
+water and an organic compound. Each supplies half the mass, but water has the
+lower molar mass, so it supplies more molecules.
 
 ```python
 import numpy as np
 import particula as par
 
-# Ideal molar activity (Raoult's Law)
-strategy = par.particles.ActivityIdealMolar(
-    molar_mass=np.array([18.015e-3, 200.0e-3]),  # kg/mol: water, organic
-)
-
-# Mass concentrations (kg/m^3)
-mass = np.array([0.5e-9, 0.5e-9])
-
-# Compute activity (returns mole fractions for ideal mixing)
-activity = strategy.activity(mass_concentration=mass)
+mass = np.array([0.5e-9, 0.5e-9])  # kg/m³, water then organic
+molar = par.particles.ActivityIdealMolar(molar_mass=np.array([0.018015, 0.200]))  # kg/mol
+molar_activity = molar.activity(mass_concentration=mass)
+mass_activity = par.particles.ActivityIdealMass().activity(mass_concentration=mass)
 ```
+
+The mole fractions are about 0.917 for water and 0.083 for the organic.
+Under Raoult’s law, water’s partial pressure is therefore about 91.7% of its
+pure-component vapor pressure. The mass-fraction model returns 0.5 for each
+species. Use it when the calculation calls for activity on that scale.
 
 ### Kappa parameter activity
 
@@ -428,7 +431,7 @@ print(f"Partial pressures: {partial_p}")
 
 Select the appropriate strategy based on your system:
 
-- **Simple mixtures**: Use `ActivityIdealMolar` or `ActivityIdealMass`
+- For an ideal solution obeying Raoult’s law, use `ActivityIdealMolar`. Choose `ActivityIdealMass` when your model specifies [mass-fraction activity](#ideal-activity-strategies).
 - **Hygroscopic aerosols**: Use `ActivityKappaParameter` with known kappa values
 - **Organic-water mixtures**: Use `ActivityNonIdealBinary` (BAT model)
 
@@ -544,13 +547,13 @@ result = partitioning.solve(
 
 ### Which activity model should I use?
 
-- **For dilute aqueous solutions**: `ActivityIdealMolar` (Raoult's Law)
+- For ideal-solution vapor pressures, use `ActivityIdealMolar` (Raoult’s law).
 - **For hygroscopic inorganics**: `ActivityKappaParameter` with measured kappa values
 - **For organic aerosols**: `ActivityNonIdealBinary` (BAT model)
 
 ### How do I get activity coefficients?
 
-Activity = activity coefficient x mole fraction. For ideal strategies, the activity coefficient is 1. For non-ideal strategies, you can compute activity coefficients by dividing activity by mole fraction.
+On the mole-fraction scale, activity equals the activity coefficient times the mole fraction. For a species with positive mole fraction, divide its activity on that scale by its mole fraction to recover the coefficient. `ActivityIdealMolar` gives a coefficient of one. `ActivityIdealMass` returns a mass fraction, so its output uses a different composition scale.
 
 ### Can I use custom activity models?
 
