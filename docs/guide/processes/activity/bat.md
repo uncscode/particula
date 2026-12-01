@@ -1,0 +1,90 @@
+# Calculate water and organic activities in a binary liquid
+
+Use Binary Activity Thermodynamics (BAT) to estimate how a dissolved organic
+compound changes the vapor pressures above a water–organic particle. For a
+single homogeneous liquid, the organic molar mass, oxygen-to-carbon atomic
+ratio (O:C) and density describe the organic. The particle composition
+determines the activity of each component.
+
+## Add water to a fixed amount of organic material
+
+The following example uses the miscible reference organic with molar mass
+0.2 kg/mol and density 1243.493333 kg/m³. Pass masses in the order water,
+organic. Keep the organic mass fixed and double the water mass in the second
+calculation.
+
+```python
+import numpy as np
+from particula.particles import ActivityBAT
+
+model = ActivityBAT(molar_mass=0.2, oxygen2carbon=0.5, density=1243.493333)
+for water_mass in (0.5e-9, 1.0e-9):
+    mass = np.array([water_mass, 0.5e-9])  # kg/m³, water and organic
+    water, organic = model.activity(mass)
+    print(f"water {water:.3f}, organic {organic:.3f}")
+```
+
+Water activity rises from 0.942 to 0.967 as the particle becomes wetter.
+Organic activity falls from 0.069 to 0.046. At fixed temperature each
+activity scales its component’s pure vapor pressure above a flat liquid.
+Activities in a nonideal liquid can exceed one.
+
+If you only need the organic activity, `ActivityNonIdealBinaryBuilder`
+accepts the organic descriptors with explicit units. For example, pass
+`200.0, "g/mol"` to `set_molar_mass`, set `oxygen2carbon` with
+`set_oxygen2carbon(0.5)`, and pass `1243.493333, "kg/m^3"` to
+`set_density`. The built strategy returns a single organic activity for the
+same two input masses. Its factory selector is `"non_ideal_binary"`.
+
+## Use both activities during condensation
+
+Pass the `ActivityBAT` model as the condensation strategy’s `activity_strategy`.
+Keep particle materials in water–organic order. The species map sets which gas
+species exchange with them, so gas species can have a different order and a
+particle material can remain involatile. As the particle mass changes,
+condensation updates both activities. The pure-species vapor pressures and
+Kelvin curvature correction then give the equilibrium pressures at the
+particle surface. The CPU evaluates BAT directly. GPU execution uses a
+prepared one-dimensional table indexed by organic mole fraction.
+[CPU and CUDA humidity-pulse example](../../../studies/benchmarks/bat-humidity-pulse/bat_humidity_pulse.py)
+
+The BAT coefficients were fitted at 298.15 K. Specify the temperature for the
+pure-species vapor pressures separately. For descriptors that permit
+demixing, these calculations still follow a homogeneous liquid curve.
+Predicting evaporation or growth of a phase-separated particle also requires
+the amounts of the coexisting phases and the composition at the surface.
+[Binary BAT reference curves and phase assumptions](../../../studies/validation/material-properties/binary-bat.md)
+· [Activity theory](../../../theory/thermodynamics/activity-theory.md)
+· [Choose an activity model](../activity.md)
+
+## Partition a bulk organic inventory at a prescribed humidity
+
+The binary calculation starts with known particle masses. If you know the
+total mass available in gas and particles and want to estimate how much
+condenses, use the bulk liquid–vapor partitioning solver. Here three organic
+species have different dry saturation concentrations. The solver holds water
+activity at 0.75 and exchanges water with the prescribed humidity reservoir.
+Supply the dry saturation concentrations and organic inventories in µg/m³
+and the organic molar masses in g/mol for this interface.
+
+```python
+import numpy as np
+import particula as par
+
+partitioning = par.equilibria.LiquidVaporPartitioningStrategy(water_activity=0.75)
+result = partitioning.solve(
+    c_star_j_dry=np.array([1e-6, 1e-4, 1e-2]),  # µg/m³
+    concentration_organic_matter=np.array([1.0, 5.0, 10.0]),  # µg/m³
+    molar_mass=np.array([200.0, 200.0, 200.0]),  # g/mol
+    oxygen2carbon=np.array([0.2, 0.3, 0.5]),
+    density=np.array([1200.0, 1200.0, 1200.0]),  # kg/m³
+)
+print(result.partition_coefficients)
+```
+
+All three partition coefficients exceed 0.9997. With these low saturation
+concentrations, more than 99.97% of each organic inventory condenses. Water
+supplied by the reservoir is separate from each organic species’ mass balance.
+This calculation operates on the supplied inventories without constructing
+an aerosol or advancing it in time.
+[Liquid–vapor partitioning theory](../../../theory/thermodynamics/equilibria-theory.md)

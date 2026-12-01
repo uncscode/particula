@@ -178,8 +178,26 @@
             "slug": "guide/processes"
           },
           {
-            "label": "Activity System",
-            "slug": "guide/processes/activity"
+            "label": "Activity",
+            "collapsed": true,
+            "items": [
+              {
+                "label": "Choose an activity model",
+                "slug": "guide/processes/activity"
+              },
+              {
+                "label": "Estimate water activity with κ",
+                "slug": "guide/processes/activity/kappa"
+              },
+              {
+                "label": "Model a water–organic mixture with BAT",
+                "slug": "guide/processes/activity/bat"
+              },
+              {
+                "label": "Model activities and phase equilibrium with AIOMFAC",
+                "slug": "guide/processes/activity/aiomfac"
+              }
+            ]
           },
           {
             "label": "Design a size-resolved CCN experiment",
