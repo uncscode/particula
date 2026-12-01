@@ -45,16 +45,14 @@ scientific comparisons, figure captions, and search descriptions.
 
 | Start from | Format and use |
 | --- | --- |
-| [Presentation](templates/presentation/slides.html) | Two 16:9 slides. Duplicate the evidence slide for each additional finding. |
-| [Scientific poster](templates/scientific-poster/poster.html) | A 48 × 36 inch landscape poster with a central figure and space for interpretation. |
-| [Graphical abstract](templates/graphical-abstract/toc.svg) | A self-contained 3 × 3 inch SVG. The labeled water-uptake schematic illustrates the format. |
-| [Technical report](templates/technical-report/report.html) | A US Letter manuscript with space for the comparison, uncertainty, and reproduction details. |
+| [Presentation title slide](templates/presentation/slides.html) | A single 16:9 title page with space for the research question, presenter, and meeting. |
+| [TOC graphical abstract](templates/graphical-abstract/toc.svg) | A self-contained 3 × 3 inch SVG. The labeled water-uptake schematic illustrates the format. |
 
-Open the HTML starters in a browser. Replace the bracketed prompts in a text
+Open the title slide in a browser. Replace the bracketed prompts in a text
 editor, then print to PDF at 100% with browser headers and footers disabled.
-The HTML files use relative paths to the shared styles and logos. Keep the
+The title slide uses relative paths to the shared styles and logos. Keep the
 `brand/` folder together when copying it to another project. Install Inter
-and IBM Plex Mono locally for matching offline typography. System fonts
+locally for matching offline typography. System fonts
 provide a fallback.
 
 For a study graphical abstract, adapt the [editable SVG source](templates/graphical-abstract/toc.svg.in).

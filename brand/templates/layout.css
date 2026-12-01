@@ -8,26 +8,12 @@ body {
   background: var(--particula-cloud);
   font: var(--particula-weight-body) 1rem/1.5 var(--particula-font-sans);
 }
-h1, h2, h3 { color: var(--particula-forest); line-height: 1.12; }
+h1 { color: var(--particula-forest); line-height: 1.12; }
 h1 { margin: .35em 0; font-weight: var(--particula-weight-title); }
-h2, h3 { margin: .8em 0 .3em; font-weight: var(--particula-weight-heading); }
 p { margin: .3em 0 .8em; }
 .logo { display: block; width: 8em; height: auto; }
-.meta, figcaption { color: var(--particula-gray); }
-figure { margin: 0; }
-figcaption { margin-top: .5em; font-size: .85em; }
-.figure-slot {
-  display: grid;
-  place-items: center;
-  padding: 1em;
-  text-align: center;
-  background: var(--particula-paper);
-  border: 1px dashed var(--particula-gray);
-}
-code { font-family: var(--particula-font-mono); }
+.meta { color: var(--particula-gray); }
 @media print {
   * { print-color-adjust: exact; }
   body { background: white; }
-  figure, h2, h3 { break-inside: avoid; }
-  h2, h3 { break-after: avoid; }
 }
