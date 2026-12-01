@@ -107,6 +107,20 @@ journeys worth investigating. Check a large drop against the page content
 and a comparable period before editing. The mock shows how to interpret these
 numbers. [Fictional sample report](../plans/ga4-site-analytics-mock.md)
 
+## Track discovery of Particula Helper
+
+In Google Search Console, select the URL-prefix property
+`https://uncscode.github.io/particula/`. After deployment, use the Sitemaps
+report to check the [sitemap index](https://uncscode.github.io/particula/sitemap-index.xml).
+In the Search results report, filter pages by URLs containing
+`/particula/guide/agent-plugins/`. Review the queries, impressions, and clicks
+for the landing page and each host guide.
+
+In GA4, filter sessions to Organic Search and inspect paths from the homepage
+or a study to the plugin guide and then to a host setup page. Reaching a
+setup guide measures interest. Installation takes place in the user's
+assistant. [Google Search Console guide](https://developers.google.com/search/docs/monitor-debug/search-console-start)
+
 ## Verify locally
 
 Run the website JavaScript tests and the Python documentation analytics,

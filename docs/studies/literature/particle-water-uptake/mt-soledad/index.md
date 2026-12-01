@@ -1,3 +1,7 @@
+---
+description: At Mt. Soledad, the denuded inlet counted 22.4% fewer droplets per reference particle count at 0.8% supersaturation, with little change in mean droplet size.
+---
+
 # At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size
 
 ![At Mt. Soledad, detected droplets averaged 5.18 µm on bypass and 5.17 µm after the denuder. The count response fell to 0.78 of bypass.](../../../../images/mt-soledad/graphical-abstract.svg)

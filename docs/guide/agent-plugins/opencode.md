@@ -1,4 +1,10 @@
-# OpenCode
+---
+description: Install the Particula Helper package for OpenCode 2, verify that its aerosol modeling skills load, or use the standalone skills in a local checkout.
+---
+
+# Set up Particula Helper for OpenCode
+
+<a id="opencode"></a>
 
 ## Native OpenCode 2 package
 

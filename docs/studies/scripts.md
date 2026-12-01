@@ -1,3 +1,7 @@
+---
+description: Find runnable Python scripts for aerosol and cloud studies, with the source code, sample inputs, saved figures, and execution requirements for each example.
+---
+
 # All runnable Python scripts
 
 <a id="deliberate-result-refresh"></a>
@@ -5,6 +9,8 @@
 <a id="run-and-adapt-an-example"></a>
 
 The catalog lists each registered Python script once. Each entry leads to its source, saved results and required inputs. In the installed documentation bundle, scripts that need helpers or data have a complete ZIP beside the Python file.
+
+To adapt a script with your coding assistant, [set up Particula Helper](../guide/agent-plugins/index.md) and ask it to identify the inputs and units before changing a parameter.
 
 <!-- STUDY_LIST_START -->
 - [A 100 nm mobility channel also admits larger, multiply charged NaCl collectors](literature/nacl-scavenging/nacl_scavenging.py)

@@ -1,3 +1,7 @@
+---
+description: During Sea2Cloud on March 22, a two-hour exchange model better reproduced the ship’s 12–25 nm particle counts when larger particles arrived before the small-particle pulse.
+---
+
 # Sea2Cloud’s March 22 spectra favor earlier arrival of larger particles in a two-hour exchange model
 
 ![At 06:30 UTC the ship recorded 28 particles/cm³ at 12–25 nm. After matching the previous spectrum, the model predicts 300 for simultaneous arrival and 36 when 16 nm particles arrive one hour before the small-particle pulse.](../../../images/sea2cloud-events/graphical-abstract.svg)

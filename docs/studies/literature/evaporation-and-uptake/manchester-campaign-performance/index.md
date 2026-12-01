@@ -1,3 +1,7 @@
+---
+description: Across 15 Manchester chamber experiments, refitting aerosol chemistry improved the joint mass and count fit in 12 runs, while one large error raised the mean.
+---
+
 # Twelve of 15 Manchester runs improved, yet the average joint error rose
 
 ![The fitted Manchester network grew from 38 to 40 channels as α-pinene vapor returned to labile particle material and o-cresol dimer-family vapor returned to retained material. Refitting accounted for about 90% of the reduction in worst joint error and the added channels for 10%. Joint error fell in 12 of 15 experiments.](../../../../images/manchester-soa/campaign-performance-toc.svg)
