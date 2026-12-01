@@ -134,7 +134,7 @@
     {
       "id": "activity",
       "label": "Chemical activity",
-      "description": "Compare ideal mixing, hygroscopicity, and nonideal organic–water interactions.",
+      "description": "Choose a composition scale and a mixing model for water, organics and electrolytes.",
       "parent": "composition",
       "order": 0,
       "icon": "activity",
@@ -146,7 +146,8 @@
         "κ",
         "hygroscopicity",
         "BAT",
-        "Raoult"
+        "Raoult",
+        "AIOMFAC"
       ],
       "prerequisites": [],
       "related": [
@@ -986,11 +987,12 @@
       "aliases": [],
       "search_phrases": [
         "BAT activity",
-        "nonideal activity"
+        "nonideal activity",
+        "AIOMFAC activity"
       ],
       "prerequisites": [],
       "related": [],
-      "context": "Nonideal models introduce interactions beyond an ideal mixing rule. Comparisons require matched composition, temperature, and model applicability; departures from unity are model predictions rather than direct observations.",
+      "context": "Molecular interactions can shift a component’s activity away from its mole fraction. BAT describes a binary water–organic mixture. AIOMFAC can also represent organic and inorganic components in electrolyte mixtures. Compare activities at the same composition and temperature, with the phase assumptions and reference scale used by each model.",
       "investigation": "Where does the BAT activity prediction depart most from ideal mixing along a composition path?"
     },
     {
@@ -1300,7 +1302,7 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/processes/activity.md",
+            "target": "docs/guide/processes/activity/bat.md",
             "label": "How to use this"
           },
           {
@@ -3420,7 +3422,7 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/processes/activity.md",
+            "target": "docs/guide/processes/activity/bat.md",
             "label": "How to use this"
           },
           {
@@ -3519,7 +3521,7 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/processes/activity.md",
+            "target": "docs/guide/processes/activity/kappa.md",
             "label": "How to use this"
           },
           {
@@ -3970,9 +3972,41 @@
     },
     {
       "source": "docs/guide/processes/activity.md",
-      "title": "Activity System",
+      "title": "Choose an activity model",
       "topic": "activity",
-      "also": [],
+      "also": [
+        "activity-ideal"
+      ],
+      "role": "Guide",
+      "start_here": true
+    },
+    {
+      "source": "docs/guide/processes/activity/kappa.md",
+      "title": "Estimate water activity with κ",
+      "topic": "activity-kappa",
+      "also": [
+        "activity"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/processes/activity/bat.md",
+      "title": "Model a water–organic mixture with BAT",
+      "topic": "activity-nonideal",
+      "also": [
+        "activity"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/processes/activity/aiomfac.md",
+      "title": "Model activities and phase equilibrium with AIOMFAC",
+      "topic": "activity-nonideal",
+      "also": [
+        "activity"
+      ],
       "role": "Guide",
       "start_here": false
     },
@@ -4327,7 +4361,7 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/processes/activity.md",
+            "target": "docs/guide/processes/activity/bat.md",
             "label": "How to use this"
           }
         ]
@@ -5932,6 +5966,10 @@
         "companions": [],
         "relations": [
           {
+            "target": "docs/guide/processes/activity/aiomfac.md",
+            "label": "Configure AIOMFAC activity"
+          },
+          {
             "target": "docs/studies/examples/thermodynamics/parcel-experiments/aiomfac_multivapor_parcel.py",
             "label": "Compare the same dissolved mixture in another flow"
           },
@@ -6096,7 +6134,7 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/processes/activity.md",
+            "target": "docs/guide/processes/activity/aiomfac.md",
             "label": "Choose the phase-aware activity model"
           },
           {

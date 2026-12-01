@@ -73,9 +73,23 @@ def test_design_pattern_function_and_strategy_examples():
     )
 
 
+def test_activity_selection_uses_requested_composition_scale():
+    """Equal masses give different mole fractions for unequal molar masses."""
+    guide = execute_page("docs/guide/processes/activity.md")
+    moles = np.array([1 / 0.018015, 1 / 0.200])
+    np.testing.assert_allclose(guide["molar_activity"], moles / moles.sum())
+    np.testing.assert_allclose(guide["mass_activity"], [0.5, 0.5])
+
+
+def test_kappa_guide_water_activity(capsys):
+    """Doubling the water mass at fixed salt loading increases water activity."""
+    execute_page("docs/guide/processes/activity/kappa.md")
+    assert capsys.readouterr().out.splitlines() == ["0.871", "0.931"]
+
+
 def test_activity_feature_equilibrium_organic_balance():
     """The completed recipes separate reservoir water from organic inventory."""
-    namespace = execute_page("docs/guide/processes/activity.md")
+    namespace = execute_page("docs/guide/processes/activity/bat.md")
     result = namespace["result"]
     organic = np.array([1.0, 5.0, 10.0])
     fractions = result.partition_coefficients
@@ -103,7 +117,7 @@ def test_activity_guide_aiomfac_phase_and_salt_examples():
 
     pytest.importorskip("particula_aiomfac")
     namespace = execute_page(
-        "docs/guide/processes/activity.md",
+        "docs/guide/processes/activity/aiomfac.md",
         fence='python title="Requires particula-aiomfac"',
     )
     assert namespace["liquids"].beta is not None
