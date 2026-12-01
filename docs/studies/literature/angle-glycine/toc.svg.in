@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Glycine Raman response of a trapped droplet</title>
+  <desc id="desc">From 64 to 82 minutes the measured 878 to 898 band ratio fell 32 percent. Fixed-composition optics predict a 14 percent increase for the central size assignment.</desc>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g font-family="sans-serif" fill="#203b40">
+    <text x="20" y="35" font-size="20" font-weight="700">Trapped glycine droplet</text>
+    <path d="M21 71 L72 75 L21 79 Z" fill="#387673"/>
+    <circle cx="93" cy="75" r="23" fill="#d4e6df" stroke="#135963" stroke-width="2"/>
+    <path d="M79 66 Q89 54 103 60" fill="none" stroke="#faf7ee" stroke-width="3"/>
+    <text x="134" y="74" font-size="16">64 → 82 min</text>
+    <text x="20" y="123" font-size="16" font-weight="700">Change in 878 / 898 ratio</text>
+    <path d="M192 142 V256" stroke="#82918c" stroke-width="1.5"/>
+    <text x="20" y="158" font-size="15">Measured</text>
+    <rect x="77" y="170" width="115" height="17" fill="#135963"/>
+    <text x="29" y="184" font-size="17" font-weight="700">−32%</text>
+    <text x="20" y="218" font-size="15">Optics alone</text>
+    <rect x="192" y="227" width="50" height="17" fill="#a35034"/>
+    <text x="246" y="241" font-size="16" font-weight="700">+14%</text>
+    <text x="192" y="273" font-size="13" text-anchor="middle">0%</text>
+  </g>
+  <g transform="translate(20 264)">$dots</g>
+</svg>
