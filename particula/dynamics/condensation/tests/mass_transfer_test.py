@@ -70,6 +70,24 @@ def test_mass_transfer_mulit_particle_rate():
     np.testing.assert_allclose(result, expected_result, rtol=1e-8)
 
 
+def test_mass_transfer_rate_changes_sign_at_equilibrium():
+    """A signed vapor mass-density difference drives the diffusive flux."""
+    temperature = 298.15  # K
+    molar_mass = 0.018015  # kg/mol
+    transport = 3e-10  # m³/s
+    mass_density_delta = np.array([-2e-7, 0.0, 2e-7])  # kg/m³
+    pressure_delta = (
+        mass_density_delta * (GAS_CONSTANT / molar_mass) * temperature
+    )
+
+    rate = get_mass_transfer_rate(
+        pressure_delta, transport, temperature, molar_mass
+    )
+
+    # Allow roundoff at kg/s scales while requiring zero flux at equilibrium.
+    np.testing.assert_allclose(rate, [-6e-17, 0.0, 6e-17], rtol=1e-12, atol=0.0)
+
+
 def test_thermal_resistance_factor_isothermal_limit():
     """Ensure latent heat of zero returns the isothermal limit."""
     diffusion_coefficient = 2.5e-5
@@ -178,6 +196,26 @@ def test_thermal_resistance_factor_temperature_molar_mass_broadcasting():
         molar_mass=molar_mass,
     )
     assert np.asarray(result).shape == (2, 2)
+
+
+def test_thermal_resistance_excess_scales_with_surface_pressure():
+    """The heat-transfer term vanishes at zero vapor pressure and scales with it."""
+    temperature = 293.15  # K
+    molar_mass = 0.018015  # kg/mol
+    resistance = get_thermal_resistance_factor(
+        diffusion_coefficient=2.5e-5,  # m²/s
+        latent_heat=2.454e6,  # J/kg
+        vapor_pressure_surface=np.array([0.0, 1000.0, 2000.0]),  # Pa
+        thermal_conductivity=0.0257,  # W/(m·K)
+        temperature=temperature,
+        molar_mass=molar_mass,
+    )
+
+    isothermal_resistance = GAS_CONSTANT * temperature / molar_mass  # J/kg
+    assert resistance[0] == pytest.approx(isothermal_resistance, rel=1e-12)
+    excess = resistance[1:] - isothermal_resistance
+    assert excess[0] > 0.0
+    assert excess[1] == pytest.approx(2.0 * excess[0], rel=1e-12, abs=0.0)
 
 
 @pytest.mark.parametrize("latent_heat", [1.0e6, 2.0e6, 2.454e6])
@@ -886,7 +924,7 @@ def test_radius_transfer_rate():
     """Test the radius_transfer_rate function."""
     # Test normal case
     result = get_radius_transfer_rate(1e-21, 1e-6, 1000)
-    np.testing.assert_allclose(result, 7.95774715e-14, atol=1e-8)
+    np.testing.assert_allclose(result, 7.95774715e-14, rtol=1e-8, atol=0.0)
 
     # Test edge cases
     np.testing.assert_allclose(get_radius_transfer_rate(0, 1e-6, 1000), 0)
@@ -895,9 +933,9 @@ def test_radius_transfer_rate():
     mass_rate = np.array([1e-21, 2e-21])  # kg/s
     radius = np.array([1e-6, 2e-6])  # m
     density = 1000  # kg/m^3
-    expected_result = np.array([7.95774715e-14, 1.98943679e-14])  # m/s
+    expected_result = np.array([7.95774715e-14, 3.97887358e-14])  # m/s
     result = get_radius_transfer_rate(mass_rate, radius, density)
-    np.testing.assert_allclose(result, expected_result, atol=1e-8)
+    np.testing.assert_allclose(result, expected_result, rtol=1e-8, atol=0.0)
 
     # Test with zero mass rate
     mass_rate = np.array([1e-21, 0])  # kg/s
@@ -905,7 +943,23 @@ def test_radius_transfer_rate():
     density = 1000  # kg/m^3
     expected_result = np.array([7.95774715e-14, 0])  # m/s
     result = get_radius_transfer_rate(mass_rate, radius, density)
-    np.testing.assert_allclose(result, expected_result, atol=1e-8)
+    np.testing.assert_allclose(result, expected_result, rtol=1e-8, atol=0.0)
+
+
+def test_radius_transfer_rate_preserves_signed_spherical_mass_flux():
+    """Recover per-species flux from each sphere's fractional growth rate."""
+    radius = np.array([0.5e-6, 2e-6])  # m, particle axis
+    density = 1000.0  # kg/m³
+    mass_rate = np.array([[2e-17, -1e-17], [-3e-17, 0.0]])  # kg/s
+
+    radius_rate = get_radius_transfer_rate(mass_rate, radius, density)
+
+    # At fixed density, m ∝ r³ and (dm/dt)/m = 3 (dr/dt)/r.
+    sphere_mass = (4 / 3) * np.pi * radius**3 * density
+    recovered_mass_rate = 3 * (sphere_mass / radius)[:, None] * radius_rate
+    np.testing.assert_allclose(
+        recovered_mass_rate, mass_rate, rtol=1e-12, atol=0.0
+    )
 
 
 def test_mixed_condensation_and_evaporation_inventory_limit():
