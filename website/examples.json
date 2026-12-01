@@ -2687,5 +2687,15 @@
     "inputs": [
       "website/public/study-data/arctic-soot-selection/study.zip"
     ]
+  },
+  "angle-glycine-raman-replay": {
+    "title": "Replay the measured Raman changes and carrier-gas switch",
+    "source": "docs/studies/literature/angle-glycine/raman_replay.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/angle-glycine/raman-signals.zip"
+    ]
   }
 }

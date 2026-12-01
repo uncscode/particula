@@ -3048,6 +3048,102 @@
       "tocSource": "studies/dunne-cloud/monte-carlo/toc.py"
     },
     {
+      "source": "docs/studies/literature/angle-glycine/index.md",
+      "title": "Can nitric acid loss explain the Raman signal of a trapped glycine droplet?",
+      "topic": "partitioning",
+      "also": [
+        "activity",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "angle-glycine",
+        "runs": [
+          "angle-glycine-raman-replay"
+        ],
+        "companions": [
+          "docs/studies/literature/angle-glycine/inventory.md",
+          "docs/studies/literature/angle-glycine/process-fits.md",
+          "docs/studies/literature/angle-glycine/optics.md",
+          "docs/studies/literature/angle-glycine/raman-tests.md",
+          "docs/studies/literature/angle-glycine/resources.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/activity.md",
+            "label": "Solution activity"
+          },
+          {
+            "target": "docs/guide/optics/index.md",
+            "label": "Particle optics"
+          }
+        ]
+      },
+      "tocFigure": "angle-glycine/toc.svg",
+      "tocSource": "docs/studies/literature/angle-glycine/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/angle-glycine/inventory.md",
+      "title": "Does the trapped droplet contain enough nitrate to explain the pH rise?",
+      "topic": "partitioning",
+      "also": [
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/angle-glycine/process-fits.md",
+      "title": "Which reaction pathways can account for the glycine response?",
+      "topic": "activity",
+      "also": [
+        "partitioning"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/angle-glycine/optics.md",
+      "title": "Can droplet optics explain the changing Raman bands?",
+      "topic": "optics",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/angle-glycine/raman-tests.md",
+      "title": "Three tests using the existing Raman bands",
+      "topic": "chambers",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/angle-glycine/resources.md",
+      "title": "Data, model sources and figure guide",
+      "topic": "verification-scientific",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/angle-glycine/raman_replay.py",
+      "title": "Replay the measured Raman changes and carrier-gas switch",
+      "topic": "optics",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/evaporation-and-uptake/liu-terpene/index.md",
       "title": "Two mechanisms fit the 220 nm β-ocimene residue and predict different losses at 60 nm",
       "topic": "condensation",

@@ -40,6 +40,9 @@ SABRE’s inferred N₂O₅ uptake probabilities vary more than small-mode surfa
 
 <div class="study-figures">
 
+[![The observed glycinium-to-zwitterion ratio falls 32% between 64 and 82 minutes while central droplet optics predict a 14% increase.](../../images/angle-glycine/toc.svg)\
+Can nitric acid loss explain the Raman signal of a trapped glycine droplet?](angle-glycine/index.md)
+
 [![Manchester ternary mixture with a measured aerosol yield of 11.7%, a single-precursor estimate of 16.1% and a Particula bulk fit of 13.8%. At two hours, the measured and refitted size distributions peak in the same diameter bin. The model using bulk-fit chemistry peaks one bin larger.](../../images/manchester-soa/graphical-abstract.svg)\
 How well does Particula reproduce organic aerosol formation in the Manchester chamber?](evaporation-and-uptake/manchester-soa/index.md)
 
@@ -182,6 +185,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Organic chemistry and evaporation**
 
+- [Can nitric acid loss explain the Raman signal of a trapped glycine droplet?](angle-glycine/index.md)
 - [How well does Particula reproduce organic aerosol formation in the Manchester chamber?](evaporation-and-uptake/manchester-soa/index.md)
 - [Manchester’s ternary aerosol declined while the fitted reaction network still predicted growth](evaporation-and-uptake/manchester-network-growth/index.md)
 - [Twelve of 15 Manchester runs improved, yet the average joint error rose](evaporation-and-uptake/manchester-campaign-performance/index.md)
