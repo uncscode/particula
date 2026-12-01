@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in"
+     viewBox="0 0 300 300" role="img" aria-labelledby="title description">
+  <title id="title">Water uptake by a particle with an insoluble core</title>
+  <desc id="description">Conceptual diagram. The dry particle and the core of
+    the wet particle have the same diameter. A water shell increases the wet
+    diameter. Sizes are illustrative.</desc>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g transform="translate(261 16)">$dots</g>
+  <g font-family="Inter, sans-serif" fill="#243e43">
+    <text x="18" y="33" font-size="17" font-weight="700">Water uptake</text>
+    <text x="18" y="56" font-size="12">Insoluble core · conceptual diagram</text>
+    <!-- Keep the core the same size in both states. The water shell is schematic. -->
+    <circle cx="68" cy="155" r="24" fill="#efd1a5" stroke="#243e43" stroke-width="2"/>
+    <path d="M105 155h40m-9-8 9 8-9 8" fill="none" stroke="#617679" stroke-width="2"/>
+    <circle cx="215" cy="155" r="52" fill="#cad9d2" stroke="#135963" stroke-width="2"/>
+    <circle cx="215" cy="155" r="24" fill="#efd1a5" stroke="#243e43" stroke-width="2"/>
+    <path d="M246 128l12-31h22" fill="none" stroke="#135963" stroke-width="1.5"/>
+    <text x="278" y="88" text-anchor="end" font-size="13">Water</text>
+    <g text-anchor="middle" font-weight="600" font-size="16">
+      <text x="68" y="241">Dry core</text>
+      <text x="215" y="241">Wet particle</text>
+    </g>
+  </g>
+</svg>

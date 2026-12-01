@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Particula research presentation template</title>
+  <link rel="stylesheet" href="../layout.css">
+  <style>
+    @page { size: 12in 6.75in; margin: 0; }
+    .slide { width: min(100%, 72rem); aspect-ratio: 16/9; margin: 0 auto 1rem; padding: 5%; display: flex; flex-direction: column; justify-content: center; border-bottom: 2px solid var(--particula-deep-teal); }
+    .slide:first-of-type { background: var(--particula-pale-mint); }
+    .logo { margin-bottom: 2em; }
+    h1 { font-size: clamp(2rem, 5vw, 4.5rem); max-width: 18ch; }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.7rem); }
+    .evidence { display: grid; grid-template-columns: 3fr 2fr; gap: 2em; align-items: center; }
+    .figure-slot { min-height: 9em; }
+    @media screen and (max-width: 38rem) { .evidence { grid-template-columns: 1fr; } }
+    @media print { .slide { width: 12in; height: 6.75in; margin: 0; padding: .55in .7in; font-size: 17pt; break-after: page; } .slide:last-child { break-after: auto; } }
+  </style>
+</head>
+<body>
+  <section class="slide">
+    <img class="logo" src="../../logos/horizontal-light.svg" alt="Particula">
+    <h1>[What changes in your aerosol system?]</h1>
+    <p>[Name the observable, the setting, and the comparison.]</p>
+    <p class="meta">[Presenter] · [Affiliation] · [Meeting and date]</p>
+  </section>
+  <section class="slide">
+    <h2>[State the finding in one sentence]</h2>
+    <div class="evidence">
+      <figure>
+        <div class="figure-slot">[Insert the measured and modeled observable on common axes.]</div>
+        <figcaption>[Observable, units, reference, and uncertainty.]</figcaption>
+      </figure>
+      <div>
+        <h3>Interpretation</h3>
+        <p>[Describe the difference the data resolve.]</p>
+        <h3>Scope</h3>
+        <p>[Give one assumption that could change the interpretation.]</p>
+      </div>
+    </div>
+    <p class="meta">[Dataset DOI or study URL]</p>
+  </section>
+</body>
+</html>

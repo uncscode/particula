@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Particula technical report template</title>
+  <link rel="stylesheet" href="../layout.css">
+  <style>
+    @page { size: letter; margin: .8in .9in; }
+    main { max-width: 48rem; padding: 2.5rem 5%; margin: auto; }
+    header { padding-bottom: .6em; border-bottom: 2px solid var(--particula-deep-teal); }
+    h1 { font-size: 2.2em; } h2 { font-size: 1.3em; }
+    .logo { width: 7em; }
+    .figure-slot { min-height: 1.55in; }
+    @media print { main { max-width: none; padding: 0; font-size: 11pt; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img class="logo" src="../../logos/horizontal-light.svg" alt="Particula">
+      <h1>[Study title]</h1>
+      <p class="meta">[Authors and affiliations] · [Date] · [Report version]</p>
+    </header>
+    <h2>Summary</h2><p>[Introduce the system, the question, and the main quantitative result with its uncertainty.]</p>
+    <h2>Measurements and model</h2><p>[Identify the data source, observable, units, time window, and quality criteria. Specify the model assumptions and reference case.]</p>
+    <h2>Results</h2>
+    <figure>
+      <div class="figure-slot">[Insert a saved figure and provide alt text.]</div>
+      <figcaption>Figure 1. [State the comparison, define the units, and identify the reference.]</figcaption>
+    </figure>
+    <h2>Interpretation and limitations</h2><p>[Explain which mechanisms the comparison resolves and which remain consistent with the observations.]</p>
+    <h2>Reproduce the calculation</h2><p>[List the input archive, code revision, environment, and command that reproduces the figure.]</p>
+    <h2>References</h2><p>[Cite the primary paper, dataset, and software with persistent identifiers.]</p>
+  </main>
+</body>
+</html>
