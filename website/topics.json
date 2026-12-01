@@ -7863,6 +7863,14 @@
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },
     {
+      "source": "docs/guide/agent-plugins/reference.md",
+      "reason": "Installation troubleshooting and package reference for Particula Helper."
+    },
+    {
+      "source": "docs/guide/agent-plugins/skills.md",
+      "reason": "Reference for the skills loaded by Particula Helper."
+    },
+    {
       "source": "docs/guide/getting-started/installation/conda.md",
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },
