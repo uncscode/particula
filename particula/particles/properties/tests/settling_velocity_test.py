@@ -62,6 +62,34 @@ def test_calculate_settling_velocity_with_np_array():
     )
 
 
+def test_stokes_settling_balances_weight_drag_and_buoyancy():
+    """Check terminal force balance for sinking, neutral and rising spheres."""
+    radius = 25e-6  # m
+    particle_density = np.array([1050.0, 1000.0, 950.0])  # kg/m³
+    fluid_density = 1000.0  # kg/m³
+    viscosity = 1e-3  # Pa·s
+    gravity = 10.0  # m/s²
+
+    # No-slip continuum flow with diameter-based Reynolds number below 0.004.
+    velocity = get_particle_settling_velocity(
+        particle_radius=radius,
+        particle_density=particle_density,
+        slip_correction_factor=1.0,
+        dynamic_viscosity=viscosity,
+        gravitational_acceleration=gravity,
+        fluid_density=fluid_density,
+    )
+
+    # Downward is positive. Stokes drag (1851, §§42–43) opposes motion.
+    volume = (4 / 3) * np.pi * radius**3
+    weight = volume * particle_density * gravity
+    buoyancy = volume * fluid_density * gravity
+    drag = -6 * np.pi * viscosity * radius * velocity
+
+    # Allow roundoff in the force difference and require exact neutrality.
+    np.testing.assert_allclose(drag, buoyancy - weight, rtol=1e-12, atol=0.0)
+
+
 def test_calculate_settling_velocity_with_invalid_inputs():
     """Test the settling velocity calculation with invalid inputs."""
     radius_invalid = "invalid"
