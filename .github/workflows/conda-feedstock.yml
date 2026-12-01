@@ -16,6 +16,7 @@ on:
       - scripts/**
       - license
       - website/examples.json
+      - website/public/study-data/angle-glycine/raman-signals.zip
       - website/public/study-data/arctic-soot-selection/study.zip
       - website/public/study-data/bai-limonene/monthly.csv
       - website/public/study-data/hyytiala-ice-burst/*.zip
