@@ -31,7 +31,7 @@ export default defineConfig({
   integrations: [starlight({
     title: 'Particula',
     description: 'Aerosol science, from first principles to simulation.',
-    logo: { light: './public/images/icon_light_clear.svg', dark: './public/images/icon_dark_clear.svg', replacesTitle: false },
+    logo: { light: '../brand/logos/horizontal-light.svg', dark: '../brand/logos/horizontal-dark.svg', replacesTitle: true },
     favicon: '/images/icon_dark.svg',
     social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/uncscode/particula' }],
     customCss: ['./src/styles/custom.css'],

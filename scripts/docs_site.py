@@ -436,7 +436,14 @@ def write_catalog(catalog):
 def prepare_article(page, catalog):
     """Render Markdown prose with its collection links and study resources."""
     source = ROOT / "docs" / page
-    text = re.sub(r"\A---\n.*?\n---\n", "", source.read_text(), flags=re.S)
+    text = source.read_text()
+    frontmatter = re.match(r"\A---\n(.*?)\n---\n", text, flags=re.S)
+    metadata = {}
+    if frontmatter:
+        authored = yaml.safe_load(frontmatter[1]) or {}
+        if description := authored.get("description"):
+            metadata["description"] = description
+        text = text[frontmatter.end() :]
     heading = re.search(r"^# (.+)$", text, re.M)
     title = heading[1] if heading else source.stem.replace("-", " ").title()
     if heading:
@@ -491,6 +498,7 @@ def prepare_article(page, catalog):
         title,
         catalog.breadcrumb(key, BASE) + text + catalog.links(key, BASE),
         key,
+        extra=metadata,
     )
 
 
@@ -522,29 +530,40 @@ def prepare():
     home = rewrite_links((ROOT / "docs/index.md").read_text(), "docs/index.md")
     write_page(
         "index.mdx",
-        "Particula",
+        "Aerosol and cloud modeling in Python",
         home,
         "docs/index.md",
         {
             "template": "splash",
+            "description": (
+                "Model aerosol particles and cloud droplets with Particula, "
+                "an open-source Python package. Explore the theory, run a "
+                "simulation, and compare predictions with measurements."
+            ),
+            "head": [
+                {
+                    "tag": "meta",
+                    "attrs": {"property": "og:type", "content": "website"},
+                }
+            ],
             "hero": {
                 "title": "Small particles.\nBig questions.",
                 "tagline": (
-                    "Compare simulations with measurements to discover new "
-                    "reactions, understand aerosol processes, and explore "
-                    "their impacts."
+                    "Use Particula to model how aerosol particles grow, "
+                    "collide, and form cloud droplets. Run the calculations "
+                    "in Python and compare them with measurements."
                 ),
                 "actions": [
                     {
-                        "text": "Get Particula Helper",
-                        "link": BASE + "guide/agent-plugins/",
-                        "attrs": {"data-plugin-icon": "particula-helper"},
-                    },
-                    {
-                        "text": "Getting started",
+                        "text": "Run a first simulation",
                         "link": BASE
                         + "guide/getting-started/first-simulation/",
+                    },
+                    {
+                        "text": "Particula Helper",
+                        "link": BASE + "guide/agent-plugins/",
                         "variant": "minimal",
+                        "attrs": {"data-plugin-icon": "particula-helper"},
                     },
                 ],
             },
@@ -555,6 +574,13 @@ def prepare():
         "API reference",
         (SITE / "templates/api.md").read_text()
         + docs_topics.page_links("api", topic_graph, BASE),
+        extra={
+            "description": (
+                "Look up Python signatures, units, and source code for "
+                "Particula aerosol particles, gas properties, and "
+                "physical processes."
+            )
+        },
     )
     write_page(
         "contribute/script-examples.md",

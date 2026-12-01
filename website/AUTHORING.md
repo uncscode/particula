@@ -263,3 +263,9 @@ Preparation validates coverage and generates topic MDX adapters. Do not edit
 Review the opening question, code, figures, and conclusion together. Prose-only
 pilot revisions retain the original scientific outputs when executable cell
 fingerprints match. Topic icons are conceptual illustrations, never observations.
+
+## Website identity and search descriptions
+
+The [brand guide](https://github.com/uncscode/particula/blob/main/brand/brand-guide.md)
+contains reusable logos, color tokens, and guidance for page titles, search
+descriptions, and shared-link artwork.

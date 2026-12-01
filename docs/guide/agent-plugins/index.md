@@ -1,3 +1,7 @@
+---
+description: Use Particula Helper with your coding assistant to design aerosol simulations, analyze measurements, and reproduce scientific studies.
+---
+
 # Agent plugins
 
 <a id="ai-assistants"></a>

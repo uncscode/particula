@@ -1,3 +1,7 @@
+---
+description: Install Particula, run a first aerosol simulation in Python, and choose particle populations, physical processes, and CPU or GPU execution.
+---
+
 # Guide
 
 Start with a small CPU simulation, or [explore by scientific topic](topics/index.md)

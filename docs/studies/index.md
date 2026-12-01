@@ -1,3 +1,7 @@
+---
+description: Explore runnable aerosol and cloud studies, compare model predictions with published measurements, and download the Python scripts behind the figures.
+---
+
 # Studies
 
 <a id="build-toward-your-research-question"></a>

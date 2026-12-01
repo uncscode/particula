@@ -1,32 +1,41 @@
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '../../../brand/design-tokens.css';
+
 :root {
   --sl-color-accent-low: #123c3b;
-  --sl-color-accent: #53c5b6;
+  --sl-color-accent: var(--particula-mint);
   --sl-color-accent-high: #b5eee6;
   --sl-color-text: #eef1f3;
   --sl-color-gray-2: #e0e5e8;
-  --sl-font: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --sl-color-bg: var(--particula-midnight);
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --sl-content-width: 52rem;
   --toc-corner-radius: .85rem;
 }
 :root[data-theme='light'] {
-  --sl-color-accent-low: #e0f5ef;
-  --sl-color-accent: #08786c;
+  --sl-color-accent-low: var(--particula-pale-mint);
+  --sl-color-accent: var(--particula-teal);
   --sl-color-accent-high: #154b43;
-  --sl-color-white: #18322d;
+  --sl-color-white: var(--particula-forest);
   --sl-color-gray-1: #29463f;
-  --sl-color-text: #171b19;
+  --sl-color-text: var(--particula-ink);
   --sl-color-gray-2: #252e2a;
-  --sl-color-gray-3: #5b716b;
+  --sl-color-gray-3: var(--particula-gray);
   --sl-color-gray-6: #eaf0ec;
-  --sl-color-bg: #fcfdfb;
+  --sl-color-bg: var(--particula-cloud);
 }
 .hero { padding-block: 3rem 2rem; }
-.hero h1 { letter-spacing: -.045em; line-height: 1.05; max-width: 12ch; }
+.hero h1 { letter-spacing: -.045em; line-height: 1.05; max-width: 16ch; }
 .hero .tagline { max-width: 36rem; }
+:root[data-theme='dark'] {
+  --sl-color-bg-nav: color-mix(in srgb, var(--particula-midnight) 85%, var(--particula-deep-teal));
+}
 /* Keep the cloud's wisps visible down the page, without horizontal overflow. */
 :root[data-has-hero] .main-frame { overflow-x: clip; }
 :root[data-has-hero] .sl-markdown-content { position: relative; z-index: 1; }
-.site-title img { width: 2rem; height: 2rem; }
+.site-title img { width: auto; height: 1.75rem; }
 .sl-markdown-content details { border: 1px solid var(--sl-color-gray-5); border-radius: .55rem; padding: .8rem 1rem; margin-block: 1.4rem; }
 .sl-markdown-content details summary { cursor: pointer; font-weight: 600; }
 .sl-markdown-content figure.scientific-figure { margin-inline: 0; padding: 1rem; background: white; border: 1px solid #dce8e2; border-radius: .7rem; }

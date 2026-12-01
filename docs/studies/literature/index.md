@@ -1,3 +1,7 @@
+---
+description: Explore aerosol and cloud research papers through reproducible Particula calculations, published measurements, and figures.
+---
+
 # Literature analyses
 
 Compare Particula calculations with chamber experiments, field measurements, and published models. Select a study to see the observations, the model assumptions, and where the predictions agree or diverge.
