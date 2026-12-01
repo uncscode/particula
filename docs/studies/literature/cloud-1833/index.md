@@ -1,3 +1,7 @@
+---
+description: In CERN CLOUD run 1833, adding attraction to sulfuric acid capture reduced the modeled size-distribution mismatch to 13%, but particle counts rose too slowly.
+---
+
 # How sulfuric acid capture shapes particle growth in CLOUD run 1833
 
 ![At the same 2.9 nm entry flux, size-distribution mismatch falls from 27% with vapor transfer to 21% with hard-sphere capture and 13% with attraction. The attractive model reaches 5,000 particles/cm³ in the 9.7–64.7 nm range 34 minutes after CLOUD.](../../../images/cloud-1833/CLOUD-1833-growth-TOC.svg)

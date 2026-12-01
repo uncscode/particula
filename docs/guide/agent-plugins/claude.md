@@ -1,4 +1,10 @@
-# Claude Code, Desktop, and Cowork
+---
+description: Install Particula Helper for Claude Code and review the package, project access, and Python requirements for aerosol modeling with Claude Desktop and Cowork.
+---
+
+# Set up Particula Helper for Claude Code, Desktop, and Cowork
+
+<a id="claude-code-desktop-and-cowork"></a>
 
 ## Claude Code
 

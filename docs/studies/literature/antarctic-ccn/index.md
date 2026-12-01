@@ -1,3 +1,7 @@
+---
+description: At King Sejong Station, an organic film improved a modeled cloud condensation nuclei count at one supersaturation but worsened the neighboring count rises.
+---
+
 # How an organic film can improve one Antarctic CCN count and worsen the activation spectrum
 
 ![King Sejong Station, 26 held-out dates. At 0.4% supersaturation full coating moves the simulated count toward the observation. The mean errors in the rises on either side move farther from zero. Intervals show uncertainty in the mean biases.](../../../images/antarctic-ccn/graphical-abstract.svg)

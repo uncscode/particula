@@ -2,7 +2,9 @@
 description: Use Particula Helper with your coding assistant to design aerosol simulations, analyze measurements, and reproduce scientific studies.
 ---
 
-# Agent plugins
+# Particula Helper for aerosol modeling
+
+<a id="agent-plugins"></a>
 
 <a id="ai-assistants"></a>
 <a id="agentic-plugins"></a>
@@ -11,6 +13,21 @@ Particula Helper supports aerosol simulation design, measurement analysis and
 scientific comparisons, plus six repository development skills for planning,
 implementation, testing, documentation, example authoring and review. Your
 assistant runs the packaged instructions and examples in your selected environment.
+
+## Choose your assistant
+
+| Host | Installation | Execution environment |
+| --- | --- | --- |
+| Codex CLI / desktop | [Codex guide](codex.md) | Selected project environment when local execution is available |
+| ChatGPT | [Codex and ChatGPT guide](codex.md#chatgpt-and-desktop-packages) | Host-provided environment; no automatic access to your computer |
+| Claude Code | [Claude guide](claude.md) | Selected local project and Python interpreter |
+| Claude Desktop / Cowork | [Claude guide](claude.md#desktop-and-cowork) | Verify folder access and Python availability in the actual host |
+| OpenCode 2 | [OpenCode guide](opencode.md) | Selected local project and Python interpreter |
+
+The canonical source is [plugins/particula-helper](https://github.com/uncscode/particula/tree/main/plugins/particula-helper).
+Repository installation commands require a revision containing that directory
+and its marketplace manifests. For development before merge, use the local
+checkout instructions in each guide.
 
 ## Choose a science skill
 
@@ -56,21 +73,6 @@ links directly to maintained Markdown guides, Python examples and helper skills
 in the upstream repository. It follows development `main`; check your installed
 Particula version before using its APIs. This optional index helps assistants
 retrieve documentation and does not provide a hosted agent or simulation API.
-
-## Choose your assistant
-
-| Host | Installation | Execution environment |
-| --- | --- | --- |
-| Codex CLI / desktop | [Codex guide](codex.md) | Selected project environment when local execution is available |
-| ChatGPT | [Codex and ChatGPT guide](codex.md#chatgpt-and-desktop-packages) | Host-provided environment; no automatic access to your computer |
-| Claude Code | [Claude guide](claude.md) | Selected local project and Python interpreter |
-| Claude Desktop / Cowork | [Claude guide](claude.md#desktop-and-cowork) | Verify folder access and Python availability in the actual host |
-| OpenCode 2 | [OpenCode guide](opencode.md) | Selected local project and Python interpreter |
-
-The canonical source is [plugins/particula-helper](https://github.com/uncscode/particula/tree/main/plugins/particula-helper).
-Repository installation commands require a revision containing that directory
-and its marketplace manifests. For development before merge, use the local
-checkout instructions in each guide.
 
 ## Start with your existing environment
 

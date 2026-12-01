@@ -1,4 +1,10 @@
-# Codex and ChatGPT
+---
+description: Install Particula Helper in Codex or a supported ChatGPT workspace, check the available aerosol skills, and run a first prompt in your project.
+---
+
+# Set up Particula Helper for Codex and ChatGPT
+
+<a id="codex-and-chatgpt"></a>
 
 ## Codex CLI
 
