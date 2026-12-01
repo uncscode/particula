@@ -26,7 +26,8 @@ Use [colors.json](colors.json) for scripts and [design-tokens.css](design-tokens
 for CSS. Both expose the same named palette. On cloud white,
 use forest for titles, scientific ink for prose and teal for actions. Dark mode uses
 Starlight’s charcoal page and navigation surfaces with pale mint actions.
-In light mode, scientific paper frames the featured literature artwork.
+The featured carousel uses the page background. Scientific paper belongs
+inside the literature study artwork.
 
 The website serves Inter for prose and headings and IBM Plex Mono for code.
 [Typography tokens](typography.css) define the font stacks and weights.
