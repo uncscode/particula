@@ -8,7 +8,6 @@
   --sl-color-accent-high: #b5eee6;
   --sl-color-text: #eef1f3;
   --sl-color-gray-2: #e0e5e8;
-  --sl-color-bg: var(--particula-midnight);
   --sl-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --sl-font: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --sl-content-width: 52rem;
@@ -29,9 +28,6 @@
 .hero { padding-block: 3rem 2rem; }
 .hero h1 { letter-spacing: -.045em; line-height: 1.05; max-width: 16ch; }
 .hero .tagline { max-width: 36rem; }
-:root[data-theme='dark'] {
-  --sl-color-bg-nav: color-mix(in srgb, var(--particula-midnight) 85%, var(--particula-deep-teal));
-}
 /* Keep the cloud's wisps visible down the page, without horizontal overflow. */
 :root[data-has-hero] .main-frame { overflow-x: clip; }
 :root[data-has-hero] .sl-markdown-content { position: relative; z-index: 1; }

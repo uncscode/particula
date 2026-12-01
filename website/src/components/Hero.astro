@@ -24,7 +24,6 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
   h1 { color: var(--sl-color-white); font-size: clamp(3rem, 4.2vw, 3.5rem); font-weight: 700; white-space: pre-line; }
   .tagline { color: var(--sl-color-gray-2); font-size: clamp(1rem, 1.6vw, 1.2rem); }
   .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
-  .hero-actions :global(.primary) { background: var(--sl-color-accent); border-color: var(--sl-color-accent); }
   .hero-actions :global([data-plugin-icon="particula-helper"])::before {
     content: '';
     width: 1.375rem;
