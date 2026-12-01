@@ -133,7 +133,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: python-release-${{ github.sha }}
           path: candidates
@@ -274,7 +274,7 @@ jobs:
       group: particula-helper-release-${{ needs.validate.outputs.version }}
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ needs.validate.outputs.artifact }}
           path: plugin-dist
@@ -319,7 +319,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: python-release-${{ github.sha }}
           path: candidates
@@ -351,7 +351,7 @@ jobs:
       group: aiomfac-upload-${{ needs.release-plan.outputs.backend-version }}
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: python-release-${{ github.sha }}
           path: candidates
@@ -373,7 +373,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: python-release-${{ github.sha }}
           path: candidates
@@ -405,7 +405,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: python-release-${{ github.sha }}
           path: candidates
@@ -417,7 +417,7 @@ jobs:
           cp candidates/base/* candidates/*.json release-assets/
           (cd release-assets && sha256sum *.whl *.tar.gz > PYTHON-SHA256SUMS)
       - name: Download the tested plugin packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ needs.validate.outputs.artifact }}
           path: release-assets
@@ -460,7 +460,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: python-release-${{ github.sha }}
           path: candidates
