@@ -555,14 +555,8 @@ def prepare():
                 ),
                 "actions": [
                     {
-                        "text": "Run a first simulation",
-                        "link": BASE
-                        + "guide/getting-started/first-simulation/",
-                    },
-                    {
-                        "text": "Particula Helper",
+                        "text": "Get Particula Helper",
                         "link": BASE + "guide/agent-plugins/",
-                        "variant": "minimal",
                         "attrs": {"data-plugin-icon": "particula-helper"},
                     },
                 ],
