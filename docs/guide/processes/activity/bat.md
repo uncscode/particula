@@ -1,17 +1,21 @@
 # Calculate water and organic activities in a binary liquid
 
-Use Binary Activity Thermodynamics (BAT) to estimate how a dissolved organic
-compound changes the vapor pressures above a water–organic particle. For a
-single homogeneous liquid, the organic molar mass, oxygen-to-carbon atomic
-ratio (O:C) and density describe the organic. The particle composition
-determines the activity of each component.
+Use Binary Activity Thermodynamics (BAT) when you know the composition of
+a homogeneous water–organic particle and want the equilibrium vapor pressure
+of either component. Adding water can bring water’s vapor pressure closer
+to its pure-liquid value while further suppressing the organic’s vapor
+pressure. BAT gives the factor for each vapor. If your starting point is
+the total organic inventory across gas and particles, use the
+[bulk partitioning calculation](#partition-a-bulk-organic-inventory-at-a-prescribed-humidity)
+to estimate how much remains condensed.
 
 ## Add water to a fixed amount of organic material
 
-The following example uses the miscible reference organic with molar mass
-0.2 kg/mol and density 1243.493333 kg/m³. Pass masses in the order water,
-organic. Keep the organic mass fixed and double the water mass in the second
-calculation.
+Take a miscible reference organic with molar mass 0.2 kg/mol, an oxygen-to-carbon
+atomic ratio (O:C) of 0.5 and density 1243.493333 kg/m³. Keep these properties
+and the organic mass fixed so that only dilution changes between the two
+compositions. The first calculation uses equal water and organic masses.
+The second doubles the water mass. Both use water–organic order.
 
 ```python
 import numpy as np
@@ -24,10 +28,12 @@ for water_mass in (0.5e-9, 1.0e-9):
     print(f"water {water:.3f}, organic {organic:.3f}")
 ```
 
-Water activity rises from 0.942 to 0.967 as the particle becomes wetter.
-Organic activity falls from 0.069 to 0.046. At fixed temperature each
-activity scales its component’s pure vapor pressure above a flat liquid.
-Activities in a nonideal liquid can exceed one.
+The two vapors respond in opposite directions. At the same temperature over
+a flat surface, water’s equilibrium pressure rises from 94.2% to 96.7% of
+pure water’s vapor pressure. The organic’s falls from 6.9% to 4.6% of the
+pure organic’s vapor pressure. Each fraction uses its own pure-component
+reference. An activity above one in another nonideal mixture would indicate
+an equilibrium pressure above that reference.
 
 If you only need the organic activity, `ActivityNonIdealBinaryBuilder`
 accepts the organic descriptors with explicit units. For example, pass
@@ -41,10 +47,11 @@ same two input masses. Its factory selector is `"non_ideal_binary"`.
 Pass the `ActivityBAT` model as the condensation strategy’s `activity_strategy`.
 Keep particle materials in water–organic order. The species map sets which gas
 species exchange with them, so gas species can have a different order and a
-particle material can remain involatile. As the particle mass changes,
-condensation updates both activities. The pure-species vapor pressures and
-Kelvin curvature correction then give the equilibrium pressures at the
-particle surface. The CPU evaluates BAT directly. GPU execution uses a
+particle material can remain involatile. As water or organic mass changes, condensation updates both
+activities. For each exchanging vapor, the model combines its activity,
+pure-species vapor pressure and Kelvin curvature correction to obtain the
+surface equilibrium pressure. A gas pressure above that value favors
+condensation and a pressure below it favors evaporation. The CPU evaluates BAT directly. GPU execution uses a
 prepared one-dimensional table indexed by organic mole fraction.
 [CPU and CUDA humidity-pulse example](../../../studies/benchmarks/bat-humidity-pulse/bat_humidity_pulse.py)
 

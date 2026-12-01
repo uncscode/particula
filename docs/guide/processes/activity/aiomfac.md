@@ -1,11 +1,17 @@
 # Model activities and phase equilibrium with AIOMFAC
 
-Use AIOMFAC when the composition of a mixed organic–inorganic particle matters
-to your calculation. For a condensation rate, start with the current particle
-composition and calculate the activity of the exchanging vapor. For an
-equilibrium calculation, also decide which gases can exchange with the particle
-and whether the water inventory is closed. If you are still choosing a model,
-see the [activity guide](../activity.md).
+How much water will a particle take up when it contains both an organic
+compound and a salt? Dissolved ions and organics change the activity of water,
+and the mixture may separate into liquids of different composition. AIOMFAC
+calculates the activity of each exchanging species in the liquid. To predict water uptake, you
+also need to specify how much water is available or what humidity the
+surrounding air maintains.
+
+The [water–alcohol–salt example](#stable-liquids-and-gasparticle-equilibrium)
+shows how to distinguish those calculations. If your question is how much salt
+dissolves, go to [the crystal and ion mass balance](#follow-salt-mass-into-dissolved-ions-and-back-into-crystals).
+For mixtures that can use a simpler activity model, see the
+[activity guide](../activity.md).
 
 ## AIOMFAC in native isothermal condensation
 
@@ -37,12 +43,18 @@ The particle still stores one total mass per material. Coexisting liquids share
 the same neutral chemical potential at each gas exchange step, and the transport
 model applies its own curvature correction.
 
-The following example asks two questions about water, 2-propanol and ammonium
-sulfate at 303.15 K. First, what liquids form when their masses are fixed?
-`phase_equilibrium` and `activities_at_temperature` take masses in native
-material order, in any common unit. Second, how much water exchanges when the
-surrounding air holds a fixed relative humidity? The bulk solver takes
-analytical inventories and pure-vapor saturation concentrations in µg/m³.
+Consider water, 2-propanol and ammonium sulfate at 303.15 K. First hold all
+three masses fixed at 0.40, 0.42 and 0.18 in a common mass unit.
+`phase_equilibrium` finds how the materials divide between liquids, and
+`activities_at_temperature` gives their equilibrium water activity. Both calls
+take masses in native material order.
+
+Now keep the same temperature and alcohol-to-salt mass ratio, but let water
+exchange with air at 77% relative humidity. In `strategy.solve`, supply
+the alcohol and salt inventories as 7 and 3 µg/m³. Only water has a
+pure-vapor saturation concentration (also in µg/m³), so both dry materials
+remain condensed. The solver determines the water inventory needed to reach
+the imposed humidity.
 
 ```python title="Requires particula-aiomfac"
 from particula.equilibria import EquilibriaFactory
@@ -72,17 +84,24 @@ result = strategy.solve(
 )
 ```
 
-Here `relative_humidity=0.77` sets an external reservoir at 77% relative
-humidity. Positive water exchange means that this reservoir supplied water
-to the combined gas and liquid system. To close the water budget, omit
-`relative_humidity` and supply the total water inventory. List every
-exchanging neutral, including water, in `saturation_concentrations`.
-Unlisted components remain condensed.
+The fixed mixture forms two liquids with a common water activity of about
+0.770. Inspect `liquids.alpha_masses` and `liquids.beta_masses` in the input
+material order. Each liquid holds about half the water, but one holds about
+95% of the alcohol and the other about 75% of the salt. Equal water activity
+can therefore coexist with quite different compositions.
 
-Inspect the convergence diagnostics before interpreting phase amounts,
-per-phase chemistry, gas inventories and water exchange. If `result.liquids`
-is `None`, check `result.solid_liquid` for crystals or dry ions. When no
-condensed material remains, the gas contains all the mass.
+In the humidity-controlled calculation, the particle phases take up about
+6.67 µg/m³ of water in total. Sum `result.water_content` to recover that
+amount. The gas also takes up about 23.33 g/m³ of water vapor from the
+reservoir. Consequently, `result.water_exchanged` is positive and reports
+approximately 2.3331 × 10⁷ µg/m³ for the combined gas and liquids. To close the water budget,
+omit `relative_humidity` and supply the total water inventory. List every
+exchanging neutral, including water, in `saturation_concentrations`.
+
+Inspect the convergence diagnostics before interpreting the phase amounts,
+per-phase chemistry and gas inventories. If `result.liquids` is `None`,
+check `result.solid_liquid` for crystals or dry ions. When no condensed
+material remains, the gas contains all the mass.
 
 Standalone equilibrium defaults to stable liquids. With `execution="cuda"`,
 the standalone bulk solver controls the reservoir calculation on the host and
@@ -96,18 +115,6 @@ To see the effect of the water boundary condition, compare the
 with the [closed evaporating droplet](../../../studies/examples/thermodynamics/equilibria/aiomfac_evaporating_droplet.py).
 The [humidity ramp for 1,000 individual droplets](../../../studies/examples/thermodynamics/equilibria/aiomfac_mixing_state_ramp.py)
 follows particles with different compositions.
-
-## Select the carbonate reference
-
-For stable carbonate calculations, set `"carbonate_model": "gibbs_consistent"`
-in the activity factory parameters. This extension uses a molal reference for
-dissolved CO₂ and includes the corresponding ion and solvent chemical
-potentials. If the gas species map includes CO₂, use its Henry-law pressure
-at unit molal activity to convert activity to partial pressure. Supply gas
-equilibrium constants on the same reference. Historical single-liquid
-calculations use the default `"pinned"` carbonate model. Phase stability and
-the carbonate extension both require direct evaluation.
-[Carbonate derivation](../../../theory/thermodynamics/equilibria-theory.md#a-gibbs-consistent-carbonate-extension)
 
 ## Follow salt mass into dissolved ions and back into crystals
 
@@ -141,13 +148,17 @@ state = salt_model.equilibrate_species(
 print(state.inventory.solids, state.inventory.liquid_ions)
 ```
 
-All the halite dissolves in this case. Its original 1 µg/m³ appears as
-0.393375 µg/m³ of sodium and 0.606625 µg/m³ of chloride. Reducing the water
-to 1 µg/m³ at the same temperature and salt loading leaves about 0.639611 µg/m³
-crystalline. At complete dry-out, an ion with insufficient counterion or no
-specified mineral remains in `residual_ions`. Check conservation with
-`inventory.total_mass`. The analytical feed and the phase diagnostics
-describe the same material.
+The amount of liquid water determines how much salt remains crystalline in
+this example. With 1,000 µg/m³ of water, all the halite dissolves. The
+0.393375 µg/m³ of sodium and 0.606625 µg/m³ of chloride account for the
+original 1 µg/m³ of salt. Repeat the calculation with `"water": 1.0`, keeping
+the salt loading and temperature fixed. About 0.639611 µg/m³ of halite now
+remains crystalline.
+
+Use `inventory.total_mass` to check conservation across phases. The analytical
+feed and phase diagnostics describe the same mass. At complete dry-out, an
+ion with insufficient counterion or no specified mineral remains in
+`residual_ions`; include that field when tracing where the salt went.
 
 ### Include a finite gas inventory
 
@@ -175,3 +186,15 @@ Native kinetic condensation and parcel transport exchange the configured
 neutral vapors. The species runnable handles ions, crystals and charged gases
 in an instantaneous equilibrium step. After the step, inspect
 `aerosol.equilibria_result` for each box’s report.
+
+## Select the carbonate reference
+
+For stable carbonate calculations, set `"carbonate_model": "gibbs_consistent"`
+in the activity factory parameters. This extension uses a molal reference for
+dissolved CO₂ and includes the corresponding ion and solvent chemical
+potentials. If the gas species map includes CO₂, use its Henry-law pressure
+at unit molal activity to convert activity to partial pressure. Supply gas
+equilibrium constants on the same reference. Historical single-liquid
+calculations use the default `"pinned"` carbonate model. Phase stability and
+the carbonate extension both require direct evaluation.
+[Carbonate derivation](../../../theory/thermodynamics/equilibria-theory.md#a-gibbs-consistent-carbonate-extension)
