@@ -211,9 +211,9 @@ const descriptions: Record<string,string> = {
   .hero-art { position:absolute; inset:-8% -12% 2.5rem; }
   .hero-art :global(svg[role='img']) { position:absolute; inset:0; width:100%; height:100%; }
   @media (min-width:50rem) {
-    /* Cross the grid gap and overlap the copy by about an eighth of the stage. */
+    /* Keep diagram labels in the illustration column, clear of the headline. */
     particle-cloud { --art-overhang: calc(12% - .375rem); }
-    .hero-art { inset:calc(0px - var(--art-overhang)) -36% calc(0px - var(--art-overhang)) calc(-19.5% - 1.72rem); }
+    .hero-art { inset:calc(0px - var(--art-overhang)) -36% calc(0px - var(--art-overhang)) -.5rem; }
     .cloud-motion-toggle, .scene-picker, .scene-caption {
       top: calc(100% + var(--art-overhang) + .25rem);
       bottom: auto;

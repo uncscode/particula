@@ -1,3 +1,7 @@
+---
+description: Find equations, assumptions, and validation comparisons for aerosol condensation, nucleation, coagulation, optical properties, and cloud activation.
+---
+
 # Theory
 
 Scientific equations, assumptions, and validation comparisons for aerosol work.

@@ -1,3 +1,7 @@
+---
+description: Set up a Particula development environment and learn how to contribute aerosol models, tests, documentation, and reproducible scientific examples.
+---
+
 # Contribute
 
 Start with [contributing](CONTRIBUTING.md) and

@@ -3,6 +3,8 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <a id="particula"></a>
 
+## Featured literature studies
+
 <StudyCarousel
   label="Featured literature studies"
   literatureLink

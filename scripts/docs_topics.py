@@ -253,6 +253,7 @@ def generate(write_page, data):
             topic["label"],
             body,
             extra={
+                "description": topic["description"],
                 "tableOfContents": False,
                 "prev": False,
                 "next": False,
