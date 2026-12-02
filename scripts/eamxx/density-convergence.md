@@ -30,6 +30,8 @@ A new two-rank live EAMxx run with 22,528 particles saved pressure interfaces an
 - **Cloud-cell L1** weights each absolute cell discrepancy by cloud fraction before integrating across space and time. Its denominator is the corresponding integrated reference cloud overlap. Aggregate overlap can agree while different cells carry the aerosol.
 - **Refinement and seed spread** compare each four-seed mean with the preceding layout and each pair of individual runs at the same density. For the first metric the denominator is the preceding layout. For a seed pair the denominator is the pair's mean. The saved results also include each member's native comparison and the standard error across four exposure estimates. Cross-products of differences from distinct seeds estimate squared systematic L2 discrepancy independently of within-seed variance. A negative estimate for a small refinement change is possible with four seeds.
 
+The [horizontal transport experiments](horizontal-transport.md) test release placement, per-source spreading and the first native transfer at shorter timesteps.
+
 ## Reproduce
 
 Use the [local EAMxx setup](README.md) and the [SHOC qualification](vertical-dispersion.md). The latter supplies the four live 5,632-particle checks and the independent native mixed tracer. The commands below use the existing reference directory and a new output directory. Local companion E3SM revision is `133ed82653f5505db0f6ccccddecbb2e52f25278`. The study reuses the pressure walk qualified at Particula revision `58a5a6b0abc0a5c96f0d5a108cd29df4308fbe26`.
