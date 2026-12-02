@@ -1,0 +1,70 @@
+---
+description: Fit bulk optical measurements to estimate refractive index, hygroscopic growth or aerosol mixing state from size spectra.
+---
+
+# Infer aerosol properties from optical measurements
+
+A size spectrum tells you how many particles contribute at each size.
+Bulk optical measurements can then constrain the refractive index,
+hygroscopic growth or mixing state assumed for those particles. Several
+combinations can reproduce the same extinction. Choose the parameter you
+need and a second observation that responds differently to it, such as
+independently measured absorption or scattering at another humidity.
+
+## Match the size and optical measurements
+
+Start with a common sampling window. Normalize the two instruments to
+consistent gas-volume conditions, keep their sampling relative humidities
+(RH), and match the modeled wavelengths to the optical channels.
+`OpticalGrid` expects the number density integrated over each bin in m⁻³.
+For a spectrum reported as dN/dlog₁₀D, supply its diameter edges to
+`OpticalGrid.from_diameter_bins`. For weighted particles, use the
+[native spectrum functions](../data-model/index.md) to recover integrated
+densities on those edges.
+
+Determine which part of the light field each channel measures.
+`OpticalObservations` can combine bulk extinction, scattering and absorption
+coefficients, average them over wavelength or time, and use a full
+measurement covariance. Compare total modeled scattering with a
+truncation-corrected total scattering observation. A detector sampling a
+limited angular range needs a response based on
+[differential scattering](sphere-scattering.md#angular-scattering-and-polarization).
+Include covariance when using coefficients derived from shared measurements.
+
+## Choose what the fit should recover
+
+For particles sized at the optical RH, `EffectiveIndexModel(grid)` fits a
+single complex refractive index shared across the specified wavelengths.
+To recover a dry-material index from humidified optics, provide the optical
+`relative_humidity` and either prescribe `kappa` or supply bounds for fitting
+it. If the sizing instrument retains water, supply `sizing_relative_humidity`.
+A prescribed diameter `growth_factor` can also supply the change in radius
+and water volume. The [effective-index retrieval](../../studies/validation/material-properties/optical-retrieval/infer_refractive_index.py)
+shows how adding humidified channels helps distinguish dry index from water uptake.
+
+If the question is how species are distributed among particles, use
+`MixingStateModel`. Each candidate assigns the same dry count and species
+inventory to equally sized dry spheres within a bin, then evaluates growth
+for each subpopulation. Specify dry species volume fractions, indices and
+hygroscopicities. Use `dry_volume_fractions` to convert mass composition with
+species densities. Fit one internal-mixing number fraction across sizes or
+two fractions separated by a dry-diameter cutoff. Bulk composition alone
+leaves the allocation of material among dry size bins as a model input.
+[Mixing-state retrieval example](../../studies/validation/material-properties/optical-mixing-state/infer_mixing_state.py)
+
+## Check what the observations resolve
+
+Run `fit_optical` with explicit bounds and multiple starting points. For
+a Warp adjoint, select `device="cuda:0"` on the model. The adjoint computes
+float64 gradients through both the optical and humidity calculations. For
+a smooth closed-condensation time series, `condensation_optics` supplies
+the optical trajectory adjoint. [Initial-radius retrieval from a time series](../../studies/validation/condensation/optical-trajectory/infer_optical_trajectory.py)
+
+Inspect the local sensitivities and use `profile_optical` to see how far a
+parameter can vary while the others adjust. The resulting interval depends
+on the size distribution, bounds and assumed measurement errors. Test the
+fitted model against a wavelength or humidity you held out. In the measured
+Prague-Suchdol example, the model overpredicts held-out 700 nm scattering
+in one sampling window and underpredicts it in another. A good fit at the
+input wavelengths can therefore coexist with error at a new wavelength.
+[Measured fits and their held-out comparisons](../../studies/validation/material-properties/optical-integration.md)

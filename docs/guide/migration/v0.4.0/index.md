@@ -163,7 +163,7 @@ at the current volume. [Slot-exhaustion policies](../../gpu/slot-exhaustion.md#n
   [Parcel and grid budgets](../../processes/parcels.md)
 - For optics, sum the product of each cross section (m²) and its integrated
   number density (m⁻³) to recover the bulk coefficient (m⁻¹).
-  [Native particles and measured arrays](../../optics/index.md#population-coefficients-and-path-geometry)
+  [Native particles and measured arrays](../../optics/population-extinction.md#population-coefficients-and-path-geometry)
 
 ## Reopen your study
 

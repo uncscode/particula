@@ -1,0 +1,65 @@
+---
+description: Convert sphere cross sections and a size distribution into bulk optical coefficients, path optical depth and direct transmission.
+---
+
+# Calculate population extinction and optical depth
+
+How much light passes directly through a sample? First weight each particle cross section (m²) by its number density (m⁻³) to obtain extinction per metre. Then multiply by the distance light travels through the sample.
+
+## Population coefficients and path geometry
+
+For native CPU particle state, `population_optics` uses each box's current
+volume and distribution. An independent extinction check is the sum of
+cross section times integrated number density. For a discrete sample at a
+550 nm wavelength, compare the bulk extinction in m⁻¹ as follows.
+
+```python
+import numpy as np
+from particula.optics import OpticalConfig, particle_optics, population_optics
+from particula.particles import create_particle_data_from_radii
+
+sample = create_particle_data_from_radii(
+    radii=[50e-9, 120e-9], concentration=[4.0, 8.0], volume=0.25,
+    distribution_type="discrete",
+)
+config = OpticalConfig([550e-9], particle_index=1.5 + 0.02j)
+_, cross = particle_optics(sample, config)
+expected = np.sum(cross.extinction[0, 0] * np.array([4.0, 8.0]))
+np.testing.assert_allclose(population_optics(sample, config).extinction[0, 0],
+                           expected, atol=0)
+```
+
+For a native radius PDF, each contribution also includes its trapezoidal
+radius-node width in metres. An optical path length enters only when
+converting bulk extinction to optical depth.
+[Particle units and quadrature](../migration/v0.4.0/index.md#check-integration-mass-and-diameter-spectra)
+
+For independent measurement arrays, `get_population_weights` retains its
+input conventions. Choose the input that matches the measurement:
+
+| Distribution | Input | Required information |
+| --- | --- | --- |
+| `discrete` | Bin number density [m⁻³] | None |
+| `particle_resolved` | Represented particle count | Representative volume [m³] |
+| `continuous_pdf` | Radius density dn/dr [m⁻⁴] | Increasing radius grid [m] |
+
+Use the exact distribution names in the API. PDF weights apply trapezoidal
+quadrature to the product of number density and optical cross section.
+Numerical GPU PDF integration does not imply support for native GPU PDF
+microphysics simulations.
+
+`get_population_optics(cross_sections, asymmetry, weights, particle_axis=-1)`
+sums particle cross sections times density. Bulk single-scattering albedo is
+summed scattering / summed extinction. Bulk `g` is weighted by scattering,
+not by particle count alone. `get_population_mueller_matrix` sums differential
+matrices in a common reference frame; amplitudes are never coherently summed.
+
+`get_column_optics(extinction, path_length, layer_axis=-1)` multiplies each
+layer's coefficient by its explicit length and sums optical depth. It returns
+layer depth, total depth and `exp(-tau)`. Representative particle volume does
+not define a light path. Direct transmission describes the unscattered beam;
+it is not total flux transmission through a multiply scattering cloud.
+`get_mass_specific_opacity` additionally requires explicit mass density
+[kg/m³], returning m²/kg with a validity mask for zero-density cases.
+
+To include light scattered back into the radiation field, continue to [solar flux through a parcel or column](solar-flux.md).

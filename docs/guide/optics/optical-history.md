@@ -1,0 +1,87 @@
+---
+description: Record extinction and humidity as a time series during a CPU or prepared Warp simulation and read the optical history.
+---
+
+# Record an optical history
+
+To see when extinction changes during a simulation, record the bulk optical
+coefficient at the wavelengths and cadence of interest. An optical observer
+evaluates the live particle population on its own backend. You can save
+optical rows frequently and full aerosol snapshots on a separate schedule.
+
+## Record extinction during a CPU run
+
+Run the following from the Particula repository root with the example's
+Python dependencies installed, including Matplotlib and Warp. It loads the
+closed-box setup from the [10 Hz optical recording example](../../studies/validation/material-properties/optical-recording/dense_optical_history.py)
+and runs the calculation on the CPU. Choose a fresh output filename for each
+experiment. Here the gas contains a species named `water`, and the particles
+grow by taking up water. A fixed, illustrative refractive index isolates the
+effect of changing particle geometry on extinction.
+
+```python
+from runpy import run_path
+
+from particula.execution.cpu_simulation import CPUSimulation
+from particula.execution.optical_recording import (
+    OpticalHistory,
+    OpticalObserver,
+    read_optical_history,
+)
+from particula.execution.recording import run_until
+from particula.optics import OpticalConfig
+
+example = run_path(
+    "docs/studies/validation/material-properties/optical-recording/dense_optical_history.py"
+)
+aerosol, process = example["chamber"]()
+owner = CPUSimulation(aerosol, process, time_step=0.125)
+config = OpticalConfig([450e-9, 550e-9, 700e-9], particle_index=1.5 + 0.02j)
+history = OpticalHistory(
+    "optics.sqlite", config, variables=("extinction",), water_vapor="water"
+)
+observer = OpticalObserver(owner, history, batch_size=32)
+run_until(owner, 1.0, optics=observer, optical_initial=True)
+
+for metadata, arrays in read_optical_history(history.path):
+    time_s = arrays["time"]
+    extinction_550 = arrays["extinction"][:, 0, 1]  # m⁻¹, first box at 550 nm
+    rh = arrays["relative_humidity"][:, 0]
+    print(time_s[0], time_s[-1], extinction_550[0], extinction_550[-1])
+```
+
+The initial observation and eight 0.125 s steps give nine samples. At
+550 nm, extinction rises from 0.00282 to 0.00313 m⁻¹ during the first second.
+The wavelength index in the snippet selects that channel in the first box.
+
+With `water_vapor` set to the
+native gas species name, the reader also returns relative humidity on the
+(time, box) axes. This is gas-water partial pressure divided by the Buck
+saturation pressure at the current gas temperature. A value of 0.83 means
+83% RH, and values above one indicate supersaturation. Omit `water_vapor`
+if the gas has no water species.
+
+## Choose the sampling interval and optical properties
+
+The default dense schedule observes each completed step. Set
+`optical_initial=True` to include the initial state. For a sparse history,
+supply `optical_output_times` in seconds. A CPU simulation may shorten a cycle
+to reach a requested time. For a prepared Warp simulation, bind the observer
+to the prepared owner and pass it to `run_prepared` with the same optical
+arguments. Its requested times must lie on the existing fixed step grid.
+For manual sampling, call `observer.record()` at the accepted states you
+want and `observer.flush()` before closing the owner.
+
+If water uptake also changes refractive index, replace `particle_index` with
+`species_index`. Supply one row per wavelength and one column per material
+in particle order, including water. The observer uses current material
+volume fractions and the Lorentz–Lorenz function of each dielectric constant
+to calculate the homogeneous mixture index.
+
+Complete batches retain wavelengths, units, index configuration and any
+provenance you supply. On CUDA the observer transfers bulk coefficients,
+status and any requested RH in batches. Set `coefficient_capacity` high
+enough for the simulated size range to bound the Mie workspace. An
+insufficient capacity raises an error when the batch is checked.
+For an independent check, save a few aerosol snapshots and reconstruct the
+[population extinction](population-extinction.md) at the same times and wavelengths.
