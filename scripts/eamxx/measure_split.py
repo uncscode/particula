@@ -269,11 +269,11 @@ def native_reference(root):
     return result
 
 
-def check_feedback(root):
+def check_feedback(root, passive_variant="passive"):
     """Detect vapor redistribution and the next atmosphere response."""
     first = snapshot(root, "uptake", 1)
     next_step = snapshot(root, "uptake", 2)
-    passive = snapshot(root, "passive", 2)
+    passive = snapshot(root, passive_variant, 2)
     np.testing.assert_array_equal(next_step["velocity"], passive["velocity"])
     deficit = passive["gas_in"] - next_step["gas_in"]
     outside = deficit[first["gain"] == 0].clip(min=0).sum()

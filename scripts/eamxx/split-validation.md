@@ -2,6 +2,8 @@
 
 The `split` process gives Particula ownership of aerosol motion and EAMxx ownership of non-water vapor transport. The CASS case exercises the full sequence from fluid velocity to particle position, local vapor uptake, cloud and radiation feedback, and the next atmosphere call. The companion E3SM commit is `9229e1a545c2727ee8b2020026083ed41eb4225f`. The [source patch](e3sm.patch) includes the baseline EAMxx integration.
 
+The [vertical turbulence validation](vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
+
 ## What crosses the interface
 
 - **EAMxx → Particula.** Every 100 s, gather horizontal winds in m/s, pressure velocity `omega` in Pa/s, midpoint and interface pressures, moist and dry layer pressure thickness, temperature and the transported vapor mixing ratio. Assemble columns in physical order across the atmosphere communicator. Positive omega means movement toward higher pressure.

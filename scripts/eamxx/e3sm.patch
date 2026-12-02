@@ -22,6 +22,29 @@ index 2cd8842322..67efd0f545 100644
  #endif
  #ifdef EAMXX_HAS_SPC
    proc_factory.register_product("SPC",&create_atmosphere_process<SPC>);
+diff --git a/components/eamxx/src/physics/shoc/eamxx_shoc_process_interface.cpp b/components/eamxx/src/physics/shoc/eamxx_shoc_process_interface.cpp
+index 105702c99e..771bd48656 100644
+--- a/components/eamxx/src/physics/shoc/eamxx_shoc_process_interface.cpp
++++ b/components/eamxx/src/physics/shoc/eamxx_shoc_process_interface.cpp
+@@ -98,6 +98,8 @@ void SHOCMacrophysics::create_requests()
+   add_field<Computed>("pbl_height",       scalar2d    , m,            grid_name);
+   add_field<Computed>("inv_qc_relvar",    scalar3d_mid, pow(kg/kg,2), grid_name, ps);
+   add_field<Computed>("eddy_diff_heat",   scalar3d_mid, m2/s,         grid_name, ps);
++  if (m_params.get<bool>("export_mix_dz", false))
++    add_field<Computed>("shoc_mix_dz", scalar3d_mid, m, grid_name, ps);
+   add_field<Computed>("w_variance",       scalar3d_mid, m2/s2,        grid_name, ps);
+   add_field<Computed>("cldfrac_liq_prev", scalar3d_mid, none,         grid_name, ps);
+   add_field<Computed>("ustar",            scalar2d,     m/s,          grid_name, ps);
+@@ -556,6 +558,9 @@ void SHOCMacrophysics::run_impl (const double dt)
+                        shoc_preprocess);
+   Kokkos::fence();
+
++  if (m_params.get<bool>("export_mix_dz", false))
++    Kokkos::deep_copy(get_field_out("shoc_mix_dz").get_view<Pack**>(), m_buffer.dz);
++
+   auto wtracer_sfc = shoc_preprocess.wtracer_sfc;
+   Kokkos::deep_copy(wtracer_sfc, 0);
+
 diff --git a/components/eamxx/src/physics/spa/CMakeLists.txt b/components/eamxx/src/physics/spa/CMakeLists.txt
 index 63ea75e0cd..2953130cfa 100644
 --- a/components/eamxx/src/physics/spa/CMakeLists.txt
@@ -36,10 +59,10 @@ index 63ea75e0cd..2953130cfa 100644
 
 diff --git a/components/eamxx/src/physics/spa/particula_process.cpp b/components/eamxx/src/physics/spa/particula_process.cpp
 new file mode 100644
-index 0000000000..1cd9404a4a
+index 0000000000..c840c63e8e
 --- /dev/null
 +++ b/components/eamxx/src/physics/spa/particula_process.cpp
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,119 @@
 +#include "particula_process.hpp"
 +#include "share/atm_process/atmosphere_process_pyhelpers.hpp"
 +#include "share/field/field_pyutils.hpp"
@@ -82,6 +105,10 @@ index 0000000000..1cd9404a4a
 +    if (mode == "split") {
 +      add_field<Required>("p_int", grid->get_3d_scalar_layout(ILEV), Pa, gn, ps);
 +      add_field<Required>("omega", scalar, Pa / s, gn, ps);
++      if (m_params.get<int>("vertical_mixing_seed", -1) >= 0) {
++        add_field<Required>("eddy_diff_heat", scalar, pow(m,2) / s, gn, ps);
++        add_field<Required>("shoc_mix_dz", scalar, m, gn, ps);
++      }
 +      add_field<Computed>("particula_num", scalar, 1 / kg, gn, ps);
 +      add_field<Computed>("particula_mass", scalar, kg / kg, gn, ps);
 +    } else {
@@ -119,7 +146,7 @@ index 0000000000..1cd9404a4a
 +        create_py_field<Host>(lon), create_py_field<Host>(lat), MPI_Comm_c2f(m_comm.mpi_comm()),
 +        m_params.get<int>("refinement",2), m_params.get<double>("seed_number_per_kg",1e8),
 +        m_params.get<double>("trajectory_step",25.0), m_params.get<std::string>("feedback","both"),
-+        m_params.get<std::string>("split_uptake","surface"));
++        m_params.get<std::string>("split_uptake","surface"), m_params.get<int>("vertical_mixing_seed",-1));
 +    if (run_type == RunType::Restart)
 +      std::any_cast<const pybind11::object&>(exchange).attr("restore")(start_of_step_ts().to_string());
 +    return;

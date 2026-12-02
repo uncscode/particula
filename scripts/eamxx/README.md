@@ -6,6 +6,8 @@ The [transport communication study](transport-accuracy.md) compares winds, integ
 
 The [particle–vapor split validation](split-validation.md) follows individual weighted particles in three-dimensional EAMxx flow, transports vapor natively and returns CCN and band optics.
 
+The [vertical turbulence validation](vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
+
 ## Resume on this workstation
 
 Run commands from the Particula worktree. The existing checkouts, Docker images, compiled executables and input data are ready to use. The initial runs used Ubuntu 24.04 containers, Python 3.12, Open MPI and a GeForce RTX 5060. Results and checkpoints stay under `$HOME/Code/eamxx-local/results`. Each invocation takes a fresh output directory.

@@ -16,6 +16,10 @@ from particula.coupling.eamxx import (
     BandOptics,
     activation_mask,
 )
+from particula.coupling.eamxx_dispersion import (
+    mix_pressure,
+    pressure_diffusivity,
+)
 from particula.coupling.eamxx_grid import PeriodicPlane
 
 LENGTH = 50000.0
@@ -177,6 +181,7 @@ class ParticleExchange:
         trajectory_step,
         feedback,
         uptake_basis,
+        vertical_mixing_seed=-1,
     ):
         """Bind the physical ordering and configure the controlled release."""
         from mpi4py import MPI
@@ -190,8 +195,10 @@ class ParticleExchange:
         self.seed_number, self.max_step = seed_number, trajectory_step
         self.feedback = feedback
         self.uptake_basis = uptake_basis
+        self.vertical_mixing_seed = vertical_mixing_seed
         if (
-            refinement < 1
+            not -1 <= vertical_mixing_seed <= 2**31 - 1
+            or refinement < 1
             or feedback not in ("both", "off")
             or uptake_basis not in ("surface", "occupied")
             or not np.isfinite([rate, seed_number, trajectory_step]).all()
@@ -282,6 +289,13 @@ class ParticleExchange:
             or np.any(np.diff(interfaces, axis=2) <= 0)
         ):
             raise ValueError("invalid split transport inputs")
+        mixing = self.vertical_mixing_seed >= 0
+        if mixing:
+            diffusivity = pressure_diffusivity(
+                interfaces,
+                gather(fields["shoc_mix_dz"]),
+                gather(fields["eddy_diff_heat"]),
+            )
         if self.timestamp is None:
             position, count, mass = release(
                 interfaces, air, self.seed_number, self.refinement
@@ -292,6 +306,21 @@ class ParticleExchange:
             position = advance_positions(
                 self.position, self.previous, (pm, vel), dt, self.max_step
             )
+            if mixing:
+                nx, ny, nz = pm.shape
+                ij = np.floor(position[:, :2] * [nx, ny] / LENGTH).astype(int)
+                columns = (ij[:, 0] % nx) * ny + ij[:, 1] % ny
+                position[:, 2] = mix_pressure(
+                    position[:, 2],
+                    columns,
+                    np.arange(count.size),
+                    interfaces.reshape(-1, nz + 1),
+                    pm.reshape(-1, nz),
+                    diffusivity.reshape(-1, nz),
+                    dt,
+                    self.vertical_mixing_seed,
+                    exchange_seconds(timestamp),
+                )
             exposure = dt
         cells = cell_ids(position, interfaces)
         mass, remaining, gain = exchange_material(
@@ -318,7 +347,8 @@ class ParticleExchange:
             with path.with_suffix(".partial").open("wb") as out:
                 np.savez(
                     out,
-                    version=2,
+                    version=3,
+                    vertical_mixing_seed=self.vertical_mixing_seed,
                     uptake_basis=self.uptake_basis,
                     timestamp=timestamp,
                     position=position,
@@ -356,7 +386,9 @@ class ParticleExchange:
             self.directory / f"split-{timestamp}.npz", allow_pickle=False
         ) as f:
             if (
-                f["version"] not in (1, 2)
+                f["version"] not in (1, 2, 3)
+                or int(f.get("vertical_mixing_seed", -1))
+                != self.vertical_mixing_seed
                 or str(f.get("uptake_basis", "occupied")) != self.uptake_basis
                 or str(f["timestamp"]) != timestamp
                 or str(f["feedback"]) != self.feedback

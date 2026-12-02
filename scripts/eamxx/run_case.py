@@ -47,6 +47,7 @@ def parse_options():
     parser.add_argument(
         "--split-uptake", choices=("surface", "occupied"), default="surface"
     )
+    parser.add_argument("--vertical-mixing-seed", type=int)
     parser.add_argument("--trajectory-step", type=float, default=25.0)
     parser.add_argument("--offset", type=float, default=0.5)
     parser.add_argument("--checkpoint-every", type=int)
@@ -59,6 +60,12 @@ def parse_options():
         default="both",
     )
     args = parser.parse_args()
+    if args.vertical_mixing_seed is not None and (
+        args.mode != "split" or not 0 <= args.vertical_mixing_seed < 2**31
+    ):
+        parser.error(
+            "vertical mixing needs split mode and a nonnegative 32-bit seed"
+        )
     if args.mode == "split" and (
         args.fixture != "dp"
         or args.refinement < 1
@@ -205,6 +212,16 @@ def configure_process(inputs, args, exchange):
             f"  seed_number_per_kg: {args.number:.15e}",
             f"  trajectory_step: {args.trajectory_step:.15e}",
         ]
+    if args.vertical_mixing_seed is not None:
+        settings.append(f"  vertical_mixing_seed: {args.vertical_mixing_seed}")
+        inputs, matches = re.subn(
+            r"^( +)shoc:$",
+            r"\g<0>\n\1  export_mix_dz: true",
+            inputs,
+            flags=re.MULTILINE,
+        )
+        if matches != 1:
+            raise ValueError("expected one SHOC process in the split fixture")
     if args.pulse:
         settings.append("  pulse_time: 2000-07-24-61200")
     inputs = inputs.replace(

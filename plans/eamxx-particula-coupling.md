@@ -10,6 +10,8 @@ The [transport communication qualification](../scripts/eamxx/transport-accuracy.
 
 The [Lagrangian particle–vapor split](../scripts/eamxx/split-validation.md) implements the alternative in which Particula owns continuous aerosol positions and only vapor is transported natively. This is the tested path for retaining within-cell aerosol positions.
 
+The [vertical turbulence validation](../scripts/eamxx/vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
+
 ## One exchange, including the return trip
 
 | When | Who acts and what crosses the interface |
