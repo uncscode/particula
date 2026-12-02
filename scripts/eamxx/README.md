@@ -2,6 +2,8 @@
 
 The optional `particula` atmosphere process can replace `spa` in the standalone physics and doubly periodic fixtures. The host owns the atmosphere clock. Its P3 and RRTMGP processes consume the five fields that Particula publishes. The source patch applies to E3SM revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. The tested companion checkout is on `codex/particula-coupling` at `87733e5a1820b519075e8644d90527c00b59a64a`. The Particula worktree is on `codex/eamxx-particula-coupling`, based on `e580e65da612d7cfe9a45a1e1ff154e306ec11f8`.
 
+The [transport communication study](transport-accuracy.md) compares winds, integrated transfers, three native carrier fields and weighted markers. It includes a live nested-grid uptake and write-back test.
+
 ## Resume on this workstation
 
 Run commands from the Particula worktree. The existing checkouts, Docker images, compiled executables and input data are ready to use. The initial runs used Ubuntu 24.04 containers, Python 3.12, Open MPI and a GeForce RTX 5060. Results and checkpoints stay under `$HOME/Code/eamxx-local/results`. Each invocation takes a fresh output directory.

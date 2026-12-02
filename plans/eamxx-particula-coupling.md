@@ -6,6 +6,8 @@ Particula would keep the aerosol population and selected gases from one atmosphe
 
 Research snapshot, 2 December 2026. The E3SM source links pin revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. The Particula links refer to this plan's base `e580e65da612d7cfe9a45a1e1ff154e306ec11f8`. The [general CFD plan](cfd-coupling.md) covers earlier parcel, fixed-grid and replay work. The [workstation runbook](../scripts/eamxx/README.md) documents the completed local two-way demonstration on CPU and CUDA, including a separate Particula mesh, SPA replay, periodic transport and paired restart. The [numerical record](../scripts/eamxx/local-results.json) measures departures from host transport and GPU radiation sensitivity. The later BOMEX and global qualification stages remain open.
 
+The [transport communication qualification](../scripts/eamxx/transport-accuracy.md) supports a nested Particula grid with each independent inventory reconciled to native EAMxx carrier totals every transport step. Four live runs test mixing and chemistry write-back. A separate fine-grid reference is still needed for subcell accuracy.
+
 ## One exchange, including the return trip
 
 | When | Who acts and what crosses the interface |

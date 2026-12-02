@@ -29,6 +29,8 @@ def parse_options():
     parser.add_argument("--rate", type=float, default=0.0002)
     parser.add_argument("--steps", type=int, default=2)
     parser.add_argument("--pulse", action="store_true")
+    parser.add_argument("--nested-probe", action="store_true")
+    parser.add_argument("--transport-probes", action="store_true")
     parser.add_argument("--trace", action="store_true")
     parser.add_argument("--grid-mean-cloud", action="store_true")
     parser.add_argument("--dynamics-only", action="store_true")
@@ -44,6 +46,22 @@ def parse_options():
         default="both",
     )
     args = parser.parse_args()
+    if args.nested_probe and (
+        not args.transport_probes or args.refinement != 2 or args.offset != 0
+    ):
+        parser.error(
+            "nested probe requires --transport-probes --refinement 2 --offset 0"
+        )
+    if args.transport_probes and (
+        args.mode != "plane"
+        or not args.pulse
+        or args.rate < 0
+        or args.restart_from
+        or args.number <= 0
+    ):
+        parser.error(
+            "probes require a fresh plane pulse and nonnegative uptake"
+        )
     if args.mode == "device" and (args.pulse or args.feedback != "both"):
         parser.error("device mode supports the unpulsed two-way reference")
     if args.restart_from and (args.fixture != "dp" or not args.restart_step):
@@ -164,9 +182,14 @@ def main():
         replacement = "spa,particula" if args.mode == "record" else "particula"
         inputs = inputs.replace(",spa,p3]", f",{replacement},p3]")
         indent = re.search(r"^( +)spa:", inputs, flags=re.MULTILINE)[1]
+        module = (
+            "scripts.eamxx.transport_probes"
+            if args.transport_probes
+            else "particula.coupling.eamxx"
+        )
         settings = [
             "particula:",
-            "  py_module_name: particula.coupling.eamxx"
+            f"  py_module_name: {module}"
             + ("_device" if args.mode == "device" else ""),
             "  py_module_path: /src/particula",
             f"  exchange_mode: {args.mode}",
@@ -213,6 +236,7 @@ def main():
         ),
         "HOME": str(case),
     }
+    env["EAMXX_NESTED_PROBE"] = "1" if args.nested_probe else "0"
     if args.trace:
         env["EAMXX_PARTICULA_TRACE"] = str(case)
     with (case / "run.log").open("w") as log:
