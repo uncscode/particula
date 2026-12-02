@@ -1,0 +1,185 @@
+---
+description: Compute transmitted and reflected shortwave flux for a parcel or atmospheric column on CPU or Warp.
+---
+
+# Solar flux through a parcel or column
+
+How much sunlight reaches the surface, and how much returns to the top of an
+aerosol layer? The answer depends on the light entering the layer and the
+surface underneath it. For a whole atmospheric column, include the air above
+the aerosol and let sunlight enter at the top of the atmosphere. For a bounded
+parcel, prescribe the light at its upper face. Specify the height of any
+irradiance measurement and supply direct-normal and diffuse-horizontal
+irradiance separately in `SolarInput`.
+
+## Calculate reflected flux over two surfaces
+
+Start with the same cloud-free column over ocean and dusty ground. Holding
+the Sun and atmosphere fixed isolates the effect of changing the surface.
+This offline reference uses the TSIS-1 solar spectrum and a fixed US standard
+atmospheric profile. Set latitude, east longitude, UTC time and descending
+interface heights in metres. Here the column extends from 120 km to sea level
+at 20° N. Local weather and surface conditions require additional inputs.
+
+```python
+from datetime import UTC, datetime
+
+from particula.optics import dusty_ground, earth_reference, ocean_surface
+
+earth = earth_reference(
+    20.0, 0.0, datetime(2022, 6, 21, 12, tzinfo=UTC), [120_000, 1_000, 0]
+)
+wave = earth.sun.wavelength_m
+surfaces = [ocean_surface(wave), dusty_ground(wave)]
+```
+
+The NumPy solver gives direct-down, diffuse-down and upward spectral flux at
+every interface. Select the upward flux at the top (interface 0) and integrate
+with the solver’s wavelength weights to obtain reflected power per unit area.
+
+```python
+from particula.optics.radiative_transfer import solve_shortwave
+
+ocean, soil = [
+    solve_shortwave(earth.column, earth.sun, surface) for surface in surfaces
+]
+contrast = soil.difference(ocean)
+print(f"{contrast.integrate(contrast.up[0]):+.1f} W/m²")
+```
+
+Dusty ground returns 258.2 W/m² more sunlight to the top of this clear column
+than the ocean does. For a broadband calculation, the reference provides
+reduced quadrature. Full REPTRAN quadrature gives finer band averages.
+To check angular convergence, increase the stream count while holding the
+spectral grid fixed. A satellite sees a directional radiance. Match its
+viewing direction and resolve its spectral response before comparing a sensor
+measurement. [Surface and sensor geometry](../../theory/optics/surface-and-sensor.md)
+
+## Isolate the effect of adding particles
+
+To measure the aerosol effect, keep the surface fixed and change the particle
+population. Use `SpectralColumn.from_population` to map population boxes to
+layers explicitly. Add the resulting slab optical depths to the atmosphere
+with `earth.column.plus(particles)`. Subtract the aerosol-free solution at
+the same site, time and surface. With the incident light held fixed, the changes
+in reflected power, surface absorption and atmospheric absorption should sum
+to zero. [Spectral transfer and the energy budget](../../theory/optics/spectral-transport.md)
+
+![Cumulative aerosol-induced change in upwelling flux, reaching +3.73 W/m² over ocean and −3.36 W/m² over dusty ground.](../../../website/results/shortwave-parcel-surfaces/figure-5-2.png)
+
+In the parcel example, each point includes the change in reflected flux from one more wavelength band. Over dusty ground the total is still positive at 500 nm and turns negative when the band ending at 550 nm is included. Integrated through 4 µm, adding the aerosol increases reflected flux by 3.73 W/m² over ocean and decreases it by 3.36 W/m² over dusty ground. [Inputs and energy budget](../../studies/examples/coupled-populations/radiation/parcel_surfaces.py)
+
+## Supply a measured atmosphere or surface
+
+For a sounding or reanalysis profile, supply `pressure_pa` and
+`gas_optical_depth` to `earth_reference` with a descriptive `profile_name`.
+You can compute the latter with `profile_gas_optical_depth` using interface
+temperatures in K, gas mole fractions in mol/mol and layer absorption cross
+sections in m² per molecule. Supplying pressure alone changes Rayleigh
+scattering and retains the reference gas absorption. Specify the lowest
+interface at the site's elevation. The reference spans −500 to 120,000 m,
+with the lowest standard layer extrapolated below sea level.
+
+For a cloud-free land pixel, `particula.data.mcd43.read_mcd43_surface` reads
+matching local Collection 6.1 MCD43A1 and A2 tiles using optional `pyhdf`.
+Supply the row, column and an explicit MODIS band for each wavelength. The
+reader accepts full inversions (band quality 0 or 1) and records the tile
+and retrieval window. For ocean, `ocean_surface` accepts an optional isotropic
+water-leaving spectral radiance in W m⁻² sr⁻¹ m⁻¹. Its wind-dependent option
+models glint and omits whitecaps. [MODIS band quality definitions](https://ladsweb.modaps.eosdis.nasa.gov/filespec/MODIS/61/MCD43A2)
+
+NASA POWER supplies optional hourly surface irradiance. CAMS also offers
+historical global clear-sky series and regional all-sky series. Preserve
+the requested time interval, sky condition, direct-normal convention,
+and units. For CAMS irradiation reported in Wh/m², divide by the interval
+in hours to obtain mean W/m². The user-supplied spectral shape and band
+fractions then specify how the measured energy enters the calculation.
+[CAMS coverage and access](https://ads.atmosphere.copernicus.eu/datasets/cams-solar-radiation-timeseries?tab=overview)
+
+Surface choices include Lambertian ocean and dusty-ground references, Ross–Li
+land reflection and wind-dependent Cox–Munk ocean glint. The
+[layer altitude example](../../studies/examples/coupled-populations/radiation/layer_altitude.py)
+connects a site comparison to the optional data workflow. Check the
+[solver benchmarks](../../studies/validation/spectral-radiation/benchmark.md)
+for accuracy and low-Sun limits.
+
+## Compare several columns on a Warp device
+
+Continue with the clear column, sunlight and two surfaces from the CPU
+calculation above. The following examples require NVIDIA Warp and a CUDA device.
+
+Prepare both cases together on CUDA. A batch shares its wavelength grid
+and layer count. Warp supports 2–16 angular ordinates per hemisphere
+and the NumPy solver supports 2–32. Paired differences also require matching
+interface heights, spectral weights and band edges. Set case 0 (ocean)
+as the reference for both. `enqueue()` solves, integrates over wavelength,
+and subtracts the requested reference on the device. Check the result and
+read the top-interface flux change
+for case 1 (soil). Component 2 is the flux reflected upward.
+
+```python
+from particula.optics.gpu.shortwave import prepare_shortwave
+
+columns = [earth.column, earth.column]
+batch = prepare_shortwave(
+    columns, earth.sun, surfaces, device="cuda:0", reference_cases=[0, 0]
+)
+batch.enqueue()
+batch.check()
+top = batch.broadband_delta[1, :1].numpy()[0]
+print(f"{top[2]:+.1f} W/m² at the column top")
+```
+
+The dusty ground returns 258.2 W/m² more sunlight to the top of the
+clear column than the ocean does. To use the result in another device
+kernel, pass its CUDA stream as `stream=` during preparation. Subsequent
+work on that stream can read `batch.broadband` and `batch.broadband_delta`
+directly. Both have axes (case, interface) and components direct downward,
+diffuse downward and upward in W/m². Use `batch.download()` for the full
+spectral results on the host. For a satellite band, also pass
+`view_zenith_deg`, `relative_azimuth_deg` and a `sensor_response` on the
+wavelength grid. The device array `batch.band_radiance` then gives one
+response-weighted radiance per case in W m⁻² sr⁻¹ m⁻¹.
+
+To follow changing particles, bind a diagnostic to a prepared simulation.
+The following uses the one-box aerosol and condensation settings from the
+[optical history example](../../studies/validation/material-properties/optical-recording/dense_optical_history.py).
+Run it from a checkout after running the setup and CUDA batch above. Both cases treat the live
+particles in box 0 as uniform throughout the lowest kilometre. The upper
+layer keeps its reference molecular optics. A `-1` in the top-first box
+map skips particle contributions to that layer.
+
+```python
+from runpy import run_path
+
+from particula.optics import OpticalConfig
+from particula.optics.gpu.shortwave_resident import ResidentShortwave
+
+setup = run_path(
+    "docs/studies/validation/material-properties/optical-recording/"
+    "dense_optical_history.py"
+)
+aerosol, condensation = setup["chamber"]()
+config = OpticalConfig(wave, particle_index=1.5 + 0.02j)
+with condensation.prepare(aerosol, time_step=0.1, device="cuda:0") as sim:
+    diagnostic = ResidentShortwave(
+        sim, config, columns, earth.sun, surfaces,
+        box_indices=[[-1, 0], [-1, 0]], reference_cases=[0, 0],
+        coefficient_capacity=48,
+    )
+    sim.run(steps=1)
+    diagnostic.enqueue()
+    diagnostic.check()
+    wet_top = diagnostic.workspace.broadband_delta[1, :1].numpy()[0]
+    print(f"{wet_top[2]:+.1f} W/m² at the column top")
+```
+
+With the absorbing particles present, the contrast between surfaces falls
+to 113.4 W/m². Reuse the diagnostic after later simulation steps to
+recompute the particle optics and fluxes on the simulation stream. The
+[batch timing study](../../studies/validation/spectral-radiation/benchmark.md#how-many-columns-benefit-from-cuda)
+compares prepared transfer time across different numbers of columns.
+
+For particle cross sections and the population properties used in these
+layers, see [Optical calculations](index.md). To predict how an illuminated
+particle changes temperature and loses water, see [Optical heating](optical-heating.md).

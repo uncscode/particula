@@ -179,7 +179,7 @@
     {
       "id": "optics",
       "label": "Optical properties",
-      "description": "Calculate sphere scattering, absorption, polarization, and population optical depth.",
+      "description": "Connect light scattering by a sphere to bulk extinction, measured spectra and solar flux.",
       "parent": "composition",
       "order": 2,
       "icon": "optics",
@@ -192,7 +192,11 @@
         "refractive index",
         "extinction",
         "polarization",
-        "optical depth"
+        "optical depth",
+        "solar flux",
+        "optical retrieval",
+        "optical heating",
+        "optical history"
       ],
       "prerequisites": [
         "size"
@@ -1217,8 +1221,16 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/optics/index.md",
-            "label": "How to use this"
+            "target": "docs/guide/optics/optical-history.md",
+            "label": "Record an optical history"
+          },
+          {
+            "target": "docs/guide/optics/inverse-modeling.md",
+            "label": "Fit a bulk optical measurement"
+          },
+          {
+            "target": "docs/guide/optics/optical-heating.md",
+            "label": "Couple light absorption to particle heating"
           },
           {
             "target": "docs/studies/validation/material-properties/cuda-optics/index.md",
@@ -1538,8 +1550,12 @@
         ],
         "relations": [
           {
-            "target": "docs/guide/optics/index.md",
-            "label": "How to use this"
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Calculate single-sphere optics"
+          },
+          {
+            "target": "docs/guide/optics/population-extinction.md",
+            "label": "Evaluate optical properties for a particle population"
           }
         ]
       }
@@ -1559,8 +1575,8 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/optics/index.md",
-            "label": "How to use this"
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Calculate single-sphere optics"
           }
         ]
       }
@@ -3928,11 +3944,72 @@
     },
     {
       "source": "docs/guide/optics/index.md",
-      "title": "Optical calculations",
+      "title": "Choose an optical calculation",
       "topic": "optics",
       "also": [],
       "role": "Guide",
       "start_here": true
+    },
+    {
+      "source": "docs/guide/optics/sphere-scattering.md",
+      "title": "Calculate scattering and polarization for a sphere",
+      "topic": "optics",
+      "also": [
+        "size"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/optics/population-extinction.md",
+      "title": "Calculate population extinction and optical depth",
+      "topic": "optics",
+      "also": [
+        "representations-measures"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/optics/solar-flux.md",
+      "title": "Calculate solar flux through a parcel or column",
+      "topic": "optics",
+      "also": [
+        "parcels"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/optics/optical-history.md",
+      "title": "Record an optical history",
+      "topic": "optics",
+      "also": [
+        "cpu",
+        "gpu"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/optics/inverse-modeling.md",
+      "title": "Infer aerosol properties from optical measurements",
+      "topic": "optics",
+      "also": [
+        "verification-scientific"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/optics/optical-heating.md",
+      "title": "Model particle heating by absorbed light",
+      "topic": "optics",
+      "also": [
+        "condensation-energy"
+      ],
+      "role": "Guide",
+      "start_here": false
     },
     {
       "source": "docs/guide/processes/psl-mobility.md",
@@ -6012,8 +6089,8 @@
         "companions": [],
         "relations": [
           {
-            "target": "docs/guide/optics/index.md",
-            "label": "Optical inputs and units"
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Choose wet particle radius and refractive index"
           }
         ]
       }
@@ -6267,7 +6344,7 @@
         ],
         "relations": [
           {
-            "target": "docs/guide/optics/index.md",
+            "target": "docs/guide/optics/sphere-scattering.md",
             "label": "Light scattering by spherical particles"
           }
         ]
@@ -7449,7 +7526,7 @@
             "label": "Surface reflection and satellite observables"
           },
           {
-            "target": "docs/guide/optics/index.md",
+            "target": "docs/guide/optics/solar-flux.md",
             "label": "Set up a spectral column calculation"
           }
         ]
@@ -7477,7 +7554,7 @@
             "label": "Spectral transport in parcels and columns"
           },
           {
-            "target": "docs/guide/optics/index.md",
+            "target": "docs/guide/optics/solar-flux.md",
             "label": "Set up a spectral column calculation"
           }
         ]

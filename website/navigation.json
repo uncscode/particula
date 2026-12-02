@@ -364,8 +364,38 @@
         ]
       },
       {
-        "label": "Optical calculations",
-        "slug": "guide/optics"
+        "label": "Optics",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "Choose an optical calculation",
+            "slug": "guide/optics"
+          },
+          {
+            "label": "Calculate scattering and polarization for a sphere",
+            "slug": "guide/optics/sphere-scattering"
+          },
+          {
+            "label": "Calculate population extinction and optical depth",
+            "slug": "guide/optics/population-extinction"
+          },
+          {
+            "label": "Calculate solar flux through a parcel or column",
+            "slug": "guide/optics/solar-flux"
+          },
+          {
+            "label": "Record an optical history",
+            "slug": "guide/optics/optical-history"
+          },
+          {
+            "label": "Infer aerosol properties from optical measurements",
+            "slug": "guide/optics/inverse-modeling"
+          },
+          {
+            "label": "Model particle heating by absorbed light",
+            "slug": "guide/optics/optical-heating"
+          }
+        ]
       }
     ]
   },
