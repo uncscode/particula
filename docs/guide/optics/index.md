@@ -1,6 +1,6 @@
 # Optical calculations
 
-Particula's development optics API calculates spherical-particle scattering on
+Particula calculates spherical-particle scattering on
 NumPy CPU, Warp CPU and CUDA. Import numerical CPU functions from
 `particula.optics`; import device workspaces explicitly from
 `particula.optics.gpu`. No PyMieScatt installation is needed.
@@ -19,15 +19,24 @@ shortwave solver below uses layer extinction, scattering, and phase moments
 to propagate light through multiple events. Users can also supply bulk
 optical properties from external measurements or particle models.
 
-Use radius and vacuum wavelength in metres, angles in radians, and absolute
-particle refractive index `n + 1j*k` with `n > 0` and `k >= 0`. The medium index
-is positive and real. Normalize exactly once:
+Which refractive index you pass depends on what you want to calculate:
 
-- Relative index: particle index / medium index.
-- Size parameter: `x = 2*pi*radius*medium_index/wavelength`.
-- Efficiencies: dimensionless; cross sections: m².
-- Differential cross sections: m²/sr; bulk coefficients: m⁻¹.
-- Optical depth and direct transmission: dimensionless.
+| Requested result | Inputs |
+| --- | --- |
+| Efficiencies for extinction, scattering and absorption | Pass the physical radius and vacuum wavelength in metres, the **absolute** particle index, and the medium index to `get_mie_efficiencies`. The function accounts for the medium internally. |
+| Coefficients for angular scattering or polarization | Pass the **relative** index (particle index divided by medium index) and the size parameter `x = 2*pi*radius*medium_index/wavelength` to `get_mie_coefficients`. Use the vacuum wavelength here too. |
+
+For example, take a 100 nm radius, a 550 nm vacuum wavelength, an absolute
+particle index of 1.50 + 0.02j and a medium index of 1.33. The efficiency
+call takes those four physical inputs. For the coefficient call, the same
+sphere has relative index about 1.128 + 0.015j and size parameter 1.519.
+Calculate those two quantities at full precision when passing them to the solver.
+
+Use the convention `n + 1j*k` with `n > 0` and `k >= 0` for the particle
+and a positive real index for the medium. Angles are in radians.
+Efficiencies, optical depth and direct transmission are dimensionless.
+Cross sections are in m², differential cross sections in m²/sr and bulk
+coefficients in m⁻¹.
 
 The supported size-parameter domain is `0 <= x <= 10000`. Finite input
 validation and bounded numerical convergence are separate: a numerically
