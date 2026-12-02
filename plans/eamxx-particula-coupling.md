@@ -12,6 +12,8 @@ The [Lagrangian particle–vapor split](../scripts/eamxx/split-validation.md) im
 
 The [vertical turbulence validation](../scripts/eamxx/vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
 
+The [particle-density sweep](../scripts/eamxx/density-convergence.md) measures convergence of individual cell concentrations and liquid-cloud exposure on the same flow.
+
 ## One exchange, including the return trip
 
 | When | Who acts and what crosses the interface |

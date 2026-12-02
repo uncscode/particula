@@ -5,6 +5,7 @@ Particle rows have persistent identity. Their coordinates are unwrapped x, y
 per represented particle. All ranks replicate the small qualification domain.
 """
 
+import os
 from datetime import date
 from pathlib import Path
 
@@ -83,6 +84,24 @@ def advance_positions(position, previous, current, dt, max_step):
     return result
 
 
+def mix_positions(position, pm, interfaces, diffusivity, dt, seed, timestamp):
+    """Apply vertical SHOC mixing in each particle’s destination column."""
+    nx, ny, nz = pm.shape
+    ij = np.floor(position[:, :2] * [nx, ny] / LENGTH).astype(int)
+    columns = (ij[:, 0] % nx) * ny + ij[:, 1] % ny
+    position[:, 2] = mix_pressure(
+        position[:, 2],
+        columns,
+        np.arange(len(position)),
+        interfaces.reshape(-1, nz + 1),
+        pm.reshape(-1, nz),
+        diffusivity.reshape(-1, nz),
+        dt,
+        seed,
+        exchange_seconds(timestamp),
+    )
+
+
 def cell_ids(position, interfaces):
     """Map continuous points to periodic columns and moving pressure layers."""
     nx, ny, nzp = interfaces.shape
@@ -97,8 +116,13 @@ def cell_ids(position, interfaces):
     return np.ravel_multi_index((x, y, k), (nx, ny, nzp - 1))
 
 
-def release(interfaces, air, number, refinement):
+def release(interfaces, air, number, refinement, pressure_samples=2):
     """Seed a seam-crossing plume, stratified within occupied host layers."""
+    if (
+        not isinstance(pressure_samples, (int, np.integer))
+        or pressure_samples < 1
+    ):
+        raise ValueError("pressure_samples must be a positive integer")
     nx, ny, _ = air.shape
     dx, dy = LENGTH / nx, LENGTH / ny
     x, y = np.meshgrid(
@@ -122,8 +146,9 @@ def release(interfaces, air, number, refinement):
         )
     )
     frac = (np.arange(refinement) + 0.5) / refinement
+    vertical = (np.arange(pressure_samples) + 0.5) / pressure_samples
     fx, fy, fp = (
-        a.ravel() for a in np.meshgrid(frac, frac, [0.25, 0.75], indexing="ij")
+        a.ravel() for a in np.meshgrid(frac, frac, vertical, indexing="ij")
     )
     lo, hi = interfaces[i, j, k, None], interfaces[i, j, k + 1, None]
     position = np.stack(
@@ -307,19 +332,14 @@ class ParticleExchange:
                 self.position, self.previous, (pm, vel), dt, self.max_step
             )
             if mixing:
-                nx, ny, nz = pm.shape
-                ij = np.floor(position[:, :2] * [nx, ny] / LENGTH).astype(int)
-                columns = (ij[:, 0] % nx) * ny + ij[:, 1] % ny
-                position[:, 2] = mix_pressure(
-                    position[:, 2],
-                    columns,
-                    np.arange(count.size),
-                    interfaces.reshape(-1, nz + 1),
-                    pm.reshape(-1, nz),
-                    diffusivity.reshape(-1, nz),
+                mix_positions(
+                    position,
+                    pm,
+                    interfaces,
+                    diffusivity,
                     dt,
                     self.vertical_mixing_seed,
-                    exchange_seconds(timestamp),
+                    timestamp,
                 )
             exposure = dt
         cells = cell_ids(position, interfaces)
@@ -343,10 +363,17 @@ class ParticleExchange:
         self.previous = (pm, vel)
         self.timestamp = timestamp
         if self.rank == 0:
+            trace = {}
+            if mixing and os.environ.get("EAMXX_PARTICULA_TRACE"):
+                trace = {
+                    "interfaces": interfaces,
+                    "pressure_diffusivity": diffusivity,
+                }
             path = self.directory / f"split-{timestamp}.npz"
             with path.with_suffix(".partial").open("wb") as out:
                 np.savez(
                     out,
+                    **trace,
                     version=3,
                     vertical_mixing_seed=self.vertical_mixing_seed,
                     uptake_basis=self.uptake_basis,

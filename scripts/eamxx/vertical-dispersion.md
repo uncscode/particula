@@ -33,6 +33,8 @@ The largest visible change is on the high-pressure side of the release. With tur
 
 L1 sums absolute extensive number differences and divides by native domain number. For vertical profiles the number is summed over all columns first. The ensemble statistic averages inventories before computing L1. The shaded band spans the four realizations. The native tracer is a model comparison. It includes the host’s transport discretization and forcing. These experiments cover a single 50 km square periodic release, with no deposition, settling or horizontal subgrid mixing. Independent vertical displacements model single-particle dispersion and do not represent correlated eddy motion between nearby particles.
 
+The [particle-density sweep](density-convergence.md) measures convergence of individual cell concentrations and liquid-cloud exposure on the same flow.
+
 ## Reproduce
 
 Build the updated CPU executable with the [existing local setup](README.md) and run the qualification in a fresh directory. It runs the four seeds, matched controls, uptake with feedback enabled and disabled, and the active restart. The runner saves all exchange records under the supplied directory. Compact figure values and budgets are in [dispersion-results.json](dispersion-results.json).
