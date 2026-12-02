@@ -24,6 +24,13 @@ TRACERS = ("particula_num", "particula_mass", "particula_vapor")
 FEEDBACK = ("nccn", "aero_tau_sw", "aero_ssa_sw", "aero_g_sw", "aero_tau_lw")
 
 
+def activation_mask(radius, temperature):
+    """Return dry seeds activated at the fixture supersaturation of 0.1%."""
+    kelvin = 2 * get_kelvin_radius(0.072, 997.0, 0.01801528, temperature)
+    cutoff = get_kappa_kohler_critical_dry_diameter(0.3, 1.001, kelvin)
+    return 2 * radius >= cutoff
+
+
 def advance_ratios(number, mass, vapor, rate, dt):
     """Return new particle and vapor kg/kg after uptake by occupied seeds."""
     if not (np.isfinite(dt) and dt > 0 and np.isfinite(rate) and rate >= 0):
@@ -313,9 +320,8 @@ class AlignedExchange:
             mass, number, out=np.zeros_like(mass), where=number > 0
         )
         radius = np.cbrt(3 * per_seed / (4 * np.pi * 1500.0))
-        kelvin = 2 * get_kelvin_radius(0.072, 997.0, 0.01801528, temperature)
-        cutoff = get_kappa_kohler_critical_dry_diameter(0.3, 1.001, kelvin)
-        # N/m³ times dz = N/kg moist × dp/g. N/kg dry = N/kg moist × dp/dp_dry.
-        nccn = np.where(2 * radius >= cutoff, number * (dp / dp_dry), 0.0)
+        nccn = np.where(
+            activation_mask(radius, temperature), number * (dp / dp_dry), 0.0
+        )
         optical = self.optics.layer_properties(radius, number * dp / GRAVITY)
         return dict(zip(FEEDBACK, (nccn, *optical), strict=True))

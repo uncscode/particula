@@ -1,8 +1,10 @@
 # Local EAMxx–Particula development
 
-The optional `particula` atmosphere process can replace `spa` in the standalone physics and doubly periodic fixtures. The host owns the atmosphere clock. Its P3 and RRTMGP processes consume the five fields that Particula publishes. The source patch applies to E3SM revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. The tested companion checkout is on `codex/particula-coupling` at `87733e5a1820b519075e8644d90527c00b59a64a`. The Particula worktree is on `codex/eamxx-particula-coupling`, based on `e580e65da612d7cfe9a45a1e1ff154e306ec11f8`.
+The optional `particula` atmosphere process can replace `spa` in the standalone physics and doubly periodic fixtures. The host owns the atmosphere clock. Its P3 and RRTMGP processes consume the five fields that Particula publishes. The source patch applies to E3SM revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. The original CPU/CUDA qualification used companion commit `87733e5a1820b519075e8644d90527c00b59a64a`. The CPU particle–vapor split uses `9229e1a545c2727ee8b2020026083ed41eb4225f` on `codex/particula-coupling`. The Particula worktree is on `codex/eamxx-particula-coupling`, based on `e580e65da612d7cfe9a45a1e1ff154e306ec11f8`.
 
 The [transport communication study](transport-accuracy.md) compares winds, integrated transfers, three native carrier fields and weighted markers. It includes a live nested-grid uptake and write-back test.
+
+The [particle–vapor split validation](split-validation.md) follows individual weighted particles in three-dimensional EAMxx flow, transports vapor natively and returns CCN and band optics.
 
 ## Resume on this workstation
 
@@ -22,6 +24,7 @@ This runs a 50 km × 50 km CASS-forced plane with 10 × 10 host columns and 72 l
 | `record`, `replay` | Record the five fields after each SPA call. Replace SPA and read the same timestep, column IDs and rank-local recording on replay. |
 | `active` | HOMME transports three moist-air ratios. SHOC mixes them by default. Particula applies uptake and computes dry-air CCN and layer optics using host memory. |
 | `device` | Same aligned-grid model with borrowed Kokkos CUDA views. Warp reads the physical shape and byte strides, stages float64 outputs, checks an error flag, writes the fields, and synchronizes before EAMxx advances. CPU preparation builds the optical tables once per rank. |
+| `split` | Particula advances pressure-coordinate particle trajectories. EAMxx transports vapor. Local uptake updates both phases and publishes size-dependent feedback. Available on the periodic CPU fixture. |
 | `plane` | Keep independent fine-grid inventories between calls. Reconstruct air transfers from host winds and pressure thickness. Native tracers travel alongside as a reference. The small-domain prototype gathers the plane across the atmosphere communicator and performs this reconstruction on CPU, including when EAMxx runs on CUDA. |
 
 The fine model distributes horizontal face transfers from midlevel winds and mean layer mass. A periodic pressure correction reconciles column convergence with the host pressure change. Vertical transfers follow discrete layer continuity. The signed lower-boundary residual carries the local bottom-cell composition and is included in the budget. This is an independent discretization of resolved transport. The reference can additionally select HOMME-only advection with `--dynamics-only`. Fine-grid SHOC turbulent diffusion, deposition and cloud scavenging remain future work.

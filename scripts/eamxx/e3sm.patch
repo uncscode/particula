@@ -36,10 +36,10 @@ index 63ea75e0cd..2953130cfa 100644
 
 diff --git a/components/eamxx/src/physics/spa/particula_process.cpp b/components/eamxx/src/physics/spa/particula_process.cpp
 new file mode 100644
-index 0000000000..c02d8071f4
+index 0000000000..1cd9404a4a
 --- /dev/null
 +++ b/components/eamxx/src/physics/spa/particula_process.cpp
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,115 @@
 +#include "particula_process.hpp"
 +#include "share/atm_process/atmosphere_process_pyhelpers.hpp"
 +#include "share/field/field_pyutils.hpp"
@@ -69,9 +69,9 @@ index 0000000000..c02d8071f4
 +  feedback("aero_ssa_sw", sw, none);
 +  feedback("aero_g_sw", sw, none);
 +  feedback("aero_tau_lw", lw, none);
-+  if (mode == "plane")
++  if (mode == "plane" || mode == "split")
 +    add_field<Required>("horiz_winds", grid->get_3d_vector_layout(LEV, 2), m / s, gn, ps);
-+  if (mode == "active" || mode == "plane" || mode == "device") {
++  if (mode == "active" || mode == "plane" || mode == "device" || mode == "split") {
 +    for (const auto p : {"p_mid", "pseudo_density", "pseudo_density_dry"})
 +      add_field<Required>(p, scalar, Pa, gn, ps);
 +    add_field<Required>("T_mid", scalar, K, gn, ps);
@@ -79,8 +79,15 @@ index 0000000000..c02d8071f4
 +    const auto mixing = m_params.get<bool>("turbulent_carriers", true)
 +                            ? TracerAdvection::DynamicsAndTurbulence
 +                            : TracerAdvection::DynamicsOnly;
-+    add_tracer<Updated>("particula_num", grid, 1 / kg, ps, mixing);
-+    add_tracer<Updated>("particula_mass", grid, kg / kg, ps, mixing);
++    if (mode == "split") {
++      add_field<Required>("p_int", grid->get_3d_scalar_layout(ILEV), Pa, gn, ps);
++      add_field<Required>("omega", scalar, Pa / s, gn, ps);
++      add_field<Computed>("particula_num", scalar, 1 / kg, gn, ps);
++      add_field<Computed>("particula_mass", scalar, kg / kg, gn, ps);
++    } else {
++      add_tracer<Updated>("particula_num", grid, 1 / kg, ps, mixing);
++      add_tracer<Updated>("particula_mass", grid, kg / kg, ps, mixing);
++    }
 +    add_tracer<Updated>("particula_vapor", grid, kg / kg, ps, mixing);
 +  }
 +}
@@ -106,6 +113,17 @@ index 0000000000..c02d8071f4
 +  auto lat = grid->get_geometry_data("lat");
 +  lon.sync_to_host();
 +  lat.sync_to_host();
++  if (mode == "split") {
++    exchange = module.attr("ParticleExchange")(m_params.get<std::string>("exchange_directory","."),
++        m_comm.rank(), m_params.get<std::string>("coefficient_directory"), m_params.get<double>("uptake_rate",0.0),
++        create_py_field<Host>(lon), create_py_field<Host>(lat), MPI_Comm_c2f(m_comm.mpi_comm()),
++        m_params.get<int>("refinement",2), m_params.get<double>("seed_number_per_kg",1e8),
++        m_params.get<double>("trajectory_step",25.0), m_params.get<std::string>("feedback","both"),
++        m_params.get<std::string>("split_uptake","surface"));
++    if (run_type == RunType::Restart)
++      std::any_cast<const pybind11::object&>(exchange).attr("restore")(start_of_step_ts().to_string());
++    return;
++  }
 +  exchange = module.attr("AlignedExchange")(mode, m_params.get<std::string>("exchange_directory","."),
 +      m_comm.rank(), create_py_field<Host>(gids), m_params.get<std::string>("coefficient_directory"),
 +      m_params.get<double>("uptake_rate",0.0),create_py_field<Host>(lon),create_py_field<Host>(lat),

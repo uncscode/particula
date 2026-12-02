@@ -52,6 +52,7 @@ class AlignedExchange:
             np.array(a, copy=True) for a in (gids, x, y)
         )
         self.pulse_time = pulse_time
+        self.split_reference = os.environ.get("EAMXX_SPLIT_REFERENCE")
         self.grid = None
         if os.environ.get("EAMXX_NESTED_PROBE") == "1":
             from mpi4py import MPI
@@ -101,9 +102,28 @@ class AlignedExchange:
             "returned": returned,
         }
 
+    def seed_split_reference(self, timestamp, fields):
+        """Start native passive tracers from the exact split release amounts."""
+        with np.load(self.split_reference, allow_pickle=False) as src:
+            if str(src["timestamp"]) != timestamp or np.any(src["gain"]):
+                raise ValueError("expected the initial split release")
+            air = src["air"]
+            local = ((self.x / 5000).astype(int), (self.y / 5000).astype(int))
+            for name, weights in (
+                ("particula_num", src["count"]),
+                ("particula_mass", src["count"] * src["mass"]),
+            ):
+                amount = np.bincount(
+                    src["cells"], weights=weights, minlength=air.size
+                )
+                fields[name][:] = (amount.reshape(air.shape) / air)[local]
+            fields["particula_vapor"][:] = (src["gas_in"] / air)[local]
+
     def step(self, timestamp, dt, fields):
         """Record incoming carriers, then apply optional vapor uptake."""
-        if timestamp == self.pulse_time:
+        if timestamp == self.pulse_time and self.split_reference:
+            self.seed_split_reference(timestamp, fields)
+        elif timestamp == self.pulse_time:
             # Horizontal centres and widths in m, pressure parameters in Pa.
             plumes = (
                 (45000, 25000, 6000, 85000, 6500),

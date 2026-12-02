@@ -8,6 +8,8 @@ Research snapshot, 2 December 2026. The E3SM source links pin revision `d5d5a0d7
 
 The [transport communication qualification](../scripts/eamxx/transport-accuracy.md) supports a nested Particula grid with each independent inventory reconciled to native EAMxx carrier totals every transport step. Four live runs test mixing and chemistry write-back. A separate fine-grid reference is still needed for subcell accuracy.
 
+The [Lagrangian particle–vapor split](../scripts/eamxx/split-validation.md) implements the alternative in which Particula owns continuous aerosol positions and only vapor is transported natively. This is the tested path for retaining within-cell aerosol positions.
+
 ## One exchange, including the return trip
 
 | When | Who acts and what crosses the interface |

@@ -20,7 +20,15 @@ def parse_options():
     parser.add_argument("fixture", choices=FIXTURES)
     parser.add_argument(
         "mode",
-        choices=("stock", "record", "replay", "active", "plane", "device"),
+        choices=(
+            "stock",
+            "record",
+            "replay",
+            "active",
+            "plane",
+            "device",
+            "split",
+        ),
     )
     parser.add_argument("output", type=Path)
     parser.add_argument("--exchange", type=Path, required=True)
@@ -30,11 +38,16 @@ def parse_options():
     parser.add_argument("--steps", type=int, default=2)
     parser.add_argument("--pulse", action="store_true")
     parser.add_argument("--nested-probe", action="store_true")
+    parser.add_argument("--split-reference", type=Path)
     parser.add_argument("--transport-probes", action="store_true")
     parser.add_argument("--trace", action="store_true")
     parser.add_argument("--grid-mean-cloud", action="store_true")
     parser.add_argument("--dynamics-only", action="store_true")
     parser.add_argument("--refinement", type=int, default=2)
+    parser.add_argument(
+        "--split-uptake", choices=("surface", "occupied"), default="surface"
+    )
+    parser.add_argument("--trajectory-step", type=float, default=25.0)
     parser.add_argument("--offset", type=float, default=0.5)
     parser.add_argument("--checkpoint-every", type=int)
     parser.add_argument("--restart-from", type=Path)
@@ -42,16 +55,34 @@ def parse_options():
     parser.add_argument("--restart-exchange", type=Path)
     parser.add_argument(
         "--feedback",
-        choices=("both", "ccn", "optics", "lw", "sw"),
+        choices=("both", "ccn", "optics", "lw", "sw", "off"),
         default="both",
     )
     args = parser.parse_args()
+    if args.mode == "split" and (
+        args.fixture != "dp"
+        or args.refinement < 1
+        or args.trajectory_step <= 0
+        or args.rate < 0
+        or args.number < 0
+        or args.pulse
+        or args.feedback not in ("both", "off")
+    ):
+        parser.error(
+            "split requires DP, its built-in release and both/off feedback"
+        )
+    if args.mode != "split" and args.feedback == "off":
+        parser.error("off is a split-mode feedback control")
     if args.nested_probe and (
         not args.transport_probes or args.refinement != 2 or args.offset != 0
     ):
         parser.error(
             "nested probe requires --transport-probes --refinement 2 --offset 0"
         )
+    if args.split_reference and (
+        not args.transport_probes or args.nested_probe or args.rate != 0
+    ):
+        parser.error("a split reference requires passive host transport probes")
     if args.transport_probes and (
         args.mode != "plane"
         or not args.pulse
@@ -71,7 +102,9 @@ def parse_options():
     return args
 
 
-def stage_plane_checkpoint(source_case, requested_dir, destination, timestamp):
+def stage_plane_checkpoint(
+    source_case, requested_dir, destination, timestamp, mode
+):
     """Bind the fine state to the parent case that wrote the global restart."""
     match = re.search(
         r"^\s*exchange_directory: (.+)$",
@@ -82,7 +115,7 @@ def stage_plane_checkpoint(source_case, requested_dir, destination, timestamp):
         raise ValueError(
             "parent case is missing its Particula checkpoint directory"
         )
-    name = f"plane-{timestamp}.npz"
+    name = f"{mode}-{timestamp}.npz"
     registered = Path(match[1].strip()) / name
     selected = (requested_dir / name).resolve() if requested_dir else registered
     if registered.resolve() != selected.resolve():
@@ -124,8 +157,10 @@ def stage_restart(args, inputs, outputs, case, exchange):
         (case / name).symlink_to(source)
         names.append(name)
     (case / "rpointer.atm").write_text("\n".join(names) + "\n")
-    if args.mode == "plane":
-        stage_plane_checkpoint(src, args.restart_exchange, exchange, ts)
+    if args.mode in ("plane", "split"):
+        stage_plane_checkpoint(
+            src, args.restart_exchange, exchange, ts, args.mode
+        )
     inputs = inputs.replace(
         "vertical_coordinate_filename: IC_FILE",
         "vertical_coordinate_filename: /work/inputdata/atm/scream/init/"
@@ -136,6 +171,47 @@ def stage_restart(args, inputs, outputs, case, exchange):
         "restart:\n  force_new_file: true\noutput_control:",
     )
     return inputs, outputs
+
+
+def configure_process(inputs, args, exchange):
+    """Register the chosen Particula process and its coupling settings."""
+    replacement = "spa,particula" if args.mode == "record" else "particula"
+    inputs = inputs.replace(",spa,p3]", f",{replacement},p3]")
+    indent = re.search(r"^( +)spa:", inputs, flags=re.MULTILINE)[1]
+    module = (
+        "scripts.eamxx.transport_probes"
+        if args.transport_probes
+        else "particula.coupling.eamxx"
+    )
+    if args.mode == "split":
+        module = "particula.coupling.eamxx_split"
+    settings = [
+        "particula:",
+        f"  py_module_name: {module}"
+        + ("_device" if args.mode == "device" else ""),
+        "  py_module_path: /src/particula",
+        f"  exchange_mode: {args.mode}",
+        f"  feedback: {args.feedback}",
+        "  turbulent_carriers: " + ("false" if args.dynamics_only else "true"),
+        f"  exchange_directory: {exchange}",
+        "  coefficient_directory: /work/inputdata/atm/scream/init",
+        f"  uptake_rate: {args.rate:.15e}",
+        f"  refinement: {args.refinement}",
+        f"  offset: {args.offset:.8f}",
+    ]
+    if args.mode == "split":
+        settings += [
+            f"  split_uptake: {args.split_uptake}",
+            f"  seed_number_per_kg: {args.number:.15e}",
+            f"  trajectory_step: {args.trajectory_step:.15e}",
+        ]
+    if args.pulse:
+        settings.append("  pulse_time: 2000-07-24-61200")
+    inputs = inputs.replace(
+        indent + "spa:",
+        "\n".join(indent + s for s in settings) + "\n" + indent + "spa:",
+    )
+    return inputs
 
 
 def main():
@@ -179,36 +255,8 @@ def main():
             + "column_chunk_size: 123",
         )
     if args.mode != "stock":
-        replacement = "spa,particula" if args.mode == "record" else "particula"
-        inputs = inputs.replace(",spa,p3]", f",{replacement},p3]")
-        indent = re.search(r"^( +)spa:", inputs, flags=re.MULTILINE)[1]
-        module = (
-            "scripts.eamxx.transport_probes"
-            if args.transport_probes
-            else "particula.coupling.eamxx"
-        )
-        settings = [
-            "particula:",
-            f"  py_module_name: {module}"
-            + ("_device" if args.mode == "device" else ""),
-            "  py_module_path: /src/particula",
-            f"  exchange_mode: {args.mode}",
-            f"  feedback: {args.feedback}",
-            "  turbulent_carriers: "
-            + ("false" if args.dynamics_only else "true"),
-            f"  exchange_directory: {exchange}",
-            "  coefficient_directory: /work/inputdata/atm/scream/init",
-            f"  uptake_rate: {args.rate:.15e}",
-            f"  refinement: {args.refinement}",
-            f"  offset: {args.offset:.8f}",
-        ]
-        if args.pulse:
-            settings.append("  pulse_time: 2000-07-24-61200")
-        inputs = inputs.replace(
-            indent + "spa:",
-            "\n".join(indent + s for s in settings) + "\n" + indent + "spa:",
-        )
-    if args.mode in ("active", "plane", "device"):
+        inputs = configure_process(inputs, args, exchange)
+    if args.mode in ("active", "plane", "device", "split"):
         # One 100 nm dry-radius seed weighs 4*pi/3*r^3*rho kg.
         material = args.number * 6.283185307179586e-18
         seeds = {
@@ -216,7 +264,12 @@ def main():
             "particula_mass": material,
             "particula_vapor": material,
         }
-        for field, value in seeds.items():
+        overrides = (
+            {"particula_vapor": 6.283185307179586e-10}
+            if args.mode == "split"
+            else seeds
+        )
+        for field, value in overrides.items():
             inputs = inputs.replace(
                 "    overrides:", f"    overrides:\n      {field}: {value:.16e}"
             )
@@ -236,6 +289,9 @@ def main():
         ),
         "HOME": str(case),
     }
+    env["EAMXX_SPLIT_REFERENCE"] = (
+        str(args.split_reference.resolve()) if args.split_reference else ""
+    )
     env["EAMXX_NESTED_PROBE"] = "1" if args.nested_probe else "0"
     if args.trace:
         env["EAMXX_PARTICULA_TRACE"] = str(case)

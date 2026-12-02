@@ -21,7 +21,7 @@ INTERVAL = 100
 NHOST = 10
 
 
-def read_frames(directory, extra=()):
+def read_frames(directory, extra=(), *, signed_native=False):
     """Assemble 31 consecutive two-rank calls in physical cell order."""
     frames = []
     initial_ids = None
@@ -57,7 +57,8 @@ def read_frames(directory, extra=()):
             for k in ("dp", "pressure", "winds", "ratios", *extra)
         }
         if not all(np.isfinite(a).all() for a in frame.values()) or (
-            (frame["dp"] <= 0).any() or (frame["ratios"] < 0).any()
+            (frame["dp"] <= 0).any()
+            or (not signed_native and (frame["ratios"] < 0).any())
         ):
             raise ValueError("invalid native probe state")
         frames.append(frame)
