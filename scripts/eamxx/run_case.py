@@ -1,0 +1,239 @@
+"""Run a pinned EAMxx fixture inside the development image."""
+
+import argparse
+import hashlib
+import os
+import re
+import subprocess
+from datetime import datetime, timedelta
+from pathlib import Path
+
+FIXTURES = {
+    "column": "physics_only/shoc_cld_spa_p3_rrtmgp",
+    "dp": "dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp",
+}
+
+
+def parse_options():
+    """Select the experiment and verify compatible options."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("fixture", choices=FIXTURES)
+    parser.add_argument(
+        "mode",
+        choices=("stock", "record", "replay", "active", "plane", "device"),
+    )
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--exchange", type=Path, required=True)
+    parser.add_argument("--ranks", type=int, default=2)
+    parser.add_argument("--number", type=float, default=1e8)
+    parser.add_argument("--rate", type=float, default=0.0002)
+    parser.add_argument("--steps", type=int, default=2)
+    parser.add_argument("--pulse", action="store_true")
+    parser.add_argument("--trace", action="store_true")
+    parser.add_argument("--grid-mean-cloud", action="store_true")
+    parser.add_argument("--dynamics-only", action="store_true")
+    parser.add_argument("--refinement", type=int, default=2)
+    parser.add_argument("--offset", type=float, default=0.5)
+    parser.add_argument("--checkpoint-every", type=int)
+    parser.add_argument("--restart-from", type=Path)
+    parser.add_argument("--restart-step", type=int)
+    parser.add_argument("--restart-exchange", type=Path)
+    parser.add_argument(
+        "--feedback",
+        choices=("both", "ccn", "optics", "lw", "sw"),
+        default="both",
+    )
+    args = parser.parse_args()
+    if args.mode == "device" and (args.pulse or args.feedback != "both"):
+        parser.error("device mode supports the unpulsed two-way reference")
+    if args.restart_from and (args.fixture != "dp" or not args.restart_step):
+        parser.error("restart requires a DP checkpoint and step")
+    if (args.mode == "plane" or args.pulse) and args.fixture != "dp":
+        parser.error("the periodic plane and pulse require the DP fixture")
+    return args
+
+
+def stage_plane_checkpoint(source_case, requested_dir, destination, timestamp):
+    """Bind the fine state to the parent case that wrote the global restart."""
+    match = re.search(
+        r"^\s*exchange_directory: (.+)$",
+        (source_case / "input.yaml").read_text(),
+        re.MULTILINE,
+    )
+    if not match:
+        raise ValueError(
+            "parent case is missing its Particula checkpoint directory"
+        )
+    name = f"plane-{timestamp}.npz"
+    registered = Path(match[1].strip()) / name
+    selected = (requested_dir / name).resolve() if requested_dir else registered
+    if registered.resolve() != selected.resolve():
+        with registered.open("rb") as expected, selected.open("rb") as actual:
+            if (
+                hashlib.file_digest(expected, "sha256").digest()
+                != hashlib.file_digest(actual, "sha256").digest()
+            ):
+                raise ValueError(
+                    "fine checkpoint differs from the parent EAMxx run"
+                )
+    if not selected.is_file():
+        raise ValueError(f"missing paired Particula checkpoint {selected}")
+    staged = destination / name
+    if selected.resolve() != staged.resolve():
+        staged.symlink_to(selected)
+
+
+def stage_restart(args, inputs, outputs, case, exchange):
+    """Rebind both saved states at the same exchange time."""
+    time = datetime(2000, 7, 24) + timedelta(
+        seconds=61100 + args.restart_step * 100
+    )
+    seconds = time.hour * 3600 + time.minute * 60 + time.second
+    ts = f"{time:%Y-%m-%d}-{seconds:05d}"
+    inputs = inputs.replace(
+        "run_t0: 2000-07-24-61100",
+        f"case_t0: 2000-07-24-61100\n  run_t0: {ts}",
+    )
+    src = args.restart_from.resolve()
+    restart_files = list(src.glob(f"*.r.*{ts}.nc"))
+    if len(restart_files) != 1:
+        raise ValueError(f"expected one EAMxx restart at {ts} in {src}")
+    names = []
+    # Standalone EAMxx uses the current MPI size in its filename lookup.
+    # Each underlying restart is one global NetCDF file.
+    for source in [*restart_files, *src.glob(f"*.rhist.*{ts}.nc")]:
+        name = re.sub(r"\.np\d+\.", f".np{args.ranks}.", source.name)
+        (case / name).symlink_to(source)
+        names.append(name)
+    (case / "rpointer.atm").write_text("\n".join(names) + "\n")
+    if args.mode == "plane":
+        stage_plane_checkpoint(src, args.restart_exchange, exchange, ts)
+    inputs = inputs.replace(
+        "vertical_coordinate_filename: IC_FILE",
+        "vertical_coordinate_filename: /work/inputdata/atm/scream/init/"
+        "screami_unit_tests_ne2np4L72_20260813.nc",
+    )
+    outputs = outputs.replace(
+        "output_control:",
+        "restart:\n  force_new_file: true\noutput_control:",
+    )
+    return inputs, outputs
+
+
+def main():
+    """Stage an isolated input deck and execute the atmosphere."""
+    args = parse_options()
+    build = Path(os.getenv("EAMXX_BUILD", "/work/build-cpu"))
+    fixture = build / "tests/multi-process" / FIXTURES[args.fixture]
+    case = args.output.resolve()
+    case.mkdir(parents=True, exist_ok=False)
+    exchange = args.exchange.resolve()
+    exchange.mkdir(parents=True, exist_ok=True)
+    inputs = (fixture / "input.yaml").read_text()
+    outputs = (
+        (fixture / "output.yaml")
+        .read_text()
+        .replace("frequency: 2", "frequency: 1")
+    )
+    inputs = re.sub(
+        r"number_of_steps: \d+", f"number_of_steps: {args.steps}", inputs
+    )
+    if args.checkpoint_every:
+        inputs = inputs.replace(
+            "scorpio:\n",
+            "scorpio:\n  model_restart:\n    output_control:\n"
+            f"      frequency: {args.checkpoint_every}\n"
+            "      frequency_units: nsteps\n",
+        )
+    if args.restart_from:
+        inputs, outputs = stage_restart(args, inputs, outputs, case, exchange)
+    if args.fixture == "dp":
+        (case / "namelist.nl").symlink_to(fixture / "namelist.nl")
+        inputs = inputs.replace(
+            "do_aerosol_rad: false",
+            "do_aerosol_rad: true\n      fixed_solar_zenith_angle: 0.65",
+        )
+    if args.grid_mean_cloud:
+        inputs = inputs.replace(
+            "column_chunk_size: 123",
+            "do_subcol_sampling: false\n"
+            + ("      " if args.fixture == "dp" else "    ")
+            + "column_chunk_size: 123",
+        )
+    if args.mode != "stock":
+        replacement = "spa,particula" if args.mode == "record" else "particula"
+        inputs = inputs.replace(",spa,p3]", f",{replacement},p3]")
+        indent = re.search(r"^( +)spa:", inputs, flags=re.MULTILINE)[1]
+        settings = [
+            "particula:",
+            "  py_module_name: particula.coupling.eamxx"
+            + ("_device" if args.mode == "device" else ""),
+            "  py_module_path: /src/particula",
+            f"  exchange_mode: {args.mode}",
+            f"  feedback: {args.feedback}",
+            "  turbulent_carriers: "
+            + ("false" if args.dynamics_only else "true"),
+            f"  exchange_directory: {exchange}",
+            "  coefficient_directory: /work/inputdata/atm/scream/init",
+            f"  uptake_rate: {args.rate:.15e}",
+            f"  refinement: {args.refinement}",
+            f"  offset: {args.offset:.8f}",
+        ]
+        if args.pulse:
+            settings.append("  pulse_time: 2000-07-24-61200")
+        inputs = inputs.replace(
+            indent + "spa:",
+            "\n".join(indent + s for s in settings) + "\n" + indent + "spa:",
+        )
+    if args.mode in ("active", "plane", "device"):
+        # One 100 nm dry-radius seed weighs 4*pi/3*r^3*rho kg.
+        material = args.number * 6.283185307179586e-18
+        seeds = {
+            "particula_num": args.number,
+            "particula_mass": material,
+            "particula_vapor": material,
+        }
+        for field, value in seeds.items():
+            inputs = inputs.replace(
+                "    overrides:", f"    overrides:\n      {field}: {value:.16e}"
+            )
+        outputs = re.sub(
+            r"^( +)- nccn$",
+            lambda m: m[0] + "".join(f"\n{m[1]}- {s}" for s in seeds),
+            outputs,
+            flags=re.MULTILINE,
+        )
+    (case / "input.yaml").write_text(inputs)
+    (case / "output.yaml").write_text(outputs)
+    env = os.environ | {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONPATH": (
+            "/src/particula:/opt/particula-env/lib/python3.12/site-packages"
+        ),
+        "HOME": str(case),
+    }
+    if args.trace:
+        env["EAMXX_PARTICULA_TRACE"] = str(case)
+    with (case / "run.log").open("w") as log:
+        subprocess.run(  # noqa: S603 - fixed local MPI fixture
+            [
+                "/usr/bin/mpirun",
+                "--allow-run-as-root",
+                "--oversubscribe",
+                "-n",
+                str(args.ranks),
+                str(fixture / fixture.name),
+                "--use-colour",
+                "no",
+            ],
+            cwd=case,
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            check=True,
+        )
+
+
+if __name__ == "__main__":
+    main()

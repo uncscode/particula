@@ -1,0 +1,225 @@
+diff --git a/components/eamxx/src/physics/register_physics.hpp b/components/eamxx/src/physics/register_physics.hpp
+index 2cd8842322..67efd0f545 100644
+--- a/components/eamxx/src/physics/register_physics.hpp
++++ b/components/eamxx/src/physics/register_physics.hpp
+@@ -25,6 +25,9 @@
+ #endif
+ #ifdef EAMXX_HAS_SPA
+ #include "physics/spa/eamxx_spa_process_interface.hpp"
++#ifdef EAMXX_HAS_PYTHON
++#include "physics/spa/particula_process.hpp"
++#endif
+ #endif
+ #ifdef EAMXX_HAS_SPC
+ #include "physics/spc/eamxx_spc_process_interface.hpp"
+@@ -84,6 +87,9 @@ inline void register_physics () {
+ #endif
+ #ifdef EAMXX_HAS_SPA
+   proc_factory.register_product("SPA",&create_atmosphere_process<SPA>);
++#ifdef EAMXX_HAS_PYTHON
++  proc_factory.register_product("Particula",&create_atmosphere_process<ParticulaProcess>);
++#endif
+ #endif
+ #ifdef EAMXX_HAS_SPC
+   proc_factory.register_product("SPC",&create_atmosphere_process<SPC>);
+diff --git a/components/eamxx/src/physics/spa/CMakeLists.txt b/components/eamxx/src/physics/spa/CMakeLists.txt
+index 63ea75e0cd..2953130cfa 100644
+--- a/components/eamxx/src/physics/spa/CMakeLists.txt
++++ b/components/eamxx/src/physics/spa/CMakeLists.txt
+@@ -1,4 +1,7 @@
+ add_library(spa eamxx_spa_process_interface.cpp)
++if (EAMXX_ENABLE_PYTHON)
++  target_sources(spa PRIVATE particula_process.cpp)
++endif()
+ target_compile_definitions(spa PUBLIC EAMXX_HAS_SPA)
+ target_link_libraries(spa eamxx_physics_share scream_share)
+
+diff --git a/components/eamxx/src/physics/spa/particula_process.cpp b/components/eamxx/src/physics/spa/particula_process.cpp
+new file mode 100644
+index 0000000000..c02d8071f4
+--- /dev/null
++++ b/components/eamxx/src/physics/spa/particula_process.cpp
+@@ -0,0 +1,97 @@
++#include "particula_process.hpp"
++#include "share/atm_process/atmosphere_process_pyhelpers.hpp"
++#include "share/field/field_pyutils.hpp"
++
++namespace scream
++{
++
++void
++ParticulaProcess::create_requests()
++{
++  using namespace ekat::units;
++  using namespace ShortFieldTagsNames;
++  const auto grid   = m_grids_manager->get_grid("physics");
++  const auto &gn    = grid->name();
++  const auto scalar = grid->get_3d_scalar_layout(LEV);
++  const auto sw     = grid->get_3d_vector_layout(LEV, 14, "swband");
++  const auto lw     = grid->get_3d_vector_layout(LEV, 16, "lwband");
++  constexpr int ps  = SCREAM_PACK_SIZE;
++  auto feedback     = [&](const std::string &field, const FieldLayout &layout, const Units &unit) {
++    if (mode == "record")
++      add_field<Required>(field, layout, unit, gn, ps);
++    else
++      add_field<Computed>(field, layout, unit, gn, ps);
++  };
++  feedback("nccn", scalar, 1 / kg);
++  feedback("aero_tau_sw", sw, none);
++  feedback("aero_ssa_sw", sw, none);
++  feedback("aero_g_sw", sw, none);
++  feedback("aero_tau_lw", lw, none);
++  if (mode == "plane")
++    add_field<Required>("horiz_winds", grid->get_3d_vector_layout(LEV, 2), m / s, gn, ps);
++  if (mode == "active" || mode == "plane" || mode == "device") {
++    for (const auto p : {"p_mid", "pseudo_density", "pseudo_density_dry"})
++      add_field<Required>(p, scalar, Pa, gn, ps);
++    add_field<Required>("T_mid", scalar, K, gn, ps);
++    add_field<Required>("qv", scalar, kg / kg, gn, ps);
++    const auto mixing = m_params.get<bool>("turbulent_carriers", true)
++                            ? TracerAdvection::DynamicsAndTurbulence
++                            : TracerAdvection::DynamicsOnly;
++    add_tracer<Updated>("particula_num", grid, 1 / kg, ps, mixing);
++    add_tracer<Updated>("particula_mass", grid, kg / kg, ps, mixing);
++    add_tracer<Updated>("particula_vapor", grid, kg / kg, ps, mixing);
++  }
++}
++
++void
++ParticulaProcess::initialize_impl(RunType run_type)
++{
++  EKAT_REQUIRE_MSG(has_py_module(), "Particula requires py_module_name.");
++  auto gids = m_grids_manager->get_grid("physics")->get_dofs_gids();
++  gids.sync_to_host();
++  const auto& module = std::any_cast<const pybind11::module_&>(m_py_module);
++  if (mode == "device") {
++#ifdef KOKKOS_ENABLE_CUDA
++    exchange = module.attr("DeviceExchange")(m_params.get<std::string>("coefficient_directory"),
++        m_params.get<double>("uptake_rate",0.0),Kokkos::Cuda().cuda_device());
++#else
++    EKAT_ERROR_MSG("Device exchange requires the CUDA backend.");
++#endif
++    return;
++  }
++  const auto grid = m_grids_manager->get_grid("physics");
++  auto lon = grid->get_geometry_data("lon");
++  auto lat = grid->get_geometry_data("lat");
++  lon.sync_to_host();
++  lat.sync_to_host();
++  exchange = module.attr("AlignedExchange")(mode, m_params.get<std::string>("exchange_directory","."),
++      m_comm.rank(), create_py_field<Host>(gids), m_params.get<std::string>("coefficient_directory"),
++      m_params.get<double>("uptake_rate",0.0),create_py_field<Host>(lon),create_py_field<Host>(lat),
++      MPI_Comm_c2f(m_comm.mpi_comm()),m_params.get<int>("refinement",2),m_params.get<double>("offset",0.5),
++      m_params.get<std::string>("pulse_time",""),m_params.get<std::string>("feedback","both"));
++  if (mode == "plane" && run_type == RunType::Restart)
++    std::any_cast<const pybind11::object&>(exchange).attr("restore")(start_of_step_ts().to_string());
++}
++
++void ParticulaProcess::run_impl(double dt) {
++  pybind11::dict fields;
++  if (mode == "device") {
++    Kokkos::fence();
++    for (const auto& field : get_fields_in())
++      fields[pybind11::str(field.name())] = get_py_field_dev(field.name());
++    for (const auto& field : get_fields_out())
++      fields[pybind11::str(field.name())] = get_py_field_dev(field.name());
++    std::any_cast<const pybind11::object&>(exchange).attr("step")(end_of_step_ts().to_string(),dt,fields);
++    return;
++  }
++  for (const auto& field : get_fields_in()) {
++    field.sync_to_host();
++    fields[pybind11::str(field.name())] = get_py_field_host(field.name());
++  }
++  for (const auto& field : get_fields_out())
++    fields[pybind11::str(field.name())] = get_py_field_host(field.name());
++  std::any_cast<const pybind11::object&>(exchange).attr("step")(end_of_step_ts().to_string(),dt,fields);
++  for (const auto& field : get_fields_out()) field.sync_to_dev();
++}
++
++} // namespace scream
+diff --git a/components/eamxx/src/physics/spa/particula_process.hpp b/components/eamxx/src/physics/spa/particula_process.hpp
+new file mode 100644
+index 0000000000..59efd179bd
+--- /dev/null
++++ b/components/eamxx/src/physics/spa/particula_process.hpp
+@@ -0,0 +1,40 @@
++#pragma once
++
++#include "share/atm_process/atmosphere_process.hpp"
++
++namespace scream
++{
++
++class ParticulaProcess final : public AtmosphereProcess
++{
++public:
++  ParticulaProcess(const ekat::Comm &comm, const ekat::ParameterList &params)
++   : AtmosphereProcess(comm, params),
++     mode(params.get<std::string>("exchange_mode"))
++  {
++  }
++  AtmosphereProcessType
++  type() const override
++  {
++    return AtmosphereProcessType::Physics;
++  }
++  std::string
++  name() const override
++  {
++    return "particula";
++  }
++  void create_requests() override;
++  void initialize_impl(RunType) override;
++  void run_impl(double dt) override;
++  void
++  finalize_impl() override
++  {
++    exchange.reset();
++  }
++
++private:
++  std::string mode;
++  std::any exchange;
++};
++
++} // namespace scream
+diff --git a/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt b/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt
+index 96f0a2fc04..2fd814ad39 100644
+--- a/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt
++++ b/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt
+@@ -5,7 +5,8 @@ set (FIXTURES_BASE_NAME ${TEST_BASE_NAME}_generate_output_nc_files)
+
+ # Get or create the dynamics lib
+ #                 HOMME_TARGET   NP PLEV QSIZE_D
+-CreateDynamicsLib("theta-l_kokkos"  4   72   10)
++set(EAMXX_DP_TRACER_CAPACITY 10 CACHE STRING "Tracer capacity for the coupled DP fixture")
++CreateDynamicsLib("theta-l_kokkos" 4 72 ${EAMXX_DP_TRACER_CAPACITY})
+
+ # Create the test
+ set (TEST_LABELS "dynamics;driver;tms;shoc;cld;spa;p3;rrtmgp;physics;dp")
+diff --git a/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp.cpp b/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp.cpp
+index cded5899ef..59f1bda854 100644
+--- a/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp.cpp
++++ b/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp.cpp
+@@ -54,11 +54,20 @@ TEST_CASE("scream_homme_physics", "scream_homme_physics") {
+   ad.set_comm(atm_comm);
+   ad.set_params(ad_params);
+   ad.init_scorpio ();
+-  ad.init_time_stamps (t0, t0);
++  ad.set_provenance_data();
++  ad.init_time_stamps(t0, util::str_to_time_stamp(ts.isParameter("case_t0") ? ts.get<std::string>("case_t0") : t0_str));
+   ad.create_output_managers ();
+   ad.create_atm_processes ();
+   ad.create_grids ();
+   ad.create_fields ();
++  // Radiation carries these values through steps without a new solve.
++  if (ad_params.sublist("scorpio").isSublist("model_restart") || ts.isParameter("case_t0")) {
++    auto fm = ad.get_field_mgr();
++    auto grid = ad.get_grids_manager()->get_grid("physics")->name();
++    for (const char* field : {"rad_heating_pdel","SW_flux_dn","SW_flux_dn_dir","SW_flux_up",
++                              "LW_flux_dn","LW_flux_up","sfc_flux_lw_dn","sfc_flux_sw_net"})
++      fm->add_to_group(field,grid,"RESTART");
++  }
+
+   // Setup surface coupler import to be NaNs for fields IOP should overwrite
+   const int ncols = ad.get_grids_manager()->get_grid("physics")->get_num_local_dofs();

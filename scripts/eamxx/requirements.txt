@@ -1,0 +1,17 @@
+certifi==2026.11.20
+cftime==1.6.6.1
+flit_core==4.2.0
+iniconfig==2.3.1
+mpi4py==4.1.2
+netCDF4==1.7.5.1.post1
+numpy==2.5.5
+packaging==26.4
+pluggy==1.7.0
+psutil==7.2.2
+pybind11==3.1.0
+Pygments==2.21.0
+pytest==9.2.0
+PyYAML==6.0.4
+scipy==1.18.1
+typing_extensions==4.16.0
+warp-lang==1.20.0

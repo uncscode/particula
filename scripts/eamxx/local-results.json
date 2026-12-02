@@ -1,0 +1,678 @@
+{
+  "replay": {
+    "variables": 63,
+    "unequal": [],
+    "rank_substep_files": 24
+  },
+  "both": {
+    "nccn": [
+      101398488.0,
+      101374016.0
+    ],
+    "nc": [
+      0.0,
+      540591.9375
+    ],
+    "LiqWaterPath": [
+      0.0,
+      0.00035931228194385767
+    ],
+    "precip_liq_surf_mass": [
+      0.0,
+      7.574267692689318e-05
+    ],
+    "SW_flux_dn_dir": [
+      6.9727783203125,
+      56.18804931640625
+    ],
+    "LW_flux_dn": [
+      0.004974365234375,
+      9.22528076171875
+    ],
+    "rad_heating_pdel": [
+      0.000805731862783432,
+      0.0766974538564682
+    ],
+    "T_mid": [
+      4.57763671875e-05,
+      0.01727294921875
+    ],
+    "qv": [
+      0.0,
+      8.371658623218536e-06
+    ]
+  },
+  "ccn": {
+    "nccn": [
+      101398488.0,
+      101374016.0
+    ],
+    "nc": [
+      0.0,
+      541212.1875
+    ],
+    "LiqWaterPath": [
+      0.0,
+      0.00035910180304199457
+    ],
+    "precip_liq_surf_mass": [
+      0.0,
+      7.578330041724257e-05
+    ],
+    "SW_flux_dn_dir": [
+      0.0,
+      119.07156372070312
+    ],
+    "LW_flux_dn": [
+      0.0,
+      29.17510986328125
+    ],
+    "rad_heating_pdel": [
+      0.0,
+      0.20992968510836363
+    ],
+    "T_mid": [
+      0.0,
+      0.0228271484375
+    ],
+    "qv": [
+      0.0,
+      8.334405720233917e-06
+    ]
+  },
+  "optics": {
+    "nccn": [
+      0.0,
+      0.0
+    ],
+    "nc": [
+      0.0,
+      19464.1015625
+    ],
+    "LiqWaterPath": [
+      0.0,
+      0.0002767054829746485
+    ],
+    "precip_liq_surf_mass": [
+      0.0,
+      1.897503898362629e-05
+    ],
+    "SW_flux_dn_dir": [
+      6.9727783203125,
+      56.24493408203125
+    ],
+    "LW_flux_dn": [
+      0.004974365234375,
+      11.19384765625
+    ],
+    "rad_heating_pdel": [
+      0.000805731862783432,
+      0.10821544914506376
+    ],
+    "T_mid": [
+      4.57763671875e-05,
+      0.01312255859375
+    ],
+    "qv": [
+      0.0,
+      2.551823854446411e-06
+    ]
+  },
+  "sw": {
+    "nccn": [
+      0.0,
+      0.0
+    ],
+    "nc": [
+      0.0,
+      3243.5048828125
+    ],
+    "LiqWaterPath": [
+      0.0,
+      1.7289421521127224e-05
+    ],
+    "precip_liq_surf_mass": [
+      0.0,
+      1.8714334146352485e-05
+    ],
+    "SW_flux_dn_dir": [
+      6.9727783203125,
+      62.72784423828125
+    ],
+    "LW_flux_dn": [
+      0.0,
+      11.192047119140625
+    ],
+    "rad_heating_pdel": [
+      0.0008052196353673935,
+      0.10829148860648274
+    ],
+    "T_mid": [
+      4.57763671875e-05,
+      0.010345458984375
+    ],
+    "qv": [
+      0.0,
+      3.4365803003311157e-07
+    ]
+  },
+  "lw": {
+    "nccn": [
+      0.0,
+      0.0
+    ],
+    "nc": [
+      0.0,
+      10231.953125
+    ],
+    "LiqWaterPath": [
+      0.0,
+      0.00014731776900589466
+    ],
+    "precip_liq_surf_mass": [
+      0.0,
+      1.9222403352614492e-05
+    ],
+    "SW_flux_dn_dir": [
+      0.0,
+      63.86810302734375
+    ],
+    "LW_flux_dn": [
+      0.004974365234375,
+      30.26556396484375
+    ],
+    "rad_heating_pdel": [
+      2.1299347281455994e-06,
+      0.29268612060695887
+    ],
+    "T_mid": [
+      3.0517578125e-05,
+      0.0233154296875
+    ],
+    "qv": [
+      0.0,
+      3.2139942049980164e-06
+    ]
+  },
+  "transport": {
+    "aligned": {
+      "coarsened_width_m_and_pressure_centroid_Pa": [
+        6892.059720060191,
+        82801.71170952488
+      ],
+      "host_width_m_and_pressure_centroid_Pa": [
+        6279.99811320222,
+        82820.3359375
+      ],
+      "shape": [
+        10,
+        10,
+        72
+      ],
+      "number_and_material_relative_budget_residual": [
+        1.1956238229617094e-16,
+        -1.0806233898887985e-16
+      ],
+      "independent_initial_x_m": 44999.95808861917,
+      "independent_final_x_m": 46955.42649519005,
+      "host_final_x_m": 47095.774046180544,
+      "relative_L1_excess_number_error": 0.10915515876273992,
+      "max_fractional_difference_from_background": 0.086625419638464
+    },
+    "fine": {
+      "coarsened_width_m_and_pressure_centroid_Pa": [
+        6956.797165368137,
+        82801.76942344027
+      ],
+      "host_width_m_and_pressure_centroid_Pa": [
+        6279.9994146874915,
+        82820.3515625
+      ],
+      "shape": [
+        20,
+        20,
+        72
+      ],
+      "number_and_material_relative_budget_residual": [
+        -5.0799510556441993e-17,
+        1.8761214129707406e-16
+      ],
+      "independent_initial_x_m": 44999.95808776554,
+      "independent_final_x_m": 47069.75095347499,
+      "host_final_x_m": 47095.77444511767,
+      "relative_L1_excess_number_error": 0.11996527443550364,
+      "max_fractional_difference_from_background": 0.09553206504438162
+    },
+    "rank1": {
+      "coarsened_width_m_and_pressure_centroid_Pa": [
+        6956.778720907157,
+        82801.76641061013
+      ],
+      "host_width_m_and_pressure_centroid_Pa": [
+        6279.988046275036,
+        82820.3203125
+      ],
+      "shape": [
+        20,
+        20,
+        72
+      ],
+      "number_and_material_relative_budget_residual": [
+        -9.904414743832439e-17,
+        1.0752849468638697e-16
+      ],
+      "independent_initial_x_m": 44999.95808776554,
+      "independent_final_x_m": 47069.678651056034,
+      "host_final_x_m": 47095.75507136157,
+      "relative_L1_excess_number_error": 0.11990611392746534,
+      "max_fractional_difference_from_background": 0.09486340842901826
+    },
+    "crossing": {
+      "coarsened_width_m_and_pressure_centroid_Pa": [
+        9854.179890093443,
+        82813.00251456304
+      ],
+      "host_width_m_and_pressure_centroid_Pa": [
+        8984.53017941131,
+        82910.8203125
+      ],
+      "shape": [
+        20,
+        20,
+        72
+      ],
+      "number_and_material_relative_budget_residual": [
+        3.9026804815357157e-17,
+        9.202425589464273e-17
+      ],
+      "independent_initial_x_m": 44999.95808776554,
+      "independent_final_x_m": 3245.4497251854336,
+      "host_final_x_m": 3943.1971690918294,
+      "relative_L1_excess_number_error": 0.2098248324044981,
+      "max_fractional_difference_from_background": 0.19934144949721322
+    },
+    "dynamics-only": {
+      "coarsened_width_m_and_pressure_centroid_Pa": [
+        6956.797055445096,
+        82801.76904184482
+      ],
+      "host_width_m_and_pressure_centroid_Pa": [
+        6280.9586429240935,
+        82800.8515625
+      ],
+      "shape": [
+        20,
+        20,
+        72
+      ],
+      "number_and_material_relative_budget_residual": [
+        -1.2463726164228748e-17,
+        2.726281592009577e-17
+      ],
+      "independent_initial_x_m": 44999.95808776554,
+      "independent_final_x_m": 47069.75089074267,
+      "host_final_x_m": 47103.386626764295,
+      "relative_L1_excess_number_error": 0.11928394614689164,
+      "max_fractional_difference_from_background": 0.08194014955235929
+    }
+  },
+  "restart_max": {
+    "nccn": 0.0,
+    "nc": 0.0,
+    "LiqWaterPath": 0.0,
+    "precip_liq_surf_mass": 0.0,
+    "SW_flux_dn_dir": 0.0,
+    "LW_flux_dn": 0.0,
+    "rad_heating_pdel": 0.0,
+    "T_mid": 0.0,
+    "qv": 0.0
+  },
+  "resumed_inventory_max_relative": [
+    1.6348920736935407e-16,
+    2.3953319226310777e-16,
+    2.076828785137729e-16
+  ],
+  "rank1_inventory_max_relative": [
+    0.0009751000083077025,
+    0.000975100008307993,
+    0.0009751000083078305
+  ],
+  "repartitioned_inventory_max_relative": [
+    0.0025893658201805196,
+    0.002589365820180631,
+    0.002589365820180197
+  ],
+  "radiation_and_inventory": {
+    "max_abs_heating_closure_Pa_K_per_s_on_solves": [
+      9.7472981914256e-07,
+      8.940142376915195e-07,
+      8.871222886702723e-07
+    ],
+    "particula_num_air_mass_weighted_mean": [
+      100000000.0,
+      100000000.0,
+      99998600.0
+    ],
+    "particula_mass_air_mass_weighted_mean": [
+      6.283185083333365e-10,
+      6.407600561253446e-10,
+      7.103932442298344e-10
+    ],
+    "particula_vapor_air_mass_weighted_mean": [
+      6.283185083333365e-10,
+      6.158770160524796e-10,
+      5.462262309130494e-10
+    ],
+    "SW_flux_dn_mean_toa_and_surface_change_W_m2": [
+      0.0,
+      -4.792733764648437
+    ],
+    "SW_flux_up_mean_toa_and_surface_change_W_m2": [
+      2.425561828613281,
+      0.0
+    ],
+    "LW_flux_dn_mean_toa_and_surface_change_W_m2": [
+      0.0,
+      -0.02519622802734375
+    ],
+    "LW_flux_up_mean_toa_and_surface_change_W_m2": [
+      -0.005120849609375,
+      -0.00050384521484375
+    ]
+  },
+  "replayed_final_ratios_relative": [
+    1.6348920736935407e-16,
+    3.1937758968414366e-16,
+    3.1152431777065935e-16
+  ],
+  "incoming_temperature_humidity_max_difference": {
+    "61200": [
+      0.0,
+      0.0
+    ],
+    "61300": [
+      0.00010389258531517953,
+      1.3676910923243746e-09
+    ],
+    "61400": [
+      0.019940980570254396,
+      7.815149820816769e-06
+    ]
+  },
+  "gpu": {
+    "column-active vs column-device": {
+      "particula_num": [
+        0.0,
+        0.0
+      ],
+      "particula_mass": [
+        0.0,
+        0.0
+      ],
+      "particula_vapor": [
+        0.0,
+        0.0
+      ],
+      "nccn": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_ssa_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_g_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_lw": [
+        0.0,
+        0.0
+      ],
+      "T_mid": [
+        0.0,
+        3.0517578125e-05
+      ],
+      "nc": [
+        0.0,
+        2.0
+      ],
+      "SW_flux_dn_dir": [
+        0.0,
+        1.9073486328125e-06
+      ],
+      "LW_flux_dn": [
+        0.0,
+        9.5367431640625e-07
+      ]
+    },
+    "dp-active vs dp-device": {
+      "particula_num": [
+        0.0,
+        128.0
+      ],
+      "particula_mass": [
+        0.0,
+        8.326672684688674e-16
+      ],
+      "particula_vapor": [
+        0.0,
+        6.661338147750939e-16
+      ],
+      "nccn": [
+        0.0,
+        64.0
+      ],
+      "aero_tau_sw": [
+        0.0,
+        2.3283064365386963e-09
+      ],
+      "aero_ssa_sw": [
+        0.0,
+        5.960464477539063e-08
+      ],
+      "aero_g_sw": [
+        0.0,
+        5.960464477539063e-08
+      ],
+      "aero_tau_lw": [
+        0.0,
+        5.4569682106375694e-12
+      ],
+      "T_mid": [
+        0.0,
+        0.016357421875
+      ],
+      "nc": [
+        0.0,
+        65573.3125
+      ],
+      "SW_flux_dn_dir": [
+        0.0,
+        119.12142944335938
+      ],
+      "LW_flux_dn": [
+        0.0,
+        28.27874755859375
+      ]
+    },
+    "dp-device vs dp-device-repeat": {
+      "particula_num": [
+        0.0,
+        0.0
+      ],
+      "particula_mass": [
+        0.0,
+        0.0
+      ],
+      "particula_vapor": [
+        0.0,
+        0.0
+      ],
+      "nccn": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_ssa_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_g_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_lw": [
+        0.0,
+        0.0
+      ],
+      "T_mid": [
+        0.0,
+        0.0
+      ],
+      "nc": [
+        0.0,
+        0.0
+      ],
+      "SW_flux_dn_dir": [
+        0.0,
+        0.0
+      ],
+      "LW_flux_dn": [
+        0.0,
+        0.0
+      ]
+    },
+    "dp-active vs dp-active-repeat": {
+      "particula_num": [
+        0.0,
+        0.0
+      ],
+      "particula_mass": [
+        0.0,
+        0.0
+      ],
+      "particula_vapor": [
+        0.0,
+        0.0
+      ],
+      "nccn": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_ssa_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_g_sw": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_lw": [
+        0.0,
+        0.0
+      ],
+      "T_mid": [
+        0.0,
+        0.0
+      ],
+      "nc": [
+        0.0,
+        0.0
+      ],
+      "SW_flux_dn_dir": [
+        0.0,
+        0.0
+      ],
+      "LW_flux_dn": [
+        0.0,
+        0.0
+      ]
+    },
+    "dp-active-gridmean vs dp-device-gridmean": {
+      "particula_num": [
+        0.0,
+        24.0
+      ],
+      "particula_mass": [
+        0.0,
+        1.6653345369377348e-16
+      ],
+      "particula_vapor": [
+        0.0,
+        1.1102230246251565e-16
+      ],
+      "nccn": [
+        0.0,
+        0.0
+      ],
+      "aero_tau_sw": [
+        0.0,
+        2.3283064365386963e-10
+      ],
+      "aero_ssa_sw": [
+        0.0,
+        5.960464477539063e-08
+      ],
+      "aero_g_sw": [
+        0.0,
+        5.960464477539063e-08
+      ],
+      "aero_tau_lw": [
+        0.0,
+        9.094947017729282e-13
+      ],
+      "T_mid": [
+        0.0,
+        3.0517578125e-05
+      ],
+      "nc": [
+        0.0,
+        2.3359375
+      ],
+      "SW_flux_dn_dir": [
+        0.0,
+        6.103515625e-05
+      ],
+      "LW_flux_dn": [
+        0.0,
+        3.0517578125e-05
+      ]
+    }
+  },
+  "gpu_host_staged_refined_plane": {
+    "coarsened_width_m_and_pressure_centroid_Pa": [
+      6956.77873469657,
+      82801.76549214507
+    ],
+    "host_width_m_and_pressure_centroid_Pa": [
+      6279.987891269263,
+      82820.3203125
+    ],
+    "shape": [
+      20,
+      20,
+      72
+    ],
+    "number_and_material_relative_budget_residual": [
+      -8.699566749167293e-17,
+      1.0900925625985903e-16
+    ],
+    "independent_initial_x_m": 44999.95808776555,
+    "independent_final_x_m": 47069.67906155833,
+    "host_final_x_m": 47095.75601178534,
+    "relative_L1_excess_number_error": 0.11990605153160275,
+    "max_fractional_difference_from_background": 0.09486307492962093
+  }
+}

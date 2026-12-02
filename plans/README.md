@@ -3,7 +3,8 @@
 | Plan | Remaining work |
 | --- | --- |
 | [Authenticated archive imports](datasources.md#implementation-plan-and-acceptance-checks) | Verify a protected Copernicus ADS result and its receipt. ARM and Earthdata have live download checks. |
-| [CFD coupling architecture](cfd-coupling.md) | Steps 3–5 cover live exchange, a DP-SCREAM/BOMEX test and global EAMxx. Reconcile cell-volume assumptions with the [0.4.0 population contract](../docs/guide/migration/v0.4.0/index.md) before implementing the adapter. |
+| [CFD coupling architecture](cfd-coupling.md) | Steps 3–5 cover live exchange, a DP-SCREAM/BOMEX test and global EAMxx. The EAMxx-specific design is in the following plan. |
+| [Particula aerosol grid in EAMxx](eamxx-particula-coupling.md) | The local CPU/CUDA demonstration, replay, independent transport and paired restart are implemented. Reduce pulse spreading, qualify radiation sampling and move to BOMEX and global grids. |
 | [Kinematic cloud flows](kinematic-cloud-flows.md) | Establish the flow package with a stratocumulus parcel and grid benchmark, migrate existing providers, and add five further cloud regimes with particle-forcing examples. |
 | [Atmospheric chemistry comparisons](atmospheric-chemistry-comparisons.md) | Reproduce the York methane/CO box against AtChem, then compare sulfur oxidation, organic aerosol aging and α-pinene mechanism reductions. |
 
