@@ -1,4 +1,6 @@
-# Particula work now: charge vapor uptake to the cells a particle visited
+# Particula donor-cell uptake plan
+
+**Local implementation.** The opt-in CPU exchange now covers donor residence, a two-gas reaction, subsaturated particle water, latent heat and wet optics. The dry endpoint control remains available. The results and reproduction commands are in the [qualification runbook](../scripts/eamxx/wet-validation.md) and [illustrated report](../scripts/eamxx/report/summary.html#wet-exchange). The design below records the original scope and control experiments.
 
 The first change belongs in the Particula CPU trajectory split. A particle can spend most of an exchange in a vapor-rich layer and finish in a poor one. The current live callback advances the particle, then uses its destination cell for the entire uptake interval. In the five-layer crossing this conserved mass but underestimated growth by 90.54% at a 100 s exchange. The prescribed, straight-path experiment already recovered the analytic loss from every donor by splitting at layer faces. The proposed work brings that behavior into the live exchange. The existing periodic SCREAM fixture supplies the fields needed to start. [Measured crossing](../scripts/eamxx/capability-validation.md) · [Current callback](../particula/coupling/eamxx_split.py)
 

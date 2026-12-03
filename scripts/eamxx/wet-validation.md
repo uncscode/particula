@@ -11,6 +11,21 @@ The two-gas mechanism is a controlled mass-transfer experiment. EAMxx transports
 - EAMxx applies signed water and heat to the same layer before P3. For donor uptake Δm and host layer mass M = area × pressure thickness / g, Δqv = −Δm/M and ΔT = Lᵥ Δm/(cₚ M). For this 5 km square fixture cell the adapter checks the configured physical area against the coordinate-derived area. SCREAM supplies Lᵥ = 2,501,000 J/kg and cₚ = 1,004.64 J/(kg K). Liquid carried by particles has the same fusion-reference enthalpy as suspended liquid in SCREAM's water/energy check. The prescribed test includes that term and particle transport across the column boundary. The opt-in diagnostic `particula_water` reports liquid kg/kg moist air. Host conservation code and fixer thresholds are unchanged. A production global fixer would need to include the new reservoir and its flux.
 - Wet optics uses wet sphere radius and Lorentz–Lorenz mixing by water and dry-material volume. The Particula Mie solver integrates eight Planck-weighted nodes in each of the 14 SW and 16 LW RRTMGP bands. The table uses 257 radii from 20 nm to 2 µm and 21 water fractions. Interpolate extensive cross sections and the first scattering moment before calculating albedo and asymmetry. Keep dry size and composition for the CCN eligibility test. The dry fixture material has constant index 1.5 + 0.02i.
 
+## Results on this machine
+
+The main suite used Particula `db0cd3eb76` and E3SM `7fa29a6181`. Particula `9944e6d2ac` also reserves a floating-point rounding margin when large weighted demands exhaust a donor. Repeating the full wet case with that guard reproduced every saved array at all 61 exchanges. The host changes above the original split touch two C++ files, with 80 inserted and four removed lines. One line corrects the dependency graph's indexing for a required tracer group. The additional repeated runs and saved-state replays use the CPU backend.
+
+| Check | Observation |
+| --- | --- |
+| Chemistry and transport | The read-only catalog matched the host dependency graph. With feedback off, the ten unselected tracer histories matched the zero-rate case exactly. One host step after a local conversion of A into B, 48.98% of the B pulse was in other columns. |
+| Water and energy seen by P3 | At 8 kg condensed, represented heating was 20.008 MJ. The same water moved one column east before evaporating. Native tendencies reconstructed both changed P3 inputs. The largest energy residual from differencing the stored host fields was 0.127 J, within the local floating-point resolution of temperature and vapor. |
+| Particle and donor inventories | After 100 minutes, 1,408 weighted particles carried 95.02 kg of liquid. Maximum absolute cell water residual including transport was 3.78 × 10⁻¹⁵ kg. Maximum absolute domain residual per exchange was 1.43 × 10⁻¹⁴ kg. |
+| Radiation | Using identical final particles, wet optics raised 441.5–625 nm optical depth from 0.00023244 to 0.00039123. Online, mean downward surface shortwave was 0.0153 W/m² lower with wet optics. This is a dilute, locally initialized plume. |
+| Restart and layout | All 47 post-restart wet callbacks and the checked atmosphere fields matched exactly. On the frozen one- and three-rank replays, all particle positions matched exactly and maximum donor-water discrepancy was 1.67 × 10⁻¹⁶ kg. |
+| Turbulent residence | On common paths, reducing the trajectory representation from 5 s to 1.25 s reduced per-particle RMS occupation-time error from 1.99 s to 0.70 s against a 0.3125 s reference. Mean reference residence was 13.25 ± 0.20 s (one standard error), compared with the analytic 13.14 s. |
+
+[Figure, comparison and scope](report/summary.html#wet-exchange) · [Coupled values](report/wet-results.json) · [Turbulent occupation times](wet-residence.json)
+
 ## Reproduction
 
 From this worktree with the local CPU development image, E3SM checkout at `7fa29a6181`, archived inputs and compiled fixture described in the [main runbook](README.md), use a fresh results directory.
