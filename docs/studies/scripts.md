@@ -46,6 +46,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Choose an activity model by the comparison it enables](examples/thermodynamics/activity/activity_tutorial.py)
 - [Cloud-droplet collision kernel against DNS](validation/cloud-droplet-collisions/dns-kernel-comparison.py)
 - [Compare activity rules along a composition path](examples/thermodynamics/particle-properties/activity_functions.py)
+- [Compare Brownian collection distances and replay same-bin sampling](validation/coagulation/brownian-kernel/brownian_validation.py)
 - [Compare chamber geometry and competing particle processes](examples/particle-processes/wall-loss/wall_loss_tutorial.py)
 - [Compare coagulation after matching distribution units](tutorials/coagulation-populations/coagulation_4_compared.py)
 - [Compare count loss and droplet growth at Mt. Soledad](literature/particle-water-uptake/mt-soledad/droplet_response.py)

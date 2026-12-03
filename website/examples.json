@@ -1135,6 +1135,21 @@
     "plot_inputs": [],
     "full_canvas": true
   },
+  "brownian-kernel-validation": {
+    "title": "Compare Brownian collection distances and replay same-bin sampling",
+    "source": "docs/studies/validation/coagulation/brownian-kernel/brownian_validation.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 60,
+    "inputs": [],
+    "invoke": "report = simulate()\nfig = plot_results(report)\nplt.show()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nfig = plot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "full_canvas": true
+  },
   "van-der-waals": {
     "title": "How does attraction change a Brownian collision rate?",
     "source": "docs/studies/validation/coagulation/dispersion/van_der_waals.py",

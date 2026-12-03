@@ -4821,6 +4821,45 @@
       "tocSource": "docs/studies/literature/particle-water-uptake/bat-ccn.toc.svg.in"
     },
     {
+      "source": "docs/theory/dynamics/brownian-coagulation.md",
+      "title": "Brownian coagulation and distinct-pair sampling",
+      "topic": "brownian",
+      "also": [],
+      "role": "Theory",
+      "start_here": true
+    },
+    {
+      "source": "docs/studies/validation/coagulation/brownian-kernel/index.md",
+      "title": "Brownian kernel and same-bin sampling validation",
+      "topic": "brownian",
+      "also": [
+        "verification-scientific"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "brownian-kernel-validation",
+        "runs": [
+          "brownian-kernel-validation"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/dynamics/brownian-coagulation.md",
+            "label": "Theory and derivation"
+          }
+        ]
+      }
+    },
+    {
+      "source": "docs/studies/validation/coagulation/brownian-kernel/brownian_validation.py",
+      "title": "Compare Brownian collection distances and replay same-bin sampling",
+      "topic": "brownian",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/theory/dynamics/interparticle-forces.md",
       "title": "From sphere interactions to an aerosol kernel",
       "topic": "interparticle-forces",

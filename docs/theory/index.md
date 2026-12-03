@@ -20,6 +20,7 @@ for runnable workflows.
 - [Activity and equilibria](thermodynamics/index.md)
 - [Condensation](dynamics/condensation-equations.md)
 - [Nucleation](dynamics/nucleation-equations.md)
+- [Brownian coagulation and distinct-pair sampling](dynamics/brownian-coagulation.md)
 - [Cloud-droplet coagulation](dynamics/cloud-droplet-coagulation/index.md)
 - [Ion–particle encounters](dynamics/ion-particle-encounters.md)
 - [Dynamic viscosity](../studies/examples/gas-transport/dynamic-viscosity.py)

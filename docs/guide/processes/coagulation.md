@@ -30,6 +30,11 @@ the runnable rejects replacement results. Gas state remains held independently.
 The runnable's `rate` forwards the strategy's native rate without changing its
 population measure. Non-native aggregates reject before strategy dispatch.
 
+See the [Brownian kernel and distinct-pair derivation](../../theory/dynamics/brownian-coagulation.md)
+for the Fuchs matching distance and the same-bin pair count. The
+[validation study](../../studies/validation/coagulation/brownian-kernel/index.md)
+compares the alternative kernel conventions and replays the CPU sampler.
+
 ## Native kernel and rate contract (v0.3.0)
 
 The six concrete CPU strategy families accept explicitly tagged `ParticleData`
