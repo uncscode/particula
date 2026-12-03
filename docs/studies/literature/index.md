@@ -97,7 +97,7 @@ The Pallas activation measurements motivate a related exploration of which parti
 <div class="study-figures">
 
 [![At 70% organic volume on ammonium sulfate, measured activation-derived κ falls from C2 to C7 and rises at C8. Both model curves continue downward.](../../images/xiong-coated-salt/toc.svg)\
-C7 has lower mean activation κ than C2 or C8 on sulfate at 70% organic volume](xiong-coated-salt/index.md)
+One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
 
 [![Two sulfur pathways predict growth factors of 1.654 and 1.657, compared with the measured 1.67 ± 0.02.](../../images/xiong-sea-spray/toc.svg)\
 Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
@@ -208,7 +208,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Water uptake by salts and organic compounds**
 
-- [C7 has lower mean activation κ than C2 or C8 on sulfate at 70% organic volume](xiong-coated-salt/index.md)
+- [One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
 - [Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
 - [BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid concentrations](particle-water-uptake/citric-acid/index.md)
 - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
