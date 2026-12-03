@@ -39,4 +39,11 @@ def get_cunningham_slip_correction(
         - "Cunningham correction factor," Wikipedia,
           https://en.wikipedia.org/wiki/Cunningham_correction_factor
     """
-    return 1 + knudsen_number * (1.257 + 0.4 * np.exp(-1.1 / knudsen_number))
+    # At Kn = 0 the exponent tends to negative infinity and Cc tends to one.
+    exponent = np.divide(
+        -1.1,
+        knudsen_number,
+        out=np.full_like(knudsen_number, -np.inf, dtype=np.float64),
+        where=knudsen_number != 0,
+    )
+    return 1 + knudsen_number * (1.257 + 0.4 * np.exp(exponent))
