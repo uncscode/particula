@@ -1,7 +1,7 @@
 """Wall loss coefficient calculations for particles in chambers.
 
 This module provides functions to calculate the wall loss coefficients
-for particles in a chamber, either spherical or rectangular. These
+for particles in spherical, rectangular, or upright cylindrical chambers. These
 coefficients are crucial in understanding particle lifetimes, as they
 define the rates at which particles deposit onto chamber walls under
 various conditions (e.g., eddy diffusivity, settling velocity, diffusion

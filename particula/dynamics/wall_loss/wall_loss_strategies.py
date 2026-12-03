@@ -4,7 +4,7 @@ Defines abstract and concrete strategies for modeling particle wall
 loss processes in different chamber geometries. Strategies operate on
 :class:`~particula.particles.particle_data.ParticleData`
 objects with explicit distribution metadata. Implementations are
-provided for spherical and rectangular chambers.
+provided for spherical, rectangular, and upright cylindrical chambers.
 
 Strategies require explicitly tagged single-box ``ParticleData``.
 Native PMF/PDF values are densities at unit volume; resolved values are counts

@@ -3,10 +3,11 @@
 Re-exports wall loss, dilution, condensation, and coagulation utilities,
 strategies, builders, factories, and runnable processes for access through
 :mod:`particula.dynamics`. Condensation exports include mass-transfer
-helpers such as the thermal resistance factor. Includes neutral and charged
-wall loss for spherical and rectangular chambers. Charged wall loss adds
-Image-charge enhancement even when wall potential is zero and optional
-electric-field drift. Also provides ``MassCondensation``, ``Coagulation``,
+helpers such as the thermal resistance factor. Neutral wall loss supports
+spherical, rectangular, and upright cylindrical chambers. Charged wall loss
+for spherical and rectangular chambers adds image-charge enhancement even at
+zero wall potential and optional electric-field drift. Also provides
+``MassCondensation``, ``Coagulation``,
 ``WallLoss``, ``Dilution``, and ``Nucleation`` runnables. ``DilutionStrategy``
 and
 ``Dilution`` are the supported dilution construction APIs; low-level aerosol
