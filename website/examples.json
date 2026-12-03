@@ -2281,6 +2281,16 @@
     "plot_inputs": [],
     "full_canvas": true
   },
+  "xiong-coated-salt-chains": {
+    "title": "Does a close C8 prediction recover the change from C7?",
+    "source": "docs/studies/literature/xiong-coated-salt/compare_chains.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/xiong-coated-salt/plot-data.zip"
+    ]
+  },
   "bai-limonene-energy": {
     "title": "How much less energy does the modeled summer cloud reflect in a day?",
     "source": "docs/studies/literature/bai-limonene/reflected_energy.py",
