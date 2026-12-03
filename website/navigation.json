@@ -449,6 +449,10 @@
             "slug": "theory/dynamics/nucleation-equations"
           },
           {
+            "label": "Brownian coagulation and distinct-pair sampling",
+            "slug": "theory/dynamics/brownian-coagulation"
+          },
+          {
             "label": "Cloud droplet coagulation",
             "collapsed": true,
             "items": [
