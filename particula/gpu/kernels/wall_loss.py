@@ -299,7 +299,7 @@ def _cylindrical_kernel_config(
 
 
 def _validate_config(config: Any) -> NeutralWallLossConfig:
-    """Validate configuration without reading Warp fields or particles."""
+    """Validate and resolve the kernel inputs without reading particles."""
     if type(config) is not NeutralWallLossConfig:
         raise TypeError("config must be a NeutralWallLossConfig.")
     if (
