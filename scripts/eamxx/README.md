@@ -8,6 +8,8 @@ The [particle–vapor split validation](split-validation.md) follows individual 
 
 The [vertical turbulence validation](vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
 
+The [illustrated coupling report](report/particula-scream.pdf) connects the local experiments to the SCREAM and particle-resolved aerosol literature. The [editable report](report/summary.html) links the numerical evidence and outlines interface changes for both models.
+
 ## Resume on this workstation
 
 Run commands from the Particula worktree. The existing checkouts, Docker images, compiled executables and input data are ready to use. The initial runs used Ubuntu 24.04 containers, Python 3.12, Open MPI and a GeForce RTX 5060. Results and checkpoints stay under `$HOME/Code/eamxx-local/results`. Each invocation takes a fresh output directory.
