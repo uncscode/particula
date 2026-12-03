@@ -60,3 +60,12 @@ def test_cunningham_slip_correction_type_error():
     knudsen_number = "0.5"  # Incorrect type (string)
     with pytest.raises(TypeError):
         get_cunningham_slip_correction(knudsen_number)
+
+
+def test_cunningham_continuum_limit_is_exact_without_division_warning() -> None:
+    """The zero-Kn correction is one for scalar and array inputs."""
+    assert get_cunningham_slip_correction(0.0) == 1.0
+    corrected = get_cunningham_slip_correction(np.array([0.0, -0.0, 1e-4]))
+    np.testing.assert_array_equal(corrected[:2], [1.0, 1.0])
+    # At Kn=10⁻⁴ the exponential is negligible and the linear slip term remains.
+    np.testing.assert_allclose(corrected[2], 1.0001257, rtol=2e-15, atol=0)
