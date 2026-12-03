@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 312" role="img" aria-labelledby="title desc">
+  <title id="title">Diffusion and ballistic motion meet at the Fuchs matching sphere</title>
+  <desc id="desc">Outside the dashed matching sphere at centre separation R plus Δ, diffusion carries particles from far-field concentration n infinity to boundary concentration n prime. Within that sphere, ballistic motion carries particles to the inner contact surface at R, where they may stick.</desc>
+  <defs>
+    <marker id="diffusion-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 8 4 0 8Z" fill="#126473"/>
+    </marker>
+    <marker id="ballistic-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 8 4 0 8Z" fill="#97421e"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="638" height="310" rx="16" fill="#fbfaf6" stroke="#cbd5d7" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#193944" font-size="22">
+    <circle cx="169" cy="151" r="108" fill="#f6ead8" stroke="#526e77" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <circle cx="169" cy="151" r="53" fill="#e3edf0" stroke="#426271" stroke-width="2.5"/>
+    <text x="169" y="147" text-anchor="middle" font-weight="650">Contact</text>
+    <text x="169" y="174" text-anchor="middle">s = R</text>
+    <path d="M435 151c-12-18-20-18-32 0s-20 18-32 0-20-18-32 0-20 18-32 0h-29" fill="none" stroke="#126473" stroke-width="3" marker-end="url(#diffusion-arrow)"/>
+    <path d="M274 151H223" fill="none" stroke="#97421e" stroke-width="3" marker-end="url(#ballistic-arrow)"/>
+    <circle cx="277" cy="151" r="4.5" fill="#193944"/>
+    <path d="M282 116 278 141 M272 251 243 231 M355 207H277L250 165" fill="none" stroke="#556c73" stroke-width="1.6"/>
+    <text x="282" y="108">n′</text>
+    <text x="456" y="146" font-weight="600">Far field</text>
+    <text x="456" y="174">n<tspan baseline-shift="sub" font-size="15">∞</tspan></text>
+    <text x="346" y="107" font-weight="650" fill="#126473">Diffusion</text>
+    <text x="363" y="214" font-weight="650" fill="#783614">Ballistic motion</text>
+    <text x="278" y="255" font-weight="600">Matching sphere</text>
+    <text x="278" y="282">s = R + Δ</text>
+  </g>
+</svg>

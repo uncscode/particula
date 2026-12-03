@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 312" role="img" aria-labelledby="title desc">
+  <title id="title">Geometry of one outward thermal jump</title>
+  <desc id="desc">The contact sphere has radius d. A jump of length ℓ starts on its boundary at angle θ to the outward normal. The final radial distance s exceeds d by the overshoot s minus d. Averaging over directions gives the collection distance g.</desc>
+  <defs>
+    <marker id="jump-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 8 4 0 8Z" fill="#97421e"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="638" height="310" rx="16" fill="#fbfaf6" stroke="#cbd5d7" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#193944" font-size="21">
+    <circle cx="141" cy="194" r="112" fill="#eaf1f2" stroke="#4f717b" stroke-width="2"/>
+    <path d="M141 194H253" fill="none" stroke="#4f717b" stroke-width="2"/>
+    <path d="M253 194H399" fill="none" stroke="#63777b" stroke-width="2" stroke-dasharray="5 6"/>
+    <path d="M141 194 245.12 152.71" fill="none" stroke="#337780" stroke-width="2" stroke-dasharray="5 5"/>
+    <path d="M245.12 152.71 431 79" fill="none" stroke="#126473" stroke-width="4"/>
+    <path d="M253 194 425 83" fill="none" stroke="#97421e" stroke-width="3" marker-end="url(#jump-arrow)"/>
+    <path d="M306 194 A53 53 0 0 0 297.52 165.25" fill="none" stroke="#66492e" stroke-width="2"/>
+    <path d="M245.12 145.71v14 M318 96 329 119 M163 63 116 85 M475 108 431 84" fill="none" stroke="#4f717b" stroke-width="1.6"/>
+    <circle cx="141" cy="194" r="4" fill="#193944"/>
+    <circle cx="253" cy="194" r="5" fill="#193944"/>
+    <circle cx="431" cy="79" r="5" fill="#97421e"/>
+    <text x="38" y="55" font-weight="600">Contact sphere</text>
+    <text x="189" y="224" text-anchor="middle">d = 2r</text>
+    <text x="141" y="263" text-anchor="middle" font-size="19">Reference centre</text>
+    <text x="270" y="71" font-weight="600" fill="#126473">Radial overshoot</text>
+    <text x="270" y="95" fill="#126473">s(θ) − d</text>
+    <text x="477" y="119" font-weight="600" fill="#783614">Jump endpoint</text>
+    <text x="354" y="155" font-weight="650" fill="#783614">ℓ</text>
+    <text x="318" y="184" fill="#66492e">θ</text>
+    <text x="291" y="223" font-size="19">Outward normal</text>
+  </g>
+</svg>
