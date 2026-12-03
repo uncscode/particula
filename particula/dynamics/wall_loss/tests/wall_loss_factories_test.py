@@ -5,6 +5,7 @@ import pytest
 from particula.dynamics.wall_loss.wall_loss_factories import WallLossFactory
 from particula.dynamics.wall_loss.wall_loss_strategies import (
     ChargedWallLossStrategy,
+    CylindricalWallLossStrategy,
     RectangularWallLossStrategy,
     SphericalWallLossStrategy,
 )
@@ -44,15 +45,20 @@ def test_factory_invalid_strategy_type_raises():
     """Unknown strategy type raises ValueError."""
     with pytest.raises(ValueError, match="Unknown strategy type"):
         WallLossFactory().get_strategy(
-            strategy_type="cylindrical",
+            strategy_type="unknown",
             parameters={},
         )
 
 
 def test_factory_get_builders_contains_expected_keys():
-    """Factory exposes both spherical and rectangular builders."""
+    """Factory exposes all supported wall-loss builders."""
     builders = WallLossFactory().get_builders()
-    assert set(builders) == {"spherical", "rectangular", "charged"}
+    assert set(builders) == {
+        "spherical",
+        "rectangular",
+        "charged",
+        "cylindrical",
+    }
 
 
 def test_factory_creates_charged_strategy():
@@ -67,3 +73,22 @@ def test_factory_creates_charged_strategy():
         },
     )
     assert isinstance(strategy, ChargedWallLossStrategy)
+
+
+def test_factory_creates_cylindrical_strategy():
+    """The factory converts cylinder lengths and selects native representation."""
+    strategy = WallLossFactory().get_strategy(
+        "cylindrical",
+        {
+            "wall_eddy_diffusivity": 0.001,
+            "chamber_radius": 50,
+            "chamber_radius_units": "cm",
+            "chamber_height": 120,
+            "chamber_height_units": "cm",
+            "distribution_type": "particle_resolved",
+        },
+    )
+    assert isinstance(strategy, CylindricalWallLossStrategy)
+    assert strategy.chamber_radius == pytest.approx(0.5)
+    assert strategy.chamber_height == pytest.approx(1.2)
+    assert strategy.distribution_type == "particle_resolved"

@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional, Union
 from particula.abc_factory import StrategyFactoryABC
 from particula.dynamics.wall_loss.wall_loss_builders import (
     ChargedWallLossBuilder,
+    CylindricalWallLossBuilder,
     RectangularWallLossBuilder,
     SphericalWallLossBuilder,
 )
@@ -17,6 +18,7 @@ BuilderType = Union[
     SphericalWallLossBuilder,
     RectangularWallLossBuilder,
     ChargedWallLossBuilder,
+    CylindricalWallLossBuilder,
 ]
 
 
@@ -29,6 +31,7 @@ class WallLossFactory(StrategyFactoryABC):
     Supported strategy types:
         - "spherical": ``SphericalWallLossStrategy`` for spherical chambers.
         - "rectangular": ``RectangularWallLossStrategy`` for box chambers.
+        - "cylindrical": ``CylindricalWallLossStrategy`` for upright cylinders.
         - "charged": ``ChargedWallLossStrategy`` with image-charge
           enhancement and optional electric-field drift; requires geometry
           and matching size parameters.
@@ -44,6 +47,7 @@ class WallLossFactory(StrategyFactoryABC):
             "spherical": SphericalWallLossBuilder(),
             "rectangular": RectangularWallLossBuilder(),
             "charged": ChargedWallLossBuilder(),
+            "cylindrical": CylindricalWallLossBuilder(),
         }
 
     def get_strategy(
@@ -52,10 +56,10 @@ class WallLossFactory(StrategyFactoryABC):
         """Create a wall loss strategy using its corresponding builder.
 
         Args:
-            strategy_type: Strategy name ("spherical", "rectangular", or
-                "charged").
+            strategy_type: Strategy name ("spherical", "rectangular",
+                "cylindrical", or "charged").
             parameters: Optional parameter mapping for the builder. Include
-                geometry keys (``chamber_radius`` or ``chamber_dimensions``)
+                geometry keys for the chosen chamber
                 plus optional ``wall_potential`` and ``wall_electric_field``
                 entries, and ``distribution_type`` when needed.
 

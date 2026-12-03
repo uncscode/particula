@@ -343,6 +343,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
     """Freeze neutral/charged chamber geometry and explicit electric fields."""
     from particula.dynamics.wall_loss.wall_loss_strategies import (
         ChargedWallLossStrategy,
+        CylindricalWallLossStrategy,
         RectangularWallLossStrategy,
         SphericalWallLossStrategy,
     )
@@ -352,11 +353,26 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
         SphericalWallLossStrategy,
         RectangularWallLossStrategy,
         ChargedWallLossStrategy,
+        CylindricalWallLossStrategy,
     ):
         raise ValueError("wall-loss strategy has no prepared GPU translation")
     if aerosol.particles.distribution_type != "particle_resolved":
         raise ValueError("prepared wall loss requires particle_resolved")
     strategy._validate_configuration()
+    if type(strategy) is CylindricalWallLossStrategy:
+        return _ProcessPlan(
+            "wall_loss",
+            (
+                ("geometry", "cylindrical"),
+                (
+                    "wall_eddy_diffusivity",
+                    float(strategy.wall_eddy_diffusivity),
+                ),
+                ("chamber_radius", float(strategy.chamber_radius)),
+                ("chamber_height", float(strategy.chamber_height)),
+                ("mode", "neutral"),
+            ),
+        )
     charged = type(strategy) is ChargedWallLossStrategy
     geometry = (
         strategy.chamber_geometry

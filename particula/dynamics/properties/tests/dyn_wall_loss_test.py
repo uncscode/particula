@@ -3,6 +3,7 @@
 
 import numpy as np
 from particula.dynamics.properties.wall_loss_coefficient import (
+    get_cylindrical_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient_via_system_state,
     get_spherical_wall_loss_coefficient,
@@ -98,3 +99,29 @@ def test_rectangle_system_state():
 
     expected_output = np.array([5.36695219e-03, 1.39727287e-04, 1.18631490e02])
     assert np.allclose(result, expected_output, rtol=1e-4)
+
+
+def test_cylinder_surface_integral():
+    """Sum the side, floor, and ceiling fluxes from Crump and Seinfeld Eq. 31."""
+    eddy, radius, height = 0.1, 0.4, 1.3
+    diffusion = np.array([1e-5, 1e-5, 0])
+    settling = np.array([0.0, 0.002, 0.002])
+    scale = np.sqrt(eddy * diffusion[0])
+    side_area = 2 * np.pi * radius * height
+    cap_area = np.pi * radius**2
+    volume = cap_area * height
+    vertical_flux = 2 * scale / np.pi
+    exponent = np.pi * settling[1] / (2 * scale)
+    floor = -settling[1] / np.expm1(-exponent)
+    ceiling = settling[1] / np.expm1(exponent)
+    expected = np.array(
+        [
+            vertical_flux * (side_area + 2 * cap_area) / volume,
+            (vertical_flux * side_area + (floor + ceiling) * cap_area) / volume,
+            settling[2] * cap_area / volume,
+        ]
+    )
+    actual = get_cylindrical_wall_loss_coefficient(
+        eddy, diffusion, settling, radius, height
+    )
+    np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)

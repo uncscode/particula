@@ -57,6 +57,8 @@ from particula.dynamics.wall_loss import (
     get_spherical_wall_loss_rate,
     ChargedWallLossBuilder,
     ChargedWallLossStrategy,
+    CylindricalWallLossBuilder,
+    CylindricalWallLossStrategy,
     RectangularWallLossBuilder,
     RectangularWallLossStrategy,
     SphericalWallLossBuilder,
