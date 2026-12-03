@@ -84,7 +84,16 @@ def advance_positions(position, previous, current, dt, max_step):
     return result
 
 
-def mix_positions(position, pm, interfaces, diffusivity, dt, seed, timestamp):
+def mix_positions(
+    position,
+    pm,
+    interfaces,
+    diffusivity,
+    dt,
+    seed,
+    timestamp,
+    particle_ids=None,
+):
     """Apply vertical SHOC mixing in each particle’s destination column."""
     nx, ny, nz = pm.shape
     ij = np.floor(position[:, :2] * [nx, ny] / LENGTH).astype(int)
@@ -92,7 +101,7 @@ def mix_positions(position, pm, interfaces, diffusivity, dt, seed, timestamp):
     position[:, 2] = mix_pressure(
         position[:, 2],
         columns,
-        np.arange(len(position)),
+        np.arange(len(position)) if particle_ids is None else particle_ids,
         interfaces.reshape(-1, nz + 1),
         pm.reshape(-1, nz),
         diffusivity.reshape(-1, nz),
@@ -212,6 +221,11 @@ class ParticleExchange:
         from mpi4py import MPI
 
         self.grid = PeriodicPlane(MPI.Comm.f2py(communicator), x, y, 1, 0)
+        self.trace_owners = (
+            self.grid.gather(np.full(len(x), rank, dtype=int))
+            if os.environ.get("EAMXX_PARTICULA_TRACE")
+            else None
+        )
         self.area = np.prod(self.grid.spacing)
         self.optics = BandOptics(coefficients)
         self.directory = Path(directory)
@@ -364,8 +378,10 @@ class ParticleExchange:
         self.timestamp = timestamp
         if self.rank == 0:
             trace = {}
-            if mixing and os.environ.get("EAMXX_PARTICULA_TRACE"):
+            if mixing and self.trace_owners is not None:
                 trace = {
+                    "column_owner": self.trace_owners,
+                    "dry_air": dry_air,
                     "interfaces": interfaces,
                     "pressure_diffusivity": diffusivity,
                 }

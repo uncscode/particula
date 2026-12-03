@@ -14,6 +14,8 @@ The [vertical turbulence validation](../scripts/eamxx/vertical-dispersion.md) te
 
 The [particle-density sweep](../scripts/eamxx/density-convergence.md) measures convergence of individual cell concentrations and liquid-cloud exposure on the same flow. The [horizontal transport controls](../scripts/eamxx/horizontal-transport.md) compare within-cell release shapes and quantify the initial redistribution of a native single-column source.
 
+The [particle capability experiments](../scripts/eamxx/capability-validation.md) identify the next development priority as residence-weighted vapor withdrawal from each visited donor. They also quantify P3 sensitivity in broken cloud, test separate removal budgets and distributed particle handoffs, and compare horizontal plume width and pair separation against a filtered fine-grid reference.
+
 ## One exchange, including the return trip
 
 | When | Who acts and what crosses the interface |

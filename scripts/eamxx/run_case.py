@@ -47,6 +47,11 @@ def parse_options():
     parser.add_argument(
         "--split-uptake", choices=("surface", "occupied"), default="surface"
     )
+    parser.add_argument(
+        "--zero-split-ccn",
+        action="store_true",
+        help="Fresh split CCN-only suppression control",
+    )
     parser.add_argument("--vertical-mixing-seed", type=int)
     parser.add_argument("--trajectory-step", type=float, default=25.0)
     parser.add_argument("--offset", type=float, default=0.5)
@@ -60,24 +65,7 @@ def parse_options():
         default="both",
     )
     args = parser.parse_args()
-    if args.vertical_mixing_seed is not None and (
-        args.mode != "split" or not 0 <= args.vertical_mixing_seed < 2**31
-    ):
-        parser.error(
-            "vertical mixing needs split mode and a nonnegative 32-bit seed"
-        )
-    if args.mode == "split" and (
-        args.fixture != "dp"
-        or args.refinement < 1
-        or args.trajectory_step <= 0
-        or args.rate < 0
-        or args.number < 0
-        or args.pulse
-        or args.feedback not in ("both", "off")
-    ):
-        parser.error(
-            "split requires DP, its built-in release and both/off feedback"
-        )
+    validate_split_options(parser, args)
     if args.mode != "split" and args.feedback == "off":
         parser.error("off is a split-mode feedback control")
     if args.nested_probe and (
@@ -107,6 +95,34 @@ def parse_options():
     if (args.mode == "plane" or args.pulse) and args.fixture != "dp":
         parser.error("the periodic plane and pulse require the DP fixture")
     return args
+
+
+def validate_split_options(parser, args):
+    """Check release, feedback and mixing settings for split runs."""
+    if args.zero_split_ccn and (
+        args.mode != "split" or args.feedback != "both" or args.restart_from
+    ):
+        parser.error(
+            "zero-split-ccn requires a fresh split run with optical feedback"
+        )
+    if args.vertical_mixing_seed is not None and (
+        args.mode != "split" or not 0 <= args.vertical_mixing_seed < 2**31
+    ):
+        parser.error(
+            "vertical mixing needs split mode and a nonnegative 32-bit seed"
+        )
+    if args.mode == "split" and (
+        args.fixture != "dp"
+        or args.refinement < 1
+        or args.trajectory_step <= 0
+        or args.rate < 0
+        or args.number < 0
+        or args.pulse
+        or args.feedback not in ("both", "off")
+    ):
+        parser.error(
+            "split requires DP, its built-in release and both/off feedback"
+        )
 
 
 def stage_plane_checkpoint(
@@ -191,7 +207,11 @@ def configure_process(inputs, args, exchange):
         else "particula.coupling.eamxx"
     )
     if args.mode == "split":
-        module = "particula.coupling.eamxx_split"
+        module = (
+            "scripts.eamxx.ccn_control"
+            if args.zero_split_ccn
+            else "particula.coupling.eamxx_split"
+        )
     settings = [
         "particula:",
         f"  py_module_name: {module}"
