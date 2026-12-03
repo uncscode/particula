@@ -10,10 +10,19 @@ For examples with scientific data, compare the [neutralizer and chamber measurem
 
 ## Start with a paper-sized panel
 
-Install the plotting extra with `pip install 'particula[plot]'` from a version
-that includes these presets. Apply the style to a block of ordinary plotting
-code. A script that should use the defaults throughout can call
-`plt.style.use("particula.default")` once.
+In a [Python 3.12 or newer virtual environment](installation/index.md), install
+the plotting extra. Particula 0.4.0 includes the paper preset and the SVG
+export helper used for the study card below.
+
+```bash
+python -m pip install "particula[plot]>=0.4.0"
+python -c "from matplotlib import style; style.use('particula.default'); style.use('particula.toc'); print('Both styles loaded')"
+```
+
+When the check prints `Both styles loaded`, run the example with the same
+Python interpreter. The style context applies the paper preset to this figure
+and restores your previous settings afterward. To use the preset throughout a
+script, call `plt.style.use("particula.default")` once.
 
 ```python
 import matplotlib.pyplot as plt
