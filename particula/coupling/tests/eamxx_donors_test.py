@@ -187,3 +187,17 @@ def test_supersaturation_and_return():
     )
     assert flag == 4e8 and net[0] == 0 and net[1] < 0
     np.testing.assert_allclose(net.sum(), count @ (new - water))
+
+
+def test_exhausted_donors_remain_nonnegative():
+    """Rounding weighted accepted demands cannot overdraw a nearly dry cell."""
+    rng = np.random.default_rng(12)
+    for _ in range(50):
+        cell = rng.integers(3, size=100)
+        count = rng.uniform(1, 1000, 100)
+        demand = rng.uniform(0.0001, 0.01, 100)
+        available = rng.uniform(0.01, 0.1, 3)
+        accepted, net = share_water(cell, count, demand, available)
+        assert np.all(net <= available)
+        np.testing.assert_allclose(net, available, rtol=4e-14)
+        np.testing.assert_array_equal(net, np.bincount(cell, count * accepted))

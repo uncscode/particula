@@ -2,9 +2,11 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import numpy as np
+from particula.coupling.eamxx import activation_mask
 from particula.coupling.eamxx_donors import wet_geometry
 from particula.coupling.eamxx_wet_optics import WetBandOptics
 from scipy.io import netcdf_file
@@ -151,6 +153,19 @@ def passive_controls(root):
     last = checkpoints(root, "chem")[-1]
     with np.load(last) as f:
         catalog = json.loads(str(f["catalog"]))
+    # Read the independent group listing produced by the host driver DAG.
+    dag = (
+        (root / "chem" / "scream_atm_initProc_dag.np2.dot")
+        .read_text()
+        .splitlines()
+    )
+    group = next(
+        i for i, line in enumerate(dag) if "  tracers [physics_pg2]" in line
+    )
+    names = re.findall(
+        r'<font color="black">([a-z0-9_]+)</font>', dag[group + 1]
+    )
+    np.testing.assert_array_equal(sorted(names), sorted(catalog))
     untouched = sorted(
         set(catalog) - {"particula_vapor", "particula_precursor"}
     )
@@ -273,6 +288,22 @@ def radiation(root, coefficients):
             count = f["count"] / 25e6
             wet, frac = wet_geometry(dry, f["liquid"])
             r, _ = wet_geometry(dry, np.zeros_like(dry))
+            cells = f["cells"]
+            eligible = activation_mask(r, f["temperature"].ravel()[cells])
+            ccn = (
+                np.bincount(
+                    cells, f["count"] * eligible, minlength=f["air"].size
+                )
+                / f["dry_air"].ravel()
+            )
+            with model(root, "wet") as host:
+                order = np.lexsort((host["lat"][:], host["lon"][:]))
+                np.testing.assert_allclose(
+                    host["nccn"][index + 1, :, :][order].ravel(),
+                    ccn,
+                    rtol=7e-8,
+                    atol=0.0,
+                )
             dry_tau = (
                 optics.layer_properties(r[:, None], count[:, None])[0][
                     :, band, 0

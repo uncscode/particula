@@ -153,8 +153,13 @@ def share_water(cell, count, demand, available):
         cell, count * np.maximum(demand, 0), minlength=available.size
     )
     supply = available.ravel() + evaporation
+    # Scaling and then summing many represented gains can round above the
+    # donor inventory. Reserve its summation error only at the supply limit.
+    visits = np.bincount(cell, minlength=available.size)
+    guard = (2 * visits + 4) * np.finfo(float).eps
+    usable = supply * (1 - guard)
     scale = np.divide(
-        supply, requests, out=np.ones_like(supply), where=requests > 0
+        usable, requests, out=np.ones_like(supply), where=requests > usable
     )
     accepted = np.where(demand > 0, demand * np.minimum(1, scale[cell]), demand)
     return accepted, np.bincount(
