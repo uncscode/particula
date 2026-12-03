@@ -84,3 +84,22 @@ The saved workstation results use the directories `qualification` and `qualifica
 At the seventh step, the seeded run reduced domain-mean downward surface shortwave flux by 4.79 W/m² relative to the empty-aerosol run. The independently reconstructed layer heating from stored flux convergence agreed with EAMxx to 9.75 × 10⁻⁷ Pa K/s on the three radiation solves.
 
 The 31-step pulse crosses the periodic seam. The offline replay uses the saved air masses and winds. The GPU matrix includes repeated runs and a grid-mean-cloud control for sensitivity to radiation sampling. A separate regression test uses padded and offset CUDA fields and verifies untouched sentinel values. The complete numerical comparisons and the scientific interpretation are available in the [result file](local-results.json) and [validation record](../../docs/studies/validation/prescribed-flow/index.md#two-way-eamxx-aerosol-coupling).
+
+## Repeat the SPA and Particula comparison
+
+The [report comparison](report/summary.html#spa-comparison) uses a stock-SPA run and the active particle split from the five-capability experiment. Both use 61 exchanges, 2 CPU ranks, the CASS forcing and grid-mean cloud optics. The comparison checks grid coordinates, timestamps and the initial atmospheric state. The aerosol initializations differ. The archived paired histories on this machine are in `/home/kyle/Code/eamxx-local/results/cass-five-capabilities/{spa,active}`.
+
+To rerun from scratch, use the existing CPU fixture and a new results directory. The first command creates the active reference and its qualification controls. With an existing active reference, start at the stock run in a directory where `spa` is still available as a new case name.
+
+```bash
+case_dir=/work/results/cass-spa-comparison-new
+scripts/eamxx/container.sh cpu bash /src/particula/scripts/eamxx/qualify-capabilities.sh "$case_dir"
+scripts/eamxx/container.sh cpu python /src/particula/scripts/eamxx/run_case.py \
+  dp stock "$case_dir/spa" --exchange "$case_dir/state-spa" --steps 61 --grid-mean-cloud
+scripts/eamxx/container.sh cpu env PYTHONPATH=/src/particula python \
+  /src/particula/scripts/eamxx/report/measure_spa.py "$case_dir" \
+  /work/inputdata/atm/scream/init/rrtmgp-data-sw-g112-210809.nc > scripts/eamxx/report/spa-comparison.json
+python scripts/eamxx/report/plot_spa.py
+```
+
+To redraw just the two figures, use the last command with the [saved values](report/spa-comparison.json).
