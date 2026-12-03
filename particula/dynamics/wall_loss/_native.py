@@ -21,46 +21,6 @@ def _scalar(value: Any, name: str, *, positive: bool = False) -> None:
         raise ValueError(f"{name} must be a finite {qualifier}real scalar")
 
 
-def _controls(strategy: Any) -> None:
-    """Revalidate mutable concrete geometry and field configuration."""
-    _scalar(
-        strategy.wall_eddy_diffusivity, "wall_eddy_diffusivity", positive=True
-    )
-    geometry = getattr(strategy, "chamber_geometry", None)
-    if geometry is not None and geometry not in ("spherical", "rectangular"):
-        raise ValueError("unsupported wall-loss chamber_geometry")
-    if geometry == "spherical" or (
-        geometry is None and hasattr(strategy, "chamber_radius")
-    ):
-        _scalar(strategy.chamber_radius, "chamber_radius", positive=True)
-    if geometry == "rectangular" or (
-        geometry is None and hasattr(strategy, "chamber_dimensions")
-    ):
-        dimensions = strategy.chamber_dimensions
-        if (
-            not isinstance(dimensions, (tuple, list, np.ndarray))
-            or np.ndim(dimensions) != 1
-            or len(dimensions) != 3
-        ):
-            raise ValueError(
-                "chamber_dimensions must have three positive lengths"
-            )
-        for dimension in dimensions:
-            _scalar(dimension, "chamber_dimensions", positive=True)
-    if hasattr(strategy, "wall_potential"):
-        _scalar(strategy.wall_potential, "wall_potential")
-        field = strategy.wall_electric_field
-        if isinstance(field, (tuple, list, np.ndarray)):
-            if np.ndim(field) != 1 or len(field) != 3:
-                raise ValueError(
-                    "wall_electric_field must be scalar or length three"
-                )
-            for component in field:
-                _scalar(component, "wall_electric_field")
-        else:
-            _scalar(field, "wall_electric_field")
-
-
 def validate(
     strategy: Any, particle: ParticleData, temperature: float, pressure: float
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -80,7 +40,7 @@ def validate(
         raise ValueError("wall-loss distribution_type must match particle data")
     _scalar(temperature, "temperature", positive=True)
     _scalar(pressure, "pressure", positive=True)
-    _controls(strategy)
+    strategy._validate_configuration()
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         mass = particle.masses.sum(axis=2)
         material_volume = (particle.masses / particle.density).sum(axis=2)

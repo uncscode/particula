@@ -49,6 +49,17 @@ from particula.util.validate_inputs import validate_inputs
 from . import _native
 
 
+def _validate_chamber_dimensions(dimensions: object) -> None:
+    if (
+        not isinstance(dimensions, (tuple, list, np.ndarray))
+        or np.ndim(dimensions) != 1
+        or len(dimensions) != 3
+    ):
+        raise ValueError("chamber_dimensions must have three positive lengths")
+    for dimension in dimensions:
+        _native._scalar(dimension, "chamber_dimensions", positive=True)
+
+
 def get_particle_resolved_wall_loss_step(
     particle_radius: NDArray[np.float64],
     particle_density: NDArray[np.float64],
@@ -136,6 +147,10 @@ class WallLossStrategy(ABC):
     Wall loss strategies compute wall loss coefficients and associated
     rates for different distribution types.
 
+    Subclasses can extend ``_validate_configuration`` to check their own
+    geometry and other mutable inputs before native CPU evaluation. Call
+    ``super()._validate_configuration()`` to retain the common check.
+
     Attributes:
         wall_eddy_diffusivity: Wall eddy diffusivity [1/s].
         distribution_type: Distribution type ("discrete",
@@ -175,6 +190,12 @@ class WallLossStrategy(ABC):
         self.wall_eddy_diffusivity = wall_eddy_diffusivity
         self.distribution_type = distribution_type
         self.random_generator = np.random.default_rng()
+
+    def _validate_configuration(self) -> None:
+        """Check the shared wall-mixing input before evaluating or preparing."""
+        _native._scalar(
+            self.wall_eddy_diffusivity, "wall_eddy_diffusivity", positive=True
+        )
 
     @abstractmethod
     def loss_coefficient(
@@ -355,6 +376,10 @@ class SphericalWallLossStrategy(WallLossStrategy):
         )
         self.chamber_radius = chamber_radius
 
+    def _validate_configuration(self) -> None:
+        super()._validate_configuration()
+        _native._scalar(self.chamber_radius, "chamber_radius", positive=True)
+
     def loss_coefficient(
         self,
         particle: ParticleData,
@@ -503,6 +528,29 @@ class ChargedWallLossStrategy(WallLossStrategy):
         self.chamber_geometry = geometry
         self.wall_potential = float(wall_potential)
         self.wall_electric_field = wall_electric_field
+
+    def _validate_configuration(self) -> None:
+        super()._validate_configuration()
+        if self.chamber_geometry == "spherical":
+            _native._scalar(
+                self.chamber_radius, "chamber_radius", positive=True
+            )
+        elif self.chamber_geometry == "rectangular":
+            _validate_chamber_dimensions(self.chamber_dimensions)
+        else:
+            raise ValueError("unsupported wall-loss chamber_geometry")
+
+        _native._scalar(self.wall_potential, "wall_potential")
+        field = self.wall_electric_field
+        if isinstance(field, (tuple, list, np.ndarray)):
+            if np.ndim(field) != 1 or len(field) != 3:
+                raise ValueError(
+                    "wall_electric_field must be scalar or length three"
+                )
+            for component in field:
+                _native._scalar(component, "wall_electric_field")
+        else:
+            _native._scalar(field, "wall_electric_field")
 
     @property
     def _geometry_scale(self) -> float:
@@ -894,6 +942,10 @@ class RectangularWallLossStrategy(WallLossStrategy):
             float(chamber_dimensions[1]),
             float(chamber_dimensions[2]),
         )
+
+    def _validate_configuration(self) -> None:
+        super()._validate_configuration()
+        _validate_chamber_dimensions(self.chamber_dimensions)
 
     def loss_coefficient(
         self,
