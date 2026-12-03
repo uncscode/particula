@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 286" role="img" aria-labelledby="title desc">
+  <title id="title">Two ordered proposals give one physical pair</title>
+  <desc id="desc">Two particles in one bin occupy slots A and B. The diagonal entries A then A and B then B are excluded as self-pairs. The off-diagonal entries A then B and B then A are the two orders of one unordered collision pair.</desc>
+  <defs>
+    <marker id="pair-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 8 4 0 8Z" fill="#526b73"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="638" height="284" rx="16" fill="#fbfaf6" stroke="#cbd5d7" stroke-width="2"/>
+  <g font-family="system-ui, sans-serif" fill="#193944" font-size="22">
+    <text x="215" y="47" text-anchor="middle" font-weight="600">Second slot</text>
+    <text x="168" y="83" text-anchor="middle" font-weight="650">A</text>
+    <text x="262" y="83" text-anchor="middle" font-weight="650">B</text>
+    <text x="37" y="166" font-weight="600">First</text>
+    <text x="37" y="191" font-weight="600">slot</text>
+    <text x="101" y="141" text-anchor="middle" font-weight="650">A</text>
+    <text x="101" y="213" text-anchor="middle" font-weight="650">B</text>
+    <g stroke="#d0d9da" stroke-width="2">
+      <rect x="121" y="98" width="94" height="72" fill="#efedef"/>
+      <rect x="215" y="98" width="94" height="72" fill="#def0ed"/>
+      <rect x="121" y="170" width="94" height="72" fill="#def0ed"/>
+      <rect x="215" y="170" width="94" height="72" fill="#efedef"/>
+    </g>
+    <g fill="#635660" text-anchor="middle">
+      <text x="168" y="132" font-weight="650">×</text>
+      <text x="168" y="154" font-size="17">Self-pair</text>
+      <text x="262" y="204" font-weight="650">×</text>
+      <text x="262" y="226" font-size="17">Self-pair</text>
+    </g>
+    <g fill="#126473" text-anchor="middle" font-weight="650">
+      <text x="262" y="141">A, B</text>
+      <text x="168" y="213">B, A</text>
+    </g>
+    <path d="M326 170h47" fill="none" stroke="#526b73" stroke-width="2.5" marker-end="url(#pair-arrow)"/>
+    <rect x="390" y="97" width="207" height="145" rx="10" fill="#eaf1f2" stroke="#afc4c7" stroke-width="2"/>
+    <text x="493.5" y="132" text-anchor="middle" font-weight="650">One physical pair</text>
+    <path d="M465 182h57" fill="none" stroke="#126473" stroke-width="3"/>
+    <circle cx="447" cy="182" r="21" fill="#fbfaf6" stroke="#126473" stroke-width="2"/>
+    <circle cx="540" cy="182" r="21" fill="#fbfaf6" stroke="#126473" stroke-width="2"/>
+    <text x="447" y="189" text-anchor="middle" font-weight="650">A</text>
+    <text x="540" y="189" text-anchor="middle" font-weight="650">B</text>
+    <text x="493.5" y="224" text-anchor="middle" font-size="18">Either order</text>
+  </g>
+</svg>

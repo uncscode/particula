@@ -35,6 +35,11 @@ uniform on $[0,1]$. The law of cosines gives the final distance from the
 centre. Subtracting $d$ and averaging over directions gives the mean radial
 overshoot $g$ [m].
 
+![An outward jump of length ℓ starts at angle θ to the surface normal. The final distance s from the reference centre exceeds the contact radius d.](../../images/coagulation/fuchs-single-particle-jump.svg)
+
+The schematic shows the overshoot $s(\theta)-d$ for one jump. The integral
+averages that overshoot over the outward hemisphere.
+
 $$
 \begin{aligned}
 g(d,\ell)
@@ -90,6 +95,11 @@ sets the location at which the two fluxes are matched.
 
 ## Matching diffusion to ballistic motion
 
+![A dashed matching sphere at R plus Δ surrounds the contact sphere at R. An inward diffusion arrow reaches the dashed boundary and a straight ballistic arrow continues to contact.](../../images/coagulation/fuchs-matching-sphere.svg)
+
+In this cross-section, the concentration $n'$ at the dashed boundary connects
+the outer diffusive flux to the inner ballistic flux.
+
 At steady state, diffusion supplies successful encounters at the same rate
 that particles cross the contact surface and stick. Let $n_\infty$ be the
 concentration far away and $n'$ the concentration at the matching sphere.
@@ -131,6 +141,11 @@ The diagonal kernel value $K(r,r)$ gives the rate for two particles of the
 same radius. In the sampler they occupy two distinct slots. A bin of $N$
 unit-weight slots has $N(N-1)$ ordered draws of distinct slots. Each pair
 appears in both orders, giving $M=N(N-1)/2$ physical pairs.
+
+![A two-by-two slot matrix marks A with A and B with B as self-pairs. The off-diagonal entries A with B and B with A both represent the same physical pair.](../../images/coagulation/same-bin-pairing.svg)
+
+With two slots, excluding the diagonal leaves two draw orders for one
+possible collision.
 
 In volume $V$, each pair has collision intensity $K_{ij}/V$ [s⁻¹]. If all
 pairs have the same kernel $K$, their total intensity is $KN(N-1)/(2V)$.
