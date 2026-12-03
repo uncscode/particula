@@ -31,7 +31,7 @@ def overview():
             )
         )
         ax.text(x + 0.16, y + 1.18, owner, color=color, size=10, weight="bold")
-        ax.text(x + 0.16, y + 0.86, title, color=INK, size=15, weight="bold")
+        ax.text(x + 0.16, y + 0.86, title, color=INK, size=13.5, weight="bold")
         ax.text(
             x + 0.16,
             y + 0.62,
@@ -56,9 +56,9 @@ def overview():
         0.2,
         2.9,
         "EAMxx   /   HOMME + SHOC",
-        "Advance air and vapor",
-        "Transport the vapor tracer. Supply winds,\n"
-        "pressure layers, temperature and mixing.",
+        "Transport gases and advance air",
+        "Expose the tracer group, winds, layer\n"
+        "mass, temperature and SHOC mixing.",
         HOST,
         "#edf4f8",
     )
@@ -66,9 +66,9 @@ def overview():
         5.45,
         2.9,
         "Particula   /   trajectory integration",
-        "Move persistent particles",
-        "Sample winds at (x, y, p). Apply vertical\n"
-        "spreading using SHOC diffusivity.",
+        "Resolve time in each donor",
+        "Move weighted particles in (x, y, p).\n"
+        "Record time between face crossings.",
         PART,
         "#eaf5f1",
     )
@@ -76,9 +76,8 @@ def overview():
         5.45,
         0.26,
         "Particula   /   gas–particle exchange",
-        "Grow particles and return feedback",
-        "Debit vapor and grow particles. Aggregate\n"
-        "CCN and optical properties by host layer.",
+        "React gases and grow particles",
+        "Convert A to B. Carry condensed B\nand liquid water on each particle.",
         PART,
         "#eaf5f1",
     )
@@ -86,8 +85,8 @@ def overview():
         0.2,
         0.26,
         "EAMxx   /   P3 + RRTMGP",
-        "Advance clouds and radiation",
-        "P3 consumes CCN. Radiation consumes\noptics on its scheduled solves.",
+        "Apply transfers before P3",
+        "P3 reads vapor, temperature and CCN.\nRadiation reads band optics.",
         HOST,
         "#edf4f8",
     )
@@ -96,7 +95,7 @@ def overview():
     arrow((5.38, 1.0), (4.59, 1.0), PART)
     arrow((2.35, 1.81), (2.35, 2.85), HOST)
     ax.text(2.52, 2.33, "Next host interval", va="center", color=HOST, size=11)
-    ax.text(7.79, 2.33, "Updated positions", va="center", color=PART, size=11)
+    ax.text(7.79, 2.33, "Donor residence", va="center", color=PART, size=11)
     fig.savefig(HERE / "exchange.png", dpi=190, facecolor="white")
     plt.close(fig)
 

@@ -10,7 +10,7 @@ The [particle–vapor split validation](split-validation.md) follows individual 
 
 The [vertical turbulence validation](vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
 
-The [illustrated coupling report](report/particula-scream.pdf) connects the local experiments to the SCREAM and particle-resolved aerosol literature. The [editable report](report/summary.html) links the numerical evidence and outlines interface changes for both models.
+The [illustrated coupling report](report/summary.html) and [printable PDF](report/particula-scream.pdf) describe the EAMxx changes, the two-gas reaction, and the particle water and heat transfers measured before P3. Rebuild the chemistry and water figures from the compact figure values with `python scripts/eamxx/report/interface_figures.py`. To extract the chemistry series and pulse map again, pass `--case-root "$HOME/Code/eamxx-local/results/cass-wet-release"` or the directory from a fresh wet qualification run.
 
 ## Resume on this workstation
 
