@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.8273310251533985,
+  "package_source_sha256": "4a53056e92a6e5a712da4121533a5877e07fd81188ca5ed88fed3265c1ee716b",
+  "scientific_source_sha256": "774d4352a4c995c2dc7e4778cc74529023dc46d03eb803c6cb43ef9f3c7e57cb",
+  "input_sha256": {
+    "website/public/study-data/xiong-coated-salt/plot-data.zip": "366c2ccc36513b6ccafef204a19bb25137c2715194635dad225cc91190fedca5"
+  },
+  "example": "xiong-coated-salt-chains",
+  "fingerprint": "231ac8841d14a33156ec1f5cb54f1cf938efebfa13ffa5dd2e6996f86eb744c8",
+  "source": "docs/studies/literature/xiong-coated-salt/compare_chains.py",
+  "revision": "6a3a2ae0eab7f0aa8c5b31dadbe32c49fdfc17c9",
+  "package_dirty": false,
+  "executed_at": "2026-12-03T01:07:25.938967+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Ammonium sulfate, organic dry volume 70%\nMeasured  C7 0.24  C8 0.28  change +0.04\nAdditive  C7 0.34  C8 0.29  change -0.05\nAmmonium sulfate, organic dry volume 25%\nMeasured  C7 0.40  C8 0.38  change -0.02\nAdditive  C7 0.48  C8 0.47  change -0.01\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "bc31c3f5e5f5b5d5d55ee69e3260b9aeb9c3341ed60b1ff31ab352ea4fe1fe96"
+  }
+}

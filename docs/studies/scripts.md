@@ -76,6 +76,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Direct CUDA nucleation with explicit species mapping](tutorials/working-with-gpu/direct-kernels/gpu_direct_nucleation.py)
 - [Distinguish chemical conversion from a timed emission and dilution](examples/custom-processes/timed_box_chemistry.py)
 - [Distinguish dry-phase oscillation from physical droplet relaxation](validation/condensation/adaptive/adaptive_cloud_relaxation.py)
+- [Does a close C8 prediction recover the change from C7?](literature/xiong-coated-salt/compare_chains.py)
 - [Does heating make a fixed vapor inventory less saturated?](tutorials/building-an-aerosol/gas/vapor_pressure.py)
 - [Does moving an absorbing layer change where sunlight is lost?](examples/coupled-populations/radiation/layer_altitude.py)
 - [Does neutral attraction survive averaging over MAM4xx modes?](literature/mam4xx-coagulation/mode_attraction.py)

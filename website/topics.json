@@ -6647,6 +6647,87 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/xiong-coated-salt/index.md",
+      "title": "C7 has lower mean activation κ than C2 or C8 on sulfate at 70% organic volume",
+      "topic": "activity-kappa",
+      "also": [
+        "surface",
+        "parcels",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "xiong-coated-salt",
+        "runs": [
+          "xiong-coated-salt-chains"
+        ],
+        "companions": [
+          "docs/studies/literature/xiong-coated-salt/c2-inventory.md",
+          "docs/studies/literature/xiong-coated-salt/phase-and-interface.md",
+          "docs/studies/literature/xiong-coated-salt/cloud-response.md",
+          "docs/studies/literature/xiong-coated-salt/reproducibility.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water and particles through a rising parcel"
+          }
+        ]
+      },
+      "tocFigure": "xiong-coated-salt/toc.svg",
+      "tocSource": "studies/xiong-coated-salt/plots/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/xiong-coated-salt/c2-inventory.md",
+      "title": "What C2 reveals about salt access and dry particle size",
+      "topic": "activity-kappa",
+      "also": [
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xiong-coated-salt/phase-and-interface.md",
+      "title": "What the drying particle and wet interface tell us about C8",
+      "topic": "surface",
+      "also": [
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xiong-coated-salt/cloud-response.md",
+      "title": "How a coating changes cloud droplet number, radius and optical depth",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "activity-kappa"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xiong-coated-salt/reproducibility.md",
+      "title": "Reproduce the coated-salt comparison",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/xiong-coated-salt/compare_chains.py",
+      "title": "Does a close C8 prediction recover the change from C7?",
+      "topic": "activity-kappa",
+      "also": ["surface"],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/cloud-edge-surfactants/index.md",
       "title": "Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge",
       "topic": "surface",
