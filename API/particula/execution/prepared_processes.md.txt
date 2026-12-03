@@ -164,7 +164,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L482-L591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L497-L606)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -176,7 +176,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L417-L438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L432-L453)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -188,7 +188,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L409-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L424-L429)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -200,7 +200,7 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L441-L479)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L456-L494)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -248,7 +248,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L342-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L342-L421)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 

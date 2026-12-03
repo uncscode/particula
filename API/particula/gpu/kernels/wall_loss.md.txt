@@ -115,9 +115,8 @@ class NeutralWallLossConfig
 Define immutable direct wall-loss geometry and charged inputs.
 
 This concrete-module-only configuration is accepted by the direct validation
-boundary, which retains frozen field drift preflight. ``geometry`` selects
-spherical
-or rectangular SI dimensions, while ``distribution_type`` must remain
+boundary, which retains frozen field drift preflight. Dimensions are in
+metres and ``distribution_type`` must remain
 ``"particle_resolved"``. ``mode`` is ``"neutral"`` or ``"charged"``.
 Charged execution composes private image-charge enhancement image and field
 drift drift helpers only for
@@ -127,16 +126,17 @@ field is caller-owned device storage and is never replaced or mutated.
 
 **Attributes**
 
-- `geometry` (`str`) — Exact chamber geometry, ``"spherical"`` or ``"rectangular"``.
-- `wall_eddy_diffusivity` (`float`) — Positive wall eddy diffusivity [m^2 s^-1].
-- `chamber_radius` (`float | None`) — Positive spherical chamber radius [m]; required only for spherical geometry.
+- `geometry` (`str`) — ``"spherical"``, ``"rectangular"``, or neutral-only ``"cylindrical"`` (closed, upright circular cylinder).
+- `wall_eddy_diffusivity` (`float`) — Coefficient of near-wall eddy diffusion [s^-1].
+- `chamber_radius` (`float | None`) — Positive spherical or cylindrical chamber radius [m].
 - `chamber_dimensions` (`tuple[float, float, float] | None`) — Tuple of three positive rectangular chamber dimensions [m]; required only for rectangular geometry.
 - `distribution_type` (`str`) — Required ``"particle_resolved"`` representation selector.
 - `mode` (`str`) — ``"neutral"`` or ``"charged"`` execution mode. Zero-charge charged slots retain the neutral coefficient and RNG path.
 - `wall_potential` (`float`) — Finite signed wall potential [V].
 - `wall_electric_field` (`Any`) — Finite signed spherical scalar field [V m^-1], or caller-owned same-device charged rectangular ``wp.float64`` vector with shape ``(3,)`` [V m^-1]. A rectangular vector is invalid in neutral mode and is neither replaced nor mutated in charged mode.
+- `chamber_height` (`float | None`) — Positive cylinder height [m] for cylindrical geometry.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L86-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L86-L127)
 
 ### particula.gpu.kernels.wall_loss.NeutralWallLossConfig.chamber_dimensions
 
@@ -147,6 +147,16 @@ chamber_dimensions: tuple[float, float, float] | None = None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L122-L122)
+
+### particula.gpu.kernels.wall_loss.NeutralWallLossConfig.chamber_height
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+chamber_height: float | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L127-L127)
 
 ### particula.gpu.kernels.wall_loss.NeutralWallLossConfig.chamber_radius
 
@@ -223,7 +233,7 @@ wall_potential: float = 0.0
 *method*
 
 ```python
-def __init__(geometry: str, wall_eddy_diffusivity: float, chamber_radius: float | None = None, chamber_dimensions: tuple[float, float, float] | None = None, distribution_type: str = 'particle_resolved', mode: str = 'neutral', wall_potential: float = 0.0, wall_electric_field: Any = 0.0) -> None
+def __init__(geometry: str, wall_eddy_diffusivity: float, chamber_radius: float | None = None, chamber_dimensions: tuple[float, float, float] | None = None, distribution_type: str = 'particle_resolved', mode: str = 'neutral', wall_potential: float = 0.0, wall_electric_field: Any = 0.0, chamber_height: float | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L0-L0)
@@ -254,7 +264,7 @@ launches.
 - `launch_inputs` (`tuple[Any, ...]`) — Frozen kernel arguments, including caller-owned fields.
 - `device` (`Any`) — Frozen Warp device used for the selected launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1313-L1337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1344-L1368)
 
 ### particula.gpu.kernels.wall_loss._PreparedWallLossCall.device
 
@@ -264,7 +274,7 @@ launches.
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1337-L1337)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1368-L1368)
 
 ### particula.gpu.kernels.wall_loss._PreparedWallLossCall.launch_dim
 
@@ -274,7 +284,7 @@ device: Any
 launch_dim: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1335-L1335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1366-L1366)
 
 ### particula.gpu.kernels.wall_loss._PreparedWallLossCall.launch_inputs
 
@@ -284,7 +294,7 @@ launch_dim: Any
 launch_inputs: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1336-L1336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1367-L1367)
 
 ### particula.gpu.kernels.wall_loss._PreparedWallLossCall.launch_kernel
 
@@ -294,7 +304,7 @@ launch_inputs: tuple[Any, ...]
 launch_kernel: Any | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1334-L1334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1365-L1365)
 
 ### particula.gpu.kernels.wall_loss._PreparedWallLossCall.particles
 
@@ -304,7 +314,7 @@ launch_kernel: Any | None
 particles: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1333-L1333)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1364-L1364)
 
 ### particula.gpu.kernels.wall_loss._PreparedWallLossCall.__init__
 
@@ -326,7 +336,7 @@ def _cast_float32_to_float64(source: wp.array(dtype=wp.float32), destination: wp
 
 Copy a private execution environment buffer into float64.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L483-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L514-L522)
 
 ## particula.gpu.kernels.wall_loss._charged_rectangular_wall_loss_remove
 
@@ -338,7 +348,7 @@ def _charged_rectangular_wall_loss_remove(masses: wp.array3d(dtype=wp.float64), 
 
 Run charged rectangular wall loss for the direct all-box boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1171-L1214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1202-L1245)
 
 ## particula.gpu.kernels.wall_loss._charged_rectangular_wall_loss_remove_guarded
 
@@ -350,7 +360,7 @@ def _charged_rectangular_wall_loss_remove_guarded(masses: wp.array3d(dtype=wp.fl
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1217-L1263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1248-L1294)
 
 ## particula.gpu.kernels.wall_loss._charged_rectangular_wall_loss_remove_impl
 
@@ -362,7 +372,7 @@ def _charged_rectangular_wall_loss_remove_impl(masses: wp.array3d(dtype=wp.float
 
 Select and clear charged rectangular wall-loss slots in one launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L763-L896)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L794-L927)
 
 ## particula.gpu.kernels.wall_loss._charged_rectangular_wall_loss_remove_selected
 
@@ -374,7 +384,7 @@ def _charged_rectangular_wall_loss_remove_selected(masses: wp.array3d(dtype=wp.f
 
 Run charged rectangular wall loss for selected logical-box lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1266-L1310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1297-L1341)
 
 ## particula.gpu.kernels.wall_loss._charged_spherical_wall_loss_remove
 
@@ -386,7 +396,7 @@ def _charged_spherical_wall_loss_remove(masses: wp.array3d(dtype=wp.float64), co
 
 Run charged spherical wall loss for the direct all-box boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1041-L1080)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1072-L1111)
 
 ## particula.gpu.kernels.wall_loss._charged_spherical_wall_loss_remove_guarded
 
@@ -398,7 +408,7 @@ def _charged_spherical_wall_loss_remove_guarded(masses: wp.array3d(dtype=wp.floa
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1083-L1125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1114-L1156)
 
 ## particula.gpu.kernels.wall_loss._charged_spherical_wall_loss_remove_impl
 
@@ -410,7 +420,7 @@ def _charged_spherical_wall_loss_remove_impl(masses: wp.array3d(dtype=wp.float64
 
 Select and clear charged spherical wall-loss slots in one launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L635-L760)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L666-L791)
 
 ## particula.gpu.kernels.wall_loss._charged_spherical_wall_loss_remove_selected
 
@@ -422,7 +432,19 @@ def _charged_spherical_wall_loss_remove_selected(masses: wp.array3d(dtype=wp.flo
 
 Run charged spherical wall loss for selected logical-box lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1128-L1168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1159-L1199)
+
+## particula.gpu.kernels.wall_loss._cylindrical_kernel_config
+
+*function*
+
+```python
+def _cylindrical_kernel_config(config: NeutralWallLossConfig) -> NeutralWallLossConfig
+```
+
+Preserve surface-to-volume factors in the neutral Warp kernel.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L276-L298)
 
 ## particula.gpu.kernels.wall_loss._enqueue_prepared_wall_loss_call
 
@@ -449,7 +471,7 @@ write-free; rollback is not promised after a writer launches.
 
 - (`Any`) — The pinned particle container.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1551-L1575)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1582-L1606)
 
 ## particula.gpu.kernels.wall_loss._get_required_field
 
@@ -461,7 +483,7 @@ def _get_required_field(particles: Any, field: str) -> Any
 
 Return one required particle field with a stable schema error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L299-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L330-L335)
 
 ## particula.gpu.kernels.wall_loss._initialize_rng_states
 
@@ -473,7 +495,7 @@ def _initialize_rng_states(seed: Any, rng_states: Any) -> None
 
 Initialize or reset one execution RNG state per particle box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L517-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L548-L553)
 
 ## particula.gpu.kernels.wall_loss._normalize_execution_environment_array
 
@@ -485,7 +507,7 @@ def _normalize_execution_environment_array(values: Any, n_boxes: int) -> Any
 
 Return a float64 execution buffer without replacing caller input.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L494-L505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L525-L536)
 
 ## particula.gpu.kernels.wall_loss._prepare_selected_wall_loss_call
 
@@ -520,7 +542,7 @@ type.
 - `ValueError` — If selected lanes, particle, environment, configuration,
 or RNG inputs violate the direct-kernel contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1628-L1784)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1659-L1815)
 
 ## particula.gpu.kernels.wall_loss._prepare_wall_loss_step_gpu
 
@@ -591,7 +613,7 @@ values, shapes, dtypes, or devices violate the direct contract,
 including an invalid charged field or combining ``environment``
 with direct environment inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1340-L1548)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1371-L1579)
 
 ## particula.gpu.kernels.wall_loss._require_finite_real
 
@@ -603,7 +625,7 @@ def _require_finite_real(value: Any, name: str) -> float
 
 Validate an exact scalar finite signed configuration value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L213-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L214-L226)
 
 ## particula.gpu.kernels.wall_loss._require_positive_real
 
@@ -615,7 +637,7 @@ def _require_positive_real(value: Any, name: str) -> float
 
 Validate an exact scalar positive finite physical configuration value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L198-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L199-L211)
 
 ## particula.gpu.kernels.wall_loss._scan_finite_1d
 
@@ -627,7 +649,7 @@ def _scan_finite_1d(values: wp.array(dtype=wp.float64), invalid: wp.array(dtype=
 
 Record non-finite entries in one-dimensional signed metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L162-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L163-L171)
 
 ## particula.gpu.kernels.wall_loss._scan_finite_2d
 
@@ -639,7 +661,7 @@ def _scan_finite_2d(values: wp.array2d(dtype=wp.float64), invalid: wp.array(dtyp
 
 Record non-finite entries in two-dimensional metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L151-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L152-L160)
 
 ## particula.gpu.kernels.wall_loss._scan_nonnegative_finite_1d
 
@@ -651,7 +673,7 @@ def _scan_nonnegative_finite_1d(values: wp.array(dtype=wp.float64), invalid: wp.
 
 Record invalid entries in one-dimensional nonnegative data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L129-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L130-L138)
 
 ## particula.gpu.kernels.wall_loss._scan_nonnegative_finite_2d
 
@@ -663,7 +685,7 @@ def _scan_nonnegative_finite_2d(values: wp.array2d(dtype=wp.float64), invalid: w
 
 Record invalid entries in two-dimensional nonnegative data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L140-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L141-L149)
 
 ## particula.gpu.kernels.wall_loss._scan_nonnegative_finite_3d
 
@@ -675,7 +697,7 @@ def _scan_nonnegative_finite_3d(values: wp.array3d(dtype=wp.float64), invalid: w
 
 Record invalid entries in three-dimensional nonnegative data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L173-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L174-L185)
 
 ## particula.gpu.kernels.wall_loss._scan_positive_finite_1d
 
@@ -687,7 +709,7 @@ def _scan_positive_finite_1d(values: wp.array(dtype=wp.float64), invalid: wp.arr
 
 Record invalid entries in one-dimensional positive data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L187-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L188-L196)
 
 ## particula.gpu.kernels.wall_loss._should_remove_for_survival_draw
 
@@ -699,7 +721,7 @@ def _should_remove_for_survival_draw(draw: Any, survival_probability: wp.float64
 
 Return whether one eligible slot's survival draw selects removal.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L508-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L539-L545)
 
 ## particula.gpu.kernels.wall_loss._validate_array_schema
 
@@ -711,7 +733,7 @@ def _validate_array_schema(values: Any, name: str, rank: int, shape: tuple[int, 
 
 Validate exact Warp metadata without reading or replacing values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L307-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L338-L356)
 
 ## particula.gpu.kernels.wall_loss._validate_charged_field_form
 
@@ -723,7 +745,7 @@ def _validate_charged_field_form(config: NeutralWallLossConfig) -> None
 
 Validate scalar-versus-vector field form without reading Warp fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L261-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L263-L273)
 
 ## particula.gpu.kernels.wall_loss._validate_charged_rectangular_field
 
@@ -735,7 +757,7 @@ def _validate_charged_rectangular_field(config: NeutralWallLossConfig, device: A
 
 Validate and scan the caller-owned charged rectangular field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L401-L414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L432-L445)
 
 ## particula.gpu.kernels.wall_loss._validate_config
 
@@ -745,9 +767,9 @@ Validate and scan the caller-owned charged rectangular field.
 def _validate_config(config: Any) -> NeutralWallLossConfig
 ```
 
-Validate configuration without reading Warp fields or particles.
+Validate and resolve the kernel inputs without reading particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L274-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L301-L327)
 
 ## particula.gpu.kernels.wall_loss._validate_geometry
 
@@ -759,7 +781,7 @@ def _validate_geometry(config: NeutralWallLossConfig) -> None
 
 Validate geometry and its scalar payload without particle access.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L228-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L229-L260)
 
 ## particula.gpu.kernels.wall_loss._validate_particle_schema
 
@@ -771,7 +793,7 @@ def _validate_particle_schema(particles: Any) -> tuple[int, Any]
 
 Validate fixed particle schema and return its box count and device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L363-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L394-L429)
 
 ## particula.gpu.kernels.wall_loss._validate_particle_values
 
@@ -783,7 +805,7 @@ def _validate_particle_values(particles: Any) -> None
 
 Validate particle values after configuration-dependent schema checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L417-L426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L448-L457)
 
 ## particula.gpu.kernels.wall_loss._validate_particles
 
@@ -795,7 +817,7 @@ def _validate_particles(particles: Any) -> tuple[int, Any]
 
 Validate fixed particle metadata and values in the declared order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L429-L433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L460-L464)
 
 ## particula.gpu.kernels.wall_loss._validate_rng
 
@@ -807,7 +829,7 @@ def _validate_rng(rng_seed: Any, rng_states: Any, initialize_rng: Any, n_boxes: 
 
 Validate deferred RNG metadata without scanning or consuming state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L455-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L486-L511)
 
 ## particula.gpu.kernels.wall_loss._validate_time_step
 
@@ -819,7 +841,7 @@ def _validate_time_step(time_step: Any) -> float
 
 Validate a finite nonnegative time step in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L436-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L467-L483)
 
 ## particula.gpu.kernels.wall_loss._validate_values
 
@@ -831,7 +853,7 @@ def _validate_values(values: Any, name: str, positive: bool = False, finite_only
 
 Run a device-resident finite-domain scan without host materialization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L328-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L359-L391)
 
 ## particula.gpu.kernels.wall_loss._wall_loss_remove
 
@@ -843,7 +865,7 @@ def _wall_loss_remove(masses: wp.array3d(dtype=wp.float64), concentration: wp.ar
 
 Run neutral wall loss for the direct all-box boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L899-L942)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L930-L973)
 
 ## particula.gpu.kernels.wall_loss._wall_loss_remove_guarded
 
@@ -855,7 +877,7 @@ def _wall_loss_remove_guarded(masses: wp.array3d(dtype=wp.float64), concentratio
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L945-L991)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L976-L1022)
 
 ## particula.gpu.kernels.wall_loss._wall_loss_remove_impl
 
@@ -867,7 +889,7 @@ def _wall_loss_remove_impl(masses: wp.array3d(dtype=wp.float64), concentration: 
 
 Select and clear neutral wall-loss slots in one device launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L525-L632)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L556-L663)
 
 ## particula.gpu.kernels.wall_loss._wall_loss_remove_selected
 
@@ -879,7 +901,7 @@ def _wall_loss_remove_selected(masses: wp.array3d(dtype=wp.float64), concentrati
 
 Run neutral wall loss once for the selected logical-box lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L994-L1038)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1025-L1069)
 
 ## particula.gpu.kernels.wall_loss.wall_loss_selected_boxes_step_gpu
 
@@ -918,7 +940,7 @@ type.
 - `ValueError` — If selected lanes, particle, environment, configuration,
 or RNG inputs violate the direct-kernel contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1787-L1969)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1818-L2000)
 
 ## particula.gpu.kernels.wall_loss.wall_loss_step_gpu
 
@@ -954,4 +976,4 @@ type.
 - `ValueError` — If particle, environment, configuration, or RNG inputs do
 not satisfy the direct-kernel contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1578-L1625)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/wall_loss.py#L1609-L1656)

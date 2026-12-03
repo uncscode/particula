@@ -26,7 +26,7 @@ electric-field drift for spherical or rectangular chambers.
 Requires geometry plus the matching size parameter. Zero wall potential
 still allows charge-driven enhancement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L126-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L129-L285)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.ChargedWallLossBuilder.chamber_geometry
 
@@ -36,7 +36,7 @@ still allows charge-driven enhancement.
 chamber_geometry: Optional[str] = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L158-L158)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.ChargedWallLossBuilder.required_parameters
 
@@ -132,7 +132,7 @@ def __init__()
 
 Initialize the charged wall loss builder.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L143-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L146-L158)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.ChargedWallLossBuilder.build
 
@@ -153,7 +153,7 @@ Build and return a charged wall loss strategy.
 - `ValueError` — If geometry is unset, matching size parameters are
 missing, or required values are not provided.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L243-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L246-L285)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.ChargedWallLossBuilder.set_chamber_geometry
 
@@ -177,7 +177,7 @@ Set chamber geometry.
 
 - `ValueError` — If ``chamber_geometry`` is not supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L157-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L160-L178)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.ChargedWallLossBuilder.set_parameters
 
@@ -202,7 +202,7 @@ Set required and optional parameters from mapping.
 - `ValueError` — If required keys are missing or unexpected keys are
 provided.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L177-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L180-L244)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.ChargedWallLossBuilder.check_keys
 
@@ -447,6 +447,289 @@ finite.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L866-L929)
 
+## particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder
+
+*class*
+
+```python
+class CylindricalWallLossBuilder(BuilderABC, BuilderWallEddyDiffusivityMixin, BuilderChamberRadiusMixin, BuilderDistributionTypeMixin)
+```
+
+Bases: `particula.abc_builder.BuilderABC`, `particula.builder_mixin.BuilderWallEddyDiffusivityMixin`, `particula.builder_mixin.BuilderChamberRadiusMixin`, `particula.builder_mixin.BuilderDistributionTypeMixin`
+
+Build an upright cylindrical wall-loss strategy using SI lengths.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L288-L339)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.chamber_height
+
+*attribute* · *instance attribute*
+
+```python
+chamber_height: float | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L309-L309)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.required_parameters
+
+*attribute* · *instance attribute*
+
+```python
+required_parameters = required_parameters or []
+```
+
+Inherited from: `particula.abc_builder.BuilderABC`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L51-L51)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.wall_eddy_diffusivity
+
+*attribute* · *instance attribute*
+
+```python
+wall_eddy_diffusivity: Optional[float] = None
+```
+
+Inherited from: `particula.builder_mixin.BuilderWallEddyDiffusivityMixin`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L616-L616)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.chamber_radius
+
+*attribute* · *instance attribute*
+
+```python
+chamber_radius: Optional[float] = None
+```
+
+Inherited from: `particula.builder_mixin.BuilderChamberRadiusMixin`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L663-L663)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.distribution_type
+
+*attribute* · *instance attribute*
+
+```python
+distribution_type: str = 'discrete'
+```
+
+Inherited from: `particula.builder_mixin.BuilderDistributionTypeMixin`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L944-L944)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.__init__
+
+*method*
+
+```python
+def __init__() -> None
+```
+
+Initialize the required wall-mixing and geometry inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L296-L309)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.build
+
+*method*
+
+```python
+def build() -> CylindricalWallLossStrategy
+```
+
+Return the configured neutral cylindrical strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L325-L339)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.set_chamber_height
+
+*method*
+
+```python
+def set_chamber_height(chamber_height: float, chamber_height_units: str = 'm') -> CylindricalWallLossBuilder
+```
+
+Set the vertical chamber height, stored in meters.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L311-L323)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.check_keys
+
+*method*
+
+```python
+def check_keys(parameters: dict[str, Any]) -> None
+```
+
+Inherited from: `particula.abc_builder.BuilderABC`
+
+Check if the keys are present and valid.
+
+**Parameters**
+
+- `parameters` (`dict[str, Any]`) — The parameters dictionary to check.
+
+**Raises**
+
+- `ValueError` — If any required key is missing or if trying to set
+an invalid parameter.
+
+**Examples**
+
+```py
+builder = Builder()
+builder.check_keys({
+    "parameter1": 1,
+    "parameter2": 2,
+})
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L53-L94)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.pre_build_check
+
+*method*
+
+```python
+def pre_build_check() -> None
+```
+
+Inherited from: `particula.abc_builder.BuilderABC`
+
+Check if all required attribute parameters are set before building.
+
+**Raises**
+
+- `ValueError` — If any required parameter is missing.
+
+**Examples**
+
+```py
+builder = Builder()
+builder.pre_build_check()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L132-L151)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.set_parameters
+
+*method*
+
+```python
+def set_parameters(parameters: dict[str, Any]) -> BuilderABC
+```
+
+Inherited from: `particula.abc_builder.BuilderABC`
+
+Set parameters from a dictionary, handling any '_units' suffix.
+
+**Parameters**
+
+- `parameters` (`dict[str, Any]`) — The parameters dictionary to set.
+
+**Returns**
+
+- `BuilderABC` (`BuilderABC`) — This builder object with the set parameters.
+
+**Raises**
+
+- `ValueError` — If any required key is missing.
+- `Warning` — If using default units for any parameter.
+
+**Examples**
+
+```py
+builder = Builder().set_parameters({
+    "parameter1": 1,
+    "parameter2": 2,
+    "parameter2_units": "K",
+})
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/abc_builder.py#L96-L130)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.set_wall_eddy_diffusivity
+
+*method*
+
+```python
+def set_wall_eddy_diffusivity(wall_eddy_diffusivity: float, wall_eddy_diffusivity_units: str = '1/s') -> BuilderWallEddyDiffusivityMixin
+```
+
+Inherited from: `particula.builder_mixin.BuilderWallEddyDiffusivityMixin`
+
+Set wall eddy diffusivity in 1/s.
+
+**Parameters**
+
+- `wall_eddy_diffusivity` (`float`) — Wall eddy diffusivity value.
+- `wall_eddy_diffusivity_units` (`str`) (default: `'1/s'`) — Units for the value. Defaults to "1/s".
+
+**Returns**
+
+- `self` (`BuilderWallEddyDiffusivityMixin`) — Self for method chaining.
+
+**Raises**
+
+- `ValueError` — If ``wall_eddy_diffusivity`` is not positive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L618-L648)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.set_chamber_radius
+
+*method*
+
+```python
+def set_chamber_radius(chamber_radius: float, chamber_radius_units: str = 'm') -> BuilderChamberRadiusMixin
+```
+
+Inherited from: `particula.builder_mixin.BuilderChamberRadiusMixin`
+
+Set the chamber radius in meters.
+
+**Parameters**
+
+- `chamber_radius` (`float`) — Chamber radius value.
+- `chamber_radius_units` (`str`) (default: `'m'`) — Units for the value. Defaults to "m".
+
+**Returns**
+
+- `self` (`BuilderChamberRadiusMixin`) — Self for method chaining.
+
+**Raises**
+
+- `ValueError` — If ``chamber_radius`` is not positive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L665-L697)
+
+### particula.dynamics.wall_loss.wall_loss_builders.CylindricalWallLossBuilder.set_distribution_type
+
+*method*
+
+```python
+def set_distribution_type(distribution_type: str) -> Self
+```
+
+Inherited from: `particula.builder_mixin.BuilderDistributionTypeMixin`
+
+Set the distribution type.
+
+**Parameters**
+
+- `distribution_type` (`str`) — One of "discrete", "continuous_pdf", or "particle_resolved".
+
+**Returns**
+
+- `self` (`BuilderDistributionTypeMixin`) — Self for method chaining.
+
+**Raises**
+
+- `ValueError` — If ``distribution_type`` is not supported.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/builder_mixin.py#L946-L966)
+
 ## particula.dynamics.wall_loss.wall_loss_builders.RectangularWallLossBuilder
 
 *class*
@@ -468,7 +751,7 @@ before constructing :class:`RectangularWallLossStrategy`.
 - `chamber_dimensions` (`Optional[Tuple[float, float, float]]`) — Tuple of (length, width, height) in meters.
 - `distribution_type` (`str`) — Distribution type for the strategy output.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L74-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L77-L126)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.RectangularWallLossBuilder.required_parameters
 
@@ -528,7 +811,7 @@ def __init__()
 
 Initialize the rectangular wall loss builder.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L91-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L94-L105)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.RectangularWallLossBuilder.build
 
@@ -548,7 +831,7 @@ Build and return the rectangular wall loss strategy.
 
 - `ValueError` — If required parameters are missing or invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L104-L123)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L107-L126)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.RectangularWallLossBuilder.check_keys
 
@@ -747,7 +1030,7 @@ before constructing :class:`SphericalWallLossStrategy`.
 - `chamber_radius` (`Optional[float]`) — Chamber radius in meters.
 - `distribution_type` (`str`) — Distribution type for the strategy output.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L25-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L28-L74)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.SphericalWallLossBuilder.required_parameters
 
@@ -807,7 +1090,7 @@ def __init__()
 
 Initialize the spherical wall loss builder.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L42-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L45-L53)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.SphericalWallLossBuilder.build
 
@@ -827,7 +1110,7 @@ Build and return the spherical wall loss strategy.
 
 - `ValueError` — If required parameters are missing or invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L52-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_builders.py#L55-L74)
 
 ### particula.dynamics.wall_loss.wall_loss_builders.SphericalWallLossBuilder.check_keys
 

@@ -5,7 +5,7 @@
 Wall loss coefficient calculations for particles in chambers.
 
 This module provides functions to calculate the wall loss coefficients
-for particles in a chamber, either spherical or rectangular. These
+for particles in spherical, rectangular, or upright cylindrical chambers. These
 coefficients are crucial in understanding particle lifetimes, as they
 define the rates at which particles deposit onto chamber walls under
 various conditions (e.g., eddy diffusivity, settling velocity, diffusion
@@ -25,6 +25,36 @@ coefficient).
 >   249-268. https://doi.org/10.1080/02786828508959054
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L1-L1)
+
+## particula.dynamics.properties.wall_loss_coefficient.get_cylindrical_wall_loss_coefficient
+
+*function*
+
+```python
+def get_cylindrical_wall_loss_coefficient(wall_eddy_diffusivity: float, diffusion_coefficient: Union[float, NDArray[np.float64]], settling_velocity: Union[float, NDArray[np.float64]], chamber_radius: float, chamber_height: float) -> Union[float, NDArray[np.float64]]
+```
+
+Calculate neutral wall loss in a closed, upright circular cylinder.
+
+Equation 31 of Crump and Seinfeld (1981) yields a side-wall term
+proportional to the perimeter-to-area ratio (2/R) and a combined
+floor and ceiling term proportional to 1/H. The model assumes a
+well-mixed bulk and thin wall boundary layers.
+https://doi.org/10.1016/0021-8502(81)90036-7
+
+**Parameters**
+
+- `wall_eddy_diffusivity` (`float`) — Coefficient of near-wall eddy diffusion [s^-1].
+- `diffusion_coefficient` (`Union[float, NDArray[np.float64]]`) — Brownian diffusion coefficient [m^2/s].
+- `settling_velocity` (`Union[float, NDArray[np.float64]]`) — Terminal settling speed [m/s].
+- `chamber_radius` (`float`) — Internal cylinder radius [m].
+- `chamber_height` (`float`) — Internal cylinder height [m].
+
+**Returns**
+
+- (`Union[float, NDArray[np.float64]]`) — First-order loss coefficient [s^-1], broadcast over transport inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L309-L342)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient
 

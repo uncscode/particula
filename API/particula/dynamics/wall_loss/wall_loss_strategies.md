@@ -8,7 +8,7 @@ Defines abstract and concrete strategies for modeling particle wall
 loss processes in different chamber geometries. Strategies operate on
 :class:`~particula.particles.particle_data.ParticleData`
 objects with explicit distribution metadata. Implementations are
-provided for spherical and rectangular chambers.
+provided for spherical, rectangular, and upright cylindrical chambers.
 
 Strategies require explicitly tagged single-box ``ParticleData``.
 Native PMF/PDF values are densities at unit volume; resolved values are counts
@@ -62,7 +62,7 @@ non-zero and ``wall_potential`` is zero.
 > 31(4), 463–476.
 > Hinds, W. C. (1999). *Aerosol Technology*. Wiley.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L411-L812)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L443-L867)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.chamber_dimensions
 
@@ -72,7 +72,7 @@ non-zero and ``wall_potential`` is zero.
 chamber_dimensions: Union[Tuple[float, float, float], None]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L432-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L464-L464)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.chamber_geometry
 
@@ -82,7 +82,7 @@ chamber_dimensions: Union[Tuple[float, float, float], None]
 chamber_geometry: str = geometry
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L503-L503)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L535-L535)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.chamber_radius
 
@@ -92,7 +92,7 @@ chamber_geometry: str = geometry
 chamber_radius: Union[float, None]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L431-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L463-L463)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.wall_electric_field
 
@@ -102,7 +102,7 @@ chamber_radius: Union[float, None]
 wall_electric_field: Union[float, Tuple[float, float, float]] = wall_electric_field
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L505-L505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L537-L537)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.wall_potential
 
@@ -112,7 +112,7 @@ wall_electric_field: Union[float, Tuple[float, float, float]] = wall_electric_fi
 wall_potential: float = float(wall_potential)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L504-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L536-L536)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.distribution_type
 
@@ -124,7 +124,7 @@ distribution_type: str = distribution_type
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L198-L198)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.random_generator
 
@@ -136,7 +136,7 @@ random_generator: np.random.Generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L199-L199)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.wall_eddy_diffusivity
 
@@ -148,7 +148,7 @@ wall_eddy_diffusivity: float = wall_eddy_diffusivity
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L197-L197)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._geometry_scale
 
@@ -160,7 +160,7 @@ _geometry_scale: float
 
 Return characteristic geometry length for field scaling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L508-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L563-L569)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.__init__
 
@@ -187,7 +187,7 @@ Initialize charged wall loss strategy.
 - `ValueError` — If geometry is invalid or required geometry parameters
 are missing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L436-L505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L468-L537)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._combine_coefficients
 
@@ -210,7 +210,7 @@ Combine neutral, electrostatic, and drift contributions.
 - (`NDArray[np.float64]`) — Combined wall loss coefficient clipped to non-negative finite
 - (`NDArray[np.float64]`) — values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L650-L672)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L705-L727)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._drift_term
 
@@ -236,7 +236,7 @@ is zero.
 
 - (`NDArray[np.float64]`) — Additive drift term in 1/s for the wall loss coefficient.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L612-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L667-L703)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._electrostatic_factor
 
@@ -262,7 +262,7 @@ even if ``wall_potential`` is zero.
 
 - (`NDArray[np.float64]`) — Multiplicative electrostatic factor for the wall loss coefficient.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L558-L591)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L613-L646)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._neutral_coefficient
 
@@ -285,7 +285,7 @@ Return neutral wall loss coefficient for configured geometry.
 
 - (`NDArray[np.float64]`) — Neutral wall loss coefficient in 1/s for each particle size.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L516-L556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L571-L611)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._resolve_electric_field
 
@@ -305,7 +305,17 @@ zero.
 
 - (`float`) — Total electric field magnitude in volts per meter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L593-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L648-L665)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy._validate_configuration
+
+*method*
+
+```python
+def _validate_configuration() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L539-L560)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.compute_coefficient_from_arrays
 
@@ -332,7 +342,7 @@ useful for rate helpers and direct calculations without cached state.
 
 - (`NDArray[np.float64]`) — Wall loss coefficient in 1/s for each particle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L744-L788)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L799-L843)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.loss_coefficient
 
@@ -359,7 +369,7 @@ supports particle-resolved active subsets.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss coefficient in 1/s as a scalar or array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L674-L696)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L729-L751)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.loss_coefficient_for_particles
 
@@ -386,7 +396,7 @@ arrays. No earlier particle evaluation supplies implicit charge state.
 
 - (`NDArray[np.float64]`) — Wall loss coefficient in 1/s for each particle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L698-L742)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L753-L797)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.step
 
@@ -413,7 +423,7 @@ updates particle concentrations and distributions.
 
 - (`ParticleData`) — Updated native particle data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L790-L812)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L845-L867)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.loss_rate
 
@@ -441,7 +451,7 @@ concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss rate [#/m^3 s] (negative values indicate loss).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L220-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L248-L268)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.ChargedWallLossStrategy.rate
 
@@ -465,7 +475,217 @@ Return the wall loss rate as an array.
 
 - (`NDArray[np.float64]`) — Array of wall loss rates [#/m^3 s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L242-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L270-L292)
+
+## particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy
+
+*class*
+
+```python
+class CylindricalWallLossStrategy(WallLossStrategy)
+```
+
+Bases: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+Model neutral deposition in a closed, upright circular cylinder.
+
+**Parameters**
+
+- `wall_eddy_diffusivity` (`float`) — Coefficient of near-wall eddy diffusion [s^-1].
+- `chamber_radius` (`float`) — Internal cylinder radius [m].
+- `chamber_height` (`float`) — Internal cylinder height [m].
+- `distribution_type` (`str`) (default: `'discrete'`) — Particle distribution used by the strategy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1008-L1069)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.chamber_height
+
+*attribute* · *instance attribute*
+
+```python
+chamber_height = chamber_height
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1028-L1028)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.chamber_radius
+
+*attribute* · *instance attribute*
+
+```python
+chamber_radius = chamber_radius
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1027-L1027)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.distribution_type
+
+*attribute* · *instance attribute*
+
+```python
+distribution_type: str = distribution_type
+```
+
+Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L198-L198)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.random_generator
+
+*attribute* · *instance attribute*
+
+```python
+random_generator: np.random.Generator = np.random.default_rng()
+```
+
+Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L199-L199)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.wall_eddy_diffusivity
+
+*attribute* · *instance attribute*
+
+```python
+wall_eddy_diffusivity: float = wall_eddy_diffusivity
+```
+
+Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L197-L197)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.__init__
+
+*method*
+
+```python
+def __init__(wall_eddy_diffusivity: float, chamber_radius: float, chamber_height: float, distribution_type: str = 'discrete') -> None
+```
+
+Initialize and validate the upright cylinder configuration.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1018-L1029)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy._validate_configuration
+
+*method*
+
+```python
+def _validate_configuration() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1031-L1034)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.loss_coefficient
+
+*method*
+
+```python
+def loss_coefficient(particle: ParticleData, temperature: float, pressure: float) -> NDArray[np.float64]
+```
+
+Return the loss coefficient [s^-1] for each native slot.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1036-L1040)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.loss_coefficient_for_particles
+
+*method*
+
+```python
+def loss_coefficient_for_particles(particle_radius: NDArray[np.float64], particle_density: NDArray[np.float64], temperature: float, pressure: float) -> NDArray[np.float64]
+```
+
+Return loss coefficients [s^-1] for particle radii and densities.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L1042-L1069)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.loss_rate
+
+*method*
+
+```python
+def loss_rate(particle: ParticleData, temperature: float, pressure: float) -> Union[float, NDArray[np.float64]]
+```
+
+Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+Return the wall loss rate for the given state.
+
+The loss rate is computed as ``-k(Dp) * c`` where ``k(Dp)`` is the
+size-dependent wall loss coefficient and ``c`` is the particle number
+concentration.
+
+**Parameters**
+
+- `particle` (`ParticleData`) — Native particle data to evaluate.
+- `temperature` (`float`) — Gas temperature [K].
+- `pressure` (`float`) — Gas pressure [Pa].
+
+**Returns**
+
+- (`Union[float, NDArray[np.float64]]`) — Wall loss rate [#/m^3 s] (negative values indicate loss).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L248-L268)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.rate
+
+*method*
+
+```python
+def rate(particle: ParticleData, temperature: float, pressure: float) -> NDArray[np.float64]
+```
+
+Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+Return the wall loss rate as an array.
+
+**Parameters**
+
+- `particle` (`ParticleData`) — Native particle data to evaluate.
+- `temperature` (`float`) — Gas temperature [K].
+- `pressure` (`float`) — Gas pressure [Pa].
+
+**Returns**
+
+- (`NDArray[np.float64]`) — Array of wall loss rates [#/m^3 s].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L270-L292)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.CylindricalWallLossStrategy.step
+
+*method*
+
+```python
+def step(particle: ParticleData, temperature: float, pressure: float, time_step: float) -> ParticleData
+```
+
+Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
+
+Advance the native particle data by one wall loss step.
+
+For ``"discrete"`` and ``"continuous_pdf"`` distributions, this
+applies a deterministic first-order loss to the number
+concentration in each bin. For ``"particle_resolved"``, it
+applies a stochastic removal process using binomial random draws
+based on survival probability.
+
+**Parameters**
+
+- `particle` (`ParticleData`) — Native particle data to update.
+- `temperature` (`float`) — Gas temperature [K].
+- `pressure` (`float`) — Gas pressure [Pa].
+- `time_step` (`float`) — Time step [s].
+
+**Returns**
+
+- (`ParticleData`) — Updated native particle data (same instance).
+
+**Raises**
+
+- `ValueError` — If ``distribution_type`` is not supported.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L294-L321)
 
 ## particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy
 
@@ -523,7 +743,7 @@ discrete, continuous PDF, and particle-resolved distributions.
 > electrically charged chambers. Aerosol Science and Technology, 4(3),
 > 249–268.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L815-L946)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L870-L1005)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.chamber_dimensions
 
@@ -533,7 +753,7 @@ discrete, continuous PDF, and particle-resolved distributions.
 chamber_dimensions: Tuple[float, float, float] = (float(chamber_dimensions[0]), float(chamber_dimensions[1]), float(chamber_dimensions[2]))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L892-L896)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L947-L951)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.distribution_type
 
@@ -545,7 +765,7 @@ distribution_type: str = distribution_type
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L198-L198)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.random_generator
 
@@ -557,7 +777,7 @@ random_generator: np.random.Generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L199-L199)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.wall_eddy_diffusivity
 
@@ -569,7 +789,7 @@ wall_eddy_diffusivity: float = wall_eddy_diffusivity
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L197-L197)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.__init__
 
@@ -593,7 +813,17 @@ Initialize rectangular wall loss strategy.
 three positive values.
 - `ValueError` — If ``distribution_type`` is not supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L861-L896)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L916-L951)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy._validate_configuration
+
+*method*
+
+```python
+def _validate_configuration() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L953-L955)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.loss_coefficient
 
@@ -615,7 +845,7 @@ Return the rectangular wall loss coefficient for the state.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss coefficient [1/s] for each particle bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L898-L914)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L957-L973)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.loss_coefficient_for_particles
 
@@ -642,7 +872,7 @@ representation.
 
 - (`NDArray[np.float64]`) — Wall loss coefficient [1/s] for each particle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L916-L946)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L975-L1005)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.loss_rate
 
@@ -670,7 +900,7 @@ concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss rate [#/m^3 s] (negative values indicate loss).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L220-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L248-L268)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.rate
 
@@ -694,7 +924,7 @@ Return the wall loss rate as an array.
 
 - (`NDArray[np.float64]`) — Array of wall loss rates [#/m^3 s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L242-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L270-L292)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.RectangularWallLossStrategy.step
 
@@ -729,7 +959,7 @@ based on survival probability.
 
 - `ValueError` — If ``distribution_type`` is not supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L266-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L294-L321)
 
 ## particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy
 
@@ -776,7 +1006,7 @@ using turbulent diffusion and gravitational settling.
 ... )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L296-L408)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L324-L440)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.chamber_radius
 
@@ -786,7 +1016,7 @@ using turbulent diffusion and gravitational settling.
 chamber_radius: float = chamber_radius
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L356-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L384-L384)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.distribution_type
 
@@ -798,7 +1028,7 @@ distribution_type: str = distribution_type
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L198-L198)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.random_generator
 
@@ -810,7 +1040,7 @@ random_generator: np.random.Generator = np.random.default_rng()
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L199-L199)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.wall_eddy_diffusivity
 
@@ -822,7 +1052,7 @@ wall_eddy_diffusivity: float = wall_eddy_diffusivity
 
 Inherited from: `particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L197-L197)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.__init__
 
@@ -840,7 +1070,17 @@ Initialize spherical wall loss strategy.
 - `chamber_radius` (`float`) — Radius of the spherical chamber [m].
 - `distribution_type` (`str`) (default: `'discrete'`) — Distribution type ("discrete", "continuous_pdf", or "particle_resolved").
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L332-L356)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L360-L384)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy._validate_configuration
+
+*method*
+
+```python
+def _validate_configuration() -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L386-L388)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.loss_coefficient
 
@@ -865,7 +1105,7 @@ The coefficient is computed from the system state using
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss coefficient [1/s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L358-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L390-L409)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.loss_coefficient_for_particles
 
@@ -891,7 +1131,7 @@ need to calculate coefficients for a subset of active particles.
 
 - (`NDArray[np.float64]`) — Wall loss coefficient [1/s] for each particle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L379-L408)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L411-L440)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.loss_rate
 
@@ -919,7 +1159,7 @@ concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss rate [#/m^3 s] (negative values indicate loss).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L220-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L248-L268)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.rate
 
@@ -943,7 +1183,7 @@ Return the wall loss rate as an array.
 
 - (`NDArray[np.float64]`) — Array of wall loss rates [#/m^3 s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L242-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L270-L292)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.SphericalWallLossStrategy.step
 
@@ -978,7 +1218,7 @@ based on survival probability.
 
 - `ValueError` — If ``distribution_type`` is not supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L266-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L294-L321)
 
 ## particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy
 
@@ -995,13 +1235,17 @@ Abstract base class for wall loss strategies.
 Wall loss strategies compute wall loss coefficients and associated
 rates for different distribution types.
 
+Subclasses can extend ``_validate_configuration`` to check their own
+geometry and other mutable inputs before native CPU evaluation. Call
+``super()._validate_configuration()`` to retain the common check.
+
 **Attributes**
 
 - `wall_eddy_diffusivity` (`float`) — Wall eddy diffusivity [1/s].
 - `distribution_type` (`str`) — Distribution type ("discrete", "continuous_pdf", or "particle_resolved").
 - `random_generator` (`np.random.Generator`) — Random number generator for stochastic particle-resolved simulations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L133-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L151-L321)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.distribution_type
 
@@ -1011,7 +1255,7 @@ rates for different distribution types.
 distribution_type: str = distribution_type
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L198-L198)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.random_generator
 
@@ -1021,7 +1265,7 @@ distribution_type: str = distribution_type
 random_generator: np.random.Generator = np.random.default_rng()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L177-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L199-L199)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.wall_eddy_diffusivity
 
@@ -1031,7 +1275,7 @@ random_generator: np.random.Generator = np.random.default_rng()
 wall_eddy_diffusivity: float = wall_eddy_diffusivity
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L197-L197)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.__init__
 
@@ -1052,7 +1296,19 @@ Initialize the wall loss strategy.
 
 - `ValueError` — If ``distribution_type`` is not supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L151-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L173-L199)
+
+### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy._validate_configuration
+
+*method*
+
+```python
+def _validate_configuration() -> None
+```
+
+Check the shared wall-mixing input before evaluating or preparing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L201-L205)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.loss_coefficient
 
@@ -1074,7 +1330,7 @@ Return the wall loss coefficient for the given state.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss coefficient [1/s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L179-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L207-L223)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.loss_coefficient_for_particles
 
@@ -1100,7 +1356,7 @@ need to calculate coefficients for a subset of active particles.
 
 - (`NDArray[np.float64]`) — Wall loss coefficient [1/s] for each particle.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L197-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L225-L246)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.loss_rate
 
@@ -1126,7 +1382,7 @@ concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Wall loss rate [#/m^3 s] (negative values indicate loss).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L220-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L248-L268)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.rate
 
@@ -1148,7 +1404,7 @@ Return the wall loss rate as an array.
 
 - (`NDArray[np.float64]`) — Array of wall loss rates [#/m^3 s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L242-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L270-L292)
 
 ### particula.dynamics.wall_loss.wall_loss_strategies.WallLossStrategy.step
 
@@ -1181,7 +1437,17 @@ based on survival probability.
 
 - `ValueError` — If ``distribution_type`` is not supported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L266-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L294-L321)
+
+## particula.dynamics.wall_loss.wall_loss_strategies._validate_chamber_dimensions
+
+*function*
+
+```python
+def _validate_chamber_dimensions(dimensions: object) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L59-L67)
 
 ## particula.dynamics.wall_loss.wall_loss_strategies.get_particle_resolved_wall_loss_step
 
@@ -1236,4 +1502,4 @@ walls.
 [1. 1. 1.]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L52-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/wall_loss/wall_loss_strategies.py#L70-L148)
