@@ -36,6 +36,10 @@ def parse_options():
     parser.add_argument("--number", type=float, default=1e8)
     parser.add_argument("--rate", type=float, default=0.0002)
     parser.add_argument("--steps", type=int, default=2)
+    parser.add_argument(
+        "--exchange-physics",
+        choices=("chemistry", "water", "wet-optics", "prescribed"),
+    )
     parser.add_argument("--pulse", action="store_true")
     parser.add_argument("--nested-probe", action="store_true")
     parser.add_argument("--split-reference", type=Path)
@@ -99,6 +103,14 @@ def parse_options():
 
 def validate_split_options(parser, args):
     """Check release, feedback and mixing settings for split runs."""
+    if args.exchange_physics and (
+        args.mode != "split"
+        or args.zero_split_ccn
+        or args.split_uptake != "surface"
+    ):
+        parser.error(
+            "extended exchange requires split mode with surface uptake"
+        )
     if args.zero_split_ccn and (
         args.mode != "split" or args.feedback != "both" or args.restart_from
     ):
@@ -212,6 +224,12 @@ def configure_process(inputs, args, exchange):
             if args.zero_split_ccn
             else "particula.coupling.eamxx_split"
         )
+    if args.exchange_physics:
+        module = (
+            "scripts.eamxx.prescribed_water"
+            if args.exchange_physics == "prescribed"
+            else "particula.coupling.eamxx_reactive"
+        )
     settings = [
         "particula:",
         f"  py_module_name: {module}"
@@ -232,6 +250,16 @@ def configure_process(inputs, args, exchange):
             f"  seed_number_per_kg: {args.number:.15e}",
             f"  trajectory_step: {args.trajectory_step:.15e}",
         ]
+    if args.exchange_physics:
+        settings += [
+            "  species_exchange: true",
+            '  exchange_gases: ["particula_precursor"]',
+            "  plane_cell_area_m2: 2.5e7",
+            "  particle_water: "
+            + ("false" if args.exchange_physics == "chemistry" else "true"),
+            "  wet_optics: "
+            + ("true" if args.exchange_physics == "wet-optics" else "false"),
+        ]
     if args.vertical_mixing_seed is not None:
         settings.append(f"  vertical_mixing_seed: {args.vertical_mixing_seed}")
         inputs, matches = re.subn(
@@ -249,6 +277,62 @@ def configure_process(inputs, args, exchange):
         "\n".join(indent + s for s in settings) + "\n" + indent + "spa:",
     )
     return inputs
+
+
+def configure_outputs(args, inputs, outputs):
+    """Register initial tracer fields and qualification diagnostics."""
+    if args.mode in ("active", "plane", "device", "split"):
+        # One 100 nm dry-radius seed weighs 4*pi/3*r^3*rho kg.
+        material = args.number * 6.283185307179586e-18
+        seeds = {
+            "particula_num": args.number,
+            "particula_mass": material,
+            "particula_vapor": material,
+        }
+        overrides = (
+            {"particula_vapor": 6.283185307179586e-10}
+            if args.mode == "split"
+            else seeds
+        )
+        if args.exchange_physics:
+            overrides.update(
+                particula_precursor=6.283185307179586e-10, particula_vapor=0.0
+            )
+            seeds["particula_precursor"] = 0.0
+            if args.exchange_physics != "chemistry":
+                seeds["particula_water"] = 0.0
+        for field, value in overrides.items():
+            inputs = inputs.replace(
+                "    overrides:", f"    overrides:\n      {field}: {value:.16e}"
+            )
+        outputs = re.sub(
+            r"^( +)- nccn$",
+            lambda m: m[0] + "".join(f"\n{m[1]}- {s}" for s in seeds),
+            outputs,
+            flags=re.MULTILINE,
+        )
+    if args.exchange_physics == "prescribed":
+        for process in ("particula", "p3"):
+            inputs = re.sub(
+                r"^( +)" + process + r":$",
+                r"\g<0>\n\1  compute_tendencies: [qv,T_mid]",
+                inputs,
+                flags=re.MULTILINE,
+            )
+        outputs = outputs.replace(
+            "averaging_type:",
+            "floating_point_precision: double\naveraging_type:",
+        )
+        outputs = outputs.replace(
+            "      - nccn",
+            "      - nccn\n"
+            + "\n".join(
+                "      - " + proc + "_" + field + "_tend"
+                for proc in ("p3", "particula")
+                for field in ("qv", "T_mid")
+            ),
+        )
+    return inputs, outputs
 
 
 def main():
@@ -293,29 +377,7 @@ def main():
         )
     if args.mode != "stock":
         inputs = configure_process(inputs, args, exchange)
-    if args.mode in ("active", "plane", "device", "split"):
-        # One 100 nm dry-radius seed weighs 4*pi/3*r^3*rho kg.
-        material = args.number * 6.283185307179586e-18
-        seeds = {
-            "particula_num": args.number,
-            "particula_mass": material,
-            "particula_vapor": material,
-        }
-        overrides = (
-            {"particula_vapor": 6.283185307179586e-10}
-            if args.mode == "split"
-            else seeds
-        )
-        for field, value in overrides.items():
-            inputs = inputs.replace(
-                "    overrides:", f"    overrides:\n      {field}: {value:.16e}"
-            )
-        outputs = re.sub(
-            r"^( +)- nccn$",
-            lambda m: m[0] + "".join(f"\n{m[1]}- {s}" for s in seeds),
-            outputs,
-            flags=re.MULTILINE,
-        )
+    inputs, outputs = configure_outputs(args, inputs, outputs)
     (case / "input.yaml").write_text(inputs)
     (case / "output.yaml").write_text(outputs)
     env = os.environ | {

@@ -247,7 +247,9 @@ class ParticleExchange:
             raise ValueError("invalid split configuration")
         self.timestamp = None
 
-    def diagnose(self, cells, count, mass, air, dry_air, temperature):
+    def diagnose(
+        self, cells, count, mass, air, dry_air, temperature, optical_state=None
+    ):
         """Accumulate CCN, optical depths and scattering moments by particle."""
         shape = air.shape
 
@@ -271,9 +273,15 @@ class ParticleExchange:
         asym = np.zeros_like(sw)
         lw = np.zeros((*shape[:2], 16, shape[2]))
         if active:
-            ext, albedo, g, absorb = self.optics.layer_properties(
-                radius[:, None], count[:, None] / self.area
-            )
+            if optical_state is None:
+                ext, albedo, g, absorb = self.optics.layer_properties(
+                    radius[:, None], count[:, None] / self.area
+                )
+            else:
+                wet_radius, fraction = optical_state
+                ext, albedo, g, absorb = self.optics.wet_properties(
+                    wet_radius, count / self.area, fraction
+                )
             for b in range(14):
                 tau = collect(ext[:, b, 0])
                 scattered = ext[:, b, 0] * albedo[:, b, 0]

@@ -2,6 +2,8 @@
 
 The optional `particula` atmosphere process can replace `spa` in the standalone physics and doubly periodic fixtures. The host owns the atmosphere clock. Its P3 and RRTMGP processes consume the five fields that Particula publishes. The source patch applies to E3SM revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. The original CPU/CUDA qualification used companion commit `87733e5a1820b519075e8644d90527c00b59a64a`. The CPU particle–vapor split uses `9229e1a545c2727ee8b2020026083ed41eb4225f` on `codex/particula-coupling`. The Particula worktree is on `codex/eamxx-particula-coupling`, based on `e580e65da612d7cfe9a45a1e1ff154e306ec11f8`.
 
+The [water and chemistry qualification](wet-validation.md) uses companion E3SM revision `7fa29a6181` for transported species discovery, donor-resolved gas uptake, particle water, latent heat, and wet optical feedback.
+
 The [transport communication study](transport-accuracy.md) compares winds, integrated transfers, three native carrier fields and weighted markers. It includes a live nested-grid uptake and write-back test.
 
 The [particle–vapor split validation](split-validation.md) follows individual weighted particles in three-dimensional EAMxx flow, transports vapor natively and returns CCN and band optics.

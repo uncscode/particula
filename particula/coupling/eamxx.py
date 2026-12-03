@@ -55,6 +55,10 @@ class BandOptics:
     @cached_property
     def tables(self):
         """SW extinction, scattering, first moment, and LW absorption in m²."""
+        return self.band_tables(lambda wavelength: 1.5 + 0.02j)
+
+    def band_tables(self, refractive_index):
+        """Integrate a wavelength-dependent material on the radius table."""
         nodes, weights = np.polynomial.legendre.leggauss(8)
         tables = []
         for kind, descriptor, temperature in (
@@ -76,7 +80,9 @@ class BandOptics:
             )
             spectral /= spectral.sum(axis=1, keepdims=True)
             r = self.radius[:, None, None]
-            eff = get_mie_efficiencies(r, 0.01 / wn, 1.5 + 0.02j)
+            eff = get_mie_efficiencies(
+                r, 0.01 / wn, refractive_index(0.01 / wn)
+            )
             area = np.pi * r**2
             channels = (
                 (eff.extinction, eff.scattering, eff.scattering * eff.asymmetry)

@@ -1,0 +1,30 @@
+{
+  "analytic_mean_s": 13.139590088478457,
+  "paths": 4096,
+  "runs": [
+    {
+      "substep_s": 0.3125,
+      "mean_occupation_s": 13.253216577900702,
+      "standard_error_s": 0.20030074313476603,
+      "paired_rms_error_s": 0.0
+    },
+    {
+      "substep_s": 1.25,
+      "mean_occupation_s": 13.196972462751237,
+      "standard_error_s": 0.20162408904515255,
+      "paired_rms_error_s": 0.6983940105031903
+    },
+    {
+      "substep_s": 2.5,
+      "mean_occupation_s": 13.138235025667882,
+      "standard_error_s": 0.20299522693074526,
+      "paired_rms_error_s": 1.1739147346876395
+    },
+    {
+      "substep_s": 5.0,
+      "mean_occupation_s": 13.005188621065006,
+      "standard_error_s": 0.20551647677061077,
+      "paired_rms_error_s": 1.988077194785107
+    }
+  ]
+}

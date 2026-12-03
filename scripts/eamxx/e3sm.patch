@@ -59,11 +59,13 @@ index 63ea75e0cd..2953130cfa 100644
 
 diff --git a/components/eamxx/src/physics/spa/particula_process.cpp b/components/eamxx/src/physics/spa/particula_process.cpp
 new file mode 100644
-index 0000000000..c840c63e8e
+index 0000000000..4fb7393f7f
 --- /dev/null
 +++ b/components/eamxx/src/physics/spa/particula_process.cpp
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,195 @@
 +#include "particula_process.hpp"
++#include <pybind11/stl.h>
++#include "share/physics/physics_constants.hpp"
 +#include "share/atm_process/atmosphere_process_pyhelpers.hpp"
 +#include "share/field/field_pyutils.hpp"
 +
@@ -97,12 +99,27 @@ index 0000000000..c840c63e8e
 +  if (mode == "active" || mode == "plane" || mode == "device" || mode == "split") {
 +    for (const auto p : {"p_mid", "pseudo_density", "pseudo_density_dry"})
 +      add_field<Required>(p, scalar, Pa, gn, ps);
-+    add_field<Required>("T_mid", scalar, K, gn, ps);
-+    add_field<Required>("qv", scalar, kg / kg, gn, ps);
++    if (m_params.get<bool>("particle_water",false)) {
++      EKAT_REQUIRE_MSG(mode == "split" && m_params.get<bool>("species_exchange",false),
++                       "Particle water requires the CPU species exchange.");
++      add_field<Updated>("T_mid", scalar, K, gn, ps);
++      add_field<Updated>("qv", scalar, kg / kg, gn, ps);
++      add_field<Computed>("particula_water", scalar, kg / kg, gn, ps);
++    } else {
++      add_field<Required>("T_mid", scalar, K, gn, ps);
++      add_field<Required>("qv", scalar, kg / kg, gn, ps);
++    }
 +    const auto mixing = m_params.get<bool>("turbulent_carriers", true)
 +                            ? TracerAdvection::DynamicsAndTurbulence
 +                            : TracerAdvection::DynamicsOnly;
 +    if (mode == "split") {
++      if (m_params.get<bool>("species_exchange",false)) {
++        add_group<Required>("tracers", gn);
++        for (const auto& gas : m_params.get<std::vector<std::string>>("exchange_gases")) {
++          EKAT_REQUIRE_MSG(gas != "qv" && gas != "particula_vapor", "Reserved exchange gas name.");
++          add_tracer<Updated>(gas, grid, kg / kg, ps, mixing);
++        }
++      }
 +      add_field<Required>("p_int", grid->get_3d_scalar_layout(ILEV), Pa, gn, ps);
 +      add_field<Required>("omega", scalar, Pa / s, gn, ps);
 +      if (m_params.get<int>("vertical_mixing_seed", -1) >= 0) {
@@ -147,6 +164,13 @@ index 0000000000..c840c63e8e
 +        m_params.get<int>("refinement",2), m_params.get<double>("seed_number_per_kg",1e8),
 +        m_params.get<double>("trajectory_step",25.0), m_params.get<std::string>("feedback","both"),
 +        m_params.get<std::string>("split_uptake","surface"), m_params.get<int>("vertical_mixing_seed",-1));
++    if (m_params.get<bool>("species_exchange",false)) {
++      std::any_cast<const pybind11::object&>(exchange).attr("configure_species")(
++          m_params.get<std::vector<std::string>>("exchange_gases"),
++          m_params.get<bool>("particle_water", false), m_params.get<bool>("wet_optics", false),
++          m_params.get<double>("plane_cell_area_m2"),
++          physics::Constants<Real>::LatVap.value, physics::Constants<Real>::Cpair.value);
++    }
 +    if (run_type == RunType::Restart)
 +      std::any_cast<const pybind11::object&>(exchange).attr("restore")(start_of_step_ts().to_string());
 +    return;
@@ -177,7 +201,59 @@ index 0000000000..c840c63e8e
 +  }
 +  for (const auto& field : get_fields_out())
 +    fields[pybind11::str(field.name())] = get_py_field_host(field.name());
-+  std::any_cast<const pybind11::object&>(exchange).attr("step")(end_of_step_ts().to_string(),dt,fields);
++  if (m_params.get<bool>("species_exchange",false)) {
++    // Group members can be strided subfields. Expose read-only local views.
++    pybind11::dict catalog;
++    for (const auto& entry : get_group_in("tracers").individual_fields()) {
++      const auto& f = entry.second;
++      const auto& fid = f.get_header().get_identifier();
++      f.sync_to_host();
++      auto values = create_py_field<Host>(f);
++      values.attr("setflags")(false);
++      catalog[pybind11::str(entry.first)] = pybind11::make_tuple(values,
++          fid.get_units().to_string(), fid.get_grid_name(),
++          f.get_header().get_tracking().get_time_stamp().to_string());
++    }
++    fields["transported_species"] = catalog;
++  }
++  const bool water = m_params.get<bool>("particle_water",false);
++  if (water) {
++    for (const char* key : {"qv","T_mid"}) {
++      auto view = fields[key].attr("view")();
++      view.attr("setflags")(false);
++      fields[key] = view;
++    }
++  }
++  auto result = std::any_cast<const pybind11::object&>(exchange).attr("step")(end_of_step_ts().to_string(),dt,fields);
++  if (water) {
++    using PC = physics::Constants<Real>;
++    const auto transfer = result.cast<pybind11::tuple>();
++    const auto mass = transfer[0].cast<pybind11::array_t<Real>>();
++    const auto heat = transfer[1].cast<pybind11::array_t<Real>>();
++    auto q = get_field_out("qv").get_view<Real**,Host>();
++    auto t = get_field_out("T_mid").get_view<Real**,Host>();
++    const auto dp = get_field_in("pseudo_density").get_view<const Real**,Host>();
++    const auto area = m_params.get<double>("plane_cell_area_m2");
++    const int nlev = m_grids_manager->get_grid("physics")->get_num_vertical_levels();
++    for (const auto& a : {mass,heat})
++      EKAT_REQUIRE_MSG(a.ndim()==2 && a.shape(0)==static_cast<int>(q.extent(0)) &&
++                       a.shape(1)==nlev, "Wrong cell transfer shape");
++    auto dm = mass.unchecked<2>();
++    auto dh = heat.unchecked<2>();
++    // Check both updates everywhere before applying either locally.
++    for (size_t i=0; i<q.extent(0); ++i) for (int k=0; k<nlev; ++k) {
++      const Real air = dp(i,k) * area / PC::gravit.value;
++      const Real qnew = q(i,k) - dm(i,k)/air;
++      const Real tnew = t(i,k) + dh(i,k)/(air*PC::Cpair.value);
++      EKAT_REQUIRE_MSG(air>0 && std::isfinite(qnew) && qnew>=0 && qnew<=1 &&
++                       std::isfinite(tnew) && tnew>0, "Invalid atmospheric water/heat transfer");
++    }
++    for (size_t i=0; i<q.extent(0); ++i) for (int k=0; k<nlev; ++k) {
++      const Real air = dp(i,k) * area / PC::gravit.value;
++      q(i,k) -= dm(i,k)/air;
++      t(i,k) += dh(i,k)/(air*PC::Cpair.value);
++    }
++  }
 +  for (const auto& field : get_fields_out()) field.sync_to_dev();
 +}
 +
@@ -228,6 +304,19 @@ index 0000000000..59efd179bd
 +};
 +
 +} // namespace scream
+diff --git a/components/eamxx/src/share/atm_process/atmosphere_process_dag.cpp b/components/eamxx/src/share/atm_process/atmosphere_process_dag.cpp
+index b1af923b00..a39966e294 100644
+--- a/components/eamxx/src/share/atm_process/atmosphere_process_dag.cpp
++++ b/components/eamxx/src/share/atm_process/atmosphere_process_dag.cpp
+@@ -575,7 +575,7 @@ void AtmProcDAG::add_edges () {
+       } else {
+         // Add the group provider as a parent, but also the provider of each
+         // field which is updated after the group
+-        m_nodes[id].children.push_back(node.id);
++        m_nodes[last_group_update_id].children.push_back(node.id);
+         for (auto fid_id : last_members_update_id) {
+           if (fid_id>last_group_update_id) {
+             m_nodes[fid_id].children.push_back(node.id);
 diff --git a/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt b/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt
 index 96f0a2fc04..2fd814ad39 100644
 --- a/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/CMakeLists.txt

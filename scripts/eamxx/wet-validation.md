@@ -1,0 +1,40 @@
+# Local CPU qualification for chemistry, aerosol liquid and wet optics
+
+The two-gas mechanism is a controlled mass-transfer experiment. EAMxx transports the precursor A and condensable vapor B as kg/kg moist air. Particula carries dry seed plus condensed B, liquid water in kg per physical particle, represented number, and position. IDs are persistent for the lifetime of the release. The new callback is opt-in through the case runner's `--exchange-physics chemistry|water|wet-optics`. Plain `split` reproduces the earlier dry endpoint control.
+
+## Exchange and physical assumptions
+
+- At registration, the process requests the active EAMxx tracer group as input and declares the mechanism's writable gases. The local catalog contains a read-only, strided array, native units, grid and field timestamp for each name. The Particula adapter supplies the mass basis for the known CASS fields. Mass and number ratios use moist air. P3's `bm` is rime volume per air mass in its science code, although the process declares its units as `1/kg`. The fixture inspects that field without converting it. Unrecognized tracer conventions stay unresolved. The prototype mechanism requires `particula_precursor` and `particula_vapor` as kg/kg. The CPU fixture has 12 active transported members and its compiled capacity is 13.
+- Start with uniform gas A, zero B, and the same localized dry seed distribution as the historical control. Equal molecular masses allow A to convert to B one for one. At each substep solve the two sequential first-order reactions analytically with residence-weighted surface area frozen. The area per unit air mass sets B's rate. Partition the donor's finite B loss among the visiting particles by represented surface area times seconds. The host transports both returned concentrations on the following step.
+- Midpoint advection and the SHOC pressure walk advance over one physical interval. Intersect their combined piecewise-linear path with periodic horizontal faces and linearly moving pressure interfaces. Shorter steps resolve more of the Brownian path. At the end of each visit, the accepted water belongs to that specific particle. Every subsequent boundary crossing debits and credits the carried kg before the next donor transaction. Each donor substep uses the incoming atmospheric frame with accumulated local vapor and temperature changes. Operators are split from the host transport.
+- For subsaturated liquid growth, integrate the continuum heat- and vapor-diffusion equation implicitly in squared wet radius, using κ = 0.3, the Particula parcel's liquid saturation curve, and composition-dependent wet size. Competing demands are limited by the available vapor including same-donor evaporation. This prototype groups simultaneous requests by visit order within a substep. The atmospheric liquid saturation approximation can differ from the scheme used inside P3. At saturation or above, retain previously acquired water, record the exposure, and leave activation with the host. [κ-Köhler model](https://doi.org/10.5194/acp-7-1961-2007)
+- EAMxx applies signed water and heat to the same layer before P3. For donor uptake Δm and host layer mass M = area × pressure thickness / g, Δqv = −Δm/M and ΔT = Lᵥ Δm/(cₚ M). For this 5 km square fixture cell the adapter checks the configured physical area against the coordinate-derived area. SCREAM supplies Lᵥ = 2,501,000 J/kg and cₚ = 1,004.64 J/(kg K). Liquid carried by particles has the same fusion-reference enthalpy as suspended liquid in SCREAM's water/energy check. The prescribed test includes that term and particle transport across the column boundary. The opt-in diagnostic `particula_water` reports liquid kg/kg moist air. Host conservation code and fixer thresholds are unchanged. A production global fixer would need to include the new reservoir and its flux.
+- Wet optics uses wet sphere radius and Lorentz–Lorenz mixing by water and dry-material volume. The Particula Mie solver integrates eight Planck-weighted nodes in each of the 14 SW and 16 LW RRTMGP bands. The table uses 257 radii from 20 nm to 2 µm and 21 water fractions. Interpolate extensive cross sections and the first scattering moment before calculating albedo and asymmetry. Keep dry size and composition for the CCN eligibility test. The dry fixture material has constant index 1.5 + 0.02i.
+
+## Reproduction
+
+From this worktree with the local CPU development image, E3SM checkout at `7fa29a6181`, archived inputs and compiled fixture described in the [main runbook](README.md), use a fresh results directory.
+
+```bash
+scripts/eamxx/container.sh cpu bash /src/particula/scripts/eamxx/qualify-wet.sh /work/results/cass-wet-repeat
+PYTHONPATH=. python scripts/eamxx/wet_residence.py
+PYTHONPATH=. EAMXX_COEFFICIENTS="$HOME/Code/eamxx-local/inputdata/atm/scream/init" \
+  python -m pytest -q --no-cov -Werror particula/coupling/tests/eamxx_donors_test.py scripts/eamxx/wet_optics_test.py
+```
+
+The complete suite runs 61 callbacks for SPA, dry endpoint split, water exchange with dry optics, and water exchange with wet optics. All use the same CASS fixture, two ranks and 100 s host steps. The three particle cases use the same stratified release and SHOC seed. Only the last two isolate the optical feedback online. Compare wet and dry optics on identical saved particles to remove atmospheric response from the comparison. The six-step chemistry controls disable radiation/CCN feedback. The five-step prescribed route records EAMxx tendencies for Particula and P3 in double precision. Reconstruct P3 entry from its post-microphysics state and tendency, accounting for its native vapor floor of 10⁻¹³ kg/kg. Pulse B into one cell once to verify horizontal transport by the next exchange. Test the prescribed crossing on restart, all remaining 47 wet exchanges on the same rank layout, and five exchanges of frozen forcing on one and three ranks. Frozen replay reconstructs intensive inputs from saved extensive arrays, allowing floating-point roundoff.
+
+The standalone tests compare the two-gas solution with a matrix exponential, layer residence with exact crossing times at three resolutions, stiff humidity transitions with a refined independent ODE solution, and humid/dry equilibrium holds with independent κ-Köhler roots. A fixed-diffusivity experiment uses 4,096 common-noise particle paths and a Gaussian occupation-time reference. [Residence convergence values](wet-residence.json)
+
+### Liquid-water optical measurements
+
+The bundled three-column file contains wavelength (µm), refractive index n and extinction coefficient k for liquid water at 298 K, used at all fixture temperatures. The measurements are distributed under CC0 in the refractiveindex.info database. [Segelstein thesis](https://hdl.handle.net/10355/11599) · [Database record](https://refractiveindex.info/?shelf=main&book=H2O&page=Segelstein)
+
+```bash
+curl -fLsS https://raw.githubusercontent.com/polyanskiy/refractiveindex.info-database/e6d15e364f70de1cad8a96a20f75689f2fba8b21/database/data/main/H2O/nk/Segelstein.yml -o /tmp/Segelstein.yml
+sha256sum /tmp/Segelstein.yml
+awk '/^        [0-9]/{print $1,$2,$3}' /tmp/Segelstein.yml > /tmp/segelstein-nk.txt
+cmp /tmp/segelstein-nk.txt particula/coupling/data/segelstein-nk.txt
+```
+
+Raw SHA-256 is `27005e9b485366a02dde84e467a972595e0a4a98db36951ddcfeaf38dd9011b2`. Extracted SHA-256 is `3ed2deb01d4e09dfd939bb4be7a09374daf3c778ca83f180d93daf931450ca78`.
