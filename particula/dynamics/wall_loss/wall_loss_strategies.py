@@ -35,6 +35,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.dynamics.properties.wall_loss_coefficient import (
+    get_cylindrical_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient_via_system_state,
     get_spherical_wall_loss_coefficient_via_system_state,
 )
@@ -42,6 +43,12 @@ from particula.gas.properties.dynamic_viscosity import get_dynamic_viscosity
 from particula.particles.particle_data import ParticleData
 from particula.particles.properties.coulomb_enhancement import (
     get_coulomb_enhancement_ratio,
+)
+from particula.particles.properties.diffusion_coefficient import (
+    get_diffusion_coefficient_via_system_state,
+)
+from particula.particles.properties.settling_velocity import (
+    get_particle_settling_velocity_via_system_state,
 )
 from particula.util.constants import ELEMENTARY_CHARGE_VALUE
 from particula.util.validate_inputs import validate_inputs
@@ -996,3 +1003,67 @@ class RectangularWallLossStrategy(WallLossStrategy):
             chamber_dimensions=self.chamber_dimensions,
         )
         return np.asarray(coefficient)
+
+
+class CylindricalWallLossStrategy(WallLossStrategy):
+    """Model neutral deposition in a closed, upright circular cylinder.
+
+    Args:
+        wall_eddy_diffusivity: Coefficient of near-wall eddy diffusion [s^-1].
+        chamber_radius: Internal cylinder radius [m].
+        chamber_height: Internal cylinder height [m].
+        distribution_type: Particle distribution used by the strategy.
+    """
+
+    def __init__(
+        self,
+        wall_eddy_diffusivity: float,
+        chamber_radius: float,
+        chamber_height: float,
+        distribution_type: str = "discrete",
+    ) -> None:
+        """Initialize and validate the upright cylinder configuration."""
+        super().__init__(wall_eddy_diffusivity, distribution_type)
+        self.chamber_radius = chamber_radius
+        self.chamber_height = chamber_height
+        self._validate_configuration()
+
+    def _validate_configuration(self) -> None:
+        super()._validate_configuration()
+        _native._scalar(self.chamber_radius, "chamber_radius", positive=True)
+        _native._scalar(self.chamber_height, "chamber_height", positive=True)
+
+    def loss_coefficient(
+        self, particle: ParticleData, temperature: float, pressure: float
+    ) -> NDArray[np.float64]:
+        """Return the loss coefficient [s^-1] for each native slot."""
+        return _native.coefficient(self, particle, temperature, pressure)
+
+    def loss_coefficient_for_particles(
+        self,
+        particle_radius: NDArray[np.float64],
+        particle_density: NDArray[np.float64],
+        temperature: float,
+        pressure: float,
+    ) -> NDArray[np.float64]:
+        """Return loss coefficients [s^-1] for particle radii and densities."""
+        diffusion = get_diffusion_coefficient_via_system_state(
+            particle_radius=particle_radius,
+            temperature=temperature,
+            pressure=pressure,
+        )
+        settling = get_particle_settling_velocity_via_system_state(
+            particle_radius=particle_radius,
+            particle_density=particle_density,
+            temperature=temperature,
+            pressure=pressure,
+        )
+        return np.asarray(
+            get_cylindrical_wall_loss_coefficient(
+                self.wall_eddy_diffusivity,
+                diffusion,
+                settling,
+                self.chamber_radius,
+                self.chamber_height,
+            )
+        )

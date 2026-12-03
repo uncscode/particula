@@ -18,11 +18,9 @@ This feature is built around user-facing APIs exposed via `particula.dynamics`:
 
 - `WallLossStrategy` – abstract base class for wall loss models.
 - `SphericalWallLossStrategy`, `RectangularWallLossStrategy`, and
-  `ChargedWallLossStrategy` – chamber implementations using existing wall loss
-  coefficient utilities plus electrostatic modifiers for charged particles.
-- `SphericalWallLossBuilder`, `RectangularWallLossBuilder`, and
-  `ChargedWallLossBuilder` – validated, unit-aware builders for configuring
-  strategies and electrostatic parameters (wall potential, electric field).
+  `CylindricalWallLossStrategy` model neutral deposition.
+  `ChargedWallLossStrategy` adds electrostatic terms for spherical and
+  rectangular chambers. Each strategy has a corresponding unit-aware builder.
 - `WallLossFactory` – factory for selecting a wall loss geometry by name with
   builder defaults.
 - `WallLoss` runnable – delegates to a wall loss strategy on `Aerosol`, splits
@@ -30,8 +28,8 @@ This feature is built around user-facing APIs exposed via `particula.dynamics`:
 
 ## Native CPU strategy contract (v0.3.0)
 
-The neutral spherical/rectangular and charged spherical/rectangular strategies
-accept explicitly tagged, single-box `ParticleData` directly. Configuration
+The built-in wall-loss strategies accept explicitly tagged, single-box
+`ParticleData` directly. Configuration
 remains on the strategy. Each coefficient, rate and step call revalidates the
 current representation, physical state, environment, geometry and field values.
 Strategy and particle distribution types must agree. Facade execution has
@@ -151,14 +149,26 @@ charged_wall_loss = par.dynamics.ChargedWallLossStrategy(
 )
 ```
 
+### Wall loss in an upright cylindrical chamber
+
+Use `CylindricalWallLossStrategy` or select `"cylindrical"` with
+`WallLossFactory`. Set the internal `chamber_radius` and `chamber_height`
+in metres and the near-wall eddy diffusion coefficient
+`wall_eddy_diffusivity` in s⁻¹. The strategy describes a closed, upright
+circular cylinder with well-mixed air outside thin wall boundary layers.
+Brownian and turbulent transport contribute to deposition at the curved wall,
+and settling redistributes losses between the floor and ceiling. The
+coefficient follows the surface integral in
+[Crump and Seinfeld (1981), equation 31](https://thesis.library.caltech.edu/3500/3/crump-jg_1983.pdf#page=43).
+
 ### Runnable entry point: `WallLoss`
 
 `WallLoss` is a `RunnableABC` implementation exported as `par.dynamics.WallLoss`.
 It operates on an `Aerosol` in the runnable pipeline, delegates `rate` and
 `step` to the provided wall loss strategy, splits `time_step` across any
 `sub_steps`, rejects negative native Euler proposals, and
-works with spherical or rectangular strategies across all supported
-distribution types.
+works with the built-in strategies across all supported CPU distribution
+types.
 
 ```python
 import numpy as np
@@ -218,7 +228,7 @@ from particula.gpu.kernels.wall_loss import NeutralWallLossConfig
 
 config = NeutralWallLossConfig(
     geometry="spherical",
-    wall_eddy_diffusivity=1e-3,  # m^2/s
+    wall_eddy_diffusivity=1e-3,  # s^-1
     chamber_radius=0.5,  # m
     mode="charged",
     wall_potential=-1.0,  # V
@@ -227,12 +237,15 @@ config = NeutralWallLossConfig(
 ```
 
 The direct boundary supports only `particle_resolved` storage. Its SI inputs
-are wall eddy diffusivity [m^2/s], chamber radius or dimensions [m],
+are the near-wall eddy diffusion coefficient [s⁻¹], chamber lengths [m],
 temperature [K], pressure [Pa], time [s], signed wall potential [V], and
 electric field [V/m]. A spherical configuration requires a positive radius and
 no dimensions. A rectangular configuration requires exactly three positive
-dimensions, no radius, and a caller-owned, same-device `wp.float64` electric
-field vector shaped `(3,)`.
+dimensions and no radius. Its charged mode requires a caller-owned,
+same-device `wp.float64` electric field vector shaped `(3,)`.
+For a neutral cylinder, set `geometry="cylindrical"`, `chamber_radius`, and
+`chamber_height`. The Warp kernel uses the same surface-to-volume factors
+as a square chamber of side equal to the cylinder diameter and the same height.
 
 For charged spherical execution, the signed scalar field is preserved and the
 signed potential-derived field is added. For charged rectangular execution,
@@ -496,7 +509,8 @@ This pattern matches how other dynamics strategies are combined in chamber simul
 
 ## Limitations
 
-- Supports spherical and rectangular chambers; other geometries require new strategies/builders to be added to the factory.
+- Charged wall loss supports spherical and rectangular chambers. Cylinder
+  support covers neutral deposition in upright, circular chambers.
 - Factory selection is limited to registered strategy names.
 - Does not include a high-level chamber orchestrator; you are responsible for building the main time-stepping loop that combines multiple strategies.
 

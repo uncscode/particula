@@ -50,6 +50,10 @@ def _config(geometry: str):
 
     if geometry == "spherical":
         return NeutralWallLossConfig("spherical", 1.0e-3, chamber_radius=0.75)
+    if geometry == "cylindrical":
+        return NeutralWallLossConfig(
+            "cylindrical", 1e-3, chamber_radius=0.35, chamber_height=1.6
+        )
     return NeutralWallLossConfig(
         "rectangular", 1.0e-3, chamber_dimensions=(1.2, 0.8, 0.6)
     )
@@ -190,6 +194,15 @@ def _cpu_oracle(
         get_rectangle_wall_loss_coefficient_via_system_state,
         get_spherical_wall_loss_coefficient_via_system_state,
     )
+    from particula.dynamics.wall_loss import CylindricalWallLossStrategy
+
+    cylindrical = None
+    if config.geometry == "cylindrical":
+        cylindrical = CylindricalWallLossStrategy(
+            config.wall_eddy_diffusivity,
+            config.chamber_radius,
+            config.chamber_height,
+        )
 
     masses = particles.masses.numpy()
     concentration = particles.population.numpy()
@@ -214,7 +227,14 @@ def _cpu_oracle(
             and effective_density > 0
         ):
             continue
-        if config.geometry == "spherical":
+        if cylindrical is not None:
+            coefficient = cylindrical.loss_coefficient_for_particles(
+                np.array([radius]),
+                np.array([effective_density]),
+                float(temperature[box]),
+                float(pressure[box]),
+            )[0]
+        elif config.geometry == "spherical":
             coefficient = get_spherical_wall_loss_coefficient_via_system_state(
                 config.wall_eddy_diffusivity,
                 radius,
@@ -1110,7 +1130,9 @@ def test_charged_opposing_field_does_not_reset_supplied_sidecar(
 
 @pytest.mark.gpu_parity
 @pytest.mark.stochastic
-@pytest.mark.parametrize("geometry", ["spherical", "rectangular"])
+@pytest.mark.parametrize(
+    "geometry", ["spherical", "rectangular", "cylindrical"]
+)
 def test_fresh_seed_survival_matches_binomial_expectation(
     device: str, geometry: str
 ) -> None:
@@ -1151,7 +1173,9 @@ def test_fresh_seed_survival_matches_binomial_expectation(
 
 @pytest.mark.gpu_parity
 @pytest.mark.stochastic
-@pytest.mark.parametrize("geometry", ["spherical", "rectangular"])
+@pytest.mark.parametrize(
+    "geometry", ["spherical", "rectangular", "cylindrical"]
+)
 def test_persistent_sidecar_survival_and_lifecycle(
     device: str, geometry: str
 ) -> None:

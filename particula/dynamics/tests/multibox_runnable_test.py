@@ -331,12 +331,14 @@ def test_all_coagulation_mechanisms_match_independent_boxes(kind, mechanism):
     "kind", ["discrete", "continuous_pdf", "particle_resolved"]
 )
 @pytest.mark.parametrize(
-    "geometry", ["rectangular", "charged_spherical", "charged_rectangular"]
+    "geometry",
+    ["rectangular", "cylindrical", "charged_spherical", "charged_rectangular"],
 )
 def test_wall_geometries_match_independent_boxes(kind, geometry):
-    """Charged and rectangular variants use each box's own environment."""
+    """Each wall geometry uses its box's own environment."""
     from particula.dynamics import (
         ChargedWallLossStrategy,
+        CylindricalWallLossStrategy,
         RectangularWallLossStrategy,
     )
 
@@ -346,6 +348,8 @@ def test_wall_geometries_match_independent_boxes(kind, geometry):
     aerosol.environment.pressure[1] = 90000
     if geometry == "rectangular":
         strategy = RectangularWallLossStrategy(0.001, (1.0, 1.0, 1.0), kind)
+    elif geometry == "cylindrical":
+        strategy = CylindricalWallLossStrategy(0.001, 0.5, 1.2, kind)
     else:
         strategy = ChargedWallLossStrategy(
             0.001,

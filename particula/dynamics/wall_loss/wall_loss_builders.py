@@ -17,9 +17,12 @@ from particula.builder_mixin import (
 )
 from particula.dynamics.wall_loss.wall_loss_strategies import (
     ChargedWallLossStrategy,
+    CylindricalWallLossStrategy,
     RectangularWallLossStrategy,
     SphericalWallLossStrategy,
 )
+from particula.util.convert_units import get_unit_conversion
+from particula.util.validate_inputs import validate_inputs
 
 
 class SphericalWallLossBuilder(
@@ -280,3 +283,57 @@ class ChargedWallLossBuilder(
                 distribution_type=self.distribution_type,
             )
         raise ValueError("chamber_geometry must be set before build()")
+
+
+class CylindricalWallLossBuilder(
+    BuilderABC,
+    BuilderWallEddyDiffusivityMixin,
+    BuilderChamberRadiusMixin,
+    BuilderDistributionTypeMixin,
+):
+    """Build an upright cylindrical wall-loss strategy using SI lengths."""
+
+    def __init__(self) -> None:
+        """Initialize the required wall-mixing and geometry inputs."""
+        BuilderABC.__init__(
+            self,
+            required_parameters=[
+                "wall_eddy_diffusivity",
+                "chamber_radius",
+                "chamber_height",
+            ],
+        )
+        BuilderWallEddyDiffusivityMixin.__init__(self)
+        BuilderChamberRadiusMixin.__init__(self)
+        BuilderDistributionTypeMixin.__init__(self)
+        self.chamber_height: float | None = None
+
+    @validate_inputs({"chamber_height": "positive"})
+    def set_chamber_height(
+        self, chamber_height: float, chamber_height_units: str = "m"
+    ) -> "CylindricalWallLossBuilder":
+        """Set the vertical chamber height, stored in meters."""
+        if chamber_height_units in {"cm", "centimeter", "centimeters"}:
+            chamber_height *= 0.01
+        elif chamber_height_units not in {"m", "meter", "meters"}:
+            chamber_height = float(
+                get_unit_conversion(chamber_height_units, "m", chamber_height)
+            )
+        self.chamber_height = chamber_height
+        return self
+
+    def build(self) -> CylindricalWallLossStrategy:
+        """Return the configured neutral cylindrical strategy."""
+        self.pre_build_check()
+        if (
+            self.wall_eddy_diffusivity is None
+            or self.chamber_radius is None
+            or self.chamber_height is None
+        ):
+            raise ValueError("Required parameters not set.")
+        return CylindricalWallLossStrategy(
+            self.wall_eddy_diffusivity,
+            self.chamber_radius,
+            self.chamber_height,
+            self.distribution_type,
+        )

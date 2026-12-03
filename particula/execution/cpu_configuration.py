@@ -51,6 +51,7 @@ _CONFIGURATION_TYPES = (
     VanDerWaalsCoagulationStrategy,
     DilutionStrategy,
     wl.SphericalWallLossStrategy,
+    wl.CylindricalWallLossStrategy,
     wl.RectangularWallLossStrategy,
     wl.ChargedWallLossStrategy,
     NucleationSourceConfig,

@@ -23,7 +23,7 @@ allocation, readback, transfer, synchronization, lookup, or RNG reset.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from numbers import Integral, Real
 from typing import Any, no_type_check
 
@@ -88,9 +88,8 @@ class NeutralWallLossConfig:
     """Define immutable direct wall-loss geometry and charged inputs.
 
     This concrete-module-only configuration is accepted by the direct validation
-    boundary, which retains frozen field drift preflight. ``geometry`` selects
-    spherical
-    or rectangular SI dimensions, while ``distribution_type`` must remain
+    boundary, which retains frozen field drift preflight. Dimensions are in
+    metres and ``distribution_type`` must remain
     ``"particle_resolved"``. ``mode`` is ``"neutral"`` or ``"charged"``.
     Charged execution composes private image-charge enhancement image and field
     drift drift helpers only for
@@ -99,10 +98,10 @@ class NeutralWallLossConfig:
     field is caller-owned device storage and is never replaced or mutated.
 
     Attributes:
-        geometry: Exact chamber geometry, ``"spherical"`` or ``"rectangular"``.
-        wall_eddy_diffusivity: Positive wall eddy diffusivity [m^2 s^-1].
-        chamber_radius: Positive spherical chamber radius [m]; required only
-            for spherical geometry.
+        geometry: ``"spherical"``, ``"rectangular"``, or neutral-only
+            ``"cylindrical"`` (closed, upright circular cylinder).
+        wall_eddy_diffusivity: Coefficient of near-wall eddy diffusion [s^-1].
+        chamber_radius: Positive spherical or cylindrical chamber radius [m].
         chamber_dimensions: Tuple of three positive rectangular chamber
             dimensions [m]; required only for rectangular geometry.
         distribution_type: Required ``"particle_resolved"`` representation
@@ -114,6 +113,7 @@ class NeutralWallLossConfig:
             caller-owned same-device charged rectangular ``wp.float64`` vector
             with shape ``(3,)`` [V m^-1]. A rectangular vector is invalid in
             neutral mode and is neither replaced nor mutated in charged mode.
+        chamber_height: Positive cylinder height [m] for cylindrical geometry.
     """
 
     geometry: str
@@ -124,6 +124,7 @@ class NeutralWallLossConfig:
     mode: str = "neutral"
     wall_potential: float = 0.0
     wall_electric_field: Any = 0.0
+    chamber_height: float | None = None
 
 
 @wp.kernel  # pragma: no cover - device kernels execute outside Python coverage
@@ -232,7 +233,8 @@ def _validate_geometry(config: NeutralWallLossConfig) -> None:
         "rectangular",
     ):
         raise ValueError(
-            "config.geometry must be 'spherical' or 'rectangular'."
+            "config.geometry must be 'spherical', 'rectangular', "
+            "or 'cylindrical'."
         )
     if config.geometry == "spherical":
         if config.chamber_dimensions is not None:
@@ -271,6 +273,31 @@ def _validate_charged_field_form(config: NeutralWallLossConfig) -> None:
         )
 
 
+def _cylindrical_kernel_config(
+    config: NeutralWallLossConfig,
+) -> NeutralWallLossConfig:
+    """Preserve surface-to-volume factors in the neutral Warp kernel."""
+    if config.mode != "neutral":
+        raise ValueError("cylindrical GPU wall loss requires neutral mode.")
+    if config.chamber_dimensions is not None:
+        raise ValueError("cylindrical config.chamber_dimensions must be None.")
+    radius = _require_positive_real(
+        config.chamber_radius, "config.chamber_radius"
+    )
+    height = _require_positive_real(
+        config.chamber_height, "config.chamber_height"
+    )
+    # A square of side 2R has the same perimeter-to-area ratio as the
+    # cylinder's circular base (2/R). Both have cap area / volume = 1/H.
+    return replace(
+        config,
+        geometry="rectangular",
+        chamber_radius=None,
+        chamber_dimensions=(2 * radius, 2 * radius, height),
+        chamber_height=None,
+    )
+
+
 def _validate_config(config: Any) -> NeutralWallLossConfig:
     """Validate configuration without reading Warp fields or particles."""
     if type(config) is not NeutralWallLossConfig:
@@ -291,6 +318,10 @@ def _validate_config(config: Any) -> NeutralWallLossConfig:
         config.wall_eddy_diffusivity,
         "config.wall_eddy_diffusivity",
     )
+    if type(config.geometry) is str and config.geometry == "cylindrical":
+        config = _cylindrical_kernel_config(config)
+    elif config.chamber_height is not None:
+        raise ValueError("config.chamber_height requires cylindrical geometry.")
     _validate_geometry(config)
     _validate_charged_field_form(config)
     return config

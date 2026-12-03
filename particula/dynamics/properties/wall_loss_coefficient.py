@@ -304,3 +304,39 @@ def get_rectangle_wall_loss_coefficient_via_system_state(
         settling_velocity=settling_velocity,
         chamber_dimensions=chamber_dimensions,
     )
+
+
+def get_cylindrical_wall_loss_coefficient(
+    wall_eddy_diffusivity: float,
+    diffusion_coefficient: Union[float, NDArray[np.float64]],
+    settling_velocity: Union[float, NDArray[np.float64]],
+    chamber_radius: float,
+    chamber_height: float,
+) -> Union[float, NDArray[np.float64]]:
+    """Calculate neutral wall loss in a closed, upright circular cylinder.
+
+    Equation 31 of Crump and Seinfeld (1981) yields a side-wall term
+    proportional to the perimeter-to-area ratio (2/R) and a combined
+    floor and ceiling term proportional to 1/H. The model assumes a
+    well-mixed bulk and thin wall boundary layers.
+    https://doi.org/10.1016/0021-8502(81)90036-7
+
+    Args:
+        wall_eddy_diffusivity: Coefficient of near-wall eddy diffusion [s^-1].
+        diffusion_coefficient: Brownian diffusion coefficient [m^2/s].
+        settling_velocity: Terminal settling speed [m/s].
+        chamber_radius: Internal cylinder radius [m].
+        chamber_height: Internal cylinder height [m].
+
+    Returns:
+        First-order loss coefficient [s^-1], broadcast over transport inputs.
+    """
+    speed = 4 * np.sqrt(wall_eddy_diffusivity * diffusion_coefficient) / np.pi
+    speed, settling = np.broadcast_arrays(speed, np.abs(settling_velocity))
+    argument = np.divide(
+        settling, speed, out=np.full_like(speed, np.inf), where=speed > 0
+    )
+    caps = np.divide(
+        settling, np.tanh(argument), out=speed.copy(), where=argument > 0
+    )
+    return speed / chamber_radius + caps / chamber_height

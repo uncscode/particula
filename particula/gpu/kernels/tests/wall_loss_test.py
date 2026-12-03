@@ -658,8 +658,8 @@ def test_distribution_fails_before_particle_access() -> None:
     [
         (
             "geometry",
-            "cylindrical",
-            "config.geometry must be 'spherical' or 'rectangular'.",
+            "conical",
+            "config.geometry must be 'spherical', 'rectangular', or 'cylindrical'.",
         ),
         (
             "distribution_type",
@@ -2206,3 +2206,34 @@ def test_wall_loss_p5_benchmark_smoke() -> None:
     started = time.perf_counter()
     wall_loss_step_gpu(_particles(), 298.15, 101325.0, 1.0, config=_config())
     assert time.perf_counter() >= started
+
+
+@pytest.mark.parametrize(
+    ("changes", "match"),
+    [
+        ({"chamber_height": 0.0}, "chamber_height"),
+        ({"chamber_radius": np.inf}, "chamber_radius"),
+        ({"chamber_dimensions": (1.0, 1.0, 1.0)}, "chamber_dimensions"),
+        ({"mode": "charged"}, "requires neutral mode"),
+    ],
+)
+def test_invalid_cylinder_rejects_before_reading_particle_arrays(
+    changes, match
+):
+    """Invalid inputs fail in direct preflight, including at zero time."""
+    from dataclasses import replace
+
+    from particula.gpu.kernels import wall_loss_step_gpu
+    from particula.gpu.kernels.wall_loss import NeutralWallLossConfig
+
+    config = NeutralWallLossConfig(
+        "cylindrical", 1e-3, chamber_radius=0.4, chamber_height=1.2
+    )
+    with pytest.raises(ValueError, match=match):
+        wall_loss_step_gpu(
+            SimpleNamespace(distribution_kind=3),
+            298.15,
+            101325.0,
+            0.0,
+            config=replace(config, **changes),
+        )

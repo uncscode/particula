@@ -274,26 +274,22 @@ def test_translated_brownian_has_collisions_and_conserves_inventory(device):
         )
 
 
-@pytest.mark.parametrize("charged", [False, True])
-def test_translated_wall_loss_clears_lost_slots(device, charged):
-    """The existing neutral/charged kernels retire complete resolved slots."""
-    from particula.dynamics import WallLoss
-    from particula.dynamics.wall_loss.wall_loss_strategies import (
-        ChargedWallLossStrategy,
-        SphericalWallLossStrategy,
-    )
+@pytest.mark.parametrize("family", ["spherical", "charged", "cylindrical"])
+def test_translated_wall_loss_clears_lost_slots(device, family):
+    """Prepared geometry dispatch retires complete resolved slots."""
+    from particula.dynamics import WallLoss, WallLossFactory
     from particula.execution.prepared import prepare_simulation
 
-    strategy = (
-        ChargedWallLossStrategy(
-            1e-3,
-            "spherical",
-            chamber_radius=0.5,
-            distribution_type="particle_resolved",
-        )
-        if charged
-        else SphericalWallLossStrategy(1e-3, 0.5, "particle_resolved")
-    )
+    parameters = {
+        "wall_eddy_diffusivity": 1e-3,
+        "chamber_radius": 0.5,
+        "distribution_type": "particle_resolved",
+    }
+    if family == "charged":
+        parameters["chamber_geometry"] = "spherical"
+    elif family == "cylindrical":
+        parameters["chamber_height"] = 1.2
+    strategy = WallLossFactory().get_strategy(family, parameters)
     initial = state()
     with prepare_simulation(
         (WallLoss(strategy),), initial, device=device.native, time_step=1e30
