@@ -22,6 +22,7 @@ def parse_options():
         "mode",
         choices=(
             "stock",
+            "prescribed-aerosol",
             "record",
             "replay",
             "active",
@@ -209,10 +210,88 @@ def stage_restart(args, inputs, outputs, case, exchange):
 
 
 def configure_process(inputs, args, exchange):
-    """Register the chosen Particula process and its coupling settings."""
-    replacement = "spa,particula" if args.mode == "record" else "particula"
+    """Register the external aerosol process and selected provider."""
+    replacement = (
+        "spa,external_aerosol" if args.mode == "record" else "external_aerosol"
+    )
     inputs = inputs.replace(",spa,p3]", f",{replacement},p3]")
     indent = re.search(r"^( +)spa:", inputs, flags=re.MULTILINE)[1]
+    if args.mode == "prescribed-aerosol":
+        settings = [
+            "external_aerosol:",
+            "  py_module_name: scripts.eamxx.prescribed_aerosol",
+            "  py_module_path: /src/particula",
+        ]
+    else:
+        settings = particula_fields(args) + particula_options(args, exchange)
+    if args.vertical_mixing_seed is not None:
+        inputs, matches = re.subn(
+            r"^( +)shoc:$",
+            r"\g<0>\n\1  export_mix_dz: true",
+            inputs,
+            flags=re.MULTILINE,
+        )
+        if matches != 1:
+            raise ValueError("expected one SHOC process in the split fixture")
+    inputs = inputs.replace(
+        indent + "spa:",
+        "\n".join(indent + s for s in settings) + "\n" + indent + "spa:",
+    )
+    return inputs
+
+
+def particula_fields(args):
+    """Declare only the host fields consumed by the selected Particula mode."""
+    settings = [
+        "external_aerosol:",
+        "  py_module_name: particula.coupling.eamxx_provider",
+        "  py_module_path: /src/particula",
+        "  turbulent_carriers: " + ("false" if args.dynamics_only else "true"),
+    ]
+    if args.mode == "record":
+        settings.append("  observe_feedback: true")
+    if args.mode in ("active", "device", "plane", "split"):
+        settings.append("  thermodynamics: true")
+        if args.mode == "split":
+            gases = ["particula_vapor"]
+            diagnostics = ["particula_mass"]
+            if args.exchange_physics:
+                gases.insert(0, "particula_precursor")
+                settings.append("  read_tracers: true")
+                if args.exchange_physics != "chemistry":
+                    settings.extend(
+                        [
+                            "  water_heat_exchange: true",
+                            "  plane_cell_area_m2: 2.5e7",
+                        ]
+                    )
+                    diagnostics.append("particula_water")
+            settings.extend(
+                [
+                    "  number_diagnostics: [particula_num]",
+                    "  mass_diagnostics: [" + ", ".join(diagnostics) + "]",
+                    "  mass_tracers: [" + ", ".join(gases) + "]",
+                    "  pressure_motion: true",
+                ]
+            )
+        else:
+            settings.extend(
+                [
+                    "  number_tracers: [particula_num]",
+                    "  mass_tracers: [particula_mass, particula_vapor]",
+                ]
+            )
+    if args.mode in ("plane", "split"):
+        settings.extend(["  winds: true", "  restore_state: true"])
+    if args.mode == "device":
+        settings.append("  device_views: true")
+    if args.vertical_mixing_seed is not None:
+        settings.append("  vertical_mixing: true")
+    return settings
+
+
+def particula_options(args, exchange):
+    """Build provider-private options passed through the host unchanged."""
     module = (
         "scripts.eamxx.transport_probes"
         if args.transport_probes
@@ -231,52 +310,32 @@ def configure_process(inputs, args, exchange):
             else "particula.coupling.eamxx_reactive"
         )
     settings = [
-        "particula:",
-        f"  py_module_name: {module}"
+        "  provider_options:",
+        f"    mode: {args.mode}",
+        f"    implementation: {module}"
         + ("_device" if args.mode == "device" else ""),
-        "  py_module_path: /src/particula",
-        f"  exchange_mode: {args.mode}",
-        f"  feedback: {args.feedback}",
-        "  turbulent_carriers: " + ("false" if args.dynamics_only else "true"),
-        f"  exchange_directory: {exchange}",
-        "  coefficient_directory: /work/inputdata/atm/scream/init",
-        f"  uptake_rate: {args.rate:.15e}",
-        f"  refinement: {args.refinement}",
-        f"  offset: {args.offset:.8f}",
+        f"    feedback: {args.feedback}",
+        f"    exchange_directory: {exchange}",
+        "    coefficient_directory: /work/inputdata/atm/scream/init",
+        f"    uptake_rate: {args.rate:.15e}",
+        f"    refinement: {args.refinement}",
+        f"    offset: {args.offset:.8f}",
     ]
     if args.mode == "split":
         settings += [
-            f"  split_uptake: {args.split_uptake}",
-            f"  seed_number_per_kg: {args.number:.15e}",
-            f"  trajectory_step: {args.trajectory_step:.15e}",
-        ]
-    if args.exchange_physics:
-        settings += [
-            "  species_exchange: true",
-            '  exchange_gases: ["particula_precursor"]',
-            "  plane_cell_area_m2: 2.5e7",
-            "  particle_water: "
-            + ("false" if args.exchange_physics == "chemistry" else "true"),
-            "  wet_optics: "
-            + ("true" if args.exchange_physics == "wet-optics" else "false"),
+            f"    seed_number_per_kg: {args.number:.15e}",
+            f"    trajectory_step: {args.trajectory_step:.15e}",
+            f"    split_uptake: {args.split_uptake}",
         ]
     if args.vertical_mixing_seed is not None:
-        settings.append(f"  vertical_mixing_seed: {args.vertical_mixing_seed}")
-        inputs, matches = re.subn(
-            r"^( +)shoc:$",
-            r"\g<0>\n\1  export_mix_dz: true",
-            inputs,
-            flags=re.MULTILINE,
+        settings.append(
+            f"    vertical_mixing_seed: {args.vertical_mixing_seed}"
         )
-        if matches != 1:
-            raise ValueError("expected one SHOC process in the split fixture")
+    if args.exchange_physics:
+        settings.append(f"    exchange_physics: {args.exchange_physics}")
     if args.pulse:
-        settings.append("  pulse_time: 2000-07-24-61200")
-    inputs = inputs.replace(
-        indent + "spa:",
-        "\n".join(indent + s for s in settings) + "\n" + indent + "spa:",
-    )
-    return inputs
+        settings.append("    pulse_time: 2000-07-24-61200")
+    return settings
 
 
 def configure_outputs(args, inputs, outputs):
@@ -312,7 +371,7 @@ def configure_outputs(args, inputs, outputs):
             flags=re.MULTILINE,
         )
     if args.exchange_physics == "prescribed":
-        for process in ("particula", "p3"):
+        for process in ("external_aerosol", "p3"):
             inputs = re.sub(
                 r"^( +)" + process + r":$",
                 r"\g<0>\n\1  compute_tendencies: [qv,T_mid]",
@@ -328,7 +387,7 @@ def configure_outputs(args, inputs, outputs):
             "      - nccn\n"
             + "\n".join(
                 "      - " + proc + "_" + field + "_tend"
-                for proc in ("p3", "particula")
+                for proc in ("p3", "external_aerosol")
                 for field in ("qv", "T_mid")
             ),
         )

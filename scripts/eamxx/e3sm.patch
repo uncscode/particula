@@ -1,5 +1,5 @@
 diff --git a/components/eamxx/src/physics/register_physics.hpp b/components/eamxx/src/physics/register_physics.hpp
-index 2cd8842322..67efd0f545 100644
+index 2cd8842322..cadd46cbec 100644
 --- a/components/eamxx/src/physics/register_physics.hpp
 +++ b/components/eamxx/src/physics/register_physics.hpp
 @@ -25,6 +25,9 @@
@@ -7,7 +7,7 @@ index 2cd8842322..67efd0f545 100644
  #ifdef EAMXX_HAS_SPA
  #include "physics/spa/eamxx_spa_process_interface.hpp"
 +#ifdef EAMXX_HAS_PYTHON
-+#include "physics/spa/particula_process.hpp"
++#include "physics/spa/external_aerosol_process.hpp"
 +#endif
  #endif
  #ifdef EAMXX_HAS_SPC
@@ -17,7 +17,7 @@ index 2cd8842322..67efd0f545 100644
  #ifdef EAMXX_HAS_SPA
    proc_factory.register_product("SPA",&create_atmosphere_process<SPA>);
 +#ifdef EAMXX_HAS_PYTHON
-+  proc_factory.register_product("Particula",&create_atmosphere_process<ParticulaProcess>);
++  proc_factory.register_product("external_aerosol",&create_atmosphere_process<ExternalAerosolProcess>);
 +#endif
  #endif
  #ifdef EAMXX_HAS_SPC
@@ -46,25 +46,26 @@ index 105702c99e..771bd48656 100644
    Kokkos::deep_copy(wtracer_sfc, 0);
 
 diff --git a/components/eamxx/src/physics/spa/CMakeLists.txt b/components/eamxx/src/physics/spa/CMakeLists.txt
-index 63ea75e0cd..2953130cfa 100644
+index 63ea75e0cd..53c5d76278 100644
 --- a/components/eamxx/src/physics/spa/CMakeLists.txt
 +++ b/components/eamxx/src/physics/spa/CMakeLists.txt
 @@ -1,4 +1,7 @@
  add_library(spa eamxx_spa_process_interface.cpp)
 +if (EAMXX_ENABLE_PYTHON)
-+  target_sources(spa PRIVATE particula_process.cpp)
++  target_sources(spa PRIVATE external_aerosol_process.cpp)
 +endif()
  target_compile_definitions(spa PUBLIC EAMXX_HAS_SPA)
  target_link_libraries(spa eamxx_physics_share scream_share)
 
-diff --git a/components/eamxx/src/physics/spa/particula_process.cpp b/components/eamxx/src/physics/spa/particula_process.cpp
+diff --git a/components/eamxx/src/physics/spa/external_aerosol_process.cpp b/components/eamxx/src/physics/spa/external_aerosol_process.cpp
 new file mode 100644
-index 0000000000..4fb7393f7f
+index 0000000000..b76f4ba0b9
 --- /dev/null
-+++ b/components/eamxx/src/physics/spa/particula_process.cpp
-@@ -0,0 +1,195 @@
-+#include "particula_process.hpp"
++++ b/components/eamxx/src/physics/spa/external_aerosol_process.cpp
+@@ -0,0 +1,194 @@
++#include "external_aerosol_process.hpp"
 +#include <pybind11/stl.h>
++#include <set>
 +#include "share/physics/physics_constants.hpp"
 +#include "share/atm_process/atmosphere_process_pyhelpers.hpp"
 +#include "share/field/field_pyutils.hpp"
@@ -73,7 +74,7 @@ index 0000000000..4fb7393f7f
 +{
 +
 +void
-+ParticulaProcess::create_requests()
++ExternalAerosolProcess::create_requests()
 +{
 +  using namespace ekat::units;
 +  using namespace ShortFieldTagsNames;
@@ -84,7 +85,7 @@ index 0000000000..4fb7393f7f
 +  const auto lw     = grid->get_3d_vector_layout(LEV, 16, "lwband");
 +  constexpr int ps  = SCREAM_PACK_SIZE;
 +  auto feedback     = [&](const std::string &field, const FieldLayout &layout, const Units &unit) {
-+    if (mode == "record")
++    if (m_params.get<bool>("observe_feedback",false))
 +      add_field<Required>(field, layout, unit, gn, ps);
 +    else
 +      add_field<Computed>(field, layout, unit, gn, ps);
@@ -94,99 +95,95 @@ index 0000000000..4fb7393f7f
 +  feedback("aero_ssa_sw", sw, none);
 +  feedback("aero_g_sw", sw, none);
 +  feedback("aero_tau_lw", lw, none);
-+  if (mode == "plane" || mode == "split")
-+    add_field<Required>("horiz_winds", grid->get_3d_vector_layout(LEV, 2), m / s, gn, ps);
-+  if (mode == "active" || mode == "plane" || mode == "device" || mode == "split") {
-+    for (const auto p : {"p_mid", "pseudo_density", "pseudo_density_dry"})
-+      add_field<Required>(p, scalar, Pa, gn, ps);
-+    if (m_params.get<bool>("particle_water",false)) {
-+      EKAT_REQUIRE_MSG(mode == "split" && m_params.get<bool>("species_exchange",false),
-+                       "Particle water requires the CPU species exchange.");
-+      add_field<Updated>("T_mid", scalar, K, gn, ps);
-+      add_field<Updated>("qv", scalar, kg / kg, gn, ps);
-+      add_field<Computed>("particula_water", scalar, kg / kg, gn, ps);
++  const bool water = m_params.get<bool>("water_heat_exchange",false);
++  const bool device = m_params.get<bool>("device_views",false);
++  EKAT_REQUIRE_MSG(!device || (!water && !m_params.get<bool>("read_tracers",false)),
++                   "Tracer catalog and water/heat exchange require host views.");
++  if (m_params.get<bool>("winds",false))
++    add_field<Required>("horiz_winds", grid->get_3d_vector_layout(LEV,2), m/s, gn, ps);
++  if (water || m_params.get<bool>("thermodynamics",false)) {
++    for (const auto p : {"p_mid","pseudo_density","pseudo_density_dry"})
++      add_field<Required>(p,scalar,Pa,gn,ps);
++    if (water) {
++      add_field<Updated>("T_mid",scalar,K,gn,ps);
++      add_field<Updated>("qv",scalar,kg/kg,gn,ps);
 +    } else {
-+      add_field<Required>("T_mid", scalar, K, gn, ps);
-+      add_field<Required>("qv", scalar, kg / kg, gn, ps);
++      add_field<Required>("T_mid",scalar,K,gn,ps);
++      add_field<Required>("qv",scalar,kg/kg,gn,ps);
 +    }
-+    const auto mixing = m_params.get<bool>("turbulent_carriers", true)
-+                            ? TracerAdvection::DynamicsAndTurbulence
-+                            : TracerAdvection::DynamicsOnly;
-+    if (mode == "split") {
-+      if (m_params.get<bool>("species_exchange",false)) {
-+        add_group<Required>("tracers", gn);
-+        for (const auto& gas : m_params.get<std::vector<std::string>>("exchange_gases")) {
-+          EKAT_REQUIRE_MSG(gas != "qv" && gas != "particula_vapor", "Reserved exchange gas name.");
-+          add_tracer<Updated>(gas, grid, kg / kg, ps, mixing);
-+        }
-+      }
-+      add_field<Required>("p_int", grid->get_3d_scalar_layout(ILEV), Pa, gn, ps);
-+      add_field<Required>("omega", scalar, Pa / s, gn, ps);
-+      if (m_params.get<int>("vertical_mixing_seed", -1) >= 0) {
-+        add_field<Required>("eddy_diff_heat", scalar, pow(m,2) / s, gn, ps);
-+        add_field<Required>("shoc_mix_dz", scalar, m, gn, ps);
-+      }
-+      add_field<Computed>("particula_num", scalar, 1 / kg, gn, ps);
-+      add_field<Computed>("particula_mass", scalar, kg / kg, gn, ps);
-+    } else {
-+      add_tracer<Updated>("particula_num", grid, 1 / kg, ps, mixing);
-+      add_tracer<Updated>("particula_mass", grid, kg / kg, ps, mixing);
++  }
++  if (m_params.get<bool>("pressure_motion",false)) {
++    add_field<Required>("p_int",grid->get_3d_scalar_layout(ILEV),Pa,gn,ps);
++    add_field<Required>("omega",scalar,Pa/s,gn,ps);
++  }
++  if (m_params.get<bool>("vertical_mixing",false)) {
++    add_field<Required>("eddy_diff_heat",scalar,pow(m,2)/s,gn,ps);
++    add_field<Required>("shoc_mix_dz",scalar,m,gn,ps);
++  }
++  if (m_params.get<bool>("read_tracers",false))
++    add_group<Required>("tracers",gn);
++  using Names = std::vector<std::string>;
++  const auto mixing = m_params.get<bool>("turbulent_carriers",true)
++                      ? TracerAdvection::DynamicsAndTurbulence : TracerAdvection::DynamicsOnly;
++  std::set<std::string> names;
++  for (const std::string role : {"number_tracers","mass_tracers","number_diagnostics","mass_diagnostics"}) {
++    const auto unit = role.find("number") == 0 ? 1/kg : kg/kg;
++    for (const auto& field : m_params.get<Names>(role,{})) {
++      EKAT_REQUIRE_MSG(field != "qv" && field != "T_mid" && names.insert(field).second,
++                       "Duplicate or reserved external aerosol field: " + field);
++      if (role == "number_tracers" || role == "mass_tracers")
++        add_tracer<Updated>(field,grid,unit,ps,mixing);
++      else
++        add_field<Computed>(field,scalar,unit,gn,ps);
 +    }
-+    add_tracer<Updated>("particula_vapor", grid, kg / kg, ps, mixing);
 +  }
 +}
 +
-+void
-+ParticulaProcess::initialize_impl(RunType run_type)
-+{
-+  EKAT_REQUIRE_MSG(has_py_module(), "Particula requires py_module_name.");
-+  auto gids = m_grids_manager->get_grid("physics")->get_dofs_gids();
-+  gids.sync_to_host();
-+  const auto& module = std::any_cast<const pybind11::module_&>(m_py_module);
-+  if (mode == "device") {
-+#ifdef KOKKOS_ENABLE_CUDA
-+    exchange = module.attr("DeviceExchange")(m_params.get<std::string>("coefficient_directory"),
-+        m_params.get<double>("uptake_rate",0.0),Kokkos::Cuda().cuda_device());
-+#else
-+    EKAT_ERROR_MSG("Device exchange requires the CUDA backend.");
-+#endif
-+    return;
-+  }
++void ExternalAerosolProcess::initialize_impl(RunType run_type) {
++  using PC = physics::Constants<Real>;
++  EKAT_REQUIRE_MSG(has_py_module(), "external_aerosol requires py_module_name");
 +  const auto grid = m_grids_manager->get_grid("physics");
-+  auto lon = grid->get_geometry_data("lon");
-+  auto lat = grid->get_geometry_data("lat");
-+  lon.sync_to_host();
-+  lat.sync_to_host();
-+  if (mode == "split") {
-+    exchange = module.attr("ParticleExchange")(m_params.get<std::string>("exchange_directory","."),
-+        m_comm.rank(), m_params.get<std::string>("coefficient_directory"), m_params.get<double>("uptake_rate",0.0),
-+        create_py_field<Host>(lon), create_py_field<Host>(lat), MPI_Comm_c2f(m_comm.mpi_comm()),
-+        m_params.get<int>("refinement",2), m_params.get<double>("seed_number_per_kg",1e8),
-+        m_params.get<double>("trajectory_step",25.0), m_params.get<std::string>("feedback","both"),
-+        m_params.get<std::string>("split_uptake","surface"), m_params.get<int>("vertical_mixing_seed",-1));
-+    if (m_params.get<bool>("species_exchange",false)) {
-+      std::any_cast<const pybind11::object&>(exchange).attr("configure_species")(
-+          m_params.get<std::vector<std::string>>("exchange_gases"),
-+          m_params.get<bool>("particle_water", false), m_params.get<bool>("wet_optics", false),
-+          m_params.get<double>("plane_cell_area_m2"),
-+          physics::Constants<Real>::LatVap.value, physics::Constants<Real>::Cpair.value);
-+    }
-+    if (run_type == RunType::Restart)
-+      std::any_cast<const pybind11::object&>(exchange).attr("restore")(start_of_step_ts().to_string());
-+    return;
++  pybind11::dict context, options;
++  auto gids = grid->get_dofs_gids();
++  gids.sync_to_host();
++  context["gids"] = create_py_field<Host>(gids);
++  for (const char* key : {"lon","lat"}) {
++    auto coord = grid->get_geometry_data(key);
++    coord.sync_to_host();
++    context[key] = create_py_field<Host>(coord);
 +  }
-+  exchange = module.attr("AlignedExchange")(mode, m_params.get<std::string>("exchange_directory","."),
-+      m_comm.rank(), create_py_field<Host>(gids), m_params.get<std::string>("coefficient_directory"),
-+      m_params.get<double>("uptake_rate",0.0),create_py_field<Host>(lon),create_py_field<Host>(lat),
-+      MPI_Comm_c2f(m_comm.mpi_comm()),m_params.get<int>("refinement",2),m_params.get<double>("offset",0.5),
-+      m_params.get<std::string>("pulse_time",""),m_params.get<std::string>("feedback","both"));
-+  if (mode == "plane" && run_type == RunType::Restart)
++  context["rank"] = m_comm.rank();
++  context["communicator"] = MPI_Comm_c2f(m_comm.mpi_comm());
++  context["latent_heat"] = PC::LatVap.value;
++  context["cp"] = PC::Cpair.value;
++  if (m_params.get<bool>("water_heat_exchange",false))
++    context["cell_area_m2"] = m_params.get<double>("plane_cell_area_m2");
++  if (m_params.get<bool>("device_views",false)) {
++#ifdef KOKKOS_ENABLE_CUDA
++    context["device"] = Kokkos::Cuda().cuda_device();
++#else
++    EKAT_ERROR_MSG("Device views require the CUDA backend.");
++#endif
++  }
++  const auto& settings = m_params.sublist("provider_options");
++  for (const auto& key : settings.param_names()) {
++    const auto k = pybind11::str(key);
++    if (settings.isType<std::string>(key)) options[k] = settings.get<std::string>(key);
++    else if (settings.isType<int>(key)) options[k] = settings.get<int>(key);
++    else if (settings.isType<double>(key)) options[k] = settings.get<double>(key);
++    else if (settings.isType<bool>(key)) options[k] = settings.get<bool>(key);
++    else EKAT_ERROR_MSG("Expected a scalar provider option: " + key);
++  }
++  EKAT_REQUIRE_MSG(settings.sublist_names().empty(), "Expected flat provider options.");
++  const auto& module = std::any_cast<const pybind11::module_&>(m_py_module);
++  exchange = module.attr("create_provider")(context,options);
++  if (run_type == RunType::Restart && m_params.get<bool>("restore_state",false))
 +    std::any_cast<const pybind11::object&>(exchange).attr("restore")(start_of_step_ts().to_string());
 +}
 +
-+void ParticulaProcess::run_impl(double dt) {
++void ExternalAerosolProcess::run_impl(double dt) {
 +  pybind11::dict fields;
-+  if (mode == "device") {
++  if (m_params.get<bool>("device_views",false)) {
 +    Kokkos::fence();
 +    for (const auto& field : get_fields_in())
 +      fields[pybind11::str(field.name())] = get_py_field_dev(field.name());
@@ -197,11 +194,13 @@ index 0000000000..4fb7393f7f
 +  }
 +  for (const auto& field : get_fields_in()) {
 +    field.sync_to_host();
-+    fields[pybind11::str(field.name())] = get_py_field_host(field.name());
++    auto view = get_py_field_host(field.name()).attr("view")();
++    view.attr("setflags")(false);
++    fields[pybind11::str(field.name())] = view;
 +  }
 +  for (const auto& field : get_fields_out())
 +    fields[pybind11::str(field.name())] = get_py_field_host(field.name());
-+  if (m_params.get<bool>("species_exchange",false)) {
++  if (m_params.get<bool>("read_tracers",false)) {
 +    // Group members can be strided subfields. Expose read-only local views.
 +    pybind11::dict catalog;
 +    for (const auto& entry : get_group_in("tracers").individual_fields()) {
@@ -216,7 +215,7 @@ index 0000000000..4fb7393f7f
 +    }
 +    fields["transported_species"] = catalog;
 +  }
-+  const bool water = m_params.get<bool>("particle_water",false);
++  const bool water = m_params.get<bool>("water_heat_exchange",false);
 +  if (water) {
 +    for (const char* key : {"qv","T_mid"}) {
 +      auto view = fields[key].attr("view")();
@@ -258,12 +257,12 @@ index 0000000000..4fb7393f7f
 +}
 +
 +} // namespace scream
-diff --git a/components/eamxx/src/physics/spa/particula_process.hpp b/components/eamxx/src/physics/spa/particula_process.hpp
+diff --git a/components/eamxx/src/physics/spa/external_aerosol_process.hpp b/components/eamxx/src/physics/spa/external_aerosol_process.hpp
 new file mode 100644
-index 0000000000..59efd179bd
+index 0000000000..b921846f47
 --- /dev/null
-+++ b/components/eamxx/src/physics/spa/particula_process.hpp
-@@ -0,0 +1,40 @@
++++ b/components/eamxx/src/physics/spa/external_aerosol_process.hpp
+@@ -0,0 +1,38 @@
 +#pragma once
 +
 +#include "share/atm_process/atmosphere_process.hpp"
@@ -271,12 +270,11 @@ index 0000000000..59efd179bd
 +namespace scream
 +{
 +
-+class ParticulaProcess final : public AtmosphereProcess
++class ExternalAerosolProcess final : public AtmosphereProcess
 +{
 +public:
-+  ParticulaProcess(const ekat::Comm &comm, const ekat::ParameterList &params)
-+   : AtmosphereProcess(comm, params),
-+     mode(params.get<std::string>("exchange_mode"))
++  ExternalAerosolProcess(const ekat::Comm &comm, const ekat::ParameterList &params)
++   : AtmosphereProcess(comm, params)
 +  {
 +  }
 +  AtmosphereProcessType
@@ -287,7 +285,7 @@ index 0000000000..59efd179bd
 +  std::string
 +  name() const override
 +  {
-+    return "particula";
++    return "external_aerosol";
 +  }
 +  void create_requests() override;
 +  void initialize_impl(RunType) override;
@@ -299,7 +297,6 @@ index 0000000000..59efd179bd
 +  }
 +
 +private:
-+  std::string mode;
 +  std::any exchange;
 +};
 +

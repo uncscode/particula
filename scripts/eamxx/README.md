@@ -1,8 +1,8 @@
 # Local EAMxx–Particula development
 
-The optional `particula` atmosphere process can replace `spa` in the standalone physics and doubly periodic fixtures. The host owns the atmosphere clock. Its P3 and RRTMGP processes consume the five fields that Particula publishes. The source patch applies to E3SM revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. The original CPU/CUDA qualification used companion commit `87733e5a1820b519075e8644d90527c00b59a64a`. The CPU particle–vapor split uses `9229e1a545c2727ee8b2020026083ed41eb4225f` on `codex/particula-coupling`. The Particula worktree is on `codex/eamxx-particula-coupling`, based on `e580e65da612d7cfe9a45a1e1ff154e306ec11f8`.
+The optional EAMxx process `external_aerosol` can replace `spa` in the standalone CPU fixtures. The provider supplies the five existing CCN and optical fields. The host owns the clock, transported gases, and application of optional water and heat transfers before P3. The current companion revision is `046d4fcf5d` on the local E3SM branch. The [source patch](e3sm.patch) is relative to upstream merge base `d5d5a0d743`. It also applies cleanly to upstream master `fb1596f32c`. The coupled executable was built at the companion revision.
 
-The [water and chemistry qualification](wet-validation.md) uses companion E3SM revision `7fa29a6181` for transported species discovery, donor-resolved gas uptake, particle water, latent heat, and wet optical feedback.
+The original [water and chemistry qualification](wet-validation.md) used the Particula-specific companion revision `7fa29a6181`. The [provider comparison](report/provider-results.json) tests the general process against that archived wet run and against a second, standalone provider. The Particula worktree is on `codex/eamxx-particula-coupling`.
 
 The [transport communication study](transport-accuracy.md) compares winds, integrated transfers, three native carrier fields and weighted markers. It includes a live nested-grid uptake and write-back test.
 
@@ -11,6 +11,25 @@ The [particle–vapor split validation](split-validation.md) follows individual 
 The [vertical turbulence validation](vertical-dispersion.md) tests the optional SHOC-driven aerosol walk against analytic columns and a live native tracer.
 
 The [illustrated coupling report](report/summary.html) and [printable PDF](report/particula-scream.pdf) describe the EAMxx changes, the two-gas reaction, and the particle water and heat transfers measured before P3. Rebuild the chemistry and water figures from the compact figure values with `python scripts/eamxx/report/interface_figures.py`. To extract the chemistry series and pulse map again, pass `--case-root "$HOME/Code/eamxx-local/results/cass-wet-release"` or the directory from a fresh wet qualification run.
+
+## Run another aerosol provider
+
+Choose a Python module with `py_module_name` and place it on `py_module_path`. Its `create_provider(context, options)` factory runs once per process and MPI rank. The context includes local column IDs and coordinates, the Fortran MPI communicator handle, rank, and host thermodynamic constants. The flat `provider_options` sublist accepts string, boolean, integer and double values. The provider implements `step(timestamp, dt, fields)` and writes the five CCN/optics arrays in place. Opt into `restore_state` for a stateful provider and implement `restore(timestamp)`. The case must pair its saved provider state with that host restart.
+
+The repeat of the dry CPU and CUDA fixtures reproduced the complete archived [control metrics](local-results.json), including 63 atmosphere variables in the CPU replay.
+
+The [prescribed provider](prescribed_aerosol.py) requires only the five output fields. The [Particula adapter](../../particula/coupling/eamxx_provider.py) additionally requests flow, thermodynamics, the read-only tracer catalog and selected mass or number tracers and diagnostics through the case configuration. Tracer lists must be registered before transport starts. Host water/heat exchange uses per-cell kg and J for the completed interval. With this option the host provides read-only vapor and temperature to the CPU provider and expects two returned arrays. The local planar fixture specifies the cell area in square metres.
+
+Existing run commands below generate the new process configuration. For hand-written cases, replace the former `particula` process block with `external_aerosol`, set the provider module and declare its field requirements. The runner generates a complete example in each case's `input.yaml`. Particula checkpoint arrays and diagnostic field names retain their original meanings. Host process tendency names now begin with `external_aerosol_`.
+
+To repeat the provider comparison, choose a fresh results path. The last command compares all wet checkpoints and the full native history with the original local reference.
+
+```bash
+scripts/eamxx/container.sh cpu bash /src/particula/scripts/eamxx/qualify-wet.sh /work/results/provider-repeat
+scripts/eamxx/container.sh cpu python /src/particula/scripts/eamxx/run_case.py dp prescribed-aerosol /work/results/provider-repeat/fixed --exchange /work/results/provider-repeat/state-fixed --steps 6 --grid-mean-cloud
+scripts/eamxx/container.sh cpu env PYTHONPATH=/src/particula python /src/particula/scripts/eamxx/verify_providers.py /work/results/provider-repeat /work/results/cass-wet-release > scripts/eamxx/report/provider-results.json
+python scripts/eamxx/report/plot_providers.py
+```
 
 ## Resume on this workstation
 

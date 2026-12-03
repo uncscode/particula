@@ -1,0 +1,86 @@
+{
+  "executable_sha256": "b6ada2935e756cbb5ebbbc859c19fd6572b25079f2e8551ff65fa9c2c8ff719a",
+  "prescribed": {
+    "callbacks": 6,
+    "tracers": [
+      "bm",
+      "nc",
+      "ni",
+      "nr",
+      "qc",
+      "qi",
+      "qm",
+      "qr",
+      "qv",
+      "tke"
+    ],
+    "prescribed_values": {
+      "nccn": 80000000.0,
+      "aero_tau_sw": 0.001,
+      "aero_ssa_sw": 0.95,
+      "aero_g_sw": 0.65,
+      "aero_tau_lw": 0.0002
+    }
+  },
+  "wet": {
+    "callbacks": 61,
+    "checkpoint_arrays": 2257,
+    "history_variables": 104,
+    "tracers": [
+      "bm",
+      "nc",
+      "ni",
+      "nr",
+      "particula_precursor",
+      "particula_vapor",
+      "qc",
+      "qi",
+      "qm",
+      "qr",
+      "qv",
+      "tke"
+    ]
+  },
+  "visible_band_one_based": 11,
+  "visible_band_nm": [
+    441.5011037527594,
+    625.0
+  ],
+  "series_columns": [
+    "seconds_since_first_callback",
+    "prescribed_column_AOD",
+    "particula_column_AOD"
+  ],
+  "series": [
+    [
+      0.0,
+      0.0720000034198165,
+      0.00012219731498589682
+    ],
+    [
+      100.0,
+      0.0720000034198165,
+      0.00020270538102067803
+    ],
+    [
+      200.0,
+      0.0720000034198165,
+      0.00020274226046240073
+    ],
+    [
+      300.0,
+      0.0720000034198165,
+      0.00020281091767628822
+    ],
+    [
+      400.0,
+      0.0720000034198165,
+      0.0002031589858370353
+    ],
+    [
+      500.0,
+      0.0720000034198165,
+      0.00020364353815011783
+    ]
+  ]
+}

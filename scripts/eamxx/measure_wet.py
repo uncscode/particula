@@ -42,7 +42,12 @@ def prescribed(root):
                     ),
                 ):
                     after = f[start] + scale * f["donor"] / f["air"]
-                    host = field("particula_" + key + "_tend") * 100.0
+                    prefix = (
+                        "external_aerosol"
+                        if "external_aerosol_qv_tend" in h.variables
+                        else "particula"
+                    )
+                    host = field(prefix + "_" + key + "_tend") * 100.0
                     entry = field(prev) - 100 * field("p3_" + key + "_tend")
                     deltas.append(host)
                     abs_tol = 2e-17 if key == "qv" else 3e-12

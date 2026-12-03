@@ -1,5 +1,9 @@
 # Local CPU qualification for chemistry, aerosol liquid and wet optics
 
+The original coupled qualification used the Particula-specific host process. The [external aerosol repeat](report/summary.html#providers) compares the new adapter and an independent prescribed provider on EAMxx revision `046d4fcf5d`.
+
+On 3 December 2026 the generalized executable reproduced all 2,257 checkpoint arrays and all 104 native wet-history variables. The repeated chemistry, water, radiation, 47-step wet restart, two-step prescribed restart and frozen-layout checks returned the same numerical metrics as the original suite. The prescribed aerosol control retained all ten native tracers and reproduced its five specified outputs across every cell and band for six steps. [Provider results and executable checksum](report/provider-results.json)
+
 The two-gas mechanism is a controlled mass-transfer experiment. EAMxx transports the precursor A and condensable vapor B as kg/kg moist air. Particula carries dry seed plus condensed B, liquid water in kg per physical particle, represented number, and position. IDs are persistent for the lifetime of the release. The new callback is opt-in through the case runner's `--exchange-physics chemistry|water|wet-optics`. Plain `split` reproduces the earlier dry endpoint control.
 
 ## Exchange and physical assumptions
