@@ -341,7 +341,6 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:  # noqa: 
 
 def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
     """Freeze neutral/charged chamber geometry and explicit electric fields."""
-    from particula.dynamics.wall_loss._native import _controls
     from particula.dynamics.wall_loss.wall_loss_strategies import (
         ChargedWallLossStrategy,
         RectangularWallLossStrategy,
@@ -357,7 +356,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
         raise ValueError("wall-loss strategy has no prepared GPU translation")
     if aerosol.particles.distribution_type != "particle_resolved":
         raise ValueError("prepared wall loss requires particle_resolved")
-    _controls(strategy)
+    strategy._validate_configuration()
     charged = type(strategy) is ChargedWallLossStrategy
     geometry = (
         strategy.chamber_geometry
