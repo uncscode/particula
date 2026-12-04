@@ -8,7 +8,7 @@ description: Install Particula Helper in Codex or a supported ChatGPT workspace,
 
 ## Codex CLI
 
-Command syntax verified with Codex CLI 0.167.0:
+Add the Particula marketplace, install the plugin, and check that it appears in the list.
 
 ```bash
 codex plugin marketplace add uncscode/particula
