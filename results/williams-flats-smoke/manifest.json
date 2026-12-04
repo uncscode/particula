@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.703159647062421,
+  "package_source_sha256": "37e114829c085b3c4d99bf6ba03e72396500b2178a7992d51a6ce5bf8b05de29",
+  "scientific_source_sha256": "b768fdc4b56bc933859d13161b06c1b882e00e51593855e42fb0b55492028252",
+  "input_sha256": {
+    "website/public/study-data/williams-flats-smoke/replay.zip": "b8d86f44c0206a37314f7f0362c908c39c2e93e3d25e6f12ab9cf41d8f67ab3c"
+  },
+  "example": "williams-flats-smoke",
+  "fingerprint": "9acea25c5d25dc93eced7760673b26335e0c228e27242fe0ce5ad2cdb723739a",
+  "source": "docs/studies/literature/williams-flats-smoke/compare.py",
+  "revision": "d9f3ed787d985de2656990bcddb29a2b04b84113",
+  "package_dirty": false,
+  "executed_at": "2026-12-04T01:15:35.059263+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Aged aircraft hot fraction: 0.197\nboth training: 0.197 (0.189\u20130.211)\nfresh training: 0.294 (0.251\u20130.357)\n"
+      }
+    ],
+    [
+      {
+        "image": "figure-3-1.png"
+      }
+    ],
+    [
+      {
+        "image": "figure-4-1.png"
+      }
+    ],
+    [
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "figure-5-1.png": "e03c04ca214e1873a99a3c31f78c13b56b5ff5bfec298a45e24381fac3512720",
+    "figure-4-1.png": "882bab6ed29c53408a93ac764ee8d4ae2804ba5ed3632179d7f93a06d1e17061",
+    "figure-3-1.png": "f595437d5625710d7e066771839c3c5a075c087911cb7d1d628550e601178cc5",
+    "source.py": "4d023bb0bf8b00702b15f3aaa572ae73697c05a87eb9afd5210306e73b1454df"
+  }
+}
