@@ -78,11 +78,11 @@
         ]
       },
       {
-        "label": "Particula Helper",
+        "label": "Particula Agent Skills",
         "collapsed": true,
         "items": [
           {
-            "label": "Install Particula Helper",
+            "label": "Install Particula Agent Skills",
             "slug": "guide/agent-plugins"
           },
           {

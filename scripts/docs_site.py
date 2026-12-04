@@ -555,7 +555,7 @@ def prepare():
                 ),
                 "actions": [
                     {
-                        "text": "Get Particula Helper",
+                        "text": "Install agent skills",
                         "link": BASE + "guide/agent-plugins/",
                         "attrs": {"data-plugin-icon": "particula-helper"},
                     },

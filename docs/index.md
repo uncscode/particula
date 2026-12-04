@@ -25,6 +25,6 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
   <LinkCard title="Run a study" description="Start from a worked calculation, inspect its outputs, and adapt the Python script." href="/particula/studies/" />
   <LinkCard title="Explore the theory" description="Trace condensation, collisions, and transport back to their governing equations." href="/particula/theory/" />
   <LinkCard title="Look up an API" description="Find the inputs, units, and return values for a Particula function." href="/particula/api/" />
-  <LinkCard title="Use Particula Helper" description="Set up an assistant to design simulations and analyze results." href="/particula/guide/agent-plugins/" />
+  <LinkCard title="Use agent skills" description="Set up an assistant to design simulations and analyze results." href="/particula/guide/agent-plugins/" />
   <LinkCard title="Contribute" description="Add a physical model, test a calculation, or share a worked example." href="/particula/contribute/" />
 </CardGrid>
