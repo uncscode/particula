@@ -429,3 +429,22 @@ def test_declared_checksum_and_etag(archive, tmp_path):
     assert receipt["checksum"] == tile.checksum
     assert receipt["sha256"] == SHA
     assert receipt["http_etag"] == '"opaque-provider-tag"'
+
+
+def test_compound_crs_agrees_with_edition_xml(tmp_path):
+    """A vertical CRS named NAVD88 height uses the NAVD88 datum."""
+    rio = pytest.importorskip("rasterio")
+    path = tmp_path / "compound.tif"
+    with rio.open(FIX / "tiny.tif") as original:
+        profile = dict(
+            original.profile, crs=rio.crs.CRS.from_string("EPSG:4269+5703")
+        )
+        with rio.open(path, "w", **profile) as output:
+            output.write(original.read(1), 1)
+    info = inspect_terrain(path)
+    assert info["vertical_datum"] == "North American Vertical Datum 1988"
+    assert info["datum_source"] == "GeoTIFF"
+    assert info["elevation_units"] in ("metre", "m")
+    path.with_suffix(".xml").write_bytes(xml(records()[0]))
+    assert inspect_terrain(path)["issues"] == []
+    assert sample_terrain(path, -113 + 0.5 / 3600, 34 - 0.5 / 3600) == 0
