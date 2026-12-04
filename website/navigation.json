@@ -128,24 +128,6 @@
             "slug": "guide/data-model/ownership"
           },
           {
-            "label": "Archive downloads",
-            "collapsed": true,
-            "items": [
-              {
-                "label": "Download DOE ARM surface meteorology",
-                "slug": "guide/data-model/arm"
-              },
-              {
-                "label": "NASA Earthdata aerosol products",
-                "slug": "guide/data-model/earthdata"
-              },
-              {
-                "label": "Download Copernicus atmospheric reanalysis",
-                "slug": "guide/data-model/copernicus"
-              }
-            ]
-          },
-          {
             "label": "Instrument measurements",
             "collapsed": true,
             "items": [
@@ -166,6 +148,32 @@
                 "slug": "guide/data-model/measurement-processing"
               }
             ]
+          }
+        ]
+      },
+      {
+        "label": "Data sources",
+        "collapsed": true,
+        "items": [
+          {
+            "label": "Compare sources and access",
+            "slug": "guide/data-sources"
+          },
+          {
+            "label": "USGS 3DEP terrain tiles",
+            "slug": "guide/data-sources/usgs-3dep"
+          },
+          {
+            "label": "Download DOE ARM surface meteorology",
+            "slug": "guide/data-model/arm"
+          },
+          {
+            "label": "NASA Earthdata aerosol products",
+            "slug": "guide/data-model/earthdata"
+          },
+          {
+            "label": "Download Copernicus atmospheric reanalysis",
+            "slug": "guide/data-model/copernicus"
           }
         ]
       },

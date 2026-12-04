@@ -38,6 +38,30 @@ def _parser() -> argparse.ArgumentParser:
         )
         cmd.add_argument(source)
         cmd.add_argument("target", type=Path)
+    usgs = commands.add_parser(
+        "usgs-3dep-search", help="preview current terrain editions"
+    )
+    usgs.set_defaults(handler=_usgs)
+    usgs.add_argument(
+        "--bbox",
+        required=True,
+        nargs=4,
+        type=float,
+        metavar=("WEST", "SOUTH", "EAST", "NORTH"),
+    )
+    usgs.add_argument(
+        "--save", type=Path, help="save the dated selection as JSON"
+    )
+    terrain = commands.add_parser(
+        "usgs-3dep-download", help="retrieve dated terrain originals"
+    )
+    terrain.set_defaults(handler=_usgs)
+    terrain.add_argument("source_id", nargs="?")
+    terrain.add_argument("target", type=Path, nargs="?")
+    terrain.add_argument(
+        "--selection", type=Path, help="saved selection or acquisition manifest"
+    )
+    terrain.add_argument("--directory", type=Path)
     search = commands.add_parser(
         "earthdata-search", help="print NASA science files as JSON lines"
     )
@@ -99,6 +123,39 @@ def _print_search(args: argparse.Namespace) -> None:
         print(json.dumps(asdict(asset)))
 
 
+def _usgs(args):
+    from particula.data.sources._usgs_collection import (
+        _save_new,
+        selection_for,
+    )
+
+    if args.command == "usgs-3dep-search":
+        selection = selection_for(
+            args.bbox, sources.search_usgs_3dep(bbox=args.bbox)
+        )
+        if args.save:
+            _save_new(selection, args.save)
+        print(json.dumps(selection, indent=2))
+    elif (
+        args.selection
+        and args.directory
+        and not (args.source_id or args.target)
+    ):
+        print(
+            sources.download_usgs_3dep_selection(args.selection, args.directory)
+        )
+    elif (
+        args.source_id
+        and args.target
+        and not (args.selection or args.directory)
+    ):
+        print(sources.download_usgs_3dep(args.source_id, args.target))
+    else:
+        raise ValueError(
+            "Supply SOURCE_ID TARGET or --selection FILE --directory DIR."
+        )
+
+
 def _run(args: argparse.Namespace) -> None:
     match args.command:
         case "login" | "status" | "logout":
@@ -130,7 +187,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
-        _run(args)
+        getattr(args, "handler", _run)(args)
     except (
         sources.CredentialError,
         sources.DownloadError,

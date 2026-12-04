@@ -2732,5 +2732,24 @@
     "inputs": [
       "website/public/study-data/williams-flats-smoke/replay.zip"
     ]
+  },
+  "glendale-terrain": {
+    "title": "How much does ground elevation vary across Glendale?",
+    "source": "docs/studies/examples/glendale_terrain.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [
+      "docs/data/glendale-terrain/transect.csv",
+      "docs/data/glendale-terrain/edition.json"
+    ],
+    "invoke": "report = read_transect()\nfigure = plot_results(report)",
+    "full_canvas": true,
+    "data_expression": "report",
+    "replot_invoke": "figure = plot_results(saved_data)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": []
   }
 }

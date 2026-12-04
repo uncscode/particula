@@ -1,0 +1,30 @@
+{
+  "catalog_url": "https://tnmaccess.nationalmap.gov/api/v1/products",
+  "parameters": {
+    "datasets": "National Elevation Dataset (NED) 1 arc-second Current",
+    "bbox": "-112.25,33.50,-112.15,33.58",
+    "prodFormats": "GeoTIFF",
+    "outputFormat": "JSON",
+    "max": 10
+  },
+  "captured_utc": "2026-12-04T12:11:44.167239+00:00",
+  "reuse_terms": "USGS 3DEP public domain",
+  "tile": {
+    "source_id": "6a1e3b82b66b019f32f2b307",
+    "download_url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/historical/n34w113/USGS_1_n34w113_20260601.tif",
+    "publication_date": "2026-06-01",
+    "modified": "2026-06-01T20:10:11.751-06:00",
+    "bounds": [
+      -113.00166666658282,
+      32.9983333330178,
+      -111.99833333321618,
+      34.00166666638444
+    ],
+    "size_bytes": 52069616,
+    "citation": "U.S. Geological Survey, USGS 1 Arc Second n34w113 20260601. https://www.sciencebase.gov/catalog/item/6a1e3b82b66b019f32f2b307",
+    "vendor_metadata_url": "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_arc-second/geotiff/AZ_NorthCentral_B23/USGS_1_n34w113_20260601.xml",
+    "mask_url": null,
+    "checksum": null,
+    "resolution_arcsec": 1
+  }
+}

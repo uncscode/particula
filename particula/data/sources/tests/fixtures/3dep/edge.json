@@ -1,0 +1,42 @@
+{
+  "total": 2,
+  "items": [
+    {
+      "title": "USGS 1 Arc Second n34w112 20261027",
+      "sourceId": "6ae2aaff1ba49b24c5984e2c",
+      "vendorMetaUrl": "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_arc-second/geotiff/AZ_USFSR3_D23/USGS_1_n34w112_20261027.xml",
+      "publicationDate": "2026-10-27",
+      "lastUpdated": "2026-10-28T20:10:09.285-06:00",
+      "sizeInBytes": 53052120,
+      "downloadURL": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/historical/n34w112/USGS_1_n34w112_20261027.tif",
+      "urls": {
+        "TIFF": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/historical/n34w112/USGS_1_n34w112_20261027.tif"
+      },
+      "boundingBox": {
+        "minX": -112.00166666678268,
+        "maxX": -110.99833333341599,
+        "minY": 32.9983333330178,
+        "maxY": 34.00166666638444
+      }
+    },
+    {
+      "title": "USGS 1 Arc Second n34w113 20260601",
+      "sourceId": "6a1e3b82b66b019f32f2b307",
+      "vendorMetaUrl": "https://thor-f5.er.usgs.gov/ngtoc/metadata/waf/elevation/1_arc-second/geotiff/AZ_NorthCentral_B23/USGS_1_n34w113_20260601.xml",
+      "publicationDate": "2026-06-01",
+      "lastUpdated": "2026-06-01T20:10:11.751-06:00",
+      "sizeInBytes": 52069616,
+      "downloadURL": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/historical/n34w113/USGS_1_n34w113_20260601.tif",
+      "urls": {
+        "TIFF": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/historical/n34w113/USGS_1_n34w113_20260601.tif"
+      },
+      "boundingBox": {
+        "minX": -113.00166666658282,
+        "maxX": -111.99833333321618,
+        "minY": 32.9983333330178,
+        "maxY": 34.00166666638444
+      }
+    }
+  ],
+  "errors": []
+}

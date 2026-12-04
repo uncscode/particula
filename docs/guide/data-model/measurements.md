@@ -13,15 +13,9 @@ analysis, such as applying ARM MET quality flags and converting the measured
 temperature, pressure, and humidity into model inputs. For size distributions,
 optics, composition and particle counters, see [ARM aerosol instruments](arm-aerosol.md).
 
-Choose the archive whose data you need. Each guide walks through registering
-in your browser, obtaining the provider credential, saving it locally and verifying
-a first protected download.
-
-| Source | First file or selection |
-| --- | --- |
-| [DOE ARM](arm.md) | One day of surface meteorology, converted to a Particula environment |
-| [NASA Earthdata](earthdata.md) | One MODIS MAIAC land aerosol optical depth granule |
-| [Copernicus ADS](copernicus.md) | One CAMS global reanalysis field over New Mexico |
+Compare the available measurements, reanalysis and terrain in the
+[data sources table](../data-sources/index.md). For providers that require
+credentials, use the setup steps below and follow the provider's walkthrough.
 
 The archive commands are available in the development checkout containing
 `particula-data`. From the repository root, activate a Python 3.12+ environment.

@@ -42,6 +42,7 @@ particula-data = "particula.data.sources.__main__:main"
 
 [project.optional-dependencies]
 auth = ["keyring>=25,<26"]
+terrain = ["rasterio>=1.4,<2"]
 data = [
     "polars[cloudpickle]>=1.32,<3", "jsonschema>=4.18", "pint>=0.24", "matplotlib>=3.8",
     "tzdata",
@@ -58,6 +59,7 @@ extra = [
     "matplotlib>=3.8", "pandas", "pint", "thermo", "tqdm",
 ]
 all = [
+    "particula[terrain]",
     "particula[data]",
     "particula[dev]",
     "particula[extra]",
