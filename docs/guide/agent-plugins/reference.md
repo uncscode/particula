@@ -40,6 +40,7 @@ are illustrative parameters, not measured or calibrated research results.
 
 | Evidence | Status / boundary |
 | --- | --- |
+| Latest Codex, Claude Code and OpenCode 2 CLIs | [Live discovery checks](https://github.com/uncscode/particula/actions/workflows/plugin-discovery.yml) install the checkout in isolated profiles on PRs to main and daily on main. Each job records the CLI version and checks every bundled skill. |
 | Codex CLI 0.167.0; Claude Code 2.1.319 | Local marketplace/package installation tested in isolated configurations; see the PR for recorded commands |
 | OpenCode 2.1.3 / SDK 2.1.3 | Original six-skill inventory discovered in a live isolated host from an extracted npm package; installed-package tests cover paths, reload, duplicate preservation, and cleanup |
 | Python 3.12 / Particula 0.2.14 | Condensation numerical smoke and time-step comparison passed for the documented bounded case |
@@ -48,11 +49,8 @@ are illustrative parameters, not measured or calibrated research results.
 | Model-driven end-to-end conversations | Separate from installation tests; not claimed by the automated checks |
 | GPU | Not qualified by CPU smoke tests |
 
-The six repository skills include example authoring; the historical host checks
-above do not establish live discovery or model-driven execution of the expanded
-catalog. Validate the updated package in the target host after installation.
-
-These CLI versions are tested targets, not inferred minimum supported versions.
+The exact versions above record earlier manual checks. For the current catalog,
+open a discovery job to see the CLI version and result for that run.
 If an install command is absent, consult your host's `--help` and update it or
 use its documented local-package flow.
 

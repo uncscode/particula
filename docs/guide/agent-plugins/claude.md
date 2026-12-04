@@ -8,7 +8,7 @@ description: Install Particula Helper for Claude Code and review the package, pr
 
 ## Claude Code
 
-Command syntax verified with Claude Code 2.1.319:
+Add the Particula marketplace, install the plugin, and check that it appears in the list.
 
 ```bash
 claude plugin marketplace add uncscode/particula
