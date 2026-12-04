@@ -201,12 +201,17 @@ def acquire_tile(tile: TerrainTile, target: Path, pins: dict) -> Path:
     if target.suffix.lower() not in {".tif", ".tiff"}:
         raise ValueError("Supply a local TIFF filename.")
     target.parent.mkdir(parents=True, exist_ok=True)
+    checksums = _companion_pins(target, tile, pins)
     xml = target.with_suffix(".xml")
+    mask = Path(str(target) + ".msk")
     assets = [(xml, tile.metadata_url, "xml")]
     if tile.mask_url:
-        assets.append((Path(str(target) + ".msk"), tile.mask_url, "mask"))
+        assets.append((mask, tile.mask_url, "mask"))
+    elif os.path.lexists(mask):
+        raise ValueError(
+            f"Found an unselected mask beside {target.name}: {mask}"
+        )
     assets.append((target, tile.download_url, "tiff"))
-    checksums = _companion_pins(target, tile, pins)
     with TemporaryDirectory(dir=target.parent) as temp:
         folder = Path(temp)
         staged = []
