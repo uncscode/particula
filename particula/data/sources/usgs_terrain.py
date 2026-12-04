@@ -51,6 +51,26 @@ def _unit(value):
     return "m" if unit in {"m", "meter", "meters", "metre", "metres"} else unit
 
 
+def _known_datum(value):
+    if value is None:
+        return None
+    normalized = re.sub(r"[^a-z0-9]", "", value.casefold())
+    if normalized in {
+        "",
+        "unknown",
+        "unspecified",
+        "undefined",
+        "notavailable",
+        "notapplicable",
+        "notprovided",
+        "notreported",
+        "none",
+        "na",
+    }:
+        return None
+    return value.strip()
+
+
 def _vertical(value):
     text = re.sub(r"[^a-z0-9]", "", value.lower())
     if text in {
@@ -91,10 +111,14 @@ def inspect_terrain(path: str | Path) -> dict:
         axis_unit = axes[0].get("unit") if axes else None
         if isinstance(axis_unit, dict):
             axis_unit = axis_unit.get("name")
-        xml_datum = fields.get("vertical_datum")
+        xml_datum = _known_datum(fields.get("vertical_datum"))
         datums = [
             d
-            for d in (xml_datum, frame.get("name"), tags.get("VERTICAL_DATUM"))
+            for d in (
+                xml_datum,
+                _known_datum(frame.get("name")),
+                _known_datum(tags.get("VERTICAL_DATUM")),
+            )
             if d
         ]
         units = [

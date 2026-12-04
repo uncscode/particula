@@ -1,6 +1,7 @@
 """Immutable deployment of original terrain assets and their receipts."""
 
 import hashlib
+import mmap
 import os
 import struct
 from dataclasses import asdict
@@ -17,45 +18,93 @@ from particula.data.sources.usgs_3dep import TERMS, TerrainTile
 from particula.data.sources.usgs_terrain import _xml_fields, inspect_terrain
 
 
-def _tiff(path: Path, *, geo=True):
-    """Check raster storage tags and GeoKeys without loading GDAL."""
-    with path.open("rb") as stream:
-        endian = {b"II": "<", b"MM": ">"}.get(stream.read(2))
-        if not endian:
-            raise ValueError("Invalid TIFF byte order.")
-        try:
-            magic = struct.unpack(endian + "H", stream.read(2))[0]
-            if magic == 42:
-                fmt, size, entry = "I", "H", 12
-            elif magic == 43 and struct.unpack(
-                endian + "HH", stream.read(4)
-            ) == (8, 0):
-                fmt, size, entry = "Q", "Q", 20
-            else:
-                raise ValueError("Invalid TIFF signature.")
-            offset = struct.unpack(
-                endian + fmt, stream.read(struct.calcsize(fmt))
-            )[0]
-            stream.seek(offset)
-            count = struct.unpack(
-                endian + size, stream.read(struct.calcsize(size))
-            )[0]
-            if not 0 < count <= 65535:
-                raise ValueError("Invalid TIFF directory.")
-            tags = set()
-            for _ in range(count):
-                record = stream.read(entry)
-                if len(record) != entry:
-                    raise ValueError("Truncated TIFF entry.")
-                tags.add(struct.unpack(endian + "H", record[:2])[0])
-        except (struct.error, OverflowError) as exc:
-            raise ValueError("Truncated TIFF directory.") from exc
+def _integer_values(data, endian, word, record):
+    """Iterate unsigned TIFF values stored inline or in an offset table."""
+    kind, count = struct.unpack_from(endian + "H" + word, data, record + 2)
+    formats = {3: "H", 4: "I", 16: "Q"}
+    if kind not in formats or not count:
+        raise ValueError("Invalid TIFF storage array.")
+    value_format = struct.Struct(endian + formats[kind])
+    length = count * value_format.size
+    inline_width = struct.calcsize(word)
+    start = record + 4 + inline_width
+    if length > inline_width:
+        start = struct.unpack_from(endian + word, data, start)[0]
+    if start + length > len(data):
+        raise ValueError("Truncated TIFF storage array.")
+    return (
+        value_format.unpack_from(data, i)[0]
+        for i in range(start, start + length, value_format.size)
+    )
+
+
+def _check_pixels(data, endian, word, tags):
+    """Verify every encoded strip or tile lies inside the original file."""
+    offsets, sizes = (324, 325) if 324 in tags else (273, 279)
+    if offsets not in tags or sizes not in tags:
+        raise ValueError("Missing TIFF pixel storage tags.")
+    starts = _integer_values(data, endian, word, tags[offsets])
+    lengths = _integer_values(data, endian, word, tags[sizes])
+    for start, length in zip(starts, lengths, strict=True):
+        # GDAL can represent an implicit sparse block with a zero pair.
+        if bool(start) != bool(length) or start + length > len(data):
+            raise ValueError("TIFF pixel block extends outside the file.")
+
+
+def _check_directories(data, endian, word, directory_count, offset, geo):
+    """Check the raster directory and any chained overview directories."""
+    seen = set()
+    entry_size = 4 + 2 * struct.calcsize(word)
+    while offset:
+        if offset in seen:
+            raise ValueError("Circular TIFF directory chain.")
+        count = struct.unpack_from(endian + directory_count, data, offset)[0]
+        start = offset + struct.calcsize(directory_count)
+        end = start + count * entry_size
         if (
-            not {256, 257} <= tags
-            or not tags.intersection({273, 324})
-            or (geo and 34735 not in tags)
+            count == 0
+            or count > 65535
+            or end + struct.calcsize(word) > len(data)
+        ):
+            raise ValueError("Invalid TIFF directory length.")
+        tags = {
+            struct.unpack_from(endian + "H", data, i)[0]: i
+            for i in range(start, end, entry_size)
+        }
+        if not {256, 257} <= tags.keys() or (
+            geo and not seen and 34735 not in tags
         ):
             raise ValueError("Missing raster or georeference tags in TIFF.")
+        _check_pixels(data, endian, word, tags)
+        seen.add(offset)
+        offset = struct.unpack_from(endian + word, data, end)[0]
+    if not seen:
+        raise ValueError("Missing TIFF directory.")
+
+
+def _tiff(path: Path, *, geo=True):
+    """Check classic TIFF and BigTIFF storage ranges without loading GDAL."""
+    with path.open("rb") as stream:
+        if os.fstat(stream.fileno()).st_size < 8:
+            raise ValueError("Truncated TIFF header.")
+        with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            endian = {b"II": "<", b"MM": ">"}.get(data[:2])
+            if not endian:
+                raise ValueError("Invalid TIFF byte order.")
+            try:
+                magic = struct.unpack_from(endian + "H", data, 2)[0]
+                if magic == 42:
+                    word, count, start = "I", "H", 4
+                elif magic == 43 and struct.unpack_from(
+                    endian + "HH", data, 4
+                ) == (8, 0):
+                    word, count, start = "Q", "Q", 8
+                else:
+                    raise ValueError("Invalid TIFF signature.")
+                offset = struct.unpack_from(endian + word, data, start)[0]
+                _check_directories(data, endian, word, count, offset, geo)
+            except (OverflowError, struct.error) as exc:
+                raise ValueError("Truncated TIFF directory.") from exc
 
 
 def _compare(name, algorithm, expected, observed):
@@ -78,6 +127,8 @@ def _verified(path, tile, url, pin):
         raise ValueError(f"Existing {path.name} belongs to another asset.")
     if pin:
         _compare(path.name, "sha256", pin, receipt["sha256"])
+    if url == tile.download_url:
+        _check_companions(receipt, tile, path)
     if url == tile.download_url and tile.size_bytes is not None:
         if receipt["size_bytes"] != tile.size_bytes:
             raise ValueError(
@@ -87,6 +138,19 @@ def _verified(path, tile, url, pin):
     if url == tile.download_url and tile.checksum is not None:
         _check_provider_checksum(path, tile.checksum, receipt["sha256"])
     return receipt
+
+
+def _check_companions(receipt, tile, path):
+    # Earlier receipts recorded the mask URL without companion digests.
+    recorded = {"xml", "mask"} if receipt.get("mask_url") else {"xml"}
+    bound = receipt.get("companion_sha256", {})
+    selected = {"xml", "mask"} if tile.mask_url else {"xml"}
+    if recorded != selected or (
+        "companion_sha256" in receipt and set(bound) != selected
+    ):
+        raise ValueError(
+            f"Selected companions differ from the receipt for {path.name}."
+        )
 
 
 def _check_provider_checksum(path, checksum, sha256):
@@ -120,15 +184,7 @@ def _publish(staged: Path, target: Path, receipt):
         pass
 
 
-def acquire_tile(tile: TerrainTile, target: Path, pins: dict) -> Path:
-    if target.suffix.lower() not in {".tif", ".tiff"}:
-        raise ValueError("Supply a local TIFF filename.")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    xml = target.with_suffix(".xml")
-    assets = [(xml, tile.metadata_url, "xml")]
-    if tile.mask_url:
-        assets.append((Path(str(target) + ".msk"), tile.mask_url, "mask"))
-    assets.append((target, tile.download_url, "tiff"))
+def _companion_pins(target, tile, pins):
     checksums = dict(pins)
     if target.exists():
         cached = _verified(
@@ -138,6 +194,19 @@ def acquire_tile(tile: TerrainTile, target: Path, pins: dict) -> Path:
             if role in checksums:
                 _compare(target.name, role + " sha256", checksums[role], digest)
             checksums[role] = digest
+    return checksums
+
+
+def acquire_tile(tile: TerrainTile, target: Path, pins: dict) -> Path:
+    if target.suffix.lower() not in {".tif", ".tiff"}:
+        raise ValueError("Supply a local TIFF filename.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    xml = target.with_suffix(".xml")
+    assets = [(xml, tile.metadata_url, "xml")]
+    if tile.mask_url:
+        assets.append((Path(str(target) + ".msk"), tile.mask_url, "mask"))
+    assets.append((target, tile.download_url, "tiff"))
+    checksums = _companion_pins(target, tile, pins)
     with TemporaryDirectory(dir=target.parent) as temp:
         folder = Path(temp)
         staged = []
@@ -146,6 +215,8 @@ def acquire_tile(tile: TerrainTile, target: Path, pins: dict) -> Path:
             local = folder / path.name
             if path.exists():
                 receipt = _verified(path, tile, url, checksums.get(role))
+                if role != "xml":
+                    _tiff(path, geo=role == "tiff")
                 # GDAL resolves masks and edition XML beside the raster.
                 os.link(path, local)
             else:
