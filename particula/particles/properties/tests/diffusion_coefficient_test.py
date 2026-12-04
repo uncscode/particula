@@ -32,6 +32,8 @@ def test_system_state_diffusion_scales_with_inverse_pressure_in_rarefied_air() -
     radius = np.array([50e-9, 100e-9])
     at_20_pa = get_diffusion_coefficient_via_system_state(radius, 295.0, 20.0)
     at_10_pa = get_diffusion_coefficient_via_system_state(radius, 295.0, 10.0)
+    assert isinstance(at_20_pa, np.ndarray) and at_20_pa.shape == radius.shape
+    assert isinstance(at_10_pa, np.ndarray) and at_10_pa.shape == radius.shape
     # Kn exceeds 3000 at both pressures, so the neglected terms are of
     # relative order 1/Kn. Doubling the radius at fixed pressure gives D/4.
     np.testing.assert_allclose(
