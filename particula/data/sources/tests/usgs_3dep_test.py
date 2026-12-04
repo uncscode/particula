@@ -448,3 +448,28 @@ def test_compound_crs_agrees_with_edition_xml(tmp_path):
     path.with_suffix(".xml").write_bytes(xml(records()[0]))
     assert inspect_terrain(path)["issues"] == []
     assert sample_terrain(path, -113 + 0.5 / 3600, 34 - 0.5 / 3600) == 0
+
+
+def test_revised_preview_size_preserves_cached_edition(archive, tmp_path):
+    """A known catalog size must agree even when the local receipt verifies."""
+    tile = records()[0]
+    dest = tmp_path / "originals"
+    first = sources.save_usgs_3dep_selection(
+        [tile], tmp_path / "first.json", bbox=BOX
+    )
+    completed = sources.download_usgs_3dep_selection(first, dest)
+    revised = replace(tile, size_bytes=len(TIFF) + 1)
+    second = sources.save_usgs_3dep_selection(
+        [revised], tmp_path / "second.json", bbox=BOX
+    )
+    archive.side_effect = AssertionError(
+        "Existing original should be checked offline"
+    )
+    with pytest.raises(
+        ValueError,
+        match=f"selected {len(TIFF) + 1} bytes, verified {len(TIFF)}",
+    ):
+        sources.download_usgs_3dep_selection(second, dest)
+    assert list(dest.glob("acquisition-*.json")) == [completed]
+    original = dest / tile.source_id / tile.edition / tile.filename
+    assert sources.verify_download(original)["sha256"] == SHA
