@@ -96,7 +96,13 @@ def json_response(url: str, **kwargs) -> dict:
 
 
 def download(
-    url: str, target: Path, *, source: dict, headers=None, size=None
+    url: str,
+    target: Path,
+    *,
+    source: dict,
+    headers=None,
+    size=None,
+    record_etag=False,
 ) -> Path:
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -136,6 +142,8 @@ def download(
                         )
                 count = out.tell()
                 out.close()
+                if record_etag and (etag := stream.headers.get("ETag")):
+                    source = {**source, "http_etag": etag}
                 _record(target, partial, digest.hexdigest(), count, source)
                 partial.replace(target)
             finally:

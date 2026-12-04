@@ -7463,6 +7463,24 @@
       }
     },
     {
+      "source": "docs/guide/data-sources/index.md",
+      "title": "Data sources",
+      "topic": "applications",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/data-sources/usgs-3dep.md",
+      "title": "Collect USGS 3DEP terrain tiles",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/data-model/arm-aerosol.md",
       "title": "Process ARM aerosol instrument data",
       "topic": "representations-measures",
@@ -8148,6 +8166,26 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/examples/glendale_terrain.py",
+      "title": "How much does ground elevation vary across Glendale?",
+      "topic": "atmosphere",
+      "also": [],
+      "role": "Studies",
+      "study": {
+        "id": "glendale-terrain",
+        "runs": [
+          "glendale-terrain"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "label": "Retrieve USGS elevation tiles",
+            "target": "docs/guide/data-sources/usgs-3dep.md"
+          }
+        ]
+      }
     }
   ],
   "supporting": [

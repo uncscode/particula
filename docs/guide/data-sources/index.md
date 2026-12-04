@@ -1,0 +1,30 @@
+---
+description: Compare atmospheric observations, reanalysis and terrain archives by data product, search access and download credentials.
+---
+
+# Data sources
+
+Choose the source by the quantity your study needs. A 3DEP tile gives the ground
+elevation beneath a site. An ARM instrument can measure aerosol properties at
+that site. Earthdata offers satellite and aircraft products, while the Copernicus
+Atmosphere Data Store supplies gridded atmospheric fields.
+
+| Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
+| --- | --- | --- | --- |
+| [USGS 3DEP](usgs-3dep.md) | Bare-earth elevation for a US study domain in one-arc-second GeoTIFF tiles, with edition metadata | Open bounding-box search | Open. No account or API token. [USGS National Map](https://apps.nationalmap.gov/tnmaccess/) |
+| [DOE ARM](../data-model/arm.md) | Site meteorology and instrument time series, including aerosol number, size, optical properties and composition | ARM Live file listing uses an ARM username and access token | Same username and token. [ARM Live](https://armlive.svcs.arm.gov/) |
+| [NASA Earthdata](../data-model/earthdata.md) | Satellite aerosol optical depth and vertical profiles, aircraft observations, and atmospheric model products | Open search of public NASA Common Metadata Repository records | Earthdata Login token for protected science files. [NASA account guidance](https://urs.earthdata.nasa.gov/documentation/what_do_i_need_to_know) |
+| [Copernicus Atmosphere Data Store](../data-model/copernicus.md) | CAMS atmospheric composition reanalysis, including gridded aerosol optical depth by time and region | Open dataset catalog | Sign in, accept the dataset terms, and use a personal access token to submit and collect an ADS job. [ADS API setup](https://ads.atmosphere.copernicus.eu/how-to-api) |
+
+Each walkthrough shows how to obtain one original file with the
+`particula-data` command or `particula.data.sources` in Python. Retain the
+file and its adjacent `.particula-provenance/` directory together. Later,
+`particula-data verify FILE` recomputes the SHA-256 and finds the receipt
+without contacting the provider. For a protected archive, the
+[credential setup guide](../data-model/measurements.md#authenticate-once-and-download-archive-files)
+covers desktop and batch access.
+
+Looking for **ESA EarthCARE**? The Particula integration for extinction and
+target-classification profiles is proposed in [issue #1806](https://github.com/uncscode/particula/issues/1806).
+ESA's own walkthrough supports open catalog discovery and uses an authorized EO
+Sign In account token for data access. [ESA EarthCARE access example](https://catalog.maap.eo.esa.int/doc/examples/ESAMAAP_ecdataaccess.html)

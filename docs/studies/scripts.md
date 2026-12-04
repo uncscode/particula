@@ -119,6 +119,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [How long can a ridge crossing lift a parcel above water saturation?](examples/thermodynamics/parcel-experiments/mountain_wave.py)
 - [How long does an evaporating droplet take to reach two-liquid equilibrium?](examples/thermodynamics/equilibria/aiomfac_evaporating_droplet.py)
 - [How many particles remain eligible to activate as a chamber is diluted?](examples/thermodynamics/activity/equilibrium_ccn_spectrum.py)
+- [How much does ground elevation vary across Glendale?](examples/glendale_terrain.py)
 - [How much energy accompanies a condensation step?](examples/particle-processes/condensation/condensation_latent_heat.py)
 - [How much less energy does the modeled summer cloud reflect in a day?](literature/bai-limonene/reflected_energy.py)
 - [How strongly does curvature raise equilibrium vapor pressure?](examples/thermodynamics/particle-properties/particle_surface_tutorial.py)

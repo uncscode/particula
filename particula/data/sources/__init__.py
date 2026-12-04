@@ -1,8 +1,12 @@
-"""Authenticated archive access independent of optional provider SDKs."""
+"""Scientific archive access independent of optional provider SDKs."""
 
 from typing import TYPE_CHECKING
 
 from particula.data.sources._http import DownloadError
+from particula.data.sources._usgs_collection import (
+    download_usgs_3dep_selection,
+    save_usgs_3dep_selection,
+)
 from particula.data.sources.auth import (
     CredentialError,
     credential_status,
@@ -17,6 +21,11 @@ from particula.data.sources.providers import (
     download_earthdata,
     list_arm_files,
     submit_copernicus,
+)
+from particula.data.sources.usgs_3dep import (
+    TerrainTile,
+    download_usgs_3dep,
+    search_usgs_3dep,
 )
 
 if TYPE_CHECKING:
@@ -37,6 +46,11 @@ def __getattr__(name: str):
 
 __all__ = [
     "EarthdataFile",
+    "TerrainTile",
+    "download_usgs_3dep_selection",
+    "save_usgs_3dep_selection",
+    "search_usgs_3dep",
+    "download_usgs_3dep",
     "arm_environment_from_fields",
     "read_arm_environment",
     "search_earthdata",
