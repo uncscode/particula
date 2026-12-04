@@ -473,3 +473,108 @@ def test_revised_preview_size_preserves_cached_edition(archive, tmp_path):
     assert list(dest.glob("acquisition-*.json")) == [completed]
     original = dest / tile.source_id / tile.edition / tile.filename
     assert sources.verify_download(original)["sha256"] == SHA
+
+
+@pytest.mark.parametrize("remove_mask", [False, True])
+def test_cached_mask_cannot_be_omitted(archive, tmp_path, remove_mask):
+    """A revised preview cannot discard the edition's bound validity mask."""
+    tile = records()[0]
+    masked = replace(tile, mask_url=tile.download_url + ".msk")
+    target = tmp_path / "data" / tile.source_id / tile.edition / tile.filename
+    archive.side_effect = [reply(xml(tile)), reply(TIFF), reply(TIFF)]
+    sources.download_usgs_3dep(masked, target)
+    if remove_mask:
+        Path(str(target) + ".msk").unlink()
+    saved = sources.save_usgs_3dep_selection(
+        [tile], tmp_path / "new.json", bbox=BOX
+    )
+    archive.side_effect = AssertionError("Cache mismatches must fail locally")
+    with pytest.raises(ValueError, match="companions differ"):
+        sources.download_usgs_3dep_selection(saved, tmp_path / "data")
+    assert not list((tmp_path / "data").glob("acquisition-*.json"))
+    assert sources.verify_download(target)["companion_sha256"]["mask"] == SHA
+
+
+def test_incomplete_pixel_strip_fails_before_publication(archive, tmp_path):
+    """An HTTP length matching a shortened original cannot verify its pixels."""
+    tile = replace(records()[0], size_bytes=None)
+    saved = sources.save_usgs_3dep_selection(
+        [tile], tmp_path / "saved.json", bbox=BOX
+    )
+    incomplete = TIFF[:-1]
+    archive.side_effect = [
+        reply(xml(tile)),
+        reply(incomplete, **{"Content-Length": str(len(incomplete))}),
+    ]
+    with pytest.raises(ValueError, match="pixel block"):
+        sources.download_usgs_3dep_selection(saved, tmp_path / "originals")
+    assert not list((tmp_path / "originals").rglob("*.tif"))
+    assert not list((tmp_path / "originals").glob("acquisition-*.json"))
+
+
+@pytest.mark.parametrize("kind", ["YES", "NO"])
+@pytest.mark.parametrize("endian", ["BIG", "LITTLE"])
+def test_tiled_storage_tables(tmp_path, kind, endian):
+    """Check all four blocks, including out-of-line arrays in both TIFF formats."""
+    import numpy as np
+    from particula.data.sources._usgs_transfer import _tiff
+
+    rio = pytest.importorskip("rasterio")
+    path = tmp_path / "tiled.tif"
+    with rio.open(FIX / "tiny.tif") as src:
+        profile = dict(
+            src.profile,
+            tiled=True,
+            blockxsize=16,
+            blockysize=16,
+            height=32,
+            width=32,
+            BIGTIFF=kind,
+            ENDIANNESS=endian,
+        )
+    with rio.open(path, "w", **profile) as dst:
+        dst.write(np.arange(1024, dtype=np.float32).reshape(32, 32), 1)
+    _tiff(path)
+    with path.open("r+b") as stream:
+        stream.truncate(path.stat().st_size - 1)
+    with pytest.raises(ValueError, match="pixel block"):
+        _tiff(path)
+
+
+@pytest.mark.parametrize(
+    "placeholder", ["Unknown", "   ", "N/A", "Unspecified"]
+)
+def test_placeholder_datum(tmp_path, placeholder):
+    """Only an identified datum can qualify the elevation for sampling."""
+    rio = pytest.importorskip("rasterio")
+    path = tmp_path / "site.tif"
+    path.write_bytes(TIFF)
+    path.with_suffix(".xml").write_bytes(
+        xml(records()[0]).replace(b"NAVD88", placeholder.encode())
+    )
+    assert inspect_terrain(path)["vertical_datum"] is None
+    assert inspect_terrain(path)["datum_source"] is None
+    with pytest.raises(ValueError, match="vertical datum"):
+        sample_terrain(path, -113, 34)
+    with rio.open(path, "r+") as src:
+        src.update_tags(VERTICAL_DATUM="NAVD88")
+    assert inspect_terrain(path)["datum_source"] == "GeoTIFF"
+    assert sample_terrain(path, -113, 34) == 0
+
+
+def test_original_receipt_without_companion_digests(archive, tmp_path):
+    """Pre-digest receipts still verify their original selected companion files."""
+    tile = records()[0]
+    target = sources.download_usgs_3dep(tile, tmp_path / tile.filename)
+    receipt_file = next(
+        (target.parent / ".particula-provenance" / target.name).glob("*.json")
+    )
+    legacy = json.loads(receipt_file.read_text())
+    del legacy["companion_sha256"]
+    receipt_file.write_text(json.dumps(legacy))
+    archive.side_effect = AssertionError("Verified local files must be reused")
+    assert sources.download_usgs_3dep(tile, target) == target
+    with pytest.raises(ValueError, match="companions differ"):
+        sources.download_usgs_3dep(
+            replace(tile, mask_url=tile.download_url + ".msk"), target
+        )
