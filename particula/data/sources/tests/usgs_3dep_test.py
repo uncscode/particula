@@ -11,7 +11,13 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from particula.data import sources
-from particula.data.sources import _http, _usgs_collection, auth, usgs_3dep
+from particula.data.sources import (
+    _http,
+    _usgs_collection,
+    _usgs_transfer,
+    auth,
+    usgs_3dep,
+)
 from particula.data.sources.__main__ import main
 from particula.data.sources.tests.archive_test import reply
 from particula.data.sources.usgs_terrain import inspect_terrain, sample_terrain
@@ -493,6 +499,55 @@ def test_cached_mask_cannot_be_omitted(archive, tmp_path, remove_mask):
         sources.download_usgs_3dep_selection(saved, tmp_path / "data")
     assert not list((tmp_path / "data").glob("acquisition-*.json"))
     assert sources.verify_download(target)["companion_sha256"]["mask"] == SHA
+
+
+def test_interrupted_masked_download_requires_mask_on_retry(
+    archive, tmp_path, monkeypatch
+):
+    """A retry must account for the mask already published beside the TIFF."""
+    tile = records()[0]
+    masked = replace(tile, mask_url=tile.download_url + ".msk")
+    dest = tmp_path / "data"
+    target = dest / tile.source_id / tile.edition / tile.filename
+    saved = sources.save_usgs_3dep_selection(
+        [tile], tmp_path / "unmasked.json", bbox=BOX
+    )
+    publish = _usgs_transfer._publish
+
+    def interrupt(staged, path, receipt):
+        if path == target:
+            raise OSError("Interrupted TIFF publication")
+        publish(staged, path, receipt)
+
+    archive.side_effect = [reply(xml(tile)), reply(TIFF), reply(TIFF)]
+    with monkeypatch.context() as patch:
+        patch.setattr(_usgs_transfer, "_publish", interrupt)
+        with pytest.raises(OSError, match="Interrupted TIFF publication"):
+            sources.download_usgs_3dep(masked, target)
+
+    archive.reset_mock()
+    archive.side_effect = [reply(TIFF)]
+    with pytest.raises(ValueError, match="unselected mask"):
+        sources.download_usgs_3dep_selection(saved, dest)
+    archive.assert_not_called()
+    assert not target.exists()
+    assert not list(dest.glob("acquisition-*.json"))
+    assert sources.verify_download(Path(str(target) + ".msk"))["sha256"] == SHA
+
+    assert sources.download_usgs_3dep(masked, target) == target
+    assert sources.verify_download(target)["companion_sha256"]["mask"] == SHA
+    assert archive.call_count == 1
+
+
+def test_unmasked_cache_rejects_adjacent_mask(archive, tmp_path):
+    """GDAL would use an adjacent mask even when the receipt omits it."""
+    tile = records()[0]
+    target = sources.download_usgs_3dep(tile, tmp_path / tile.filename)
+    Path(str(target) + ".msk").write_bytes(TIFF)
+    archive.reset_mock()
+    with pytest.raises(ValueError, match="unselected mask"):
+        sources.download_usgs_3dep(tile, target)
+    archive.assert_not_called()
 
 
 def test_incomplete_pixel_strip_fails_before_publication(archive, tmp_path):
