@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Hot residue in aged Williams Flats smoke</title>
+  <desc id="desc">NASA’s DC-8-72 samples the Williams Flats fire plume. The plan view shows its swept wings and four engine nacelles. About 20 percent of the aged optical volume survived the hot heater. Two Particula fits reproduce that fraction. With the organic hydrogen-to-carbon ratio withheld, cumulative vapor uptake is 0.074. Fitting that ratio and allowing oxidation of a hydrogen-rich surrogate in particles gives 0.017 micrograms per standard cubic metre per ppbv excess carbon monoxide.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g transform="translate(263,14)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 91 39 70 58 84 78 71 103 89 133 78 162 94H14Z" fill="#B5C9BD"/>
+    <path d="M36 76C36 64 47 64 43 54 54 59 55 65 55 69 60 64 59 60 62 59 68 68 65 76 59 81Z" fill="#AA563B"/>
+    <path d="M51 55C40 39 52 30 66 33 65 19 86 18 92 28 111 19 124 31 144 29 160 26 169 34 189 31 171 42 147 37 126 43 99 52 85 41 70 48 61 53 61 58 58 60Z" fill="#ADB6AC"/>
+    <!-- Plan view, nose toward the plume. NASA lists length 157 ft, span 148 ft. -->
+    <g transform="translate(170 51)" fill="#294951">
+      <!-- Swept main wings and horizontal stabilizers. -->
+      <path d="M35 -2 61 -40 64 -41 63 -36 49 -3 50 3 63 36 64 41 61 40 35 2Z"/>
+      <path d="M73 -2 84 -15 87 -15 83 -2 83 2 87 15 84 15 73 2Z"/>
+      <!-- Two forward-projecting turbofans per wing. -->
+      <g fill="#136671" stroke="#243E43" stroke-width="0.8">
+        <rect x="36" y="-18.4" width="12" height="3.8" rx="1.5"/>
+        <rect x="47" y="-31.7" width="10.5" height="3.6" rx="1.4"/>
+        <rect x="36" y="14.6" width="12" height="3.8" rx="1.5"/>
+        <rect x="47" y="28.1" width="10.5" height="3.6" rx="1.4"/>
+      </g>
+      <path d="M0 0Q2 -2.9 9 -3.2L65 -3.2Q78 -2.8 87 0 78 2.8 65 3.2H9Q2 2.9 0 0Z"/>
+    </g>
+    <text x="103" y="66" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="bold" fill="#294951">NASA DC-8</text>
+  </g>
+  <g font-family="DejaVu Sans, sans-serif" fill="#243E43">
+    <text x="18" y="119" font-size="19" font-weight="bold">Aged smoke at 350 °C</text>
+    <text x="18" y="144" font-size="16">Aircraft: 19.7% volume retained</text>
+    <path d="M18 159H281" stroke="#C8BBAC"/>
+    <text x="18" y="181" font-size="15" font-weight="bold">Particula vapor uptake</text>
+    <text x="18" y="199" font-size="12">µg per standard m³ per ppbv excess CO</text>
+    <text x="18" y="223" font-size="13">H:C withheld</text>
+    <rect x="18" y="229" width="194" height="12" fill="#72677D"/>
+    <text x="220" y="241" font-size="15">0.074</text>
+    <text x="18" y="263" font-size="13">H:C fitted + particle oxidation</text>
+    <rect x="18" y="269" width="44.6" height="12" fill="#136671"/>
+    <text x="71" y="281" font-size="15">0.017</text>
+  </g>
+</svg>

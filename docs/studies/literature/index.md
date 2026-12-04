@@ -40,6 +40,9 @@ SABRE’s inferred N₂O₅ uptake probabilities vary more than small-mode surfa
 
 <div class="study-figures">
 
+[![The aircraft measured 19.7% of aged particle volume remaining. Particula fits give uptake of 0.074 with H:C withheld and 0.017 µg per standard m³ per ppbv excess CO with H:C fitted and additional particle oxidation.](../../images/williams-flats-smoke/toc.svg)\
+Different aging pathways fit the shift toward lower volatility in Williams Flats smoke](williams-flats-smoke/index.md)
+
 [![The observed glycinium-to-zwitterion ratio falls 32% between 64 and 82 minutes while central droplet optics predict a 14% increase.](../../images/angle-glycine/toc.svg)\
 Can nitric acid loss explain the Raman signal of a trapped glycine droplet?](angle-glycine/index.md)
 
@@ -188,6 +191,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Organic chemistry and evaporation**
 
+- [Different aging pathways fit the shift toward lower volatility in Williams Flats smoke](williams-flats-smoke/index.md)
 - [Can nitric acid loss explain the Raman signal of a trapped glycine droplet?](angle-glycine/index.md)
 - [How well does Particula reproduce organic aerosol formation in the Manchester chamber?](evaporation-and-uptake/manchester-soa/index.md)
 - [Manchester’s ternary aerosol declined while the fitted reaction network still predicted growth](evaporation-and-uptake/manchester-network-growth/index.md)

@@ -8094,6 +8094,60 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/williams-flats-smoke/index.md",
+      "title": "Different aging pathways fit the shift toward lower volatility in Williams Flats smoke",
+      "topic": "partitioning",
+      "also": [
+        "atmosphere",
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "williams-flats-smoke",
+        "runs": [
+          "williams-flats-smoke"
+        ],
+        "companions": [
+          "docs/studies/literature/williams-flats-smoke/methods.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/optics/index.md",
+            "label": "Optical response of a particle population"
+          },
+          {
+            "target": "docs/guide/processes/activity.md",
+            "label": "Water activity and organic activity models"
+          }
+        ]
+      },
+      "tocFigure": "williams-flats-smoke/toc.svg",
+      "tocSource": "docs/studies/literature/williams-flats-smoke/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/williams-flats-smoke/methods.md",
+      "title": "How the Williams Flats measurements constrain the parcel and heater fits",
+      "topic": "partitioning",
+      "also": [
+        "atmosphere",
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/williams-flats-smoke/compare.py",
+      "title": "Compare wildfire smoke before and after heating",
+      "topic": "partitioning",
+      "also": [
+        "atmosphere",
+        "size"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [

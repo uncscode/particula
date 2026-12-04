@@ -60,6 +60,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Compare particle capture laws at the same incoming flux](literature/cloud-1833/growth_law_comparison.py)
 - [Compare the 220 nm ocimene measurements with two 60 nm forecasts](literature/evaporation-and-uptake/liu-terpene/compare_residues.py)
 - [Compare two Sea2Cloud event peaks with finite local production](literature/sea2cloud-events/sea2cloud_events.py)
+- [Compare wildfire smoke before and after heating](literature/williams-flats-smoke/compare.py)
 - [Competition for a finite water-vapor reservoir](tutorials/condensation/condensation_3_massresolved.py)
 - [Condensation in radius bins](tutorials/condensation/condensation_1_bin.py)
 - [Configure chamber loss without a unit mismatch](examples/particle-processes/wall-loss/wall_loss_builders_factory.py)
