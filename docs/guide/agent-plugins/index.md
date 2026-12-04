@@ -1,16 +1,17 @@
 ---
-description: Install Particula Helper for aerosol modeling. Choose setup instructions for your assistant or copy a prompt that asks it to install and verify the plugin.
+description: Install Particula Agent Skills for aerosol modeling. Choose setup instructions for your assistant or copy a prompt that asks it to install and verify the plugin.
 ---
 
-# Install Particula Helper
+# Install Particula Agent Skills
 
 <a id="particula-helper-for-aerosol-modeling"></a>
 <a id="agent-plugins"></a>
 <a id="ai-assistants"></a>
 <a id="agentic-plugins"></a>
 
-Particula Helper gives your coding assistant skills for building aerosol
-simulations and comparing them with measurements. After installation, describe
+Use your coding agent to build an aerosol simulation, analyze instrument data,
+or compare a model run with measurements. Install the Particula Helper plugin
+to add these skills. After installation, describe
 your task and the assistant loads the relevant skills automatically.
 
 ## Choose your assistant
@@ -26,7 +27,7 @@ your task and the assistant loads the relevant skills automatically.
 Paste this into a chat with the assistant you want to use:
 
 ```text
-Install Particula Helper for this assistant using its official guide:
+Install Particula Agent Skills for this assistant using its official guide:
 https://uncscode.github.io/particula/guide/agent-plugins/
 Follow the instructions for this host and verify the plugin is available.
 If I need to use a menu or start a new chat, tell me the exact next step.
