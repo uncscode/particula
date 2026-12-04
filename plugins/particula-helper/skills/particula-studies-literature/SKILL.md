@@ -75,7 +75,7 @@ Deliver key findings, linked plots/data, quantitative check results and justifie
 
 ## Build the publication draft from the research loop
 
-Write the packet's `review.md` as the manuscript another aerosol researcher would read. If the packet already has a main analysis, use that manuscript as the publication draft and link to it from `review.md`. Maintain one scientific narrative across revisions.
+Write the publication draft in the researcher's chosen manuscript or report. Use its existing filename, format and venue guidelines. When preparing a study for the Particula collection, write the manuscript in the study packet's `review.md`, or link from that file to the existing manuscript so there is one draft to revise.
 
 Read the cycle results together. Select the claim that changes how a reader would interpret the published result, choose a model, or design a simulation. Show the matched reference and the Particula extension in a figure, quantify the effect and its uncertainty, and bring in the strongest counterexample or competing explanation. Include a negative result when it rules out a tempting explanation or sets a useful bound. Move detailed runs to linked supporting pages and introduce each through the finding it contributes.
 
@@ -88,7 +88,7 @@ editor checks the summary, conclusion and proposed future work using the
 three reader questions in the drafting and editing roles, the study owner
 applies any repairs and approves the copy against the paper and run evidence.
 
-Give the reader this sequence. Choose the published headings from the science of the particular study.
+For the Particula collection, use the sequence below and choose headings that express the findings. For other venues, adapt the sequence, abstract length and figure placement to the submission format.
 
 1. Pair the table-of-contents (TOC) figure with an unheaded 100–200 word opening directly below the title. Let the figure show the comparison and the prose explain the question, the reference study, the principal result and its implication. Include the decisive numbers and conditions. When a report has no TOC figure, the opening still stands on its own.
 2. Give the paper's background a descriptive heading naming the experiment, phenomenon or question that motivated it. In fewer than 300 words, explain what the authors measured or modeled and how their work motivates the comparison.

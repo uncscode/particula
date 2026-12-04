@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "author": {
-    "email": "kkgorkow@gmail.com",
+    "email": "10118307+Gorkowski@users.noreply.github.com",
     "name": "Kyle Gorkowski"
   },
   "description": "Model aerosol and gas chemistry, particle optics and solar radiation, analyze instrument data, and develop and test Particula.",
