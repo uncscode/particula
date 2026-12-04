@@ -149,7 +149,7 @@ plt.show()
 # connect the two endpoints.*
 #
 # The aged heater fractions cluster close together. H:C separates the fits.
-# the six-bin organic mixture has at most 1.25 hydrogen atoms per carbon
+# The six-bin organic mixture has at most 1.25 hydrogen atoms per carbon
 # atom. Allowing a hydrogen-rich source brings aged H:C much closer to the
 # aircraft median of 1.69.
 
