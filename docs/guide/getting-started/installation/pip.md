@@ -1,76 +1,65 @@
-# Setup via pip
+# Install Particula with pip
 
-`pip` is Python’s default package manager—already on most systems and easy to
-learn.  If you have Python, you have pip!  Use it inside a *virtual
-environment* to keep Particula’s dependencies isolated from other projects.
+Use a virtual environment to keep Particula and its dependencies in your
+project folder. Start in the folder where you plan to run your simulation.
 
-If you need to install Python, use the [miniconda distribution](https://www.anaconda.com/docs/getting-started/miniconda/main) (which includes pip).  If you prefer to install Python separately, see the [Python.org](https://www.python.org/downloads/) page for instructions.
+## Create and activate the environment
 
-## 1. Ensure pip is up‑to‑date
-
-Upgrade pip itself (recommended):
+Check that your Python interpreter is version 3.12 or newer. If you need
+Python, install it from [Python.org](https://www.python.org/downloads/).
 
 ```bash
-python -m pip install --upgrade pip
-```
-
-## 2. Create a virtual environment (recommended)
-
-Create an isolated environment named `.venv`:
-
-```bash
+python --version
 python -m venv .venv
 ```
 
-Activate it on Linux / macOS:
+Activate the environment in your current shell.
+
+| Shell | Command |
+| --- | --- |
+| Bash or Zsh on Linux or macOS | `source .venv/bin/activate` |
+| PowerShell on Windows | `.\.venv\Scripts\Activate.ps1` |
+| Command Prompt on Windows | `.venv\Scripts\activate.bat` |
+
+## Install and verify Particula
+
+Check which pip your active Python will use. Its path should include the
+project's `.venv` directory.
 
 ```bash
-source .venv/bin/activate
+python -m pip --version
 ```
 
-Activate it on Windows (CMD or PowerShell):
+Once the path points inside `.venv`, upgrade pip and install Particula.
 
 ```bash
-.\.venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install particula
+python -c "import particula; print(particula.__file__)"
 ```
 
-## 3. Install Particula
-
-Install the core package:
+The last command prints the installed package path, also inside `.venv`.
+You can now [run the first CPU simulation](../first-simulation.md).
+For tutorials that use plotting, notebooks, or progress bars, install
+the tutorial extras in the same environment.
 
 ```bash
-pip install particula
+python -m pip install "particula[extra]"
 ```
 
-Need the tutorial extras (plots, progress‑bars, etc.)?  Install them with:
+## Upgrade or uninstall
+
+When you return to the project in a new terminal, activate its environment
+again. To upgrade Particula, run `python -m pip install --upgrade particula`.
+To remove it, run `python -m pip uninstall particula`.
+
+## Develop Particula from source
+
+For an editable install, follow the [contributor setup](../../../contribute/setup.md).
+Run the following command from the root of your Particula checkout with its
+virtual environment active. Edits to Python sources then take effect on the
+next run.
 
 ```bash
-pip install "particula[extra]"
+python -m pip install -e ".[dev,extra]"
 ```
-
-## 4. Upgrade / Uninstall
-
-Upgrade Particula:
-
-```bash
-pip install -U particula
-```
-
-Uninstall Particula:
-
-```bash
-pip uninstall particula
-```
-
-## 6. Developing Particula from source
-
-If you want to contribute to Particula, see the [Contributor Setup](../../../contribute/setup.md) section for details on setting up a development environment and workflow.
-
-Install Particula **editable + dev extras**:
-
-```bash
-pip install -e ".[dev,extra]"
-```
-
-The package is now linked to your working copy—changes you make in the repository are picked up immediately.
-
