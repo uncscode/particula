@@ -47,10 +47,10 @@ def redirect_request(req, fp, code, msg, headers, newurl)
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L152)
 
 ## particula.data.sources._http.https_host
 

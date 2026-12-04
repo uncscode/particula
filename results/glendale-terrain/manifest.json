@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.6349004502408206,
+  "package_source_sha256": "b1e20acd37c77aefb7d2f9d66766671b533d352f22a6a42bb48e478a7816156a",
+  "scientific_source_sha256": "f59e61e325258021fdb0294cc8e22bf76b6dfaf181dee94506395f12d811b302",
+  "input_sha256": {
+    "docs/data/glendale-terrain/transect.csv": "75f35460c19704630c18ff72c0063ec405f6aa5216e0564457b9d60ee86edb07",
+    "docs/data/glendale-terrain/edition.json": "e65f9cc44eb03553ce9902fce91bd21e5ffdb5fc654b4eeb07431c7a77b5c6bb"
+  },
+  "example": "glendale-terrain",
+  "fingerprint": "7348390dbd8c5db9bbe0e8592b11afa108d68dc4c668c8a7e20a6688cdb8e1d2",
+  "source": "docs/studies/examples/glendale_terrain.py",
+  "revision": "1c082d8fa0c128e261b6f9e4bc5ca427fad6a348",
+  "package_dirty": false,
+  "executed_at": "2026-12-04T18:34:51.974173+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-4-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "2ad63e7d5ef4d48164c25576b1133d70a03352f38c9f09f68a12e2f3ffe17bd6",
+    "data.json": "0e890dc845dcfd6ea432de0de094a3cde13b981faa4870df19942320e755530c",
+    "figure-4-1.png": "9096faaccd03dc6b0686840dd3ab10cd16889fe267bd5d874d9396f30483dc95"
+  },
+  "simulation_fingerprint": "f37f5c4c3fac6ff7aadfbcaf3a6754c9a1044c2a051070031bf000fbe0fb8d4f"
+}

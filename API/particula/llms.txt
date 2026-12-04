@@ -19978,7 +19978,7 @@ Save scans, diagnostics and provenance together and reopen them lazily.
 
 *module*
 
-Authenticated archive access independent of optional provider SDKs.
+Scientific archive access independent of optional provider SDKs.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__init__.py#L1-L1)
 
@@ -20128,6 +20128,200 @@ def __init__(url: str, granule_id: str, collection_id: str, title: str, start: s
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L0-L0)
 
+## particula.data.sources.TerrainTile
+
+*class* · *dataclass*
+
+```python
+class TerrainTile
+```
+
+Re-exported from: `particula.data.sources.usgs_3dep`
+
+One dated USGS GeoTIFF with bounds in degrees and size in bytes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L42-L99)
+
+### particula.data.sources.TerrainTile.bounds
+
+*attribute* · *instance attribute*
+
+```python
+bounds: tuple[float, float, float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L50-L50)
+
+### particula.data.sources.TerrainTile.checksum
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+checksum: dict | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L55-L55)
+
+### particula.data.sources.TerrainTile.citation
+
+*attribute* · *instance attribute*
+
+```python
+citation: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L52-L52)
+
+### particula.data.sources.TerrainTile.download_url
+
+*attribute* · *instance attribute*
+
+```python
+download_url: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L47-L47)
+
+### particula.data.sources.TerrainTile.mask_url
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+mask_url: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L54-L54)
+
+### particula.data.sources.TerrainTile.modified
+
+*attribute* · *instance attribute*
+
+```python
+modified: str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L49-L49)
+
+### particula.data.sources.TerrainTile.publication_date
+
+*attribute* · *instance attribute*
+
+```python
+publication_date: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L48-L48)
+
+### particula.data.sources.TerrainTile.resolution_arcsec
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+resolution_arcsec: int = 1
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L56-L56)
+
+### particula.data.sources.TerrainTile.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L51-L51)
+
+### particula.data.sources.TerrainTile.source_id
+
+*attribute* · *instance attribute*
+
+```python
+source_id: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L46-L46)
+
+### particula.data.sources.TerrainTile.vendor_metadata_url
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+vendor_metadata_url: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L53-L53)
+
+### particula.data.sources.TerrainTile.edition
+
+*property*
+
+```python
+edition: str
+```
+
+Provider edition date encoded in the original filename.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L92-L94)
+
+### particula.data.sources.TerrainTile.filename
+
+*property*
+
+```python
+filename: str
+```
+
+Original provider filename.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L82-L84)
+
+### particula.data.sources.TerrainTile.metadata_url
+
+*property*
+
+```python
+metadata_url: str
+```
+
+Edition-specific XML in USGS's staged-products archive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L97-L99)
+
+### particula.data.sources.TerrainTile.tile_id
+
+*property*
+
+```python
+tile_id: str
+```
+
+Geographic tile key, shared by editions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L87-L89)
+
+### particula.data.sources.TerrainTile.__init__
+
+*method*
+
+```python
+def __init__(source_id: str, download_url: str, publication_date: str, modified: str | None, bounds: tuple[float, float, float, float], size_bytes: int | None, citation: str, vendor_metadata_url: str | None = None, mask_url: str | None = None, checksum: dict | None = None, resolution_arcsec: int = 1) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L0-L0)
+
+### particula.data.sources.TerrainTile.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Check edition identity before consuming catalog or saved JSON.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L58-L79)
+
 ## particula.data.sources.arm_environment_from_fields
 
 *function*
@@ -20206,6 +20400,38 @@ Download by NASA URL, CMR search asset or single-asset granule ID.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L67-L106)
 
+## particula.data.sources.download_usgs_3dep
+
+*function*
+
+```python
+def download_usgs_3dep(tile: TerrainTile | str, target: str | Path) -> Path
+```
+
+Re-exported from: `particula.data.sources.usgs_3dep`
+
+Download a dated tile and companion metadata and return its TIFF path.
+
+Pass a search result or ScienceBase edition ID and a local TIFF filename.
+Existing originals are verified before reuse. The public USGS archive
+requires no credentials.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L224-L234)
+
+## particula.data.sources.download_usgs_3dep_selection
+
+*function*
+
+```python
+def download_usgs_3dep_selection(selection_file: str | Path, directory: str | Path) -> Path
+```
+
+Re-exported from: `particula.data.sources._usgs_collection`
+
+Resume a selection or reproduce the pinned bytes of a full manifest.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L132-L189)
+
 ## particula.data.sources.list_arm_files
 
 *function*
@@ -20265,6 +20491,20 @@ arm_environment_from_fields for arrays decoded by other file readers.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L81-L124)
 
+## particula.data.sources.save_usgs_3dep_selection
+
+*function*
+
+```python
+def save_usgs_3dep_selection(tiles: list[TerrainTile], target: str | Path, *, bbox) -> Path
+```
+
+Re-exported from: `particula.data.sources._usgs_collection`
+
+Save a versioned preview and its original west/south/east/north box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L66-L72)
+
 ## particula.data.sources.search_earthdata
 
 *function*
@@ -20282,6 +20522,23 @@ version string (preserve leading zeros). Coordinates are west, south,
 east, north in degrees. Pagination continues as results are consumed.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L80-L117)
+
+## particula.data.sources.search_usgs_3dep
+
+*function*
+
+```python
+def search_usgs_3dep(bbox, resolution_arcsec: int = 1) -> list[TerrainTile]
+```
+
+Re-exported from: `particula.data.sources.usgs_3dep`
+
+Preview current tiles for west, south, east, north in decimal degrees.
+
+No credentials or file transfers are needed. Each record identifies a
+dated edition. Provider-reported sizes may be unknown.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L134-L162)
 
 ## particula.data.sources.submit_copernicus
 
@@ -20318,12 +20575,16 @@ moving a download. Verification requires neither credentials nor network.
 
 - `particula.data.sources.__main__`
 - `particula.data.sources._http`
+- `particula.data.sources._usgs_collection`
+- `particula.data.sources._usgs_transfer`
 - `particula.data.sources.arm_met`
 - `particula.data.sources.auth`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
 - `particula.data.sources.provenance`
 - `particula.data.sources.providers`
+- `particula.data.sources.usgs_3dep`
+- `particula.data.sources.usgs_terrain`
 
 ---
 
@@ -20343,7 +20604,7 @@ Manage archive credentials and download science files.
 def _manage_credential(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L78-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L102-L111)
 
 ## particula.data.sources.__main__._parser
 
@@ -20353,7 +20614,7 @@ def _manage_credential(args: argparse.Namespace) -> None
 def _parser() -> argparse.ArgumentParser
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L92)
 
 ## particula.data.sources.__main__._print_search
 
@@ -20363,7 +20624,7 @@ def _parser() -> argparse.ArgumentParser
 def _print_search(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L90-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L114-L123)
 
 ## particula.data.sources.__main__._run
 
@@ -20373,7 +20634,7 @@ def _print_search(args: argparse.Namespace) -> None
 def _run(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L102-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L159-L182)
 
 ## particula.data.sources.__main__._submit
 
@@ -20383,7 +20644,17 @@ def _run(args: argparse.Namespace) -> None
 def _submit(collection: str, path: Path) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L71-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L95-L99)
+
+## particula.data.sources.__main__._usgs
+
+*function*
+
+```python
+def _usgs(args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L126-L156)
 
 ## particula.data.sources.__main__.main
 
@@ -20395,7 +20666,7 @@ def main(argv: list[str] | None = None) -> None
 
 Run the Particula data-source CLI.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L128-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L185-L198)
 
 ---
 
@@ -20448,10 +20719,10 @@ def redirect_request(req, fp, code, msg, headers, newurl)
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L152)
 
 ## particula.data.sources._http.https_host
 
@@ -20482,6 +20753,220 @@ def response(url: str, *, headers=None, payload=None)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L57-L82)
+
+---
+
+# particula.data.sources._usgs_collection
+
+*module*
+
+Save USGS search selections and replay their original edition assets.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L1-L1)
+
+## particula.data.sources._usgs_collection._read_pins
+
+*function*
+
+```python
+def _read_pins(manifest, selection, tiles)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L105-L129)
+
+## particula.data.sources._usgs_collection._save_new
+
+*function*
+
+```python
+def _save_new(value, path)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L22-L41)
+
+## particula.data.sources._usgs_collection._tiles
+
+*function*
+
+```python
+def _tiles(selection)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L75-L102)
+
+## particula.data.sources._usgs_collection.download_usgs_3dep_selection
+
+*function*
+
+```python
+def download_usgs_3dep_selection(selection_file: str | Path, directory: str | Path) -> Path
+```
+
+Resume a selection or reproduce the pinned bytes of a full manifest.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L132-L189)
+
+## particula.data.sources._usgs_collection.save_usgs_3dep_selection
+
+*function*
+
+```python
+def save_usgs_3dep_selection(tiles: list[TerrainTile], target: str | Path, *, bbox) -> Path
+```
+
+Save a versioned preview and its original west/south/east/north box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L66-L72)
+
+## particula.data.sources._usgs_collection.selection_for
+
+*function*
+
+```python
+def selection_for(bbox, tiles)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L44-L63)
+
+---
+
+# particula.data.sources._usgs_transfer
+
+*module*
+
+Immutable deployment of original terrain assets and their receipts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L1-L1)
+
+## particula.data.sources._usgs_transfer._check_companions
+
+*function*
+
+```python
+def _check_companions(receipt, tile, path)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L143-L153)
+
+## particula.data.sources._usgs_transfer._check_directories
+
+*function*
+
+```python
+def _check_directories(data, endian, word, directory_count, offset, geo)
+```
+
+Check the raster directory and any chained overview directories.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L54-L82)
+
+## particula.data.sources._usgs_transfer._check_pixels
+
+*function*
+
+```python
+def _check_pixels(data, endian, word, tags)
+```
+
+Verify every encoded strip or tile lies inside the original file.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L41-L51)
+
+## particula.data.sources._usgs_transfer._check_provider_checksum
+
+*function*
+
+```python
+def _check_provider_checksum(path, checksum, sha256)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L156-L168)
+
+## particula.data.sources._usgs_transfer._companion_pins
+
+*function*
+
+```python
+def _companion_pins(target, tile, pins)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L187-L197)
+
+## particula.data.sources._usgs_transfer._compare
+
+*function*
+
+```python
+def _compare(name, algorithm, expected, observed)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L110-L114)
+
+## particula.data.sources._usgs_transfer._integer_values
+
+*function*
+
+```python
+def _integer_values(data, endian, word, record)
+```
+
+Iterate unsigned TIFF values stored inline or in an offset table.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L21-L38)
+
+## particula.data.sources._usgs_transfer._publish
+
+*function*
+
+```python
+def _publish(staged: Path, target: Path, receipt)
+```
+
+Install a complete receipt before linking bytes, without replacement.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L171-L184)
+
+## particula.data.sources._usgs_transfer._stage
+
+*function*
+
+```python
+def _stage(tile, local, role, url, pin, companions)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L240-L270)
+
+## particula.data.sources._usgs_transfer._tiff
+
+*function*
+
+```python
+def _tiff(path: Path, *, geo=True)
+```
+
+Check classic TIFF and BigTIFF storage ranges without loading GDAL.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L85-L107)
+
+## particula.data.sources._usgs_transfer._verified
+
+*function*
+
+```python
+def _verified(path, tile, url, pin)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L117-L140)
+
+## particula.data.sources._usgs_transfer.acquire_tile
+
+*function*
+
+```python
+def acquire_tile(tile: TerrainTile, target: Path, pins: dict) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_transfer.py#L200-L237)
 
 ---
 
@@ -21232,6 +21717,429 @@ def submit_copernicus(collection: str, inputs: dict) -> str
 Submit one ADS selection and return its resumable job identifier.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L113-L122)
+
+---
+
+# particula.data.sources.usgs_3dep
+
+*module*
+
+Public USGS one-arc-second DEM discovery and original-file acquisition.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L1-L1)
+
+## particula.data.sources.usgs_3dep.DATASET
+
+*attribute* · *module attribute*
+
+```python
+DATASET = 'National Elevation Dataset (NED) 1 arc-second Current'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L12-L12)
+
+## particula.data.sources.usgs_3dep.PRODUCTS
+
+*attribute* · *module attribute*
+
+```python
+PRODUCTS = 'https://tnmaccess.nationalmap.gov/api/v1/products'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L13-L13)
+
+## particula.data.sources.usgs_3dep.SCIENCEBASE
+
+*attribute* · *module attribute*
+
+```python
+SCIENCEBASE = 'https://www.sciencebase.gov/catalog/item/'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L14-L14)
+
+## particula.data.sources.usgs_3dep.TERMS
+
+*attribute* · *module attribute*
+
+```python
+TERMS = 'USGS 3DEP public domain'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L15-L15)
+
+## particula.data.sources.usgs_3dep._NAME
+
+*attribute* · *module attribute*
+
+```python
+_NAME = re.compile('USGS_1_([ns]\\d{2}[ew]\\d{3})_(\\d{8})\\.tif', re.IGNORECASE)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L16-L16)
+
+## particula.data.sources.usgs_3dep.TerrainTile
+
+*class* · *dataclass*
+
+```python
+class TerrainTile
+```
+
+One dated USGS GeoTIFF with bounds in degrees and size in bytes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L42-L99)
+
+### particula.data.sources.usgs_3dep.TerrainTile.bounds
+
+*attribute* · *instance attribute*
+
+```python
+bounds: tuple[float, float, float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L50-L50)
+
+### particula.data.sources.usgs_3dep.TerrainTile.checksum
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+checksum: dict | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L55-L55)
+
+### particula.data.sources.usgs_3dep.TerrainTile.citation
+
+*attribute* · *instance attribute*
+
+```python
+citation: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L52-L52)
+
+### particula.data.sources.usgs_3dep.TerrainTile.download_url
+
+*attribute* · *instance attribute*
+
+```python
+download_url: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L47-L47)
+
+### particula.data.sources.usgs_3dep.TerrainTile.mask_url
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+mask_url: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L54-L54)
+
+### particula.data.sources.usgs_3dep.TerrainTile.modified
+
+*attribute* · *instance attribute*
+
+```python
+modified: str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L49-L49)
+
+### particula.data.sources.usgs_3dep.TerrainTile.publication_date
+
+*attribute* · *instance attribute*
+
+```python
+publication_date: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L48-L48)
+
+### particula.data.sources.usgs_3dep.TerrainTile.resolution_arcsec
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+resolution_arcsec: int = 1
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L56-L56)
+
+### particula.data.sources.usgs_3dep.TerrainTile.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L51-L51)
+
+### particula.data.sources.usgs_3dep.TerrainTile.source_id
+
+*attribute* · *instance attribute*
+
+```python
+source_id: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L46-L46)
+
+### particula.data.sources.usgs_3dep.TerrainTile.vendor_metadata_url
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+vendor_metadata_url: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L53-L53)
+
+### particula.data.sources.usgs_3dep.TerrainTile.edition
+
+*property*
+
+```python
+edition: str
+```
+
+Provider edition date encoded in the original filename.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L92-L94)
+
+### particula.data.sources.usgs_3dep.TerrainTile.filename
+
+*property*
+
+```python
+filename: str
+```
+
+Original provider filename.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L82-L84)
+
+### particula.data.sources.usgs_3dep.TerrainTile.metadata_url
+
+*property*
+
+```python
+metadata_url: str
+```
+
+Edition-specific XML in USGS's staged-products archive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L97-L99)
+
+### particula.data.sources.usgs_3dep.TerrainTile.tile_id
+
+*property*
+
+```python
+tile_id: str
+```
+
+Geographic tile key, shared by editions.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L87-L89)
+
+### particula.data.sources.usgs_3dep.TerrainTile.__init__
+
+*method*
+
+```python
+def __init__(source_id: str, download_url: str, publication_date: str, modified: str | None, bounds: tuple[float, float, float, float], size_bytes: int | None, citation: str, vendor_metadata_url: str | None = None, mask_url: str | None = None, checksum: dict | None = None, resolution_arcsec: int = 1) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L0-L0)
+
+### particula.data.sources.usgs_3dep.TerrainTile.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Check edition identity before consuming catalog or saved JSON.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L58-L79)
+
+## particula.data.sources.usgs_3dep._bounds
+
+*function*
+
+```python
+def _bounds(box, *, footprint=False)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L19-L33)
+
+## particula.data.sources.usgs_3dep._pages
+
+*function*
+
+```python
+def _pages(params)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L165-L186)
+
+## particula.data.sources.usgs_3dep._resolve
+
+*function*
+
+```python
+def _resolve(source_id)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L189-L221)
+
+## particula.data.sources.usgs_3dep._source_id
+
+*function*
+
+```python
+def _source_id(value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L36-L39)
+
+## particula.data.sources.usgs_3dep._tile
+
+*function*
+
+```python
+def _tile(item)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L102-L131)
+
+## particula.data.sources.usgs_3dep.download_usgs_3dep
+
+*function*
+
+```python
+def download_usgs_3dep(tile: TerrainTile | str, target: str | Path) -> Path
+```
+
+Download a dated tile and companion metadata and return its TIFF path.
+
+Pass a search result or ScienceBase edition ID and a local TIFF filename.
+Existing originals are verified before reuse. The public USGS archive
+requires no credentials.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L224-L234)
+
+## particula.data.sources.usgs_3dep.search_usgs_3dep
+
+*function*
+
+```python
+def search_usgs_3dep(bbox, resolution_arcsec: int = 1) -> list[TerrainTile]
+```
+
+Preview current tiles for west, south, east, north in decimal degrees.
+
+No credentials or file transfers are needed. Each record identifies a
+dated edition. Provider-reported sizes may be unknown.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L134-L162)
+
+---
+
+# particula.data.sources.usgs_terrain
+
+*module*
+
+Inspect original 3DEP GeoTIFFs and read elevations in their native frame.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L1-L1)
+
+## particula.data.sources.usgs_terrain._known_datum
+
+*function*
+
+```python
+def _known_datum(value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L54-L71)
+
+## particula.data.sources.usgs_terrain._rasterio
+
+*function*
+
+```python
+def _rasterio()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L37-L44)
+
+## particula.data.sources.usgs_terrain._unit
+
+*function*
+
+```python
+def _unit(value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L47-L51)
+
+## particula.data.sources.usgs_terrain._vertical
+
+*function*
+
+```python
+def _vertical(value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L74-L84)
+
+## particula.data.sources.usgs_terrain._xml_fields
+
+*function*
+
+```python
+def _xml_fields(path: Path, tile=None) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L11-L34)
+
+## particula.data.sources.usgs_terrain.inspect_terrain
+
+*function*
+
+```python
+def inspect_terrain(path: str | Path) -> dict
+```
+
+Return raster geometry, validity conventions and edition XML references.
+
+Transform coefficients map column and row to native CRS coordinates.
+Unknown datum or units remain None. Conflicting sources appear in issues.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L87-L154)
+
+## particula.data.sources.usgs_terrain.sample_terrain
+
+*function*
+
+```python
+def sample_terrain(path: str | Path, x: float, y: float) -> float | None
+```
+
+Return containing-cell elevation in metres or None for masked ground.
+
+Supply x and y in the TIFF's native horizontal CRS. A known vertical datum
+and metre units are required. Coordinates outside its footprint raise.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_terrain.py#L157-L182)
 
 ---
 
