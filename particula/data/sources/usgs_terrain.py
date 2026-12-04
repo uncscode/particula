@@ -53,7 +53,13 @@ def _unit(value):
 
 def _vertical(value):
     text = re.sub(r"[^a-z0-9]", "", value.lower())
-    if text in {"northamericanverticaldatumof1988", "navd88", "navd1988"}:
+    if text in {
+        "northamericanverticaldatumof1988",
+        "northamericanverticaldatum1988",
+        "navd88",
+        "navd1988",
+        "epsg5103",
+    }:
         return "navd88"
     return text
 
@@ -72,23 +78,37 @@ def inspect_terrain(path: str | Path) -> dict:
         if src.driver != "GTiff" or src.count != 1 or src.crs is None:
             raise DownloadError("Expected a single-band georeferenced GeoTIFF.")
         tags = src.tags()
-        # Some GeoTIFFs encode a compound CRS with a vertical component.
-        wkt = src.crs.to_wkt()
-        vert = re.search(r'VERT(?:_CS|CRS)\["([^"]+)"', wkt)
-        raster_datum = tags.get("VERTICAL_DATUM") or (vert[1] if vert else None)
+        vertical: dict = next(
+            (
+                c
+                for c in src.crs.to_dict(projjson=True).get("components", [])
+                if c.get("type") == "VerticalCRS"
+            ),
+            {},
+        )
+        frame = vertical.get("datum", {})
+        axes = vertical.get("coordinate_system", {}).get("axis", [])
+        axis_unit = axes[0].get("unit") if axes else None
+        if isinstance(axis_unit, dict):
+            axis_unit = axis_unit.get("name")
         xml_datum = fields.get("vertical_datum")
-        if (
-            raster_datum
-            and xml_datum
-            and _vertical(raster_datum) != _vertical(xml_datum)
-        ):
+        datums = [
+            d
+            for d in (xml_datum, frame.get("name"), tags.get("VERTICAL_DATUM"))
+            if d
+        ]
+        units = [
+            u
+            for u in (fields.get("elevation_units"), src.units[0], axis_unit)
+            if u
+        ]
+        if len({_vertical(d) for d in datums}) > 1:
             issues.append(
-                "Conflicting vertical datums in GeoTIFF and edition XML."
+                "Conflicting vertical datums in the terrain metadata."
             )
-        unit, raster_unit = fields.get("elevation_units"), src.units[0]
-        if unit and raster_unit and _unit(unit) != _unit(raster_unit):
+        if len({_unit(u) for u in units}) > 1:
             issues.append(
-                "Conflicting elevation units in GeoTIFF and edition XML."
+                "Conflicting elevation units in the terrain metadata."
             )
         return {
             "crs": src.crs.to_string(),
@@ -101,11 +121,11 @@ def inspect_terrain(path: str | Path) -> dict:
             "registration": tags.get("AREA_OR_POINT"),
             "nodata": src.nodata,
             "mask_flags": [flag.name for flag in src.mask_flag_enums[0]],
-            "vertical_datum": xml_datum or raster_datum,
+            "vertical_datum": datums[0] if datums else None,
             "datum_source": "edition XML"
             if xml_datum
-            else ("GeoTIFF" if raster_datum else None),
-            "elevation_units": unit or raster_unit,
+            else ("GeoTIFF" if datums else None),
+            "elevation_units": units[0] if units else None,
             "issues": issues,
         }
 
