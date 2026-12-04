@@ -78,23 +78,30 @@ def _verified(path, tile, url, pin):
         raise ValueError(f"Existing {path.name} belongs to another asset.")
     if pin:
         _compare(path.name, "sha256", pin, receipt["sha256"])
-    if url == tile.download_url and tile.checksum is not None:
-        checksum = tile.checksum
-        if not isinstance(checksum, dict) or not all(
-            isinstance(checksum.get(k), str) for k in ("type", "value")
-        ):
-            raise ValueError("Invalid USGS provider checksum.")
-        algorithm = checksum["type"].lower().replace("-", "")
-        if algorithm not in {"md5", "sha1", "sha256", "sha512"}:
+    if url == tile.download_url and tile.size_bytes is not None:
+        if receipt["size_bytes"] != tile.size_bytes:
             raise ValueError(
-                f"Unsupported USGS checksum algorithm: {algorithm}"
+                f"{path.name}: selected {tile.size_bytes} bytes, "
+                f"verified {receipt['size_bytes']} bytes."
             )
-        actual = receipt["sha256"]
-        if algorithm != "sha256":
-            with path.open("rb") as stream:
-                actual = hashlib.file_digest(stream, algorithm).hexdigest()
-        _compare(path.name, algorithm, checksum["value"], actual)
+    if url == tile.download_url and tile.checksum is not None:
+        _check_provider_checksum(path, tile.checksum, receipt["sha256"])
     return receipt
+
+
+def _check_provider_checksum(path, checksum, sha256):
+    if not isinstance(checksum, dict) or not all(
+        isinstance(checksum.get(k), str) for k in ("type", "value")
+    ):
+        raise ValueError("Invalid USGS provider checksum.")
+    algorithm = checksum["type"].lower().replace("-", "")
+    if algorithm not in {"md5", "sha1", "sha256", "sha512"}:
+        raise ValueError(f"Unsupported USGS checksum algorithm: {algorithm}")
+    actual = sha256
+    if algorithm != "sha256":
+        with path.open("rb") as stream:
+            actual = hashlib.file_digest(stream, algorithm).hexdigest()
+    _compare(path.name, algorithm, checksum["value"], actual)
 
 
 def _publish(staged: Path, target: Path, receipt):
