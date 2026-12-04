@@ -46,14 +46,14 @@ spectra and unsorted campaign aggregations have different resource needs.
 
 ## Compare with the original field exports
 
-The [pinned beta checkout](https://github.com/Gorkowski/particula-dev-data/tree/4e56f7da0d29b6c5cb08d8dcc36cf40c990ef8b8/particula_beta/data/tests/example_data)
+The [pinned beta checkout](https://github.com/uncscode/particula-beta/tree/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data)
 contains the following source files. To replay the checksum-pinned comparison
 from the Particula checkout, run:
 
 ```bash
-git clone https://github.com/Gorkowski/particula-dev-data .artifacts/particula-dev-data
-git -C .artifacts/particula-dev-data checkout 4e56f7da0d29b6c5cb08d8dcc36cf40c990ef8b8
-PARTICULA_BETA_FIXTURES=.artifacts/particula-dev-data/particula_beta/data/tests/example_data \
+git clone https://github.com/uncscode/particula-beta .artifacts/particula-beta
+git -C .artifacts/particula-beta checkout 112974887c6f805dbac35e585a4e6d305301421e
+PARTICULA_BETA_FIXTURES=.artifacts/particula-beta/particula_beta/data/tests/example_data \
     python -m pytest particula/data/tests/field_export_test.py
 ```
 
@@ -121,7 +121,7 @@ to a directory containing the two completed datasets named `counter` and
 `sizer`. The test verifies the source digest of each.
 
 ```bash
-PARTICULA_BETA_FIXTURES=.artifacts/particula-dev-data/particula_beta/data/tests/example_data \
+PARTICULA_BETA_FIXTURES=.artifacts/particula-beta/particula_beta/data/tests/example_data \
     python -m pytest particula/data/tests/campaign_field_test.py
 ```
 
