@@ -176813,7 +176813,7 @@ par.particles.get_cunningham_slip_correction(0.1)
 > - "Cunningham correction factor," Wikipedia,
 >   https://en.wikipedia.org/wiki/Cunningham_correction_factor
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/slip_correction_module.py#L11-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/slip_correction_module.py#L11-L49)
 
 ---
 
