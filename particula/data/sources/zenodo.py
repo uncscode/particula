@@ -6,13 +6,16 @@ computes SHA-256 during transfer for later offline verification.
 """
 
 import re
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
+from unicodedata import normalize
 from urllib.parse import quote
 
 from particula.data.sources import _http
+from particula.data.sources.provenance import verify_download
 
 _API = "https://zenodo.org/api/records"
 _IDENTIFIER = re.compile(
@@ -127,18 +130,39 @@ def preview_zenodo(identifier: str | int) -> ZenodoRecord:
         raise ValueError("Incomplete Zenodo record metadata.") from exc
 
 
-def _check_destination_names(directory: Path, filenames: Sequence[str]) -> None:
+def _check_destination_names(
+    directory: Path, filenames: Sequence[str], record: ZenodoRecord
+) -> None:
     """Check exact archive names against the destination's filesystem rules."""
     directory.mkdir(parents=True, exist_ok=True)
     existing = {entry.name for entry in directory.iterdir()}
+    # A normalized directory listing can match the requested spelling even if
+    # the existing file was retrieved under a different original spelling.
+    spellings = Counter(normalize("NFC", f.filename) for f in record.files)
     # Probe on the same filesystem. Case and Unicode equivalence can vary by
     # mounted volume, even on the same operating system.
     with TemporaryDirectory(dir=directory) as scratch:
         probe = Path(scratch)
         (probe / ".particula-provenance").mkdir()
         for name in filenames:
-            if name not in existing and (directory / name).exists():
-                raise ValueError(f"Filename aliases an existing entry: {name}")
+            target = directory / name
+            ambiguous = (
+                name not in existing or spellings[normalize("NFC", name)] > 1
+            )
+            if ambiguous and target.exists():
+                try:
+                    receipt = verify_download(target)
+                except (ValueError, OSError) as exc:
+                    raise ValueError(
+                        f"Filename aliases an existing entry: {name}"
+                    ) from exc
+                if (receipt.get("provider"), receipt.get("record_id")) != (
+                    "zenodo",
+                    record.record_id,
+                ):
+                    raise ValueError(
+                        f"Existing file belongs to another record: {name}"
+                    )
             try:
                 (probe / name).touch(exist_ok=False)
             except FileExistsError as exc:
@@ -188,7 +212,7 @@ def download_zenodo_files(
             f"Files unavailable in {record.doi}: {sorted(missing)}"
         )
     destination = Path(directory) / record.record_id
-    _check_destination_names(destination, filenames)
+    _check_destination_names(destination, filenames, record)
     paths = []
     for name in filenames:
         file = entries[name]
