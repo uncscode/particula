@@ -346,6 +346,170 @@ Check edition identity before consuming catalog or saved JSON.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/usgs_3dep.py#L58-L79)
 
+## particula.data.sources.ZenodoFile
+
+*class* · *dataclass*
+
+```python
+class ZenodoFile
+```
+
+Re-exported from: `particula.data.sources.zenodo`
+
+Describe an original file available in a published version.
+
+**Attributes**
+
+- `filename` (`str`) — Exact archive filename, including its extension and spaces.
+- `size_bytes` (`int`) — Advertised length in bytes. An empty file has size zero.
+- `checksum` (`str`) — Provider checksum as `md5:` followed by 32 hex digits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L27-L39)
+
+### particula.data.sources.ZenodoFile.checksum
+
+*attribute* · *instance attribute*
+
+```python
+checksum: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L39-L39)
+
+### particula.data.sources.ZenodoFile.filename
+
+*attribute* · *instance attribute*
+
+```python
+filename: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L37-L37)
+
+### particula.data.sources.ZenodoFile.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L38-L38)
+
+### particula.data.sources.ZenodoFile.__init__
+
+*method*
+
+```python
+def __init__(filename: str, size_bytes: int, checksum: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L0-L0)
+
+## particula.data.sources.ZenodoRecord
+
+*class* · *dataclass*
+
+```python
+class ZenodoRecord
+```
+
+Re-exported from: `particula.data.sources.zenodo`
+
+Identify one published dataset version and its downloadable files.
+
+**Attributes**
+
+- `record_id` (`str`) — Numeric ID of this version as a string. Use it for replay.
+- `doi` (`str`) — DOI assigned to the version, suitable for citing the input.
+- `concept_doi` (`str`) — DOI shared by the dataset's versions.
+- `title` (`str`) — Dataset title supplied by the depositor.
+- `creators` (`tuple[str, ...]`) — Creator names in the order listed in the record.
+- `license` (`str | None`) — Archive license identifier, or None when absent.
+- `files` (`tuple[ZenodoFile, ...]`) — Available files in archive order. May be empty.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L42-L62)
+
+### particula.data.sources.ZenodoRecord.concept_doi
+
+*attribute* · *instance attribute*
+
+```python
+concept_doi: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L58-L58)
+
+### particula.data.sources.ZenodoRecord.creators
+
+*attribute* · *instance attribute*
+
+```python
+creators: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L60-L60)
+
+### particula.data.sources.ZenodoRecord.doi
+
+*attribute* · *instance attribute*
+
+```python
+doi: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L57-L57)
+
+### particula.data.sources.ZenodoRecord.files
+
+*attribute* · *instance attribute*
+
+```python
+files: tuple[ZenodoFile, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L62-L62)
+
+### particula.data.sources.ZenodoRecord.license
+
+*attribute* · *instance attribute*
+
+```python
+license: str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L61-L61)
+
+### particula.data.sources.ZenodoRecord.record_id
+
+*attribute* · *instance attribute*
+
+```python
+record_id: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L56-L56)
+
+### particula.data.sources.ZenodoRecord.title
+
+*attribute* · *instance attribute*
+
+```python
+title: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L59-L59)
+
+### particula.data.sources.ZenodoRecord.__init__
+
+*method*
+
+```python
+def __init__(record_id: str, doi: str, concept_doi: str, title: str, creators: tuple[str, ...], license: str | None, files: tuple[ZenodoFile, ...]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L0-L0)
+
 ## particula.data.sources.arm_environment_from_fields
 
 *function*
@@ -456,6 +620,41 @@ Resume a selection or reproduce the pinned bytes of a full manifest.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_usgs_collection.py#L132-L189)
 
+## particula.data.sources.download_zenodo_files
+
+*function*
+
+```python
+def download_zenodo_files(identifier: str | int, filenames: Sequence[str], directory: str | Path) -> list[Path]
+```
+
+Re-exported from: `particula.data.sources.zenodo`
+
+Retrieve named files from one pinned Zenodo version into directory/ID.
+
+**Parameters**
+
+- `identifier` (`str | int`) — Numeric version ID or Zenodo version DOI. Use the record_id from preview_zenodo after discovering a concept DOI.
+- `filenames` (`Sequence[str]`) — Nonempty sequence of distinct, exact archive filenames.
+- `directory` (`str | Path`) — Destination root. Files retain their original names in a subdirectory named for the numeric version ID.
+
+**Returns**
+
+- (`list[Path]`) — Paths in the requested order. Each file has a SHA-256 receipt in
+- (`list[Path]`) — the adjacent `.particula-provenance/` directory for verify_download.
+
+**Raises**
+
+- `ValueError` — The record is invalid, the identifier selects a concept,
+or a filename is missing, repeated, unavailable or aliases
+another filename on the destination filesystem.
+- `DownloadError` — A request failed or the bytes differ from the
+advertised size or MD5. Earlier verified files remain on disk
+if a later transfer fails. Retry using the same version ID.
+- `OSError` — A local file or receipt could not be written.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L174-L239)
+
 ## particula.data.sources.list_arm_files
 
 *function*
@@ -497,6 +696,35 @@ Re-exported from: `particula.data.sources.auth`
 Remove this provider's saved credential from the current OS account.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L146-L155)
+
+## particula.data.sources.preview_zenodo
+
+*function*
+
+```python
+def preview_zenodo(identifier: str | int) -> ZenodoRecord
+```
+
+Re-exported from: `particula.data.sources.zenodo`
+
+Resolve a record ID or Zenodo DOI and list files without downloading.
+
+**Parameters**
+
+- `identifier` (`str | int`) — Positive numeric record ID or Zenodo DOI of the form `10.5281/zenodo.N`. A DOI may include a `doi:` prefix or a `https://doi.org/` prefix. A concept DOI selects the current published version at the time of the request.
+
+**Returns**
+
+- (`ZenodoRecord`) — A version-specific record with attribution, license and file metadata.
+- (`ZenodoRecord`) — Save its record_id and selected filenames for repeatable retrieval.
+
+**Raises**
+
+- `ValueError` — The identifier is invalid or the provider returned
+inconsistent or incomplete record metadata.
+- `DownloadError` — The archive request failed or yielded invalid JSON.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/zenodo.py#L91-L130)
 
 ## particula.data.sources.read_arm_environment
 
@@ -609,3 +837,4 @@ moving a download. Verification requires neither credentials nor network.
 - `particula.data.sources.providers`
 - `particula.data.sources.usgs_3dep`
 - `particula.data.sources.usgs_terrain`
+- `particula.data.sources.zenodo`

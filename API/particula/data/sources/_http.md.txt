@@ -42,15 +42,25 @@ def redirect_request(req, fp, code, msg, headers, newurl)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L42-L54)
 
+## particula.data.sources._http._check_data_response
+
+*function*
+
+```python
+def _check_data_response(content_type: str, first: bytes) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L110)
+
 ## particula.data.sources._http.download
 
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L113-L165)
 
 ## particula.data.sources._http.https_host
 
