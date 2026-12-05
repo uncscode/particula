@@ -14,14 +14,34 @@ Molar mass conversions with validation and array support.
 FloatArray = Union[float, NDArray[np.float64]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L10-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L11-L11)
 
 ## particula.activity.ratio.from_molar_mass_ratio
+
+*attribute* · *module attribute*
+
+```python
+from_molar_mass_ratio = _deprecated_alias('from_molar_mass_ratio', get_molar_mass_from_ratio)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L93-L95)
+
+## particula.activity.ratio.to_molar_mass_ratio
+
+*attribute* · *module attribute*
+
+```python
+to_molar_mass_ratio = _deprecated_alias('to_molar_mass_ratio', get_molar_mass_ratio)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L90-L92)
+
+## particula.activity.ratio.get_molar_mass_from_ratio
 
 *function*
 
 ```python
-def from_molar_mass_ratio(molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+def get_molar_mass_from_ratio(molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
 ```
 
 Convert molar mass ratio to organic molar mass.
@@ -43,22 +63,22 @@ Convert molar mass ratio to organic molar mass.
 **Examples**
 
 ```pycon
->>> from_molar_mass_ratio(0.5)
+>>> get_molar_mass_from_ratio(0.5)
 36.03056
->>> from_molar_mass_ratio([0.5, 1.0])
+>>> get_molar_mass_from_ratio([0.5, 1.0])
 array([36.03056, 18.01528])
->>> from_molar_mass_ratio(np.array([0.25]))
+>>> get_molar_mass_from_ratio(np.array([0.25]))
 array([72.06112])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L46-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L47-L86)
 
-## particula.activity.ratio.to_molar_mass_ratio
+## particula.activity.ratio.get_molar_mass_ratio
 
 *function*
 
 ```python
-def to_molar_mass_ratio(molar_mass: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+def get_molar_mass_ratio(molar_mass: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
 ```
 
 Convert to molar mass ratio (MW water / MW organic).
@@ -79,12 +99,12 @@ Convert to molar mass ratio (MW water / MW organic).
 **Examples**
 
 ```pycon
->>> to_molar_mass_ratio(36.03)
+>>> get_molar_mass_ratio(36.03)
 0.5
->>> to_molar_mass_ratio([36.03, 18.01528])
+>>> get_molar_mass_ratio([36.03, 18.01528])
 array([0.5, 1. ])
->>> to_molar_mass_ratio(np.array([72.06]))
+>>> get_molar_mass_ratio(np.array([72.06]))
 array([0.25])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L13-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L14-L44)

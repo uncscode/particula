@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.2412494759773836,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
-  "scientific_source_sha256": "c491d38a0f3b014be11117e77bf7f5ed27e4a834ba024ddbac813c1eefd5b6db",
+  "elapsed_seconds": 4.13249795185402,
+  "package_source_sha256": "547de36f71aa52b9d2de77e86a8bb6730a9922cb59d3df347f680bcd987ea3e5",
+  "scientific_source_sha256": "986f5a251fdc18a165e8a2eed87832824ea7882edbe83a008ca0f5dd70f78795",
   "input_sha256": {},
   "example": "ccn-kappa-retrieval",
-  "fingerprint": "5f8feb5ba8f1ff963ddce879bb7c6f95fc200ac83ee909c08f996aab46ca1fae",
-  "source": "docs/examples/thermodynamics/activity/ccn_kappa_retrieval.py",
-  "revision": "6af97152d1570464ac5ccae56e3110001657e170",
+  "fingerprint": "ac3d3a85319122e8aeb5d1a38219d6169823a0994082f412f528af76db6a660f",
+  "source": "docs/studies/literature/particle-water-uptake/ccn-retrieval/ccn_kappa_retrieval.py",
+  "revision": "2d04c5eeb1e7746caadecc262cfc1b612248d457",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:34:37.190697+00:00",
+  "executed_at": "2026-12-05T15:48:27.146688+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -40,7 +40,7 @@
   "files": {
     "figure-5-1.png": "0dc742dba72138b6a99cb9a1568c8e6398f2ca9a0b3952273ec8d03fec449534",
     "data.json": "095bb3b5c1d967b2c679fe90a73c345fa90dc3fc834d23ce39a10999e1a6501b",
-    "source.py": "1bb78a5d6b19cf40abb2b07fa464c69cad953483e426f3b1d68b4f927078e526"
+    "source.py": "a4b389c71f0acc35de726312278aabab8176410c662bed60a381dd5e228961e3"
   },
-  "simulation_fingerprint": "00a652b9d76f1e0b363998dd4b63aec361661f2220e0c7a2de579fe4648388ee"
+  "simulation_fingerprint": "40626b944e3cb739a32bed328608bc7bd18cda3f067c8ea1e1e31563b3b7986e"
 }

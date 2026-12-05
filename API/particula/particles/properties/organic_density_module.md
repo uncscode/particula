@@ -126,7 +126,7 @@ The original paper proposes an empirical two-step approach:
 - `oxygen2carbon` (`float`) — Atomic O:C ratio.
 - `hydrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic H:C ratio.  Supply a *negative* value (or ``None``) to assume H:C = 2 − O:C as suggested by Girolami.
 - `nitrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic N:C ratio.  ``None`` defaults to 0.
-- `mass_ratio_convert` (`bool`) (default: `False`) — If ``True`` convert ``molar_mass`` from a mass ratio to molar mass using ``particula.activity.ratio.from_molar_mass_ratio``.
+- `mass_ratio_convert` (`bool`) (default: `False`) — If ``True`` convert ``molar_mass`` from a mass ratio to molar mass using ``particula.activity.ratio.get_molar_mass_from_ratio``.
 
 **Returns**
 

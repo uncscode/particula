@@ -23,7 +23,27 @@ https://doi.org/10.5194/acp-19-13383-2019
 _PhaseProperties = tuple[float | NDArray[np.float64], ...] | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L103-L103)
+
+## particula.activity.water_activity.biphasic_water_activity_point
+
+*attribute* · *module attribute*
+
+```python
+biphasic_water_activity_point = _deprecated_alias('biphasic_water_activity_point', get_bat_biphasic_water_activity)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L261-L263)
+
+## particula.activity.water_activity.fixed_water_activity
+
+*attribute* · *module attribute*
+
+```python
+fixed_water_activity = _deprecated_alias('fixed_water_activity', get_bat_phases_at_water_activity)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L264-L266)
 
 ## particula.activity.water_activity.FixedWaterActivityResult
 
@@ -41,7 +61,7 @@ Each phase contains water and organic activities, water and organic mass
 fractions, then water and organic activity coefficients, in that order.
 The last axis of a sweep follows the requested water activities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L102-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L106-L116)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.alpha
 
@@ -51,7 +71,7 @@ The last axis of a sweep follows the requested water activities.
 alpha: _PhaseProperties
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L114-L114)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.beta
 
@@ -61,7 +81,7 @@ alpha: _PhaseProperties
 beta: _PhaseProperties | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L111-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L115-L115)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.q_alpha
 
@@ -71,17 +91,17 @@ beta: _PhaseProperties | None
 q_alpha: float | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L116-L116)
 
-## particula.activity.water_activity.biphasic_water_activity_point
+## particula.activity.water_activity.get_bat_biphasic_water_activity
 
 *function*
 
 ```python
-def biphasic_water_activity_point(oxygen2carbon: Union[float, NDArray[np.float64]], hydrogen2carbon: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], functional_group: Optional[Union[list[str], str]] = None) -> np.ndarray
+def get_bat_biphasic_water_activity(oxygen2carbon: Union[float, NDArray[np.float64]], hydrogen2carbon: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], functional_group: Optional[Union[list[str], str]] = None) -> np.ndarray
 ```
 
-Computes the biphasic to single phase water activity (RH*100).
+Return the water activity where the two-phase region ends.
 
 **Parameters**
 
@@ -92,16 +112,17 @@ Computes the biphasic to single phase water activity (RH*100).
 
 **Returns**
 
-- (`np.ndarray`) — The RH cross point array.
+- (`np.ndarray`) — Dimensionless crossover activities in [0, 1], with zero for a
+- (`np.ndarray`) — fully miscible organic compound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L29-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L32-L100)
 
-## particula.activity.water_activity.fixed_water_activity
+## particula.activity.water_activity.get_bat_phases_at_water_activity
 
 *function*
 
 ```python
-def fixed_water_activity(water_activity: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]]) -> FixedWaterActivityResult
+def get_bat_phases_at_water_activity(water_activity: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]]) -> FixedWaterActivityResult
 ```
 
 Evaluate binary BAT liquid branches at prescribed water activities.
@@ -119,4 +140,4 @@ Evaluate binary BAT liquid branches at prescribed water activities.
 - (`FixedWaterActivityResult`) — The result supports tuple unpacking as (alpha, beta, q_alpha).
 - (`FixedWaterActivityResult`) — A homogeneous solution has beta equal to None and q_alpha equal to 1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L115-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L119-L257)

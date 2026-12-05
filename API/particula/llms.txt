@@ -580,7 +580,7 @@ G19_FIT_HIGH = FitValues(a1=[5.92155, -2.528295, -3.883017, -7.898128], a2=[-100
 
 Re-exported from: `particula.activity.bat_coefficients`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L36-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L38-L42)
 
 ## particula.activity.G19_FIT_LOW
 
@@ -592,7 +592,7 @@ G19_FIT_LOW = FitValues(a1=[7.089476, -7.71186, -38.85941, -100.0], a2=[-0.62267
 
 Re-exported from: `particula.activity.bat_coefficients`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L26-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L28-L32)
 
 ## particula.activity.G19_FIT_MID
 
@@ -604,7 +604,7 @@ G19_FIT_MID = FitValues(a1=[5.872214, -4.535007, -5.129327, -28.09232], a2=[-0.9
 
 Re-exported from: `particula.activity.bat_coefficients`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L31-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L33-L37)
 
 ## particula.activity.MIN_SPREAD_IN_AW
 
@@ -616,7 +616,7 @@ MIN_SPREAD_IN_AW: float = 10 ** -6
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L32-L32)
 
 ## particula.activity.Q_ALPHA_AT_1PHASE_AW
 
@@ -628,7 +628,151 @@ Q_ALPHA_AT_1PHASE_AW: float = 0.99
 
 Re-exported from: `particula.activity.phase_separation`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L33-L33)
+
+## particula.activity.bat_activity_coefficients
+
+*attribute* · *module attribute*
+
+```python
+bat_activity_coefficients = _deprecated_alias('bat_activity_coefficients', get_bat_activity_coefficients)
+```
+
+Re-exported from: `particula.activity.activity_coefficients`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L135-L137)
+
+## particula.activity.bat_blending_weights
+
+*attribute* · *module attribute*
+
+```python
+bat_blending_weights = _deprecated_alias('bat_blending_weights', get_bat_blending_weights)
+```
+
+Re-exported from: `particula.activity.bat_blending`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L120-L122)
+
+## particula.activity.coefficients_c
+
+*attribute* · *module attribute*
+
+```python
+coefficients_c = _deprecated_alias('coefficients_c', get_bat_fit_coefficient)
+```
+
+Re-exported from: `particula.activity.bat_coefficients`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L89-L89)
+
+## particula.activity.convert_to_oh_equivalent
+
+*attribute* · *module attribute*
+
+```python
+convert_to_oh_equivalent = _deprecated_alias('convert_to_oh_equivalent', get_bat_hydroxyl_equivalent_descriptors)
+```
+
+Re-exported from: `particula.activity.convert_functional_group`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L103-L105)
+
+## particula.activity.find_phase_sep_index
+
+*attribute* · *module attribute*
+
+```python
+find_phase_sep_index = _deprecated_alias('find_phase_sep_index', get_activity_phase_separation_indices)
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L305-L307)
+
+## particula.activity.find_phase_separation
+
+*attribute* · *module attribute*
+
+```python
+find_phase_separation = _deprecated_alias('find_phase_separation', get_binary_phase_separation)
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L308-L310)
+
+## particula.activity.from_molar_mass_ratio
+
+*attribute* · *module attribute*
+
+```python
+from_molar_mass_ratio = _deprecated_alias('from_molar_mass_ratio', get_molar_mass_from_ratio)
+```
+
+Re-exported from: `particula.activity.ratio`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L93-L95)
+
+## particula.activity.gibbs_free_energy
+
+*attribute* · *module attribute*
+
+```python
+gibbs_free_energy = _deprecated_alias('gibbs_free_energy', get_gibbs_free_energy_of_mixing)
+```
+
+Re-exported from: `particula.activity.gibbs`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L45-L47)
+
+## particula.activity.gibbs_mix_weight
+
+*attribute* · *module attribute*
+
+```python
+gibbs_mix_weight = _deprecated_alias('gibbs_mix_weight', get_blended_bat_excess_gibbs_energy_and_derivative)
+```
+
+Re-exported from: `particula.activity.gibbs_mixing`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L296-L298)
+
+## particula.activity.gibbs_of_mixing
+
+*attribute* · *module attribute*
+
+```python
+gibbs_of_mixing = _deprecated_alias('gibbs_of_mixing', get_bat_excess_gibbs_energy_and_derivative)
+```
+
+Re-exported from: `particula.activity.gibbs_mixing`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L293-L295)
+
+## particula.activity.organic_water_single_phase
+
+*attribute* · *module attribute*
+
+```python
+organic_water_single_phase = _deprecated_alias('organic_water_single_phase', get_organic_water_miscibility_threshold)
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L302-L304)
+
+## particula.activity.to_molar_mass_ratio
+
+*attribute* · *module attribute*
+
+```python
+to_molar_mass_ratio = _deprecated_alias('to_molar_mass_ratio', get_molar_mass_ratio)
+```
+
+Re-exported from: `particula.activity.ratio`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L90-L92)
 
 ## particula.activity.FitValues
 
@@ -644,7 +788,7 @@ Re-exported from: `particula.activity.bat_coefficients`
 
 Named tuple for the fit values for the activity model.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L18-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L20-L25)
 
 ### particula.activity.FitValues.a1
 
@@ -654,7 +798,7 @@ Named tuple for the fit values for the activity model.
 a1: List[float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L23-L23)
 
 ### particula.activity.FitValues.a2
 
@@ -664,7 +808,7 @@ a1: List[float]
 a2: List[float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L24-L24)
 
 ### particula.activity.FitValues.s
 
@@ -674,176 +818,14 @@ a2: List[float]
 s: List[float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L25-L25)
 
-## particula.activity.bat_activity_coefficients
-
-*function*
-
-```python
-def bat_activity_coefficients(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[Union[str, List[str]]] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
-```
-
-Re-exported from: `particula.activity.activity_coefficients`
-
-Calculate the activity coefficients for water-organic mixtures.
-
-Uses the BAT (Binary Activity Thermodynamics) model to compute activity
-coefficients for binary organic-water mixtures based on AIOMFAC-derived
-fits. Optionally converts functional groups to OH-equivalent form to align
-with the BAT parameterization.
-
-**Parameters**
-
-- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of the molecular weight of water to the molecular weight of organic matter (dimensionless).
-- `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Molar fraction of organic matter in the mixture. Range: [0, 1].
-- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio in the organic compound.
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the mixture, in kg/m^3.
-- `functional_group` (`Optional[Union[str, List[str]]]`) (default: `None`) — Optional functional group(s) of the organic compound (e.g., "alcohol", "carboxylic_acid", "ether").
-
-**Returns**
-
-- (`Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]`) — Tuple of six values: activity_water: Thermodynamic activity of water (:math:`a_w`).     Range: [0, 1] for stable systems. activity_organic: Thermodynamic activity of the organic component     (:math:`a_{org}`). Range: [0, 1] for stable systems. mass_water: Mass fraction of water in the mixture. Range: [0, 1]. mass_organic: Mass fraction of organic; :math:`1 - mass_water`. gamma_water: Activity coefficient of water (:math:`\gamma_w`). gamma_organic: Activity coefficient of the organic component     (:math:`\gamma_{org}`).
-
-**Examples**
-
-```pycon
->>> from particula.activity import bat_activity_coefficients
->>> a_w, a_org, m_w, m_org, g_w, g_org = bat_activity_coefficients(
-...     molar_mass_ratio=0.09,
-...     organic_mole_fraction=0.3,
-...     oxygen2carbon=0.4,
-...     density=1400.0,
-... )
-```
-
-> **References**
->
-> Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
-> https://doi.org/10.5194/acp-19-13383-2019
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L29-L126)
-
-## particula.activity.bat_blending_weights
+## particula.activity.get_activity_phase_separation_indices
 
 *function*
 
 ```python
-def bat_blending_weights(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]]) -> NDArray[np.float64]
-```
-
-Re-exported from: `particula.activity.bat_blending`
-
-Estimate BAT blending weights for oxygen-rich regimes.
-
-**Parameters**
-
-- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of water to organic matter. Must be positive.
-- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio. Must be nonnegative.
-
-**Returns**
-
-- (`NDArray[np.float64]`) — NDArray[np.float64]: Blending weights for the low, mid, and high oxygen regions. Scalar inputs return shape (3,), array inputs return (n, 3) where n is the length of ``oxygen2carbon``.
-
-**Examples**
-
-```pycon
->>> from particula.activity.bat_blending import bat_blending_weights
->>> bat_blending_weights(molar_mass_ratio=0.5, oxygen2carbon=0.35)
-array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L19-L62)
-
-## particula.activity.coefficients_c
-
-*function*
-
-```python
-def coefficients_c(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], fit_values: List[float]) -> FloatArray
-```
-
-Re-exported from: `particula.activity.bat_coefficients`
-
-Compute fitted BAT coefficients from published parameters.
-
-**Parameters**
-
-- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Water-to-organic molar mass ratio.
-- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio.
-- `fit_values` (`List[float]`) — Fit parameters (a1,a2,s) from ``FitValues``.
-
-**Returns**
-
-- (`FloatArray`) — Computed coefficient array matching ``fit_values`` shape.
-- (`FloatArray`) — Scalar inputs return scalar; array inputs return ``np.ndarray``.
-
-**Examples**
-
-```pycon
->>> from particula.activity.bat_coefficients import (
-...     coefficients_c,
-...     G19_FIT_MID,
-... )
->>> coefficients_c(
-...     molar_mass_ratio=0.5,
-...     oxygen2carbon=1.2,
-...     fit_values=G19_FIT_MID.a1,
-... )
-0.025427174197017652
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L45-L82)
-
-## particula.activity.convert_to_oh_equivalent
-
-*function*
-
-```python
-def convert_to_oh_equivalent(oxygen2carbon: FloatArray, molar_mass_ratio: FloatArray, functional_group: Optional[Union[str, Sequence[str]]] = None) -> Tuple[FloatArray, FloatArray]
-```
-
-Re-exported from: `particula.activity.convert_functional_group`
-
-Convert oxygen and molar mass ratios for BAT functional groups.
-
-**Parameters**
-
-- `oxygen2carbon` (`FloatArray`) — The oxygen to carbon ratio.
-- `molar_mass_ratio` (`FloatArray`) — The molar mass ratio of water to organic matter.
-- `functional_group` (`Optional[Union[str, Sequence[str]]]`) (default: `None`) — Optional functional group requiring adjustments. Supported values are ``None``, ``"alcohol"``, ``"ether"``, and ``"carboxylic_acid"``.
-
-**Returns**
-
-- (`FloatArray`) — Tuple containing the converted oxygen2carbon and molar_mass_ratio.
-- (`FloatArray`) — Scalar inputs return scalars, array inputs return ``np.ndarray``.
-
-**Raises**
-
-- `ValueError` — If ``functional_group`` is not one of the supported values.
-
-**Examples**
-
-```pycon
->>> from particula.activity.convert_functional_group import (
-...     convert_to_oh_equivalent,
-... )
->>> convert_to_oh_equivalent(
-...     oxygen2carbon=0.3,
-...     molar_mass_ratio=0.1,
-...     functional_group="carboxylic_acid",
-... )
-(2.3, 45.1)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L50-L97)
-
-## particula.activity.find_phase_sep_index
-
-*function*
-
-```python
-def find_phase_sep_index(activity_data: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
+def get_activity_phase_separation_indices(activity_data: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
 ```
 
 Re-exported from: `particula.activity.phase_separation`
@@ -862,143 +844,42 @@ have activity ≤ 1 and monotonic behavior; violations indicate LLPS.
 
 - (`Dict[str, Union[int, float]]`) — Dictionary with detection flags and indices: phase_sep_activity: 1 if any activity exceeds 1, else 0. phase_sep_curve: 1 if curvature changes sign, else 0. index_phase_sep_starts: Index where separation starts. index_phase_sep_end: Index where separation ends.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L67-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L68-L159)
 
-## particula.activity.find_phase_separation
-
-*function*
-
-```python
-def find_phase_separation(activity_water: Union[float, NDArray[np.float64]], activity_org: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
-```
-
-Re-exported from: `particula.activity.phase_separation`
-
-Check for phase separation across water and organic activity curves.
-
-Applies :func:`find_phase_sep_index` to both water and organic activities,
-then combines the detected indices into a consolidated separation report.
-
-**Parameters**
-
-- `activity_water` (`Union[float, NDArray[np.float64]]`) — Water activity values. Scalars are promoted to NumPy arrays.
-- `activity_org` (`Union[float, NDArray[np.float64]]`) — Organic activity values. Scalars are promoted to NumPy arrays.
-
-**Returns**
-
-- (`Dict[str, Union[int, float]]`) — Dictionary containing: phase_sep_check: 1 if any phase separation is detected, else 0. lower_seperation_index: Lower separation index across both series. upper_seperation_index: Upper separation index across both series. matching_upper_seperation_index: Index where water activity crosses     the matched separation value. lower_seperation: Water activity at lower separation index. upper_seperation: Water activity at upper separation index. matching_upper_seperation: Water activity at the matched index.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L161-L252)
-
-## particula.activity.from_molar_mass_ratio
+## particula.activity.get_bat_activity_coefficients
 
 *function*
 
 ```python
-def from_molar_mass_ratio(molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+def get_bat_activity_coefficients(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[Union[str, List[str]]] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
 ```
 
-Re-exported from: `particula.activity.ratio`
+Re-exported from: `particula.activity.activity_coefficients`
 
-Convert molar mass ratio to organic molar mass.
+Calculate the activity coefficients for water-organic mixtures.
+
+Uses the BAT (Binary Activity Thermodynamics) model to compute activity
+coefficients for binary organic-water mixtures based on AIOMFAC-derived
+fits. Optionally converts functional groups to OH-equivalent form to align
+with the BAT parameterization.
 
 **Parameters**
 
-- `molar_mass_ratio` (`Union[float, Iterable[float], NDArray[np.float64]]`) — Molar mass ratio (MW water / MW organic). Must be positive.
-- `other_molar_mass` (`float`) (default: `18.01528`) — Reference molar mass (default water, 18.01528 g/mol). Must be positive.
+- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of the molecular weight of water to the molecular weight of organic matter (dimensionless).
+- `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Molar fraction of organic matter in the mixture. Range: [0, 1].
+- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio in the organic compound.
+- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic component in kg/m³.
+- `functional_group` (`Optional[Union[str, List[str]]]`) (default: `None`) — Optional functional group(s) of the organic compound (e.g., "alcohol", "carboxylic_acid", "ether").
 
 **Returns**
 
-- (`FloatArray`) — Organic molar mass. Float for scalar input; ndarray for list/array
-- (`FloatArray`) — input.
-
-**Raises**
-
-- `ValueError` — If molar_mass_ratio or other_molar_mass is not positive.
+- (`Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]`) — Tuple of six values: activity_water: Thermodynamic activity of water (:math:`a_w`).     Range: [0, 1] for stable systems. activity_organic: Thermodynamic activity of the organic component     (:math:`a_{org}`). Range: [0, 1] for stable systems. mass_water: Mass fraction of water in the mixture. Range: [0, 1]. mass_organic: Mass fraction of organic; :math:`1 - mass_water`. gamma_water: Activity coefficient of water (:math:`\gamma_w`). gamma_organic: Activity coefficient of the organic component     (:math:`\gamma_{org}`).
 
 **Examples**
 
 ```pycon
->>> from_molar_mass_ratio(0.5)
-36.03056
->>> from_molar_mass_ratio([0.5, 1.0])
-array([36.03056, 18.01528])
->>> from_molar_mass_ratio(np.array([0.25]))
-array([72.06112])
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L46-L85)
-
-## particula.activity.gibbs_free_energy
-
-*function*
-
-```python
-def gibbs_free_energy(organic_mole_fraction: NDArray[np.float64], gibbs_mix: NDArray[np.float64]) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
-```
-
-Re-exported from: `particula.activity.gibbs`
-
-Compute ideal and real Gibbs free energy of mixing.
-
-**Parameters**
-
-- `organic_mole_fraction` (`NDArray[np.float64]`) — Mole fraction of the organic component. Values should be between 0 and 1.
-- `gibbs_mix` (`NDArray[np.float64]`) — Gibbs free energy of mixing (non-ideal contribution).
-
-**Returns**
-
-- (`Tuple[NDArray[np.float64], NDArray[np.float64]]`) — Tuple containing: gibbs_ideal: Ideal Gibbs free energy of mixing. gibbs_real: Real Gibbs free energy of mixing (ideal + mix).
-
-**Examples**
-
-```pycon
->>> import numpy as np
->>> from particula.activity.gibbs import gibbs_free_energy
->>> x_org = np.array([0.2, 0.5, 0.8])
->>> g_mix = np.array([0.1, 0.2, 0.1])
->>> g_ideal, g_real = gibbs_free_energy(x_org, g_mix)
->>> g_ideal.shape, g_real.shape
-((3,), (3,))
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L41)
-
-## particula.activity.gibbs_mix_weight
-
-*function*
-
-```python
-def gibbs_mix_weight(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[str] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
-```
-
-Re-exported from: `particula.activity.gibbs_mixing`
-
-Blend Gibbs mixing energies across O:C regimes for BAT activity.
-
-The BAT model interpolates between Gorkowski et al. (2019) fits for low,
-mid, and high oxygen-to-carbon ratios via :func:`bat_blending_weights`. The
-weights ensure smooth transitions so downstream activity coefficient
-calculations remain continuous regardless of single-compound inputs or
-vectorized batches.
-
-**Parameters**
-
-- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of water to organic molar mass (:math:`MW_{water} / MW_{organic}`). Dimensionless.
-- `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Mole fraction of the organic component. Range: [0, 1].
-- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon atomic ratio of the organic compound.
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic compound in kg/m^3.
-- `functional_group` (`Optional[str]`) (default: `None`) — Optional functional group for OH-equivalent conversion (e.g., "alcohol", "carboxylic_acid", "ether").
-
-**Returns**
-
-- (`Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]`) — Tuple containing: gibbs_mix: Gibbs energy of mixing normalized by :math:`RT`     (dimensionless). derivative_gibbs: Derivative of Gibbs energy with respect to the     organic mole fraction, normalized by :math:`RT`.
-
-**Examples**
-
-```pycon
->>> from particula.activity import gibbs_mix_weight
->>> g_mix, dg_dx = gibbs_mix_weight(
+>>> from particula.activity import get_bat_activity_coefficients
+>>> a_w, a_org, m_w, m_org, g_w, g_org = get_bat_activity_coefficients(
 ...     molar_mass_ratio=0.09,
 ...     organic_mole_fraction=0.3,
 ...     oxygen2carbon=0.4,
@@ -1008,17 +889,87 @@ vectorized batches.
 
 > **References**
 >
-> Gorkowski et al. (2019), Section 2.2 and SI S2.
+> Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L125-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L32-L131)
 
-## particula.activity.gibbs_of_mixing
+## particula.activity.get_bat_alpha_phase_fraction
 
 *function*
 
 ```python
-def gibbs_of_mixing(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], fit_dict: FitValues) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
+def get_bat_alpha_phase_fraction(separation_activity: Union[float, NDArray[np.float64]], activities: Union[float, NDArray[np.float64]]) -> np.ndarray
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+Compute :math:`q_\alpha` transition using a squeezed logistic curve.
+
+Maps activity values to a smooth transition between phase-separated and
+single-phase regimes. The sigmoid is calibrated so that
+:data:`Q_ALPHA_AT_1PHASE_AW` is reached at the single-phase boundary and
+the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
+
+Gorkowski et al. (2019), Equations 20–21, define the transition width
+and sigmoid. A zero separation activity denotes complete miscibility.
+
+**Parameters**
+
+- `separation_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless activity at which each mixture transitions between phases. Use zero for a fully miscible mixture.
+- `activities` (`Union[float, NDArray[np.float64]]`) — Dimensionless water activities to evaluate. Must broadcast with ``separation_activity``.
+
+**Returns**
+
+- (`np.ndarray`) — Fractions of organic mass assigned to the water-rich alpha phase,
+- (`np.ndarray`) — with the broadcast input shape.
+
+**Examples**
+
+```pycon
+>>> get_bat_alpha_phase_fraction(0.8, np.array([0.7, 0.8, 0.9]))
+array(...)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L256-L298)
+
+## particula.activity.get_bat_blending_weights
+
+*function*
+
+```python
+def get_bat_blending_weights(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]]) -> NDArray[np.float64]
+```
+
+Re-exported from: `particula.activity.bat_blending`
+
+Estimate BAT blending weights for oxygen-rich regimes.
+
+**Parameters**
+
+- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of water to organic matter. Must be positive.
+- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio. Must be nonnegative.
+
+**Returns**
+
+- (`NDArray[np.float64]`) — NDArray[np.float64]: Blending weights for the low, mid, and high oxygen regions. Scalar inputs return shape (3,), array inputs return (n, 3) where n is the length of ``oxygen2carbon``.
+
+**Examples**
+
+```pycon
+>>> from particula.activity.bat_blending import get_bat_blending_weights
+>>> get_bat_blending_weights(molar_mass_ratio=0.5, oxygen2carbon=0.35)
+array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L20-L63)
+
+## particula.activity.get_bat_excess_gibbs_energy_and_derivative
+
+*function*
+
+```python
+def get_bat_excess_gibbs_energy_and_derivative(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], fit_dict: FitValues) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
 ```
 
 Re-exported from: `particula.activity.gibbs_mixing`
@@ -1047,8 +998,8 @@ by :math:`RT` to remain dimensionless.
 **Examples**
 
 ```pycon
->>> from particula.activity import gibbs_of_mixing
->>> g_mix, dg_dx = gibbs_of_mixing(
+>>> from particula import activity
+>>> g_mix, dg_dx = activity.get_bat_excess_gibbs_energy_and_derivative(
 ...     molar_mass_ratio=0.09,
 ...     organic_mole_fraction=0.3,
 ...     oxygen2carbon=0.4,
@@ -1062,90 +1013,249 @@ by :math:`RT` to remain dimensionless.
 > Gorkowski, K., Preston, T. C., & Zuend, A. (2019), Equations 1-6 and
 > Supplementary Information S1-S2. https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L29-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L30-L122)
 
-## particula.activity.organic_water_single_phase
+## particula.activity.get_bat_fit_coefficient
 
 *function*
 
 ```python
-def organic_water_single_phase(molar_mass_ratio: Union[int, float, list, np.ndarray]) -> np.ndarray
+def get_bat_fit_coefficient(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], fit_values: List[float]) -> FloatArray
 ```
 
-Re-exported from: `particula.activity.phase_separation`
+Re-exported from: `particula.activity.bat_coefficients`
 
-Compute single-phase O:C limit for organic–water mixtures.
-
-Converts the molar mass ratio (:math:`MW_{water} / MW_{organic}`) to the
-oxygen-to-carbon threshold above which mixtures remain single phase.
-Below this threshold, liquid–liquid phase separation (LLPS) is possible.
+Compute fitted BAT coefficients from published parameters.
 
 **Parameters**
 
-- `molar_mass_ratio` (`Union[int, float, list, np.ndarray]`) — Molar mass ratio with respect to water.
+- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Water-to-organic molar mass ratio.
+- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio.
+- `fit_values` (`List[float]`) — Four fit parameters for one coefficient, such as ``FitValues.a1`` or ``FitValues.a2``.
 
 **Returns**
 
-- (`np.ndarray`) — Single-phase O:C crossover point as a NumPy array.
+- (`FloatArray`) — Dimensionless coefficient with the broadcast shape of the molar
+- (`FloatArray`) — mass and oxygen-to-carbon ratios.
 
 **Examples**
 
 ```pycon
->>> organic_water_single_phase(molar_mass_ratio=0.1)
-array(...)
+>>> from particula.activity.bat_coefficients import (
+...     get_bat_fit_coefficient,
+...     G19_FIT_MID,
+... )
+>>> get_bat_fit_coefficient(
+...     molar_mass_ratio=0.5,
+...     oxygen2carbon=1.2,
+...     fit_values=G19_FIT_MID.a1,
+... )
+0.025427174197017652
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L47-L85)
+
+## particula.activity.get_bat_hydroxyl_equivalent_descriptors
+
+*function*
+
+```python
+def get_bat_hydroxyl_equivalent_descriptors(oxygen2carbon: FloatArray, molar_mass_ratio: FloatArray, functional_group: Optional[Union[str, Sequence[str]]] = None) -> Tuple[FloatArray, FloatArray]
+```
+
+Re-exported from: `particula.activity.convert_functional_group`
+
+Convert oxygen and molar mass ratios for BAT functional groups.
+
+**Parameters**
+
+- `oxygen2carbon` (`FloatArray`) — The oxygen to carbon ratio.
+- `molar_mass_ratio` (`FloatArray`) — The molar mass ratio of water to organic matter.
+- `functional_group` (`Optional[Union[str, Sequence[str]]]`) (default: `None`) — Optional functional group requiring adjustments. Supported values are ``None``, ``"alcohol"``, ``"ether"``, and ``"carboxylic_acid"``.
+
+**Returns**
+
+- (`FloatArray`) — Tuple containing the converted oxygen2carbon and molar_mass_ratio.
+- (`FloatArray`) — Scalar inputs return scalars, array inputs return ``np.ndarray``.
+
+**Raises**
+
+- `ValueError` — If ``functional_group`` is not one of the supported values.
+
+**Examples**
+
+```pycon
+>>> from particula.activity.convert_functional_group import (
+...     get_bat_hydroxyl_equivalent_descriptors,
+... )
+>>> get_bat_hydroxyl_equivalent_descriptors(
+...     oxygen2carbon=0.3,
+...     molar_mass_ratio=0.1,
+...     functional_group="carboxylic_acid",
+... )
+(2.3, 45.1)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L52-L99)
+
+## particula.activity.get_binary_phase_separation
+
+*function*
+
+```python
+def get_binary_phase_separation(activity_water: Union[float, NDArray[np.float64]], activity_org: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+Check for phase separation across water and organic activity curves.
+
+Applies :func:`get_activity_phase_separation_indices` to both curves and
+combines their indices into a separation report.
+
+**Parameters**
+
+- `activity_water` (`Union[float, NDArray[np.float64]]`) — Water activity values. Scalars are promoted to NumPy arrays.
+- `activity_org` (`Union[float, NDArray[np.float64]]`) — Organic activity values. Scalars are promoted to NumPy arrays.
+
+**Returns**
+
+- (`Dict[str, Union[int, float]]`) — Dictionary containing: phase_sep_check: 1 if any phase separation is detected, else 0. lower_seperation_index: Lower separation index across both series. upper_seperation_index: Upper separation index across both series. matching_upper_seperation_index: Index where water activity crosses     the matched separation value. lower_seperation: Water activity at lower separation index. upper_seperation: Water activity at upper separation index. matching_upper_seperation: Water activity at the matched index.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L162-L253)
+
+## particula.activity.get_blended_bat_excess_gibbs_energy_and_derivative
+
+*function*
+
+```python
+def get_blended_bat_excess_gibbs_energy_and_derivative(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[str] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
+```
+
+Re-exported from: `particula.activity.gibbs_mixing`
+
+Blend Gibbs mixing energies across O:C regimes for BAT activity.
+
+The BAT model interpolates between Gorkowski et al. (2019) fits for low,
+mid, and high oxygen-to-carbon ratios. :func:`get_bat_blending_weights`
+gives smooth transitions so downstream activity coefficient
+calculations remain continuous regardless of single-compound inputs or
+vectorized batches.
+
+**Parameters**
+
+- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of water to organic molar mass (:math:`MW_{water} / MW_{organic}`). Dimensionless.
+- `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Mole fraction of the organic component. Range: [0, 1].
+- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon atomic ratio of the organic compound.
+- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic compound in kg/m^3.
+- `functional_group` (`Optional[str]`) (default: `None`) — Optional functional group for OH-equivalent conversion (e.g., "alcohol", "carboxylic_acid", "ether").
+
+**Returns**
+
+- (`Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]`) — Tuple containing: gibbs_mix: Gibbs energy of mixing normalized by :math:`RT`     (dimensionless). derivative_gibbs: Derivative of Gibbs energy with respect to the     organic mole fraction, normalized by :math:`RT`.
+
+**Examples**
+
+```pycon
+>>> from particula import activity
+>>> evaluate = (
+...     activity.get_blended_bat_excess_gibbs_energy_and_derivative
+... )
+>>> result = evaluate(
+...     molar_mass_ratio=0.09,
+...     organic_mole_fraction=0.3,
+...     oxygen2carbon=0.4,
+...     density=1400.0,
+... )
 ```
 
 > **References**
 >
-> Gorkowski et al. (2019).
+> Gorkowski et al. (2019), Section 2.2 and SI S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L35-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L126-L208)
 
-## particula.activity.q_alpha
+## particula.activity.get_gibbs_free_energy_of_mixing
 
 *function*
 
 ```python
-def q_alpha(seperation_activity: Union[float, NDArray[np.float64]], activities: Union[float, NDArray[np.float64]]) -> np.ndarray
+def get_gibbs_free_energy_of_mixing(organic_mole_fraction: NDArray[np.float64], gibbs_mix: NDArray[np.float64]) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
 ```
 
-Re-exported from: `particula.activity.phase_separation`
+Re-exported from: `particula.activity.gibbs`
 
-Compute :math:`q_\alpha` transition using a squeezed logistic curve.
-
-Maps activity values to a smooth transition between phase-separated and
-single-phase regimes. The sigmoid is calibrated so that
-:data:`Q_ALPHA_AT_1PHASE_AW` is reached at the single-phase boundary and
-the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
-
-Gorkowski et al. (2019), Equations 20–21, define the transition width
-and sigmoid. A zero separation activity denotes complete miscibility.
+Compute ideal and real Gibbs free energy of mixing.
 
 **Parameters**
 
-- `seperation_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless activity at which each mixture transitions between phases. Use zero for a fully miscible mixture.
-- `activities` (`Union[float, NDArray[np.float64]]`) — Dimensionless water activities to evaluate. Must broadcast with ``seperation_activity``.
+- `organic_mole_fraction` (`NDArray[np.float64]`) — Mole fraction of the organic component. Values should be between 0 and 1.
+- `gibbs_mix` (`NDArray[np.float64]`) — Gibbs free energy of mixing (non-ideal contribution).
 
 **Returns**
 
-- (`np.ndarray`) — Alpha-phase fractions with the broadcast input shape.
+- (`Tuple[NDArray[np.float64], NDArray[np.float64]]`) — Tuple containing: gibbs_ideal: Ideal Gibbs free energy of mixing. gibbs_real: Real Gibbs free energy of mixing (ideal + mix).
 
 **Examples**
 
 ```pycon
->>> q_alpha(0.8, np.array([0.7, 0.8, 0.9]))
-array(...)
+>>> import numpy as np
+>>> from particula.activity.gibbs import get_gibbs_free_energy_of_mixing
+>>> x_org = np.array([0.2, 0.5, 0.8])
+>>> g_mix = np.array([0.1, 0.2, 0.1])
+>>> g_ideal, g_real = get_gibbs_free_energy_of_mixing(x_org, g_mix)
+>>> g_ideal.shape, g_real.shape
+((3,), (3,))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L255-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L41)
 
-## particula.activity.to_molar_mass_ratio
+## particula.activity.get_molar_mass_from_ratio
 
 *function*
 
 ```python
-def to_molar_mass_ratio(molar_mass: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+def get_molar_mass_from_ratio(molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+```
+
+Re-exported from: `particula.activity.ratio`
+
+Convert molar mass ratio to organic molar mass.
+
+**Parameters**
+
+- `molar_mass_ratio` (`Union[float, Iterable[float], NDArray[np.float64]]`) — Molar mass ratio (MW water / MW organic). Must be positive.
+- `other_molar_mass` (`float`) (default: `18.01528`) — Reference molar mass (default water, 18.01528 g/mol). Must be positive.
+
+**Returns**
+
+- (`FloatArray`) — Organic molar mass. Float for scalar input; ndarray for list/array
+- (`FloatArray`) — input.
+
+**Raises**
+
+- `ValueError` — If molar_mass_ratio or other_molar_mass is not positive.
+
+**Examples**
+
+```pycon
+>>> get_molar_mass_from_ratio(0.5)
+36.03056
+>>> get_molar_mass_from_ratio([0.5, 1.0])
+array([36.03056, 18.01528])
+>>> get_molar_mass_from_ratio(np.array([0.25]))
+array([72.06112])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L47-L86)
+
+## particula.activity.get_molar_mass_ratio
+
+*function*
+
+```python
+def get_molar_mass_ratio(molar_mass: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
 ```
 
 Re-exported from: `particula.activity.ratio`
@@ -1168,18 +1278,71 @@ Convert to molar mass ratio (MW water / MW organic).
 **Examples**
 
 ```pycon
->>> to_molar_mass_ratio(36.03)
+>>> get_molar_mass_ratio(36.03)
 0.5
->>> to_molar_mass_ratio([36.03, 18.01528])
+>>> get_molar_mass_ratio([36.03, 18.01528])
 array([0.5, 1. ])
->>> to_molar_mass_ratio(np.array([72.06]))
+>>> get_molar_mass_ratio(np.array([72.06]))
 array([0.25])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L13-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L14-L44)
+
+## particula.activity.get_organic_water_miscibility_threshold
+
+*function*
+
+```python
+def get_organic_water_miscibility_threshold(molar_mass_ratio: Union[int, float, list, np.ndarray]) -> np.ndarray
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+Compute single-phase O:C limit for organic–water mixtures.
+
+Converts the molar mass ratio (:math:`MW_{water} / MW_{organic}`) to the
+oxygen-to-carbon threshold above which mixtures remain single phase.
+Below this threshold, liquid–liquid phase separation (LLPS) is possible.
+
+**Parameters**
+
+- `molar_mass_ratio` (`Union[int, float, list, np.ndarray]`) — Molar mass ratio with respect to water.
+
+**Returns**
+
+- (`np.ndarray`) — Single-phase O:C crossover point as a NumPy array.
+
+**Examples**
+
+```pycon
+>>> get_organic_water_miscibility_threshold(molar_mass_ratio=0.1)
+array(...)
+```
+
+> **References**
+>
+> Gorkowski et al. (2019).
+> https://doi.org/10.5194/acp-19-13383-2019
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L36-L64)
+
+## particula.activity.q_alpha
+
+*function*
+
+```python
+def q_alpha(seperation_activity: Union[float, NDArray[np.float64]], activities: Union[float, NDArray[np.float64]]) -> np.ndarray
+```
+
+Re-exported from: `particula.activity.phase_separation`
+
+Deprecated alias accepting the original misspelled keyword.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L313-L319)
 
 **Modules**
 
+- `particula.activity._compat`
 - `particula.activity.activity_coefficients`
 - `particula.activity.bat_blending`
 - `particula.activity.bat_coefficients`
@@ -1189,6 +1352,60 @@ array([0.25])
 - `particula.activity.phase_separation`
 - `particula.activity.ratio`
 - `particula.activity.water_activity`
+
+---
+
+# particula.activity._compat
+
+*module*
+
+Compatibility wrappers for activity functions scheduled for removal.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L1-L1)
+
+## particula.activity._compat._P
+
+*attribute* · *module attribute*
+
+```python
+_P = ParamSpec('_P')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L8-L8)
+
+## particula.activity._compat._R
+
+*attribute* · *module attribute*
+
+```python
+_R = TypeVar('_R')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L9-L9)
+
+## particula.activity._compat._deprecated_alias
+
+*function*
+
+```python
+def _deprecated_alias(legacy_name: str, replacement: Callable[_P, _R]) -> Callable[_P, _R]
+```
+
+Preserve the signature and forward calls to the replacement.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L22-L38)
+
+## particula.activity._compat._warn_renamed
+
+*function*
+
+```python
+def _warn_renamed(legacy_name: str, replacement_name: str) -> None
+```
+
+Warn at the site that called the deprecated activity function.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L12-L19)
 
 ---
 
@@ -1215,10 +1432,20 @@ translating them into activity coefficients.
 
 ## particula.activity.activity_coefficients.bat_activity_coefficients
 
+*attribute* · *module attribute*
+
+```python
+bat_activity_coefficients = _deprecated_alias('bat_activity_coefficients', get_bat_activity_coefficients)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L135-L137)
+
+## particula.activity.activity_coefficients.get_bat_activity_coefficients
+
 *function*
 
 ```python
-def bat_activity_coefficients(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[Union[str, List[str]]] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
+def get_bat_activity_coefficients(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[Union[str, List[str]]] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
 ```
 
 Calculate the activity coefficients for water-organic mixtures.
@@ -1233,7 +1460,7 @@ with the BAT parameterization.
 - `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of the molecular weight of water to the molecular weight of organic matter (dimensionless).
 - `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Molar fraction of organic matter in the mixture. Range: [0, 1].
 - `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio in the organic compound.
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the mixture, in kg/m^3.
+- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic component in kg/m³.
 - `functional_group` (`Optional[Union[str, List[str]]]`) (default: `None`) — Optional functional group(s) of the organic compound (e.g., "alcohol", "carboxylic_acid", "ether").
 
 **Returns**
@@ -1243,8 +1470,8 @@ with the BAT parameterization.
 **Examples**
 
 ```pycon
->>> from particula.activity import bat_activity_coefficients
->>> a_w, a_org, m_w, m_org, g_w, g_org = bat_activity_coefficients(
+>>> from particula.activity import get_bat_activity_coefficients
+>>> a_w, a_org, m_w, m_org, g_w, g_org = get_bat_activity_coefficients(
 ...     molar_mass_ratio=0.09,
 ...     organic_mole_fraction=0.3,
 ...     oxygen2carbon=0.4,
@@ -1257,7 +1484,7 @@ with the BAT parameterization.
 > Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L29-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L32-L131)
 
 ---
 
@@ -1274,6 +1501,16 @@ Atmospheric Chemistry and Physics
 https://doi.org/10.5194/acp-19-13383-2019
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L1-L1)
+
+## particula.activity.bat_blending.bat_blending_weights
+
+*attribute* · *module attribute*
+
+```python
+bat_blending_weights = _deprecated_alias('bat_blending_weights', get_bat_blending_weights)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L120-L122)
 
 ## particula.activity.bat_blending._calculate_blending_weights
 
@@ -1307,14 +1544,14 @@ Helper to compute blending weights for a single oxygen value.
 array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L65-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L66-L116)
 
-## particula.activity.bat_blending.bat_blending_weights
+## particula.activity.bat_blending.get_bat_blending_weights
 
 *function*
 
 ```python
-def bat_blending_weights(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]]) -> NDArray[np.float64]
+def get_bat_blending_weights(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]]) -> NDArray[np.float64]
 ```
 
 Estimate BAT blending weights for oxygen-rich regimes.
@@ -1331,12 +1568,12 @@ Estimate BAT blending weights for oxygen-rich regimes.
 **Examples**
 
 ```pycon
->>> from particula.activity.bat_blending import bat_blending_weights
->>> bat_blending_weights(molar_mass_ratio=0.5, oxygen2carbon=0.35)
+>>> from particula.activity.bat_blending import get_bat_blending_weights
+>>> get_bat_blending_weights(molar_mass_ratio=0.5, oxygen2carbon=0.35)
 array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L19-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_blending.py#L20-L63)
 
 ---
 
@@ -1362,7 +1599,7 @@ https://doi.org/10.5194/acp-19-13383-2019
 FloatArray = Union[float, NDArray[np.float64]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L17-L17)
 
 ## particula.activity.bat_coefficients.G19_FIT_HIGH
 
@@ -1372,7 +1609,7 @@ FloatArray = Union[float, NDArray[np.float64]]
 G19_FIT_HIGH = FitValues(a1=[5.92155, -2.528295, -3.883017, -7.898128], a2=[-100.0, -100.0, 1.353916, -11.60145], s=[-0.07868187, 3.65086])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L36-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L38-L42)
 
 ## particula.activity.bat_coefficients.G19_FIT_LOW
 
@@ -1382,7 +1619,7 @@ G19_FIT_HIGH = FitValues(a1=[5.92155, -2.528295, -3.883017, -7.898128], a2=[-100
 G19_FIT_LOW = FitValues(a1=[7.089476, -7.71186, -38.85941, -100.0], a2=[-0.6226781, -100.0, 3.081244e-09, 61.88812], s=[-5.988895, 6.940689])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L26-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L28-L32)
 
 ## particula.activity.bat_coefficients.G19_FIT_MID
 
@@ -1392,7 +1629,7 @@ G19_FIT_LOW = FitValues(a1=[7.089476, -7.71186, -38.85941, -100.0], a2=[-0.62267
 G19_FIT_MID = FitValues(a1=[5.872214, -4.535007, -5.129327, -28.09232], a2=[-0.9740486, -100.0, 2.109751, -23.67683], s=[-1.219164, 4.742729])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L31-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L33-L37)
 
 ## particula.activity.bat_coefficients.INTERPOLATE_WATER_FIT
 
@@ -1402,7 +1639,7 @@ G19_FIT_MID = FitValues(a1=[5.872214, -4.535007, -5.129327, -28.09232], a2=[-0.9
 INTERPOLATE_WATER_FIT = 500
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L43-L43)
 
 ## particula.activity.bat_coefficients.LOWEST_ORGANIC_MOLE_FRACTION
 
@@ -1412,7 +1649,17 @@ INTERPOLATE_WATER_FIT = 500
 LOWEST_ORGANIC_MOLE_FRACTION = 1e-12
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L44-L44)
+
+## particula.activity.bat_coefficients.coefficients_c
+
+*attribute* · *module attribute*
+
+```python
+coefficients_c = _deprecated_alias('coefficients_c', get_bat_fit_coefficient)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L89-L89)
 
 ## particula.activity.bat_coefficients.FitValues
 
@@ -1426,7 +1673,7 @@ Bases: `NamedTuple`
 
 Named tuple for the fit values for the activity model.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L18-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L20-L25)
 
 ### particula.activity.bat_coefficients.FitValues.a1
 
@@ -1436,7 +1683,7 @@ Named tuple for the fit values for the activity model.
 a1: List[float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L23-L23)
 
 ### particula.activity.bat_coefficients.FitValues.a2
 
@@ -1446,7 +1693,7 @@ a1: List[float]
 a2: List[float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L24-L24)
 
 ### particula.activity.bat_coefficients.FitValues.s
 
@@ -1456,14 +1703,14 @@ a2: List[float]
 s: List[float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L25-L25)
 
-## particula.activity.bat_coefficients.coefficients_c
+## particula.activity.bat_coefficients.get_bat_fit_coefficient
 
 *function*
 
 ```python
-def coefficients_c(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], fit_values: List[float]) -> FloatArray
+def get_bat_fit_coefficient(molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], fit_values: List[float]) -> FloatArray
 ```
 
 Compute fitted BAT coefficients from published parameters.
@@ -1472,21 +1719,21 @@ Compute fitted BAT coefficients from published parameters.
 
 - `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Water-to-organic molar mass ratio.
 - `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio.
-- `fit_values` (`List[float]`) — Fit parameters (a1,a2,s) from ``FitValues``.
+- `fit_values` (`List[float]`) — Four fit parameters for one coefficient, such as ``FitValues.a1`` or ``FitValues.a2``.
 
 **Returns**
 
-- (`FloatArray`) — Computed coefficient array matching ``fit_values`` shape.
-- (`FloatArray`) — Scalar inputs return scalar; array inputs return ``np.ndarray``.
+- (`FloatArray`) — Dimensionless coefficient with the broadcast shape of the molar
+- (`FloatArray`) — mass and oxygen-to-carbon ratios.
 
 **Examples**
 
 ```pycon
 >>> from particula.activity.bat_coefficients import (
-...     coefficients_c,
+...     get_bat_fit_coefficient,
 ...     G19_FIT_MID,
 ... )
->>> coefficients_c(
+>>> get_bat_fit_coefficient(
 ...     molar_mass_ratio=0.5,
 ...     oxygen2carbon=1.2,
 ...     fit_values=G19_FIT_MID.a1,
@@ -1494,7 +1741,7 @@ Compute fitted BAT coefficients from published parameters.
 0.025427174197017652
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L45-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/bat_coefficients.py#L47-L85)
 
 ---
 
@@ -1520,7 +1767,7 @@ https://doi.org/10.5194/acp-19-13383-2019
 FloatArray = Union[float, NDArray[np.float64]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L18-L18)
 
 ## particula.activity.convert_functional_group.SUPPORTED_FUNCTIONAL_GROUPS
 
@@ -1530,7 +1777,7 @@ FloatArray = Union[float, NDArray[np.float64]]
 SUPPORTED_FUNCTIONAL_GROUPS = (None, *tuple(_FUNCTIONAL_GROUP_ADJUSTMENTS.keys()))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L25-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L27-L30)
 
 ## particula.activity.convert_functional_group._FUNCTIONAL_GROUP_ADJUSTMENTS
 
@@ -1540,7 +1787,17 @@ SUPPORTED_FUNCTIONAL_GROUPS = (None, *tuple(_FUNCTIONAL_GROUP_ADJUSTMENTS.keys()
 _FUNCTIONAL_GROUP_ADJUSTMENTS = {'alcohol': (1.0, 16.0), 'ether': (1.0, 16.0), 'carboxylic_acid': (2.0, 45.0)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L18-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L20-L24)
+
+## particula.activity.convert_functional_group.convert_to_oh_equivalent
+
+*attribute* · *module attribute*
+
+```python
+convert_to_oh_equivalent = _deprecated_alias('convert_to_oh_equivalent', get_bat_hydroxyl_equivalent_descriptors)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L103-L105)
 
 ## particula.activity.convert_functional_group._normalize_functional_group
 
@@ -1550,14 +1807,14 @@ _FUNCTIONAL_GROUP_ADJUSTMENTS = {'alcohol': (1.0, 16.0), 'ether': (1.0, 16.0), '
 def _normalize_functional_group(functional_group: Optional[Union[str, Sequence[str]]]) -> Optional[str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L31-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L33-L49)
 
-## particula.activity.convert_functional_group.convert_to_oh_equivalent
+## particula.activity.convert_functional_group.get_bat_hydroxyl_equivalent_descriptors
 
 *function*
 
 ```python
-def convert_to_oh_equivalent(oxygen2carbon: FloatArray, molar_mass_ratio: FloatArray, functional_group: Optional[Union[str, Sequence[str]]] = None) -> Tuple[FloatArray, FloatArray]
+def get_bat_hydroxyl_equivalent_descriptors(oxygen2carbon: FloatArray, molar_mass_ratio: FloatArray, functional_group: Optional[Union[str, Sequence[str]]] = None) -> Tuple[FloatArray, FloatArray]
 ```
 
 Convert oxygen and molar mass ratios for BAT functional groups.
@@ -1581,9 +1838,9 @@ Convert oxygen and molar mass ratios for BAT functional groups.
 
 ```pycon
 >>> from particula.activity.convert_functional_group import (
-...     convert_to_oh_equivalent,
+...     get_bat_hydroxyl_equivalent_descriptors,
 ... )
->>> convert_to_oh_equivalent(
+>>> get_bat_hydroxyl_equivalent_descriptors(
 ...     oxygen2carbon=0.3,
 ...     molar_mass_ratio=0.1,
 ...     functional_group="carboxylic_acid",
@@ -1591,7 +1848,7 @@ Convert oxygen and molar mass ratios for BAT functional groups.
 (2.3, 45.1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L50-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L52-L99)
 
 ---
 
@@ -1605,10 +1862,30 @@ Calculates the Gibbs free energy of mixing for a binary solution.
 
 ## particula.activity.gibbs.gibbs_free_energy
 
+*attribute* · *module attribute*
+
+```python
+gibbs_free_energy = _deprecated_alias('gibbs_free_energy', get_gibbs_free_energy_of_mixing)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L45-L47)
+
+## particula.activity.gibbs.gibbs_free_engery
+
+*attribute* · *module attribute*
+
+```python
+gibbs_free_engery = _deprecated_alias('gibbs_free_engery', get_gibbs_free_energy_of_mixing)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L48-L50)
+
+## particula.activity.gibbs.get_gibbs_free_energy_of_mixing
+
 *function*
 
 ```python
-def gibbs_free_energy(organic_mole_fraction: NDArray[np.float64], gibbs_mix: NDArray[np.float64]) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
+def get_gibbs_free_energy_of_mixing(organic_mole_fraction: NDArray[np.float64], gibbs_mix: NDArray[np.float64]) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
 ```
 
 Compute ideal and real Gibbs free energy of mixing.
@@ -1626,31 +1903,15 @@ Compute ideal and real Gibbs free energy of mixing.
 
 ```pycon
 >>> import numpy as np
->>> from particula.activity.gibbs import gibbs_free_energy
+>>> from particula.activity.gibbs import get_gibbs_free_energy_of_mixing
 >>> x_org = np.array([0.2, 0.5, 0.8])
 >>> g_mix = np.array([0.1, 0.2, 0.1])
->>> g_ideal, g_real = gibbs_free_energy(x_org, g_mix)
+>>> g_ideal, g_real = get_gibbs_free_energy_of_mixing(x_org, g_mix)
 >>> g_ideal.shape, g_real.shape
 ((3,), (3,))
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L12-L41)
-
-## particula.activity.gibbs.gibbs_free_engery
-
-*function*
-
-```python
-def gibbs_free_engery(organic_mole_fraction: NDArray[np.float64], gibbs_mix: NDArray[np.float64]) -> Tuple[NDArray[np.float64], NDArray[np.float64]]
-```
-
-Deprecated alias for gibbs_free_energy.
-
-.. deprecated:: 0.3.0
-    Use :func:`gibbs_free_energy` instead. This alias will be removed
-    in a future version.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs.py#L44-L60)
 
 ---
 
@@ -1667,6 +1928,26 @@ Atmospheric Chemistry and Physics
 https://doi.org/10.5194/acp-19-13383-2019
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L1-L1)
+
+## particula.activity.gibbs_mixing.gibbs_mix_weight
+
+*attribute* · *module attribute*
+
+```python
+gibbs_mix_weight = _deprecated_alias('gibbs_mix_weight', get_blended_bat_excess_gibbs_energy_and_derivative)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L296-L298)
+
+## particula.activity.gibbs_mixing.gibbs_of_mixing
+
+*attribute* · *module attribute*
+
+```python
+gibbs_of_mixing = _deprecated_alias('gibbs_of_mixing', get_bat_excess_gibbs_energy_and_derivative)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L293-L295)
 
 ## particula.activity.gibbs_mixing._calculate_gibbs_mix_single
 
@@ -1694,61 +1975,14 @@ combinations (low/mid or mid/high O:C) from Gorkowski et al. (2019).
 - `gibbs_mix` (`Union[float, NDArray[np.float64]]`) — Gibbs energy of mixing normalized by :math:`RT`.
 - `derivative_gibbs` (`Union[float, NDArray[np.float64]]`) — Derivative of Gibbs energy with respect to the organic mole fraction, normalized by :math:`RT`.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L207-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L211-L289)
 
-## particula.activity.gibbs_mixing.gibbs_mix_weight
-
-*function*
-
-```python
-def gibbs_mix_weight(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[str] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
-```
-
-Blend Gibbs mixing energies across O:C regimes for BAT activity.
-
-The BAT model interpolates between Gorkowski et al. (2019) fits for low,
-mid, and high oxygen-to-carbon ratios via :func:`bat_blending_weights`. The
-weights ensure smooth transitions so downstream activity coefficient
-calculations remain continuous regardless of single-compound inputs or
-vectorized batches.
-
-**Parameters**
-
-- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of water to organic molar mass (:math:`MW_{water} / MW_{organic}`). Dimensionless.
-- `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Mole fraction of the organic component. Range: [0, 1].
-- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon atomic ratio of the organic compound.
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic compound in kg/m^3.
-- `functional_group` (`Optional[str]`) (default: `None`) — Optional functional group for OH-equivalent conversion (e.g., "alcohol", "carboxylic_acid", "ether").
-
-**Returns**
-
-- (`Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]`) — Tuple containing: gibbs_mix: Gibbs energy of mixing normalized by :math:`RT`     (dimensionless). derivative_gibbs: Derivative of Gibbs energy with respect to the     organic mole fraction, normalized by :math:`RT`.
-
-**Examples**
-
-```pycon
->>> from particula.activity import gibbs_mix_weight
->>> g_mix, dg_dx = gibbs_mix_weight(
-...     molar_mass_ratio=0.09,
-...     organic_mole_fraction=0.3,
-...     oxygen2carbon=0.4,
-...     density=1400.0,
-... )
-```
-
-> **References**
->
-> Gorkowski et al. (2019), Section 2.2 and SI S2.
-> https://doi.org/10.5194/acp-19-13383-2019
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L125-L204)
-
-## particula.activity.gibbs_mixing.gibbs_of_mixing
+## particula.activity.gibbs_mixing.get_bat_excess_gibbs_energy_and_derivative
 
 *function*
 
 ```python
-def gibbs_of_mixing(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], fit_dict: FitValues) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
+def get_bat_excess_gibbs_energy_and_derivative(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], fit_dict: FitValues) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
 ```
 
 Compute the Gibbs free energy of mixing for a single fit region.
@@ -1775,8 +2009,8 @@ by :math:`RT` to remain dimensionless.
 **Examples**
 
 ```pycon
->>> from particula.activity import gibbs_of_mixing
->>> g_mix, dg_dx = gibbs_of_mixing(
+>>> from particula import activity
+>>> g_mix, dg_dx = activity.get_bat_excess_gibbs_energy_and_derivative(
 ...     molar_mass_ratio=0.09,
 ...     organic_mole_fraction=0.3,
 ...     oxygen2carbon=0.4,
@@ -1790,7 +2024,57 @@ by :math:`RT` to remain dimensionless.
 > Gorkowski, K., Preston, T. C., & Zuend, A. (2019), Equations 1-6 and
 > Supplementary Information S1-S2. https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L29-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L30-L122)
+
+## particula.activity.gibbs_mixing.get_blended_bat_excess_gibbs_energy_and_derivative
+
+*function*
+
+```python
+def get_blended_bat_excess_gibbs_energy_and_derivative(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[str] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
+```
+
+Blend Gibbs mixing energies across O:C regimes for BAT activity.
+
+The BAT model interpolates between Gorkowski et al. (2019) fits for low,
+mid, and high oxygen-to-carbon ratios. :func:`get_bat_blending_weights`
+gives smooth transitions so downstream activity coefficient
+calculations remain continuous regardless of single-compound inputs or
+vectorized batches.
+
+**Parameters**
+
+- `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of water to organic molar mass (:math:`MW_{water} / MW_{organic}`). Dimensionless.
+- `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Mole fraction of the organic component. Range: [0, 1].
+- `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon atomic ratio of the organic compound.
+- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic compound in kg/m^3.
+- `functional_group` (`Optional[str]`) (default: `None`) — Optional functional group for OH-equivalent conversion (e.g., "alcohol", "carboxylic_acid", "ether").
+
+**Returns**
+
+- (`Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]`) — Tuple containing: gibbs_mix: Gibbs energy of mixing normalized by :math:`RT`     (dimensionless). derivative_gibbs: Derivative of Gibbs energy with respect to the     organic mole fraction, normalized by :math:`RT`.
+
+**Examples**
+
+```pycon
+>>> from particula import activity
+>>> evaluate = (
+...     activity.get_blended_bat_excess_gibbs_energy_and_derivative
+... )
+>>> result = evaluate(
+...     molar_mass_ratio=0.09,
+...     organic_mole_fraction=0.3,
+...     oxygen2carbon=0.4,
+...     density=1400.0,
+... )
+```
+
+> **References**
+>
+> Gorkowski et al. (2019), Section 2.2 and SI S2.
+> https://doi.org/10.5194/acp-19-13383-2019
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/gibbs_mixing.py#L126-L208)
 
 ---
 
@@ -1807,13 +2091,13 @@ compute transfer functions.
 > **Constants**
 >
 > MIN_SPREAD_IN_AW: Minimum allowed spread in water activity when computing
->     the transition width for :func:`q_alpha`. Prevents numerical issues
->     in the logistic transfer when activity ranges are extremely small.
+>     the transition width for :func:`get_bat_alpha_phase_fraction`. This
+>     stabilizes the logistic transfer at very small activity ranges.
 >     Value: 1e-6 (dimensionless).
 > 
 > Q_ALPHA_AT_1PHASE_AW: Target :math:`q_\alpha` value at the single-phase
 >     activity boundary. Used to calibrate the sigmoid steepness in
->     :func:`q_alpha`. Value: 0.99 (dimensionless).
+>     :func:`get_bat_alpha_phase_fraction`. Value: 0.99 (dimensionless).
 
 > **References**
 >
@@ -1832,7 +2116,7 @@ compute transfer functions.
 MIN_SPREAD_IN_AW: float = 10 ** -6
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L32-L32)
 
 ## particula.activity.phase_separation.Q_ALPHA_AT_1PHASE_AW
 
@@ -1842,14 +2126,44 @@ MIN_SPREAD_IN_AW: float = 10 ** -6
 Q_ALPHA_AT_1PHASE_AW: float = 0.99
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L33-L33)
 
 ## particula.activity.phase_separation.find_phase_sep_index
+
+*attribute* · *module attribute*
+
+```python
+find_phase_sep_index = _deprecated_alias('find_phase_sep_index', get_activity_phase_separation_indices)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L305-L307)
+
+## particula.activity.phase_separation.find_phase_separation
+
+*attribute* · *module attribute*
+
+```python
+find_phase_separation = _deprecated_alias('find_phase_separation', get_binary_phase_separation)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L308-L310)
+
+## particula.activity.phase_separation.organic_water_single_phase
+
+*attribute* · *module attribute*
+
+```python
+organic_water_single_phase = _deprecated_alias('organic_water_single_phase', get_organic_water_miscibility_threshold)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L302-L304)
+
+## particula.activity.phase_separation.get_activity_phase_separation_indices
 
 *function*
 
 ```python
-def find_phase_sep_index(activity_data: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
+def get_activity_phase_separation_indices(activity_data: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
 ```
 
 Detect phase separation using activity monotonicity and limits.
@@ -1866,20 +2180,57 @@ have activity ≤ 1 and monotonic behavior; violations indicate LLPS.
 
 - (`Dict[str, Union[int, float]]`) — Dictionary with detection flags and indices: phase_sep_activity: 1 if any activity exceeds 1, else 0. phase_sep_curve: 1 if curvature changes sign, else 0. index_phase_sep_starts: Index where separation starts. index_phase_sep_end: Index where separation ends.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L67-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L68-L159)
 
-## particula.activity.phase_separation.find_phase_separation
+## particula.activity.phase_separation.get_bat_alpha_phase_fraction
 
 *function*
 
 ```python
-def find_phase_separation(activity_water: Union[float, NDArray[np.float64]], activity_org: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
+def get_bat_alpha_phase_fraction(separation_activity: Union[float, NDArray[np.float64]], activities: Union[float, NDArray[np.float64]]) -> np.ndarray
+```
+
+Compute :math:`q_\alpha` transition using a squeezed logistic curve.
+
+Maps activity values to a smooth transition between phase-separated and
+single-phase regimes. The sigmoid is calibrated so that
+:data:`Q_ALPHA_AT_1PHASE_AW` is reached at the single-phase boundary and
+the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
+
+Gorkowski et al. (2019), Equations 20–21, define the transition width
+and sigmoid. A zero separation activity denotes complete miscibility.
+
+**Parameters**
+
+- `separation_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless activity at which each mixture transitions between phases. Use zero for a fully miscible mixture.
+- `activities` (`Union[float, NDArray[np.float64]]`) — Dimensionless water activities to evaluate. Must broadcast with ``separation_activity``.
+
+**Returns**
+
+- (`np.ndarray`) — Fractions of organic mass assigned to the water-rich alpha phase,
+- (`np.ndarray`) — with the broadcast input shape.
+
+**Examples**
+
+```pycon
+>>> get_bat_alpha_phase_fraction(0.8, np.array([0.7, 0.8, 0.9]))
+array(...)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L256-L298)
+
+## particula.activity.phase_separation.get_binary_phase_separation
+
+*function*
+
+```python
+def get_binary_phase_separation(activity_water: Union[float, NDArray[np.float64]], activity_org: Union[float, NDArray[np.float64]]) -> Dict[str, Union[int, float]]
 ```
 
 Check for phase separation across water and organic activity curves.
 
-Applies :func:`find_phase_sep_index` to both water and organic activities,
-then combines the detected indices into a consolidated separation report.
+Applies :func:`get_activity_phase_separation_indices` to both curves and
+combines their indices into a separation report.
 
 **Parameters**
 
@@ -1890,14 +2241,14 @@ then combines the detected indices into a consolidated separation report.
 
 - (`Dict[str, Union[int, float]]`) — Dictionary containing: phase_sep_check: 1 if any phase separation is detected, else 0. lower_seperation_index: Lower separation index across both series. upper_seperation_index: Upper separation index across both series. matching_upper_seperation_index: Index where water activity crosses     the matched separation value. lower_seperation: Water activity at lower separation index. upper_seperation: Water activity at upper separation index. matching_upper_seperation: Water activity at the matched index.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L161-L252)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L162-L253)
 
-## particula.activity.phase_separation.organic_water_single_phase
+## particula.activity.phase_separation.get_organic_water_miscibility_threshold
 
 *function*
 
 ```python
-def organic_water_single_phase(molar_mass_ratio: Union[int, float, list, np.ndarray]) -> np.ndarray
+def get_organic_water_miscibility_threshold(molar_mass_ratio: Union[int, float, list, np.ndarray]) -> np.ndarray
 ```
 
 Compute single-phase O:C limit for organic–water mixtures.
@@ -1917,7 +2268,7 @@ Below this threshold, liquid–liquid phase separation (LLPS) is possible.
 **Examples**
 
 ```pycon
->>> organic_water_single_phase(molar_mass_ratio=0.1)
+>>> get_organic_water_miscibility_threshold(molar_mass_ratio=0.1)
 array(...)
 ```
 
@@ -1926,7 +2277,7 @@ array(...)
 > Gorkowski et al. (2019).
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L35-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L36-L64)
 
 ## particula.activity.phase_separation.q_alpha
 
@@ -1936,33 +2287,9 @@ array(...)
 def q_alpha(seperation_activity: Union[float, NDArray[np.float64]], activities: Union[float, NDArray[np.float64]]) -> np.ndarray
 ```
 
-Compute :math:`q_\alpha` transition using a squeezed logistic curve.
+Deprecated alias accepting the original misspelled keyword.
 
-Maps activity values to a smooth transition between phase-separated and
-single-phase regimes. The sigmoid is calibrated so that
-:data:`Q_ALPHA_AT_1PHASE_AW` is reached at the single-phase boundary and
-the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
-
-Gorkowski et al. (2019), Equations 20–21, define the transition width
-and sigmoid. A zero separation activity denotes complete miscibility.
-
-**Parameters**
-
-- `seperation_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless activity at which each mixture transitions between phases. Use zero for a fully miscible mixture.
-- `activities` (`Union[float, NDArray[np.float64]]`) — Dimensionless water activities to evaluate. Must broadcast with ``seperation_activity``.
-
-**Returns**
-
-- (`np.ndarray`) — Alpha-phase fractions with the broadcast input shape.
-
-**Examples**
-
-```pycon
->>> q_alpha(0.8, np.array([0.7, 0.8, 0.9]))
-array(...)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L255-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L313-L319)
 
 ---
 
@@ -1982,14 +2309,34 @@ Molar mass conversions with validation and array support.
 FloatArray = Union[float, NDArray[np.float64]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L10-L10)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L11-L11)
 
 ## particula.activity.ratio.from_molar_mass_ratio
+
+*attribute* · *module attribute*
+
+```python
+from_molar_mass_ratio = _deprecated_alias('from_molar_mass_ratio', get_molar_mass_from_ratio)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L93-L95)
+
+## particula.activity.ratio.to_molar_mass_ratio
+
+*attribute* · *module attribute*
+
+```python
+to_molar_mass_ratio = _deprecated_alias('to_molar_mass_ratio', get_molar_mass_ratio)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L90-L92)
+
+## particula.activity.ratio.get_molar_mass_from_ratio
 
 *function*
 
 ```python
-def from_molar_mass_ratio(molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+def get_molar_mass_from_ratio(molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
 ```
 
 Convert molar mass ratio to organic molar mass.
@@ -2011,22 +2358,22 @@ Convert molar mass ratio to organic molar mass.
 **Examples**
 
 ```pycon
->>> from_molar_mass_ratio(0.5)
+>>> get_molar_mass_from_ratio(0.5)
 36.03056
->>> from_molar_mass_ratio([0.5, 1.0])
+>>> get_molar_mass_from_ratio([0.5, 1.0])
 array([36.03056, 18.01528])
->>> from_molar_mass_ratio(np.array([0.25]))
+>>> get_molar_mass_from_ratio(np.array([0.25]))
 array([72.06112])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L46-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L47-L86)
 
-## particula.activity.ratio.to_molar_mass_ratio
+## particula.activity.ratio.get_molar_mass_ratio
 
 *function*
 
 ```python
-def to_molar_mass_ratio(molar_mass: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
+def get_molar_mass_ratio(molar_mass: Union[float, Iterable[float], NDArray[np.float64]], other_molar_mass: float = 18.01528) -> FloatArray
 ```
 
 Convert to molar mass ratio (MW water / MW organic).
@@ -2047,15 +2394,15 @@ Convert to molar mass ratio (MW water / MW organic).
 **Examples**
 
 ```pycon
->>> to_molar_mass_ratio(36.03)
+>>> get_molar_mass_ratio(36.03)
 0.5
->>> to_molar_mass_ratio([36.03, 18.01528])
+>>> get_molar_mass_ratio([36.03, 18.01528])
 array([0.5, 1. ])
->>> to_molar_mass_ratio(np.array([72.06]))
+>>> get_molar_mass_ratio(np.array([72.06]))
 array([0.25])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L13-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/ratio.py#L14-L44)
 
 ---
 
@@ -2084,7 +2431,27 @@ https://doi.org/10.5194/acp-19-13383-2019
 _PhaseProperties = tuple[float | NDArray[np.float64], ...] | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L103-L103)
+
+## particula.activity.water_activity.biphasic_water_activity_point
+
+*attribute* · *module attribute*
+
+```python
+biphasic_water_activity_point = _deprecated_alias('biphasic_water_activity_point', get_bat_biphasic_water_activity)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L261-L263)
+
+## particula.activity.water_activity.fixed_water_activity
+
+*attribute* · *module attribute*
+
+```python
+fixed_water_activity = _deprecated_alias('fixed_water_activity', get_bat_phases_at_water_activity)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L264-L266)
 
 ## particula.activity.water_activity.FixedWaterActivityResult
 
@@ -2102,7 +2469,7 @@ Each phase contains water and organic activities, water and organic mass
 fractions, then water and organic activity coefficients, in that order.
 The last axis of a sweep follows the requested water activities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L102-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L106-L116)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.alpha
 
@@ -2112,7 +2479,7 @@ The last axis of a sweep follows the requested water activities.
 alpha: _PhaseProperties
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L110-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L114-L114)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.beta
 
@@ -2122,7 +2489,7 @@ alpha: _PhaseProperties
 beta: _PhaseProperties | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L111-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L115-L115)
 
 ### particula.activity.water_activity.FixedWaterActivityResult.q_alpha
 
@@ -2132,17 +2499,17 @@ beta: _PhaseProperties | None
 q_alpha: float | NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L116-L116)
 
-## particula.activity.water_activity.biphasic_water_activity_point
+## particula.activity.water_activity.get_bat_biphasic_water_activity
 
 *function*
 
 ```python
-def biphasic_water_activity_point(oxygen2carbon: Union[float, NDArray[np.float64]], hydrogen2carbon: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], functional_group: Optional[Union[list[str], str]] = None) -> np.ndarray
+def get_bat_biphasic_water_activity(oxygen2carbon: Union[float, NDArray[np.float64]], hydrogen2carbon: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], functional_group: Optional[Union[list[str], str]] = None) -> np.ndarray
 ```
 
-Computes the biphasic to single phase water activity (RH*100).
+Return the water activity where the two-phase region ends.
 
 **Parameters**
 
@@ -2153,16 +2520,17 @@ Computes the biphasic to single phase water activity (RH*100).
 
 **Returns**
 
-- (`np.ndarray`) — The RH cross point array.
+- (`np.ndarray`) — Dimensionless crossover activities in [0, 1], with zero for a
+- (`np.ndarray`) — fully miscible organic compound.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L29-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L32-L100)
 
-## particula.activity.water_activity.fixed_water_activity
+## particula.activity.water_activity.get_bat_phases_at_water_activity
 
 *function*
 
 ```python
-def fixed_water_activity(water_activity: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]]) -> FixedWaterActivityResult
+def get_bat_phases_at_water_activity(water_activity: Union[float, NDArray[np.float64]], molar_mass_ratio: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]]) -> FixedWaterActivityResult
 ```
 
 Evaluate binary BAT liquid branches at prescribed water activities.
@@ -2180,7 +2548,7 @@ Evaluate binary BAT liquid branches at prescribed water activities.
 - (`FixedWaterActivityResult`) — The result supports tuple unpacking as (alpha, beta, q_alpha).
 - (`FixedWaterActivityResult`) — A homogeneous solution has beta equal to None and q_alpha equal to 1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L115-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/water_activity.py#L119-L257)
 
 ---
 
@@ -167189,7 +167557,7 @@ Homogeneous binary BAT activities in [water, organic] material order.
 Configure organic properties as for ActivityNonIdealBinary. Both species
 activities enter the kinetic condensation surface-pressure calculation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L418-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L420-L448)
 
 ### particula.particles.activity_strategies.ActivityBAT.density
 
@@ -167201,7 +167569,7 @@ density = density
 
 Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L354-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L356-L356)
 
 ### particula.particles.activity_strategies.ActivityBAT.functional_group
 
@@ -167213,7 +167581,7 @@ functional_group = functional_group
 
 Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L355-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L357-L357)
 
 ### particula.particles.activity_strategies.ActivityBAT.molar_mass_g
 
@@ -167225,7 +167593,7 @@ molar_mass_g = self.molar_mass_kg * 1000.0
 
 Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L352-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L354-L354)
 
 ### particula.particles.activity_strategies.ActivityBAT.molar_mass_kg
 
@@ -167237,7 +167605,7 @@ molar_mass_kg = float(molar_mass)
 
 Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L351-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L353-L353)
 
 ### particula.particles.activity_strategies.ActivityBAT.oxygen2carbon
 
@@ -167249,7 +167617,7 @@ oxygen2carbon = oxygen2carbon
 
 Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L353-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L355-L355)
 
 ### particula.particles.activity_strategies.ActivityBAT.provider_interface_version
 
@@ -167261,7 +167629,7 @@ provider_interface_version = 1
 
 Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityBAT.activity
 
@@ -167276,7 +167644,7 @@ Return [water, organic] activities on the final material axis.
 Masses share a common mass basis. Empty rows represent unused slots
 and contribute zero surface pressure to both lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L425-L442)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L427-L444)
 
 ### particula.particles.activity_strategies.ActivityBAT.get_name
 
@@ -167288,7 +167656,7 @@ def get_name() -> str
 
 Return the two-species strategy identifier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L444-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L446-L448)
 
 ### particula.particles.activity_strategies.ActivityBAT.__init__
 
@@ -167302,7 +167670,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
 Initialize the binary non-ideal activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L343-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L345-L357)
 
 ### particula.particles.activity_strategies.ActivityBAT._activity_pair
 
@@ -167316,7 +167684,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityNonIdealBinary`
 
 Evaluate water and organic activities at the same composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L375-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L377-L413)
 
 ### particula.particles.activity_strategies.ActivityBAT.activities_at_temperature
 
@@ -167333,7 +167701,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityBAT.neutral_activities
 
@@ -167351,7 +167719,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityBAT.partial_pressure
 
@@ -167374,7 +167742,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityBAT.partial_pressures_at_temperature
 
@@ -167388,7 +167756,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ## particula.particles.activity_strategies.ActivityIdealMass
 
@@ -167418,7 +167786,7 @@ References:
 - "Raoult's Law,"
     [Wikipedia](https://en.wikipedia.org/wiki/Raoult%27s_law).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L224-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L226-L257)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.provider_interface_version
 
@@ -167430,7 +167798,7 @@ provider_interface_version = 1
 
 Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.activity
 
@@ -167450,7 +167818,7 @@ Calculate the activity of a species based on mass concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Activity of the species, unitless.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L244-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L246-L257)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.activities_at_temperature
 
@@ -167467,7 +167835,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.get_name
 
@@ -167481,7 +167849,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return the type of the activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L152-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L154-L156)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.neutral_activities
 
@@ -167499,7 +167867,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.partial_pressure
 
@@ -167522,7 +167890,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityIdealMass.partial_pressures_at_temperature
 
@@ -167536,7 +167904,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ## particula.particles.activity_strategies.ActivityIdealMolar
 
@@ -167574,7 +167942,7 @@ a = strategy.activity(np.array([1.2, 2.5, 3.0]))
 > - "Raoult's Law,"
 > [Wikipedia](https://en.wikipedia.org/wiki/Raoult%27s_law).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L176-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L178-L223)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.molar_mass
 
@@ -167584,7 +167952,7 @@ a = strategy.activity(np.array([1.2, 2.5, 3.0]))
 molar_mass = molar_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L206-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L208-L208)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.provider_interface_version
 
@@ -167596,7 +167964,7 @@ provider_interface_version = 1
 
 Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.__init__
 
@@ -167612,7 +167980,7 @@ Initialize the ActivityIdealMolar strategy.
 
 - `molar_mass` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Molar mass in kg/mol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L200-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L202-L208)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.activity
 
@@ -167632,7 +168000,7 @@ Calculate the activity of a species based on mass concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Activity of the species, unitless.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L208-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L210-L223)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.activities_at_temperature
 
@@ -167649,7 +168017,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.get_name
 
@@ -167663,7 +168031,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return the type of the activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L152-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L154-L156)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.neutral_activities
 
@@ -167681,7 +168049,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.partial_pressure
 
@@ -167704,7 +168072,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityIdealMolar.partial_pressures_at_temperature
 
@@ -167718,7 +168086,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ## particula.particles.activity_strategies.ActivityIdealVolume
 
@@ -167751,7 +168119,7 @@ References:
 - "Raoult's Law,"
     [Wikipedia](https://en.wikipedia.org/wiki/Raoult%27s_law).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L258-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L260-L303)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.density
 
@@ -167761,7 +168129,7 @@ References:
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L286-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L288-L288)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.provider_interface_version
 
@@ -167773,7 +168141,7 @@ provider_interface_version = 1
 
 Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.__init__
 
@@ -167789,7 +168157,7 @@ Initialize the ActivityIdealVolume strategy.
 
 - `density` (`Union[float, NDArray[np.float64]]`) (default: `0.0`) — Density of the species in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L280-L286)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L282-L288)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.activity
 
@@ -167809,7 +168177,7 @@ Calculate the activity of a species based on mass concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Activity of the species, unitless.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L288-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L290-L303)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.activities_at_temperature
 
@@ -167826,7 +168194,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.get_name
 
@@ -167840,7 +168208,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return the type of the activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L152-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L154-L156)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.neutral_activities
 
@@ -167858,7 +168226,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.partial_pressure
 
@@ -167881,7 +168249,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityIdealVolume.partial_pressures_at_temperature
 
@@ -167895,7 +168263,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ## particula.particles.activity_strategies.ActivityKappaParameter
 
@@ -167941,7 +168309,7 @@ a = strategy.activity(np.array([1.0, 2.0]))
 >   nucleus activity. Atmospheric Chemistry and Physics, 7(8),
 >   1961-1971. [DOI](https://doi.org/10.5194/acp-7-1961-2007).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L449-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L451-L538)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.density
 
@@ -167951,7 +168319,7 @@ a = strategy.activity(np.array([1.0, 2.0]))
 density = density if density is not None else np.array([0.0], dtype=np.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L501-L505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L503-L507)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.kappa
 
@@ -167961,7 +168329,7 @@ density = density if density is not None else np.array([0.0], dtype=np.float64)
 kappa = kappa if kappa is not None else np.array([0.0], dtype=np.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L498-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L500-L502)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.molar_mass
 
@@ -167971,7 +168339,7 @@ kappa = kappa if kappa is not None else np.array([0.0], dtype=np.float64)
 molar_mass = molar_mass if molar_mass is not None else np.array([0.0], dtype=np.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L506-L510)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L508-L512)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.water_index
 
@@ -167981,7 +168349,7 @@ molar_mass = molar_mass if molar_mass is not None else np.array([0.0], dtype=np.
 water_index = water_index
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L511-L511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L513-L513)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.provider_interface_version
 
@@ -167993,7 +168361,7 @@ provider_interface_version = 1
 
 Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.__init__
 
@@ -168012,7 +168380,7 @@ Initialize the ActivityKappaParameter strategy.
 - `molar_mass` (`Optional[NDArray[np.float64]]`) (default: `None`) — Molar masses in kg/mol (array or scalar).
 - `water_index` (`int`) (default: `0`) — Index of the water species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L483-L511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L485-L513)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.activity
 
@@ -168039,7 +168407,7 @@ Calculate the activity of a species based on mass concentration.
 >   nucleus activity. Atmospheric Chemistry and Physics, 7(8),
 >   1961-1971. [DOI](https://doi.org/10.5194/acp-7-1961-2007).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L513-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L515-L538)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.activities_at_temperature
 
@@ -168056,7 +168424,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.get_name
 
@@ -168070,7 +168438,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return the type of the activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L152-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L154-L156)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.neutral_activities
 
@@ -168088,7 +168456,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.partial_pressure
 
@@ -168111,7 +168479,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityKappaParameter.partial_pressures_at_temperature
 
@@ -168125,7 +168493,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ## particula.particles.activity_strategies.ActivityNonIdealBinary
 
@@ -168177,7 +168545,7 @@ ordered as [water, organic].
 > efficient reduced-complexity model. Atmospheric Chemistry and
 > Physics, 19(19), 13383-13410. https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L305-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L307-L417)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.density
 
@@ -168187,7 +168555,7 @@ ordered as [water, organic].
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L354-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L356-L356)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.functional_group
 
@@ -168197,7 +168565,7 @@ density = density
 functional_group = functional_group
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L355-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L357-L357)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.molar_mass_g
 
@@ -168207,7 +168575,7 @@ functional_group = functional_group
 molar_mass_g = self.molar_mass_kg * 1000.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L352-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L354-L354)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.molar_mass_kg
 
@@ -168217,7 +168585,7 @@ molar_mass_g = self.molar_mass_kg * 1000.0
 molar_mass_kg = float(molar_mass)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L351-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L353-L353)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.oxygen2carbon
 
@@ -168227,7 +168595,7 @@ molar_mass_kg = float(molar_mass)
 oxygen2carbon = oxygen2carbon
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L353-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L355-L355)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.provider_interface_version
 
@@ -168239,7 +168607,7 @@ provider_interface_version = 1
 
 Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.__init__
 
@@ -168251,7 +168619,7 @@ def __init__(molar_mass: float, oxygen2carbon: float, density: float, functional
 
 Initialize the binary non-ideal activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L343-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L345-L357)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary._activity_pair
 
@@ -168263,7 +168631,7 @@ def _activity_pair(mass_concentration)
 
 Evaluate water and organic activities at the same composition.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L375-L411)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L377-L413)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.activity
 
@@ -168288,7 +168656,7 @@ Calculate organic activity using the BAT model.
 - `ValueError` — If the input is scalar or last dimension is not 2.
 - `ValueError` — If any total moles are non-positive.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L357-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L359-L375)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.get_name
 
@@ -168300,7 +168668,7 @@ def get_name() -> str
 
 Return the strategy identifier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L413-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L415-L417)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.activities_at_temperature
 
@@ -168317,7 +168685,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.neutral_activities
 
@@ -168335,7 +168703,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.partial_pressure
 
@@ -168358,7 +168726,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityNonIdealBinary.partial_pressures_at_temperature
 
@@ -168372,7 +168740,7 @@ Inherited from: `particula.particles.activity_strategies.ActivityStrategy`
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ## particula.particles.activity_strategies.ActivityStrategy
 
@@ -168412,7 +168780,7 @@ References:
 - "Vapor Pressure,"
     [Wikipedia](https://en.wikipedia.org/wiki/Vapor_pressure).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L27-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L29-L175)
 
 ### particula.particles.activity_strategies.ActivityStrategy.provider_interface_version
 
@@ -168422,7 +168790,7 @@ References:
 provider_interface_version = 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L58)
 
 ### particula.particles.activity_strategies.ActivityStrategy.activities_at_temperature
 
@@ -168437,7 +168805,7 @@ Return named neutral activities on the last material axis.
 Pass native material names for strategies without an intrinsic mixture.
 Temperature is in K and all masses use a common unit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L76-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L78-L121)
 
 ### particula.particles.activity_strategies.ActivityStrategy.activity
 
@@ -168457,7 +168825,7 @@ Calculate the activity of a species based on its mass concentration.
 
 - (`Union[float, NDArray[np.float64]]`) — Activity of the species, unitless.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L139-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L141-L152)
 
 ### particula.particles.activity_strategies.ActivityStrategy.get_name
 
@@ -168469,7 +168837,7 @@ def get_name() -> str
 
 Return the type of the activity strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L152-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L154-L156)
 
 ### particula.particles.activity_strategies.ActivityStrategy.neutral_activities
 
@@ -168485,7 +168853,7 @@ Version 1 receives full particle-by-material masses (kg), the current
 temperature in K and a boolean particle occupancy mask. Existing
 strategies retain their full-composition unit-pressure evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L58-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L60-L76)
 
 ### particula.particles.activity_strategies.ActivityStrategy.partial_pressure
 
@@ -168506,7 +168874,7 @@ Calculate the vapor pressure of species in the particle phase.
 
 - (`Union[float, NDArray[np.float64]]`) — Vapor pressure of the particle in Pa.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L156-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L158-L175)
 
 ### particula.particles.activity_strategies.ActivityStrategy.partial_pressures_at_temperature
 
@@ -168518,7 +168886,7 @@ def partial_pressures_at_temperature(masses, temperature, species, pure_vapor_pr
 
 Return flat-surface partial pressures in Pa, in target order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L121-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/activity_strategies.py#L123-L139)
 
 ---
 
@@ -177247,7 +177615,7 @@ The original paper proposes an empirical two-step approach:
 - `oxygen2carbon` (`float`) — Atomic O:C ratio.
 - `hydrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic H:C ratio.  Supply a *negative* value (or ``None``) to assume H:C = 2 − O:C as suggested by Girolami.
 - `nitrogen2carbon` (`Optional[float]`) (default: `None`) — Atomic N:C ratio.  ``None`` defaults to 0.
-- `mass_ratio_convert` (`bool`) (default: `False`) — If ``True`` convert ``molar_mass`` from a mass ratio to molar mass using ``particula.activity.ratio.from_molar_mass_ratio``.
+- `mass_ratio_convert` (`bool`) (default: `False`) — If ``True`` convert ``molar_mass`` from a mass ratio to molar mass using ``particula.activity.ratio.get_molar_mass_from_ratio``.
 
 **Returns**
 

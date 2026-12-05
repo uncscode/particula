@@ -20,7 +20,7 @@ https://doi.org/10.5194/acp-19-13383-2019
 FloatArray = Union[float, NDArray[np.float64]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L18-L18)
 
 ## particula.activity.convert_functional_group.SUPPORTED_FUNCTIONAL_GROUPS
 
@@ -30,7 +30,7 @@ FloatArray = Union[float, NDArray[np.float64]]
 SUPPORTED_FUNCTIONAL_GROUPS = (None, *tuple(_FUNCTIONAL_GROUP_ADJUSTMENTS.keys()))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L25-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L27-L30)
 
 ## particula.activity.convert_functional_group._FUNCTIONAL_GROUP_ADJUSTMENTS
 
@@ -40,7 +40,17 @@ SUPPORTED_FUNCTIONAL_GROUPS = (None, *tuple(_FUNCTIONAL_GROUP_ADJUSTMENTS.keys()
 _FUNCTIONAL_GROUP_ADJUSTMENTS = {'alcohol': (1.0, 16.0), 'ether': (1.0, 16.0), 'carboxylic_acid': (2.0, 45.0)}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L18-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L20-L24)
+
+## particula.activity.convert_functional_group.convert_to_oh_equivalent
+
+*attribute* · *module attribute*
+
+```python
+convert_to_oh_equivalent = _deprecated_alias('convert_to_oh_equivalent', get_bat_hydroxyl_equivalent_descriptors)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L103-L105)
 
 ## particula.activity.convert_functional_group._normalize_functional_group
 
@@ -50,14 +60,14 @@ _FUNCTIONAL_GROUP_ADJUSTMENTS = {'alcohol': (1.0, 16.0), 'ether': (1.0, 16.0), '
 def _normalize_functional_group(functional_group: Optional[Union[str, Sequence[str]]]) -> Optional[str]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L31-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L33-L49)
 
-## particula.activity.convert_functional_group.convert_to_oh_equivalent
+## particula.activity.convert_functional_group.get_bat_hydroxyl_equivalent_descriptors
 
 *function*
 
 ```python
-def convert_to_oh_equivalent(oxygen2carbon: FloatArray, molar_mass_ratio: FloatArray, functional_group: Optional[Union[str, Sequence[str]]] = None) -> Tuple[FloatArray, FloatArray]
+def get_bat_hydroxyl_equivalent_descriptors(oxygen2carbon: FloatArray, molar_mass_ratio: FloatArray, functional_group: Optional[Union[str, Sequence[str]]] = None) -> Tuple[FloatArray, FloatArray]
 ```
 
 Convert oxygen and molar mass ratios for BAT functional groups.
@@ -81,9 +91,9 @@ Convert oxygen and molar mass ratios for BAT functional groups.
 
 ```pycon
 >>> from particula.activity.convert_functional_group import (
-...     convert_to_oh_equivalent,
+...     get_bat_hydroxyl_equivalent_descriptors,
 ... )
->>> convert_to_oh_equivalent(
+>>> get_bat_hydroxyl_equivalent_descriptors(
 ...     oxygen2carbon=0.3,
 ...     molar_mass_ratio=0.1,
 ...     functional_group="carboxylic_acid",
@@ -91,4 +101,4 @@ Convert oxygen and molar mass ratios for BAT functional groups.
 (2.3, 45.1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L50-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/convert_functional_group.py#L52-L99)

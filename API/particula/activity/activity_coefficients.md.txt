@@ -21,10 +21,20 @@ translating them into activity coefficients.
 
 ## particula.activity.activity_coefficients.bat_activity_coefficients
 
+*attribute* · *module attribute*
+
+```python
+bat_activity_coefficients = _deprecated_alias('bat_activity_coefficients', get_bat_activity_coefficients)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L135-L137)
+
+## particula.activity.activity_coefficients.get_bat_activity_coefficients
+
 *function*
 
 ```python
-def bat_activity_coefficients(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[Union[str, List[str]]] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
+def get_bat_activity_coefficients(molar_mass_ratio: Union[float, NDArray[np.float64]], organic_mole_fraction: Union[float, NDArray[np.float64]], oxygen2carbon: Union[float, NDArray[np.float64]], density: Union[float, NDArray[np.float64]], functional_group: Optional[Union[str, List[str]]] = None) -> Tuple[Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]], Union[float, NDArray[np.float64]]]
 ```
 
 Calculate the activity coefficients for water-organic mixtures.
@@ -39,7 +49,7 @@ with the BAT parameterization.
 - `molar_mass_ratio` (`Union[float, NDArray[np.float64]]`) — Ratio of the molecular weight of water to the molecular weight of organic matter (dimensionless).
 - `organic_mole_fraction` (`Union[float, NDArray[np.float64]]`) — Molar fraction of organic matter in the mixture. Range: [0, 1].
 - `oxygen2carbon` (`Union[float, NDArray[np.float64]]`) — Oxygen-to-carbon ratio in the organic compound.
-- `density` (`Union[float, NDArray[np.float64]]`) — Density of the mixture, in kg/m^3.
+- `density` (`Union[float, NDArray[np.float64]]`) — Density of the organic component in kg/m³.
 - `functional_group` (`Optional[Union[str, List[str]]]`) (default: `None`) — Optional functional group(s) of the organic compound (e.g., "alcohol", "carboxylic_acid", "ether").
 
 **Returns**
@@ -49,8 +59,8 @@ with the BAT parameterization.
 **Examples**
 
 ```pycon
->>> from particula.activity import bat_activity_coefficients
->>> a_w, a_org, m_w, m_org, g_w, g_org = bat_activity_coefficients(
+>>> from particula.activity import get_bat_activity_coefficients
+>>> a_w, a_org, m_w, m_org, g_w, g_org = get_bat_activity_coefficients(
 ...     molar_mass_ratio=0.09,
 ...     organic_mole_fraction=0.3,
 ...     oxygen2carbon=0.4,
@@ -63,4 +73,4 @@ with the BAT parameterization.
 > Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
 > https://doi.org/10.5194/acp-19-13383-2019
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L29-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/activity_coefficients.py#L32-L131)
