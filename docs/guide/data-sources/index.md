@@ -6,7 +6,8 @@ description: Compare study datasets, atmospheric observations, reanalysis and te
 
 Choose the source by the quantity your study needs. A 3DEP tile gives the ground
 elevation beneath a site. An ARM instrument can measure aerosol properties at
-that site. Earthdata offers satellite and aircraft products, while the Copernicus
+that site. AERONET measures spectral aerosol optical depth through the atmospheric
+column above a station. Earthdata offers satellite and aircraft products, while the Copernicus
 Atmosphere Data Store supplies gridded atmospheric fields. When reproducing a
 published study, use its Zenodo version DOI to retrieve the authors' original files.
 
@@ -14,6 +15,7 @@ published study, use its Zenodo version DOI to retrieve the authors' original fi
 | --- | --- | --- | --- |
 | [Zenodo](zenodo.md) | Original files deposited with a study, including instrument data and supplementary tables | Preview filenames, byte counts, MD5 checksums and attribution by record ID or Zenodo DOI | Public files by version DOI and filename. [Zenodo records API](https://developers.zenodo.org/#records) |
 | [USGS 3DEP](usgs-3dep.md) | Bare-earth elevation for a US study domain in one-arc-second GeoTIFF tiles, with edition metadata | Open bounding-box search | Open. No account or API token. [USGS National Map](https://apps.nationalmap.gov/tnmaccess/) |
+| [AERONET V3](aeronet.md) | Direct-sun spectral aerosol optical depth, spectral deconvolution and provisional lunar AOD | Select an exact site name or geographic bounds and an explicit date interval | Public web service. [NASA AERONET](https://aeronet.gsfc.nasa.gov/print_web_data_help_v3.html) |
 | [DOE ARM](../data-model/arm.md) | Site meteorology and instrument time series, including aerosol number, size, optical properties and composition | ARM Live file listing uses an ARM username and access token | Same username and token. [ARM Live](https://armlive.svcs.arm.gov/) |
 | [NASA Earthdata](../data-model/earthdata.md) | Satellite aerosol optical depth and vertical profiles, aircraft observations, and atmospheric model products | Open search of public NASA Common Metadata Repository records | Earthdata Login token for protected science files. [NASA account guidance](https://urs.earthdata.nasa.gov/documentation/what_do_i_need_to_know) |
 | [Copernicus Atmosphere Data Store](../data-model/copernicus.md) | CAMS atmospheric composition reanalysis, including gridded aerosol optical depth by time and region | Open dataset catalog | Sign in, accept the dataset terms, and use a personal access token to submit and collect an ADS job. [ADS API setup](https://ads.atmosphere.copernicus.eu/how-to-api) |

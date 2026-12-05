@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from contextlib import contextmanager
 from http.client import HTTPException
 from http.cookiejar import CookieJar
@@ -119,6 +120,7 @@ def download(
     size=None,
     record_etag=False,
     expected_md5: str | None = None,
+    inspect_file: Callable[[Path, str], dict] | None = None,
 ) -> Path:
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -157,7 +159,10 @@ def download(
                 out.close()
                 if record_etag and (etag := stream.headers.get("ETag")):
                     source = {**source, "http_etag": etag}
-                _record(target, partial, digest.hexdigest(), count, source)
+                sha256 = digest.hexdigest()
+                if inspect_file is not None:
+                    source = {**source, **inspect_file(partial, sha256)}
+                _record(target, partial, sha256, count, source)
                 partial.replace(target)
             finally:
                 out.close()

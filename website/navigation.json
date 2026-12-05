@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "AERONET spectral optical depth",
+            "slug": "guide/data-sources/aeronet"
+          },
+          {
             "label": "USGS 3DEP terrain tiles",
             "slug": "guide/data-sources/usgs-3dep"
           },

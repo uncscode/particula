@@ -7576,6 +7576,14 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/data-sources/aeronet.md",
+      "title": "Retrieve AERONET spectral optical depth",
+      "topic": "optics",
+      "also": ["atmosphere"],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/data-sources/zenodo.md",
       "title": "Retrieve files from a versioned Zenodo record",
       "topic": "applications",
