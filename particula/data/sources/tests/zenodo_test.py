@@ -121,3 +121,101 @@ def test_bad_provider_filename(monkeypatch, archive, bad_name):
     monkeypatch.setattr(_http, "json_response", lambda url: metadata)
     with pytest.raises(ValueError, match="filename"):
         sources.preview_zenodo(101)
+
+
+@pytest.mark.parametrize(
+    "identifier", [0, "10.1234/example", "10.5281/zenodo."]
+)
+def test_invalid_identifier_before_lookup(monkeypatch, identifier):
+    """Reject unsupported identifiers before contacting the provider."""
+    monkeypatch.setattr(_http, "json_response", lambda url: pytest.fail(url))
+    with pytest.raises(ValueError, match="record ID"):
+        sources.preview_zenodo(identifier)
+
+
+@pytest.mark.parametrize(
+    ("names", "message"),
+    [
+        ([], "one or more"),
+        ("empty.csv", "sequence"),
+        (["empty.csv"] * 2, "once"),
+    ],
+)
+def test_invalid_selection_writes_nothing(archive, tmp_path, names, message):
+    """Validate the complete selection before opening a destination."""
+    with pytest.raises(ValueError, match=message):
+        sources.download_zenodo_files(101, names, tmp_path)
+    assert not archive["requests"]
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.fixture
+def record_payload(archive, monkeypatch):
+    """Expose the response for testing incomplete or inconsistent previews."""
+    payload = _http.json_response("https://zenodo.org/api/records/101")
+    monkeypatch.setattr(_http, "json_response", lambda url: payload)
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("size", -1, "size"),
+        ("size", True, "size"),
+        ("checksum", "md5:ff", "MD5"),
+    ],
+)
+def test_invalid_file_metadata(record_payload, key, value, message):
+    """Listed sizes and checksums must support byte-for-byte verification."""
+    record_payload["files"][0][key] = value
+    with pytest.raises(ValueError, match=message):
+        sources.preview_zenodo(101)
+
+
+def test_unrelated_version(record_payload):
+    """A pinned request must resolve to the requested record."""
+    record_payload["id"] = 102
+    with pytest.raises(ValueError, match="unrelated"):
+        sources.preview_zenodo(101)
+
+
+def test_duplicate_archive_names(record_payload):
+    """A published name must identify a single file in the version."""
+    record_payload["files"].append(record_payload["files"][0])
+    with pytest.raises(ValueError, match="Duplicate"):
+        sources.preview_zenodo(101)
+
+
+def test_required_attribution(record_payload):
+    """A malformed creator entry cannot produce a citable receipt."""
+    del record_payload["metadata"]["creators"][0]["name"]
+    with pytest.raises(ValueError, match="Incomplete"):
+        sources.preview_zenodo(101)
+
+
+def test_record_without_listed_files_or_license(record_payload):
+    """Expose absent optional metadata on a valid public record."""
+    del record_payload["metadata"]["license"]
+    del record_payload["conceptdoi"]
+    del record_payload["files"]
+    record = sources.preview_zenodo("doi:10.5281/zenodo.101")
+    assert record.files == ()
+    assert record.license is None
+    assert record.concept_doi == "10.5281/zenodo.100"
+
+
+def test_partial_collection_retry(archive, tmp_path):
+    """An earlier verified file survives a later failure and a pinned retry."""
+    names = ["empty.csv", "data 1.json"]
+    archive["corrupt"] = True
+    with pytest.raises(sources.DownloadError, match="checksum"):
+        sources.download_zenodo_files(101, names, tmp_path)
+    directory = tmp_path / "101"
+    assert sources.verify_download(directory / "empty.csv")["size_bytes"] == 0
+    assert not (directory / "data 1.json").exists()
+    assert not (directory / ".particula-provenance" / "data 1.json").exists()
+    archive["corrupt"] = False
+    assert sources.download_zenodo_files(101, names, tmp_path) == [
+        directory / name for name in names
+    ]
+    assert (directory / names[1]).read_bytes() == b'{"value":1}'

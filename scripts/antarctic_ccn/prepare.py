@@ -9,7 +9,19 @@ import pandas as pd
 
 
 def prepare(raw, output):
-    """Verify the archive and retain the common campaign hours."""
+    """Verify the three station CSVs and align their common observation hours.
+
+    Args:
+        raw: Directory of the original King Sejong Station HTDMA, SMPS and
+            CCN files. Also accepts the historical names htdma, smps and ccn.
+        output: Destination directory for inputs.npz, which contains the
+            matched hourly timestamps, instrument grids and measured values.
+
+    Raises:
+        ValueError: An input digest, grid, or common-hour count differs
+            from the pinned study record.
+        OSError: An input cannot be read or the output cannot be written.
+    """
     checks = {
         "htdma": "702bc563f2b3fde1990d569303dd6f9a",
         "smps": "63c4226af08879dd5ae473329989ab90",

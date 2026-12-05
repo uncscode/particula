@@ -1,4 +1,9 @@
-"""Preview and retrieve version-specific files from public Zenodo records."""
+"""Recover original study files from the public Zenodo records API.
+
+Use a concept DOI to discover versions and a numeric version record ID to
+replay a study. File sizes and MD5 checksums come from the archive. Particula
+computes SHA-256 during transfer for later offline verification.
+"""
 
 import re
 from collections.abc import Sequence
@@ -17,7 +22,13 @@ _IDENTIFIER = re.compile(
 
 @dataclass(frozen=True)
 class ZenodoFile:
-    """One original file, with its byte count and provider checksum."""
+    """Describe an original file available in a published version.
+
+    Attributes:
+        filename: Exact archive filename, including its extension and spaces.
+        size_bytes: Advertised length in bytes. An empty file has size zero.
+        checksum: Provider checksum as `md5:` followed by 32 hex digits.
+    """
 
     filename: str
     size_bytes: int
@@ -26,7 +37,17 @@ class ZenodoFile:
 
 @dataclass(frozen=True)
 class ZenodoRecord:
-    """A resolved version and its available original files."""
+    """Identify one published dataset version and its downloadable files.
+
+    Attributes:
+        record_id: Numeric ID of this version as a string. Use it for replay.
+        doi: DOI assigned to the version, suitable for citing the input.
+        concept_doi: DOI shared by the dataset's versions.
+        title: Dataset title supplied by the depositor.
+        creators: Creator names in the order listed in the record.
+        license: Archive license identifier, or None when absent.
+        files: Available files in archive order. May be empty.
+    """
 
     record_id: str
     doi: str
@@ -66,8 +87,20 @@ def _file(entry: dict) -> ZenodoFile:
 def preview_zenodo(identifier: str | int) -> ZenodoRecord:
     """Resolve a record ID or Zenodo DOI and list files without downloading.
 
-    A concept DOI resolves to the current published version. Save record_id
-    or doi from this preview to reproduce the selection later.
+    Args:
+        identifier: Positive numeric record ID or Zenodo DOI of the form
+            `10.5281/zenodo.N`. A DOI may include a `doi:` prefix or a
+            `https://doi.org/` prefix. A concept DOI selects the current
+            published version at the time of the request.
+
+    Returns:
+        A version-specific record with attribution, license and file metadata.
+        Save its record_id and selected filenames for repeatable retrieval.
+
+    Raises:
+        ValueError: The identifier is invalid or the provider returned
+            inconsistent or incomplete record metadata.
+        DownloadError: The archive request failed or yielded invalid JSON.
     """
     requested = _record_id(identifier)
     data = _http.json_response(f"{_API}/{requested}")
@@ -98,8 +131,24 @@ def download_zenodo_files(
 ) -> list[Path]:
     """Retrieve named files from one pinned Zenodo version into directory/ID.
 
-    Use a version DOI or record ID from preview_zenodo. Each original file
-    receives an offline-verifiable receipt after its size and MD5 match.
+    Args:
+        identifier: Numeric version ID or Zenodo version DOI. Use the
+            record_id from preview_zenodo after discovering a concept DOI.
+        filenames: Nonempty sequence of distinct, exact archive filenames.
+        directory: Destination root. Files retain their original names in
+            a subdirectory named for the numeric version ID.
+
+    Returns:
+        Paths in the requested order. Each file has a SHA-256 receipt in
+        the adjacent `.particula-provenance/` directory for verify_download.
+
+    Raises:
+        ValueError: The record is invalid, the identifier selects a concept,
+            or a filename is missing, repeated or unavailable.
+        DownloadError: A request failed or the bytes differ from the
+            advertised size or MD5. Earlier verified files remain on disk
+            if a later transfer fails. Retry using the same version ID.
+        OSError: A local file or receipt could not be written.
     """
     record = preview_zenodo(identifier)
     if record.record_id != _record_id(identifier):

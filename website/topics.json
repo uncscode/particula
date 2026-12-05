@@ -6356,6 +6356,10 @@
         "companions": [],
         "relations": [
           {
+            "target": "docs/guide/data-sources/zenodo.md",
+            "label": "Retrieve the original King Sejong Station measurements"
+          },
+          {
             "target": "docs/guide/processes/ccn-retrieval.md",
             "label": "How to use this"
           }
@@ -7568,6 +7572,14 @@
       "also": [
         "atmosphere"
       ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
+      "source": "docs/guide/data-sources/zenodo.md",
+      "title": "Retrieve files from a versioned Zenodo record",
+      "topic": "applications",
+      "also": [],
       "role": "Guide",
       "start_here": false
     },
