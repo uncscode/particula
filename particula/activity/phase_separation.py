@@ -263,15 +263,17 @@ def q_alpha(
     :data:`Q_ALPHA_AT_1PHASE_AW` is reached at the single-phase boundary and
     the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
 
+    Gorkowski et al. (2019), Equations 20–21, define the transition width
+    and sigmoid. A zero separation activity denotes complete miscibility.
+
     Args:
-        seperation_activity: Activity at which the mixture transitions
-            between phases. Scalars or arrays are flattened internally.
-        activities: Activity values to evaluate. Scalars are promoted to NumPy
-            arrays before computing the logistic curve.
+        seperation_activity: Dimensionless activity at which each mixture
+            transitions between phases. Use zero for a fully miscible mixture.
+        activities: Dimensionless water activities to evaluate. Must broadcast
+            with ``seperation_activity``.
 
     Returns:
-        NumPy array of :math:`q_\alpha` values with the same shape as
-        ``activities``.
+        Alpha-phase fractions with the broadcast input shape.
 
     Examples:
         >>> q_alpha(0.8, np.array([0.7, 0.8, 0.9]))
@@ -282,25 +284,13 @@ def q_alpha(
     )
     activities_array = np.asarray(activities, dtype=np.float64)
 
-    if np.all(separation_activity_array == 0):
-        return np.ones_like(activities_array)
-
-    delta_seperation = 1 - separation_activity_array
-
-    above_min_delta_seperation_value = delta_seperation > MIN_SPREAD_IN_AW
-    delta_seperation = (
-        delta_seperation * above_min_delta_seperation_value
-        + (not above_min_delta_seperation_value) * MIN_SPREAD_IN_AW
-    )
-
-    sigmoid_curve_parameter = (
-        get_safe_log(1 / (1 - Q_ALPHA_AT_1PHASE_AW) - 1) / delta_seperation
-    )
-
-    return 1 - 1 / (
+    width = np.maximum(1 - separation_activity_array, MIN_SPREAD_IN_AW)
+    sigmoid_slope = get_safe_log(1 / (1 - Q_ALPHA_AT_1PHASE_AW) - 1) / width
+    fraction = 1 - 1 / (
         1
         + get_safe_exp(
-            sigmoid_curve_parameter
-            * (activities_array - separation_activity_array + delta_seperation)
+            sigmoid_slope
+            * (activities_array - separation_activity_array + width)
         )
     )
+    return np.where(separation_activity_array == 0, 1.0, fraction)

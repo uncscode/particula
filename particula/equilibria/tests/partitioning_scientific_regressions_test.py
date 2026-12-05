@@ -1,0 +1,86 @@
+"""Analytical limits for liquid–vapor equilibrium and water inventories."""
+
+import numpy as np
+from numpy.testing import assert_allclose, assert_array_equal
+from particula.equilibria import partitioning
+
+
+def test_partitioning_properties_use_each_species_own_ideal_humidity(
+    monkeypatch,
+):
+    """Raoult's law supplies distinct liquid water fractions for two species."""
+
+    def ideal_phase(water_activity, molar_mass_ratio, **_descriptors):
+        # Ideal binary vapor equilibrium gives x_w = a_w. Convert the two
+        # mole contributions into a water mass fraction in the provider.
+        water = water_activity * molar_mass_ratio
+        organic = 1 - water_activity
+        mass_fraction = water / (water + organic)
+        unity = np.ones_like(water_activity)
+        phase = (
+            water_activity,
+            organic,
+            mass_fraction,
+            1 - mass_fraction,
+            unity,
+            unity,
+        )
+        return phase, None, unity
+
+    monkeypatch.setattr(partitioning, "fixed_water_activity", ideal_phase)
+    gamma, water, allocation = (
+        partitioning.get_properties_for_liquid_vapor_partitioning(
+            water_activity_desired=np.array([0.5, 0.75]),
+            molar_mass=18.015 * np.array([5.0, 10.0]),
+            oxygen2carbon=np.array([0.70, 0.85]),
+            density=np.array([1200.0, 1500.0]),
+        )
+    )
+    assert_allclose(water, [[1 / 6, 0.0], [3 / 13, 0.0]], rtol=2e-15, atol=0)
+    assert_array_equal(gamma, [[1.0, 0.0], [1.0, 0.0]])
+    assert_array_equal(allocation, [[1.0, 0.0], [1.0, 0.0]])
+
+
+def test_partitioning_objective_counts_water_in_both_liquid_phases():
+    """Nonvolatile organic inventory stays liquid and hydrates each phase."""
+    alpha, beta, system = partitioning.liquid_vapor_obj_function(
+        e_j_partition_guess=np.ones(2),
+        c_star_j_dry=np.zeros(2),
+        concentration_organic_matter=np.array([8.0, 4.0]),
+        gamma_organic_ab=np.ones((2, 2)),
+        mass_fraction_water_ab=np.array([[0.50, 0.20], [0.75, 0.25]]),
+        q_ab=np.array([[0.75, 0.25], [0.25, 0.75]]),
+        molar_mass=np.array([100.0, 200.0]),
+        error_only=False,
+    )
+    # Dry alpha/beta inventories are [6,1] and [2,3] µg/m³. The specified
+    # water fractions give water:dry mass ratios 1 and 3 in alpha, 1/4
+    # and 1/3 in beta. Allow rounding in the stabilized phase denominator.
+    assert_array_equal(alpha[0], [6.0, 1.0])
+    assert_array_equal(beta[0], [2.0, 3.0])
+    assert_allclose(alpha[1], [6.0, 3.0], rtol=5e-14, atol=0)
+    assert_allclose(beta[1], [0.5, 1.0], rtol=5e-14, atol=0)
+    assert_allclose(system[:2], [12.0, 10.5], rtol=5e-14, atol=0)
+    assert_array_equal(system[2], [1.0, 1.0])
+    assert system[3] == 0.0
+
+
+def test_dry_single_species_partitioning_leaves_saturated_vapor():
+    """A pure liquid above saturation retains the mass in excess of C*."""
+    total = 10.0  # µg/m³, liquid plus gas
+    saturation = 2.5  # µg/m³ at unit liquid activity
+    alpha, beta, system, fit = partitioning.liquid_vapor_partitioning(
+        c_star_j_dry=np.array([saturation]),
+        concentration_organic_matter=np.array([total]),
+        molar_mass=np.array([150.0]),
+        gamma_organic_ab=np.ones((1, 2)),
+        mass_fraction_water_ab=np.zeros((1, 2)),
+        q_ab=np.array([[1.0, 0.0]]),
+    )
+    assert fit.success
+    # Allow optimizer termination error on a finite-difference gradient.
+    assert_allclose(fit.x, [0.75], rtol=0, atol=2e-6)
+    assert_allclose(system[2], [0.75], rtol=0, atol=2e-6)
+    assert_allclose(total - alpha[0], [saturation], rtol=0, atol=2e-5)
+    assert_array_equal(beta[0], [0.0])
+    assert system[1] == 0.0
