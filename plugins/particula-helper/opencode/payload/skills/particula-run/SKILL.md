@@ -12,6 +12,8 @@ description: "Execute local Particula simulations and parameter sweeps reproduci
 6. For sweeps use separate run directories and an explicit parameter matrix. Summarize success/failure per case and do not discard inconvenient outcomes.
 Report what actually ran, scientific assumptions, numerical checks, output links and limitations. Use particula-studies-literature for interpretation. Never upload research data or start a hosted job unless requested.
 
+For a supported simulation with a local CUDA GPU and an open backend choice, follow the [CPU/GPU timing guidance](../../references/cpu-gpu-timing.md). Use a matching prior measurement or time a representative case, then run the sweep on the faster validated backend and record the choice.
+
 ## Shared operating rules
 Use the selected interpreter’s `python -m particula_docs --json` to locate and search version-matched installed docs before relying on the live site; see `../../references/sources.md` for commands and older-version fallback.
 Read `../../references/compatibility.md` for tested versions and known numerical limitations.
