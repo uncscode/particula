@@ -2200,7 +2200,9 @@
         ],
         "companions": [
           "docs/studies/benchmarks/prepared-scaling/campaign.md",
-          "docs/studies/benchmarks/prepared-scaling/qualification.md"
+          "docs/studies/benchmarks/prepared-scaling/qualification.md",
+          "docs/studies/benchmarks/prepared-scaling/single-box.md",
+          "docs/studies/benchmarks/prepared-scaling/multiple-boxes.md"
         ],
         "relations": [
           {
@@ -5046,6 +5048,22 @@
       "source": "docs/studies/benchmarks/prepared-scaling/campaign.md",
       "title": "Measured cost and accuracy of prepared simulations",
       "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/benchmarks/prepared-scaling/single-box.md",
+      "title": "CPU and GPU scaling in one aerosol box",
+      "topic": "gpu-prepared",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/benchmarks/prepared-scaling/multiple-boxes.md",
+      "title": "CPU and GPU scaling across independent aerosol boxes",
+      "topic": "gpu-prepared",
       "also": [],
       "role": "Studies",
       "start_here": false

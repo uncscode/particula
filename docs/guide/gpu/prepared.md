@@ -821,7 +821,9 @@ backends. Compare the minimum across equal numbers of measured
 trials for the fastest observed performance. The median and mean in the JSON
 show typical elapsed time and its sensitivity to slower runs.
 
-See the [measured RTX 5060 memory and timing curves](../../studies/benchmarks/prepared-scaling/campaign.md#maximum-extent-of-scaling) for both layouts.
+Compare the [single-box results](../../studies/benchmarks/prepared-scaling/single-box.md)
+with the [independent-box results](../../studies/benchmarks/prepared-scaling/multiple-boxes.md).
+Both pages include the [profiling scripts and measured trials (ZIP)](../../../website/public/study-data/prepared-scaling/particle-scaling.zip).
 
 ### Variable-temperature/pressure ion attachment
 

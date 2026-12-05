@@ -35,6 +35,11 @@ def write_study_zip(archive, root, config, source):
         if destination.as_posix() in entries:
             raise ValueError("Study input collides with a bundle entry")
         entries[destination.as_posix()] = (root / name).read_bytes()
+    write_zip(archive, entries)
+
+
+def write_zip(archive, entries):
+    """Write named contents with stable timestamps."""
     with ZipFile(archive, "w") as bundle:
         for filename, content in entries.items():
             # Use the same member timestamps across wheel and website builds.
