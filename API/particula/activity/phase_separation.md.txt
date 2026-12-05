@@ -147,15 +147,17 @@ single-phase regimes. The sigmoid is calibrated so that
 :data:`Q_ALPHA_AT_1PHASE_AW` is reached at the single-phase boundary and
 the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
 
+Gorkowski et al. (2019), Equations 20–21, define the transition width
+and sigmoid. A zero separation activity denotes complete miscibility.
+
 **Parameters**
 
-- `seperation_activity` (`Union[float, NDArray[np.float64]]`) — Activity at which the mixture transitions between phases. Scalars or arrays are flattened internally.
-- `activities` (`Union[float, NDArray[np.float64]]`) — Activity values to evaluate. Scalars are promoted to NumPy arrays before computing the logistic curve.
+- `seperation_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless activity at which each mixture transitions between phases. Use zero for a fully miscible mixture.
+- `activities` (`Union[float, NDArray[np.float64]]`) — Dimensionless water activities to evaluate. Must broadcast with ``seperation_activity``.
 
 **Returns**
 
-- (`np.ndarray`) — NumPy array of :math:`q_\alpha` values with the same shape as
-- (`np.ndarray`) — ``activities``.
+- (`np.ndarray`) — Alpha-phase fractions with the broadcast input shape.
 
 **Examples**
 
@@ -164,4 +166,4 @@ the transition width is bounded below by :data:`MIN_SPREAD_IN_AW`.
 array(...)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L255-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/phase_separation.py#L255-L296)
