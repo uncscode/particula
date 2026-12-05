@@ -223,3 +223,76 @@ nsys profile --trace=cuda --sample=none --cpuctxsw=none --cuda-graph-trace=node 
   --boxes 1 --slots 2048 --trace chunked
 nsys stats --report cuda_gpu_kern_sum water-2048-chunked.sqlite
 ```
+
+## Coagulation alone and with condensation
+
+On the RTX 5060, the best pair-search width depended on particle capacity.
+For one box of 4,096 slots, widening the lane cap from 4,096 to 16,384 cut
+minimum elapsed time by **20% for Brownian coagulation** and **14% for
+condensation followed by coagulation**. At 256 slots the default cap already
+covered all available work groups. The two settings control different
+operations. Coagulation splits the search for the largest collision rate
+among lanes, then combines the partial maxima. Condensation can sum vapor
+transfers serially or in chunks. The graph compares both choices at 2,048
+slots per box, keeping the number of physical boxes fixed within each panel.
+
+![At 2,048 slots per box, 16,384 pair-search lanes gave the shortest runs with one and four boxes. Coupled runs were faster with chunked condensation.](../../../images/gpu/coagulation-work-splits-1830.png)
+
+Each table row compares the **default** (4,096-lane cap with automatic
+condensation) with the **fastest measured combination**. Times are
+milliseconds for the complete simulation. The minimum, median and mean in the
+last three columns describe the same winning candidate’s 32 runs. A typical
+or average run can take appreciably longer than its minimum.
+
+| Workload | Boxes × slots/box | Winning lane cap | Condensation | Default min (ms) | Tuned min (ms) | Tuned median (ms) | Tuned mean (ms) |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| Coagulation | 1 × 256 | 4,096 | — | 4.55 | 4.55 | 5.02 | 5.50 |
+| Coupled | 1 × 256 | 4,096 | serial | 18.20 | 18.20 | 20.02 | 32.35 |
+| Coagulation | 1 × 512 | 4,096 | — | 6.32 | 6.32 | 7.00 | 8.13 |
+| Coupled | 1 × 512 | 4,096 | serial | 27.89 | 27.09 | 28.98 | 43.63 |
+| Coagulation | 1 × 2,048 | 16,384 | — | 24.02 | 23.14 | 25.11 | 34.70 |
+| Coupled | 1 × 2,048 | 16,384 | chunked | 46.51 | 45.63 | 50.63 | 71.11 |
+| Coagulation | 1 × 4,096 | 16,384 | — | 71.18 | 57.06 | 58.06 | 73.20 |
+| Coupled | 1 × 4,096 | 16,384 | chunked | 95.10 | 81.66 | 101.61 | 118.25 |
+| Coagulation | 4 × 1,024 | 4,096 | — | 17.33 | 17.33 | 18.70 | 25.95 |
+| Coupled | 4 × 1,024 | 4,096 | chunked | 41.17 | 41.17 | 50.24 | 63.99 |
+| Coagulation | 4 × 2,048 | 16,384 | — | 48.40 | 43.07 | 46.29 | 65.27 |
+| Coupled | 4 × 2,048 | 16,384 | chunked | 75.22 | 69.56 | 70.33 | 80.85 |
+
+### Workload and timing boundaries
+
+The initial water population had a median radius of 140 nm, geometric standard
+deviation 1.42 and radius limits of 40–500 nm. Each slot initially represented
+one droplet. Box volumes set the number density to 5 × 10¹⁴ m⁻³. The coupled
+case used closed water vapor at 298.15 K, 101,325 Pa and initial saturation
+ratio 1.018. The accommodation coefficient of 0.001 was chosen to exercise
+both vapor exchange and collisions over this short benchmark. Each run advanced
+eight 0.01 s steps, with condensation first in every coupled step.
+
+Each measurement included preparing a fresh simulation, recording a CUDA
+graph, advancing all eight steps, downloading the final state and closing the
+simulation. Each distinct configuration had one warm-up and 32 measured trials,
+shuffled within each round with seed 1828. All simulations used root seed 41.
+The timer synchronized the device at both boundaries. Output validation ran
+outside the timed interval. Workloads with different step counts can have a
+different balance between setup and advance costs.
+
+Every reference box had accepted collisions, and every coupled box exchanged
+vapor. Across the trials, per-slot populations and charges matched the default
+GPU reference exactly. Coagulation-only masses matched exactly. Coupled masses
+and gas concentrations agreed at relative tolerance 2 × 10⁻¹². The largest
+relative closed-box water residual was 2.22 × 10⁻¹⁶. These checks establish
+schedule equivalence for the measured inputs and seed.
+
+The [archived samples and reference diagnostics](https://github.com/uncscode/particula/blob/main/docs/data/gpu/coagulation-work-splits-1830.json)
+include all candidate timings, actual lane counts, collision counts, vapor
+changes and software versions. The recorded source hash matches the library
+and benchmark at commit `dfff0cb080`. To repeat the sweep and draw the graph
+from the resulting data, run these commands from the repository root. To tune a
+different simulation, see the [prepared simulation guide](../../../guide/gpu/prepared.md#tune-coagulation-alone-or-with-condensation).
+
+```bash
+OPENBLAS_NUM_THREADS=1 python -m scripts.gpu_studies.coagulation_work_splits \
+  --device cuda:0 --repetitions 32 --output docs/data/gpu/coagulation-work-splits-1830.json
+python -m scripts.gpu_studies.coagulation_work_split_figure
+```
