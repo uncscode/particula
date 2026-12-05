@@ -52,6 +52,16 @@ def executable_hash():
     return digest.hexdigest()
 
 
+def cpu_model():
+    """Return the Linux CPU model or the platform's processor identifier."""
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.is_file():
+        for line in cpuinfo.read_text().splitlines():
+            if line.startswith("model name"):
+                return line.partition(":")[2].strip()
+    return platform.processor() or platform.machine()
+
+
 def summary(samples):
     """Retain every timing plus median, p95 and range in seconds."""
     return {
@@ -410,14 +420,7 @@ def run(case, mode):
         _numpy(case, initial, processes, report)
     else:
         _gpu(case, initial, process, mode, report)
-    report["cpu_model"] = next(
-        (
-            line.split(":", 1)[1].strip()
-            for line in Path("/proc/cpuinfo").read_text().splitlines()
-            if line.startswith("model name")
-        ),
-        platform.processor(),
-    )
+    report["cpu_model"] = cpu_model()
     report["working_tree_dirty"] = bool(
         subprocess.check_output(
             ["git", "status", "--porcelain"],  # noqa: S607 -- trusted PATH
