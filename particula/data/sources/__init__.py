@@ -7,6 +7,12 @@ from particula.data.sources._usgs_collection import (
     download_usgs_3dep_selection,
     save_usgs_3dep_selection,
 )
+from particula.data.sources.aeronet import (
+    AeronetQuery,
+    AeronetRow,
+    download_aeronet,
+    read_aeronet,
+)
 from particula.data.sources.auth import (
     CredentialError,
     credential_status,
@@ -51,6 +57,10 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "AeronetQuery",
+    "AeronetRow",
+    "download_aeronet",
+    "read_aeronet",
     "EarthdataFile",
     "TerrainTile",
     "ZenodoFile",

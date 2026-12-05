@@ -38,6 +38,30 @@ def _parser() -> argparse.ArgumentParser:
         )
         cmd.add_argument(source)
         cmd.add_argument("target", type=Path)
+    for action in ("preview", "download"):
+        cmd = commands.add_parser(
+            f"aeronet-{action}", help=f"{action} an AERONET V3 query"
+        )
+        location = cmd.add_mutually_exclusive_group(required=True)
+        location.add_argument("--site")
+        location.add_argument(
+            "--bbox",
+            nargs=4,
+            type=float,
+            metavar=("WEST", "SOUTH", "EAST", "NORTH"),
+        )
+        cmd.add_argument("--start", required=True)
+        cmd.add_argument("--end", required=True)
+        cmd.add_argument("--product", choices=("AOD", "SDA"), default="AOD")
+        cmd.add_argument("--level", choices=("1.5", "2.0"), default="2.0")
+        cmd.add_argument("--averaging", choices=("all", "daily"), default="all")
+        cmd.add_argument(
+            "--illumination", choices=("solar", "lunar"), default="solar"
+        )
+        if action == "download":
+            cmd.add_argument("target", type=Path)
+            cmd.add_argument("--sha256")
+        cmd.set_defaults(handler=_aeronet)
     preview = commands.add_parser(
         "zenodo-preview", help="list a record's files"
     )
@@ -131,6 +155,27 @@ def _print_search(args: argparse.Namespace) -> None:
         bounding_box=args.bbox,
     ):
         print(json.dumps(asdict(asset)))
+
+
+def _aeronet(args):
+    query = sources.AeronetQuery(
+        start=args.start,
+        end=args.end,
+        site=args.site,
+        bbox=tuple(args.bbox) if args.bbox else None,
+        product=args.product,
+        level=args.level,
+        averaging=args.averaging,
+        illumination=args.illumination,
+    )
+    if args.command == "aeronet-preview":
+        print(json.dumps({**asdict(query), "url": query.url}, indent=2))
+    else:
+        print(
+            sources.download_aeronet(
+                query, args.target, expected_sha256=args.sha256
+            )
+        )
 
 
 def _zenodo(args):
