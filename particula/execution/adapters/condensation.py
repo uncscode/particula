@@ -345,6 +345,7 @@ class WarpCondensationState:
         surface_tension: Optional material-order float64 vector [N/m].
         mass_accommodation: Optional full-gas float64 dimensionless vector.
         diffusion_coefficient_vapor: Optional full-gas float64 vector [m²/s].
+        reduction: Optional fixed serial or chunked slot summation.
 
     Raises:
         TypeError: If the configuration or a primary container has an invalid
@@ -370,6 +371,7 @@ class WarpCondensationState:
     surface_tension: object | None = None
     mass_accommodation: object | None = None
     diffusion_coefficient_vapor: object | None = None
+    reduction: str | None = None
 
     def __post_init__(self) -> None:
         """Perform ordered metadata and writable-output ownership validation.
@@ -928,6 +930,8 @@ class WarpCondensationExecutionAdapter:
             thermal_work=p2_state.thermal_work,
             species_binding=p2_state.species_binding,
         )
+        if p2_state.reduction is not None:
+            call_kwargs["reduction"] = p2_state.reduction
         if prepare is None or enqueue is None:
             return _PreparedWarpCondensationBinding(
                 state,

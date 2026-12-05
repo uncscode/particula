@@ -416,3 +416,99 @@ def test_graph_lifetime_ends_on_uncapture_and_close():
     simulation.close()
     assert second() is None
     assert simulation.completed_steps == 2
+
+
+@pytest.mark.parametrize("mode", ["serial", "chunked"])
+def test_fixed_condensation_policy_resume(device, mode):
+    """Captured and resumed calls retain the selected summation order."""
+    initial, process, dt = scenario("condensation")
+    with process.prepare(
+        initial, time_step=dt, device=device, condensation_reduction=mode
+    ) as original:
+        if device != "cpu":
+            original.capture()
+        original.run(2)
+        saved = original.checkpoint()
+        assert saved.processes[0].values["reduction"] == mode
+        with process.resume(saved) as resumed:
+            original.run(2)
+            resumed.run(2)
+            canonical_equal(original.checkpoint(), resumed.checkpoint())
+
+
+def test_legacy_condensation_policy_resume(device):
+    """An older checkpoint resumes with its original 4096-slot decision."""
+    initial, process, dt = scenario("condensation")
+    particles = initial.particles
+    indices = np.arange(513) % particles.n_particles
+    initial.particles = replace(
+        particles,
+        masses=particles.masses[:, indices].copy(),
+        population=particles.population[:, indices].copy(),
+        charge=particles.charge[:, indices].copy(),
+    )
+    with process.prepare(
+        initial, time_step=dt, device=device, condensation_reduction="serial"
+    ) as original:
+        original.run(2)
+        saved = original.checkpoint()
+        plan = saved.processes[0]
+        old = replace(
+            plan,
+            parameters=tuple(
+                pair for pair in plan.parameters if pair[0] != "reduction"
+            ),
+        )
+        with process.resume(replace(saved, processes=(old,))) as restored:
+            restored.run(2)
+            original.run(2)
+            assert (
+                original.checkpoint().resident.payloads
+                == restored.checkpoint().resident.payloads
+            )
+
+
+def test_condensation_tuner_with_real_simulation():
+    """Tune a fixed simulation, apply the winning mode, and check both outputs."""
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    from particula.execution.gpu_timing import tune_condensation_reduction
+
+    initial, process, dt = scenario("condensation")
+    with process.prepare(initial, device="cuda:0", time_step=dt) as simulation:
+        simulation.run(2)
+        reference = simulation.snapshot()
+
+    def check(aerosol):
+        np.testing.assert_allclose(
+            aerosol.particles.masses,
+            reference.particles.masses,
+            rtol=2e-12,
+            atol=1e-30,
+        )
+        np.testing.assert_allclose(
+            aerosol.gas.concentration,
+            reference.gas.concentration,
+            rtol=2e-12,
+            atol=1e-30,
+        )
+
+    results = tune_condensation_reduction(
+        process,
+        initial,
+        time_step=dt,
+        steps=2,
+        repetitions=2,
+        validate=check,
+    )
+    assert {r.configuration for r in results} == {"serial", "chunked"}
+    assert results[0].minimum_s <= results[1].minimum_s
+    with process.prepare(
+        initial,
+        device="cuda:0",
+        time_step=dt,
+        condensation_reduction=results[0].configuration,
+    ) as simulation:
+        simulation.capture()
+        simulation.run(2)
+        check(simulation.snapshot())

@@ -186,6 +186,7 @@ class RunnableABC:
         root_seed: int = 0,
         logical_box_ids=None,
         process_registry=None,
+        condensation_reduction: str = "auto",
         coagulation_work_config=None,
         coagulation_subcycling=None,
         time: float = 0.0,
@@ -200,6 +201,7 @@ class RunnableABC:
             root_seed: Root seed for persistent independent process/box streams.
             logical_box_ids: Optional stable identities in physical box order.
             process_registry: Exact-type custom GPU adapter registrations.
+            condensation_reduction: Slot summation mode (auto, serial, chunked).
             coagulation_work_config: Optional coagulation resource budgets.
             coagulation_subcycling: Optional bounded adaptive policy.
             time: Absolute initial simulation time [s].
@@ -224,6 +226,7 @@ class RunnableABC:
             root_seed=root_seed,
             logical_box_ids=logical_box_ids,
             process_registry=process_registry,
+            condensation_reduction=condensation_reduction,
             coagulation_work_config=coagulation_work_config,
             coagulation_subcycling=coagulation_subcycling,
             time=time,
@@ -427,6 +430,7 @@ class RunnableSequence:
         root_seed: int = 0,
         logical_box_ids=None,
         process_registry=None,
+        condensation_reduction: str = "auto",
         coagulation_work_config=None,
         coagulation_subcycling=None,
         time: float = 0.0,
@@ -441,6 +445,7 @@ class RunnableSequence:
             root_seed: Root seed for persistent independent process/box streams.
             logical_box_ids: Optional stable identities in physical box order.
             process_registry: Exact-type custom GPU adapter registrations.
+            condensation_reduction: Slot summation mode (auto, serial, chunked).
             coagulation_work_config: Optional coagulation resource budgets.
             coagulation_subcycling: Optional bounded adaptive policy.
             time: Absolute initial simulation time [s].
@@ -465,6 +470,7 @@ class RunnableSequence:
             root_seed=root_seed,
             logical_box_ids=logical_box_ids,
             process_registry=process_registry,
+            condensation_reduction=condensation_reduction,
             coagulation_work_config=coagulation_work_config,
             coagulation_subcycling=coagulation_subcycling,
             time=time,

@@ -14,7 +14,18 @@ import warp as wp
 from particula.gpu.kernels._population_validation import native_slot_density
 
 CHUNK_SIZE = 256
-MIN_SLOTS = 4096
+SINGLE_BOX_MIN_SLOTS = 512
+BATCHED_MIN_SLOTS = 640
+LEGACY_MIN_SLOTS = 4096
+
+
+def default_reduction(shape, device):
+    """Select a cutoff using the measured single-vapor CUDA workloads."""
+    boxes, slots, gases = shape
+    cutoff = LEGACY_MIN_SLOTS
+    if gases == 1 and boxes <= 8 and wp.get_device(device).is_cuda:
+        cutoff = SINGLE_BOX_MIN_SLOTS if boxes == 1 else BATCHED_MIN_SLOTS
+    return "chunked" if slots >= cutoff else "serial"
 
 
 @no_type_check

@@ -53,7 +53,7 @@ def population(device, slots, kind, scenario):
     return state
 
 
-@pytest.mark.parametrize("slots", [257, 4097])
+@pytest.mark.parametrize("slots", [257, 513, 4097])
 @pytest.mark.parametrize("kind", ["discrete", "particle_resolved"])
 @pytest.mark.parametrize("scenario", ["mixed", "uptake", "evaporation"])
 def test_chunk_reduction_matches_independent_physics_and_legacy(
@@ -69,7 +69,7 @@ def test_chunk_reduction_matches_independent_physics_and_legacy(
     prepared = module._prepare_condensation_step_gpu(
         state.p, state.g, **state.kwargs
     )
-    if slots >= parallel.MIN_SLOTS:
+    if slots >= 4096:  # This fixture has four gas lanes.
         assert prepared.parallel_reductions is not None
     else:
         assert prepared.parallel_reductions is None
@@ -194,3 +194,16 @@ def test_parallel_enqueue_has_no_host_boundary(device, monkeypatch):
         patch.setattr(wp.array, "numpy", forbidden)
         module._enqueue_prepared_condensation_call(p)
     assert np.all(np.isfinite(state.p.masses.numpy()))
+
+
+@pytest.mark.parametrize(
+    "boxes,gases,cutoff", [(1, 1, 512), (8, 1, 640), (9, 1, 4096), (2, 4, 4096)]
+)
+def test_default_dispatch_boundary(device, boxes, gases, cutoff):
+    """Check adjacent counts for characterized and legacy workload shapes."""
+    from particula.gpu.kernels._condensation_parallel import default_reduction
+
+    cutoff = 4096 if device == "cpu" else cutoff
+    assert default_reduction((boxes, cutoff - 1, gases), device) == "serial"
+    assert default_reduction((boxes, cutoff, gases), device) == "chunked"
+    assert default_reduction((boxes, cutoff + 1, gases), device) == "chunked"

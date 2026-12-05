@@ -96,13 +96,29 @@ def _host_state(resident, primary) -> Aerosol:
 
 
 def _restore_work_policy(plans, saved):
-    """Recover the exact sampler and optional adaptive controller versions."""
+    """Recover fixed reduction, sampling, and optional subcycling policies."""
+    from particula.execution.prepared_condensation import configure_reduction
     from particula.execution.prepared_processes import (
         _ProcessPlan,
         configure_coagulation_work,
     )
     from particula.gpu.kernels._coagulation_budget import CoagulationWorkConfig
 
+    for plan in saved.processes:
+        if type(plan) is _ProcessPlan and plan.family == "condensation":
+            if "reduction" in plan.values:
+                mode = plan.values["reduction"]
+                if mode not in ("serial", "chunked"):
+                    raise ValueError(
+                        "invalid checkpoint condensation reduction"
+                    )
+                dims = saved.resident.dimensions
+                plans = configure_reduction(
+                    plans,
+                    mode,
+                    (dims.n_boxes, dims.n_particles, dims.n_gas_species),
+                    saved.resident.device.native,
+                )
     saved_coagulation = [
         p
         for p in saved.processes
