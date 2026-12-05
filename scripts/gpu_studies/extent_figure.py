@@ -5,17 +5,46 @@ import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.ticker import PercentFormatter
+from matplotlib.ticker import (
+    FuncFormatter,
+    LogLocator,
+    NullLocator,
+    PercentFormatter,
+)
 from particula import plotting
+
+COLORS = {
+    "condensation": plotting.COLORS["teal"],
+    "coagulation": plotting.COLORS["rust"],
+    "coupled": plotting.COLORS["indigo"],
+}
+
+
+def matched_speedups(series_list):
+    """Pair CPU and CUDA minima for identical workloads and box shapes."""
+    gpu_times = {
+        (s["workload"], p["boxes"], p["slots"]): p["complete"]["minimum_s"]
+        for s in series_list
+        if s["backend"] == "cuda"
+        for p in s["points"]
+    }
+    for series in series_list:
+        if series["backend"] == "cuda":
+            continue
+        workload = series["workload"]
+        matches = []
+        for row in series["points"]:
+            gpu = gpu_times.get((workload, row["boxes"], row["slots"]))
+            if gpu is not None:
+                matches.append(
+                    (row["particles"], row["complete"]["minimum_s"] / gpu)
+                )
+        if matches:
+            yield workload, sorted(matches)
 
 
 def plot_series(series_list, speed, memory):
     """Draw each independent sweep as its own series, without pooling trials."""
-    colors = {
-        "condensation": "teal",
-        "coagulation": "rust",
-        "coupled": "indigo",
-    }
     for series in series_list:
         rows = series["points"]
         if not rows:
@@ -23,11 +52,11 @@ def plot_series(series_list, speed, memory):
         gpu = series["backend"] == "cuda"
         workload = series["workload"]
         label = {"coupled": "Both"}.get(workload, workload.capitalize())
-        color = plotting.COLORS[colors[workload]]
+        color = COLORS[workload]
         sizes = [row["particles"] for row in rows]
         speed.plot(
             sizes,
-            [1000 * r["complete"]["minimum_s"] for r in rows],
+            [r["complete"]["minimum_s"] for r in rows],
             color=color,
             marker="o" if gpu else "s",
             ls="-" if gpu else "--",
@@ -79,7 +108,14 @@ def render(reports, destination):
         raise ValueError(
             "plot reports from one hardware configuration together"
         )
-    fig, (speed, memory) = plotting.subplots(1, 2)
+    ratios = [pair for r in reports for pair in matched_speedups(r["series"])]
+    layout = [["time", "memory"]]
+    if ratios:
+        layout.append(["ratio", "ratio"])
+    fig, axes = plt.subplot_mosaic(
+        layout, figsize=(8, 7 if ratios else 4.5), layout="constrained"
+    )
+    speed, memory = axes["time"], axes["memory"]
     for values in reports:
         plot_series(values["series"], speed, memory)
     target = reports[0]["settings"]["fraction"]
@@ -105,12 +141,54 @@ def render(reports, destination):
         ylim=(0, 1),
     )
     speed.set(
-        title="Fastest complete step",
+        title="One 0.01 s simulation step",
         xlabel="Initial particle count",
-        ylabel="Elapsed time (ms)",
+        ylabel="Minimum wall time, including setup",
         xscale="log",
         yscale="log",
     )
+    # Show minute and hour landmarks even for runs that finish in seconds.
+    lower, upper = speed.get_ylim()
+    upper = max(upper, 3600 * 1.12)
+    ticks = [
+        (value * seconds, f"{value} {unit}")
+        for seconds, unit, values in (
+            (1e-6, "µs", (1, 10, 100)),
+            (1e-3, "ms", (1, 10, 100)),
+            (1, "s", (1, 10)),
+            (60, "min", (1, 10)),
+            (3600, "h", (1, 3, 10, 24, 72)),
+        )
+        for value in values
+        if lower <= value * seconds <= upper
+    ]
+    speed.set_yticks([t for t, _ in ticks], [label for _, label in ticks])
+    speed.yaxis.set_minor_locator(NullLocator())
+    speed.set_ylim(lower, upper)
+    if ratios:
+        ratio = axes["ratio"]
+        for workload, matches in ratios:
+            sizes, factors = zip(*matches, strict=True)
+            ratio.plot(
+                sizes,
+                factors,
+                color=COLORS[workload],
+                ls="-",
+                marker="o",
+                markersize=4,
+            )
+        ratio.axhline(1, color="0.4", ls=":", lw=1)
+        ratio.set(
+            title="GPU speedup over CPU at matched sizes",
+            xlabel="Initial particle count",
+            ylabel="CPU time / GPU time",
+            xscale="log",
+            yscale="log",
+            xlim=speed.get_xlim(),
+        )
+        ratio.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
+        ratio.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{x:g}×"))
+        ratio.yaxis.set_minor_locator(NullLocator())
     handles, labels = speed.get_legend_handles_labels()
     distinct = dict(zip(labels, handles, strict=True))
     fig.legend(
@@ -121,7 +199,6 @@ def render(reports, destination):
         fontsize=9,
         frameon=False,
     )
-    plotting.fit(fig)
     fig.savefig(destination, dpi=300)
     plt.close(fig)
 
