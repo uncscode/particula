@@ -9,7 +9,11 @@ from typing import Any, no_type_check
 import numpy as np
 import warp as wp
 
-from particula.gpu.kernels._coagulation_budget import CoagulationBudgetError
+from particula.gpu.kernels._coagulation_budget import (
+    DEFAULT_MAX_PAIR_LANES,
+    CoagulationBudgetError,
+    pair_reduction_lanes,
+)
 
 
 @dataclass(frozen=True)
@@ -360,7 +364,15 @@ def wrap_subcycles(operations, plans, call, failure):
     )
 
 
-def workspace_bytes(boxes, slots, capacity, epsilon=None, polarizable=False):
+def workspace_bytes(
+    boxes,
+    slots,
+    capacity,
+    epsilon=None,
+    polarizable=False,
+    *,
+    max_pair_lanes=DEFAULT_MAX_PAIR_LANES,
+):
     """Upper bound for the direct sampler with all optional transport arrays.
 
     Six fp64 slot properties, two int32 slot indices, fp64 reduction lanes,
@@ -368,7 +380,7 @@ def workspace_bytes(boxes, slots, capacity, epsilon=None, polarizable=False):
     active count, RNG word/init flag and two work counters per box. Include
     validation flags and both the persistent and setup failure latch.
     """
-    lanes = max(1, min(4096, (slots * slots + 31) // 32))
+    lanes = pair_reduction_lanes(slots, max_pair_lanes)
     total = boxes * (56 * slots + 8 * (lanes + capacity) + 112) + 64
     if polarizable:
         from particula.dynamics.coagulation.van_der_waals_kernel import (

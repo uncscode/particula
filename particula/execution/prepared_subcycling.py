@@ -3,6 +3,7 @@
 from dataclasses import fields, is_dataclass
 from types import FunctionType, MethodType
 
+from particula.gpu.kernels._coagulation_budget import DEFAULT_MAX_PAIR_LANES
 from particula.gpu.kernels._coagulation_subcycling import (
     CoagulationSubcyclingConfig,
     adaptive_capacity,
@@ -39,6 +40,7 @@ def reserve_prepared(aerosol, plans):
         capacity,
         values.get("relative_permittivity"),
         "hamaker_constant" in values,
+        max_pair_lanes=values.get("max_pair_lanes", DEFAULT_MAX_PAIR_LANES),
     )
     if values.get("atmospheric"):
         from particula.dynamics.ions.attachment_table import (

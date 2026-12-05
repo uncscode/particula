@@ -2492,7 +2492,9 @@ def _prepare_coagulation_step_gpu(  # noqa: C901
     if not isinstance(initialize_rng, (bool, np.bool_)):
         raise ValueError("initialize_rng must be Boolean")
     n_boxes, n_particles, n_species = particles.masses.shape
-    validate_coagulation_layout(n_boxes, n_particles, n_species)
+    validate_coagulation_layout(
+        n_boxes, n_particles, n_species, work_config.max_pair_lanes
+    )
     _validate_particle_arrays(particles, n_boxes, n_particles, n_species)
 
     device = particles.masses.device
@@ -2729,7 +2731,11 @@ def _prepare_coagulation_step_gpu(  # noqa: C901
         rng_seed=rng_seed,
         work_counts=work_counts,
         brownian_parallel=prepare_brownian_work(
-            prepared.selector_inputs, device, work_counts, capture
+            prepared.selector_inputs,
+            device,
+            work_counts,
+            capture,
+            max_pair_lanes=work_config.max_pair_lanes,
         ),
     )
 
@@ -3014,6 +3020,7 @@ def adaptive_coagulation_step_gpu(
         cap,
         getattr(mechanism, "relative_permittivity", None),
         getattr(mechanism, "hamaker_constant", None) is not None,
+        max_pair_lanes=work_config.max_pair_lanes,
     )
     particle_bytes = sum(
         getattr(particles, name).capacity

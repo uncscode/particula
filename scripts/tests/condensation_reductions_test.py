@@ -30,3 +30,60 @@ def test_auto_prepares_expected_reduction(boxes, slots, expected):
         assert checkpoint.processes[0].values["reduction"] == expected
         work = simulation._bindings["condensation"].prepared.parallel_reductions
         assert (work is not None) == (expected == "chunked")
+
+
+@pytest.mark.parametrize("coupled", [False, True])
+def test_coagulation_tuner_returns_reusable_distinct_settings(coupled):
+    """Fresh CUDA runs preserve budgets and collapse equal effective widths."""
+    import numpy as np
+    from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+    from particula.execution.gpu_timing import tune_coagulation_work
+    from particula.gpu.kernels.coagulation import CoagulationWorkConfig
+    from scripts.gpu_studies.condensation_reductions import initial_state
+
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    aerosol, condensation = initial_state(32, 1)
+    coagulation = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    process = condensation | coagulation if coupled else coagulation
+    options = dict(time_step=0.001, root_seed=41, device="cuda:0")
+    with process.prepare(aerosol, **options) as baseline:
+        baseline.capture()
+        baseline.run(2)
+        expected = baseline.snapshot()
+
+    def validate(result):
+        np.testing.assert_array_equal(
+            result.particles.population, expected.particles.population
+        )
+        np.testing.assert_allclose(
+            result.particles.masses,
+            expected.particles.masses,
+            rtol=1e-12,
+            atol=0,
+        )
+
+    ranked = tune_coagulation_work(
+        process,
+        aerosol,
+        steps=2,
+        validate=validate,
+        repetitions=2,
+        lane_caps=(4, 4096, 16384),
+        coagulation_work_config=CoagulationWorkConfig(max_trials_per_box=17),
+        **options,
+    )
+    modes = ("serial", "chunked") if coupled else ("auto",)
+    assert {
+        (r.coagulation_work_config.max_pair_lanes, r.condensation_reduction)
+        for r in ranked
+    } == {(cap, mode) for cap in (4, 4096) for mode in modes}
+    assert all(
+        r.coagulation_work_config.max_trials_per_box == 17 for r in ranked
+    )
+    with process.prepare(
+        aerosol, **options, **ranked[0].prepare_options
+    ) as sim:
+        sim.capture()
+        sim.run(2)
+        validate(sim.snapshot())

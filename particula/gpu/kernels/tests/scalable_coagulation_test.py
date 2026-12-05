@@ -198,14 +198,15 @@ def test_direct_budget_rejection_preserves_all_caller_state(
         np.testing.assert_array_equal(value.numpy(), saved)
 
 
-def test_prepared_work_config_survives_restart(device):
+@pytest.mark.parametrize("lanes", [4096, 3])
+def test_prepared_work_config_survives_restart(device, lanes):
     """Canonical plans preserve custom budgets and exact RNG continuation."""
     from particula.dynamics import BrownianCoagulationStrategy, Coagulation
     from particula.dynamics.tests.native_runnable_test import state
     from particula.gpu.kernels.coagulation import CoagulationWorkConfig
 
     process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
-    config = CoagulationWorkConfig(max_trials_per_box=31)
+    config = CoagulationWorkConfig(max_trials_per_box=31, max_pair_lanes=lanes)
     with process.prepare(
         state(volume=1e-13),
         device=device,
@@ -221,6 +222,10 @@ def test_prepared_work_config_survives_restart(device):
         original.step()
         saved = original.checkpoint()
         assert saved.processes[0].values["max_trials_per_box"] == 31
+        if lanes == 4096:
+            assert "max_pair_lanes" not in saved.processes[0].values
+        else:
+            assert saved.processes[0].values["max_pair_lanes"] == lanes
         with process.resume(saved, device=device) as restored:
             diagnostics = restored.coagulation_diagnostics()
             assert not diagnostics["attempted_trials"].any()
@@ -332,10 +337,12 @@ def test_layout_keeps_large_addressable_populations():
     validate_coagulation_layout(1, 2**31 - 1, 1)
 
 
-def test_preflight_counts_all_bound_workspace_bytes(device):
+@pytest.mark.parametrize("cap", [3, 4096])
+def test_preflight_counts_all_bound_workspace_bytes(device, cap):
     """Independent shape arithmetic includes RNG and normalized environment."""
     from particula.gpu.kernels.coagulation import (
         CoagulationMechanismConfig,
+        CoagulationWorkConfig,
         coagulation_preflight_gpu,
     )
 
@@ -351,9 +358,10 @@ def test_preflight_counts_all_bound_workspace_bytes(device):
         turbulent_dissipation=1e-4,
         fluid_density=1.2,
         max_collisions=16,
+        work_config=CoagulationWorkConfig(max_pair_lanes=cap),
     )
     boxes, slots, capacity = 3, 33, 16
-    lanes = (slots * slots + 31) // 32
+    lanes = min(cap, (slots * slots + 31) // 32)
     # Six fp64 properties + two int32 active arrays per slot, pair output,
     # partial maxima, and per-box scalar storage, plus one failure word.
     expected_bytes = boxes * (56 * slots + 8 * capacity + 8 * lanes + 96) + 4
@@ -430,3 +438,54 @@ def test_work_counter_validation(device):
             work_counts=aliased,
         )
     np.testing.assert_array_equal(prepared.masses.numpy(), before)
+
+
+@pytest.mark.parametrize("cap", [0, -1, True, 1.5, 2**31])
+def test_pair_lane_cap_rejects_invalid_values(cap):
+    """Reject unsupported launch widths before device allocation."""
+    from particula.gpu.kernels.coagulation import CoagulationWorkConfig
+
+    with pytest.raises(ValueError, match="max_pair_lanes"):
+        CoagulationWorkConfig(max_pair_lanes=cap)
+
+
+def test_pair_lanes_preserve_ordered_collisions_and_rng(device):
+    """A narrow partial reduction produces the same accepted pair sequence."""
+    from particula.gpu import to_warp_particle_data
+    from particula.gpu.kernels.coagulation import (
+        CoagulationWorkConfig,
+        coagulation_preflight_gpu,
+        coagulation_step_gpu,
+    )
+
+    initial = population(33, 0.75)
+    reference = to_warp_particle_data(initial, device=device)
+    report = coagulation_preflight_gpu(reference, 283.15, 101325.0, 1.0)
+    dt = 0.9 * float(min(report["max_time_step"]))
+    observed = []
+    for cap in (4096, 3):
+        particles = to_warp_particle_data(initial, device=device)
+        rng = wp.zeros(3, dtype=wp.uint32, device=device)
+        _, pairs, counts = coagulation_step_gpu(
+            particles,
+            283.15,
+            101325.0,
+            dt,
+            rng_states=rng,
+            initialize_rng=True,
+            rng_seed=52,
+            work_config=CoagulationWorkConfig(max_pair_lanes=cap),
+        )
+        pair_log = pairs.numpy()
+        accepted = counts.numpy()
+        assert accepted.sum() > 0
+        observed.append(
+            [
+                accepted,
+                rng.numpy(),
+                particles.masses.numpy(),
+                *(pair_log[b, :n] for b, n in enumerate(accepted)),
+            ]
+        )
+    for left, right in zip(*observed, strict=True):
+        np.testing.assert_array_equal(left, right)
