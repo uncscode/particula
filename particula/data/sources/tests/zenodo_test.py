@@ -3,9 +3,11 @@
 import hashlib
 import io
 import json
+import unicodedata
 from contextlib import contextmanager
 from email.message import Message
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 from particula.data import sources
@@ -55,7 +57,7 @@ def archive(monkeypatch):
     def transfer(url, **kwargs):
         state["requests"].append(url)
         _, identifier, _, name, _ = url.rsplit("/", 4)
-        name = name.replace("%20", " ")
+        name = unquote(name)
         body = contents(identifier)[name]
         if state["corrupt"]:
             body = b"x" * len(body)
@@ -287,3 +289,39 @@ def test_distinct_case_on_native_volume(archive, tmp_path):
             b"second measurement",
         ]
         assert [sources.verify_download(p)["filename"] for p in files] == names
+
+
+def test_normalized_spelling_replays_only_matching_original(
+    archive, tmp_path, monkeypatch
+):
+    """Use the verified receipt when an OS decomposes an archived filename."""
+    composed = "café.csv"
+    decomposed = unicodedata.normalize("NFD", composed)
+    archive["extras"] = {composed: b"archived data", decomposed: b"other data"}
+    # Model an OS that resolves both names to the decomposed directory entry.
+    # Keep Path.name as originally passed for receipt identity. Only the OS
+    # representation used by open/stat/replace sees the decomposed spelling.
+    native_path = Path.__fspath__
+
+    def os_path(path):
+        return unicodedata.normalize("NFD", native_path(path))
+
+    monkeypatch.setattr(Path, "__fspath__", os_path)
+    (original,) = sources.download_zenodo_files(101, [composed], tmp_path)
+    assert [p.name for p in original.parent.iterdir() if p.is_file()] == [
+        decomposed
+    ]
+    (replay,) = sources.download_zenodo_files(101, [composed], tmp_path)
+    assert sources.verify_download(replay)["filename"] == composed
+    with pytest.raises(ValueError, match="aliases"):
+        sources.download_zenodo_files(101, [decomposed], tmp_path)
+    assert replay.read_bytes() == b"archived data"
+
+    # Moving a verified file and its receipt from another version cannot
+    # authorize replacing an ambiguous existing entry in this version.
+    other_dir = tmp_path / "other"
+    sources.download_zenodo_files(102, [composed], other_dir)
+    imported = other_dir / "102"
+    imported.rename(other_dir / "101")
+    with pytest.raises(ValueError, match="another record"):
+        sources.download_zenodo_files(101, [composed], other_dir)
