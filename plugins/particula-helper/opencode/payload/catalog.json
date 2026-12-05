@@ -40,6 +40,10 @@
     "name": "particula-examples"
   },
   {
+    "description": "Design aerosol experiments and interpret observations with Particula using simulation-based power, calibrated significance tests and instrument uncertainty. Use to find the precision, independent runs or measurement channels needed to distinguish competing processes.",
+    "name": "particula-experimental-power"
+  },
+  {
     "description": "Select, lock and run atmospheric gas mechanisms from the Particula reaction catalog, author gas-phase rate laws, or check source kinetics against a box model.",
     "name": "particula-gas-chemistry"
   },

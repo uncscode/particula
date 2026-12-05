@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Simulation design, execution and literature-study skills use measured single-box and independent-box timings to choose CPU or CUDA and verify the choice on local hardware."
+        "release_notes": "Add experimental power analysis for aerosol measurements, with a runnable example of resolving competing collision processes under instrument uncertainty."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.18",
+  "version": "0.3.19",
   "license": "MIT",
   "homepage": "https://uncscode.github.io/particula/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"

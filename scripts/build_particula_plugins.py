@@ -33,6 +33,7 @@ SKILLS = {
     "particula-optics",
     "particula-solar-radiation",
     "particula-measurements",
+    "particula-experimental-power",
     "particula-reaction-discovery",
     "particula-run",
     "particula-studies-literature",
