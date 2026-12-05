@@ -9,12 +9,12 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
   label="Featured literature studies"
   literatureLink
   featured={[
+    "williams-flats-smoke",
+    "pi-chamber-lidar",
+    "angle-glycine",
     "cloud-1833",
-    "mt-soledad",
-    "manchester-campaign-performance",
-    "antarctic-ccn",
-    "dunne-cloud",
-    "sea2cloud-events",
+    "wagner-cirrus",
+    "jeju-chamber",
   ]}
 />
 
