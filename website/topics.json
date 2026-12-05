@@ -8500,6 +8500,10 @@
       "reason": "Supporting contributor workflow; retained in Contribute navigation."
     },
     {
+      "source": "docs/guide/agent-plugins/antigravity.md",
+      "reason": "Supporting setup or migration guidance; retained in Guide navigation."
+    },
+    {
       "source": "docs/guide/agent-plugins/claude.md",
       "reason": "Supporting setup or migration guidance; retained in Guide navigation."
     },

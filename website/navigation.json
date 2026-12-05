@@ -98,6 +98,10 @@
             "slug": "guide/agent-plugins/codex"
           },
           {
+            "label": "Google Antigravity",
+            "slug": "guide/agent-plugins/antigravity"
+          },
+          {
             "label": "OpenCode",
             "slug": "guide/agent-plugins/opencode"
           },
