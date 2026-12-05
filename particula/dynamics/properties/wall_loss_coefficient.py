@@ -47,14 +47,14 @@ def get_spherical_wall_loss_coefficient(
 
     - k = 6 × √(Dₑ × D) / (π × R) × f + vₛ × (3 / (4 × R))
         - k is the wall loss coefficient [s⁻¹],
-        - Dₑ is the wall eddy diffusivity [m²/s or effective rate],
+        - Dₑ is the wall eddy diffusivity coefficient [s⁻¹],
         - D is the particle diffusion coefficient [m²/s],
         - f is the Debye function evaluation (unitless),
         - vₛ is the settling velocity [m/s],
         - R is the chamber radius [m].
 
     Args:
-        wall_eddy_diffusivity: The wall eddy diffusivity (or rate) in s⁻¹.
+        wall_eddy_diffusivity: The wall eddy diffusivity coefficient in s⁻¹.
         diffusion_coefficient: The diffusion coefficient of the particle
             in m²/s.
         settling_velocity: The particle settling velocity in m/s.
@@ -85,16 +85,23 @@ def get_spherical_wall_loss_coefficient(
       loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
       https://doi.org/10.1080/02786828308958636
     """
-    debye_variable = (
-        np.pi
-        * settling_velocity
-        / (2 * np.sqrt(wall_eddy_diffusivity * diffusion_coefficient))
+    transport_speed, settling_speed = np.broadcast_arrays(
+        np.sqrt(wall_eddy_diffusivity * diffusion_coefficient),
+        settling_velocity,
     )
-    return 6 * np.sqrt(wall_eddy_diffusivity * diffusion_coefficient) / (
+    # The Debye function tends to 1 at zero settling. With zero diffusive
+    # transport the entire Debye term vanishes, leaving the projected area.
+    debye_factor = np.ones_like(transport_speed)
+    coupled = (transport_speed != 0) & (settling_speed != 0)
+    if np.any(coupled):
+        debye_factor[coupled] = get_debye_function(
+            variable=np.pi
+            * settling_speed[coupled]
+            / (2 * transport_speed[coupled])
+        )
+    return 6 * transport_speed * debye_factor / (
         np.pi * chamber_radius
-    ) * get_debye_function(variable=debye_variable) + settling_velocity / (
-        4 * chamber_radius / 3
-    )
+    ) + settling_speed / (4 * chamber_radius / 3)
 
 
 def get_rectangle_wall_loss_coefficient(
@@ -106,12 +113,10 @@ def get_rectangle_wall_loss_coefficient(
     """Calculate the particle wall loss coefficient in a rectangular chamber.
 
     This function computes the wall loss coefficient (β₀) for a rectangular
-    chamber of length (L), width (W), and height (H). It uses the wall eddy
-    diffusivity, particle diffusion coefficient, particle settling velocity,
-    and chamber dimensions:
-
-    - β₀ ~ (some function of wall_eddy_diffusivity, diffusion_coefficient,
-    settling_velocity, and L×W×H)
+    chamber of length (L), width (W), and height (H). The side walls collect
+    diffusing particles. At the floor and ceiling, settling alters the
+    diffusion flux. In the zero-settling limit
+    each face has the same deposition speed, 2√(DₑD)/π.
 
     Args:
         wall_eddy_diffusivity: Wall eddy diffusivity in s⁻¹.
@@ -144,22 +149,29 @@ def get_rectangle_wall_loss_coefficient(
       SHAPE. J Aerosol Sci, 12(5).
       https://doi.org/10.1016/0021-8502(81)90036-7
     """
-    length, width, height = chamber_dimensions  # Unpack the dimensions tuple
-
-    # Using 1/tanh(x) for coth(x)
-    coth_term = 1 / np.tanh(
-        (np.pi * settling_velocity)
-        / (4 * np.sqrt(wall_eddy_diffusivity * diffusion_coefficient))
+    length, width, height = chamber_dimensions
+    transport_speed, settling_speed = np.broadcast_arrays(
+        np.sqrt(wall_eddy_diffusivity * diffusion_coefficient),
+        np.abs(settling_velocity),
     )
-
-    # Calculate the wall loss coefficient
-    return (length * width * height) ** -1 * (
-        4
-        * height
-        * (length + width)
-        * np.sqrt(wall_eddy_diffusivity * diffusion_coefficient)
-        / np.pi
-        + settling_velocity * length * width * coth_term
+    vertical_diffusion_speed = 4 * transport_speed / np.pi
+    argument = np.divide(
+        settling_speed,
+        vertical_diffusion_speed,
+        out=np.full_like(transport_speed, np.inf),
+        where=transport_speed != 0,
+    )
+    # With no settling, both horizontal faces collect diffusion. With no
+    # diffusive transport, tanh(inf) gives the floor-only settling flux.
+    vertical_speed = np.divide(
+        settling_speed,
+        np.tanh(argument),
+        out=np.array(vertical_diffusion_speed, copy=True),
+        where=argument != 0,
+    )
+    return (
+        vertical_diffusion_speed * (1 / length + 1 / width)
+        + vertical_speed / height
     )
 
 
