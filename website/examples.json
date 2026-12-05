@@ -2751,5 +2751,71 @@
       "plot_results"
     ],
     "plot_inputs": []
+  },
+  "experimental-design-coagulation": {
+    "title": "Which particle losses distinguish two collision kernels?",
+    "source": "docs/studies/examples/experimental-design/coagulation.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 600,
+    "inputs": [],
+    "invoke": "report = simulate()\nplot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "full_canvas": true
+  },
+  "experimental-design-activation": {
+    "title": "Can a DMA–CCN scan resolve organic co-condensation?",
+    "source": "docs/studies/examples/experimental-design/activation.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 600,
+    "inputs": [],
+    "invoke": "report = simulate()\nfigure = plot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nfigure = plot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "full_canvas": true
+  },
+  "experimental-design-evaporation": {
+    "title": "Can vapor measurements separate slow diffusion from low volatility?",
+    "source": "docs/studies/examples/experimental-design/evaporation.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 600,
+    "inputs": [
+      "studies/liu-terpene/viscosity/radial/radial.py"
+    ],
+    "invoke": "report = simulate()\nfigure = plot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nfigure = plot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "full_canvas": true
+  },
+  "experimental-design-chemistry": {
+    "title": "Which particle products return to the gas after a purge?",
+    "source": "docs/studies/examples/experimental-design/chemistry.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 600,
+    "inputs": [
+      "studies/experimental_design/chemistry_response.py",
+      "studies/experimental_design/chemistry_scaling.py",
+      "studies/experimental_design/chemistry_scaling.json"
+    ],
+    "invoke": "report = simulate()\nfigure = plot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nfigure = plot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "full_canvas": true
   }
 }

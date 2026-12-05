@@ -135,6 +135,132 @@ def surface(w, b, k):
     return speed, speed.sum()
 
 
+def _jacobian_pattern(n, species):
+    # State blocks: extensive species masses per initial particle mass, radius
+    # relative to initial radius, escaped inventory per initial particle mass.
+    # The sparse pattern includes the shared recession speed driven by the
+    # surface composition, and the current radius, in every interior equation.
+    nr = species * n
+    jac = lil_matrix((nr + species + 1, nr + species + 1), dtype=bool)
+    jac[:, nr - species : nr + 1] = True
+    for j in range(n):
+        for v in range(species):
+            for h in (j - 1, j, j + 1):
+                if 0 <= h < n:
+                    jac[species * j + v, species * h + v] = True
+    return jac.tocsr()
+
+
+def solve_evaporation(
+    f,
+    t,
+    diffusivity,
+    n,
+    thick=0.0,
+    sign=0,
+    rtol=2.0e-7,
+    first_step=None,
+    *,
+    initial_radius=R0,
+    gas_rates=None,
+    grid_power=1.0,
+):
+    """Return sample times, retained volume, species exhaust and checks.
+
+    Times are minutes. Retained and escaped amounts are fractions of initial
+    particle mass at constant common density. For a custom mixture, supply
+    a normalized composition and gas_rates(radius_m) giving recession speeds
+    in m/s ordered by increasing volatility. Homogeneous initial particles
+    support arbitrary species counts. The layered initializer uses the seven
+    calibrated volatility bins of the original study. Values of grid_power
+    above one place more shell boundaries near the surface.
+    """
+    f = np.asarray(f, dtype=float)
+    if thick and len(f) != len(CSTAR):
+        raise ValueError("Layering requires the original seven-bin recipe")
+    if len(f) != len(CSTAR) and gas_rates is None:
+        raise ValueError("A custom mixture needs matching gas_rates")
+    species = len(f)
+    gas_rates = gas_speeds if gas_rates is None else gas_rates
+    edges = np.linspace(0, 1, n + 1)
+    if grid_power != 1.0:
+        if grid_power <= 0 or not np.isfinite(grid_power):
+            raise ValueError("grid_power must be positive and finite")
+        edges = 1 - (1 - edges) ** grid_power
+    shell_volume = np.diff(edges**3)
+    centers = 0.75 * np.diff(edges**4) / shell_volume
+    initial = distribution(edges, f, thick, sign, initial_radius)
+    nr = species * n
+
+    def rhs(t0, state):
+        x = state[nr]
+        rad = x * initial_radius
+        w = state[:nr].reshape(n, species) / (x**3 * shell_volume[:, None])
+        # The dominant least-volatile component stays strictly positive.
+        # Insignificant signed Newton perturbations in trace fractions do not
+        # introduce artificial mass; no particle inventories are clipped.
+        surf, u = surface(
+            w[-1], diffusivity / (rad * (1 - centers[-1])), gas_rates(rad)
+        )
+        area = 3 * x * x / initial_radius
+        flux = np.zeros((n + 1, species))
+        flux[1:-1] = (
+            area
+            * edges[1:-1, None] ** 2
+            * (
+                diffusivity
+                / (rad * np.diff(centers)[:, None])
+                * (w[:-1] - w[1:])
+                + u * edges[1:-1, None] * w[:-1]
+            )
+        )
+        flux[-1] = area * surf
+        return np.r_[
+            -np.diff(flux, axis=0).ravel(), -u / initial_radius, flux[-1]
+        ]
+
+    tout = np.unique(np.r_[0.0, t])
+    ic = np.r_[initial.ravel(), 1.0, np.zeros(species)]
+    sol = solve_ivp(
+        rhs,
+        (0, tout[-1] * 60.0),
+        ic,
+        method="BDF",
+        t_eval=tout * 60.0,
+        rtol=rtol,
+        atol=np.r_[
+            np.repeat(shell_volume * 2.0e-11, species),
+            1.0e-11,
+            np.full(species, 1.0e-11),
+        ],
+        jac_sparsity=_jacobian_pattern(n, species),
+        first_step=first_step,
+    )
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    masses = sol.y[:nr].reshape(n, species, -1)
+    escaped = sol.y[nr + 1 :]
+    retained = masses.sum(axis=(0, 1))
+    budget = np.max(abs(masses.sum(0) + escaped - f[:, None]))
+    closure = np.max(
+        abs(masses.sum(1) / (shell_volume[:, None] * sol.y[nr] ** 3) - 1.0)
+    )
+    if budget > 2.0e-6 or closure > 4.0e-5 or masses.min() < -1.0e-9:
+        raise ArithmeticError((budget, closure, masses.min()))
+    return (
+        tout,
+        retained,
+        escaped,
+        dict(
+            nfev=sol.nfev,
+            calls_lu=sol.nlu,
+            component_mass_budget=budget,
+            local_density_error_fraction=closure,
+            min_mass_fraction=float(masses.min()),
+        ),
+    )
+
+
 def run(
     f,
     t,
@@ -148,81 +274,20 @@ def run(
     initial_radius=R0,
     gas_rates=None,
 ):
-    """Finite-volume ALE mass balance in moving shells and seven escaped inventories."""
-    gas_rates = gas_speeds if gas_rates is None else gas_rates
-    edges = np.linspace(0, 1, n + 1)
-    V = np.diff(edges**3)
-    centers = 0.75 * np.diff(edges**4) / V
-    initial = distribution(edges, f, thick, sign, initial_radius)
-    # State blocks: extensive species masses per initial particle mass, radius
-    # relative to initial radius, escaped inventory per initial particle mass.
-    # The sparse pattern includes the shared recession speed driven by the
-    # surface composition, and the current radius, in every interior equation.
-    nr = 7 * n
-    jac = lil_matrix((nr + 8, nr + 8), dtype=bool)
-    jac[:, nr - 7 : nr + 1] = True
-    for j in range(n):
-        for v in range(7):
-            for h in (j - 1, j, j + 1):
-                if 0 <= h < n:
-                    jac[7 * j + v, 7 * h + v] = True
-
-    def rhs(t0, state):
-        x = state[nr]
-        rad = x * initial_radius
-        w = state[:nr].reshape(n, 7) / (x**3 * V[:, None])
-        # The dominant least-volatile component stays strictly positive.
-        # Insignificant signed Newton perturbations in trace fractions do not
-        # introduce artificial mass; no particle inventories are clipped.
-        surf, u = surface(w[-1], D / (rad * (1 - centers[-1])), gas_rates(rad))
-        area = 3 * x * x / initial_radius
-        flux = np.zeros((n + 1, 7))
-        flux[1:-1] = (
-            area
-            * edges[1:-1, None] ** 2
-            * (
-                D / (rad * np.diff(centers)[:, None]) * (w[:-1] - w[1:])
-                + u * edges[1:-1, None] * w[:-1]
-            )
-        )
-        flux[-1] = area * surf
-        return np.r_[
-            -np.diff(flux, axis=0).ravel(), -u / initial_radius, flux[-1]
-        ]
-
-    tout = np.unique(np.r_[0.0, t, 15.0, 200.0, 1200.0])
-    ic = np.r_[initial.ravel(), 1.0, np.zeros(7)]
-    sol = solve_ivp(
-        rhs,
-        (0, tout[-1] * 60.0),
-        ic,
-        method="BDF",
-        t_eval=tout * 60.0,
-        rtol=rtol,
-        atol=np.r_[np.repeat(V * 2.0e-11, 7), 1.0e-11, np.full(7, 1.0e-11)],
-        jac_sparsity=jac.tocsr(),
-        first_step=first_step,
+    """Return the historical seven-bin study's time, volume and checks."""
+    time_grid, retained, _, checks = solve_evaporation(
+        f,
+        np.r_[t, 15.0, 200.0, 1200.0],
+        D,
+        n,
+        thick,
+        sign,
+        rtol,
+        first_step,
+        initial_radius=initial_radius,
+        gas_rates=gas_rates,
     )
-    if not sol.success:
-        raise RuntimeError(sol.message)
-    masses = sol.y[:nr].reshape(n, 7, -1)
-    escaped = sol.y[nr + 1 :]
-    retained = masses.sum(axis=(0, 1))
-    budget = np.max(abs(masses.sum(0) + escaped - f[:, None]))
-    closure = np.max(abs(masses.sum(1) / (V[:, None] * sol.y[nr] ** 3) - 1.0))
-    if budget > 2.0e-6 or closure > 4.0e-5 or masses.min() < -1.0e-9:
-        raise ArithmeticError((budget, closure, masses.min()))
-    return (
-        tout,
-        retained,
-        dict(
-            nfev=sol.nfev,
-            calls_lu=sol.nlu,
-            component_mass_budget=budget,
-            local_density_error_fraction=closure,
-            min_mass_fraction=float(masses.min()),
-        ),
-    )
+    return time_grid, retained, checks
 
 
 def write(path, rows):

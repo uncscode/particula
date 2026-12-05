@@ -11,6 +11,7 @@ from particula.dynamics.chemistry import ReactionMechanism
 from particula.dynamics.chemistry.binding import _compile_network
 from particula.dynamics.chemistry.observations import ObservationSeries
 from particula.execution import _discovery_trajectory as kernels
+from particula.execution import chamber_observation as measurement
 from particula.execution._discovery_measurements import observe_number_spectrum
 
 
@@ -54,6 +55,7 @@ class Trajectory:
     loss: float | None
     gradients: dict[str, np.ndarray]
     transfer_bytes: dict[str, int]
+    channels: tuple[tuple[str, str], ...] = ()
 
 
 def _vector(values, length, label):
@@ -182,16 +184,6 @@ def _measurement_grid(chamber, times, max_step, observations, gradient, seed):
     return times, edges
 
 
-def _integrate(state, duration, max_step, slope, advance):
-    """Take fixed midpoint steps ending exactly at an observation time."""
-    steps = int(np.ceil(duration / max_step))
-    dt = duration / max(steps, 1)
-    for _ in range(steps):
-        midpoint = advance(state, slope(state), dt / 2)
-        state = advance(state, slope(midpoint), dt)
-    return state
-
-
 def _transfers(device):
     """Count explicit input and output tensor bytes for a CUDA replay."""
     traffic = {"host_to_device": 0, "device_to_host": 0}
@@ -214,72 +206,87 @@ def _transfers(device):
     return upload, download, traffic
 
 
-def simulate_chamber(
-    chamber: SeededChamber,
-    times,
-    *,
-    dose,
-    rates,
-    saturation,
-    seed,
-    max_step,
-    device,
-    observations: ObservationSeries | None = None,
-    gradient=False,
-) -> Trajectory:
-    """Integrate a fixed candidate with explicit midpoint and optional Warp AD.
-
-    Dose is mol/m³ air in sorted gas-species order. Rates follow native reaction
-    order, saturation (mol/m³) follows exchange order. Seed controls are total
-    number/m³, median diameter (m), geometric standard deviation, and first-
-    order deposition at 100 nm (1/s). Times and max_step are in seconds.
-    Predictions consist of measured gases, suspended organic kg/m³, and the
-    number spectrum including both tails. A NaN observation masks a channel.
-    """
-    names, masses, vol, frac, kinetics = _compile(chamber)
-    ns = len(names)
-    gas_ids = [i for i, n in enumerate(names) if n.startswith("gas:")]
-    d = np.zeros(ns)
-    d[gas_ids] = _vector(dose, len(gas_ids), "dose")
-    inputs = dict(
-        dose=d,
-        rates=_vector(rates, len(kinetics[0]), "rates"),
-        saturation=_vector(saturation, len(chamber.exchange), "saturation"),
-        seed=_vector(seed, 4, "seed"),
+def _response_controls(responses, calibration, gradient):
+    bounds = tuple(
+        bound for response in responses for bound in response.calibration_bounds
     )
-    times, edges = _measurement_grid(
-        chamber, times, max_step, observations, gradient, seed
-    )
-    opts = dict(dtype=wp.float64, device=device)
-    upload, download, traffic = _transfers(device)
-    params = {k: upload(v, wp.float64, gradient) for k, v in inputs.items()}
+    limits = np.array(bounds).reshape(-1, 2)
+    calibration = np.asarray(calibration, dtype=float)
+    if (
+        calibration.shape != (len(limits),)
+        or not np.isfinite(calibration).all()
+        or not np.isfinite(limits).all()
+        or np.any(limits[:, 1] < limits[:, 0])
+        or np.any(calibration < limits[:, 0])
+        or np.any(calibration > limits[:, 1])
+    ):
+        raise ValueError("Invalid response calibration values or bounds")
+    if gradient and any(not response.differentiable for response in responses):
+        raise ValueError("Gradient requested through a discontinuous response")
+    return bounds, calibration
 
-    def floats(x):
-        return upload(x, wp.float64)
 
-    def ints(x):
-        return upload(np.asarray(x, dtype=np.int32), wp.int32)
+def _bind_responses(responses, names, calibration, ints, empty, run):
+    bindings = []
+    offset = 0
+    for response in responses:
+        ids = ints(measurement.bind_species(response, names))
+        count_params = len(response.calibration_bounds)
+        controls = empty(count_params)
+        if count_params:
+            run(
+                measurement.extract_values,
+                count_params,
+                [calibration, offset, controls],
+            )
+        bindings.append((response, ids, controls))
+        offset += count_params
 
-    def empty(shape):
-        return wp.empty(shape, requires_grad=gradient, **opts)
+    return bindings
 
-    def run(kernel, dim, args):
-        wp.launch(kernel, dim=dim, inputs=args, device=device)
 
+class _DeviceProgram:
+    """Bind static data and either queue replay launches or stream one solve."""
+
+    def __init__(self, device, gradient, stream):
+        self.device = device
+        self.gradient = gradient
+        self.stream = stream
+        self.operations = []
+        self.upload, self.download, self.traffic = _transfers(device)
+
+    def floats(self, values):
+        return self.upload(values, wp.float64)
+
+    def ints(self, values):
+        return self.upload(np.asarray(values, dtype=np.int32), wp.int32)
+
+    def empty(self, shape):
+        return wp.empty(
+            shape,
+            dtype=wp.float64,
+            device=self.device,
+            requires_grad=self.gradient,
+        )
+
+    def run(self, kernel, dim, args):
+        if self.stream:
+            wp.launch(kernel, dim=dim, inputs=args, device=self.device)
+        else:
+            self.operations.append((kernel, dim, args))
+
+
+def _chamber_steps(program, chamber, names, kinetics, mv, params, shape, bad):
+    """Bind the reusable physical state and midpoint stage kernels."""
+    floats, ints = program.floats, program.ints
+    empty, run = program.empty, program.run
     n = chamber.cohorts
-    shape = (n + 1, 2 * ns + 1)
-    mv = floats(vol)
-    mass = floats([masses[k] for k in names])
-    organic = ints([k in chamber.organic for k in names])
-    gases = ints([names.index(k) for k in chamber.measured_gases])
-    ix = [ints(col) for col in kinetics]
-    gmap = ints([names.index(p.gas) for p in chamber.exchange])
-    pmap = ints([names.index(p.particle) for p in chamber.exchange])
-    pairs = len(chamber.exchange)
-    diffusion = floats([p.diffusivity_m2_s for p in chamber.exchange])
     path = floats([p.mean_free_path_m for p in chamber.exchange])
-    cutoffs = floats(edges)
-    bad = wp.zeros(1, dtype=int, device=device)
+    diffusion = floats([p.diffusivity_m2_s for p in chamber.exchange])
+    pairs = len(chamber.exchange)
+    pmap = ints([names.index(p.particle) for p in chamber.exchange])
+    gmap = ints([names.index(p.gas) for p in chamber.exchange])
+    ix = [ints(col) for col in kinetics]
 
     def geometry(state):
         bulk = empty((n, 4))
@@ -288,7 +295,7 @@ def simulate_chamber(
         run(kernels.geometry, n, [inventory, bulk])
         return bulk
 
-    def slope(state):
+    def slope(state, purge_rate):
         bulk = geometry(state)
         flux = empty((n, pairs))
         if pairs:
@@ -319,6 +326,7 @@ def simulate_chamber(
                 params["rates"],
                 *ix,
                 params["seed"],
+                purge_rate,
                 rhs,
             ],
         )
@@ -329,9 +337,86 @@ def simulate_chamber(
         run(kernels.advance, shape, [state, rhs, dt, result, bad])
         return result
 
-    tape = wp.Tape() if gradient else None
-    outputs = []
-    with tape if tape is not None else nullcontext():
+    return geometry, slope, advance
+
+
+class ChamberReplay:
+    """Reusable chamber trajectory, observation schedule and Gaussian loss.
+
+    Construction binds species and allocates device buffers once. Controls,
+    observations and channel calibration use the units of `simulate_chamber`.
+    A replay instance owns mutable scratch space and serves one fit at a time.
+    """
+
+    def __init__(
+        self,
+        chamber,
+        times,
+        *,
+        dose,
+        rates,
+        saturation,
+        seed,
+        max_step,
+        device,
+        observations=None,
+        gradient=False,
+        responses=(),
+        channels=None,
+        exposure_starts=None,
+        purge=None,
+        calibration=(),
+        _stream=False,
+    ):
+        """Bind kernels, covariance and the exposure grid."""
+        names, masses, vol, frac, kinetics = _compile(chamber)
+        ns = len(names)
+        gas_ids = [i for i, n in enumerate(names) if n.startswith("gas:")]
+        d = np.zeros(ns)
+        d[gas_ids] = _vector(dose, len(gas_ids), "dose")
+        inputs = dict(
+            dose=d,
+            rates=_vector(rates, len(kinetics[0]), "rates"),
+            saturation=_vector(saturation, len(chamber.exchange), "saturation"),
+            seed=_vector(seed, 4, "seed"),
+        )
+        responses = tuple(responses)
+        self.bounds, inputs["calibration"] = _response_controls(
+            responses, calibration, gradient
+        )
+        times, edges = _measurement_grid(
+            chamber, times, max_step, observations, gradient, seed
+        )
+        program = _DeviceProgram(device, gradient, _stream)
+        self.operations = program.operations
+        floats, ints = program.floats, program.ints
+        empty, run = program.empty, program.run
+        params = {
+            k: program.upload(v, wp.float64, gradient)
+            for k, v in inputs.items()
+        }
+        n = chamber.cohorts
+        shape = (n + 1, 2 * ns + 1)
+        mv = floats(vol)
+        mass = floats([masses[k] for k in names])
+        organic = ints([k in chamber.organic for k in names])
+        gases = ints([names.index(k) for k in chamber.measured_gases])
+        cutoffs = floats(edges)
+        bad = wp.zeros(1, dtype=int, device=device)
+
+        geometry, slope, advance = _chamber_steps(
+            program, chamber, names, kinetics, mv, params, shape, bad
+        )
+        layout = measurement.channel_layout(chamber, responses)
+        self.channels, selection = measurement.selected_channels(
+            layout, channels
+        )
+        grid, samples = measurement.sample_grid(
+            times, exposure_starts, len(selection), max_step, purge
+        )
+        bindings = _bind_responses(
+            responses, names, params["calibration"], ints, empty, run
+        )
         state = empty(shape)
         run(
             kernels.initialize,
@@ -345,12 +430,14 @@ def simulate_chamber(
                 state,
             ],
         )
-        time = 0.0
-        for target in times:
-            state = _integrate(state, target - time, max_step, slope, advance)
-            time = target
+        self.prediction = empty((len(times), len(selection)))
+        if _stream:
+            self.prediction.zero_()
+
+        def observe(state, samples_at_time):
+            bulk = geometry(state)
             diam, count = empty((1, n)), empty((1, n))
-            run(kernels.cohort_observables, n, [geometry(state), diam, count])
+            run(kernels.cohort_observables, n, [bulk, diam, count])
             bins = empty((1, len(edges) + 1))
             run(
                 observe_number_spectrum,
@@ -363,50 +450,190 @@ def simulate_chamber(
                 out.shape,
                 [state, bins, mass, organic, gases, out],
             )
-            outputs.append(out)
-    return _finish(
-        bad,
-        outputs,
-        observations,
-        tape,
-        floats,
-        params,
-        gas_ids,
-        state,
-        names,
-        download,
-        traffic,
-    )
+            combined = empty(len(layout))
+            run(measurement.copy_channel, out.size, [out, 0, combined])
+            offset = out.size
+            for response, ids, controls in bindings:
+                values = empty(len(response.channels))
+                run(
+                    response.kernel,
+                    values.size,
+                    [
+                        *(
+                            {"state": state, "geometry": bulk}[f]
+                            for f in response.fields
+                        ),
+                        ids,
+                        controls,
+                        values,
+                    ],
+                )
+                run(
+                    measurement.copy_channel,
+                    values.size,
+                    [values, offset, combined],
+                )
+                offset += values.size
+            rows, cols, weights = zip(*samples_at_time, strict=True)
+            run(
+                measurement.exposure_add,
+                len(rows),
+                [
+                    combined,
+                    ints(rows),
+                    ints(cols),
+                    ints(selection[list(cols)]),
+                    floats(weights),
+                    self.prediction,
+                ],
+            )
 
-
-def _finish(
-    bad,
-    outputs,
-    observations,
-    tape,
-    floats,
-    params,
-    gas_ids,
-    state,
-    names,
-    download,
-    traffic,
-):
-    if download(bad)[0]:
-        raise ValueError("Invalid trajectory stage; reduce max_step")
-    predictions = np.stack([download(o) for o in outputs])
-    if not np.isfinite(predictions).all():
-        raise ValueError("Nonfinite observation")
-    loss, adj = (
-        observations.loss(predictions)
-        if observations is not None
-        else (None, None)
-    )
-    grads = {}
-    if tape is not None:
-        tape.backward(
-            grads={o: floats(a) for o, a in zip(outputs, adj, strict=True)}
+        for step, end in enumerate(grid):
+            if step:
+                start = grid[step - 1]
+                dt = end - start
+                purge_rate = purge.rate_at(start) if purge else 0.0
+                midpoint = advance(state, slope(state, purge_rate), dt / 2)
+                state = advance(state, slope(midpoint, purge_rate), dt)
+            if samples[step]:
+                observe(state, samples[step])
+        self.loss = None
+        self.constant = 0.0
+        if observations is not None:
+            factors, self.constant = measurement.whitening(
+                observations, len(selection)
+            )
+            self.loss = empty(1)
+            self.loss.fill_(self.constant)
+            white = empty(self.prediction.shape)
+            run(
+                measurement.whiten_residual,
+                self.prediction.shape,
+                [
+                    self.prediction,
+                    floats(np.nan_to_num(observations.values)),
+                    floats(factors),
+                    white,
+                ],
+            )
+            run(
+                measurement.gaussian_loss,
+                self.prediction.shape,
+                [white, self.loss],
+            )
+        self.bad = bad
+        self.device = wp.get_device(device)
+        self.controls = params
+        self.names = names
+        self.gas_ids = gas_ids
+        self.download = program.download
+        self.traffic = program.traffic
+        self.state = state
+        self.gradient = gradient
+        self.trainable_arrays = tuple(
+            {
+                id(a): a
+                for _, _, args in self.operations
+                for a in args
+                if isinstance(a, wp.array) and a.grad is not None
+            }.values()
         )
-        grads = {k: download(p.grad) for k, p in params.items()}
-        grads["dose"] = grads["dose"][gas_ids]
-    return Trajectory(predictions, download(state), names, loss, grads, traffic)
+
+    def run(self, gradient=False):
+        """Evaluate the replay, keeping all intermediate arrays on device."""
+        if gradient and not self.gradient:
+            raise ValueError("Bind the replay with gradients enabled")
+        self.bad.zero_()
+        self.prediction.zero_()
+        if self.loss is not None:
+            self.loss.fill_(self.constant)
+        tape = wp.Tape() if gradient else None
+        with tape if tape is not None else nullcontext():
+            for kernel, dim, args in self.operations:
+                wp.launch(kernel, dim=dim, inputs=args, device=self.device)
+        if tape is not None:
+            # Every differentiable array is reused across fits. A fresh Tape
+            # has no gradient registry until backward, so clear array adjoints.
+            for array in self.trainable_arrays:
+                array.grad.zero_()
+            tape.backward(self.loss)
+
+    def result(self, gradient=False):
+        """Download diagnostics after the requested trajectory has completed."""
+        if self.download(self.bad)[0]:
+            raise ValueError("Invalid trajectory stage; reduce max_step")
+        predictions = self.download(self.prediction)
+        if not np.isfinite(predictions).all():
+            raise ValueError("Nonfinite observation")
+        loss = None if self.loss is None else float(self.download(self.loss)[0])
+        gradients = {}
+        if gradient:
+            gradients = {
+                key: self.download(value.grad)
+                for key, value in self.controls.items()
+            }
+            gradients["dose"] = gradients["dose"][self.gas_ids]
+            if not self.bounds:
+                del gradients["calibration"]
+        return Trajectory(
+            predictions,
+            self.download(self.state),
+            self.names,
+            loss,
+            gradients,
+            self.traffic.copy(),
+            self.channels,
+        )
+
+
+def simulate_chamber(
+    chamber: SeededChamber,
+    times,
+    *,
+    dose,
+    rates,
+    saturation,
+    seed,
+    max_step,
+    device,
+    observations: ObservationSeries | None = None,
+    gradient=False,
+    responses=(),
+    channels=None,
+    exposure_starts=None,
+    purge=None,
+    calibration=(),
+) -> Trajectory:
+    """Integrate a seeded chamber and evaluate named response kernels.
+
+    Dose is mol/m³ air in sorted gas-species order. Rates follow mechanism
+    order and saturation (mol/m³) follows exchange order. Seed controls are
+    number/m³, median diameter (m), geometric SD, and wall loss at 100 nm
+    (1/s). Times and maximum step are seconds. Default output is measured gas
+    and suspended organic mass (kg/m³), then number/m³ per size bin including
+    tails. Pass ordered (name, unit) pairs to select or reorder channels.
+    NaN observations mask individual readings. Exposure starts broadcast over
+    time × channel. GasPurge accumulates removed moles in the gas row's second
+    species block. External ChamberResponse kernels run on the same Warp tape.
+    """
+    replay = ChamberReplay(
+        chamber,
+        times,
+        dose=dose,
+        rates=rates,
+        saturation=saturation,
+        seed=seed,
+        max_step=max_step,
+        device=device,
+        observations=observations,
+        gradient=gradient,
+        responses=responses,
+        channels=channels,
+        exposure_starts=exposure_starts,
+        purge=purge,
+        calibration=calibration,
+        _stream=not gradient,
+    )
+    if gradient:
+        replay.run(True)
+    return replay.result(gradient)

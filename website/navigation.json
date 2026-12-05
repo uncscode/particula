@@ -78,6 +78,10 @@
         ]
       },
       {
+        "label": "Design an experiment",
+        "slug": "guide/experimental-design"
+      },
+      {
         "label": "Particula Agent Skills",
         "collapsed": true,
         "items": [
@@ -417,6 +421,10 @@
       {
         "label": "Theory",
         "slug": "theory"
+      },
+      {
+        "label": "Experimental design and inference",
+        "slug": "theory/methods/experimental-design"
       },
       {
         "label": "Thermodynamics",
