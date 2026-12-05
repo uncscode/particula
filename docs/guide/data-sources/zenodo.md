@@ -47,6 +47,6 @@ for path in download_zenodo_files(record.record_id, names, "data"):
     print(path.name, receipt["size_bytes"], receipt["sha256"])
 ```
 
-A missing filename raises an error before any file is downloaded. If a later transfer fails, files already verified remain available. Retry with the same record ID and the outstanding filenames.
+Particula checks that every selected name exists in the archive and names a distinct file on the destination drive before transferring data. If two names differ only in capitalization and the drive treats them as identical, choose a case-sensitive destination to retain both originals. If a later transfer fails, files already verified remain available. Retry with the same record ID and the outstanding filenames.
 
 For King Sejong Station, aligning the three original CSVs by observation time recovers 373 common hours across 104 dates. Follow the source-to-figure instructions to repeat the retrieval and prepare the matched arrays. [Study reproduction instructions](../../../scripts/antarctic_ccn/README.md) · [Antarctic CCN comparison](../../studies/literature/antarctic-ccn/index.md)

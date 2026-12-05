@@ -5,6 +5,7 @@ import io
 import json
 from contextlib import contextmanager
 from email.message import Message
+from pathlib import Path
 
 import pytest
 from particula.data import sources
@@ -19,7 +20,11 @@ def archive(monkeypatch):
     state = {"latest": "101", "corrupt": False, "requests": []}
 
     def contents(identifier):
-        return {"data 1.json": versions[identifier], "empty.csv": b""}
+        return {
+            "data 1.json": versions[identifier],
+            "empty.csv": b"",
+            **state.get("extras", {}),
+        }
 
     def metadata(url):
         identifier = url.rsplit("/", 1)[1]
@@ -219,3 +224,66 @@ def test_partial_collection_retry(archive, tmp_path):
         directory / name for name in names
     ]
     assert (directory / names[1]).read_bytes() == b'{"value":1}'
+
+
+def test_destination_name_collision_before_transfer(
+    record_payload, archive, tmp_path, monkeypatch
+):
+    """A case-folding volume must reject aliased names before either transfer."""
+    names = ["A.csv", "a.csv"]
+    for entry, name in zip(record_payload["files"], names, strict=True):
+        entry["key"] = name
+
+    # Model exclusive creation on a case-insensitive volume on Linux CI.
+    touch = Path.touch
+
+    def casefold_touch(path, **kwargs):
+        return touch(path.with_name(path.name.casefold()), **kwargs)
+
+    monkeypatch.setattr(Path, "touch", casefold_touch)
+    with pytest.raises(ValueError, match="collision"):
+        sources.download_zenodo_files(101, names, tmp_path)
+    assert not archive["requests"]
+    assert not list((tmp_path / "101").iterdir())
+
+
+def test_existing_filename_alias(
+    record_payload, archive, tmp_path, monkeypatch
+):
+    """A separate retrieval preserves an existing differently spelled file."""
+    destination = tmp_path / "101"
+    destination.mkdir()
+    original = destination / "A.csv"
+    original.write_bytes(b"previous original")
+    record_payload["files"][0]["key"] = "a.csv"
+    exists = Path.exists
+
+    def casefold_exists(path):
+        if path == destination / "a.csv":
+            return exists(original)
+        return exists(path)
+
+    monkeypatch.setattr(Path, "exists", casefold_exists)
+    with pytest.raises(ValueError, match="aliases"):
+        sources.download_zenodo_files(101, ["a.csv"], tmp_path)
+    assert not archive["requests"]
+    assert original.read_bytes() == b"previous original"
+
+
+def test_distinct_case_on_native_volume(archive, tmp_path):
+    """Keep both originals when the volume can represent their exact names."""
+    archive["extras"] = {"DATA 1.JSON": b"second measurement"}
+    marker = tmp_path / "probe"
+    marker.touch()
+    names = ["data 1.json", "DATA 1.JSON"]
+    if (tmp_path / "PROBE").exists():
+        with pytest.raises(ValueError, match="collision"):
+            sources.download_zenodo_files(101, names, tmp_path)
+        assert not archive["requests"]
+    else:
+        files = sources.download_zenodo_files(101, names, tmp_path)
+        assert [p.read_bytes() for p in files] == [
+            b'{"value":1}',
+            b"second measurement",
+        ]
+        assert [sources.verify_download(p)["filename"] for p in files] == names
