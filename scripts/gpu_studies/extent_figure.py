@@ -60,7 +60,6 @@ def plot_series(series_list, speed, memory):
             color=color,
             marker="o" if gpu else "s",
             ls="-" if gpu else "--",
-            markersize=3,
             label=f"{label} · {'GPU' if gpu else 'CPU'}",
         )
         if gpu:
@@ -74,7 +73,6 @@ def plot_series(series_list, speed, memory):
                 color=color,
                 ls="-",
                 marker="o",
-                markersize=3,
                 label=label,
             )
 
@@ -113,7 +111,7 @@ def render(reports, destination):
     if ratios:
         layout.append(["ratio", "ratio"])
     fig, axes = plt.subplot_mosaic(
-        layout, figsize=(8, 7 if ratios else 4.5), layout="constrained"
+        layout, figsize=(9, 7.8 if ratios else 4.8), layout="constrained"
     )
     speed, memory = axes["time"], axes["memory"]
     for values in reports:
@@ -131,7 +129,6 @@ def render(reports, destination):
         f"{target:.0%} target",
         transform=memory.transAxes,
         color="0.35",
-        fontsize=8,
     )
     memory.yaxis.set_major_formatter(PercentFormatter(xmax=1))
     memory.set(
@@ -173,7 +170,6 @@ def render(reports, destination):
                 color=COLORS[workload],
                 ls="-",
                 marker="o",
-                markersize=4,
             )
         ratio.axhline(1, color="0.4", ls=":", lw=1)
         ratio.set(
@@ -194,10 +190,8 @@ def render(reports, destination):
         distinct.keys(),
         loc="outside upper center",
         ncol=3,
-        fontsize=9,
-        frameon=False,
     )
-    fig.savefig(destination, dpi=300)
+    fig.savefig(destination)
     plt.close(fig)
 
 

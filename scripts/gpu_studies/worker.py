@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import particula
 from particula._cpu_batch import detached
 from scripts.gpu_studies.cases import (
     StudyCase,
@@ -43,11 +44,19 @@ MODES = ("numpy", "direct", "prepared", "captured", "legacy", "evolution")
 def executable_hash():
     """Hash current library and study sources, including dirty files."""
     digest = hashlib.sha256()
-    for folder in (ROOT / "particula", Path(__file__).parent):
+    for prefix, folder in (
+        ("particula", Path(particula.__file__).resolve().parent),
+        ("scripts/gpu_studies", Path(__file__).parent),
+    ):
         for path in sorted(folder.rglob("*.py")):
-            if "tests" in path.parts or path.name == "conftest.py":
+            relative = path.relative_to(folder)
+            if (
+                "tests" in relative.parts
+                or relative.parts[0] == "docs"
+                or path.name == "conftest.py"
+            ):
                 continue
-            digest.update(path.relative_to(ROOT).as_posix().encode())
+            digest.update(f"{prefix}/{relative.as_posix()}".encode())
             digest.update(path.read_bytes())
     return digest.hexdigest()
 

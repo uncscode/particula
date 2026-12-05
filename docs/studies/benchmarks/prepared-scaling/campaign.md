@@ -323,70 +323,26 @@ Native NumPy executes condensation with four matching substeps. The collision
 comparisons use Warp CPU with the same sampler and process order as CUDA.
 The report retains the minimum, median, mean and individual samples for both
 timers. Resource monitoring includes preparation and validation. The timing
-samples exclude the final inventory checks.
+samples exclude the final inventory checks. Board occupancy includes Warp
+allocations, driver reservations and other GPU users. We divided the
+difference between physical board capacity (8,151 MiB) and CUDA-reported
+free memory by that capacity. The monitor samples every 50 ms and while the
+final simulation is live, so a briefer peak can fall between readings.
 
 ### Batching independent boxes
 
-With 1,024 occupied slots in every box, each additional box contributes the
-same amount of physical work. The three workloads reached different particle
-counts at similar board occupancy because their device workspaces differ.
-The table shows the largest **completed** point at or below 90% VRAM for
-each workload. Warp pool peak counts allocations owned by Warp. Board
-occupancy includes those allocations, driver reservations and other GPU
-users. The fraction is (8,151 MiB board capacity − CUDA-reported free memory)
-divided by 8,151 MiB. Samples are taken every 50 ms and while the final
-simulation is still live. Briefer peaks can fall between readings.
-
-| GPU workload | Initial particles | Board occupied | Warp pool peak (GiB) | Complete min (s) | Complete median (s) | Complete mean (s) | Advance min (s) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Condensation | 55,251,968 | 89.1% | 6.62 | 8.264 | 8.296 | 8.290 | 0.826 |
-| Coagulation | 30,190,592 | 89.9% | 6.53 | 9.483 | 9.484 | 9.495 | 7.390 |
-| Both | 22,223,872 | 89.1% | 6.47 | 8.050 | 8.255 | 8.190 | 5.733 |
-
-![Minimum wall time for one step across independent boxes, GPU board occupancy, and GPU speedup over CPU. At 524,288 particles the GPU is 18.6× faster for condensation, 27.7× for coagulation and 22.9× for both.](../../../images/gpu/extent-boxes.png)
-
-The lower panel divides the fastest complete CPU step by the fastest complete
-GPU step at the same box shape. At 1× they tie. Below 1× the CPU finishes
-first. With 1,024 particles, condensation reached 0.34×. At 524,288
-particles the GPU reached 18.6× for condensation, 27.7× for coagulation and
-22.9× for the coupled step. Each curve ends at the last measured CPU match.
-
-The initial sweep reached its time limit while attempting the largest
-condensation case. For the coupled run, a large extrapolation completed at
-91.9% occupancy and stopped further growth. The follow-up reserved more
-headroom for large jumps, started at 8,192 boxes, and repeated condensation
-and the coupled workload near their measured limits. Both sweeps appear in
-the graph. Short excursions past the target are possible as the allocator
-reserves memory or other processes change their allocations.
-
-At a common size of 524,288 particles (512 boxes), the minimum complete
-CPU/GPU times were 1.160/0.062 s for condensation, 4.308/0.156 s for
-coagulation and 4.656/0.203 s for the coupled step. Under the time budget,
-NumPy condensation reached 4,194,304 particles and the Warp CPU collision
-cases reached 524,288. At every matched batched size, the two backends
-agreed on final occupied-slot count and maximum absolute vapor change.
+Adding independent boxes of 1,024 particles keeps the collision search per
+box fixed. All three workloads reached 89–90% observed board occupancy on the
+RTX 5060. The [multiple-box analysis](multiple-boxes.md) shows how the timing,
+memory use and CPU/GPU speedup change with the number of boxes.
 
 ### Growing the particle population in one box
 
-For coagulation, one box must search all its own particle pairs. At the same total
-particle count, splitting that population among independent boxes changes
-which particles can collide. The next sweep increases slots in one box
-and scales its physical volume to hold concentration fixed.
-
-| Workload | GPU particles | Board occupied | GPU complete min (s) | Largest matched CPU particles | CPU complete min at that size (s) | GPU complete min at that CPU size (s) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Condensation | 55,253,702 | 89.1% | 5.699 | 4,194,304 | 2.625 | 0.263 |
-| Coagulation | 106,863 | 8.2% | 3.347 | 16,384 | 2.047 | 0.104 |
-| Both | 105,558 | 8.7% | 3.286 | 16,384 | 2.063 | 0.112 |
-
-![Minimum wall time for one step as a single box grows, GPU board occupancy, and matched GPU speedup. At 16,384 particles the CPU and GPU tie for condensation, while the GPU is about 20× faster for coagulation.](../../../images/gpu/extent-slots.png)
-
-The single-box collision runs reached their time budgets at about 8% board
-occupancy. At 106,863 particles, the coagulation rate search already visits
-5.71 billion distinct pairs in a single step. Condensation has no such pair
-search. The upper-range condensation run therefore tests how much of the
-board a single box can use. These are the largest observed sizes within the
-specified budgets on this board.
+In one physical box all particles can collide with each other. At 65,536
+particles, one GPU coagulation step took 1.251 s in a single box and 24.0 ms
+in 64 independent boxes. Condensation took 15.2 ms and 17.3 ms at the same
+two shapes. The [single-box analysis](single-box.md) explains why the collision
+workloads reached their time budgets with roughly 8% of board memory occupied.
 
 Across the four reported sweeps, 15.4 minutes of
 benchmark wall time included warm-ups, fresh process startup and time-limited
@@ -422,10 +378,7 @@ python -m scripts.gpu_studies.extent_figure --input profile-results/extent-slots
   profile-results/extent-single-upper.json --output profile-results/slots.png
 ```
 
-The JSON reports retain completed trials and the stopping reason for each
-series. Download the [batched CPU/GPU sweep](https://github.com/uncscode/particula/blob/main/docs/data/gpu/extent-boxes.json),
-[upper batched GPU sweep](https://github.com/uncscode/particula/blob/main/docs/data/gpu/extent-upper.json),
-[single-box CPU/GPU sweep](https://github.com/uncscode/particula/blob/main/docs/data/gpu/extent-slots.json)
-and [upper single-box GPU sweep](https://github.com/uncscode/particula/blob/main/docs/data/gpu/extent-single-upper.json)
-to redraw the figures. The [profiling guide](../../../guide/gpu/prepared.md#scale-particle-count-toward-the-gpu-memory-limit)
+The [downloadable scripts and four timing reports (ZIP)](../../../../website/public/study-data/prepared-scaling/particle-scaling.zip)
+include the plotting routine, profiler and instructions for running both layouts.
+The [profiling guide](../../../guide/gpu/prepared.md#scale-particle-count-toward-the-gpu-memory-limit)
 explains how to change the workload and time budget.
