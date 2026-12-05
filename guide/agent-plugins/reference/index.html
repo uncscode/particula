@@ -68,6 +68,10 @@ are illustrative parameters, not measured or calibrated research results.</p>
 <td><a href="https://github.com/uncscode/particula/actions/workflows/plugin-discovery.yml">Live discovery checks</a> install the checkout in isolated profiles on PRs to main and daily on main. Each job records the CLI version and checks every bundled skill.</td>
 </tr>
 <tr>
+<td>Antigravity CLI 1.5.24</td>
+<td>The Helper 0.3.17 ZIP passed strict host validation. An offline install in an isolated profile discovered all 25 skills.</td>
+</tr>
+<tr>
 <td>Codex CLI 0.167.0; Claude Code 2.1.319</td>
 <td>Local marketplace/package installation tested in isolated configurations; see the PR for recorded commands</td>
 </tr>
@@ -111,6 +115,7 @@ the checks to make other workloads pass. See the
 <code dir="auto">particula-helper-codex.zip</code>, <code dir="auto">particula-helper-claude.zip</code>,
 <code dir="auto">particula-helper-opencode.zip</code>, and <code dir="auto">SHA256SUMS</code> starting with releases that
 include this distribution workflow. Earlier releases will not have these files.
+Starting with Helper 0.3.17 the distribution also includes <code dir="auto">particula-helper-antigravity.zip</code>.
 The OpenCode ZIP includes both a native package and manual-install skills.</p>
 <p>Plugin versions are independent of Python library versions. Archives include
 <code dir="auto">BUILD.json</code> with the source commit, dirty-tree indicator, resource hashes,
@@ -144,7 +149,7 @@ are required for GitHub distribution.</p>
 <p>Existing installations need a marketplace refresh/reinstall and a new session;
 merging a change does not update installed plugin caches automatically. See the
 <a href="/particula/guide/agent-plugins/codex/#codex-cli">Codex update commands</a> or <a href="/particula/guide/agent-plugins/#choose-your-assistant">choose the guide for your assistant</a>.</p>
-<p>To prepare an update, increase the root, Codex, Claude and OpenCode package
+<p>To prepare an update, increase the root, Codex, Claude, Antigravity and OpenCode package
 versions together, including both version entries in <code dir="auto">npm-shrinkwrap.json</code>.
 Update the portable manifest’s release notes, then run:</p>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">.venv/bin/python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts/build_particula_plugins.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--sync</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">.venv/bin/python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">scripts/build_particula_plugins.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--check</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">\</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#82AAFF;--1:#3B61B0">--output</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">/tmp/particula-plugin-candidate</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".venv/bin/python scripts/build_particula_plugins.py --sync.venv/bin/python scripts/build_particula_plugins.py --check \  --output /tmp/particula-plugin-candidate"><div></div></button></div></figure></div>
