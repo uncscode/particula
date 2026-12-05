@@ -112,11 +112,23 @@ def fit_experiments(
     Zero-valued rates are feasible when the supplied lower bound is zero.
     Set the bounds equal to fix a parameter for a rate profile or channel
     deletion control. Finite-difference fits use the same bounds and starts.
+
+    A gradient fit of chamber experiments on a common Warp device keeps
+    optimizer iterations on that device. Mixed host and chamber experiments
+    use the host optimizer, as do all finite-difference fits. Each chamber
+    evaluation then transfers its loss and any requested gradient to the host.
     """
     native_fit = (
         getattr(experiments[0], "fit_joint", None) if experiments else None
     )
-    if native_fit is not None and gradient:
+    if (
+        gradient
+        and native_fit is not None
+        and all(
+            getattr(experiment, "fit_joint", None) == native_fit
+            for experiment in experiments[1:]
+        )
+    ):
         return native_fit(
             experiments,
             bounds,

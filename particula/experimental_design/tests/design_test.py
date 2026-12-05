@@ -175,6 +175,11 @@ def test_profiled_fits_masks_named_channels_and_conditional_holdout():
         heldout=np.array([[False, False], [False, True]]),
     )["model"]
     assert_allclose(out.parameters, [3])
+    assert out.predicted.names == observed.names
+    assert out.predicted.units == observed.units
+    assert_allclose(out.predicted.schedule, observed.schedule)
+    assert_allclose(out.predicted.values, [[3, 4], [3, 6]])
+    assert_allclose(out.residuals, [[0, 0], [np.nan, -1]], atol=1e-9)
     assert_allclose(
         out.parameter_covariance,
         1 / (np.ones(2) @ np.linalg.solve(covariance[:2, :2], np.ones(2))),

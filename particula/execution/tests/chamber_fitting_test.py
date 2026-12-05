@@ -9,7 +9,10 @@ from scipy.integrate import quad
 from scipy.optimize import least_squares
 
 wp = pytest.importorskip("warp")
-from particula.dynamics.chemistry.inference import fit_experiments
+from particula.dynamics.chemistry.inference import (
+    ExperimentLoss,
+    fit_experiments,
+)
 from particula.dynamics.chemistry.observations import ObservationSeries
 from particula.execution._condensation_ode_kernels import (
     FloatMatrix,
@@ -164,6 +167,39 @@ def test_purge_gradient_and_shared_fit(device):
         data.loss(oracle(*reference.x))[0], abs=5e-5
     )
     assert all(fit.converged)
+
+
+@pytest.mark.warp
+@pytest.mark.parametrize("native_first", [False, True])
+@pytest.mark.parametrize(
+    "device", ["cpu", pytest.param("cuda:0", marks=pytest.mark.cuda)]
+)
+def test_mixed_experiments_use_host_optimizer_in_either_order(
+    native_first, device
+):
+    """A host objective and a fixed chamber contribute to the same fit."""
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    observations = ObservationSeries.create(TIMES, oracle(0.5, 1.1), COV)
+    replay = ChamberReplay(
+        coupled_case(),
+        TIMES,
+        **experiment(device),
+        observations=observations,
+        gradient=True,
+    )
+    chamber = ChamberFitExperiment(replay, (("rates", 0),), (0,))
+    chamber_loss, _ = chamber.evaluate([0.5], False)
+
+    def quadratic(x, gradient):
+        delta = x - 0.75
+        return float(delta @ delta) + 2, 2 * delta if gradient else None
+
+    host = ExperimentLoss((1,), quadratic)
+    experiments = (chamber, host) if native_first else (host, chamber)
+    fit = fit_experiments(experiments, [(0.5, 0.5), (0, 1)], [[0.5, 0.2]])
+    np.testing.assert_allclose(fit.parameters, [0.5, 0.75])
+    assert fit.loss == pytest.approx(chamber_loss + 2)
 
 
 def test_response_binding_validation():

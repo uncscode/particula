@@ -16,7 +16,9 @@ class CandidateFit:
 
     parameter_covariance is a local linear approximation conditional on the
     specified measurement covariance. It is unavailable for active bounds or
-    a deficient Jacobian. Predictions and residuals retain observed units.
+    a deficient Jacobian. Predictions and residuals follow the observed
+    schedule, channel order and units. Residuals are predicted minus observed
+    and are NaN wherever the observation is missing.
     """
 
     parameters: np.ndarray
@@ -151,8 +153,7 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
         parameters, covariance = best.x, _local_covariance(best)
     else:
         parameters, covariance = np.empty(0), None
-    predicted = predictor(parameters)
-    values = predicted.aligned(observed)
+    values = predictor(parameters).aligned(observed)
     if not np.isfinite(values[measured]).all():
         raise ValueError("A fitted model produced nonfinite predictions")
     delta = values - observed.values
@@ -160,7 +161,7 @@ def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev):
     return CandidateFit(
         parameters,
         covariance,
-        predicted,
+        Signals(observed.schedule, observed.names, observed.units, values),
         delta,
         float(white @ white / 2),
         blocks.score_test(delta, white),
