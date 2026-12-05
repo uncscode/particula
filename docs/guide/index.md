@@ -9,6 +9,12 @@ to connect a research question with explanations, examples, and model choices.
 
 ## Start here
 
+If you are choosing hardware or dependencies for your first run, the CPU
+example needs Python 3.12 or newer and the core package. Add the plotting
+extra to save the growth figure. For a GPU study, check which processes
+support your execution path before preparing the aerosol on device.
+[GPU support matrix](gpu/support.md)
+
 1. [Install Particula](getting-started/installation/index.md).
 2. [Run a first CPU simulation](getting-started/first-simulation.md).
 3. Learn [container construction](data-model/construction.md)

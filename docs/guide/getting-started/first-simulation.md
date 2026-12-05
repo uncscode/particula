@@ -26,7 +26,13 @@ python docs/studies/tutorials/first_cpu_workflow.py
 ```
 
 The script creates `first-cpu-results/` with an analysis file and a restart file for each
-initial vapor concentration. If Matplotlib is installed, the script also saves
+initial vapor concentration. To inspect the 10 µg m⁻³ case, open
+`organic-10.analysis` with the analysis loader below. To continue that case,
+use `organic-10.restart` with the restart instructions on this page.
+The `organic-20` files belong to the higher-vapor run. Paths are relative to
+the directory where you launched Python.
+
+If Matplotlib is installed, the script also saves
 `growth.png`. To add the graph to a run, install the plotting extra with
 `python -m pip install "particula[plot]>=0.3.5"` and rerun the script.
 The publication pipeline uses temporary storage and retains only compact plot

@@ -10,8 +10,13 @@ Python, install it from [Python.org](https://www.python.org/downloads/).
 
 ```bash
 python --version
-python -m venv .venv
 ```
+
+If the version is 3.12 or newer, run `python -m venv .venv`. Otherwise create the environment with
+the supported interpreter explicitly. For example, use
+`python3.12 -m venv .venv` on Linux or macOS, or `py -3.12 -m venv .venv`
+with the Windows Python launcher. An environment inherits the interpreter
+used to create it.
 
 Activate the environment in your current shell.
 

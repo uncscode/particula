@@ -1,80 +1,27 @@
-# Setup via **uv**
+# Install Particula with uv
 
-**uv** (by Astral) is a modern, Rust‑powered replacement for *both* `pip` and
-`virtualenv`.
-
-- Up to **10 × faster** installs & upgrades (parallel resolver + global cache)  
-- One tool for **creating environments *and* installing** packages  
-- **Drop‑in syntax** – just say `uv pip …` where you would normally use `pip`  
-
-If you have never used a Python package manager before, uv combines the jobs of Conda and pip.  See the official [uv documentation](https://docs.astral.sh/uv/) for all options.
-
-## 1. Install uv (one‑time)
-
-Install via pipx (recommended):
-```bash
-pipx install uv
-```
-
-If pipx is not available, install directly with pip:
-```bash
-python -m pip install --upgrade uv
-```
-
-## 2. Create an environment & install Particula
-
-In the folder or git repo you want to work in create a new virtual environment called .venv:
-```bash
-uv venv .venv
-```
-
-Activate it on Linux / macOS:
-```bash
-source .venv/bin/activate
-```
-
-Activate it on Windows (CMD or PowerShell):
-```bash
-.\.venv\Scripts\activate
-```
-
-Install Particula into the active environment:
-```bash
-uv pip install particula
-```
-
-Need the tutorial extras (plots, progress‑bars, etc.)? Install them with:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and open
+a terminal in the folder where you plan to run your simulation. Create a
+project environment with Python 3.12 and install the release into it.
 
 ```bash
-uv pip install "particula[extra]"
+uv venv --python 3.12 .venv
+uv pip install --python .venv particula
+uv run --no-project --python .venv python -c "import sys, particula; print(sys.version, particula.__version__)"
 ```
 
-## 3. Upgrade / Uninstall
+The check prints the interpreter and Particula versions. From this folder,
+use `uv run --no-project --python .venv python first_cpu_workflow.py` to run
+the script from the [first CPU simulation](../first-simulation.md).
+For tutorials that need the optional scientific Python tools, install them
+in the same environment with `uv pip install --python .venv "particula[extra]"`.
 
-Upgrade Particula:
-```bash
-uv pip install -U particula
-```
+## Upgrade or remove the release
 
-Uninstall Particula:
-```bash
-uv pip uninstall particula
-```
+From the project folder, use `uv pip install --python .venv --upgrade particula`
+to upgrade, or `uv pip uninstall --python .venv particula` to remove it.
 
-### Use a specific Python version
+## Work from a checkout
 
-If you want to use a specific Python version, you can specify it with the `--python` flag:
-
-```bash
-uv venv .venv --python=python3.12
-```
-
-## 4. Install Editable with Contributing
-
-If you want to contribute to Particula, see the [Contributor Setup](../../../contribute/setup.md) section for details on setting up a development environment and workflow.
-
-Once in your forked repo, create the same `.venv` as above, then you can install Particula in editable mode with the required dev dependencies:
-
-```bash
-uv pip install -e ".[dev,extra]"
-```
+To change Particula itself, follow the [contributor setup](../../../contribute/setup.md)
+to install the checkout in editable mode with its development dependencies.

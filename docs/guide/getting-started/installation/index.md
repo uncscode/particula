@@ -15,70 +15,13 @@ from the repository root with
 
 ## Other installation options
 
-Choose the route that matches your comfort level:
-
-* I already use Python every day → **_Quick‑start for Experienced Users_**
-* I’m new to Python → [**_Guide for New Users_**](new-to-python.md)
-* I want to contribute to Particula → [**_Contributing to Particula_**](../../../contribute/setup.md)
-
----
-
-## Quick‑start for Experienced Users
-
-### Create Isolated Environment
-  
-   *See the [conda](conda.md), [pip](pip.md), or [uv](uv.md) guides for exact commands.*
-
-### Install Particula
-
-If your Python Environment is already set up, install Particula directly using one of the following methods:
-
----
-
-### :simple-uv: **uv** Installation
-
-[**uv**](uv.md) is a fast rust-based Python package manager.
-
-```bash
-uv pip install particula                   # uv ≈ much faster pip drop‑in 
-```
-
-with optional extras:
-```bash
-uv pip install "particula[extra]"
-```
-
----
-
-### :simple-pypi: PyPI Installation
-
-[**pip**](pip.md) is Python’s default package manager and installs packages from the Python Package Index (PyPI).
-
-```bash
-pip install particula                   # PyPI
-```
-
-with optional extras:
-```bash
-pip install "particula[extra]"
-```
-
----
-
-### :simple-condaforge: Conda Installation
-
-[**conda**](conda.md) is a cross‑platform environment & package manager; Particula is distributed via the community‑maintained conda‑forge channel.
-
-```bash
-conda install -c conda-forge particula
-```
-
-Optional extras:
-```bash
-conda install -c conda-forge particula matplotlib pandas tqdm pint 
-```
-
----
+| Starting point | Next step |
+| --- | --- |
+| Python 3.12 or newer is already installed | [Create a virtual environment with pip](pip.md). |
+| Choose a Python version for this project | [Create a Python 3.12 environment with uv](uv.md). |
+| Your lab uses Conda environments | [Install from conda-forge](conda.md). |
+| This is your first Python project | [Set up Python and your editor](new-to-python.md). |
+| You plan to edit Particula itself | [Install an editable checkout](../../../contribute/setup.md). |
 
 ## Local documentation
 
