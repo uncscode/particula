@@ -14,3 +14,19 @@ explains the probabilities and how to transfer the decision rule to observations
 - [Can vapor measurements separate slow diffusion from low volatility?](evaporation.py)
 - [Which particle products return to the gas after a purge?](chemistry.py)
 <!-- STUDY_LIST_END -->
+
+## How long does the chemistry fit take?
+
+The RTX 5060 completed each of these small fits faster than Warp CPU.
+Times are the fastest of three warmed runs in seconds. The two-experiment
+fit shares the reaction rate and fits a separate gain in each experiment.
+
+| Training experiments | Starting points | Warp CPU (s) | RTX 5060 (s) |
+| --- | --- | --- | --- |
+| 1 | 1 | 1.238 | 0.322 |
+| 1 | 2 | 1.705 | 0.636 |
+| 2 | 2 | 7.859 | 1.266 |
+
+For two experiments and two starts, the fitting loop uploaded 96 bytes
+and downloaded 80 bytes of explicit array data in total. Binding the
+observations and network beforehand uploaded 2,604 bytes per experiment.

@@ -1,16 +1,16 @@
 {
-  "recorded_utc": "2026-12-05T17:51:25.820027+00:00",
+  "recorded_utc": "2026-12-05T18:04:11.439950+00:00",
   "warp": "1.11.1",
   "warmup_fits": 1,
   "timed_fits_per_cell": 3,
   "source_sha256": {
-    "chemistry.py": "95d174516d6a4cb3a464cd3022ecb83fcaa4654e384a523be0f49454f931f30c",
+    "chemistry.py": "7d12a122b39dba7d3944534812a917ec07e6a2fbc0392f241edc25eca95146ad",
     "chemistry_response.py": "54512965cd9ccd2be2f1b49e273b3670728143d5df04646ea654939fc01f5862",
-    "chamber_observation.py": "bb30da15eba8a46243c40197bb08df48661a955c099e2f800361ef0f1082611d",
-    "chamber_fitting.py": "889e74e393cde6955c21cca178cac8c57daf3bb2e794c670f7c04ef7e6ca110c",
+    "chamber_observation.py": "65b7e15ad7cc6df071d368ec2e52c00a1b3f3400e92286b179185dbc5fd3c249",
+    "chamber_fitting.py": "357f7405a8cbe7eff23b7f9e3a9ad0da41136d9d8df94a9bca8a741d10a6282b",
     "inverse_chemistry.py": "395a01ff9537c920cadfde759406f524a148ccffb9144facb1eb872657c69542",
-    "_discovery_trajectory.py": "a22163e3e86d19905340ba1ae4910fc0e770c50ed1735bf3501ddb260048f09d",
-    "inference.py": "4fd94e8287c60661232fa614c14238acfd883aa546c1b83a37e7df1750eb2fc0",
+    "_discovery_trajectory.py": "6407a11268a25db083d5fc925f0de69714360f6d17967b17f1751bbaf28850f2",
+    "inference.py": "18b64ec7cc7db7669ae998767e1401a6ecdd9fcace97f99182e7cb9e1abf7c27",
     "chemistry_scaling.py": "9fe76380da8a84af2eef253ec285cf8a7caf40991a48ab51e5b1068427410417"
   },
   "rows": [
@@ -21,11 +21,11 @@
       "starts": 1,
       "budget": 160,
       "repeats": 3,
-      "min_seconds": 1.257130220066756,
+      "min_seconds": 1.2384196617640555,
       "elapsed_s": [
-        1.257130220066756,
-        1.3508547847159207,
-        1.3481992180459201
+        1.2384196617640555,
+        1.4305028053931892,
+        1.4434089423157275
       ],
       "setup_upload_bytes": 0,
       "fit_upload_bytes": 0,
@@ -41,11 +41,11 @@
       "starts": 2,
       "budget": 160,
       "repeats": 3,
-      "min_seconds": 1.7513556838966906,
+      "min_seconds": 1.705450169276446,
       "elapsed_s": [
-        1.8451923378743231,
-        1.791047507431358,
-        1.7513556838966906
+        1.705450169276446,
+        1.809230926912278,
+        1.8761480711400509
       ],
       "setup_upload_bytes": 0,
       "fit_upload_bytes": 0,
@@ -62,11 +62,11 @@
       "starts": 2,
       "budget": 160,
       "repeats": 3,
-      "min_seconds": 7.772868758067489,
+      "min_seconds": 7.8590045822784305,
       "elapsed_s": [
-        8.20899322303012,
-        8.25898924190551,
-        7.772868758067489
+        9.467168606817722,
+        7.8590045822784305,
+        8.043265084270388
       ],
       "setup_upload_bytes": 0,
       "fit_upload_bytes": 0,
@@ -83,11 +83,11 @@
       "starts": 1,
       "budget": 160,
       "repeats": 3,
-      "min_seconds": 0.3206082247197628,
+      "min_seconds": 0.322288750205189,
       "elapsed_s": [
-        0.3243522122502327,
-        0.3206082247197628,
-        0.5100439321249723
+        0.322288750205189,
+        0.32299274764955044,
+        0.3223281828686595
       ],
       "setup_upload_bytes": 2604,
       "fit_upload_bytes": 48,
@@ -103,11 +103,11 @@
       "starts": 2,
       "budget": 160,
       "repeats": 3,
-      "min_seconds": 0.6321166600100696,
+      "min_seconds": 0.6358532817102969,
       "elapsed_s": [
-        0.6376195163466036,
-        0.6321166600100696,
-        0.6321771619841456
+        0.6358532817102969,
+        0.6362327458336949,
+        0.6364078121259809
       ],
       "setup_upload_bytes": 2604,
       "fit_upload_bytes": 64,
@@ -124,11 +124,11 @@
       "starts": 2,
       "budget": 160,
       "repeats": 3,
-      "min_seconds": 1.2586948019452393,
+      "min_seconds": 1.2655646516941488,
       "elapsed_s": [
-        1.2602430414408445,
-        1.2586948019452393,
-        1.2591489027254283
+        1.2696731849573553,
+        1.2667290950194001,
+        1.2655646516941488
       ],
       "setup_upload_bytes": 5208,
       "fit_upload_bytes": 96,
