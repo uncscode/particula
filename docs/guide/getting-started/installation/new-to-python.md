@@ -34,8 +34,8 @@ The table shows the most common choices:
 
 ## 3 · Install a Package Manager
 
-Pick **one package manager**.  Conda is used in the step‑by‑step below, but uv
-or pip will also work (guides linked).
+Pick one package manager for this project. Each route below leads to an
+isolated environment where you can run the same first simulation.
 
 | Package Manager | Why you need it | Where to get it |
 | --------------- | --------------- | -------------- |
@@ -52,20 +52,21 @@ Install **Git** if you plan to contribute code (optional for pure user):
 
 ## 4 · Install Particula in an isolated environment
 
-Follow their dedicated guides:
+If you installed Miniconda, follow [the Conda instructions](conda.md) in
+your terminal. If you already have Python, use [pip](pip.md), or let
+[uv](uv.md) create the environment with the required Python version.
 
-* [Install with uv](uv.md)  
-* [Install with pip](pip.md)
-* [Install with conda](conda.md)
+## 5 · Run Python from your editor
 
----
+In the terminal where Particula is installed, run
+`python -c "import sys; print(sys.executable)"` with the environment active.
+Select that interpreter in your editor. In a notebook, run
+`import sys; print(sys.executable)` in a cell and compare the paths.
+A hosted notebook such as Colab runs Python on a different machine and needs
+its own package installation.
 
-## 5 · Next steps  
-
-- Ready to dive deeper?  Browse the documentation and example gallery.  
-- Want to contribute code?  See the [Contributor Setup](../../../contribute/setup.md) and install Particula in editable `[dev,extra]` mode.  
-
----
+[Run your first CPU simulation](../first-simulation.md) to save results in
+your project folder.
 
 ## Troubleshooting 🛠️  
 
@@ -89,8 +90,7 @@ Follow their dedicated guides:
 
 - **“Permission denied” / read‑only file system**
   Work in a directory where you have write permission,
-  or add `--user` when using `pip` (less reproducible),  
-  or create the environment in your home folder.  
+  such as a project folder in your home directory. Create the environment there.
 
 ### Still stuck? Ask a 🤖  
 

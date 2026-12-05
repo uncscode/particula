@@ -39,14 +39,14 @@ editable install) see the
 
    | Tool | Command | Instructions |
    |------|----------|---------|
-   | **uv (fast, minimal)** | `uv venv .venv`<br>`source .venv/bin/activate`<br>`uv pip install -e ".[dev,extra]"` | [uv setup guide](../guide/getting-started/installation/uv.md) |
+   | **uv (fast, minimal)** | `uv venv --python 3.12 .venv`<br>`source .venv/bin/activate`<br>`uv pip install -e ".[dev,extra]"` | [uv setup guide](../guide/getting-started/installation/uv.md) |
    | **pip + venv** | `python -m venv .venv`<br>`source .venv/bin/activate`<br>`pip install -e ".[dev,extra]"` | [pip setup guide](../guide/getting-started/installation/pip.md) |
-   | **conda** | `conda create -n particula-dev`<br>`conda activate particula-dev`<br>`pip install -e ".[dev,extra]"` | [conda setup guide](../guide/getting-started/installation/conda.md) |
+   | **conda** | `conda create -n particula-dev python=3.12 pip`<br>`conda activate particula-dev`<br>`pip install -e ".[dev,extra]"` | [conda setup guide](../guide/getting-started/installation/conda.md) |
 
-5. **Verify installation**  
+5. **Verify installation** from the checkout root. Run the focused import tests and check that the documentation locator prints the checkout’s docs directory.
    ```bash
-   pytest -q    # all tests should pass
-   particula --help
+   python -m pytest particula/tests/import_test.py -q
+   python -m particula_docs
    ```
 
 ---

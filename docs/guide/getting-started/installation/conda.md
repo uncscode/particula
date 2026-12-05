@@ -13,50 +13,27 @@ on your path.
 
 ## 2. Create & activate an environment
 
-Create an environment named `particula` with Python:
+Create a named environment with Python 3.12 and Particula in one solve.
+The channel flags apply to this command.
 
 ```bash
-conda create -n particula python=3.12
-```
-
-Activate it:
-
-```bash
+conda create -n particula --override-channels -c conda-forge python=3.12 particula
 conda activate particula
+python -c "import sys, particula; print(sys.executable, particula.__version__)"
 ```
 
-Your prompt now starts with `(particula)`—everything you install will stay
-inside this environment.
+The executable path should point into the `particula` environment. Check
+the version against the requirements of the example you want to run.
+To add plotting for the [first CPU simulation](../first-simulation.md),
+run `conda install --override-channels -c conda-forge matplotlib` with the
+environment active.
 
-## 3. Add the conda‑forge channel (recommended)
-
-Particula is published on the community‑maintained **conda‑forge** channel:
-
-```bash
-conda config --add channels conda-forge
-conda config --set channel_priority strict
-```
-
-## 4. Install Particula
-
-Install the core package:
-
-```bash
-conda install particula
-```
-
-Need the tutorial extras (plots, progress‑bars, etc.)?
-
-```bash
-conda install matplotlib pandas pint tqdm
-```
-
-## 5. Upgrade / Uninstall
+## 3. Upgrade / Uninstall
 
 Upgrade Particula:
 
 ```bash
-conda update particula
+conda update --override-channels -c conda-forge particula
 ```
 
 Uninstall Particula:
@@ -65,7 +42,7 @@ Uninstall Particula:
 conda remove particula
 ```
 
-## 6. Developing Particula from source
+## 4. Developing Particula from source
 
 Working from a fork?  After activating your `particula` environment, install
 Particula **editable + dev extras** with pip (inside Conda it’s safe):

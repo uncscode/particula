@@ -15,7 +15,11 @@ path.
 - **CUDA unavailable**
   - CUDA is optional.
   - Published GPU examples and prepared defaults require `device="cuda:0"`.
-    Check the driver and Warp installation if this target is unavailable.
+    In the Python environment running your simulation, run
+    `python -c "import warp as wp; print(wp.get_cuda_device_count())"`.
+    A count of zero means this interpreter sees no CUDA devices. Check the
+    NVIDIA driver and the environment selected by the launcher. With a
+    positive count, choose an available device index starting at zero.
     Explicit Warp `device="cpu"` is regression execution, not GPU evidence.
 - **Explicit CPU↔GPU transfer boundary**
   - Kernels operate on Warp-backed container mirrors, not CPU `ParticleData`,

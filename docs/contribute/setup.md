@@ -46,22 +46,20 @@ Either path leaves you with a `particula/` folder containing the source code.
 
 ## Set Up a Development Environment (`.venv`)
 
-Create an isolated Python environment so development dependencies stay separate from other projects.
-We recommend the lightning‑fast uv tool—see the [uv setup guide](../guide/getting-started/installation/uv.md) for details.
+From the checkout root, create the environment and install the development
+and tutorial dependencies into it. The editable install makes changes to the
+checkout available the next time Python starts.
 
-- **Using uv:** You can create and activate the env in one step:  
-   ```bash
-   uv venv .venv      # creates & auto‑activates .venv for uv commands
-   ```  
-   This will create `.venv` and automatically make it active for subsequent `uv` commands.
-- **Install Editable:** with virtual environment active, install Particula in **development mode** with the required dev dependencies:
-   ```bash
-   uv pip install -e ".[dev,extra]"
-   ```
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv -e ".[dev,extra]"
+uv run --no-project --python .venv python -m pytest particula/tests/import_test.py -q
+```
 
-The `pip install -e ".[dev,extra]"` command tells pip to install the package in editable mode (`-e`) from the current directory (`.`) including the `[dev,extra]` optional dependencies (which include development and extra tools). This will pull in things like testing frameworks, linters, etc., as defined by Particula’s `pyproject.toml`. If using uv, run `uv pip install -e ".[dev,extra]"` equivalently.
-
-> **Tip:** The `.[dev,extra]` syntax installs all standard and extra dependencies needed for development (such as documentation or additional features). You can inspect `pyproject.toml` for the exact extras defined.
+The last command exercises the package imports with the checkout’s Python.
+For interactive work, select this environment in your editor. See the
+[installation guide](../guide/getting-started/installation/pip.md) for
+shell-specific activation commands.
 
 ## Development Workflow: Branch, Code, Commit, PR
 
