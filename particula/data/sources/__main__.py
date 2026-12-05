@@ -38,6 +38,16 @@ def _parser() -> argparse.ArgumentParser:
         )
         cmd.add_argument(source)
         cmd.add_argument("target", type=Path)
+    preview = commands.add_parser(
+        "zenodo-preview", help="list a record's files"
+    )
+    preview.add_argument("identifier", help="Zenodo record ID or DOI")
+    preview.set_defaults(handler=_zenodo)
+    zenodo = commands.add_parser("zenodo-download", help="retrieve named files")
+    zenodo.add_argument("identifier", help="pinned version DOI or record ID")
+    zenodo.add_argument("directory", type=Path)
+    zenodo.add_argument("filenames", nargs="+")
+    zenodo.set_defaults(handler=_zenodo)
     usgs = commands.add_parser(
         "usgs-3dep-search", help="preview current terrain editions"
     )
@@ -121,6 +131,20 @@ def _print_search(args: argparse.Namespace) -> None:
         bounding_box=args.bbox,
     ):
         print(json.dumps(asdict(asset)))
+
+
+def _zenodo(args):
+    if args.command == "zenodo-preview":
+        print(
+            json.dumps(
+                asdict(sources.preview_zenodo(args.identifier)), indent=2
+            )
+        )
+    else:
+        for path in sources.download_zenodo_files(
+            args.identifier, args.filenames, args.directory
+        ):
+            print(path)
 
 
 def _usgs(args):

@@ -27,6 +27,12 @@ from particula.data.sources.usgs_3dep import (
     download_usgs_3dep,
     search_usgs_3dep,
 )
+from particula.data.sources.zenodo import (
+    ZenodoFile,
+    ZenodoRecord,
+    download_zenodo_files,
+    preview_zenodo,
+)
 
 if TYPE_CHECKING:
     from particula.instruments.arm_met import (
@@ -47,6 +53,10 @@ def __getattr__(name: str):
 __all__ = [
     "EarthdataFile",
     "TerrainTile",
+    "ZenodoFile",
+    "ZenodoRecord",
+    "preview_zenodo",
+    "download_zenodo_files",
     "download_usgs_3dep_selection",
     "save_usgs_3dep_selection",
     "search_usgs_3dep",

@@ -15,18 +15,26 @@ def prepare(raw, output):
         "smps": "63c4226af08879dd5ae473329989ab90",
         "ccn": "c720f0a9509508bb27d26065a40bf7cb",
     }
+    originals = {
+        "htdma": "KSJ HTDMA clean 20260319.csv",
+        "smps": "KSJ SMPS clean 20260319.csv",
+        "ccn": "KSJ CCN clean 20260731.csv",
+    }
+    paths = {}
     for name, expected in checks.items():
-        with (raw / name).open("rb") as fh:
+        path = raw / originals[name]
+        paths[name] = path if path.exists() else raw / name
+        with paths[name].open("rb") as fh:
             digest = hashlib.file_digest(fh, "md5").hexdigest()
         if digest != expected:
             raise ValueError(f"Unexpected checksum for {name}")
-    growth = pd.read_csv(raw / "htdma", parse_dates=["date"])
+    growth = pd.read_csv(paths["htdma"], parse_dates=["date"])
     spectra = (
-        pd.read_csv(raw / "smps", parse_dates=["date"])
+        pd.read_csv(paths["smps"], parse_dates=["date"])
         .set_index("date")
         .dropna()
     )
-    counter = pd.read_csv(raw / "ccn", parse_dates=["date"])
+    counter = pd.read_csv(paths["ccn"], parse_dates=["date"])
     counter["sc"] = counter.cloud_sc.str.extract(r"([\d.]+)")[0].astype(float)
     counter = counter.pivot(
         index="date", columns="sc", values="measured_CCN_number"

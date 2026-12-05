@@ -95,6 +95,21 @@ def json_response(url: str, **kwargs) -> dict:
     return data
 
 
+def _check_data_response(content_type: str, first: bytes) -> None:
+    if (
+        not first
+        or content_type in ("text/html", "application/json")
+        or first.lstrip()
+        .lower()
+        .startswith(
+            (b"<!doctype html", b"<html", b"this data file is not available")
+        )
+    ):
+        raise DownloadError(
+            "Expected a data file. Check availability and access."
+        )
+
+
 def download(
     url: str,
     target: Path,
@@ -103,38 +118,36 @@ def download(
     headers=None,
     size=None,
     record_etag=False,
+    expected_md5: str | None = None,
 ) -> Path:
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with response(url, headers=headers) as stream:
         content_type = stream.headers.get_content_type()
         first = stream.read(65536)
-        if (
-            not first
-            or content_type in ("text/html", "application/json")
-            or (
-                first.lstrip()
-                .lower()
-                .startswith(
-                    (
-                        b"<!doctype html",
-                        b"<html",
-                        b"this data file is not available",
-                    )
-                )
-            )
-        ):
-            raise DownloadError(
-                "Expected a data file. Check availability and access."
-            )
+        # A checksum-pinned original can itself be JSON, HTML or empty.
+        if expected_md5 is None:
+            _check_data_response(content_type, first)
         with NamedTemporaryFile(dir=target.parent, delete=False) as out:
             partial = Path(out.name)
             try:
                 digest = hashlib.sha256(first)
+                provider_digest = (
+                    hashlib.md5(first, usedforsecurity=False)
+                    if expected_md5 is not None
+                    else None
+                )
                 out.write(first)
                 while chunk := stream.read(1024 * 1024):
                     out.write(chunk)
                     digest.update(chunk)
+                    if provider_digest is not None:
+                        provider_digest.update(chunk)
+                if (
+                    provider_digest
+                    and provider_digest.hexdigest() != expected_md5
+                ):
+                    raise DownloadError("Provider MD5 checksum mismatch.")
                 for expected in (size, stream.headers.get("Content-Length")):
                     if expected is not None and out.tell() != int(expected):
                         raise DownloadError(
