@@ -120,6 +120,9 @@ A cloud activation fit predicts 49% more water than BAT at 95% humidity for one 
 
 <div class="study-figures">
 
+[![At 15 minutes a thinning cirrus cloud contains less ice than its partner yet attenuates more direct light.](../../images/wagner-cirrus/toc.svg)\
+In simulated cirrus, the cloud with less ice can still block more light](wagner-cirrus/index.md)
+
 [![Soot measured below an Arctic cloud provides the model input. Selecting the largest cores first captures 31.5% of detected cores and 87.4% of their mass.](../../images/arctic-soot-selection/toc.svg)\
 Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
 
@@ -220,6 +223,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [In simulated cirrus, the cloud with less ice can still block more light](wagner-cirrus/index.md)
 - [Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
 - [Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain](hyytiala-ice-burst/index.md)
 - [Where did the large droplets in the REACh cloud chamber come from?](reach-droplets/index.md)

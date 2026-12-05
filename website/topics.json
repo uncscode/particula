@@ -8416,6 +8416,86 @@
       ],
       "role": "Guide",
       "start_here": true
+    },
+    {
+      "source": "docs/studies/literature/wagner-cirrus/index.md",
+      "title": "In simulated cirrus, the cloud with less ice can still block more light",
+      "topic": "parcels",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "wagner-cirrus",
+        "runs": [
+          "wagner-cirrus"
+        ],
+        "companions": [
+          "docs/studies/literature/wagner-cirrus/freezing.md",
+          "docs/studies/literature/wagner-cirrus/cloud-physics.md",
+          "docs/studies/literature/wagner-cirrus/experiment.md",
+          "docs/studies/literature/wagner-cirrus/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/optics/population-extinction.md",
+            "label": "Compute extinction from a population of particles"
+          }
+        ]
+      },
+      "tocFigure": "wagner-cirrus/toc.svg",
+      "tocSource": "studies/wagner-cirrus/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/wagner-cirrus/freezing.md",
+      "title": "A low-humidity fit underestimated how many freeze-dried grains formed ice at higher humidity",
+      "topic": "parcels",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wagner-cirrus/cloud-physics.md",
+      "title": "Sublimation and settling reversed which cloud transmitted more light in the dry pulse",
+      "topic": "parcels",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wagner-cirrus/experiment.md",
+      "title": "Optical path length and instrument drift set the power of a paired-cloud experiment",
+      "topic": "parcels",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wagner-cirrus/data.md",
+      "title": "Reproduce the figures and trace the measurements",
+      "topic": "parcels",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wagner-cirrus/plot.py",
+      "title": "The clouds switched order in ice mass five minutes before they switched in light attenuation",
+      "topic": "parcels",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [
