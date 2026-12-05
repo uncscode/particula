@@ -18,7 +18,7 @@ Bases: `RuntimeError`
 
 The provider request or file transfer failed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L22-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L23-L24)
 
 ## particula.data.sources._http._Redirect
 
@@ -30,7 +30,7 @@ class _Redirect(HTTPRedirectHandler)
 
 Bases: `HTTPRedirectHandler`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L41-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L42-L55)
 
 ### particula.data.sources._http._Redirect.redirect_request
 
@@ -40,7 +40,7 @@ Bases: `HTTPRedirectHandler`
 def redirect_request(req, fp, code, msg, headers, newurl)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L42-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L43-L55)
 
 ## particula.data.sources._http._check_data_response
 
@@ -50,17 +50,17 @@ def redirect_request(req, fp, code, msg, headers, newurl)
 def _check_data_response(content_type: str, first: bytes) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L98-L110)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L99-L111)
 
 ## particula.data.sources._http.download
 
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L113-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L114-L170)
 
 ## particula.data.sources._http.https_host
 
@@ -70,7 +70,7 @@ def download(url: str, target: Path, *, source: dict, headers=None, size=None, r
 def https_host(url: str) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L26-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L27-L39)
 
 ## particula.data.sources._http.json_response
 
@@ -80,7 +80,7 @@ def https_host(url: str) -> str
 def json_response(url: str, **kwargs) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L85-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L86-L96)
 
 ## particula.data.sources._http.response
 
@@ -90,4 +90,4 @@ def json_response(url: str, **kwargs) -> dict
 def response(url: str, *, headers=None, payload=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L57-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L58-L83)
