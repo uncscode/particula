@@ -231,7 +231,7 @@ nsys stats --report cuda_gpu_kern_sum water-2048-chunked.sqlite
 On the RTX 5060, the best pair-search width depended on particle capacity.
 For one box of 4,096 slots, widening the lane cap from 4,096 to 16,384 cut
 minimum elapsed time by **20% for Brownian coagulation** and **14% for
-condensation followed by coagulation**. At 256 slots the default cap already
+condensation followed by coagulation**. At 256 slots the 4,096-lane cap already
 covered all available work groups. The two settings control different
 operations. Coagulation splits the search for the largest collision rate
 among lanes, then combines the partial maxima. Condensation can sum vapor
@@ -240,13 +240,13 @@ slots per box, keeping the number of physical boxes fixed within each panel.
 
 ![At 2,048 slots per box, 16,384 pair-search lanes gave the shortest runs with one and four boxes. Coupled runs were faster with chunked condensation.](../../../images/gpu/coagulation-work-splits-1830.png)
 
-Each table row compares the **default** (4,096-lane cap with automatic
+Each table row compares the **historical baseline** (4,096-lane cap with automatic
 condensation) with the **fastest measured combination**. Times are
 milliseconds for the complete simulation. The minimum, median and mean in the
 last three columns describe the same winning candidate’s 32 runs. A typical
 or average run can take appreciably longer than its minimum.
 
-| Workload | Boxes × slots/box | Winning lane cap | Condensation | Default min (ms) | Tuned min (ms) | Tuned median (ms) | Tuned mean (ms) |
+| Workload | Boxes × slots/box | Winning lane cap | Condensation | Baseline min (ms) | Tuned min (ms) | Tuned median (ms) | Tuned mean (ms) |
 | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
 | Coagulation | 1 × 256 | 4,096 | — | 4.55 | 4.55 | 5.02 | 5.50 |
 | Coupled | 1 × 256 | 4,096 | serial | 18.20 | 18.20 | 20.02 | 32.35 |
@@ -260,6 +260,16 @@ or average run can take appreciably longer than its minimum.
 | Coupled | 4 × 1,024 | 4,096 | chunked | 41.17 | 41.17 | 50.24 | 63.99 |
 | Coagulation | 4 × 2,048 | 16,384 | — | 48.40 | 43.07 | 46.29 | 65.27 |
 | Coupled | 4 × 2,048 | 16,384 | chunked | 75.22 | 69.56 | 70.33 | 80.85 |
+
+These measurements informed the prepared CUDA default for fixed-step
+Brownian runs. For one through four boxes, preparation selects 16,384 lanes
+from 2,048 slots per box upward. The 4,096-lane cap was faster at the smaller
+1 × 512 and 4 × 1,024 shapes. A follow-up on the same RTX 5060 compared just these two caps for Brownian
+coagulation, with one warm-up and eight measured eight-step runs per cap.
+At 2,048 slots per box, widening the cap reduced the minimum from 35.41 to
+29.80 ms for two boxes and from 36.98 to 36.26 ms for three. For one box of
+8,192 slots, the minimum fell from 229.62 to 176.77 ms. For larger capacities
+or different GPUs, use the tuner to check the production workload.
 
 ### Workload and timing boundaries
 

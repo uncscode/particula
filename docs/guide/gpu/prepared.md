@@ -615,7 +615,17 @@ Set `coagulation_work_config` when preparing a simulation to control how many
 parallel lanes per box search particle pairs for the maximum collision rate.
 All pairs are covered at every width. The lane cap controls how they are
 divided among workers. The collision budget and physical timestep have separate
-settings. Preparation saves the chosen split in the checkpoint.
+settings. For fresh fixed-step Brownian coagulation on CUDA, preparation
+selects a cap of 16,384 lanes per box for one through four boxes with at least
+2,048 slots per box. Other layouts, Warp CPU, adaptive subcycling and other
+collision mechanisms use 4,096. Passing a work configuration uses its cap
+directly, including the 4,096 default of `CoagulationWorkConfig()`. Restart
+uses the saved cap; older checkpoints without that field resume at 4,096.
+
+The threshold comes from [RTX 5060 timings](../../studies/benchmarks/prepared-scaling/campaign.md#coagulation-alone-and-with-condensation)
+for Brownian coagulation alone and with condensation. The full sweep reached 4,096
+slots per box and a Brownian spot check reached 8,192. For larger boxes or different GPUs, the
+tuner below can measure the best cap for the production workload.
 
 For a known split, pass the settings directly. Here `processes` is your
 coagulation runnable or an ordered sequence such as `condensation | coagulation`.

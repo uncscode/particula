@@ -35,6 +35,23 @@ class _ProcessPlan:
         return dict(self.parameters)
 
 
+def default_coagulation_work(plans, particles, device):
+    """Choose a pair-search cap for fresh fixed-step Brownian preparation."""
+    from particula.gpu.kernels._coagulation_budget import CoagulationWorkConfig
+
+    # Plain Brownian is the canonical coagulation plan with no parameters.
+    if (
+        particles.n_boxes <= 4
+        and particles.n_particles >= 2048
+        and _ProcessPlan("coagulation") in plans
+    ):
+        import warp as wp
+
+        if wp.get_device(device).is_cuda:
+            return CoagulationWorkConfig(max_pair_lanes=16_384)
+    return CoagulationWorkConfig()
+
+
 def configure_coagulation_work(plans, config=None, subcycling=None):
     """Freeze resource policy and sampler version in built-in process plans."""
     from dataclasses import replace

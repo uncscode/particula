@@ -33,6 +33,72 @@ def test_auto_prepares_expected_reduction(boxes, slots, expected):
 
 
 @pytest.mark.parametrize(
+    "device,boxes,slots,override,expected",
+    [
+        ("cuda:0", 1, 2047, None, 4096),
+        ("cuda:0", 1, 2048, None, 16384),
+        ("cuda:0", 4, 2048, None, 16384),
+        ("cuda:0", 5, 2048, None, 4096),
+        ("cpu", 1, 2048, None, 4096),
+        ("cuda:0", 1, 2048, 4096, 4096),
+    ],
+)
+def test_prepared_brownian_lane_policy(
+    device, boxes, slots, override, expected
+):
+    """Check selection and resume, including historical implicit 4096 caps."""
+    from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+    from particula.gpu.kernels.coagulation import CoagulationWorkConfig
+    from scripts.gpu_studies.condensation_reductions import initial_state
+
+    if device != "cpu" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    aerosol, _ = initial_state(slots, boxes)
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    work = (
+        None
+        if override is None
+        else CoagulationWorkConfig(max_pair_lanes=override)
+    )
+    with process.prepare(
+        aerosol, device=device, time_step=0.01, coagulation_work_config=work
+    ) as simulation:
+        saved = simulation.checkpoint()
+    cap = saved.processes[0].values.get("max_pair_lanes")
+    assert cap == (None if expected == 4096 else expected)
+    with process.resume(saved, device=device) as restored:
+        assert restored.checkpoint().processes == saved.processes
+
+
+@pytest.mark.parametrize("adaptive", [True, False])
+def test_other_coagulation_paths_keep_default_cap(adaptive):
+    """The Brownian fixed-step timings do not select other GPU workspaces."""
+    from particula.dynamics import (
+        BrownianCoagulationStrategy,
+        Coagulation,
+        SedimentationCoagulationStrategy,
+    )
+    from particula.gpu.kernels.coagulation import CoagulationSubcyclingConfig
+    from scripts.gpu_studies.condensation_reductions import initial_state
+
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    aerosol, _ = initial_state(2048, 1)
+    strategy = (
+        BrownianCoagulationStrategy
+        if adaptive
+        else SedimentationCoagulationStrategy
+    )
+    policy = CoagulationSubcyclingConfig(1e-6, 16, 2**24) if adaptive else None
+    with Coagulation(strategy("particle_resolved")).prepare(
+        aerosol, device="cuda:0", time_step=0.01, coagulation_subcycling=policy
+    ) as simulation:
+        assert (
+            "max_pair_lanes" not in simulation.checkpoint().processes[0].values
+        )
+
+
+@pytest.mark.parametrize(
     "layout", ["coagulation", "flat", "nested_both", "nested_condensation"]
 )
 def test_coagulation_tuner_returns_reusable_distinct_settings(layout):

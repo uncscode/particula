@@ -838,6 +838,7 @@ def prepare_simulation(
     from particula.execution.prepared_condensation import configure_reduction
     from particula.execution.prepared_processes import (
         configure_coagulation_work,
+        default_coagulation_work,
     )
 
     plans = configure_reduction(
@@ -846,6 +847,10 @@ def prepare_simulation(
         (*aerosol.particles.masses.shape[:2], len(aerosol.gas.name)),
         device,
     )
+    if coagulation_work_config is None and coagulation_subcycling is None:
+        coagulation_work_config = default_coagulation_work(
+            plans, aerosol.particles, device
+        )
     plans = configure_coagulation_work(
         plans, coagulation_work_config, coagulation_subcycling
     )
