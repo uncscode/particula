@@ -764,6 +764,60 @@ Read each panel at a fixed box count. The lowest point on each curve gives
 the fastest measured split for that workload. To try those settings on your
 production simulation, follow the [coagulation tuner example](#tune-coagulation-alone-or-with-condensation).
 
+#### Scale particle count toward the GPU memory limit
+
+How many particles can your GPU advance in one timestep, and how long does
+that step take? On a Linux CUDA workstation with `nvidia-smi` available,
+start with `--layout boxes` to measure throughput across independent boxes.
+The sweep begins with one box of 1,024 droplets and adds boxes while keeping
+the population and concentration in each box fixed. It measures condensation,
+Brownian coagulation and the two processes together.
+
+Run the sweep from the checkout and plot its saved report. The example gives
+the whole sweep eight minutes. Each size gets up to 45 seconds for worker
+startup, warm-up, three measured trials and validation. A series can finish
+earlier when its share of the total time expires.
+
+```bash
+mkdir -p profile-results
+python -m scripts.gpu_studies.maximum_extent --layout boxes \
+  --fraction 0.90 --seconds 480 --point-seconds 45 --repetitions 3 \
+  --output profile-results/extent-boxes.json
+python -m scripts.gpu_studies.extent_figure \
+  --input profile-results/extent-boxes.json --output profile-results/extent-boxes.png
+```
+
+Use `--layout slots` with a different output filename to grow the particle
+population inside one box. Its volume grows with particle count to preserve
+concentration. For coagulation, with `n` occupied slots the
+collision-rate search covers `n(n−1)/2` distinct pairs per box. Doubling the
+number of independent boxes doubles that work. Doubling the particles in a
+single box nearly quadruples it.
+
+The GPU target is 90% of physical board VRAM. The worker samples occupied
+board memory every 50 ms and at the final snapshot. This includes the driver
+and other GPU users. The JSON also records the peak bytes used by the Warp
+memory pool and peak resident host RAM. Each worker checks its estimated
+device demand against current headroom and its estimated host demand against
+70% of Linux’s available RAM. Read the final particle count alongside the
+series’ `stop` field to see whether the sweep approached the VRAM
+target, ran out of time, or reached a memory limit.
+
+CPU trials repeat the same completed GPU shapes in ascending order while
+time and host RAM permit. Set `--cpu-max-particles` to end CPU testing at a
+smaller particle count. A value of zero runs the GPU sweep alone. Use
+`--start-boxes` to begin a separate batched scan near a previously measured
+size. Condensation uses native NumPy with four substeps.
+Coagulation and coupled runs use Warp CPU with the prepared collision
+sampler. For each shape, `complete` covers building the aerosol and advancing
+one 0.01 s step, including GPU preparation, graph capture and download where
+applicable. `advance` isolates the step with device synchronization on the
+prepared backends. Compare the minimum across equal numbers of measured
+trials for the fastest observed performance. The median and mean in the JSON
+show typical elapsed time and its sensitivity to slower runs.
+
+See the [measured RTX 5060 memory and timing curves](../../studies/benchmarks/prepared-scaling/campaign.md#maximum-extent-of-scaling) for both layouts.
+
 ### Variable-temperature/pressure ion attachment
 
 `AtmosphericCoagulation(..., attachment_model="mobility")` selects an explicit
