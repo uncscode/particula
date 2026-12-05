@@ -544,6 +544,65 @@ reports separate preparation and transfer costs. Nsight Systems supplies
 kernel-level attribution; profiling runs are separate from timing repetitions.
 See [Warp profiling guidance](https://nvidia.github.io/warp/v1.11/deep_dive/profiling.html).
 
+### Tune condensation for a fixed workload
+
+The `condensation_reduction` preparation option accepts `"auto"` (the
+default), `"serial"`, or `"chunked"`. Serial summation scans slots in one
+lane per box and gas species. Chunked summation uses fixed groups of 256 slots
+and a second reduction over the groups. For one vapor on CUDA, automatic
+dispatch starts chunking at 512 slots for a single box and 640 slots per box
+for two through eight boxes. Other shapes and Warp CPU use the historical
+4,096-slot cutoff. The process plan records the selected
+order so a checkpoint can resume it exactly.
+
+To choose for your own GPU, supply an initial aerosol, the production process
+or sequence, and a reference final aerosol for the same duration and forcing.
+Here `reference` is a matched deterministic condensation calculation. Set
+tolerances in the units and precision appropriate to your workload.
+
+```python
+import numpy as np
+from particula.execution.gpu_timing import tune_condensation_reduction
+
+def validate(final):
+    np.testing.assert_allclose(final.particles.masses, reference.particles.masses,
+                               rtol=2e-7, atol=1e-30)
+    np.testing.assert_allclose(final.gas.concentration, reference.gas.concentration,
+                               rtol=2e-7, atol=1e-15)
+    np.testing.assert_array_equal(final.particles.population,
+                                  reference.particles.population)
+
+timings = tune_condensation_reduction(
+    processes, aerosol, steps=32, time_step=0.2 / 32, device="cuda:0",
+    capture=True, repetitions=32, validate=validate,
+)
+for trial in timings:
+    print(trial.configuration, trial.minimum_s, trial.median_s, trial.mean_s)
+
+with processes.prepare(aerosol, time_step=0.2 / 32, device="cuda:0",
+                       condensation_reduction=timings[0].configuration) as simulation:
+    simulation.capture()
+    simulation.run(32)
+    final = simulation.snapshot()
+```
+
+Each trial prepares fresh device state, optionally captures, advances, downloads
+the final aerosol and closes the simulation. A warm-up precedes the measured
+rounds. The timer waits for the selected device on both sides of each run.
+Rank settings by the minimum complete time across the same number of trials.
+The minimum gives the fastest observed run and is less sensitive to occasional
+scheduling delays. For one box with 2,048 slots on the RTX 5060, chunked
+summation took 72.43 ms at best, 73.12 ms at the median, and 85.29 ms on
+average. Use the median when estimating a typical run. The
+[graph of all 32 trials](../../studies/benchmarks/prepared-scaling/campaign.md#condensation-reduction-crossover)
+shows how a few slower runs affected the mean.
+
+Keep the same particle population,
+time step, duration, forcing and seed across candidates. For workloads with
+custom setup, observations or execution parameters, pass a mapping of named
+fresh-run callbacks and a validator to `time_gpu_configurations` in the same
+module.
+
 The [two-million-particle environmental sweep](../../studies/examples/coupled-populations/environment/gpu_environment_sweep.py)
 combines charged Brownian coagulation with closed water condensation across
 sixteen temperature, pressure and initial-humidity conditions. It keeps all

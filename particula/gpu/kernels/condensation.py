@@ -2339,10 +2339,12 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     energy_transfer: Any | None = None,
     thermal_work: Any | None = None,
     species_binding: CondensationSpeciesBinding | None = None,
+    reduction: str = "auto",
 ) -> _PreparedCondensationCall:
     """Validate and bind a fixed four-substep condensation device call.
 
     Args:
+        reduction: Slot summation mode (auto, serial, chunked).
         particles: GPU-resident particle data.
         gas: GPU-resident gas data.
             ``gas.partitioning`` must be an active-device binary ``wp.int32``
@@ -2543,6 +2545,12 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     _validate_particle_arrays(particles, n_boxes, n_particles, n_species)
 
     device = particles.masses.device
+    if reduction == "auto":
+        reduction = parallel_kernels.default_reduction(
+            (n_boxes, n_particles, n_gas), device
+        )
+    elif reduction not in ("serial", "chunked"):
+        raise ValueError("unknown condensation reduction")
     _validate_device_arrays(particles, gas, device)
     _validate_partitioning_metadata(
         gas.partitioning,
@@ -3041,7 +3049,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
         gas_species_count=n_gas,
         parallel_reductions=(
             parallel_kernels.prepare(n_boxes, n_particles, n_gas, device)
-            if n_particles >= parallel_kernels.MIN_SLOTS and n_gas > 0
+            if reduction == "chunked" and n_particles > 0 and n_gas > 0
             else None
         ),
     )
