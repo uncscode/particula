@@ -1145,6 +1145,87 @@
       ],
       "context": "Particle geometry and surface separation set the energy landscape of an encounter. Its barrier can suppress collisions even when the energy becomes attractive close to contact.",
       "investigation": "At fixed sizes, how does charging the smaller sphere change the measured and predicted rate?"
+    },
+    {
+      "id": "experimental-design",
+      "label": "Experimental design and inference",
+      "description": "Connect process swaps to expected observations and choose measurements that can resolve a physical difference.",
+      "parent": "methods",
+      "order": 3,
+      "icon": "experimental-design",
+      "aliases": [],
+      "search_phrases": [
+        "design an experiment",
+        "discriminate processes"
+      ],
+      "prerequisites": [],
+      "related": [],
+      "context": "A simulation can predict the same reading for different processes. Compare expected instrument signals after fitting each candidate, then evaluate how calibration and independent runs affect the decision.",
+      "investigation": "Which change in the experiment would separate mechanisms that fit the same baseline observations?"
+    },
+    {
+      "id": "observation-uncertainty",
+      "label": "Observation models and measurement uncertainty",
+      "description": "Map aerosol state to a measured quantity and propagate the uncertainties shared by readings.",
+      "parent": "experimental-design",
+      "order": 0,
+      "icon": "observation-uncertainty",
+      "aliases": [],
+      "search_phrases": [
+        "instrument response",
+        "correlated calibration",
+        "detection limits"
+      ],
+      "prerequisites": [],
+      "related": [
+        "statistical-power"
+      ],
+      "context": "Sampling time, detection efficiency and shared calibration alter what is recorded. Simulating their joint variation shows which uncertainties survive averaging.",
+      "investigation": "How does a calibration drift shared by a campaign alter the spread of a two-channel contrast?"
+    },
+    {
+      "id": "statistical-power",
+      "label": "Statistical power and significance",
+      "description": "Estimate detection and false-positive probabilities for a specified effect and experiment.",
+      "parent": "experimental-design",
+      "order": 1,
+      "icon": "statistical-power",
+      "aliases": [],
+      "search_phrases": [
+        "power analysis",
+        "type I and type II error"
+      ],
+      "prerequisites": [
+        "observation-uncertainty"
+      ],
+      "related": [
+        "observation-uncertainty",
+        "process-identifiability"
+      ],
+      "context": "A threshold calibrated on reference campaigns can be evaluated on independent reference and alternative campaigns. The resulting power applies to a specified alternative and error model.",
+      "investigation": "How many independent runs reach the power target, and which calibration uncertainty sets a ceiling?"
+    },
+    {
+      "id": "process-identifiability",
+      "label": "Process identifiability",
+      "description": "Ask which competing mechanisms remain compatible with observations after fitting uncertain inputs.",
+      "parent": "experimental-design",
+      "order": 2,
+      "icon": "process-identifiability",
+      "aliases": [],
+      "search_phrases": [
+        "model comparison",
+        "process attribution",
+        "structural identifiability"
+      ],
+      "prerequisites": [
+        "observation-uncertainty"
+      ],
+      "related": [
+        "statistical-power"
+      ],
+      "context": "Two mechanisms can give the same bulk trace when their rates are fitted. A held-out signal that responds differently to the products can separate them.",
+      "investigation": "After both candidates refit the size distribution, does a vapor or composition channel distinguish them?"
     }
   ],
   "resources": [
@@ -8204,6 +8285,137 @@
           }
         ]
       }
+    },
+    {
+      "source": "docs/studies/examples/experimental-design/index.md",
+      "title": "Experimental design and process discrimination",
+      "topic": "experimental-design",
+      "also": [],
+      "role": "Studies",
+      "start_here": true
+    },
+    {
+      "source": "docs/theory/methods/experimental-design.md",
+      "title": "Which aerosol processes can an experiment distinguish?",
+      "topic": "statistical-power",
+      "also": [
+        "experimental-design",
+        "observation-uncertainty",
+        "process-identifiability"
+      ],
+      "role": "Theory",
+      "start_here": true
+    },
+    {
+      "source": "docs/studies/examples/experimental-design/coagulation.py",
+      "title": "Which particle losses distinguish two collision kernels?",
+      "topic": "statistical-power",
+      "also": [
+        "brownian",
+        "interparticle-forces"
+      ],
+      "role": "Studies",
+      "start_here": true,
+      "study": {
+        "id": "experimental-design-coagulation",
+        "runs": [
+          "experimental-design-coagulation"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/methods/experimental-design.md",
+            "label": "Statistical derivation"
+          }
+        ],
+        "order": 1
+      }
+    },
+    {
+      "source": "docs/studies/examples/experimental-design/activation.py",
+      "title": "Can a DMA–CCN scan resolve organic co-condensation?",
+      "topic": "observation-uncertainty",
+      "also": [
+        "activity-kappa",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": true,
+      "study": {
+        "id": "experimental-design-activation",
+        "runs": [
+          "experimental-design-activation"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/methods/experimental-design.md",
+            "label": "Statistical derivation"
+          }
+        ],
+        "order": 2
+      }
+    },
+    {
+      "source": "docs/studies/examples/experimental-design/evaporation.py",
+      "title": "Can vapor measurements separate slow diffusion from low volatility?",
+      "topic": "process-identifiability",
+      "also": [
+        "condensation",
+        "observation-uncertainty"
+      ],
+      "role": "Studies",
+      "start_here": true,
+      "study": {
+        "id": "experimental-design-evaporation",
+        "runs": [
+          "experimental-design-evaporation"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/methods/experimental-design.md",
+            "label": "Statistical derivation"
+          }
+        ],
+        "order": 3
+      }
+    },
+    {
+      "source": "docs/studies/examples/experimental-design/chemistry.py",
+      "title": "Which particle products return to the gas after a purge?",
+      "topic": "process-identifiability",
+      "also": [
+        "chambers",
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "experimental-design-chemistry",
+        "runs": [
+          "experimental-design-chemistry"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/theory/methods/experimental-design.md",
+            "label": "Statistical derivation"
+          }
+        ],
+        "order": 4
+      }
+    },
+    {
+      "source": "docs/guide/experimental-design.md",
+      "title": "Predict what an experiment can distinguish",
+      "topic": "experimental-design",
+      "also": [
+        "observation-uncertainty",
+        "process-identifiability"
+      ],
+      "role": "Guide",
+      "start_here": true
     }
   ],
   "supporting": [

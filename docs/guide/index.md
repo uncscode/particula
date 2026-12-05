@@ -21,6 +21,7 @@ to connect a research question with explanations, examples, and model choices.
 | Task | Read next |
 | --- | --- |
 | Find the science behind a research question | [Explore topics](topics/index.md) |
+| Compare processes under instrument uncertainty | [Experimental design](experimental-design.md) |
 | Make publication figures | [Figure styles and paper sizes](getting-started/figure-styles.md) |
 | Set up agent plugins | [Agent plugins](agent-plugins/index.md) |
 | Find observations, reanalysis or terrain and check access requirements | [Data sources](data-sources/index.md) |

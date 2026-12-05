@@ -35,6 +35,8 @@ Use `particula-studies-literature` for simulation analysis and literature report
 
 Use `particula-chamber-analysis` to link bulk SOA yield fits to particle-resolved chamber microphysics. Use `particula-reaction-discovery` to propose reaction chains, fit their rates with automatic differentiation and compare their predictions on CUDA. Both are available from Particula Helper 0.3.8.
 
+Use `particula-experimental-power` to estimate which measurements can distinguish competing processes. For example, ask whether additional size channels, better calibration or more independent chamber runs would distinguish dispersion-enhanced collisions from dilution. The skill includes a runnable simulated experiment.
+
 Use `particula-toc` to design a 3 × 3 inch graphical abstract around one relationship from the study.
 
 ## Choose an archive skill

@@ -37,6 +37,7 @@ For using Particula in a scientific study, the plugin separately provides
 [aerosol chemistry](plugins/particula-helper/skills/particula-aerosol-chemistry/SKILL.md),
 [particle optics](plugins/particula-helper/skills/particula-optics/SKILL.md),
 [solar radiative transfer](plugins/particula-helper/skills/particula-solar-radiation/SKILL.md),
+[experimental power and process discrimination](plugins/particula-helper/skills/particula-experimental-power/SKILL.md),
 [instrument measurements](plugins/particula-helper/skills/particula-measurements/SKILL.md),
 [execution](plugins/particula-helper/skills/particula-run/SKILL.md),
 [study analysis and literature reports](plugins/particula-helper/skills/particula-studies-literature/SKILL.md),

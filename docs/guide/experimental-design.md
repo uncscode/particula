@@ -1,0 +1,106 @@
+---
+description: Turn an aerosol state into expected signals, simulated instrument readings and a calibrated comparison of process models.
+---
+
+# Predict what an experiment can distinguish
+
+Start with a process and a quantity the experiment records. The example below follows a dilution experiment from a native aerosol state to a concentration reading. The expected concentration has a physical check: after 20 seconds at a dilution rate of 0.01 s⁻¹, about 82% of the initial concentration remains. Independent preparations and instrument errors determine the scatter around that prediction.
+
+## Choose what the instrument sees
+
+Here the chamber contains two dry size bins and a passive gas. The first channel counts all represented particles. The second counts the particles whose volume-equivalent diameters fall in a specified band. Both are reported in cm⁻³. The size-band response assumes ideal classification. A measured transfer function can replace it in the same interface.
+
+```python
+import numpy as np
+import particula as par
+from particula import experimental_design as ed
+
+particles = par.particles.create_particle_data_from_radii(
+    radii=[25, 75], radius_units="nm", concentration=[300, 200],
+    concentration_units="1/cm^3", distribution_type="discrete",
+)
+state = par.Aerosol(
+    particles=particles,
+    gas=par.gas.GasData(["air"], np.array([0.029]), np.array([[1.0]]),
+                        np.array([False])),
+    environment=par.gas.EnvironmentData([298.15], [101325.0], [[0.0]]),
+)
+def band_concentration(aerosol):
+    spectrum = par.particles.get_particle_number_spectrum(
+        aerosol.particles, [100e-9, 200e-9]
+    )
+    return spectrum.bin_number_density[0, 0] * 1e-6
+
+responses = [
+    ed.StateResponse("total", "cm^-3", ("particles",),
+                     lambda a: a.particles.number_density[0] * 1e-6),
+    ed.StateResponse("band", "cm^-3", ("particles",), band_concentration),
+]
+process = par.dynamics.Dilution(par.dynamics.DilutionStrategy(0.01))
+windows = [[0, 0], [4, 6], [9, 11], [20, 20]]
+expected = ed.predict(state, process, windows, responses, time_step=0.5)
+np.testing.assert_allclose(expected.values[-1], np.array([500, 200]) * np.exp(-0.2))
+```
+
+The middle readings average the response over finite exposures. Each boundary falls on a numerical step. Reduce the timestep to check the exposure average. A state callback receives a detached snapshot, including a download when the simulation runs on Warp. For equilibrium CCN concentration or bulk extinction, use `equilibrium_ccn_response` or `extinction_response` with a native observer configuration. They reduce the live state before transfer. The [activation example](../studies/examples/experimental-design/activation.py) adds DMA selection, droplet growth and optical detection to describe a finite-residence counter.
+
+## Draw preparations and measurements
+
+The illustrative instrument below has correlated reading errors and a campaign-wide calibration offset. A new preparation varies the initial abundance in both size bins. The `realize` callback can also return a different configured process to propagate uncertainty in a rate or material property. Run identities keep the same experiment reproducible when a campaign is split across batches.
+
+```python
+instrument = ed.InstrumentUncertainty(
+    expected.names,
+    reading_cov=[[9, 2], [2, 4]],
+    campaign_cov=[[16, 4], [4, 4]],
+)
+def prepare_run(initial, configured_process, rng):
+    initial.particles.population *= rng.lognormal(0, 0.04)
+    return initial, configured_process
+
+run = ed.simulate_experiment(
+    state, process, windows, responses, instrument, time_step=0.5,
+    seed=26, campaign_id=0, run_id=2, realize=prepare_run,
+)
+```
+
+`run.expected` contains the noiseless response of that preparation. `run.observed` contains the corresponding simulated readings. Change `run_id` to draw another preparation with the same calibration, or `campaign_id` for a new calibration. The covariance entries above have units (cm⁻³)². A Poisson channel can use `counts_per_unit` to convert its physical signal to expected counts per exposure. Specify resolution and detection limits in the reported channel units. Values below threshold carry an explicit censoring flag. The Gaussian fit below skips missing values. If nondetections help distinguish processes, retain the flags and use a censored likelihood, as in the [evaporation experiment](../studies/examples/experimental-design/evaporation.py). A decision rule that drops nondetections must repeat that deletion during calibration and validation.
+
+## Fit the competing processes to the same readings
+
+Compare two candidate dilution rates while fitting the same uncertain initial abundance. The final point is held out. Since all four readings share one calibration, include that covariance between times when scoring the fit. Its contribution persists across repeated readings.
+
+```python
+def candidate(rate):
+    dynamics = par.dynamics.Dilution(par.dynamics.DilutionStrategy(rate))
+    base = ed.predict(state, dynamics, windows, responses, time_step=0.5)
+    def with_abundance(parameters):
+        return ed.Signals(base.schedule, base.names, base.units,
+                          base.values * parameters[0])
+    return with_abundance
+
+reading = np.array([[9, 2], [2, 4]])
+calibration = np.array([[16, 4], [4, 4]])
+n = len(windows)
+covariance = np.kron(np.eye(n), reading) + np.kron(np.ones((n, n)), calibration)
+heldout = np.zeros((n, 2), dtype=bool)
+heldout[-1] = True
+fits = ed.fit_observations(
+    run.observed, {"slow": candidate(0.01), "fast": candidate(0.025)},
+    covariance=covariance, starts=[[0.95], [1.05]], bounds=([0.5], [1.5]),
+    heldout=heldout,
+)
+loss_difference = fits["fast"].heldout_score - fits["slow"].heldout_score
+```
+
+The signed score favors slow dilution when positive. For a prespecified change in concentration between two readings, use `signal_contrast` with weights −1 and +1. It reports the change in cm⁻³ and propagates the joint covariance to its interval. Predictions and residuals follow the observed channel order and units. A positive residual means the model overpredicts that reading. Inspect the fitted scale and its local covariance alongside these differences. With a joint covariance the held-out score conditions on the training residuals at the fitted parameters. Repeating the fit in every simulated experiment propagates uncertainty from estimating those parameters to the decision frequencies. To work with measured scalar channels, `Signals.from_measurement(measurement, schedule=windows, columns=...)` retains their declared output units and missing readings. Match their channel names, units and exposure times in the model. Import and quality-check scans first. [Instrument measurement guide](data-model/measurements.md)
+
+## Choose the design
+
+One held-out comparison cannot establish the power of a design. Generate fresh campaigns under both processes and repeat the full fit and scoring rule. Use `evaluate_designs(designs, simulate_scores, campaigns=..., seed=..., alpha=...)` to compare named settings. Its callback receives settings, generating truth, the number of independent campaigns, and a random generator. It returns one signed score per campaign. For already computed simulations pass three independent score arrays to `calibrate_test`: null calibration, null validation, and alternative validation. The result reports the threshold, 2×2 decision counts, false-positive rate, power, and conditional Monte Carlo intervals. Use `qualifying_designs` to screen candidate designs against a minimum power and a maximum false-positive rate. It compares the separate validation interval bounds by default. To report a numerical p-value, retain the null calibration scores and pass them with the measured score to `monte_carlo_pvalue`. A cutoff alone suffices only for the preselected decision.
+
+The [paired-size collision example](../studies/examples/experimental-design/coagulation.py) works through the choice between extra chamber preparations and tighter calibration. The [power and significance theory](../theory/methods/experimental-design.md) explains how to interpret an experiment in which both processes still fit.
+
+For a seeded-chamber chemistry fit, use a channel covariance per reading and pass `**observations.chamber_inputs(reading_covariance)` when constructing a `ChamberReplay`. This binds the names, units, exposure intervals and masks to the device likelihood. It treats different readings as conditionally independent. Represent campaign-wide drift there with a shared fitted calibration parameter and independently constrained bounds. The full cross-time covariance in the dilution example belongs to `fit_observations`. The [pulse-and-purge experiment](../studies/examples/experimental-design/chemistry.py) shows how to supply an external Warp response and share fitted reaction rates across experiments.
+
+With `fit_experiments`, a gradient fit stays on the device when all experiments are chamber replays on the same Warp device. You can also fit a chamber replay together with a host `ExperimentLoss` in either order. The host optimizer then collects each chamber loss and gradient for every evaluation. Selecting finite differences with `gradient=False` also uses the host optimizer.

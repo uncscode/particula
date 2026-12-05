@@ -1,0 +1,142 @@
+{
+  "recorded_utc": "2026-12-05T18:04:11.439950+00:00",
+  "warp": "1.11.1",
+  "warmup_fits": 1,
+  "timed_fits_per_cell": 3,
+  "source_sha256": {
+    "chemistry.py": "7d12a122b39dba7d3944534812a917ec07e6a2fbc0392f241edc25eca95146ad",
+    "chemistry_response.py": "54512965cd9ccd2be2f1b49e273b3670728143d5df04646ea654939fc01f5862",
+    "chamber_observation.py": "65b7e15ad7cc6df071d368ec2e52c00a1b3f3400e92286b179185dbc5fd3c249",
+    "chamber_fitting.py": "357f7405a8cbe7eff23b7f9e3a9ad0da41136d9d8df94a9bca8a741d10a6282b",
+    "inverse_chemistry.py": "395a01ff9537c920cadfde759406f524a148ccffb9144facb1eb872657c69542",
+    "_discovery_trajectory.py": "6407a11268a25db083d5fc925f0de69714360f6d17967b17f1751bbaf28850f2",
+    "inference.py": "18b64ec7cc7db7669ae998767e1401a6ecdd9fcace97f99182e7cb9e1abf7c27",
+    "chemistry_scaling.py": "9fe76380da8a84af2eef253ec285cf8a7caf40991a48ab51e5b1068427410417"
+  },
+  "rows": [
+    {
+      "device": "cpu",
+      "hardware": "CPU",
+      "experiments": 1,
+      "starts": 1,
+      "budget": 160,
+      "repeats": 3,
+      "min_seconds": 1.2384196617640555,
+      "elapsed_s": [
+        1.2384196617640555,
+        1.4305028053931892,
+        1.4434089423157275
+      ],
+      "setup_upload_bytes": 0,
+      "fit_upload_bytes": 0,
+      "fit_download_bytes": 0,
+      "evaluations": [
+        93
+      ]
+    },
+    {
+      "device": "cpu",
+      "hardware": "CPU",
+      "experiments": 1,
+      "starts": 2,
+      "budget": 160,
+      "repeats": 3,
+      "min_seconds": 1.705450169276446,
+      "elapsed_s": [
+        1.705450169276446,
+        1.809230926912278,
+        1.8761480711400509
+      ],
+      "setup_upload_bytes": 0,
+      "fit_upload_bytes": 0,
+      "fit_download_bytes": 0,
+      "evaluations": [
+        93,
+        31
+      ]
+    },
+    {
+      "device": "cpu",
+      "hardware": "CPU",
+      "experiments": 2,
+      "starts": 2,
+      "budget": 160,
+      "repeats": 3,
+      "min_seconds": 7.8590045822784305,
+      "elapsed_s": [
+        9.467168606817722,
+        7.8590045822784305,
+        8.043265084270388
+      ],
+      "setup_upload_bytes": 0,
+      "fit_upload_bytes": 0,
+      "fit_download_bytes": 0,
+      "evaluations": [
+        132,
+        160
+      ]
+    },
+    {
+      "device": "cuda:0",
+      "hardware": "NVIDIA GeForce RTX 5060",
+      "experiments": 1,
+      "starts": 1,
+      "budget": 160,
+      "repeats": 3,
+      "min_seconds": 0.322288750205189,
+      "elapsed_s": [
+        0.322288750205189,
+        0.32299274764955044,
+        0.3223281828686595
+      ],
+      "setup_upload_bytes": 2604,
+      "fit_upload_bytes": 48,
+      "fit_download_bytes": 32,
+      "evaluations": [
+        93
+      ]
+    },
+    {
+      "device": "cuda:0",
+      "hardware": "NVIDIA GeForce RTX 5060",
+      "experiments": 1,
+      "starts": 2,
+      "budget": 160,
+      "repeats": 3,
+      "min_seconds": 0.6358532817102969,
+      "elapsed_s": [
+        0.6358532817102969,
+        0.6362327458336949,
+        0.6364078121259809
+      ],
+      "setup_upload_bytes": 2604,
+      "fit_upload_bytes": 64,
+      "fit_download_bytes": 64,
+      "evaluations": [
+        93,
+        31
+      ]
+    },
+    {
+      "device": "cuda:0",
+      "hardware": "NVIDIA GeForce RTX 5060",
+      "experiments": 2,
+      "starts": 2,
+      "budget": 160,
+      "repeats": 3,
+      "min_seconds": 1.2655646516941488,
+      "elapsed_s": [
+        1.2696731849573553,
+        1.2667290950194001,
+        1.2655646516941488
+      ],
+      "setup_upload_bytes": 5208,
+      "fit_upload_bytes": 96,
+      "fit_download_bytes": 80,
+      "evaluations": [
+        132,
+        160
+      ]
+    }
+  ]
+}

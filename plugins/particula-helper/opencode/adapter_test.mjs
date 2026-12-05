@@ -21,6 +21,7 @@ const expectedSkills = [
   "particula-develop",
   "particula-docs",
   "particula-examples",
+  "particula-experimental-power",
   "particula-gas-chemistry",
   "particula-guide",
   "particula-measurements",

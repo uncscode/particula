@@ -67,6 +67,10 @@ logger.addHandler(logging.NullHandler())
 
 def __getattr__(name: str):
     """Expose prepared simulation types without loading optional runtimes."""
+    if name == "experimental_design":
+        from importlib import import_module
+
+        return import_module("particula.experimental_design")
     if name in (
         "PreparedSimulation",
         "SimulationDiagnostics",

@@ -1,13 +1,19 @@
 """Fit mechanism candidates to experiments with shared or local parameters."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult, minimize
 
 from particula.dynamics.chemistry.discovery import Network, SearchResult
+
+if TYPE_CHECKING:
+    from particula.execution.chamber_fitting import ChamberFitExperiment
 
 Vector = NDArray[np.float64]
 Loss = Callable[[Vector, bool], tuple[float, Vector | None]]
@@ -34,6 +40,7 @@ class FitResult:
     loss: float
     converged: tuple[bool, ...]
     evaluations: tuple[int, ...]
+    best_start: int = 0
 
 
 def _parameter_domain(bounds, starts):
@@ -92,7 +99,7 @@ def _minimize(objective, initial, gradient, max_iterations, max_evaluations):
 
 
 def fit_experiments(
-    experiments: Sequence[ExperimentLoss],
+    experiments: Sequence[ExperimentLoss | ChamberFitExperiment],
     bounds: Sequence[tuple[float, float]],
     starts: Sequence[Vector],
     *,
@@ -105,7 +112,30 @@ def fit_experiments(
     Zero-valued rates are feasible when the supplied lower bound is zero.
     Set the bounds equal to fix a parameter for a rate profile or channel
     deletion control. Finite-difference fits use the same bounds and starts.
+
+    A gradient fit of chamber experiments on a common Warp device keeps
+    optimizer iterations on that device. Mixed host and chamber experiments
+    use the host optimizer, as do all finite-difference fits. Each chamber
+    evaluation then transfers its loss and any requested gradient to the host.
     """
+    native_fit = (
+        getattr(experiments[0], "fit_joint", None) if experiments else None
+    )
+    if (
+        gradient
+        and native_fit is not None
+        and all(
+            getattr(experiment, "fit_joint", None) == native_fit
+            for experiment in experiments[1:]
+        )
+    ):
+        return native_fit(
+            experiments,
+            bounds,
+            starts,
+            max_iterations=max_iterations,
+            max_evaluations=max_evaluations,
+        )
     lower, width, starts_array = _parameter_domain(bounds, starts)
     active = width > 0
     if not experiments or min(max_iterations, max_evaluations) < 1:
@@ -151,7 +181,7 @@ def fit_experiments(
         )
         for x in starts_array
     ]
-    best = min(fits, key=lambda r: r.fun)
+    best_start, best = min(enumerate(fits), key=lambda pair: pair[1].fun)
     params = lower.copy()
     params[active] += width[active] * best.x
     return FitResult(
@@ -159,6 +189,7 @@ def fit_experiments(
         float(best.fun),
         tuple(bool(r.success) for r in fits),
         tuple(int(r.nfev) for r in fits),
+        best_start,
     )
 
 
@@ -166,10 +197,10 @@ def fit_experiments(
 class CandidateFit:
     """Calibration and held-out experiments for one candidate."""
 
-    experiments: Sequence[ExperimentLoss]
+    experiments: Sequence[ExperimentLoss | ChamberFitExperiment]
     bounds: Sequence[tuple[float, float]]
     starts: Sequence[Vector]
-    held_out: Sequence[ExperimentLoss] = ()
+    held_out: Sequence[ExperimentLoss | ChamberFitExperiment] = ()
 
 
 @dataclass(frozen=True)

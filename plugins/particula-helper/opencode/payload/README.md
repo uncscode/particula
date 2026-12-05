@@ -62,6 +62,10 @@ Use [particula-chamber-analysis](https://github.com/uncscode/particula/blob/main
 
 Use [particula-reaction-discovery](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-reaction-discovery/SKILL.md) to propose multigeneration reactions, fit continuous rates with automatic differentiation, and compare literature-supported pathways in CUDA replays. It includes a runnable synthetic two-reaction example.
 
+## Design an experiment to distinguish aerosol processes
+
+Use [particula-experimental-power](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-experimental-power/SKILL.md) to compare measurement precision, independent runs and new channels at a specified false-positive rate. Its paired-size example tests whether collision physics can be distinguished after fitting a common dilution loss.
+
 ## Analyze a study or write a literature comparison
 
 Use [particula-studies-literature](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-studies-literature/SKILL.md) to check simulation outputs, compare them with published measurements and write a report whose title states the scientific finding.

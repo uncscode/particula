@@ -8,6 +8,7 @@ Scientific equations, assumptions, and validation comparisons for aerosol work.
 Use the [Guide](../guide/index.md) for APIs and [Studies](../studies/index.md)
 for runnable workflows.
 
+- [Power, significance and process identifiability](methods/experimental-design.md)
 - [Spectral transport in an aerosol column](optics/spectral-transport.md)
 - [Surface reflection and satellite bands](optics/surface-and-sensor.md)
 - [Air motion and tracer transport in a stratocumulus eddy](dynamics/stratocumulus-eddy.md)

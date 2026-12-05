@@ -141,6 +141,7 @@ def derivative(
     second: IntVector,
     change: wp.array2d(dtype=int),  # type: ignore[valid-type]
     seed: FloatVector,
+    purge_rate: wp.float64,
     result: FloatMatrix,
 ):
     """Compute molar tendencies and accumulate deposited inventories."""
@@ -166,8 +167,15 @@ def derivative(
             if b > 0 and particle[p] == s:
                 value += flux[b - 1, p]
         value -= wall * state[b, s]
-    elif b > 0 and s < 2 * ns:
-        value = wall * state[b, s - ns]
+        gas_removal = wp.where(b == 0, purge_rate, wp.float64(0))  # type: ignore[arg-type]
+        value -= gas_removal * state[b, s]
+    elif s < 2 * ns:
+        # The second block stores purge withdrawals in row zero and deposited
+        # inventories in each particle row.
+        removal = wall
+        if b == 0:
+            removal = purge_rate
+        value = removal * state[b, s - ns]
     elif b > 0:
         value = -wall * state[b, s]
     result[b, s] = value

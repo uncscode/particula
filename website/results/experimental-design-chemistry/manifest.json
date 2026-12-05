@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 7.326671454124153,
+  "package_source_sha256": "5a82a5bc4ee3711a6a3a8a940d08185496dc79113d9f9a19443d810ad1a6a3d5",
+  "scientific_source_sha256": "76aebdd97b3090ec5f8a814fa3f256545c5a82dac458a8e0c180f800f3101507",
+  "input_sha256": {
+    "studies/experimental_design/chemistry_response.py": "54512965cd9ccd2be2f1b49e273b3670728143d5df04646ea654939fc01f5862",
+    "studies/experimental_design/chemistry_scaling.py": "9fe76380da8a84af2eef253ec285cf8a7caf40991a48ab51e5b1068427410417",
+    "studies/experimental_design/chemistry_scaling.json": "fe63a0c1b2ea058f3c0478a1a9559196ef4ea0a245d8acdb43f439c6b56a7dbc"
+  },
+  "example": "experimental-design-chemistry",
+  "fingerprint": "880ad8bfde29cc69da6d77b6b38cc67feeabf6c0bf403bb228180057ecf923b6",
+  "source": "docs/studies/examples/experimental-design/chemistry.py",
+  "revision": "be9b4057d743588b04fa3320db02534857308367",
+  "package_dirty": false,
+  "executed_at": "2026-12-05T18:04:59.389874+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.4\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     /tmp/particula-power-warp\nModule particula.execution.chamber_observation ba27059 load on device 'cpu' took 1.05 ms  (cached)\nModule particula.execution._discovery_trajectory fb4eecc load on device 'cpu' took 0.12 ms  (cached)\nModule particula.execution._discovery_measurements 0802bdf load on device 'cpu' took 0.09 ms  (cached)\nModule studies.experimental_design.chemistry_response 1533eb6 load on device 'cpu' took 0.08 ms  (cached)\nModule particula.execution.chamber_fitting 44aa4da load on device 'cpu' took 0.15 ms  (cached)\n"
+      },
+      {
+        "text": "Module particula.experimental_design._template_warp bd47436 load on device 'cpu' took 913.00 ms  (compiled)\n"
+      },
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "7d12a122b39dba7d3944534812a917ec07e6a2fbc0392f241edc25eca95146ad",
+    "data.json": "7791fd78f11610ab8104c832ca6938a5b6c1dd95b76430e4552e5f184f0a522d",
+    "figure-5-1.png": "960521aa72ca77ddebd37317a64f4d9aeb8a3c4b7df31accbe3a22559216add4"
+  },
+  "simulation_fingerprint": "f22ec8ea7e43d342abc41cb82ebf79105dac3dec927e7bee66ebbb4dda4322aa"
+}
