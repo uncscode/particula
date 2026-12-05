@@ -4,8 +4,8 @@
 
 Bounded-memory parallel properties and exact collision pair maxima.
 
-Pair evaluation remains quadratic in the active cohort size. A fixed maximum
-of 4096 reduction lanes per box bounds scratch independently of pair count.
+Pair evaluation remains quadratic in the active cohort size. A configurable cap
+on reduction lanes per box bounds scratch independently of pair count.
 Selection, acceptance, merge admission and random draws use the original
 sequential device function.
 
@@ -21,7 +21,7 @@ class _PreparedBrownianWork
 
 Retain all parallel scratch and exact launch inputs during setup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L552-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L556-L652)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.active
 
@@ -31,7 +31,7 @@ Retain all parallel scratch and exact launch inputs during setup.
 active: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L558-L558)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L562-L562)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.capture
 
@@ -41,7 +41,7 @@ active: Any
 capture: Any = field(default_factory=CaptureData)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L565-L565)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L569-L569)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.counts
 
@@ -51,7 +51,7 @@ capture: Any = field(default_factory=CaptureData)
 counts: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L559-L559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L563-L563)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.device
 
@@ -61,7 +61,7 @@ counts: Any
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L562-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L566-L566)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.ion_data
 
@@ -71,7 +71,7 @@ device: Any
 ion_data: Any = field(default_factory=IonPairData)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L564-L564)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L568-L568)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.ion_setup
 
@@ -81,7 +81,7 @@ ion_data: Any = field(default_factory=IonPairData)
 ion_setup: Callable | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L566-L566)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L570-L570)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.majorants
 
@@ -91,7 +91,7 @@ ion_setup: Callable | None = None
 majorants: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L561-L561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L565-L565)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.mean_density
 
@@ -101,7 +101,7 @@ majorants: Any
 mean_density: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L567-L567)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L571-L571)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.partials
 
@@ -111,7 +111,7 @@ mean_density: Any = None
 partials: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L560-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L564-L564)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.property_inputs
 
@@ -121,7 +121,7 @@ partials: Any
 property_inputs: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L557-L557)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L561-L561)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.selector_inputs
 
@@ -131,7 +131,7 @@ property_inputs: tuple[Any, ...]
 selector_inputs: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L556-L556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L560-L560)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.work_counts
 
@@ -141,7 +141,7 @@ selector_inputs: tuple[Any, ...]
 work_counts: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L563-L563)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L567-L567)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.__init__
 
@@ -163,7 +163,7 @@ def enqueue(failure)
 
 Prepare rates and select using the legacy internal entry point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L645-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L649-L652)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.prepare_rates
 
@@ -175,7 +175,7 @@ def prepare_rates(failure)
 
 Enqueue retained work without allocation or observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L569-L625)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L573-L629)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.select
 
@@ -187,7 +187,7 @@ def select(failure, selected_dt=None)
 
 Select pairs only after all boxes pass budget admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L627-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L631-L647)
 
 ## particula.gpu.kernels._brownian_parallel._additive_pair_maxima
 
@@ -199,7 +199,7 @@ def _additive_pair_maxima(masses: Any, concentration: Any, density: Any, volume:
 
 Reduce exact additive rates with bounded scratch and int64 pair ranks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L432-L549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L436-L553)
 
 ## particula.gpu.kernels._brownian_parallel._charged_pair_maxima
 
@@ -211,7 +211,7 @@ def _charged_pair_maxima(radii: wp.array2d(dtype=wp.float64), masses: wp.array2d
 
 Tile the upper pair matrix across bounded lanes without storing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L244-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L248-L312)
 
 ## particula.gpu.kernels._brownian_parallel._compact_active
 
@@ -223,7 +223,7 @@ def _compact_active(active: wp.array2d(dtype=wp.int32), indices: wp.array2d(dtyp
 
 Preserve ascending source indices, independent of GPU scheduling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L158-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L162-L182)
 
 ## particula.gpu.kernels._brownian_parallel._finish_maxima
 
@@ -235,7 +235,7 @@ def _finish_maxima(partials: wp.array2d(dtype=wp.float64), majorants: wp.array(d
 
 Reduce finite maxima without floating-point sum reordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L311-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L315-L330)
 
 ## particula.gpu.kernels._brownian_parallel._mean_material_density
 
@@ -247,7 +247,7 @@ def _mean_material_density(masses: wp.array3d(dtype=wp.float64), density: wp.arr
 
 Retain the native strategy's mean over positive-mass material slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L129-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L133-L159)
 
 ## particula.gpu.kernels._brownian_parallel._pair_maxima
 
@@ -259,7 +259,7 @@ def _pair_maxima(radii: wp.array2d(dtype=wp.float64), diffusivities: wp.array2d(
 
 Tile the upper pair matrix across bounded lanes without storing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L181-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L185-L245)
 
 ## particula.gpu.kernels._brownian_parallel._properties
 
@@ -271,7 +271,7 @@ def _properties(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(
 
 Evaluate the original transport formulas independently per slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L41-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L45-L130)
 
 ## particula.gpu.kernels._brownian_parallel._select_brownian
 
@@ -283,16 +283,16 @@ def _select_brownian(masses: Any, concentration: Any, density: Any, volume: Any,
 
 Select from parallel properties and maxima with the original RNG code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L329-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L333-L433)
 
 ## particula.gpu.kernels._brownian_parallel.prepare_brownian_work
 
 *function*
 
 ```python
-def prepare_brownian_work(selector_inputs, device, work_counts=None, capture=None)
+def prepare_brownian_work(selector_inputs, device, work_counts=None, capture=None, *, max_pair_lanes=DEFAULT_MAX_PAIR_LANES)
 ```
 
-Allocate O(BN) flags and at most 4096 fp64 maxima per box.
+Allocate O(BN) flags and a bounded number of fp64 maxima per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L651-L674)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L655-L683)

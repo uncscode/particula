@@ -11,6 +11,16 @@ scratch is allocated at preparation and overwritten before each use.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L1-L1)
 
+## particula.gpu.kernels._condensation_parallel.BATCHED_MIN_SLOTS
+
+*attribute* · *module attribute*
+
+```python
+BATCHED_MIN_SLOTS = 640
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L18-L18)
+
 ## particula.gpu.kernels._condensation_parallel.CHUNK_SIZE
 
 *attribute* · *module attribute*
@@ -21,12 +31,22 @@ CHUNK_SIZE = 256
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L16-L16)
 
-## particula.gpu.kernels._condensation_parallel.MIN_SLOTS
+## particula.gpu.kernels._condensation_parallel.LEGACY_MIN_SLOTS
 
 *attribute* · *module attribute*
 
 ```python
-MIN_SLOTS = 4096
+LEGACY_MIN_SLOTS = 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L19-L19)
+
+## particula.gpu.kernels._condensation_parallel.SINGLE_BOX_MIN_SLOTS
+
+*attribute* · *module attribute*
+
+```python
+SINGLE_BOX_MIN_SLOTS = 512
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L17-L17)
@@ -41,7 +61,7 @@ class _ReductionWork
 
 Private scratch, retained by the prepared call and its captured graph.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L165-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L176-L183)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.negative
 
@@ -51,7 +71,7 @@ Private scratch, retained by the prepared call and its captured graph.
 negative: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L170-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L181-L181)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.partial
 
@@ -61,7 +81,7 @@ negative: Any
 partial: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L171-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L182-L182)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.positive
 
@@ -71,7 +91,7 @@ partial: Any
 positive: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L180-L180)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.status
 
@@ -81,7 +101,7 @@ positive: Any
 status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L172-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L183-L183)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.__init__
 
@@ -101,7 +121,7 @@ def __init__(positive: Any, negative: Any, partial: Any, status: Any) -> None
 def _candidate_chunks(candidate: Any, concentration: Any, masses: Any, mapping: Any, volume: Any, kind: wp.int32, uptake: Any, release: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L20-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L31-L63)
 
 ## particula.gpu.kernels._condensation_parallel._correct_transfer
 
@@ -111,7 +131,7 @@ def _candidate_chunks(candidate: Any, concentration: Any, masses: Any, mapping: 
 def _correct_transfer(finalized: Any, masses: Any, mapping: Any, status: Any, attempt: wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L107-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L118-L141)
 
 ## particula.gpu.kernels._condensation_parallel._energy_chunks
 
@@ -121,7 +141,7 @@ def _correct_transfer(finalized: Any, masses: Any, mapping: Any, status: Any, at
 def _energy_chunks(total: Any, concentration: Any, mapping: Any, volume: Any, kind: wp.int32, partial: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L133-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L144-L163)
 
 ## particula.gpu.kernels._condensation_parallel._finish_candidates
 
@@ -131,7 +151,7 @@ def _energy_chunks(total: Any, concentration: Any, mapping: Any, volume: Any, ki
 def _finish_candidates(positive: Any, negative: Any, demand: Any, release: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L55-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L66-L76)
 
 ## particula.gpu.kernels._condensation_parallel._finish_energy
 
@@ -141,7 +161,7 @@ def _finish_candidates(positive: Any, negative: Any, demand: Any, release: Any)
 def _finish_energy(partial: Any, latent: Any, energy: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L155-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L166-L173)
 
 ## particula.gpu.kernels._condensation_parallel._finish_transfer
 
@@ -151,7 +171,7 @@ def _finish_energy(partial: Any, latent: Any, energy: Any)
 def _finish_transfer(partial: Any, gas: Any, delta: Any, status: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L91-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L102-L115)
 
 ## particula.gpu.kernels._condensation_parallel._transfer_chunks
 
@@ -161,7 +181,7 @@ def _finish_transfer(partial: Any, gas: Any, delta: Any, status: Any)
 def _transfer_chunks(transfer: Any, concentration: Any, mapping: Any, volume: Any, kind: wp.int32, partial: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L68-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L79-L99)
 
 ## particula.gpu.kernels._condensation_parallel.candidates
 
@@ -173,7 +193,19 @@ def candidates(p)
 
 Reduce proposals into the same full-gas demand/release outputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L184-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L195-L218)
+
+## particula.gpu.kernels._condensation_parallel.default_reduction
+
+*function*
+
+```python
+def default_reduction(shape, device)
+```
+
+Select a cutoff using the measured single-vapor CUDA workloads.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L22-L28)
 
 ## particula.gpu.kernels._condensation_parallel.energy
 
@@ -185,7 +217,7 @@ def energy(p)
 
 Reduce accumulated transfer to extensive energy in full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L253-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L264-L285)
 
 ## particula.gpu.kernels._condensation_parallel.finalized
 
@@ -197,7 +229,7 @@ def finalized(p)
 
 Reconcile rounded uptake with a fixed capture-safe sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L210-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L221-L261)
 
 ## particula.gpu.kernels._condensation_parallel.prepare
 
@@ -209,4 +241,4 @@ def prepare(boxes, slots, gases, device)
 
 Allocate O(B G ceil(N/256)) storage once, outside stepping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L175-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L186-L192)

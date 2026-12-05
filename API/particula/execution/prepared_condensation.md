@@ -68,7 +68,19 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L344-L486)
+
+## particula.execution.prepared_condensation.configure_reduction
+
+*function*
+
+```python
+def configure_reduction(plans, mode, shape, device)
+```
+
+Freeze the summation order in built-in condensation checkpoints.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L341)
 
 ## particula.execution.prepared_condensation.plan_condensation
 

@@ -3301,7 +3301,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.box_process.BoxProcess._advance_box
 
@@ -3420,7 +3420,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -3436,7 +3436,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -3450,7 +3451,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.box_process.BoxProcess.rate
 
@@ -3497,7 +3498,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.box_process.FunctionProcess
 
@@ -3709,7 +3710,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.box_process.FunctionProcess._advance_box
 
@@ -3828,7 +3829,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -3844,7 +3845,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -3858,7 +3860,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.box_process.FunctionProcess.rate
 
@@ -3905,7 +3907,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.box_process._check_candidate
 
@@ -11117,7 +11119,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.cpu_transfer.CPUTransfer._advance_box
 
@@ -11236,7 +11238,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -11252,7 +11254,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -11266,7 +11269,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.cpu_transfer.CPUTransfer.rate
 
@@ -11313,7 +11316,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.cpu_transfer._CPUTransferAdapter
 
@@ -26968,7 +26971,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.chemistry.process.GasChemistry._advance_box
 
@@ -27087,7 +27090,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -27103,7 +27106,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -27117,7 +27121,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.chemistry.process.GasChemistry.rate
 
@@ -27164,7 +27168,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.chemistry.process._integrate_problem
 
@@ -27425,7 +27429,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry._advance_box
 
@@ -27544,7 +27548,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -27560,7 +27564,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -27574,7 +27579,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.chemistry.resolved.ResolvedChemistry.rate
 
@@ -27621,7 +27626,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.chemistry.resolved._BoxKinetics
 
@@ -51386,7 +51391,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.ions.cleanup.IonNeutralCleanup._advance_box
 
@@ -51491,7 +51496,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -51507,7 +51512,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -51521,7 +51527,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.ions.cleanup.IonNeutralCleanup.rate
 
@@ -51568,7 +51574,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -51792,7 +51798,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.ions.coagulation.AtmosphericCoagulation._advance_box
 
@@ -51897,7 +51903,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -51913,7 +51919,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -51927,7 +51934,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.ions.coagulation.AtmosphericCoagulation.rate
 
@@ -51974,7 +51981,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -52095,7 +52102,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.ions.condensation.IonCondensationExclusion._advance_box
 
@@ -52200,7 +52207,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -52216,7 +52223,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -52230,7 +52238,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.ions.condensation.IonCondensationExclusion.rate
 
@@ -52277,7 +52285,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -52482,7 +52490,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.ions.source.IonPairSource._advance_box
 
@@ -52587,7 +52595,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -52603,7 +52611,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -52617,7 +52626,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.ions.source.IonPairSource.rate
 
@@ -52664,7 +52673,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -60519,7 +60528,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.optical_heating.OpticalHeating._advance_box
 
@@ -60638,7 +60647,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -60654,7 +60663,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -60668,7 +60678,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.optical_heating.OpticalHeating.rate
 
@@ -60715,7 +60725,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.optical_heating.heating_step
 
@@ -64162,7 +64172,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.particle_process.Coagulation.execute
 
@@ -64187,7 +64197,7 @@ this method retain responsibility for their own execution semantics.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -64203,7 +64213,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -64217,7 +64228,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.particle_process.Coagulation.rate
 
@@ -64264,7 +64275,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.particle_process.Dilution
 
@@ -64541,14 +64552,14 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.particle_process.Dilution.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -64564,7 +64575,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -64578,7 +64590,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.particle_process.Dilution.resume
 
@@ -64611,7 +64623,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.particle_process.DilutionStrategyProtocol
 
@@ -64924,7 +64936,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.particle_process.MassCondensation.execute
 
@@ -64949,7 +64961,7 @@ this method retain responsibility for their own execution semantics.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -64965,7 +64977,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -64979,7 +64992,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.particle_process.MassCondensation.rate
 
@@ -65026,7 +65039,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.particle_process.Nucleation
 
@@ -65280,7 +65293,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.particle_process.Nucleation.execute
 
@@ -65305,7 +65318,7 @@ this method retain responsibility for their own execution semantics.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -65321,7 +65334,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -65335,7 +65349,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.particle_process.Nucleation.rate
 
@@ -65382,7 +65396,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.particle_process.NucleationCommitConfig
 
@@ -65807,7 +65821,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.particle_process.WallLoss.execute
 
@@ -65832,7 +65846,7 @@ this method retain responsibility for their own execution semantics.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -65848,7 +65862,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -65862,7 +65877,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.particle_process.WallLoss.rate
 
@@ -65909,7 +65924,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.particle_process._NativeBatchRunnable
 
@@ -66053,7 +66068,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable._execute_box
 
@@ -66106,7 +66121,7 @@ this method retain responsibility for their own execution semantics.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -66122,7 +66137,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -66136,7 +66152,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.dynamics.particle_process._NativeBatchRunnable.rate
 
@@ -66183,7 +66199,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.dynamics.particle_process._is_real_scalar
 
@@ -72918,7 +72934,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.equilibria.Equilibria._advance_box
 
@@ -73037,7 +73053,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -73053,7 +73069,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -73067,7 +73084,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.equilibria.Equilibria.resume
 
@@ -73100,7 +73117,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.equilibria.EquilibriaFactory
 
@@ -74225,7 +74242,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.equilibria.equilibria.Equilibria._advance_box
 
@@ -74344,7 +74361,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -74360,7 +74377,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -74374,7 +74392,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.equilibria.equilibria.Equilibria.resume
 
@@ -74407,7 +74425,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -79178,6 +79196,7 @@ invalid.
 - `particula.execution.gpu_resources`
 - `particula.execution.gpu_restart`
 - `particula.execution.gpu_session`
+- `particula.execution.gpu_timing`
 - `particula.execution.graph_capture`
 - `particula.execution.inverse_chemistry`
 - `particula.execution.inverse_condensation`
@@ -82510,7 +82529,7 @@ promised after a writer-capable failure.
 CPUCondensationAdapter = CPUCondensationExecutionAdapter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1046-L1046)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1050-L1050)
 
 ## particula.execution.adapters.condensation.WarpCondensationAdapter
 
@@ -82520,7 +82539,7 @@ CPUCondensationAdapter = CPUCondensationExecutionAdapter
 WarpCondensationAdapter = WarpCondensationExecutionAdapter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1047-L1047)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L1051-L1051)
 
 ## particula.execution.adapters.condensation.CPUCondensationExecutionAdapter
 
@@ -82540,7 +82559,7 @@ return the original aerosol, and successful results declare state mutation.
 Backend exceptions propagate unchanged. This adapter is concrete-only and
 must be imported from ``particula.execution.adapters.condensation``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L802-L861)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L804-L863)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionAdapter.execute
 
@@ -82567,7 +82586,7 @@ Execute one exact CPU thermal correction state without fallback or
 - `ValueError` — If controls or the selected profile are invalid, latent
 heat is enabled, or the runnable returns another aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L814-L861)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L816-L863)
 
 ## particula.execution.adapters.condensation.CPUCondensationExecutionState
 
@@ -82597,7 +82616,7 @@ frozen fields prevent rebinding only.
 
 - `TypeError` — If ``state`` or ``runnable`` is not the required exact type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L617-L665)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L619-L667)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.context
 
@@ -82607,7 +82626,7 @@ frozen fields prevent rebinding only.
 context: object = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L643-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L645-L645)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.runnable
 
@@ -82617,7 +82636,7 @@ context: object = None
 runnable: MassCondensation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L641-L641)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L643-L643)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.state
 
@@ -82627,7 +82646,7 @@ runnable: MassCondensation
 state: CPUCondensationState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L638-L638)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L640-L640)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.sub_steps
 
@@ -82637,7 +82656,7 @@ state: CPUCondensationState
 sub_steps: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L640-L640)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L642-L642)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.time_step
 
@@ -82647,7 +82666,7 @@ sub_steps: object
 time_step: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L639-L639)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L641-L641)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.backend_payload
 
@@ -82663,7 +82682,7 @@ Return the exact caller-owned CPU aerosol payload.
 
 - (`Aerosol`) — The aerosol retained by the inventory finalization state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L659-L665)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L661-L667)
 
 ### particula.execution.adapters.condensation.CPUCondensationExecutionState.__init__
 
@@ -82691,7 +82710,7 @@ Validate exact inventory finalization-state and runnable carrier
 - `TypeError` — If ``state`` or ``runnable`` is not the required exact
 type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L645-L656)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L647-L658)
 
 ## particula.execution.adapters.condensation.CPUCondensationState
 
@@ -82876,7 +82895,7 @@ This concrete-only adapter is imported from
 ``particula.execution.adapters.condensation``. It forwards the exact
 native kernel tuple without reconstructing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L864-L974)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L866-L978)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionAdapter.execute
 
@@ -82912,7 +82931,7 @@ Direct errors propagate unchanged.
 - `ImportError` — If the optional Warp kernel cannot be imported after
 successful preflight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L940-L974)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L944-L978)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionAdapter.prepare
 
@@ -82939,7 +82958,7 @@ Validate and bind one resident state for repeated device enqueues.
 - `ValueError` — If controls, profile, or selected sidecars are invalid.
 - `ImportError` — If the optional Warp kernel cannot be imported.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L883-L938)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L885-L942)
 
 ## particula.execution.adapters.condensation.WarpCondensationExecutionState
 
@@ -82964,7 +82983,7 @@ Construction neither imports a kernel nor inspects retained resources.
 
 - `TypeError` — If ``state`` is not an exact ``WarpCondensationState``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L668-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L670-L706)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.state
 
@@ -82974,7 +82993,7 @@ Construction neither imports a kernel nor inspects retained resources.
 state: WarpCondensationState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L684-L684)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L686-L686)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.time_step
 
@@ -82984,7 +83003,7 @@ state: WarpCondensationState
 time_step: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L685-L685)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L687-L687)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.backend_payload
 
@@ -83001,7 +83020,7 @@ Return the exact caller-owned resident primary payload.
 - (`object`) — The ``(particles, gas, environment)`` tuple from the inventory
 - (`object`) — finalization state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L697-L704)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L699-L706)
 
 ### particula.execution.adapters.condensation.WarpCondensationExecutionState.__init__
 
@@ -83027,7 +83046,7 @@ Validate the exact inventory finalization Warp state carrier type.
 
 - `TypeError` — If ``state`` is not an exact ``WarpCondensationState``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L687-L694)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L689-L696)
 
 ## particula.execution.adapters.condensation.WarpCondensationState
 
@@ -83072,6 +83091,7 @@ containers and sidecars remain caller-owned and mutable.
 - `surface_tension` (`object | None`) (default: `None`) — Optional material-order float64 vector [N/m].
 - `mass_accommodation` (`object | None`) (default: `None`) — Optional full-gas float64 dimensionless vector.
 - `diffusion_coefficient_vapor` (`object | None`) (default: `None`) — Optional full-gas float64 vector [m²/s].
+- `reduction` (`str | None`) (default: `None`) — Optional fixed serial or chunked slot summation.
 
 **Raises**
 
@@ -83082,7 +83102,7 @@ validation requires it.
 - `ValueError` — If primary metadata, required thermodynamics, writable
 output metadata, or writable-output ownership is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L310-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L310-L616)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.activity_surface
 
@@ -83092,7 +83112,7 @@ output metadata, or writable-output ownership is invalid.
 activity_surface: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L364-L364)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.config
 
@@ -83102,7 +83122,7 @@ activity_surface: object | None = None
 config: CondensationExecutionConfig
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L358-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L359-L359)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.diffusion_coefficient_vapor
 
@@ -83112,7 +83132,7 @@ config: CondensationExecutionConfig
 diffusion_coefficient_vapor: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L372-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L373-L373)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.energy_transfer
 
@@ -83122,7 +83142,7 @@ diffusion_coefficient_vapor: object | None = None
 energy_transfer: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L368-L368)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.environment
 
@@ -83132,7 +83152,7 @@ energy_transfer: object | None = None
 environment: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L361-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L362-L362)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.gas
 
@@ -83142,7 +83162,7 @@ environment: object
 gas: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L360-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L361-L361)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.latent_heat
 
@@ -83152,7 +83172,7 @@ gas: object
 latent_heat: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L367-L367)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.mass_accommodation
 
@@ -83162,7 +83182,7 @@ latent_heat: object | None = None
 mass_accommodation: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L371-L371)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L372-L372)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.mass_transfer
 
@@ -83172,7 +83192,7 @@ mass_accommodation: object | None = None
 mass_transfer: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L366-L366)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.particles
 
@@ -83182,7 +83202,17 @@ mass_transfer: object | None = None
 particles: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L359-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L360-L360)
+
+### particula.execution.adapters.condensation.WarpCondensationState.reduction
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+reduction: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L374-L374)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.scratch_buffers
 
@@ -83192,7 +83222,7 @@ particles: object
 scratch_buffers: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L365-L365)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.species_binding
 
@@ -83202,7 +83232,7 @@ scratch_buffers: object | None = None
 species_binding: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L369-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L370-L370)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.surface_tension
 
@@ -83212,7 +83242,7 @@ species_binding: object | None = None
 surface_tension: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L370-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L371-L371)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.thermal_work
 
@@ -83222,7 +83252,7 @@ surface_tension: object | None = None
 thermal_work: object | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L368-L368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L369-L369)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.thermodynamics
 
@@ -83232,7 +83262,7 @@ thermal_work: object | None = None
 thermodynamics: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L362-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L363-L363)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.backend_payload
 
@@ -83248,14 +83278,14 @@ Return the three caller-owned primary containers by identity.
 
 - (`tuple[object, object, object]`) — The ``(particles, gas, environment)`` primary-container tuple.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L608-L614)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L610-L616)
 
 ### particula.execution.adapters.condensation.WarpCondensationState.__init__
 
 *method*
 
 ```python
-def __init__(config: CondensationExecutionConfig, particles: object, gas: object, environment: object, thermodynamics: object, activity_surface: object | None = None, scratch_buffers: object | None = None, mass_transfer: object | None = None, latent_heat: object | None = None, energy_transfer: object | None = None, thermal_work: object | None = None, species_binding: object | None = None, surface_tension: object | None = None, mass_accommodation: object | None = None, diffusion_coefficient_vapor: object | None = None) -> None
+def __init__(config: CondensationExecutionConfig, particles: object, gas: object, environment: object, thermodynamics: object, activity_surface: object | None = None, scratch_buffers: object | None = None, mass_transfer: object | None = None, latent_heat: object | None = None, energy_transfer: object | None = None, thermal_work: object | None = None, species_binding: object | None = None, surface_tension: object | None = None, mass_accommodation: object | None = None, diffusion_coefficient_vapor: object | None = None, reduction: str | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L0-L0)
@@ -83281,7 +83311,7 @@ invalid.
 - `ValueError` — If required metadata, thermodynamics, or writable
 output ownership is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L374-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L376-L427)
 
 ### particula.execution.adapters.condensation.WarpCondensationState._validate_optional_outputs
 
@@ -83301,7 +83331,7 @@ Validate optional outputs and ownership against primary state.
 - `species` (`int`) — Number of validated species in the primary state.
 - `device` (`Any`) — Device metadata from the validated mass storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L551-L605)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L553-L607)
 
 ### particula.execution.adapters.condensation.WarpCondensationState._validate_population_binding
 
@@ -83313,7 +83343,7 @@ def _validate_population_binding() -> None
 
 Require a matching native mapping without reading payloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L427-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L429-L437)
 
 ### particula.execution.adapters.condensation.WarpCondensationState._validate_primary_arrays
 
@@ -83337,7 +83367,7 @@ Validate all primary Warp arrays and return the mass storage.
 
 - `ValueError` — If a required primary array is missing or malformed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L437-L549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L439-L551)
 
 ## particula.execution.adapters.condensation._PreparedWarpCondensationBinding
 
@@ -83364,7 +83394,7 @@ not provided.
 - `prepared` (`Any`) — Private kernel record produced during preparation.
 - `enqueue` (`Any`) — Private device-only enqueue callable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L707-L742)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L709-L744)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.enqueue
 
@@ -83374,7 +83404,7 @@ not provided.
 enqueue: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L728-L728)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L730-L730)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.prepared
 
@@ -83384,7 +83414,7 @@ enqueue: Any
 prepared: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L727-L727)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L729-L729)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.state
 
@@ -83394,7 +83424,7 @@ prepared: Any
 state: WarpCondensationExecutionState
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L726-L726)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L728-L728)
 
 ### particula.execution.adapters.condensation._PreparedWarpCondensationBinding.__init__
 
@@ -83427,7 +83457,7 @@ Enqueue the retained kernel call without repeating setup.
 existing runtime validation failure. Post-launch rollback is
 not provided.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L730-L742)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L732-L744)
 
 ## particula.execution.adapters.condensation._dtype_itemsize
 
@@ -83468,7 +83498,7 @@ Lazily resolve the prepared direct Warp kernel path after preflight.
 
 - `ImportError` — If the optional Warp kernel dependencies are unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L776-L799)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L778-L801)
 
 ## particula.execution.adapters.condensation._memory_range
 
@@ -83538,7 +83568,7 @@ Reject semantic latent heat at the selected isothermal boundary.
 
 - `ValueError` — If the configuration enables latent heat.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L761-L773)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L763-L775)
 
 ## particula.execution.adapters.condensation._validate_array
 
@@ -83611,7 +83641,7 @@ Validate semantic-profile sidecars before native kernel resolution.
 - `ValueError` — If a required sidecar is missing or incompatible with the
 selected latent-heat, activity, or surface-tension semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L977-L1042)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L981-L1046)
 
 ## particula.execution.adapters.condensation._validate_time_step
 
@@ -83632,7 +83662,7 @@ Validate a non-boolean, finite, nonnegative real time step.
 - `TypeError` — If ``time_step`` is not a non-boolean real scalar.
 - `ValueError` — If ``time_step`` is non-finite or negative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L745-L758)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/adapters/condensation.py#L747-L760)
 
 ---
 
@@ -86066,7 +86096,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.execution.cohort.SeedCohort._advance_box
 
@@ -86171,7 +86201,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -86187,7 +86217,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -86201,7 +86232,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.execution.cohort.SeedCohort.rate
 
@@ -86248,7 +86279,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -88631,7 +88662,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.execution.crossings.DiameterCrossings._advance_box
 
@@ -88736,7 +88767,7 @@ Declare numeric destinations for transactional publication.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -88752,7 +88783,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -88766,7 +88798,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.execution.crossings.DiameterCrossings.rate
 
@@ -88813,7 +88845,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ---
 
@@ -100296,6 +100328,313 @@ an unavailable runtime.
 
 ---
 
+# particula.execution.gpu_timing
+
+*module*
+
+Measure complete CUDA simulations with fresh state for every trial.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L1-L1)
+
+## particula.execution.gpu_timing.CoagulationTiming
+
+*class* · *dataclass*
+
+```python
+class CoagulationTiming(GpuTiming)
+```
+
+Bases: `particula.execution.gpu_timing.GpuTiming`
+
+A measured pair-lane cap and condensation mode ready for prepare().
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L160-L173)
+
+### particula.execution.gpu_timing.CoagulationTiming.coagulation_work_config
+
+*attribute* · *instance attribute*
+
+```python
+coagulation_work_config: CoagulationWorkConfig
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L164-L164)
+
+### particula.execution.gpu_timing.CoagulationTiming.condensation_reduction
+
+*attribute* · *instance attribute*
+
+```python
+condensation_reduction: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L165-L165)
+
+### particula.execution.gpu_timing.CoagulationTiming.configuration
+
+*attribute* · *instance attribute*
+
+```python
+configuration: str
+```
+
+Inherited from: `particula.execution.gpu_timing.GpuTiming`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L19-L19)
+
+### particula.execution.gpu_timing.CoagulationTiming.samples_s
+
+*attribute* · *instance attribute*
+
+```python
+samples_s: tuple[float, ...]
+```
+
+Inherited from: `particula.execution.gpu_timing.GpuTiming`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L20-L20)
+
+### particula.execution.gpu_timing.CoagulationTiming.prepare_options
+
+*property*
+
+```python
+prepare_options: dict
+```
+
+Return the selected execution settings for a new simulation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L168-L173)
+
+### particula.execution.gpu_timing.CoagulationTiming.mean_s
+
+*property*
+
+```python
+mean_s: float
+```
+
+Inherited from: `particula.execution.gpu_timing.GpuTiming`
+
+Arithmetic mean complete trial duration.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L33-L35)
+
+### particula.execution.gpu_timing.CoagulationTiming.median_s
+
+*property*
+
+```python
+median_s: float
+```
+
+Inherited from: `particula.execution.gpu_timing.GpuTiming`
+
+Median complete trial duration.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L28-L30)
+
+### particula.execution.gpu_timing.CoagulationTiming.minimum_s
+
+*property*
+
+```python
+minimum_s: float
+```
+
+Inherited from: `particula.execution.gpu_timing.GpuTiming`
+
+Fastest complete trial, used to rank configurations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L23-L25)
+
+### particula.execution.gpu_timing.CoagulationTiming.__init__
+
+*method*
+
+```python
+def __init__(configuration: str, samples_s: tuple[float, ...], coagulation_work_config: CoagulationWorkConfig, condensation_reduction: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L0-L0)
+
+## particula.execution.gpu_timing.GpuTiming
+
+*class* · *dataclass*
+
+```python
+class GpuTiming
+```
+
+Wall times in seconds for one validated execution configuration.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L15-L35)
+
+### particula.execution.gpu_timing.GpuTiming.configuration
+
+*attribute* · *instance attribute*
+
+```python
+configuration: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L19-L19)
+
+### particula.execution.gpu_timing.GpuTiming.samples_s
+
+*attribute* · *instance attribute*
+
+```python
+samples_s: tuple[float, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L20-L20)
+
+### particula.execution.gpu_timing.GpuTiming.mean_s
+
+*property*
+
+```python
+mean_s: float
+```
+
+Arithmetic mean complete trial duration.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L33-L35)
+
+### particula.execution.gpu_timing.GpuTiming.median_s
+
+*property*
+
+```python
+median_s: float
+```
+
+Median complete trial duration.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L28-L30)
+
+### particula.execution.gpu_timing.GpuTiming.minimum_s
+
+*property*
+
+```python
+minimum_s: float
+```
+
+Fastest complete trial, used to rank configurations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L23-L25)
+
+### particula.execution.gpu_timing.GpuTiming.__init__
+
+*method*
+
+```python
+def __init__(configuration: str, samples_s: tuple[float, ...]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L0-L0)
+
+## particula.execution.gpu_timing._run_prepared
+
+*function*
+
+```python
+def _run_prepared(process, aerosol, time_step, steps, device, capture, options)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L94-L104)
+
+## particula.execution.gpu_timing.time_gpu_configurations
+
+*function*
+
+```python
+def time_gpu_configurations(cases: Mapping[str, Callable[[], T]], *, validate: Callable[[T], None], device: str = 'cuda:0', repetitions: int = 32, seed: int = 1828) -> tuple[GpuTiming, ...]
+```
+
+Rank equivalent simulations by their minimum synchronized wall time.
+
+**Parameters**
+
+- `cases` (`Mapping[str, Callable[[], T]]`) — Named callbacks. Each must build fresh equivalent initial state, run the same physical workload on the selected device, and return the desired output. All work in the callback is timed.
+- `validate` (`Callable[[T], None]`) — Check each returned output against the scientific reference outside the timed region. Raise on failure to abort the comparison.
+- `device` (`str`) (default: `'cuda:0'`) — CUDA device on which every callback enqueues its work.
+- `repetitions` (`int`) (default: `32`) — Positive number of measured trials per configuration. One additional complete trial warms each configuration.
+- `seed` (`int`) (default: `1828`) — Seed for shuffling the execution order within each round.
+
+**Returns**
+
+- (`tuple[GpuTiming, ...]`) — Results ordered fastest first. Ties retain the input mapping order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L38-L91)
+
+## particula.execution.gpu_timing.tune_coagulation_work
+
+*function*
+
+```python
+def tune_coagulation_work(process, aerosol, *, time_step: float, steps: int, validate, lane_caps: tuple[int, ...] = (4096, 1024, 16384, 65536), coagulation_work_config: CoagulationWorkConfig | None = None, device: str = 'cuda:0', capture: bool = True, repetitions: int = 32, seed: int = 1828, **prepare_options) -> tuple[CoagulationTiming, ...]
+```
+
+Rank pair-work splits on a fixed coagulation or coupled workload.
+
+**Parameters**
+
+- `process` — Built-in coagulation runnable or sequence containing it. A sequence containing built-in condensation also tests both of its reductions unless a condensation_reduction is supplied.
+- `aerosol` — Initial native aerosol uploaded afresh for each trial.
+- `time_step` (`float`) — Fixed outer step [s].
+- `steps` (`int`) — Number of outer steps per trial.
+- `validate` — Check each detached final aerosol against a reference.
+- `lane_caps` (`tuple[int, ...]`) (default: `(4096, 1024, 16384, 65536)`) — Maximum pair-reduction lanes per box to compare. Caps producing identical lane counts at this capacity are tested once.
+- `coagulation_work_config` (`CoagulationWorkConfig | None`) (default: `None`) — Shared admission and memory budgets.
+- `device` (`str`) (default: `'cuda:0'`) — CUDA device for every trial.
+- `capture` (`bool`) (default: `True`) — Include graph capture and replay when true.
+- `repetitions` (`int`) (default: `32`) — Number of measured trials per distinct configuration.
+- `seed` (`int`) (default: `1828`) — Measurement-order seed. Pass root_seed for simulation randomness.
+- `**prepare_options` (default: `{}`) — Shared production options passed to prepare().
+
+**Returns**
+
+- (`CoagulationTiming`) — Timings ordered by minimum complete elapsed time. Apply the winning
+- (`...`) — prepare_options alongside the same timestep, seed and other settings.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L176-L284)
+
+## particula.execution.gpu_timing.tune_condensation_reduction
+
+*function*
+
+```python
+def tune_condensation_reduction(process, aerosol, *, time_step: float, steps: int, validate, device: str = 'cuda:0', capture: bool = True, repetitions: int = 32, seed: int = 1828, **prepare_options) -> tuple[GpuTiming, ...]
+```
+
+Compare serial and chunked summation on a user's prepared simulation.
+
+**Parameters**
+
+- `process` — Runnable or ordered sequence including built-in condensation.
+- `aerosol` — Initial host aerosol, uploaded afresh for every run.
+- `time_step` (`float`) — Fixed outer step in seconds.
+- `steps` (`int`) — Number of outer steps in the production workload.
+- `validate` — Check each detached final aerosol against a reference.
+- `device` (`str`) (default: `'cuda:0'`) — CUDA device for all trials.
+- `capture` (`bool`) (default: `True`) — Include CUDA graph capture and replay when true.
+- `repetitions` (`int`) (default: `32`) — Number of measured runs per mode after warm-up.
+- `seed` (`int`) (default: `1828`) — Measurement-order seed, independent of the simulation RNG.
+- `**prepare_options` (default: `{}`) — Other shared prepare options such as root_seed.
+
+**Returns**
+
+- (`GpuTiming`) — Timings ranked by minimum complete preparation, advance, snapshot
+- (`...`) — and close time. Pass the first configuration as condensation_reduction
+- (`tuple[GpuTiming, ...]`) — when preparing the production run.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_timing.py#L107-L157)
+
+---
+
 # particula.execution.graph_capture
 
 *module*
@@ -106769,12 +107108,12 @@ It leaves particle state and process configuration unchanged.
 *function*
 
 ```python
-def prepare_simulation(processes: tuple[Any, ...], aerosol: Aerosol, *, backend: Backend = Backend.WARP, device: str = 'cuda:0', time_step: float, root_seed: int = 0, logical_box_ids: tuple[str, ...] | None = None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare_simulation(processes: tuple[Any, ...], aerosol: Aerosol, *, backend: Backend = Backend.WARP, device: str = 'cuda:0', time_step: float, root_seed: int = 0, logical_box_ids: tuple[str, ...] | None = None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Validate the ordered process plan before uploading native state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L786-L888)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L786-L901)
 
 ---
 
@@ -107001,7 +107340,7 @@ def _auxiliary_layout(dimensions, plans)
 
 Return canonical array types and shapes for the planned observers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L262-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L282-L313)
 
 ## particula.execution.prepared_checkpoint._host_state
 
@@ -107025,7 +107364,7 @@ def _preflight(processes, saved, backend, device, process_registry=None)
 
 Reject schema/configuration/device drift before any allocation/upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L154-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L174-L279)
 
 ## particula.execution.prepared_checkpoint._restore_after_binding
 
@@ -107042,7 +107381,7 @@ direct adapters initialize shared registry buffers and thermodynamics at
 setup, so restore their exact checkpoint contents after compilation. Keep
 staging alive until the dedicated stream finishes every copy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L338-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L358-L402)
 
 ## particula.execution.prepared_checkpoint._restore_work_policy
 
@@ -107052,9 +107391,9 @@ staging alive until the dedicated stream finishes every copy.
 def _restore_work_policy(plans, saved)
 ```
 
-Recover the exact sampler and optional adaptive controller versions.
+Recover fixed reduction, sampling, and optional subcycling policies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L98-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L98-L171)
 
 ## particula.execution.prepared_checkpoint._validate_auxiliary
 
@@ -107066,7 +107405,7 @@ def _validate_auxiliary(saved, plans)
 
 Validate auxiliary inventories and counts before setup or upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L296-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L316-L355)
 
 ## particula.execution.prepared_checkpoint.checkpoint
 
@@ -107090,7 +107429,7 @@ def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint, *
 
 Restore owned arrays and counters on the exact checkpoint device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L385-L475)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L405-L495)
 
 ---
 
@@ -107234,7 +107573,19 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L344-L486)
+
+## particula.execution.prepared_condensation.configure_reduction
+
+*function*
+
+```python
+def configure_reduction(plans, mode, shape, device)
+```
+
+Freeze the summation order in built-in condensation checkpoints.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L341)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -107818,7 +108169,7 @@ class _BuiltinAdapter
 
 Pair admitted native planning with resource-only preparation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L99-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L122-L151)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.compiler
 
@@ -107828,7 +108179,7 @@ Pair admitted native planning with resource-only preparation.
 compiler: Callable[[_ProcessPlan, BuiltinPreparationContext], Callable[[], object]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L104-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L127-L129)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.planner
 
@@ -107838,7 +108189,7 @@ compiler: Callable[[_ProcessPlan, BuiltinPreparationContext], Callable[[], objec
 planner: Callable[[Any, Aerosol], _ProcessPlan]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L126-L126)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.__init__
 
@@ -107860,7 +108211,7 @@ def plan(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Keep exact native validation ahead of all GPU allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L108-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L131-L134)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.prepare
 
@@ -107872,7 +108223,7 @@ def prepare(plan: _ProcessPlan, context: BuiltinPreparationContext) -> PreparedO
 
 Retain the launch handler and fixed native resources explicitly.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L113-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L136-L151)
 
 ## particula.execution.prepared_processes._ProcessPlan
 
@@ -107938,7 +108289,7 @@ def _builtin_adapters_by_family() -> dict[str, _BuiltinAdapter]
 
 Resolve normalized families without changing scientific admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L131-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L154-L193)
 
 ## particula.execution.prepared_processes._builtin_registry
 
@@ -107950,7 +108301,7 @@ def _builtin_registry() -> ProcessRegistry[_BuiltinAdapter]
 
 Build exact-type native adapters using the common registry contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L173-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L196-L257)
 
 ## particula.execution.prepared_processes._compile_coagulation
 
@@ -107962,7 +108313,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L497-L606)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L520-L635)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -107974,7 +108325,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L432-L453)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L455-L476)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -107986,7 +108337,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L424-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L447-L452)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -107998,7 +108349,7 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L456-L494)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L479-L517)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -108010,7 +108361,7 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze supported collision laws and equal represented counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L253-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L276-L362)
 
 ## particula.execution.prepared_processes._plan_dilution
 
@@ -108022,7 +108373,7 @@ def _plan_dilution(process: Any, _aerosol: Aerosol) -> _ProcessPlan
 
 Freeze the exact exponential dilution coefficient in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L237-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L260-L273)
 
 ## particula.execution.prepared_processes._plan_process
 
@@ -108034,7 +108385,7 @@ def _plan_process(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Reject unknown runnable/strategy semantics before any GPU allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L83-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L106-L119)
 
 ## particula.execution.prepared_processes._plan_wall_loss
 
@@ -108046,7 +108397,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L342-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L365-L444)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 
@@ -108058,7 +108409,19 @@ def configure_coagulation_work(plans, config=None, subcycling=None)
 
 Freeze resource policy and sampler version in built-in process plans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L38-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L55-L103)
+
+## particula.execution.prepared_processes.default_coagulation_work
+
+*function*
+
+```python
+def default_coagulation_work(plans, particles, device)
+```
+
+Choose a pair-search cap for fresh fixed-step Brownian preparation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L38-L52)
 
 ---
 
@@ -108249,7 +108612,7 @@ def _bound_children(item, wp)
 
 Visit the immutable carriers and closures used by native adapters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L78-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L80-L94)
 
 ## particula.execution.prepared_subcycling.reserve_prepared
 
@@ -108265,7 +108628,7 @@ The direct sampler and primary layouts have explicit dimensions. Composed
 adapters reserve space for their optional work arrays even when individual
 branches alias them. The retained-array inventory is checked again at bind.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L15-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L16-L77)
 
 ## particula.execution.prepared_subcycling.rollback_buffers
 
@@ -108277,7 +108640,7 @@ def rollback_buffers(owner, call)
 
 Retain one device backup per unique bound array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L95-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L97-L137)
 
 ---
 
@@ -135506,8 +135869,8 @@ Lazily resolve a supported public direct-kernel entry point.
 
 Bounded-memory parallel properties and exact collision pair maxima.
 
-Pair evaluation remains quadratic in the active cohort size. A fixed maximum
-of 4096 reduction lanes per box bounds scratch independently of pair count.
+Pair evaluation remains quadratic in the active cohort size. A configurable cap
+on reduction lanes per box bounds scratch independently of pair count.
 Selection, acceptance, merge admission and random draws use the original
 sequential device function.
 
@@ -135523,7 +135886,7 @@ class _PreparedBrownianWork
 
 Retain all parallel scratch and exact launch inputs during setup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L552-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L556-L652)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.active
 
@@ -135533,7 +135896,7 @@ Retain all parallel scratch and exact launch inputs during setup.
 active: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L558-L558)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L562-L562)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.capture
 
@@ -135543,7 +135906,7 @@ active: Any
 capture: Any = field(default_factory=CaptureData)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L565-L565)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L569-L569)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.counts
 
@@ -135553,7 +135916,7 @@ capture: Any = field(default_factory=CaptureData)
 counts: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L559-L559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L563-L563)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.device
 
@@ -135563,7 +135926,7 @@ counts: Any
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L562-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L566-L566)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.ion_data
 
@@ -135573,7 +135936,7 @@ device: Any
 ion_data: Any = field(default_factory=IonPairData)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L564-L564)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L568-L568)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.ion_setup
 
@@ -135583,7 +135946,7 @@ ion_data: Any = field(default_factory=IonPairData)
 ion_setup: Callable | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L566-L566)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L570-L570)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.majorants
 
@@ -135593,7 +135956,7 @@ ion_setup: Callable | None = None
 majorants: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L561-L561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L565-L565)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.mean_density
 
@@ -135603,7 +135966,7 @@ majorants: Any
 mean_density: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L567-L567)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L571-L571)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.partials
 
@@ -135613,7 +135976,7 @@ mean_density: Any = None
 partials: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L560-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L564-L564)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.property_inputs
 
@@ -135623,7 +135986,7 @@ partials: Any
 property_inputs: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L557-L557)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L561-L561)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.selector_inputs
 
@@ -135633,7 +135996,7 @@ property_inputs: tuple[Any, ...]
 selector_inputs: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L556-L556)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L560-L560)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.work_counts
 
@@ -135643,7 +136006,7 @@ selector_inputs: tuple[Any, ...]
 work_counts: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L563-L563)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L567-L567)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.__init__
 
@@ -135665,7 +136028,7 @@ def enqueue(failure)
 
 Prepare rates and select using the legacy internal entry point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L645-L648)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L649-L652)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.prepare_rates
 
@@ -135677,7 +136040,7 @@ def prepare_rates(failure)
 
 Enqueue retained work without allocation or observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L569-L625)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L573-L629)
 
 ### particula.gpu.kernels._brownian_parallel._PreparedBrownianWork.select
 
@@ -135689,7 +136052,7 @@ def select(failure, selected_dt=None)
 
 Select pairs only after all boxes pass budget admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L627-L643)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L631-L647)
 
 ## particula.gpu.kernels._brownian_parallel._additive_pair_maxima
 
@@ -135701,7 +136064,7 @@ def _additive_pair_maxima(masses: Any, concentration: Any, density: Any, volume:
 
 Reduce exact additive rates with bounded scratch and int64 pair ranks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L432-L549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L436-L553)
 
 ## particula.gpu.kernels._brownian_parallel._charged_pair_maxima
 
@@ -135713,7 +136076,7 @@ def _charged_pair_maxima(radii: wp.array2d(dtype=wp.float64), masses: wp.array2d
 
 Tile the upper pair matrix across bounded lanes without storing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L244-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L248-L312)
 
 ## particula.gpu.kernels._brownian_parallel._compact_active
 
@@ -135725,7 +136088,7 @@ def _compact_active(active: wp.array2d(dtype=wp.int32), indices: wp.array2d(dtyp
 
 Preserve ascending source indices, independent of GPU scheduling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L158-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L162-L182)
 
 ## particula.gpu.kernels._brownian_parallel._finish_maxima
 
@@ -135737,7 +136100,7 @@ def _finish_maxima(partials: wp.array2d(dtype=wp.float64), majorants: wp.array(d
 
 Reduce finite maxima without floating-point sum reordering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L311-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L315-L330)
 
 ## particula.gpu.kernels._brownian_parallel._mean_material_density
 
@@ -135749,7 +136112,7 @@ def _mean_material_density(masses: wp.array3d(dtype=wp.float64), density: wp.arr
 
 Retain the native strategy's mean over positive-mass material slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L129-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L133-L159)
 
 ## particula.gpu.kernels._brownian_parallel._pair_maxima
 
@@ -135761,7 +136124,7 @@ def _pair_maxima(radii: wp.array2d(dtype=wp.float64), diffusivities: wp.array2d(
 
 Tile the upper pair matrix across bounded lanes without storing it.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L181-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L185-L245)
 
 ## particula.gpu.kernels._brownian_parallel._properties
 
@@ -135773,7 +136136,7 @@ def _properties(masses: wp.array3d(dtype=wp.float64), concentration: wp.array2d(
 
 Evaluate the original transport formulas independently per slot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L41-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L45-L130)
 
 ## particula.gpu.kernels._brownian_parallel._select_brownian
 
@@ -135785,19 +136148,19 @@ def _select_brownian(masses: Any, concentration: Any, density: Any, volume: Any,
 
 Select from parallel properties and maxima with the original RNG code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L329-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L333-L433)
 
 ## particula.gpu.kernels._brownian_parallel.prepare_brownian_work
 
 *function*
 
 ```python
-def prepare_brownian_work(selector_inputs, device, work_counts=None, capture=None)
+def prepare_brownian_work(selector_inputs, device, work_counts=None, capture=None, *, max_pair_lanes=DEFAULT_MAX_PAIR_LANES)
 ```
 
-Allocate O(BN) flags and at most 4096 fp64 maxima per box.
+Allocate O(BN) flags and a bounded number of fp64 maxima per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L651-L674)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_brownian_parallel.py#L655-L683)
 
 ---
 
@@ -135808,6 +136171,16 @@ Allocate O(BN) flags and at most 4096 fp64 maxima per box.
 Explicit work admission for equal-count particle-resolved coagulation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L1-L1)
+
+## particula.gpu.kernels._coagulation_budget.DEFAULT_MAX_PAIR_LANES
+
+*attribute* · *module attribute*
+
+```python
+DEFAULT_MAX_PAIR_LANES = 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L9-L9)
 
 ## particula.gpu.kernels._coagulation_budget.CoagulationBudgetError
 
@@ -135821,7 +136194,7 @@ Bases: `ValueError`
 
 An entire coagulation operation was rejected before mutable work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L60-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L83-L84)
 
 ## particula.gpu.kernels._coagulation_budget.CoagulationWorkConfig
 
@@ -135835,10 +136208,11 @@ Bound execution work independently of the physical population size.
 
 **Attributes**
 
+- `max_pair_lanes` (`int`) — Maximum independent lanes scanning pair ranks per box.
 - `max_trials_per_box` (`int`) — Maximum scheduled candidate trials per step.
 - `max_collision_buffer_bytes` (`int`) — Maximum collision-output allocation [byte].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L10-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L17-L47)
 
 ### particula.gpu.kernels._coagulation_budget.CoagulationWorkConfig.max_collision_buffer_bytes
 
@@ -135848,7 +136222,17 @@ Bound execution work independently of the physical population size.
 max_collision_buffer_bytes: int = 256 * 1024 * 1024
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L28-L28)
+
+### particula.gpu.kernels._coagulation_budget.CoagulationWorkConfig.max_pair_lanes
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+max_pair_lanes: int = DEFAULT_MAX_PAIR_LANES
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L29-L29)
 
 ### particula.gpu.kernels._coagulation_budget.CoagulationWorkConfig.max_trials_per_box
 
@@ -135858,14 +136242,14 @@ max_collision_buffer_bytes: int = 256 * 1024 * 1024
 max_trials_per_box: int = 65536
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L27-L27)
 
 ### particula.gpu.kernels._coagulation_budget.CoagulationWorkConfig.__init__
 
 *method*
 
 ```python
-def __init__(max_trials_per_box: int = 65536, max_collision_buffer_bytes: int = 256 * 1024 * 1024) -> None
+def __init__(max_trials_per_box: int = 65536, max_collision_buffer_bytes: int = 256 * 1024 * 1024, max_pair_lanes: int = DEFAULT_MAX_PAIR_LANES) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L0-L0)
@@ -135878,7 +136262,7 @@ def __init__(max_trials_per_box: int = 65536, max_collision_buffer_bytes: int = 
 def __post_init__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L22-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L31-L47)
 
 ## particula.gpu.kernels._coagulation_budget.admit_coagulation_work
 
@@ -135893,7 +136277,7 @@ Report demand per box and latch rejection before any selector launch.
 Report columns are expected trials, conservative trial bound, available
 trials, and maximum budget-admissible timestep [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L64-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L87-L136)
 
 ## particula.gpu.kernels._coagulation_budget.initialize_admitted_rng
 
@@ -135905,7 +136289,19 @@ def initialize_admitted_rng(rng: wp.array(dtype=wp.uint32), pending: wp.array(dt
 
 Initialize each stream once after successful admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L128-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L151-L164)
+
+## particula.gpu.kernels._coagulation_budget.pair_reduction_lanes
+
+*function*
+
+```python
+def pair_reduction_lanes(slots: int, max_pair_lanes: int) -> int
+```
+
+Number of parallel partial maxima allocated per box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L12-L14)
 
 ## particula.gpu.kernels._coagulation_budget.raise_budget_error
 
@@ -135917,14 +136313,14 @@ def raise_budget_error(report)
 
 Observe only compact admission diagnostics, never particle state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L116-L125)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L139-L148)
 
 ## particula.gpu.kernels._coagulation_budget.validate_coagulation_layout
 
 *function*
 
 ```python
-def validate_coagulation_layout(boxes: int, slots: int, species: int) -> None
+def validate_coagulation_layout(boxes: int, slots: int, species: int, max_pair_lanes: int = DEFAULT_MAX_PAIR_LANES) -> None
 ```
 
 Reject unaddressable native layouts before allocating device scratch.
@@ -135933,7 +136329,7 @@ Warp dimensions and slot indices are signed int32. Pair ranks use int64;
 host byte calculations use Python integers so multiplication cannot wrap.
 Physical allocation failures remain explicit device allocation errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L35-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_budget.py#L50-L80)
 
 ---
 
@@ -136362,7 +136758,7 @@ class AdaptiveInterval
 
 Own the duration, admission history and ordered collision log.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L157-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L161-L329)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.config
 
@@ -136372,7 +136768,7 @@ Own the duration, admission history and ordered collision log.
 config: CoagulationSubcyclingConfig = config
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L172-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L176-L176)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.dt
 
@@ -136382,7 +136778,7 @@ config: CoagulationSubcyclingConfig = config
 dt: Any = wp.zeros_like(self.remaining)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L182-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L186-L186)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.duration
 
@@ -136392,7 +136788,7 @@ dt: Any = wp.zeros_like(self.remaining)
 duration: float = float(duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L173-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L177-L177)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.elapsed
 
@@ -136402,7 +136798,7 @@ duration: float = float(duration)
 elapsed: Any = wp.zeros(2, dtype=wp.float64, device=dev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L181-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L185-L185)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.history
 
@@ -136412,7 +136808,7 @@ elapsed: Any = wp.zeros(2, dtype=wp.float64, device=dev)
 history: Any = wp.zeros((k, b, 10), dtype=wp.float64, device=dev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L184-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L188-L188)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.iteration
 
@@ -136422,7 +136818,7 @@ history: Any = wp.zeros((k, b, 10), dtype=wp.float64, device=dev)
 iteration: Any = wp.zeros(1, dtype=wp.int32, device=dev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L183-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L187-L187)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.offsets
 
@@ -136432,7 +136828,7 @@ iteration: Any = wp.zeros(1, dtype=wp.int32, device=dev)
 offsets: Any = wp.zeros(b, dtype=wp.int32, device=dev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L186-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L190-L190)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.pairs
 
@@ -136442,7 +136838,7 @@ offsets: Any = wp.zeros(b, dtype=wp.int32, device=dev)
 pairs: Any = wp.zeros((b, max(1, n - 1), 2), dtype=wp.int32, device=dev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L185-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L189-L189)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.remaining
 
@@ -136452,7 +136848,7 @@ pairs: Any = wp.zeros((b, max(1, n - 1), 2), dtype=wp.int32, device=dev)
 remaining: Any = wp.zeros(1, dtype=wp.float64, device=dev)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L180-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L184-L184)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.__init__
 
@@ -136462,7 +136858,7 @@ remaining: Any = wp.zeros(1, dtype=wp.float64, device=dev)
 def __init__(call, config, duration)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L171-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L175-L190)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.begin
 
@@ -136474,7 +136870,7 @@ def begin()
 
 Reset progress on the current stream before the first pass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L188-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L192-L197)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.choose
 
@@ -136486,7 +136882,7 @@ def choose(call, failure)
 
 Admit one shared duration against all live box majorants.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L195-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L199-L223)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.diagnostics
 
@@ -136498,7 +136894,7 @@ def diagnostics(call)
 
 Download per-pass rows delimiting the ordered pair log.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L252-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L256-L283)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.enqueue
 
@@ -136510,7 +136906,7 @@ def enqueue(call, failure, operation)
 
 Record the bounded pass loop, including per-merge dependents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L244-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L248-L254)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.finish
 
@@ -136522,7 +136918,7 @@ def finish(call, failure)
 
 Append the accepted work and consume its physical duration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L221-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L225-L246)
 
 ### particula.gpu.kernels._coagulation_subcycling.AdaptiveInterval.rejection
 
@@ -136534,7 +136930,7 @@ def rejection(call, code)
 
 Keep tentative diagnostics independent of the restore point.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L281-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L285-L329)
 
 ## particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingConfig
 
@@ -136546,7 +136942,7 @@ class CoagulationSubcyclingConfig
 
 Set the minimum duration [s], maximum passes and memory ceiling [B].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L15-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L19-L39)
 
 ### particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingConfig.max_device_bytes
 
@@ -136556,7 +136952,7 @@ Set the minimum duration [s], maximum passes and memory ceiling [B].
 max_device_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L25-L25)
 
 ### particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingConfig.max_subcycles
 
@@ -136566,7 +136962,7 @@ max_device_bytes: int
 max_subcycles: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L24-L24)
 
 ### particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingConfig.min_substep
 
@@ -136576,7 +136972,7 @@ max_subcycles: int
 min_substep: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L23-L23)
 
 ### particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingConfig.__init__
 
@@ -136596,7 +136992,7 @@ def __init__(min_substep: float, max_subcycles: int, max_device_bytes: int) -> N
 def __post_init__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L23-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L27-L39)
 
 ## particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingError
 
@@ -136610,7 +137006,7 @@ Bases: `particula.gpu.kernels._coagulation_budget.CoagulationBudgetError`
 
 A recoverable outer interval rejection carrying tentative diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L328-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L332-L335)
 
 ### particula.gpu.kernels._coagulation_subcycling.CoagulationSubcyclingError.diagnostics
 
@@ -136620,7 +137016,7 @@ A recoverable outer interval rejection carrying tentative diagnostics.
 diagnostics: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L331-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L335-L335)
 
 ## particula.gpu.kernels._coagulation_subcycling._choose
 
@@ -136630,7 +137026,7 @@ diagnostics: dict[str, Any]
 def _choose(counts: wp.array(dtype=wp.int32), indices: Any, weights: Any, volumes: Any, majorants: Any, trial_limit: int, capacity: int, minimum: wp.float64, remaining: Any, dt: Any, iteration: Any, history: Any, report: Any, failure: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L38-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L42-L108)
 
 ## particula.gpu.kernels._coagulation_subcycling._end
 
@@ -136640,7 +137036,7 @@ def _choose(counts: wp.array(dtype=wp.int32), indices: Any, weights: Any, volume
 def _end(failure: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L150-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L154-L158)
 
 ## particula.gpu.kernels._coagulation_subcycling._finish
 
@@ -136650,7 +137046,7 @@ def _end(failure: Any)
 def _finish(remaining: Any, dt: Any, iteration: Any, history: Any, pairs: Any, accepted: Any, work: Any, log: Any, offsets: Any, failure: Any, tolerance: wp.float64, duration: wp.float64, elapsed: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L107-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L111-L151)
 
 ## particula.gpu.kernels._coagulation_subcycling.adaptive_capacity
 
@@ -136662,7 +137058,7 @@ def adaptive_capacity(boxes, slots, byte_limit)
 
 Choose the largest physical single-pass capacity permitted by bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L334-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L338-L343)
 
 ## particula.gpu.kernels._coagulation_subcycling.check_memory
 
@@ -136674,7 +137070,7 @@ def check_memory(config, categories)
 
 Reject the complete reservation before creating adaptive allocations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L385-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L397-L404)
 
 ## particula.gpu.kernels._coagulation_subcycling.interval_bytes
 
@@ -136686,14 +137082,14 @@ def interval_bytes(boxes, slots, passes)
 
 Return bytes for controller scalars, per-box logs and diagnostic rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L342-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L346-L348)
 
 ## particula.gpu.kernels._coagulation_subcycling.workspace_bytes
 
 *function*
 
 ```python
-def workspace_bytes(boxes, slots, capacity, epsilon=None, polarizable=False)
+def workspace_bytes(boxes, slots, capacity, epsilon=None, polarizable=False, *, max_pair_lanes=DEFAULT_MAX_PAIR_LANES)
 ```
 
 Upper bound for the direct sampler with all optional transport arrays.
@@ -136703,7 +137099,7 @@ five environment inputs, mean density, rate, trial report, output count,
 active count, RNG word/init flag and two work counters per box. Include
 validation flags and both the persistent and setup failure latch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L363-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L367-L394)
 
 ## particula.gpu.kernels._coagulation_subcycling.wrap_subcycles
 
@@ -136715,7 +137111,7 @@ def wrap_subcycles(operations, plans, call, failure)
 
 Retain per-merge field/cohort operations inside the guarded loop.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L347-L360)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L351-L364)
 
 ---
 
@@ -136872,6 +137268,16 @@ scratch is allocated at preparation and overwritten before each use.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L1-L1)
 
+## particula.gpu.kernels._condensation_parallel.BATCHED_MIN_SLOTS
+
+*attribute* · *module attribute*
+
+```python
+BATCHED_MIN_SLOTS = 640
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L18-L18)
+
 ## particula.gpu.kernels._condensation_parallel.CHUNK_SIZE
 
 *attribute* · *module attribute*
@@ -136882,12 +137288,22 @@ CHUNK_SIZE = 256
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L16-L16)
 
-## particula.gpu.kernels._condensation_parallel.MIN_SLOTS
+## particula.gpu.kernels._condensation_parallel.LEGACY_MIN_SLOTS
 
 *attribute* · *module attribute*
 
 ```python
-MIN_SLOTS = 4096
+LEGACY_MIN_SLOTS = 4096
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L19-L19)
+
+## particula.gpu.kernels._condensation_parallel.SINGLE_BOX_MIN_SLOTS
+
+*attribute* · *module attribute*
+
+```python
+SINGLE_BOX_MIN_SLOTS = 512
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L17-L17)
@@ -136902,7 +137318,7 @@ class _ReductionWork
 
 Private scratch, retained by the prepared call and its captured graph.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L165-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L176-L183)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.negative
 
@@ -136912,7 +137328,7 @@ Private scratch, retained by the prepared call and its captured graph.
 negative: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L170-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L181-L181)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.partial
 
@@ -136922,7 +137338,7 @@ negative: Any
 partial: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L171-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L182-L182)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.positive
 
@@ -136932,7 +137348,7 @@ partial: Any
 positive: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L180-L180)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.status
 
@@ -136942,7 +137358,7 @@ positive: Any
 status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L172-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L183-L183)
 
 ### particula.gpu.kernels._condensation_parallel._ReductionWork.__init__
 
@@ -136962,7 +137378,7 @@ def __init__(positive: Any, negative: Any, partial: Any, status: Any) -> None
 def _candidate_chunks(candidate: Any, concentration: Any, masses: Any, mapping: Any, volume: Any, kind: wp.int32, uptake: Any, release: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L20-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L31-L63)
 
 ## particula.gpu.kernels._condensation_parallel._correct_transfer
 
@@ -136972,7 +137388,7 @@ def _candidate_chunks(candidate: Any, concentration: Any, masses: Any, mapping: 
 def _correct_transfer(finalized: Any, masses: Any, mapping: Any, status: Any, attempt: wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L107-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L118-L141)
 
 ## particula.gpu.kernels._condensation_parallel._energy_chunks
 
@@ -136982,7 +137398,7 @@ def _correct_transfer(finalized: Any, masses: Any, mapping: Any, status: Any, at
 def _energy_chunks(total: Any, concentration: Any, mapping: Any, volume: Any, kind: wp.int32, partial: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L133-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L144-L163)
 
 ## particula.gpu.kernels._condensation_parallel._finish_candidates
 
@@ -136992,7 +137408,7 @@ def _energy_chunks(total: Any, concentration: Any, mapping: Any, volume: Any, ki
 def _finish_candidates(positive: Any, negative: Any, demand: Any, release: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L55-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L66-L76)
 
 ## particula.gpu.kernels._condensation_parallel._finish_energy
 
@@ -137002,7 +137418,7 @@ def _finish_candidates(positive: Any, negative: Any, demand: Any, release: Any)
 def _finish_energy(partial: Any, latent: Any, energy: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L155-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L166-L173)
 
 ## particula.gpu.kernels._condensation_parallel._finish_transfer
 
@@ -137012,7 +137428,7 @@ def _finish_energy(partial: Any, latent: Any, energy: Any)
 def _finish_transfer(partial: Any, gas: Any, delta: Any, status: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L91-L104)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L102-L115)
 
 ## particula.gpu.kernels._condensation_parallel._transfer_chunks
 
@@ -137022,7 +137438,7 @@ def _finish_transfer(partial: Any, gas: Any, delta: Any, status: Any)
 def _transfer_chunks(transfer: Any, concentration: Any, mapping: Any, volume: Any, kind: wp.int32, partial: Any)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L68-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L79-L99)
 
 ## particula.gpu.kernels._condensation_parallel.candidates
 
@@ -137034,7 +137450,19 @@ def candidates(p)
 
 Reduce proposals into the same full-gas demand/release outputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L184-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L195-L218)
+
+## particula.gpu.kernels._condensation_parallel.default_reduction
+
+*function*
+
+```python
+def default_reduction(shape, device)
+```
+
+Select a cutoff using the measured single-vapor CUDA workloads.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L22-L28)
 
 ## particula.gpu.kernels._condensation_parallel.energy
 
@@ -137046,7 +137474,7 @@ def energy(p)
 
 Reduce accumulated transfer to extensive energy in full gas order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L253-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L264-L285)
 
 ## particula.gpu.kernels._condensation_parallel.finalized
 
@@ -137058,7 +137486,7 @@ def finalized(p)
 
 Reconcile rounded uptake with a fixed capture-safe sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L210-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L221-L261)
 
 ## particula.gpu.kernels._condensation_parallel.prepare
 
@@ -137070,7 +137498,7 @@ def prepare(boxes, slots, gases, device)
 
 Allocate O(B G ceil(N/256)) storage once, outside stepping.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L175-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_parallel.py#L186-L192)
 
 ---
 
@@ -137397,7 +137825,7 @@ class AdaptiveCoagulationResult
 
 Outer interval output with ordered pairs and per-box boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2958-L2965)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2964-L2971)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.collision_pairs
 
@@ -137407,7 +137835,7 @@ Outer interval output with ordered pairs and per-box boundaries.
 collision_pairs: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2963-L2963)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2969-L2969)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.diagnostics
 
@@ -137417,7 +137845,7 @@ collision_pairs: Any
 diagnostics: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2965-L2965)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2971-L2971)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.n_collisions
 
@@ -137427,7 +137855,7 @@ diagnostics: dict[str, Any]
 n_collisions: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2964-L2964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2970-L2970)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.particles
 
@@ -137437,7 +137865,7 @@ n_collisions: Any
 particles: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2962-L2962)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2968-L2968)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.__init__
 
@@ -137856,7 +138284,7 @@ returning; private prepared owners call check_admission explicitly.
 Failure preserves caller particle/output/RNG arrays for this operation;
 earlier successful operations are not rolled back.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2737-L2803)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2743-L2809)
 
 ## particula.gpu.kernels.coagulation._ensure_turbulent_input_array
 
@@ -138022,7 +138450,7 @@ masks containing shear. Configuration validation precedes particle access.
 - (`_PreparedCoagulationCall`) — A frozen binding owning reusable property, reduction, admission and
 - (`_PreparedCoagulationCall`) — RNG-initialization scratch alongside caller-owned simulation arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2423-L2734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2423-L2740)
 
 ## particula.gpu.kernels.coagulation._remove_active_pair_by_rank_swap_pop
 
@@ -138590,7 +139018,7 @@ buffers hold the final accepted pass. Returned device pairs span the whole
 interval in application order. Each diagnostics pair_end_offsets row gives
 the exclusive end of that pass per box. Reuse rng_states for continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2968-L3076)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2974-L3083)
 
 ## particula.gpu.kernels.coagulation.apply_coagulation_kernel
 
@@ -138667,7 +139095,7 @@ this is bound storage, not an estimate of incremental allocation.
 - (`dict[str, Any]`) — budget-admissible timestep [s], per-box admission and workspace bytes.
 - (`dict[str, Any]`) — The admissible timestep is a resource bound, not an accuracy estimate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2867-L2955)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2873-L2961)
 
 ## particula.gpu.kernels.coagulation.coagulation_step_gpu
 
@@ -138693,7 +139121,7 @@ Admission rejection preserves it; successful calls overwrite every box.
 - (`Any`) — The particle container, collision-pair output, and per-box collision
 - (`Any`) — counts returned by the direct kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2806-L2864)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2812-L2870)
 
 ## particula.gpu.kernels.coagulation.initialize_coagulation_rng_states
 
@@ -140855,7 +141283,7 @@ coupling, and diagnostic sequence four times.
 - (`Any`) — A tuple containing the resident particle container and the accumulated
 - (`Any`) — finalized mass-transfer buffer, both retained by the prepared record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3165-L3406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3173-L3414)
 
 ## particula.gpu.kernels.condensation._bound_evaporation_candidate_kernel
 
@@ -140907,7 +141335,7 @@ Clear the fixed-shape accumulator before the four-substep update.
 def _commit_provider_step(staged: wp.array(dtype=Any), live: wp.array(dtype=Any), failure: wp.array(dtype=int))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3093-L3102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3101-L3110)
 
 ## particula.gpu.kernels.condensation._condensation_mass_transfer_impl
 
@@ -141024,7 +141452,7 @@ def _enqueue_prepared_condensation_call(p)
 
 Commit a provider step once every refreshed composition passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3105-L3126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3113-L3134)
 
 ## particula.gpu.kernels.condensation._finalize_and_apply_inventory_transfer_kernel
 
@@ -141118,20 +141546,21 @@ Compute particle-ordered proposals from full-gas mapped sources.
 def _mapped_proposal(p, activities, dest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3129-L3162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3137-L3170)
 
 ## particula.gpu.kernels.condensation._prepare_condensation_step_gpu
 
 *function*
 
 ```python
-def _prepare_condensation_step_gpu(particles: Any, gas: Any, temperature: float | Any | None, pressure: float | Any | None, time_step: float, surface_tension: Any | None = None, mass_accommodation: Any | None = None, diffusion_coefficient_vapor: Any | None = None, mass_transfer: Any | None = None, *, environment: Any | None = None, thermodynamics: ThermodynamicsConfig | Any | None = None, activity_surface: CondensationActivitySurfaceConfig | Any | None = None, scratch_buffers: CondensationScratchBuffers | Any | None = None, latent_heat: Any | None = None, energy_transfer: Any | None = None, thermal_work: Any | None = None, species_binding: CondensationSpeciesBinding | None = None) -> _PreparedCondensationCall
+def _prepare_condensation_step_gpu(particles: Any, gas: Any, temperature: float | Any | None, pressure: float | Any | None, time_step: float, surface_tension: Any | None = None, mass_accommodation: Any | None = None, diffusion_coefficient_vapor: Any | None = None, mass_transfer: Any | None = None, *, environment: Any | None = None, thermodynamics: ThermodynamicsConfig | Any | None = None, activity_surface: CondensationActivitySurfaceConfig | Any | None = None, scratch_buffers: CondensationScratchBuffers | Any | None = None, latent_heat: Any | None = None, energy_transfer: Any | None = None, thermal_work: Any | None = None, species_binding: CondensationSpeciesBinding | None = None, reduction: str = 'auto') -> _PreparedCondensationCall
 ```
 
 Validate and bind a fixed four-substep condensation device call.
 
 **Parameters**
 
+- `reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
 - `particles` (`Any`) — GPU-resident particle data.
 - `gas` (`Any`) — GPU-resident gas data. ``gas.partitioning`` must be an active-device binary ``wp.int32`` mask shaped ``(n_boxes, n_gas)``.
 - `temperature` (`float | Any | None`) — Direct gas temperature as either a scalar or a Warp array with shape ``(n_boxes,)``. Use ``None`` only with ``environment=...``.
@@ -141258,7 +141687,7 @@ before launch to prevent non-isothermal arithmetic overflow.
 > only writes it. This write-only contract permits stale finite values and
 > NaN/Inf before a call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3090)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3098)
 
 ## particula.gpu.kernels.condensation._prepare_environment_properties_kernel
 
@@ -141915,7 +142344,7 @@ API.
 - `ValueError` — If preflight rejects the containers, inputs, sidecars, or
 output ownership, or if a post-launch runtime validation fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3409-L3495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3417-L3503)
 
 ## particula.gpu.kernels.condensation.validate_condensation_activity_surface_config
 
@@ -180933,7 +181362,7 @@ class CustomProcess(Runnable):
 >
 > - No references available yet.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L43-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L43-L297)
 
 ### particula.runnable.RunnableABC.__or__
 
@@ -180963,7 +181392,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L272-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L276-L297)
 
 ### particula.runnable.RunnableABC._advance_box
 
@@ -181082,7 +181511,7 @@ this method retain responsibility for their own execution semantics.
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Upload native state once and prepare supported resident GPU physics.
@@ -181096,7 +181525,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -181110,7 +181540,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L179-L234)
 
 ### particula.runnable.RunnableABC.rate
 
@@ -181153,7 +181583,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L232-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L236-L274)
 
 ## particula.runnable.RunnableSequence
 
@@ -181188,7 +181618,7 @@ sequence.add_process(AnotherProcess())
 final_aerosol = sequence.execute(aerosol, time_step=2.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L296-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L300-L539)
 
 ### particula.runnable.RunnableSequence.processes
 
@@ -181198,7 +181628,7 @@ final_aerosol = sequence.execute(aerosol, time_step=2.0)
 processes: list[RunnableABC] = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L325-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L329-L329)
 
 ### particula.runnable.RunnableSequence.__init__
 
@@ -181212,7 +181642,7 @@ Initialize the RunnableSequence.
 
 Sets up an empty list to hold the sequence of Runnable processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L320-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L324-L329)
 
 ### particula.runnable.RunnableSequence.__or__
 
@@ -181241,7 +181671,7 @@ sequence |= CustomProcess()
 sequence = sequence | AnotherProcess()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L513-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L521-L539)
 
 ### particula.runnable.RunnableSequence._leaf_processes
 
@@ -181253,7 +181683,7 @@ def _leaf_processes()
 
 Yield grouped process leaves in execution order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L341-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L345-L351)
 
 ### particula.runnable.RunnableSequence.add_process
 
@@ -181276,7 +181706,7 @@ sequence = RunnableSequence()
 sequence.add_process(CustomProcess())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L327-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L331-L343)
 
 ### particula.runnable.RunnableSequence.execute
 
@@ -181311,14 +181741,14 @@ final_aerosol = sequence.execute(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L349-L418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L353-L422)
 
 ### particula.runnable.RunnableSequence.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation
 ```
 
 Upload native state once and prepare supported resident GPU physics.
@@ -181332,7 +181762,8 @@ Upload native state once and prepare supported resident GPU physics.
 - `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
-- `coagulation_work_config` (default: `None`) — Optional coagulation resource budgets.
+- `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
+- `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
@@ -181346,7 +181777,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L420-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L424-L479)
 
 ### particula.runnable.RunnableSequence.resume
 
@@ -181377,7 +181808,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L473-L511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L481-L519)
 
 ---
 

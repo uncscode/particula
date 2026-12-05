@@ -1078,7 +1078,7 @@ coupling, and diagnostic sequence four times.
 - (`Any`) — A tuple containing the resident particle container and the accumulated
 - (`Any`) — finalized mass-transfer buffer, both retained by the prepared record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3165-L3406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3173-L3414)
 
 ## particula.gpu.kernels.condensation._bound_evaporation_candidate_kernel
 
@@ -1130,7 +1130,7 @@ Clear the fixed-shape accumulator before the four-substep update.
 def _commit_provider_step(staged: wp.array(dtype=Any), live: wp.array(dtype=Any), failure: wp.array(dtype=int))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3093-L3102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3101-L3110)
 
 ## particula.gpu.kernels.condensation._condensation_mass_transfer_impl
 
@@ -1247,7 +1247,7 @@ def _enqueue_prepared_condensation_call(p)
 
 Commit a provider step once every refreshed composition passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3105-L3126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3113-L3134)
 
 ## particula.gpu.kernels.condensation._finalize_and_apply_inventory_transfer_kernel
 
@@ -1341,20 +1341,21 @@ Compute particle-ordered proposals from full-gas mapped sources.
 def _mapped_proposal(p, activities, dest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3129-L3162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3137-L3170)
 
 ## particula.gpu.kernels.condensation._prepare_condensation_step_gpu
 
 *function*
 
 ```python
-def _prepare_condensation_step_gpu(particles: Any, gas: Any, temperature: float | Any | None, pressure: float | Any | None, time_step: float, surface_tension: Any | None = None, mass_accommodation: Any | None = None, diffusion_coefficient_vapor: Any | None = None, mass_transfer: Any | None = None, *, environment: Any | None = None, thermodynamics: ThermodynamicsConfig | Any | None = None, activity_surface: CondensationActivitySurfaceConfig | Any | None = None, scratch_buffers: CondensationScratchBuffers | Any | None = None, latent_heat: Any | None = None, energy_transfer: Any | None = None, thermal_work: Any | None = None, species_binding: CondensationSpeciesBinding | None = None) -> _PreparedCondensationCall
+def _prepare_condensation_step_gpu(particles: Any, gas: Any, temperature: float | Any | None, pressure: float | Any | None, time_step: float, surface_tension: Any | None = None, mass_accommodation: Any | None = None, diffusion_coefficient_vapor: Any | None = None, mass_transfer: Any | None = None, *, environment: Any | None = None, thermodynamics: ThermodynamicsConfig | Any | None = None, activity_surface: CondensationActivitySurfaceConfig | Any | None = None, scratch_buffers: CondensationScratchBuffers | Any | None = None, latent_heat: Any | None = None, energy_transfer: Any | None = None, thermal_work: Any | None = None, species_binding: CondensationSpeciesBinding | None = None, reduction: str = 'auto') -> _PreparedCondensationCall
 ```
 
 Validate and bind a fixed four-substep condensation device call.
 
 **Parameters**
 
+- `reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
 - `particles` (`Any`) — GPU-resident particle data.
 - `gas` (`Any`) — GPU-resident gas data. ``gas.partitioning`` must be an active-device binary ``wp.int32`` mask shaped ``(n_boxes, n_gas)``.
 - `temperature` (`float | Any | None`) — Direct gas temperature as either a scalar or a Warp array with shape ``(n_boxes,)``. Use ``None`` only with ``environment=...``.
@@ -1481,7 +1482,7 @@ before launch to prevent non-isothermal arithmetic overflow.
 > only writes it. This write-only contract permits stale finite values and
 > NaN/Inf before a call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3090)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3098)
 
 ## particula.gpu.kernels.condensation._prepare_environment_properties_kernel
 
@@ -2138,7 +2139,7 @@ API.
 - `ValueError` — If preflight rejects the containers, inputs, sidecars, or
 output ownership, or if a post-launch runtime validation fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3409-L3495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3417-L3503)
 
 ## particula.gpu.kernels.condensation.validate_condensation_activity_surface_config
 

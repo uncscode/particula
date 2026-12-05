@@ -16,7 +16,7 @@ def _auxiliary_layout(dimensions, plans)
 
 Return canonical array types and shapes for the planned observers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L262-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L282-L313)
 
 ## particula.execution.prepared_checkpoint._host_state
 
@@ -40,7 +40,7 @@ def _preflight(processes, saved, backend, device, process_registry=None)
 
 Reject schema/configuration/device drift before any allocation/upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L154-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L174-L279)
 
 ## particula.execution.prepared_checkpoint._restore_after_binding
 
@@ -57,7 +57,7 @@ direct adapters initialize shared registry buffers and thermodynamics at
 setup, so restore their exact checkpoint contents after compilation. Keep
 staging alive until the dedicated stream finishes every copy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L338-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L358-L402)
 
 ## particula.execution.prepared_checkpoint._restore_work_policy
 
@@ -67,9 +67,9 @@ staging alive until the dedicated stream finishes every copy.
 def _restore_work_policy(plans, saved)
 ```
 
-Recover the exact sampler and optional adaptive controller versions.
+Recover fixed reduction, sampling, and optional subcycling policies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L98-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L98-L171)
 
 ## particula.execution.prepared_checkpoint._validate_auxiliary
 
@@ -81,7 +81,7 @@ def _validate_auxiliary(saved, plans)
 
 Validate auxiliary inventories and counts before setup or upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L296-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L316-L355)
 
 ## particula.execution.prepared_checkpoint.checkpoint
 
@@ -105,4 +105,4 @@ def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint, *
 
 Restore owned arrays and counters on the exact checkpoint device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L385-L475)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L405-L495)

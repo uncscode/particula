@@ -16,7 +16,7 @@ def _bound_children(item, wp)
 
 Visit the immutable carriers and closures used by native adapters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L78-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L80-L94)
 
 ## particula.execution.prepared_subcycling.reserve_prepared
 
@@ -32,7 +32,7 @@ The direct sampler and primary layouts have explicit dimensions. Composed
 adapters reserve space for their optional work arrays even when individual
 branches alias them. The retained-array inventory is checked again at bind.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L15-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L16-L77)
 
 ## particula.execution.prepared_subcycling.rollback_buffers
 
@@ -44,4 +44,4 @@ def rollback_buffers(owner, call)
 
 Retain one device backup per unique bound array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L95-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_subcycling.py#L97-L137)

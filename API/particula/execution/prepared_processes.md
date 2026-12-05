@@ -20,7 +20,7 @@ class _BuiltinAdapter
 
 Pair admitted native planning with resource-only preparation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L99-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L122-L151)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.compiler
 
@@ -30,7 +30,7 @@ Pair admitted native planning with resource-only preparation.
 compiler: Callable[[_ProcessPlan, BuiltinPreparationContext], Callable[[], object]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L104-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L127-L129)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.planner
 
@@ -40,7 +40,7 @@ compiler: Callable[[_ProcessPlan, BuiltinPreparationContext], Callable[[], objec
 planner: Callable[[Any, Aerosol], _ProcessPlan]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L126-L126)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.__init__
 
@@ -62,7 +62,7 @@ def plan(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Keep exact native validation ahead of all GPU allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L108-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L131-L134)
 
 ### particula.execution.prepared_processes._BuiltinAdapter.prepare
 
@@ -74,7 +74,7 @@ def prepare(plan: _ProcessPlan, context: BuiltinPreparationContext) -> PreparedO
 
 Retain the launch handler and fixed native resources explicitly.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L113-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L136-L151)
 
 ## particula.execution.prepared_processes._ProcessPlan
 
@@ -140,7 +140,7 @@ def _builtin_adapters_by_family() -> dict[str, _BuiltinAdapter]
 
 Resolve normalized families without changing scientific admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L131-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L154-L193)
 
 ## particula.execution.prepared_processes._builtin_registry
 
@@ -152,7 +152,7 @@ def _builtin_registry() -> ProcessRegistry[_BuiltinAdapter]
 
 Build exact-type native adapters using the common registry contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L173-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L196-L257)
 
 ## particula.execution.prepared_processes._compile_coagulation
 
@@ -164,7 +164,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L497-L606)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L520-L635)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -176,7 +176,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L432-L453)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L455-L476)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -188,7 +188,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L424-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L447-L452)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -200,7 +200,7 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L456-L494)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L479-L517)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -212,7 +212,7 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze supported collision laws and equal represented counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L253-L339)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L276-L362)
 
 ## particula.execution.prepared_processes._plan_dilution
 
@@ -224,7 +224,7 @@ def _plan_dilution(process: Any, _aerosol: Aerosol) -> _ProcessPlan
 
 Freeze the exact exponential dilution coefficient in inverse seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L237-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L260-L273)
 
 ## particula.execution.prepared_processes._plan_process
 
@@ -236,7 +236,7 @@ def _plan_process(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Reject unknown runnable/strategy semantics before any GPU allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L83-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L106-L119)
 
 ## particula.execution.prepared_processes._plan_wall_loss
 
@@ -248,7 +248,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L342-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L365-L444)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 
@@ -260,4 +260,16 @@ def configure_coagulation_work(plans, config=None, subcycling=None)
 
 Freeze resource policy and sampler version in built-in process plans.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L38-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L55-L103)
+
+## particula.execution.prepared_processes.default_coagulation_work
+
+*function*
+
+```python
+def default_coagulation_work(plans, particles, device)
+```
+
+Choose a pair-search cap for fresh fixed-step Brownian preparation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L38-L52)

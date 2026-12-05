@@ -3616,6 +3616,7 @@ invalid.
 - `particula.execution.gpu_resources`
 - `particula.execution.gpu_restart`
 - `particula.execution.gpu_session`
+- `particula.execution.gpu_timing`
 - `particula.execution.graph_capture`
 - `particula.execution.inverse_chemistry`
 - `particula.execution.inverse_condensation`

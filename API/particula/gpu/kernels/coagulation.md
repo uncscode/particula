@@ -42,7 +42,7 @@ class AdaptiveCoagulationResult
 
 Outer interval output with ordered pairs and per-box boundaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2958-L2965)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2964-L2971)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.collision_pairs
 
@@ -52,7 +52,7 @@ Outer interval output with ordered pairs and per-box boundaries.
 collision_pairs: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2963-L2963)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2969-L2969)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.diagnostics
 
@@ -62,7 +62,7 @@ collision_pairs: Any
 diagnostics: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2965-L2965)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2971-L2971)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.n_collisions
 
@@ -72,7 +72,7 @@ diagnostics: dict[str, Any]
 n_collisions: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2964-L2964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2970-L2970)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.particles
 
@@ -82,7 +82,7 @@ n_collisions: Any
 particles: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2962-L2962)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2968-L2968)
 
 ### particula.gpu.kernels.coagulation.AdaptiveCoagulationResult.__init__
 
@@ -501,7 +501,7 @@ returning; private prepared owners call check_admission explicitly.
 Failure preserves caller particle/output/RNG arrays for this operation;
 earlier successful operations are not rolled back.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2737-L2803)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2743-L2809)
 
 ## particula.gpu.kernels.coagulation._ensure_turbulent_input_array
 
@@ -667,7 +667,7 @@ masks containing shear. Configuration validation precedes particle access.
 - (`_PreparedCoagulationCall`) — A frozen binding owning reusable property, reduction, admission and
 - (`_PreparedCoagulationCall`) — RNG-initialization scratch alongside caller-owned simulation arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2423-L2734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2423-L2740)
 
 ## particula.gpu.kernels.coagulation._remove_active_pair_by_rank_swap_pop
 
@@ -1235,7 +1235,7 @@ buffers hold the final accepted pass. Returned device pairs span the whole
 interval in application order. Each diagnostics pair_end_offsets row gives
 the exclusive end of that pass per box. Reuse rng_states for continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2968-L3076)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2974-L3083)
 
 ## particula.gpu.kernels.coagulation.apply_coagulation_kernel
 
@@ -1312,7 +1312,7 @@ this is bound storage, not an estimate of incremental allocation.
 - (`dict[str, Any]`) — budget-admissible timestep [s], per-box admission and workspace bytes.
 - (`dict[str, Any]`) — The admissible timestep is a resource bound, not an accuracy estimate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2867-L2955)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2873-L2961)
 
 ## particula.gpu.kernels.coagulation.coagulation_step_gpu
 
@@ -1338,7 +1338,7 @@ Admission rejection preserves it; successful calls overwrite every box.
 - (`Any`) — The particle container, collision-pair output, and per-box collision
 - (`Any`) — counts returned by the direct kernel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2806-L2864)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/coagulation.py#L2812-L2870)
 
 ## particula.gpu.kernels.coagulation.initialize_coagulation_rng_states
 
