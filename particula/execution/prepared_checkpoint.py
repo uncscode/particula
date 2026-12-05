@@ -102,7 +102,10 @@ def _restore_work_policy(plans, saved):
         _ProcessPlan,
         configure_coagulation_work,
     )
-    from particula.gpu.kernels._coagulation_budget import CoagulationWorkConfig
+    from particula.gpu.kernels._coagulation_budget import (
+        DEFAULT_MAX_PAIR_LANES,
+        CoagulationWorkConfig,
+    )
 
     for plan in saved.processes:
         if type(plan) is _ProcessPlan and plan.family == "condensation":
@@ -131,6 +134,7 @@ def _restore_work_policy(plans, saved):
         if values.get("coagulation_sampler_version") != 1:
             raise ValueError("incompatible coagulation sampler checkpoint")
         work_config = CoagulationWorkConfig(
+            max_pair_lanes=values.get("max_pair_lanes", DEFAULT_MAX_PAIR_LANES),
             max_trials_per_box=values["max_trials_per_box"],
             max_collision_buffer_bytes=values["max_collision_buffer_bytes"],
         )
