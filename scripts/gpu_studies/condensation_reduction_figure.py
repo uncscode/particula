@@ -1,12 +1,12 @@
 """Plot complete-run condensation timings from a local or archived report."""
 
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 from particula import plotting
+from scripts.gpu_studies.timing_reports import read_report
 
 
 def timings_by_mode(report, boxes):
@@ -124,7 +124,7 @@ def main():
     )
     try:
         render(
-            json.loads(data.read_text()),
+            read_report(data),
             destination,
             boxes=args.boxes,
             trial_slots=args.trial_slots,
