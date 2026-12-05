@@ -3,19 +3,19 @@
 import numpy as np
 import pytest
 from particula.activity.water_activity import (
-    biphasic_water_activity_point,
-    fixed_water_activity,
+    get_bat_biphasic_water_activity,
+    get_bat_phases_at_water_activity,
 )
 
 
 def test_fixed_water_activity():
-    """Test for fixed_water_activity function."""
+    """Test for get_bat_phases_at_water_activity function."""
     molar_mass_ratio = 18.016 / 250
     water_activity_desired = np.linspace(0.1, 0.9999, 1000)
     oxygen2carbon = 0.3
     density = 1500
 
-    result = fixed_water_activity(
+    result = get_bat_phases_at_water_activity(
         water_activity=water_activity_desired,
         molar_mass_ratio=molar_mass_ratio,
         oxygen2carbon=oxygen2carbon,
@@ -27,13 +27,13 @@ def test_fixed_water_activity():
 
 
 def test_biphasic_water_activity_point():
-    """Test for biphasic_water_activity_point function."""
+    """Test for get_bat_biphasic_water_activity function."""
     oxygen2carbon = 0.3
     hydrogen2carbon = 0.3
     molar_mass_ratio = 18 / 250
 
     # single entry
-    activity_point = biphasic_water_activity_point(
+    activity_point = get_bat_biphasic_water_activity(
         oxygen2carbon=oxygen2carbon,
         hydrogen2carbon=hydrogen2carbon,
         molar_mass_ratio=molar_mass_ratio,
@@ -45,7 +45,7 @@ def test_biphasic_water_activity_point():
     oxygen2carbon_array = np.linspace(0, 0.6, 10)
     hydrogen2carbon_array = np.linspace(0, 0.6, 10)
     molar_mass_ratio_array = 18 / np.linspace(200, 500, 10)
-    activity_point = biphasic_water_activity_point(
+    activity_point = get_bat_biphasic_water_activity(
         oxygen2carbon=oxygen2carbon_array,
         hydrogen2carbon=hydrogen2carbon_array,
         molar_mass_ratio=molar_mass_ratio_array,
@@ -54,7 +54,7 @@ def test_biphasic_water_activity_point():
     assert np.all(activity_point >= 0)
 
     # edge cases
-    activity_point = biphasic_water_activity_point(
+    activity_point = get_bat_biphasic_water_activity(
         oxygen2carbon=1.0,
         hydrogen2carbon=1.0,
         molar_mass_ratio=1.0,
@@ -68,8 +68,8 @@ def test_sweep_order_preserves_each_phase_property(oxygen2carbon):
     """Reversing humidity reverses each quantity along its sample axis."""
     desired = np.array([0.3, 0.6, 0.9])
     args = (0.09008, oxygen2carbon, 1243.49)
-    ascending = fixed_water_activity(desired, *args)
-    descending = fixed_water_activity(desired[::-1], *args)
+    ascending = get_bat_phases_at_water_activity(desired, *args)
+    descending = get_bat_phases_at_water_activity(desired[::-1], *args)
     for left, right in zip(ascending, descending, strict=True):
         if left is None:
             assert right is None

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 from particula.activity.convert_functional_group import (
-    convert_to_oh_equivalent,
+    get_bat_hydroxyl_equivalent_descriptors,
 )
 
 
@@ -12,10 +12,12 @@ def test_convert_to_oh_equivalent_no_group():
     oxygen2carbon = 0.3
     molar_mass_ratio = 18.016 / 250
 
-    new_oxygen2carbon, new_molar_mass_ratio = convert_to_oh_equivalent(
-        oxygen2carbon=oxygen2carbon,
-        molar_mass_ratio=molar_mass_ratio,
-        functional_group=None,
+    new_oxygen2carbon, new_molar_mass_ratio = (
+        get_bat_hydroxyl_equivalent_descriptors(
+            oxygen2carbon=oxygen2carbon,
+            molar_mass_ratio=molar_mass_ratio,
+            functional_group=None,
+        )
     )
 
     assert new_oxygen2carbon == oxygen2carbon
@@ -27,7 +29,7 @@ def test_convert_to_oh_equivalent_alcohol_matches_legacy():
     oxygen2carbon = 0.2
     molar_mass_ratio = 0.05
 
-    oc_adjusted, mm_adjusted = convert_to_oh_equivalent(
+    oc_adjusted, mm_adjusted = get_bat_hydroxyl_equivalent_descriptors(
         oxygen2carbon=oxygen2carbon,
         molar_mass_ratio=molar_mass_ratio,
         functional_group="alcohol",
@@ -42,7 +44,7 @@ def test_convert_to_oh_equivalent_carboxylic_acid():
     oxygen2carbon = 0.1
     molar_mass_ratio = 0.01
 
-    oc_adjusted, mm_adjusted = convert_to_oh_equivalent(
+    oc_adjusted, mm_adjusted = get_bat_hydroxyl_equivalent_descriptors(
         oxygen2carbon=oxygen2carbon,
         molar_mass_ratio=molar_mass_ratio,
         functional_group="carboxylic_acid",
@@ -57,7 +59,7 @@ def test_convert_to_oh_equivalent_ether_handles_arrays():
     oxygen2carbon = np.array([0.15, 0.25])
     molar_mass_ratio = np.array([0.02, 0.03])
 
-    oc_adjusted, mm_adjusted = convert_to_oh_equivalent(
+    oc_adjusted, mm_adjusted = get_bat_hydroxyl_equivalent_descriptors(
         oxygen2carbon=oxygen2carbon,
         molar_mass_ratio=molar_mass_ratio,
         functional_group="ether",
@@ -74,7 +76,7 @@ def test_convert_to_oh_equivalent_invalid_group():
     with pytest.raises(
         ValueError, match='None, "alcohol", "ether", "carboxylic_acid"'
     ):
-        convert_to_oh_equivalent(
+        get_bat_hydroxyl_equivalent_descriptors(
             oxygen2carbon=0.1,
             molar_mass_ratio=0.01,
             functional_group="ketone",

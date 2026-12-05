@@ -12,6 +12,8 @@ from typing import List, NamedTuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._compat import _deprecated_alias
+
 FloatArray = Union[float, NDArray[np.float64]]
 
 
@@ -42,7 +44,7 @@ INTERPOLATE_WATER_FIT = 500
 LOWEST_ORGANIC_MOLE_FRACTION = 1e-12
 
 
-def coefficients_c(
+def get_bat_fit_coefficient(
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     oxygen2carbon: Union[float, NDArray[np.float64]],
     fit_values: List[float],
@@ -52,18 +54,19 @@ def coefficients_c(
     Args:
         molar_mass_ratio: Water-to-organic molar mass ratio.
         oxygen2carbon: Oxygen-to-carbon ratio.
-        fit_values: Fit parameters (a1,a2,s) from ``FitValues``.
+        fit_values: Four fit parameters for one coefficient, such as
+            ``FitValues.a1`` or ``FitValues.a2``.
 
     Returns:
-        Computed coefficient array matching ``fit_values`` shape.
-        Scalar inputs return scalar; array inputs return ``np.ndarray``.
+        Dimensionless coefficient with the broadcast shape of the molar
+        mass and oxygen-to-carbon ratios.
 
     Examples:
         >>> from particula.activity.bat_coefficients import (
-        ...     coefficients_c,
+        ...     get_bat_fit_coefficient,
         ...     G19_FIT_MID,
         ... )
-        >>> coefficients_c(
+        >>> get_bat_fit_coefficient(
         ...     molar_mass_ratio=0.5,
         ...     oxygen2carbon=1.2,
         ...     fit_values=G19_FIT_MID.a1,
@@ -80,3 +83,7 @@ def coefficients_c(
     return fit_values_array[0] * np.exp(
         fit_values_array[1] * oxygen2carbon
     ) + fit_values_array[2] * np.exp(fit_values_array[3] * molar_mass_ratio)
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+coefficients_c = _deprecated_alias("coefficients_c", get_bat_fit_coefficient)

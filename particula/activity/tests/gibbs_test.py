@@ -1,9 +1,9 @@
-"""Test the gibbs_free_energy function."""
+"""Test the get_gibbs_free_energy_of_mixing function."""
 
 import numpy as np
 import pytest
 from particula.activity.gibbs import (
-    gibbs_free_energy,
+    get_gibbs_free_energy_of_mixing,
     gibbs_free_engery,  # Deprecated misspelled alias
 )
 
@@ -13,7 +13,7 @@ def test_gibbs_free_energy_shapes_positive():
     organic_mole_fraction = np.array([0.2, 0.4, 0.6, 0.8])
     gibbs_mix = np.array([0.1, 0.2, 0.3, 0.4])
 
-    gibbs_ideal, gibbs_real = gibbs_free_energy(
+    gibbs_ideal, gibbs_real = get_gibbs_free_energy_of_mixing(
         organic_mole_fraction, gibbs_mix
     )
 
@@ -28,7 +28,7 @@ def test_gibbs_free_energy_single_value():
     organic_mole_fraction = np.array([0.5])
     gibbs_mix = np.array([0.2])
 
-    gibbs_ideal, gibbs_real = gibbs_free_energy(
+    gibbs_ideal, gibbs_real = get_gibbs_free_energy_of_mixing(
         organic_mole_fraction, gibbs_mix
     )
 

@@ -10,7 +10,7 @@ from typing import Optional, Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.activity.ratio import from_molar_mass_ratio
+from particula.activity.ratio import get_molar_mass_from_ratio
 
 # molar masses in g/mol
 MASS_C = 12.01
@@ -50,7 +50,7 @@ def get_organic_density_estimate(
         nitrogen2carbon: Atomic N:C ratio.  ``None`` defaults to 0.
         mass_ratio_convert: If ``True`` convert ``molar_mass`` from a mass
             ratio to molar mass using
-            ``particula.activity.ratio.from_molar_mass_ratio``.
+            ``particula.activity.ratio.get_molar_mass_from_ratio``.
 
     Returns:
         Estimated density of the compound in kg m⁻³.
@@ -77,7 +77,7 @@ def get_organic_density_estimate(
     if hydrogen2carbon is None:
         hydrogen2carbon = 0.1
     if mass_ratio_convert:
-        molar_mass = from_molar_mass_ratio(molar_mass)
+        molar_mass = get_molar_mass_from_ratio(molar_mass)
 
     hydrogen2carbon_est = (
         2.0 - oxygen2carbon if hydrogen2carbon < 0.1 else hydrogen2carbon

@@ -1,7 +1,9 @@
 """Test for activity_coefficients function."""
 
 import numpy as np
-from particula.activity.activity_coefficients import bat_activity_coefficients
+from particula.activity.activity_coefficients import (
+    get_bat_activity_coefficients,
+)
 
 
 def test_activity_coefficients():
@@ -11,7 +13,7 @@ def test_activity_coefficients():
     oxygen2carbon = 0.3
     density = 2500
 
-    activity_coefficients = bat_activity_coefficients(
+    activity_coefficients = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction,
         oxygen2carbon=oxygen2carbon,
@@ -32,7 +34,7 @@ def test_activity_coefficients_with_functional_group():
     density = 2500
     functional_group = "alcohol"
 
-    activity_coefficients = bat_activity_coefficients(
+    activity_coefficients = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction,
         oxygen2carbon=oxygen2carbon,
@@ -52,7 +54,7 @@ def test_activity_coefficients_edge_cases():
     oxygen2carbon = 0.3
     density = 2500
 
-    activity_coefficients = bat_activity_coefficients(
+    activity_coefficients = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction,
         oxygen2carbon=oxygen2carbon,
@@ -72,7 +74,7 @@ def test_activity_coefficients_with_arrays():
     oxygen2carbon = np.array([0.3, 0.4])
     density = np.array([2500, 2400])
 
-    activity_coefficients = bat_activity_coefficients(
+    activity_coefficients = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction,
         oxygen2carbon=oxygen2carbon,
@@ -92,7 +94,7 @@ def test_activity_coefficients_with_mixed_inputs():
     oxygen2carbon = 0.3
     density = np.array([2500, 2400])
 
-    activity_coefficients = bat_activity_coefficients(
+    activity_coefficients = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction,
         oxygen2carbon=oxygen2carbon,
@@ -112,7 +114,7 @@ def test_citric_acid_figure_2b_reference():
     6e0d5a4d1a9af4571358f0539682cbc0cc1e0257. Figure script uses entry
     5 of binary_fit_data_imported.mat and the upstream density estimator.
     """
-    water, organic, *_ = bat_activity_coefficients(
+    water, organic, *_ = get_bat_activity_coefficients(
         molar_mass_ratio=0.0938,
         organic_mole_fraction=np.array([0.9, 0.5, 0.1]),
         oxygen2carbon=1.16667,
@@ -134,7 +136,7 @@ def test_citric_acid_figure_2b_reference():
 
 def test_miscible_figure_9_reference():
     """Check three compositions from the authors' archived mid-O:C curve."""
-    water, organic, *_ = bat_activity_coefficients(
+    water, organic, *_ = get_bat_activity_coefficients(
         molar_mass_ratio=0.09008,
         organic_mole_fraction=np.array([0.9, 0.5, 0.1]),
         oxygen2carbon=0.5,
@@ -151,7 +153,7 @@ def test_miscible_figure_9_reference():
 def test_figure_9_organic_infinite_dilution_limit():
     """Pure water retains unit water activity and a nonideal organic coefficient."""
     x = np.array([0.0, 1e-20])
-    aw, ao, _, _, _, gamma = bat_activity_coefficients(
+    aw, ao, _, _, _, gamma = get_bat_activity_coefficients(
         0.09008, x, 0.5, 1243.4933333333333
     )
     assert aw[0] == 1.0 and ao[0] == 0.0
