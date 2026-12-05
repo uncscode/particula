@@ -220,7 +220,7 @@ def tune_coagulation_work(
     from particula.runnable import RunnableSequence
 
     processes = (
-        process.processes
+        tuple(process._leaf_processes())
         if isinstance(process, RunnableSequence)
         else (process,)
     )

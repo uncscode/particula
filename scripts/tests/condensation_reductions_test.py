@@ -32,11 +32,18 @@ def test_auto_prepares_expected_reduction(boxes, slots, expected):
         assert (work is not None) == (expected == "chunked")
 
 
-@pytest.mark.parametrize("coupled", [False, True])
-def test_coagulation_tuner_returns_reusable_distinct_settings(coupled):
+@pytest.mark.parametrize(
+    "layout", ["coagulation", "flat", "nested_both", "nested_condensation"]
+)
+def test_coagulation_tuner_returns_reusable_distinct_settings(layout):
     """Fresh CUDA runs preserve budgets and collapse equal effective widths."""
     import numpy as np
-    from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+    from particula.dynamics import (
+        BrownianCoagulationStrategy,
+        Coagulation,
+        Dilution,
+        DilutionStrategy,
+    )
     from particula.execution.gpu_timing import tune_coagulation_work
     from particula.gpu.kernels.coagulation import CoagulationWorkConfig
     from scripts.gpu_studies.condensation_reductions import initial_state
@@ -45,7 +52,13 @@ def test_coagulation_tuner_returns_reusable_distinct_settings(coupled):
         pytest.skip("CUDA unavailable")
     aerosol, condensation = initial_state(32, 1)
     coagulation = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
-    process = condensation | coagulation if coupled else coagulation
+    dilution = Dilution(DilutionStrategy(0.05))
+    process = {
+        "coagulation": coagulation,
+        "flat": condensation | coagulation,
+        "nested_both": dilution | (condensation | coagulation),
+        "nested_condensation": coagulation | (dilution | condensation),
+    }[layout]
     options = dict(time_step=0.001, root_seed=41, device="cuda:0")
     with process.prepare(aerosol, **options) as baseline:
         baseline.capture()
@@ -73,7 +86,7 @@ def test_coagulation_tuner_returns_reusable_distinct_settings(coupled):
         coagulation_work_config=CoagulationWorkConfig(max_trials_per_box=17),
         **options,
     )
-    modes = ("serial", "chunked") if coupled else ("auto",)
+    modes = ("auto",) if layout == "coagulation" else ("serial", "chunked")
     assert {
         (r.coagulation_work_config.max_pair_lanes, r.condensation_reduction)
         for r in ranked
