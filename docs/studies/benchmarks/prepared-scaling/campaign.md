@@ -2,6 +2,8 @@
 
 The timing and reference checks below come from the same RTX 5060 campaign. Each result retains its workload, synchronization boundary and machine context.
 
+To repeat the comparison on your hardware, follow the [CPU and GPU profiling walkthrough](../../../guide/gpu/prepared.md#profile-and-plot-timings-on-your-own-machine). It includes a CPU-only run and commands to plot your own timing samples.
+
 ## Machine and executable provenance
 
 - NVIDIA GeForce RTX 5060, 8,151 MiB reported device memory, architecture `sm_120`.

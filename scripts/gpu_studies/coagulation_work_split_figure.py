@@ -1,5 +1,6 @@
 """Plot measured pair-reduction work splits at a fixed capacity per box."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -68,11 +69,27 @@ def render(report, destination):
     plt.close(fig)
 
 
-if __name__ == "__main__":
+def main():
+    """Plot local campaign output or redraw the published figure."""
     docs = Path(__file__).resolve().parents[2] / "docs"
-    render(
-        json.loads(
-            (docs / "data/gpu/coagulation-work-splits-1830.json").read_text()
-        ),
-        docs / "images/gpu/coagulation-work-splits-1830.png",
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--input", type=Path, help="Local coagulation sweep report"
     )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="Figure path (default: PNG beside local input)",
+    )
+    args = parser.parse_args()
+    data = args.input or docs / "data/gpu/coagulation-work-splits-1830.json"
+    destination = args.output or (
+        data.with_suffix(".png")
+        if args.input
+        else docs / "images/gpu/coagulation-work-splits-1830.png"
+    )
+    render(json.loads(data.read_text()), destination)
+
+
+if __name__ == "__main__":
+    main()

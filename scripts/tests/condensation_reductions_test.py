@@ -87,3 +87,54 @@ def test_coagulation_tuner_returns_reusable_distinct_settings(coupled):
         sim.capture()
         sim.run(2)
         validate(sim.snapshot())
+
+
+def test_native_cpu_report_can_be_plotted_without_cuda(tmp_path, monkeypatch):
+    """Time droplets that evaporate, then plot just the local measured size."""
+    import json
+    import statistics
+    import sys
+
+    from scripts.gpu_studies import (
+        condensation_reduction_figure as figure,
+    )
+    from scripts.gpu_studies import (
+        condensation_reductions as benchmark,
+    )
+
+    def reject_cuda_query(*args):
+        pytest.fail("native NumPy timing must work without a CUDA device")
+
+    monkeypatch.setattr(wp, "is_cuda_available", reject_cuda_query)
+    report = tmp_path / "timing.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "measure",
+            "--backend",
+            "cpu",
+            "--boxes",
+            "1",
+            "--slots",
+            "512",
+            "--repetitions",
+            "2",
+            "--output",
+            str(report),
+        ],
+    )
+    benchmark.main()
+    data = json.loads(report.read_text())
+    assert data["results"] == [] and "gpu" not in data
+    (row,) = data["native_cpu_reference_timing"]["results"]
+    samples = row["samples_s"]
+    assert len(samples) == 2 and min(samples) > 0
+    assert row["minimum_s"] == min(samples)
+    assert row["median_s"] == statistics.median(samples)
+    assert row["mean_s"] == statistics.fmean(samples)
+    monkeypatch.setattr(sys, "argv", ["plot", "--input", str(report)])
+    figure.main()
+    assert report.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
+    with pytest.raises(ValueError, match="measured sizes"):
+        figure.render(data, tmp_path / "absent.png", trial_slots=2048)
