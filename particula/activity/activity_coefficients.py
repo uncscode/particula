@@ -18,10 +18,13 @@ from typing import List, Optional, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._compat import _deprecated_alias
 from particula.activity.convert_functional_group import (
-    convert_to_oh_equivalent,
+    get_bat_hydroxyl_equivalent_descriptors,
 )
-from particula.activity.gibbs_mixing import gibbs_mix_weight
+from particula.activity.gibbs_mixing import (
+    get_blended_bat_excess_gibbs_energy_and_derivative,
+)
 from particula.util.machine_limit import get_safe_exp
 from particula.util.validate_inputs import validate_inputs
 
@@ -33,7 +36,7 @@ from particula.util.validate_inputs import validate_inputs
         "density": "positive",
     }
 )
-def bat_activity_coefficients(
+def get_bat_activity_coefficients(
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     organic_mole_fraction: Union[float, NDArray[np.float64]],
     oxygen2carbon: Union[float, NDArray[np.float64]],
@@ -60,7 +63,7 @@ def bat_activity_coefficients(
         organic_mole_fraction: Molar fraction of organic matter in the mixture.
             Range: [0, 1].
         oxygen2carbon: Oxygen-to-carbon ratio in the organic compound.
-        density: Density of the mixture, in kg/m^3.
+        density: Density of the organic component in kg/m³.
         functional_group: Optional functional group(s) of the organic compound
             (e.g., "alcohol", "carboxylic_acid", "ether").
 
@@ -77,8 +80,8 @@ def bat_activity_coefficients(
                 (:math:`\gamma_{org}`).
 
     Examples:
-        >>> from particula.activity import bat_activity_coefficients
-        >>> a_w, a_org, m_w, m_org, g_w, g_org = bat_activity_coefficients(
+        >>> from particula.activity import get_bat_activity_coefficients
+        >>> a_w, a_org, m_w, m_org, g_w, g_org = get_bat_activity_coefficients(
         ...     molar_mass_ratio=0.09,
         ...     organic_mole_fraction=0.3,
         ...     oxygen2carbon=0.4,
@@ -89,16 +92,18 @@ def bat_activity_coefficients(
         Gorkowski et al. (2019), Equations 1-6 and SI S1-S2.
         https://doi.org/10.5194/acp-19-13383-2019
     """
-    oxygen2carbon, molar_mass_ratio = convert_to_oh_equivalent(
+    oxygen2carbon, molar_mass_ratio = get_bat_hydroxyl_equivalent_descriptors(
         oxygen2carbon=oxygen2carbon,
         molar_mass_ratio=molar_mass_ratio,
         functional_group=functional_group,
     )
-    gibbs_mix, derivative_gibbs = gibbs_mix_weight(
-        molar_mass_ratio=molar_mass_ratio,
-        organic_mole_fraction=organic_mole_fraction,
-        oxygen2carbon=oxygen2carbon,
-        density=density,
+    gibbs_mix, derivative_gibbs = (
+        get_blended_bat_excess_gibbs_energy_and_derivative(
+            molar_mass_ratio=molar_mass_ratio,
+            organic_mole_fraction=organic_mole_fraction,
+            oxygen2carbon=oxygen2carbon,
+            density=density,
+        )
     )
     ln_gamma_water = gibbs_mix - organic_mole_fraction * derivative_gibbs
     ln_gamma_org = gibbs_mix + (1.0 - organic_mole_fraction) * derivative_gibbs
@@ -124,3 +129,9 @@ def bat_activity_coefficients(
         gamma_water,
         gamma_organic,
     )
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+bat_activity_coefficients = _deprecated_alias(
+    "bat_activity_coefficients", get_bat_activity_coefficients
+)

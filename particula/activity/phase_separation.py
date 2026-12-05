@@ -6,13 +6,13 @@ compute transfer functions.
 
 Constants:
     MIN_SPREAD_IN_AW: Minimum allowed spread in water activity when computing
-        the transition width for :func:`q_alpha`. Prevents numerical issues
-        in the logistic transfer when activity ranges are extremely small.
+        the transition width for :func:`get_bat_alpha_phase_fraction`. This
+        stabilizes the logistic transfer at very small activity ranges.
         Value: 1e-6 (dimensionless).
 
     Q_ALPHA_AT_1PHASE_AW: Target :math:`q_\alpha` value at the single-phase
         activity boundary. Used to calibrate the sigmoid steepness in
-        :func:`q_alpha`. Value: 0.99 (dimensionless).
+        :func:`get_bat_alpha_phase_fraction`. Value: 0.99 (dimensionless).
 
 References:
     Gorkowski, K., Preston, T. C., & Zuend, A. (2019).
@@ -26,13 +26,14 @@ from typing import Dict, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._compat import _deprecated_alias, _warn_renamed
 from particula.util.machine_limit import get_safe_exp, get_safe_log
 
 MIN_SPREAD_IN_AW: float = 10**-6
 Q_ALPHA_AT_1PHASE_AW: float = 0.99
 
 
-def organic_water_single_phase(
+def get_organic_water_miscibility_threshold(
     molar_mass_ratio: Union[int, float, list, np.ndarray],
 ) -> np.ndarray:
     """Compute single-phase O:C limit for organic–water mixtures.
@@ -48,7 +49,7 @@ def organic_water_single_phase(
         Single-phase O:C crossover point as a NumPy array.
 
     Examples:
-        >>> organic_water_single_phase(molar_mass_ratio=0.1)
+        >>> get_organic_water_miscibility_threshold(molar_mass_ratio=0.1)
         array(...)
 
     References:
@@ -64,7 +65,7 @@ def organic_water_single_phase(
 
 
 # pylint: disable=too-many-locals
-def find_phase_sep_index(
+def get_activity_phase_separation_indices(
     activity_data: Union[float, NDArray[np.float64]],
 ) -> Dict[str, Union[int, float]]:
     """Detect phase separation using activity monotonicity and limits.
@@ -158,14 +159,14 @@ def find_phase_sep_index(
     }
 
 
-def find_phase_separation(
+def get_binary_phase_separation(
     activity_water: Union[float, NDArray[np.float64]],
     activity_org: Union[float, NDArray[np.float64]],
 ) -> Dict[str, Union[int, float]]:
     """Check for phase separation across water and organic activity curves.
 
-    Applies :func:`find_phase_sep_index` to both water and organic activities,
-    then combines the detected indices into a consolidated separation report.
+    Applies :func:`get_activity_phase_separation_indices` to both curves and
+    combines their indices into a separation report.
 
     Args:
         activity_water: Water activity values. Scalars are promoted to NumPy
@@ -187,8 +188,8 @@ def find_phase_separation(
     activity_water_arr = np.asarray(activity_water, dtype=np.float64)
     activity_org_arr = np.asarray(activity_org, dtype=np.float64)
 
-    water_sep = find_phase_sep_index(activity_water_arr)
-    organic_sep = find_phase_sep_index(activity_org_arr)
+    water_sep = get_activity_phase_separation_indices(activity_water_arr)
+    organic_sep = get_activity_phase_separation_indices(activity_org_arr)
 
     # gather all the indexes into a list for easier access
     indexes = [
@@ -252,8 +253,8 @@ def find_phase_separation(
     }
 
 
-def q_alpha(
-    seperation_activity: Union[float, NDArray[np.float64]],
+def get_bat_alpha_phase_fraction(
+    separation_activity: Union[float, NDArray[np.float64]],
     activities: Union[float, NDArray[np.float64]],
 ) -> np.ndarray:
     r"""Compute :math:`q_\alpha` transition using a squeezed logistic curve.
@@ -267,20 +268,21 @@ def q_alpha(
     and sigmoid. A zero separation activity denotes complete miscibility.
 
     Args:
-        seperation_activity: Dimensionless activity at which each mixture
+        separation_activity: Dimensionless activity at which each mixture
             transitions between phases. Use zero for a fully miscible mixture.
         activities: Dimensionless water activities to evaluate. Must broadcast
-            with ``seperation_activity``.
+            with ``separation_activity``.
 
     Returns:
-        Alpha-phase fractions with the broadcast input shape.
+        Fractions of organic mass assigned to the water-rich alpha phase,
+        with the broadcast input shape.
 
     Examples:
-        >>> q_alpha(0.8, np.array([0.7, 0.8, 0.9]))
+        >>> get_bat_alpha_phase_fraction(0.8, np.array([0.7, 0.8, 0.9]))
         array(...)
     """
     separation_activity_array = np.asarray(
-        seperation_activity, dtype=np.float64
+        separation_activity, dtype=np.float64
     )
     activities_array = np.asarray(activities, dtype=np.float64)
 
@@ -294,3 +296,24 @@ def q_alpha(
         )
     )
     return np.where(separation_activity_array == 0, 1.0, fraction)
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+organic_water_single_phase = _deprecated_alias(
+    "organic_water_single_phase", get_organic_water_miscibility_threshold
+)
+find_phase_sep_index = _deprecated_alias(
+    "find_phase_sep_index", get_activity_phase_separation_indices
+)
+find_phase_separation = _deprecated_alias(
+    "find_phase_separation", get_binary_phase_separation
+)
+
+
+def q_alpha(
+    seperation_activity: Union[float, NDArray[np.float64]],
+    activities: Union[float, NDArray[np.float64]],
+) -> np.ndarray:
+    """Deprecated alias accepting the original misspelled keyword."""
+    _warn_renamed("q_alpha", "get_bat_alpha_phase_fraction")
+    return get_bat_alpha_phase_fraction(seperation_activity, activities)

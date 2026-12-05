@@ -14,7 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import Bounds, OptimizeResult, minimize
 
-from particula.activity.water_activity import fixed_water_activity
+from particula.activity.water_activity import get_bat_phases_at_water_activity
 from particula.util.validate_inputs import validate_inputs
 
 EPSILON = 1e-16
@@ -514,7 +514,7 @@ def get_properties_for_liquid_vapor_partitioning(
     for i, oxy in enumerate(oxygen2carbon):
         water_activity_scalar = float(water_activity_desired_array[i])
         water_activity = np.atleast_1d(water_activity_scalar)
-        alpha_raw, beta_raw, q_alpha_raw = fixed_water_activity(
+        alpha_raw, beta_raw, q_alpha_raw = get_bat_phases_at_water_activity(
             water_activity=water_activity,
             molar_mass_ratio=molar_mass_ratio[i],
             oxygen2carbon=oxy,

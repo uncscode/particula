@@ -27,7 +27,9 @@ def test_partitioning_properties_use_each_species_own_ideal_humidity(
         )
         return phase, None, unity
 
-    monkeypatch.setattr(partitioning, "fixed_water_activity", ideal_phase)
+    monkeypatch.setattr(
+        partitioning, "get_bat_phases_at_water_activity", ideal_phase
+    )
     gamma, water, allocation = (
         partitioning.get_properties_for_liquid_vapor_partitioning(
             water_activity_desired=np.array([0.5, 0.75]),

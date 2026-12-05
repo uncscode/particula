@@ -16,7 +16,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.activity import phase_separation
-from particula.activity.activity_coefficients import bat_activity_coefficients
+from particula.activity._compat import _deprecated_alias
+from particula.activity.activity_coefficients import (
+    get_bat_activity_coefficients,
+)
 from particula.activity.bat_coefficients import (
     INTERPOLATE_WATER_FIT,
     LOWEST_ORGANIC_MOLE_FRACTION,
@@ -26,13 +29,13 @@ from particula.particles.properties.organic_density_module import (
 )
 
 
-def biphasic_water_activity_point(
+def get_bat_biphasic_water_activity(
     oxygen2carbon: Union[float, NDArray[np.float64]],
     hydrogen2carbon: Union[float, NDArray[np.float64]],
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     functional_group: Optional[Union[list[str], str]] = None,
 ) -> np.ndarray:
-    """Computes the biphasic to single phase water activity (RH*100).
+    """Return the water activity where the two-phase region ends.
 
     Args:
         oxygen2carbon: The oxygen to carbon ratio.
@@ -43,7 +46,8 @@ def biphasic_water_activity_point(
             compound, if applicable.
 
     Returns:
-        The RH cross point array.
+        Dimensionless crossover activities in [0, 1], with zero for a
+        fully miscible organic compound.
     """
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=np.float64)
     hydrogen2carbon = np.asarray(hydrogen2carbon, dtype=np.float64)
@@ -67,7 +71,7 @@ def biphasic_water_activity_point(
             hydrogen2carbon[i],
             mass_ratio_convert=True,
         )
-        activities = bat_activity_coefficients(
+        activities = get_bat_activity_coefficients(
             molar_mass_ratio=molar_mass_ratio[i],
             organic_mole_fraction=mole_frac,
             oxygen2carbon=oxygen2carbon[i],
@@ -81,7 +85,7 @@ def biphasic_water_activity_point(
         activities_water_seq = np.asarray(activities[0], dtype=np.float64)
         activities_organic_seq = np.asarray(activities[1], dtype=np.float64)
 
-        phase_check = phase_separation.find_phase_separation(
+        phase_check = phase_separation.get_binary_phase_separation(
             activities_water_seq, activities_organic_seq
         )
 
@@ -112,7 +116,7 @@ class FixedWaterActivityResult(NamedTuple):
     q_alpha: float | NDArray[np.float64]
 
 
-def fixed_water_activity(
+def get_bat_phases_at_water_activity(
     water_activity: Union[float, NDArray[np.float64]],
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     oxygen2carbon: Union[float, NDArray[np.float64]],
@@ -154,14 +158,14 @@ def fixed_water_activity(
     )
 
     # activity calculation
-    activities = bat_activity_coefficients(
+    activities = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction_array,
         oxygen2carbon=oxygen2carbon,
         density=density,
     )
     # find phase separation
-    phase_check = phase_separation.find_phase_separation(
+    phase_check = phase_separation.get_binary_phase_separation(
         activities[0], activities[1]
     )
     # ensure water activity type is float
@@ -175,7 +179,7 @@ def fixed_water_activity(
             right=LOWEST_ORGANIC_MOLE_FRACTION,
         )
         # activity calculation for alpha phase
-        activities_alpha = bat_activity_coefficients(
+        activities_alpha = get_bat_activity_coefficients(
             molar_mass_ratio=molar_mass_ratio,
             organic_mole_fraction=alpha_organic_mole_fraction,
             oxygen2carbon=oxygen2carbon,
@@ -223,21 +227,21 @@ def fixed_water_activity(
         right=0.0,
     )
     # calculate the activity coefficients for the alpha phase
-    activities_alpha = bat_activity_coefficients(
+    activities_alpha = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=alpha_organic_mole_fraction_interp,
         oxygen2carbon=oxygen2carbon,
         density=density,
     )
     # calculate the activity coefficients for the beta phase
-    activities_beta = bat_activity_coefficients(
+    activities_beta = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=beta_organic_mole_fraction_interp,
         oxygen2carbon=oxygen2carbon,
         density=density,
     )
-    q_alpha = phase_separation.q_alpha(
-        seperation_activity=phase_check["upper_seperation"],
+    q_alpha = phase_separation.get_bat_alpha_phase_fraction(
+        separation_activity=phase_check["upper_seperation"],
         activities=water_activity,
     )
     # change back to original order
@@ -251,3 +255,12 @@ def fixed_water_activity(
     q_alpha = np.asarray(q_alpha, dtype=np.float64)
 
     return FixedWaterActivityResult(activities_alpha, activities_beta, q_alpha)
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+biphasic_water_activity_point = _deprecated_alias(
+    "biphasic_water_activity_point", get_bat_biphasic_water_activity
+)
+fixed_water_activity = _deprecated_alias(
+    "fixed_water_activity", get_bat_phases_at_water_activity
+)

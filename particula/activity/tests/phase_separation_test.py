@@ -2,27 +2,29 @@
 
 import numpy as np
 from particula.activity.phase_separation import (
-    find_phase_sep_index,
-    find_phase_separation,
-    organic_water_single_phase,
-    q_alpha,
+    get_activity_phase_separation_indices,
+    get_bat_alpha_phase_fraction,
+    get_binary_phase_separation,
+    get_organic_water_miscibility_threshold,
 )
 
 
 def test_organic_water_single_phase():
-    """Test for organic_water_single_phase function."""
+    """Test for get_organic_water_miscibility_threshold function."""
     # Test with positive values
-    assert np.all(organic_water_single_phase([1, 2, 3]) >= 0)
+    assert np.all(get_organic_water_miscibility_threshold([1, 2, 3]) >= 0)
 
     # Test with large values
-    assert np.all(organic_water_single_phase([1000, 2000, 3000]) >= 0)
+    assert np.all(
+        get_organic_water_miscibility_threshold([1000, 2000, 3000]) >= 0
+    )
 
 
 def test_find_phase_sep_index():
-    """Test for find_phase_sep_index function."""
+    """Test for get_activity_phase_separation_indices function."""
     # Test with positive values
     activity = [0.2, 0.3, 0.4, 0.35, 0.5, 0.6, 0.9]
-    sep_dic = find_phase_sep_index(activity_data=activity)
+    sep_dic = get_activity_phase_separation_indices(activity_data=activity)
 
     assert sep_dic == {
         "phase_sep_activity": 0,
@@ -33,7 +35,7 @@ def test_find_phase_sep_index():
 
     # Test with values above 1
     activity = [0.2, 0.3, 0.4, 1, 1.2, 1.3, 1.2, 1.1, 1.0]
-    sep_dic = find_phase_sep_index(activity_data=activity)
+    sep_dic = get_activity_phase_separation_indices(activity_data=activity)
     assert sep_dic == {
         "phase_sep_activity": 1,
         "phase_sep_curve": 1,
@@ -43,12 +45,12 @@ def test_find_phase_sep_index():
 
 
 def test_find_phase_separation():
-    """Test for find_phase_separation function."""
+    """Test for get_binary_phase_separation function."""
     # Test with positive values
 
     activity_water = np.array([0.2, 0.3, 0.4, 0.35, 0.5, 0.6, 0.9])
     activity_org = np.array([0.8, 0.7, 0.6, 0.65, 0.5, 0.4, 0.1])
-    sep_dic = find_phase_separation(
+    sep_dic = get_binary_phase_separation(
         activity_water=activity_water, activity_org=activity_org
     )
 
@@ -64,11 +66,11 @@ def test_find_phase_separation():
 
 
 def test_q_alpha():
-    """Test for q_alpha function."""
+    """Test for get_bat_alpha_phase_fraction function."""
     # Test with positive values
     assert np.all(
-        q_alpha(
-            seperation_activity=0.5,
+        get_bat_alpha_phase_fraction(
+            separation_activity=0.5,
             activities=np.array([0.2, 0.3, 0.4, 0.35, 0.5, 0.6, 0.9]),
         )
         >= 0

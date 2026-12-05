@@ -12,16 +12,17 @@ from typing import Optional, Tuple, Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.activity.bat_blending import bat_blending_weights
+from particula.activity._compat import _deprecated_alias
+from particula.activity.bat_blending import get_bat_blending_weights
 from particula.activity.bat_coefficients import (
     G19_FIT_HIGH,
     G19_FIT_LOW,
     G19_FIT_MID,
     FitValues,
-    coefficients_c,
+    get_bat_fit_coefficient,
 )
 from particula.activity.convert_functional_group import (
-    convert_to_oh_equivalent,
+    get_bat_hydroxyl_equivalent_descriptors,
 )
 from particula.util.validate_inputs import validate_inputs
 
@@ -34,7 +35,7 @@ from particula.util.validate_inputs import validate_inputs
         "density": "positive",
     }
 )
-def gibbs_of_mixing(
+def get_bat_excess_gibbs_energy_and_derivative(
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     organic_mole_fraction: Union[float, NDArray[np.float64]],
     oxygen2carbon: Union[float, NDArray[np.float64]],
@@ -66,8 +67,8 @@ def gibbs_of_mixing(
         :math:`RT` and share the shape of ``organic_mole_fraction``.
 
     Examples:
-        >>> from particula.activity import gibbs_of_mixing
-        >>> g_mix, dg_dx = gibbs_of_mixing(
+        >>> from particula import activity
+        >>> g_mix, dg_dx = activity.get_bat_excess_gibbs_energy_and_derivative(
         ...     molar_mass_ratio=0.09,
         ...     organic_mole_fraction=0.3,
         ...     oxygen2carbon=0.4,
@@ -84,8 +85,8 @@ def gibbs_of_mixing(
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=np.float64)
     density = np.asarray(density, dtype=np.float64)
 
-    c1 = coefficients_c(molar_mass_ratio, oxygen2carbon, fit_dict.a1)
-    c2 = coefficients_c(molar_mass_ratio, oxygen2carbon, fit_dict.a2)
+    c1 = get_bat_fit_coefficient(molar_mass_ratio, oxygen2carbon, fit_dict.a1)
+    c2 = get_bat_fit_coefficient(molar_mass_ratio, oxygen2carbon, fit_dict.a2)
 
     rhor = 997.0 / density  # assumes water is the other fluid
 
@@ -122,7 +123,7 @@ def gibbs_of_mixing(
 
 
 # pylint: disable=too-many-locals
-def gibbs_mix_weight(
+def get_blended_bat_excess_gibbs_energy_and_derivative(
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     organic_mole_fraction: Union[float, NDArray[np.float64]],
     oxygen2carbon: Union[float, NDArray[np.float64]],
@@ -134,8 +135,8 @@ def gibbs_mix_weight(
     """Blend Gibbs mixing energies across O:C regimes for BAT activity.
 
     The BAT model interpolates between Gorkowski et al. (2019) fits for low,
-    mid, and high oxygen-to-carbon ratios via :func:`bat_blending_weights`. The
-    weights ensure smooth transitions so downstream activity coefficient
+    mid, and high oxygen-to-carbon ratios. :func:`get_bat_blending_weights`
+    gives smooth transitions so downstream activity coefficient
     calculations remain continuous regardless of single-compound inputs or
     vectorized batches.
 
@@ -157,8 +158,11 @@ def gibbs_mix_weight(
                 organic mole fraction, normalized by :math:`RT`.
 
     Examples:
-        >>> from particula.activity import gibbs_mix_weight
-        >>> g_mix, dg_dx = gibbs_mix_weight(
+        >>> from particula import activity
+        >>> evaluate = (
+        ...     activity.get_blended_bat_excess_gibbs_energy_and_derivative
+        ... )
+        >>> result = evaluate(
         ...     molar_mass_ratio=0.09,
         ...     organic_mole_fraction=0.3,
         ...     oxygen2carbon=0.4,
@@ -171,14 +175,14 @@ def gibbs_mix_weight(
     """
     density = np.asarray(density, dtype=np.float64)
 
-    oxygen2carbon, molar_mass_ratio = convert_to_oh_equivalent(
+    oxygen2carbon, molar_mass_ratio = get_bat_hydroxyl_equivalent_descriptors(
         oxygen2carbon=oxygen2carbon,
         molar_mass_ratio=molar_mass_ratio,
         functional_group=functional_group,
     )
 
     if all(np.size(v) == 1 for v in (oxygen2carbon, molar_mass_ratio, density)):
-        weights = bat_blending_weights(molar_mass_ratio, oxygen2carbon)
+        weights = get_bat_blending_weights(molar_mass_ratio, oxygen2carbon)
         return _calculate_gibbs_mix_single(
             float(np.asarray(molar_mass_ratio).item()),
             organic_mole_fraction,
@@ -190,7 +194,7 @@ def gibbs_mix_weight(
     ratios, fractions, oxygen, densities = np.broadcast_arrays(
         molar_mass_ratio, organic_mole_fraction, oxygen2carbon, density
     )
-    weights = bat_blending_weights(ratios.ravel(), oxygen.ravel())
+    weights = get_bat_blending_weights(ratios.ravel(), oxygen.ravel())
     gibbs_mix = np.empty(oxygen.shape, dtype=np.float64)
     derivative = np.empty_like(gibbs_mix)
     for i in range(oxygen.size):
@@ -232,21 +236,25 @@ def _calculate_gibbs_mix_single(
             organic mole fraction, normalized by :math:`RT`.
     """
     if weights[1] > 0:  # if mid region is used
-        gibbs_mix_mid, derivative_gibbs_mid = gibbs_of_mixing(
-            molar_mass_ratio=molar_mass_ratio,
-            organic_mole_fraction=organic_mole_fraction,
-            oxygen2carbon=oxygen2carbon,
-            density=density,
-            fit_dict=G19_FIT_MID,
-        )
-
-        if weights[0] > 0:  # if paired with low oxygen2carbon region
-            gibbs_mix_low, derivative_gibbs_low = gibbs_of_mixing(
+        gibbs_mix_mid, derivative_gibbs_mid = (
+            get_bat_excess_gibbs_energy_and_derivative(
                 molar_mass_ratio=molar_mass_ratio,
                 organic_mole_fraction=organic_mole_fraction,
                 oxygen2carbon=oxygen2carbon,
                 density=density,
-                fit_dict=G19_FIT_LOW,
+                fit_dict=G19_FIT_MID,
+            )
+        )
+
+        if weights[0] > 0:  # if paired with low oxygen2carbon region
+            gibbs_mix_low, derivative_gibbs_low = (
+                get_bat_excess_gibbs_energy_and_derivative(
+                    molar_mass_ratio=molar_mass_ratio,
+                    organic_mole_fraction=organic_mole_fraction,
+                    oxygen2carbon=oxygen2carbon,
+                    density=density,
+                    fit_dict=G19_FIT_LOW,
+                )
             )
             gibbs_mix = weights[0] * gibbs_mix_low + weights[1] * gibbs_mix_mid
             derivative_gibbs = (
@@ -254,12 +262,14 @@ def _calculate_gibbs_mix_single(
                 + weights[1] * derivative_gibbs_mid
             )
         else:  # else paired with high oxygen2carbon region
-            gibbs_mix_high, derivative_gibbs_high = gibbs_of_mixing(
-                molar_mass_ratio=molar_mass_ratio,
-                organic_mole_fraction=organic_mole_fraction,
-                oxygen2carbon=oxygen2carbon,
-                density=density,
-                fit_dict=G19_FIT_HIGH,
+            gibbs_mix_high, derivative_gibbs_high = (
+                get_bat_excess_gibbs_energy_and_derivative(
+                    molar_mass_ratio=molar_mass_ratio,
+                    organic_mole_fraction=organic_mole_fraction,
+                    oxygen2carbon=oxygen2carbon,
+                    density=density,
+                    fit_dict=G19_FIT_HIGH,
+                )
             )
             gibbs_mix = weights[2] * gibbs_mix_high + weights[1] * gibbs_mix_mid
             derivative_gibbs = (
@@ -267,11 +277,22 @@ def _calculate_gibbs_mix_single(
                 + weights[1] * derivative_gibbs_mid
             )
     else:  # when only high 2OC region is used
-        gibbs_mix, derivative_gibbs = gibbs_of_mixing(
-            molar_mass_ratio=molar_mass_ratio,
-            organic_mole_fraction=organic_mole_fraction,
-            oxygen2carbon=oxygen2carbon,
-            density=density,
-            fit_dict=G19_FIT_HIGH,
+        gibbs_mix, derivative_gibbs = (
+            get_bat_excess_gibbs_energy_and_derivative(
+                molar_mass_ratio=molar_mass_ratio,
+                organic_mole_fraction=organic_mole_fraction,
+                oxygen2carbon=oxygen2carbon,
+                density=density,
+                fit_dict=G19_FIT_HIGH,
+            )
         )
     return gibbs_mix, derivative_gibbs
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+gibbs_of_mixing = _deprecated_alias(
+    "gibbs_of_mixing", get_bat_excess_gibbs_energy_and_derivative
+)
+gibbs_mix_weight = _deprecated_alias(
+    "gibbs_mix_weight", get_blended_bat_excess_gibbs_energy_and_derivative
+)

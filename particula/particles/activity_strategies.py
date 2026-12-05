@@ -13,8 +13,10 @@ from typing import List, Optional, Union
 import numpy as np
 from numpy.typing import NDArray
 
-from particula.activity.activity_coefficients import bat_activity_coefficients
-from particula.activity.ratio import to_molar_mass_ratio
+from particula.activity.activity_coefficients import (
+    get_bat_activity_coefficients,
+)
+from particula.activity.ratio import get_molar_mass_ratio
 from particula.particles.properties.activity_module import (
     get_ideal_activity_mass,
     get_ideal_activity_molar,
@@ -391,7 +393,7 @@ class ActivityNonIdealBinary(ActivityStrategy):
             )
 
         organic_mole_fraction = organic_moles / total_moles
-        molar_mass_ratio = to_molar_mass_ratio(self.molar_mass_g)
+        molar_mass_ratio = get_molar_mass_ratio(self.molar_mass_g)
 
         (
             activity_water,
@@ -400,7 +402,7 @@ class ActivityNonIdealBinary(ActivityStrategy):
             _mass_organic,
             _gamma_water,
             _gamma_organic,
-        ) = bat_activity_coefficients(
+        ) = get_bat_activity_coefficients(
             molar_mass_ratio=molar_mass_ratio,
             organic_mole_fraction=organic_mole_fraction,
             oxygen2carbon=self.oxygen2carbon,

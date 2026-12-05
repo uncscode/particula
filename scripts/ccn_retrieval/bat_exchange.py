@@ -28,7 +28,7 @@ from dynamic import (
 )
 from matplotlib import style as mplstyle
 from particula import plotting
-from particula.activity import bat_activity_coefficients
+from particula.activity import get_bat_activity_coefficients
 from scipy.integrate import solve_ivp
 from scipy.sparse import bmat, csr_matrix, diags
 from scipy.special import ndtr, ndtri
@@ -91,7 +91,7 @@ def activities(x, model):
     """Return water and organic activities for the selected liquid model."""
     if model == "ideal":
         return 1 - x, x
-    return bat_activity_coefficients(MW / M_O, x, 0.5, RHO_O)[:2]
+    return get_bat_activity_coefficients(MW / M_O, x, 0.5, RHO_O)[:2]
 
 
 def tables(model, n=8192):

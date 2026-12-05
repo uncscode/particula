@@ -167,7 +167,9 @@ def test_get_properties_beta_none_zero_fill(monkeypatch):
         return alpha, beta, q_alpha
 
     monkeypatch.setattr(
-        partitioning, "fixed_water_activity", _fake_fixed_water_activity
+        partitioning,
+        "get_bat_phases_at_water_activity",
+        _fake_fixed_water_activity,
     )
 
     gamma_organic_ab, mass_fraction_water_ab, q_ab = (
