@@ -113,6 +113,7 @@ def validate():
 def validate_host_versions(version):
     """Keep all host manifests and the OpenCode lockfile in step."""
     for name in (
+        ".antigravity-plugin/plugin.json",
         ".claude-plugin/plugin.json",
         ".codex-plugin/plugin.json",
         "opencode/package.json",
@@ -219,14 +220,16 @@ def write_github_release_notes(output, manifest, provenance):
         f"Source commit: `{source['source_revision']}`\n\n"
         f"Package sources modified locally: {source['working_tree_dirty']}\n\n"
         "Packages: `particula-helper-codex.zip`, "
-        "`particula-helper-claude.zip`, `particula-helper-opencode.zip`.\n\n"
+        "`particula-helper-claude.zip`, `particula-helper-opencode.zip`, "
+        "and `particula-helper-antigravity.zip`.\n\n"
         "Download all ZIPs listed in `SHA256SUMS` and run "
         "`sha256sum -c SHA256SUMS` to verify them.\n\n"
         "## Install or refresh\n\n"
         "Use the [assistant installation guides]"
         "(https://uncscode.github.io/particula/guide/agent-plugins/) "
-        "for Codex, Claude and OpenCode. Repository marketplace installs "
-        "track their configured branch or tag. Refresh/reinstall the plugin "
+        "for Codex, Claude, OpenCode and Antigravity. Repository marketplace "
+        "installs track their configured branch or tag. Refresh/reinstall "
+        "the plugin "
         "and start a new session to load updates. Publishing an archive "
         "does not update an existing installation automatically.\n\n"
         "Every successful main build has a version-and-commit-named "
@@ -268,17 +271,22 @@ def build(output, manifest):
         ).strip()
     )
     files = canonical()
-    provenance = json_bytes(
-        {
-            "plugin_version": manifest["version"],
-            "source_revision": revision,
-            "working_tree_dirty": dirty,
-            "compatibility": "references/compatibility.md",
-            "sha256": {
-                k: hashlib.sha256(v).hexdigest() for k, v in files.items()
-            },
-        }
-    )
+
+    def provenance_for(resources):
+        return json_bytes(
+            {
+                "plugin_version": manifest["version"],
+                "source_revision": revision,
+                "working_tree_dirty": dirty,
+                "compatibility": "references/compatibility.md",
+                "sha256": {
+                    k: hashlib.sha256(v).hexdigest()
+                    for k, v in resources.items()
+                },
+            }
+        )
+
+    provenance = provenance_for(files)
     for host, overlay in (
         ("codex", ".codex-plugin"),
         ("claude", ".claude-plugin"),
@@ -289,6 +297,13 @@ def build(output, manifest):
         ).read_bytes()
         selected["BUILD.json"] = provenance
         write_zip(output / f"particula-helper-{host}.zip", selected)
+    # Standalone Antigravity installs expect the native manifest at the root.
+    antigravity = dict(files)
+    antigravity["plugin.json"] = (
+        PLUGIN / ".antigravity-plugin/plugin.json"
+    ).read_bytes()
+    antigravity["BUILD.json"] = provenance_for(antigravity)
+    write_zip(output / "particula-helper-antigravity.zip", antigravity)
     write_github_release_notes(output, manifest, provenance)
     # Native package plus a manual skills alternative in one OpenCode ZIP.
     native = {

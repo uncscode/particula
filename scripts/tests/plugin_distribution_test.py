@@ -110,6 +110,7 @@ def test_github_packages_contain_metadata_and_provenance(tmp_path):
     assert {path.name for path in output.iterdir()} == {
         "particula-helper-codex.zip",
         "particula-helper-claude.zip",
+        "particula-helper-antigravity.zip",
         "particula-helper-opencode.zip",
         "SHA256SUMS",
         "GITHUB-RELEASE.md",
@@ -124,6 +125,19 @@ def test_github_packages_contain_metadata_and_provenance(tmp_path):
         assert provenance["plugin_version"] == portable["version"]
         for name, digest in provenance["sha256"].items():
             assert hashlib.sha256(archive.read(name)).hexdigest() == digest
+    with zipfile.ZipFile(
+        output / "particula-helper-antigravity.zip"
+    ) as archive:
+        native = json.loads(archive.read("plugin.json"))
+        assert native == json.loads(
+            (builder.PLUGIN / ".antigravity-plugin/plugin.json").read_text()
+        )
+        assert archive.read(native["logo"])
+        hashes = json.loads(archive.read("BUILD.json"))["sha256"]
+        assert (
+            hashes["plugin.json"]
+            == hashlib.sha256(archive.read("plugin.json")).hexdigest()
+        )
     for line in (output / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split()
         assert (
@@ -265,6 +279,7 @@ def test_workflow_publishes_or_preserves_release(
     names = [
         "particula-helper-codex.zip",
         "particula-helper-claude.zip",
+        "particula-helper-antigravity.zip",
         "particula-helper-opencode.zip",
         "SHA256SUMS",
         "GITHUB-RELEASE.md",
@@ -508,7 +523,7 @@ def test_relocated_archives_smoke(tmp_path):
         archives = tmp_path / "archives"
         manifest, _ = builder.validate()
         builder.build(archives, manifest)
-    for host in ("codex", "claude", "opencode"):
+    for host in ("codex", "claude", "opencode", "antigravity"):
         archive_path = archives / f"particula-helper-{host}.zip"
         destination = tmp_path / archive_path.stem
         with zipfile.ZipFile(archive_path) as archive:
