@@ -50,7 +50,11 @@ steps or pretending kernels ran.</li>
 <ul>
 <li>CUDA is optional.</li>
 <li>Published GPU examples and prepared defaults require <code dir="auto">device="cuda:0"</code>.
-Check the driver and Warp installation if this target is unavailable.
+In the Python environment running your simulation, run
+<code dir="auto">python -c "import warp as wp; print(wp.get_cuda_device_count())"</code>.
+A count of zero means this interpreter sees no CUDA devices. Check the
+NVIDIA driver and the environment selected by the launcher. With a
+positive count, choose an available device index starting at zero.
 Explicit Warp <code dir="auto">device="cpu"</code> is regression execution, not GPU evidence.</li>
 </ul>
 </li>

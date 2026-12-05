@@ -94,7 +94,7 @@ Click <strong>Fork</strong> on <a href="https://github.com/uncscode/particula">h
 <tbody>
 <tr>
 <td><strong>uv (fast, minimal)</strong></td>
-<td><code dir="auto">uv venv .venv</code><br><code dir="auto">source .venv/bin/activate</code><br><code dir="auto">uv pip install -e ".[dev,extra]"</code></td>
+<td><code dir="auto">uv venv --python 3.12 .venv</code><br><code dir="auto">source .venv/bin/activate</code><br><code dir="auto">uv pip install -e ".[dev,extra]"</code></td>
 <td><a href="/particula/guide/getting-started/installation/uv/">uv setup guide</a></td>
 </tr>
 <tr>
@@ -104,15 +104,15 @@ Click <strong>Fork</strong> on <a href="https://github.com/uncscode/particula">h
 </tr>
 <tr>
 <td><strong>conda</strong></td>
-<td><code dir="auto">conda create -n particula-dev</code><br><code dir="auto">conda activate particula-dev</code><br><code dir="auto">pip install -e ".[dev,extra]"</code></td>
+<td><code dir="auto">conda create -n particula-dev python=3.12 pip</code><br><code dir="auto">conda activate particula-dev</code><br><code dir="auto">pip install -e ".[dev,extra]"</code></td>
 <td><a href="/particula/guide/getting-started/installation/conda/">conda setup guide</a></td>
 </tr>
 </tbody>
 </table>
 </li>
 <li>
-<p><strong>Verify installation</strong></p>
-<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53">    </span><span style="--0:#919F9F;--1:#5F636F"># all tests should pass</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">particula</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--help</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pytest -q    # all tests should passparticula --help"><div></div></button></div></figure></div>
+<p><strong>Verify installation</strong> from the checkout root. Run the focused import tests and check that the documentation locator prints the checkout’s docs directory.</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/tests/import_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula_docs</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="python -m pytest particula/tests/import_test.py -qpython -m particula_docs"><div></div></button></div></figure></div>
 </li>
 </ol>
 <hr>

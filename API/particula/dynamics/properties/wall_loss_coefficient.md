@@ -54,7 +54,7 @@ https://doi.org/10.1016/0021-8502(81)90036-7
 
 - (`Union[float, NDArray[np.float64]]`) — First-order loss coefficient [s^-1], broadcast over transport inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L309-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L321-L354)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient
 
@@ -67,12 +67,10 @@ def get_rectangle_wall_loss_coefficient(wall_eddy_diffusivity: Union[float, NDAr
 Calculate the particle wall loss coefficient in a rectangular chamber.
 
 This function computes the wall loss coefficient (β₀) for a rectangular
-chamber of length (L), width (W), and height (H). It uses the wall eddy
-diffusivity, particle diffusion coefficient, particle settling velocity,
-and chamber dimensions:
-
-- β₀ ~ (some function of wall_eddy_diffusivity, diffusion_coefficient,
-settling_velocity, and L×W×H)
+chamber of length (L), width (W), and height (H). The side walls collect
+diffusing particles. At the floor and ceiling, settling alters the
+diffusion flux. In the zero-settling limit
+each face has the same deposition speed, 2√(DₑD)/π.
 
 **Parameters**
 
@@ -107,7 +105,7 @@ References:
   SHAPE. J Aerosol Sci, 12(5).
   https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L100-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L107-L175)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient_via_system_state
 
@@ -146,7 +144,7 @@ are also considered.
 >     SHAPE. In J Aerosol Sct (Vol. 12, Issue 5).
 >     https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L248-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L260-L318)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient
 
@@ -165,7 +163,7 @@ The calculation is:
 
 - k = 6 × √(Dₑ × D) / (π × R) × f + vₛ × (3 / (4 × R))
     - k is the wall loss coefficient [s⁻¹],
-    - Dₑ is the wall eddy diffusivity [m²/s or effective rate],
+    - Dₑ is the wall eddy diffusivity coefficient [s⁻¹],
     - D is the particle diffusion coefficient [m²/s],
     - f is the Debye function evaluation (unitless),
     - vₛ is the settling velocity [m/s],
@@ -173,7 +171,7 @@ The calculation is:
 
 **Parameters**
 
-- `wall_eddy_diffusivity` (`Union[float, NDArray[np.float64]]`) — The wall eddy diffusivity (or rate) in s⁻¹.
+- `wall_eddy_diffusivity` (`Union[float, NDArray[np.float64]]`) — The wall eddy diffusivity coefficient in s⁻¹.
 - `diffusion_coefficient` (`Union[float, NDArray[np.float64]]`) — The diffusion coefficient of the particle in m²/s.
 - `settling_velocity` (`Union[float, NDArray[np.float64]]`) — The particle settling velocity in m/s.
 - `chamber_radius` (`Union[float, NDArray[np.float64]]`) — The spherical chamber radius in m.
@@ -203,7 +201,7 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L35-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L35-L104)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient_via_system_state
 
@@ -262,4 +260,4 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L167-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L179-L256)
