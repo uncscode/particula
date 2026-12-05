@@ -147,16 +147,14 @@ def render(reports, destination):
         xscale="log",
         yscale="log",
     )
-    # Show minute and hour landmarks even for runs that finish in seconds.
     lower, upper = speed.get_ylim()
-    upper = max(upper, 3600 * 1.12)
     ticks = [
         (value * seconds, f"{value} {unit}")
         for seconds, unit, values in (
             (1e-6, "µs", (1, 10, 100)),
-            (1e-3, "ms", (1, 10, 100)),
-            (1, "s", (1, 10)),
-            (60, "min", (1, 10)),
+            (1e-3, "ms", (1, 3, 10, 30, 100, 300)),
+            (1, "s", (1, 3, 10, 30)),
+            (60, "min", (1, 3, 10, 30)),
             (3600, "h", (1, 3, 10, 24, 72)),
         )
         for value in values
