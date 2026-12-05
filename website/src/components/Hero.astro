@@ -83,5 +83,15 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
   @media (min-width: 50rem) {
     .particle-hero { grid-template-columns: 1.15fr 1fr; gap: 1.5rem; min-height: 29rem; padding-block: 3rem 4rem; }
     .hero-copy { align-items: flex-start; text-align: left; }
+    .hero-copy::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -1.4rem -.75rem -1.4rem -1.4rem;
+      background: var(--sl-color-bg);
+      opacity: .8;
+      mask-image: linear-gradient(to right, black 0 95%, transparent);
+      pointer-events: none;
+    }
   }
 </style>
