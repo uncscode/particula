@@ -3590,6 +3590,8 @@ invalid.
 - `particula.execution.archive`
 - `particula.execution.availability`
 - `particula.execution.ccn_recording`
+- `particula.execution.chamber_fitting`
+- `particula.execution.chamber_observation`
 - `particula.execution.checkpoint`
 - `particula.execution.checkpoint_extensions`
 - `particula.execution.checkpoint_io`

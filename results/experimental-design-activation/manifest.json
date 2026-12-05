@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 19.036456788890064,
+  "package_source_sha256": "5a82a5bc4ee3711a6a3a8a940d08185496dc79113d9f9a19443d810ad1a6a3d5",
+  "scientific_source_sha256": "76aebdd97b3090ec5f8a814fa3f256545c5a82dac458a8e0c180f800f3101507",
+  "input_sha256": {},
+  "example": "experimental-design-activation",
+  "fingerprint": "787a8f35e1c1e648096cf8b4ed2bc240dca6759749d92f31b018ebfe162096b4",
+  "source": "docs/studies/examples/experimental-design/activation.py",
+  "revision": "3dbec33c17876f23279c7c74e887707aa3d73b0d",
+  "package_dirty": false,
+  "executed_at": "2026-12-05T17:54:40.234531+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "ideal fixed apparent \u03ba (65, 100 nm): 0.194, 0.193\nideal + vapor apparent \u03ba (65, 100 nm): 0.211, 0.200\nBAT fixed apparent \u03ba (65, 100 nm): 0.194, 0.193\nBAT + vapor apparent \u03ba (65, 100 nm): 0.211, 0.200\nMax change in detected fraction after DMA grid refinement: 0.0006\n"
+      },
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "cb163b1cba9e88635b7f52f9bd85c3c8473a6375ab16ffa7e4ccd1a61e6b10b3",
+    "data.json": "93179a0a9425556559340d5a7e899d5e2fb6a2b8e67aa8cfa2172e68478a86a6",
+    "figure-5-1.png": "94d583c9a9837c58feb64afac5de108ed3001bf11168c32f73df9748084c299c"
+  },
+  "simulation_fingerprint": "92e13821a16bb61991492f1e8f5c8b907e24ad63f1dc57677d374cbd56bf70a3"
+}

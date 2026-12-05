@@ -48,7 +48,7 @@ def __getattr__(name: str)
 
 Expose prepared simulation types without loading optional runtimes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L82)
 
 **Modules**
 
@@ -68,6 +68,7 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.dynamics`
 - `particula.equilibria`
 - `particula.execution`
+- `particula.experimental_design`
 - `particula.extension_fields`
 - `particula.flow`
 - `particula.gas`
@@ -25644,7 +25645,7 @@ Fit mechanism candidates to experiments with shared or local parameters.
 Loss = Callable[[Vector, bool], tuple[float, Vector | None]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L13-L13)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L19-L19)
 
 ## particula.dynamics.chemistry.inference.Vector
 
@@ -25654,7 +25655,7 @@ Loss = Callable[[Vector, bool], tuple[float, Vector | None]]
 Vector = NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L12-L12)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L18-L18)
 
 ## particula.dynamics.chemistry.inference.CandidateFit
 
@@ -25666,7 +25667,7 @@ class CandidateFit
 
 Calibration and held-out experiments for one candidate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L165-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L196-L203)
 
 ### particula.dynamics.chemistry.inference.CandidateFit.bounds
 
@@ -25676,27 +25677,27 @@ Calibration and held-out experiments for one candidate.
 bounds: Sequence[tuple[float, float]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L170-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L201-L201)
 
 ### particula.dynamics.chemistry.inference.CandidateFit.experiments
 
 *attribute* · *instance attribute*
 
 ```python
-experiments: Sequence[ExperimentLoss]
+experiments: Sequence[ExperimentLoss | ChamberFitExperiment]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L169-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L200-L200)
 
 ### particula.dynamics.chemistry.inference.CandidateFit.held_out
 
 *attribute* · *class attribute* · *instance attribute*
 
 ```python
-held_out: Sequence[ExperimentLoss] = ()
+held_out: Sequence[ExperimentLoss | ChamberFitExperiment] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L172-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L203-L203)
 
 ### particula.dynamics.chemistry.inference.CandidateFit.starts
 
@@ -25706,14 +25707,14 @@ held_out: Sequence[ExperimentLoss] = ()
 starts: Sequence[Vector]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L171-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L202-L202)
 
 ### particula.dynamics.chemistry.inference.CandidateFit.__init__
 
 *method*
 
 ```python
-def __init__(experiments: Sequence[ExperimentLoss], bounds: Sequence[tuple[float, float]], starts: Sequence[Vector], held_out: Sequence[ExperimentLoss] = ()) -> None
+def __init__(experiments: Sequence[ExperimentLoss | ChamberFitExperiment], bounds: Sequence[tuple[float, float]], starts: Sequence[Vector], held_out: Sequence[ExperimentLoss | ChamberFitExperiment] = ()) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L0-L0)
@@ -25732,7 +25733,7 @@ Reusing an index across experiments shares the corresponding physical
 parameter. Using a distinct index makes it experiment-specific. The
 objective receives local physical values and a gradient request.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L16-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L22-L32)
 
 ### particula.dynamics.chemistry.inference.ExperimentLoss.evaluate
 
@@ -25742,7 +25743,7 @@ objective receives local physical values and a gradient request.
 evaluate: Loss
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L32-L32)
 
 ### particula.dynamics.chemistry.inference.ExperimentLoss.parameter_indices
 
@@ -25752,7 +25753,7 @@ evaluate: Loss
 parameter_indices: tuple[int, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L31-L31)
 
 ### particula.dynamics.chemistry.inference.ExperimentLoss.__init__
 
@@ -25774,7 +25775,17 @@ class FitResult
 
 Physical parameters, loss and diagnostics for each start.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L29-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L35-L43)
+
+### particula.dynamics.chemistry.inference.FitResult.best_start
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+best_start: int = 0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L43-L43)
 
 ### particula.dynamics.chemistry.inference.FitResult.converged
 
@@ -25784,7 +25795,7 @@ Physical parameters, loss and diagnostics for each start.
 converged: tuple[bool, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L41-L41)
 
 ### particula.dynamics.chemistry.inference.FitResult.evaluations
 
@@ -25794,7 +25805,7 @@ converged: tuple[bool, ...]
 evaluations: tuple[int, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L42-L42)
 
 ### particula.dynamics.chemistry.inference.FitResult.loss
 
@@ -25804,7 +25815,7 @@ evaluations: tuple[int, ...]
 loss: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L40-L40)
 
 ### particula.dynamics.chemistry.inference.FitResult.parameters
 
@@ -25814,14 +25825,14 @@ loss: float
 parameters: Vector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L39-L39)
 
 ### particula.dynamics.chemistry.inference.FitResult.__init__
 
 *method*
 
 ```python
-def __init__(parameters: Vector, loss: float, converged: tuple[bool, ...], evaluations: tuple[int, ...]) -> None
+def __init__(parameters: Vector, loss: float, converged: tuple[bool, ...], evaluations: tuple[int, ...], best_start: int = 0) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L0-L0)
@@ -25836,7 +25847,7 @@ class RankedNetwork
 
 Mechanism and fit, with score gap measured from the best candidate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L175-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L206-L214)
 
 ### particula.dynamics.chemistry.inference.RankedNetwork.competitive
 
@@ -25846,7 +25857,7 @@ Mechanism and fit, with score gap measured from the best candidate.
 competitive: bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L183-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L214-L214)
 
 ### particula.dynamics.chemistry.inference.RankedNetwork.delta
 
@@ -25856,7 +25867,7 @@ competitive: bool
 delta: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L182-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L213-L213)
 
 ### particula.dynamics.chemistry.inference.RankedNetwork.fit
 
@@ -25866,7 +25877,7 @@ delta: float
 fit: FitResult
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L180-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L211-L211)
 
 ### particula.dynamics.chemistry.inference.RankedNetwork.network
 
@@ -25876,7 +25887,7 @@ fit: FitResult
 network: Network
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L179-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L210-L210)
 
 ### particula.dynamics.chemistry.inference.RankedNetwork.score
 
@@ -25886,7 +25897,7 @@ network: Network
 score: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L181-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L212-L212)
 
 ### particula.dynamics.chemistry.inference.RankedNetwork.__init__
 
@@ -25908,7 +25919,7 @@ def _minimize(objective, initial, gradient, max_iterations, max_evaluations)
 
 Enforce the same objective-call ceiling for AD and finite differences.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L64-L91)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L71-L98)
 
 ## particula.dynamics.chemistry.inference._parameter_domain
 
@@ -25918,14 +25929,14 @@ Enforce the same objective-call ceiling for AD and finite differences.
 def _parameter_domain(bounds, starts)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L39-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L46-L68)
 
 ## particula.dynamics.chemistry.inference.fit_experiments
 
 *function*
 
 ```python
-def fit_experiments(experiments: Sequence[ExperimentLoss], bounds: Sequence[tuple[float, float]], starts: Sequence[Vector], *, gradient: bool = True, max_iterations: int = 100, max_evaluations: int = 1000) -> FitResult
+def fit_experiments(experiments: Sequence[ExperimentLoss | ChamberFitExperiment], bounds: Sequence[tuple[float, float]], starts: Sequence[Vector], *, gradient: bool = True, max_iterations: int = 100, max_evaluations: int = 1000) -> FitResult
 ```
 
 Fit finite box-bounded parameters in normalized linear coordinates.
@@ -25934,7 +25945,12 @@ Zero-valued rates are feasible when the supplied lower bound is zero.
 Set the bounds equal to fix a parameter for a rate profile or channel
 deletion control. Finite-difference fits use the same bounds and starts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L94-L162)
+A gradient fit of chamber experiments on a common Warp device keeps
+optimizer iterations on that device. Mixed host and chamber experiments
+use the host optimizer, as do all finite-difference fits. Each chamber
+evaluation then transfers its loss and any requested gradient to the host.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L101-L193)
 
 ## particula.dynamics.chemistry.inference.fit_networks
 
@@ -25953,7 +25969,7 @@ The tolerance is in the selected score's units. All candidates within
 it remain competitive, including simpler parents. Search completeness
 and its stopping reason remain available on the supplied SearchResult.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L186-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/inference.py#L217-L284)
 
 ---
 
@@ -79170,6 +79186,8 @@ invalid.
 - `particula.execution.archive`
 - `particula.execution.availability`
 - `particula.execution.ccn_recording`
+- `particula.execution.chamber_fitting`
+- `particula.execution.chamber_observation`
 - `particula.execution.checkpoint`
 - `particula.execution.checkpoint_extensions`
 - `particula.execution.checkpoint_io`
@@ -80290,7 +80308,7 @@ def advance(state: FloatMatrix, slope: FloatMatrix, dt: wp.float64, result: Floa
 
 Advance one explicit stage and flag failed domain checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L176-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L184-L197)
 
 ## particula.execution._discovery_trajectory.cohort_observables
 
@@ -80300,19 +80318,19 @@ Advance one explicit stage and flag failed domain checks.
 def cohort_observables(bulk: FloatMatrix, diam: FloatMatrix, count: FloatMatrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L192-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L200-L206)
 
 ## particula.execution._discovery_trajectory.derivative
 
 *function*
 
 ```python
-def derivative(state: FloatMatrix, bulk: FloatMatrix, flux: FloatMatrix, gas: IntVector, particle: IntVector, rates: FloatVector, phase: IntVector, first: IntVector, second: IntVector, change: wp.array2d(dtype=int), seed: FloatVector, result: FloatMatrix)
+def derivative(state: FloatMatrix, bulk: FloatMatrix, flux: FloatMatrix, gas: IntVector, particle: IntVector, rates: FloatVector, phase: IntVector, first: IntVector, second: IntVector, change: wp.array2d(dtype=int), seed: FloatVector, purge_rate: wp.float64, result: FloatMatrix)
 ```
 
 Compute molar tendencies and accumulate deposited inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L131-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L131-L181)
 
 ## particula.execution._discovery_trajectory.exchange
 
@@ -80372,7 +80390,7 @@ def observe(state: FloatMatrix, spectra: FloatMatrix, masses: FloatVector, organ
 
 Observe gas and organic mass in kg/m³ and number per instrument bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L201-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L209-L231)
 
 ---
 
@@ -84709,6 +84727,519 @@ def read_ccn_history(path, *, max_bytes=128 << 20)
 Read CCN output with units, axes and material configuration.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/ccn_recording.py#L198-L234)
+
+---
+
+# particula.execution.chamber_fitting
+
+*module*
+
+Device-resident bounded fits of differentiable seeded chamber experiments.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L1-L1)
+
+## particula.execution.chamber_fitting.ChamberFitExperiment
+
+*class* · *dataclass*
+
+```python
+class ChamberFitExperiment
+```
+
+Map a fixed replay's local rate/calibration slots into a shared fit.
+
+Each `(group, slot)` in controls is paired with a global parameter index.
+Reusing an index across experiments shares the parameter. Distinct indices
+permit separate instrument calibrations. The replay must own observations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L99-L174)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.controls
+
+*attribute* · *instance attribute*
+
+```python
+controls: tuple[tuple[str, int], ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L109-L109)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.parameter_indices
+
+*attribute* · *instance attribute*
+
+```python
+parameter_indices: tuple[int, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L110-L110)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.replay
+
+*attribute* · *instance attribute*
+
+```python
+replay: ChamberReplay
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L108-L108)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.__init__
+
+*method*
+
+```python
+def __init__(replay: ChamberReplay, controls: tuple[tuple[str, int], ...], parameter_indices: tuple[int, ...]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L0-L0)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Validate all local-to-global control bindings.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L112-L132)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.evaluate
+
+*method*
+
+```python
+def evaluate(parameters, gradient)
+```
+
+Evaluate one held-out or reference experiment.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L143-L174)
+
+### particula.execution.chamber_fitting.ChamberFitExperiment.fit_joint
+
+*method* · *staticmethod*
+
+```python
+def fit_joint(experiments, bounds, starts, **budget)
+```
+
+Use the resident optimizer for a compatible set of experiments.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L134-L141)
+
+## particula.execution.chamber_fitting._bind
+
+*function*
+
+```python
+def _bind(x: FloatVector, lower: FloatVector, width: FloatVector, i: int, destination: FloatVector, j: int)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L13-L22)
+
+## particula.execution.chamber_fitting._collect
+
+*function*
+
+```python
+def _collect(source: FloatVector, j: int, i: int, width: FloatVector, gradient: FloatVector)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L25-L33)
+
+## particula.execution.chamber_fitting._collect_loss
+
+*function*
+
+```python
+def _collect_loss(source: FloatVector, bad: IntVector, loss: FloatVector)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L36-L41)
+
+## particula.execution.chamber_fitting._joint_loss
+
+*function*
+
+```python
+def _joint_loss(experiments, launch, x, low, scale, loss, grad)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L209-L223)
+
+## particula.execution.chamber_fitting._repeat_iterations
+
+*function*
+
+```python
+def _repeat_iterations(device, budget, done, iteration, graph)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L193-L206)
+
+## particula.execution.chamber_fitting._update
+
+*function*
+
+```python
+def _update(x: FloatVector, loss: FloatVector, grad: FloatVector, best: FloatVector, anchor: FloatVector, anchor_grad: FloatVector, step: FloatVector, done: IntVector, evaluations: IntVector)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L44-L96)
+
+## particula.execution.chamber_fitting._validate_experiments
+
+*function*
+
+```python
+def _validate_experiments(experiments, bounds, device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L177-L190)
+
+## particula.execution.chamber_fitting.fit_chamber_experiments
+
+*function*
+
+```python
+def fit_chamber_experiments(experiments, bounds, starts, *, max_iterations, max_evaluations)
+```
+
+Fit shared parameters by projected spectral gradient with Armijo search.
+
+Each start receives at most min(max_iterations,max_evaluations) trajectory
+evaluations. Read final estimates and convergence flags once per start.
+Warp CPU and CUDA run the same updates. CUDA captures and replays the
+iteration on private chamber buffers with no intermediate host transfers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_fitting.py#L226-L311)
+
+---
+
+# particula.execution.chamber_observation
+
+*module*
+
+Named differentiable measurements of a deterministic seeded chamber.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L1-L1)
+
+## particula.execution.chamber_observation.ChamberResponse
+
+*class* · *dataclass*
+
+```python
+class ChamberResponse
+```
+
+One external Warp kernel and the channels it predicts.
+
+Launch dimension is the number of channels. The kernel takes the
+declared fields in order, bound species indices, the response calibration
+vector, and a writable output vector. All real arrays are float64. In the
+state matrix row zero holds gas and subsequent rows hold suspended cohorts.
+The first species columns contain mol/m³ air (already population weighted).
+Geometry columns are suspended volume fraction, number/m³, diameter (m)
+and total suspended mol/m³. Kernels must only write their output vector.
+An explicitly absent species binds to -1 and must be handled by the kernel.
+Calibration bounds are inclusive. Fitting requires differentiable=True and
+an actual Warp adjoint throughout the kernel's parameter-dependent path.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L18-L51)
+
+### particula.execution.chamber_observation.ChamberResponse.absent
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+absent: tuple[str, ...] = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L38-L38)
+
+### particula.execution.chamber_observation.ChamberResponse.calibration_bounds
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+calibration_bounds: tuple[tuple[float, float], ...] = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L37-L37)
+
+### particula.execution.chamber_observation.ChamberResponse.channels
+
+*attribute* · *instance attribute*
+
+```python
+channels: tuple[tuple[str, str], ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L34-L34)
+
+### particula.execution.chamber_observation.ChamberResponse.differentiable
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+differentiable: bool = True
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L39-L39)
+
+### particula.execution.chamber_observation.ChamberResponse.fields
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+fields: tuple[str, ...] = ('state', 'geometry')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L40-L40)
+
+### particula.execution.chamber_observation.ChamberResponse.kernel
+
+*attribute* · *instance attribute*
+
+```python
+kernel: Any
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L36-L36)
+
+### particula.execution.chamber_observation.ChamberResponse.species
+
+*attribute* · *instance attribute*
+
+```python
+species: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L35-L35)
+
+### particula.execution.chamber_observation.ChamberResponse.__init__
+
+*method*
+
+```python
+def __init__(channels: tuple[tuple[str, str], ...], species: tuple[str, ...], kernel: Any, calibration_bounds: tuple[tuple[float, float], ...] = (), absent: tuple[str, ...] = (), differentiable: bool = True, fields: tuple[str, ...] = ('state', 'geometry')) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L0-L0)
+
+### particula.execution.chamber_observation.ChamberResponse.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Validate the chamber fields expected by the external kernel.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L42-L51)
+
+## particula.execution.chamber_observation.GasPurge
+
+*class* · *dataclass*
+
+```python
+class GasPurge
+```
+
+First-order gas-only removal in [start_s, stop_s), in inverse seconds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L54-L77)
+
+### particula.execution.chamber_observation.GasPurge.rate_s
+
+*attribute* · *instance attribute*
+
+```python
+rate_s: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L60-L60)
+
+### particula.execution.chamber_observation.GasPurge.start_s
+
+*attribute* · *instance attribute*
+
+```python
+start_s: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L58-L58)
+
+### particula.execution.chamber_observation.GasPurge.stop_s
+
+*attribute* · *instance attribute*
+
+```python
+stop_s: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L59-L59)
+
+### particula.execution.chamber_observation.GasPurge.__init__
+
+*method*
+
+```python
+def __init__(start_s: float, stop_s: float, rate_s: float) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L0-L0)
+
+### particula.execution.chamber_observation.GasPurge.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Check the finite physical forcing interval.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L62-L73)
+
+### particula.execution.chamber_observation.GasPurge.rate_at
+
+*method*
+
+```python
+def rate_at(time)
+```
+
+Return the gas loss coefficient after an exact grid boundary.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L75-L77)
+
+## particula.execution.chamber_observation.bind_species
+
+*function*
+
+```python
+def bind_species(response, names)
+```
+
+Resolve declared species once, including explicit structural zeros.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L98-L109)
+
+## particula.execution.chamber_observation.channel_layout
+
+*function*
+
+```python
+def channel_layout(chamber, responses)
+```
+
+Return default and external channel names and units.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L80-L95)
+
+## particula.execution.chamber_observation.copy_channel
+
+*function*
+
+```python
+def copy_channel(source: FloatVector, offset: int, out: FloatVector)
+```
+
+Write response channels into their contiguous segment.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L187-L191)
+
+## particula.execution.chamber_observation.exposure_add
+
+*function*
+
+```python
+def exposure_add(signal: FloatVector, samples: IntVector, channels: IntVector, source_indices: IntVector, weights: FloatVector, prediction: FloatMatrix)
+```
+
+Accumulate trapezoidal contributions in the measured channel order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L194-L210)
+
+## particula.execution.chamber_observation.extract_values
+
+*function*
+
+```python
+def extract_values(source: FloatVector, offset: int, result: FloatVector)
+```
+
+Read this response’s contiguous calibration parameters.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L236-L240)
+
+## particula.execution.chamber_observation.gaussian_loss
+
+*function*
+
+```python
+def gaussian_loss(residual: FloatMatrix, loss: FloatVector)
+```
+
+Accumulate squared whitened residuals on device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L228-L233)
+
+## particula.execution.chamber_observation.sample_grid
+
+*function*
+
+```python
+def sample_grid(times, starts, channels, max_step, purge)
+```
+
+Build exact boundaries and piecewise-linear exposure weights.
+
+The returned sparse rows hold (sample, channel, weight) indices. A finite
+exposure uses composite trapezoids over every accepted midpoint step.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L122-L163)
+
+## particula.execution.chamber_observation.selected_channels
+
+*function*
+
+```python
+def selected_channels(layout, channels)
+```
+
+Resolve requested (name, unit) pairs in measurement covariance order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L112-L119)
+
+## particula.execution.chamber_observation.whiten_residual
+
+*function*
+
+```python
+def whiten_residual(prediction: FloatMatrix, observed: FloatMatrix, whiten: FloatTensor, output: FloatMatrix)
+```
+
+Apply masked inverse Cholesky factors to predicted residuals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L213-L225)
+
+## particula.execution.chamber_observation.whitening
+
+*function*
+
+```python
+def whitening(series, channels)
+```
+
+Pad inverse Cholesky rows with zeros for absent observations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/chamber_observation.py#L166-L184)
 
 ---
 
@@ -103691,6 +104222,198 @@ Differentiate a fixed SiMBA network through deterministic chamber growth.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L1-L1)
 
+## particula.execution.inverse_chemistry.ChamberReplay
+
+*class*
+
+```python
+class ChamberReplay
+```
+
+Reusable chamber trajectory, observation schedule and Gaussian loss.
+
+Construction binds species and allocates device buffers once. Controls,
+observations and channel calibration use the units of `simulate_chamber`.
+A replay instance owns mutable scratch space and serves one fit at a time.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L343-L586)
+
+### particula.execution.inverse_chemistry.ChamberReplay.bad
+
+*attribute* · *instance attribute*
+
+```python
+bad = bad
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L524-L524)
+
+### particula.execution.inverse_chemistry.ChamberReplay.constant
+
+*attribute* · *instance attribute*
+
+```python
+constant = 0.0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L501-L501)
+
+### particula.execution.inverse_chemistry.ChamberReplay.controls
+
+*attribute* · *instance attribute*
+
+```python
+controls = params
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L526-L526)
+
+### particula.execution.inverse_chemistry.ChamberReplay.device
+
+*attribute* · *instance attribute*
+
+```python
+device = wp.get_device(device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L525-L525)
+
+### particula.execution.inverse_chemistry.ChamberReplay.download
+
+*attribute* · *instance attribute*
+
+```python
+download = program.download
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L529-L529)
+
+### particula.execution.inverse_chemistry.ChamberReplay.gas_ids
+
+*attribute* · *instance attribute*
+
+```python
+gas_ids = gas_ids
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L528-L528)
+
+### particula.execution.inverse_chemistry.ChamberReplay.gradient
+
+*attribute* · *instance attribute*
+
+```python
+gradient = gradient
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L532-L532)
+
+### particula.execution.inverse_chemistry.ChamberReplay.loss
+
+*attribute* · *instance attribute*
+
+```python
+loss = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L500-L500)
+
+### particula.execution.inverse_chemistry.ChamberReplay.names
+
+*attribute* · *instance attribute*
+
+```python
+names = names
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L527-L527)
+
+### particula.execution.inverse_chemistry.ChamberReplay.operations
+
+*attribute* · *instance attribute*
+
+```python
+operations = program.operations
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L391-L391)
+
+### particula.execution.inverse_chemistry.ChamberReplay.prediction
+
+*attribute* · *instance attribute*
+
+```python
+prediction = empty((len(times), len(selection)))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L433-L433)
+
+### particula.execution.inverse_chemistry.ChamberReplay.state
+
+*attribute* · *instance attribute*
+
+```python
+state = state
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L531-L531)
+
+### particula.execution.inverse_chemistry.ChamberReplay.traffic
+
+*attribute* · *instance attribute*
+
+```python
+traffic = program.traffic
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L530-L530)
+
+### particula.execution.inverse_chemistry.ChamberReplay.trainable_arrays
+
+*attribute* · *instance attribute*
+
+```python
+trainable_arrays = tuple({id(a): a for (_, _, args) in self.operations for a in args if isinstance(a, wp.array) and a.grad is not None}.values())
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L533-L540)
+
+### particula.execution.inverse_chemistry.ChamberReplay.__init__
+
+*method*
+
+```python
+def __init__(chamber, times, *, dose, rates, saturation, seed, max_step, device, observations=None, gradient=False, responses=(), channels=None, exposure_starts=None, purge=None, calibration=(), _stream=False)
+```
+
+Bind kernels, covariance and the exposure grid.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L351-L540)
+
+### particula.execution.inverse_chemistry.ChamberReplay.result
+
+*method*
+
+```python
+def result(gradient=False)
+```
+
+Download diagnostics after the requested trajectory has completed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L561-L586)
+
+### particula.execution.inverse_chemistry.ChamberReplay.run
+
+*method*
+
+```python
+def run(gradient=False)
+```
+
+Evaluate the replay, keeping all intermediate arrays on device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L542-L559)
+
 ## particula.execution.inverse_chemistry.SeededChamber
 
 *class* · *dataclass*
@@ -103705,7 +104428,7 @@ Densities (kg/m³) and initial seed volume fractions are keyed by particle
 species. Gas and particle species require declared molar masses. A flat
 interface, ideal activities and unit accommodation define vapor exchange.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L27-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L28-L45)
 
 ### particula.execution.inverse_chemistry.SeededChamber.cohorts
 
@@ -103715,7 +104438,7 @@ interface, ideal activities and unit accommodation define vapor exchange.
 cohorts: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L45-L45)
 
 ### particula.execution.inverse_chemistry.SeededChamber.density
 
@@ -103725,7 +104448,7 @@ cohorts: int
 density: dict[str, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L38-L38)
 
 ### particula.execution.inverse_chemistry.SeededChamber.edges_m
 
@@ -103735,7 +104458,7 @@ density: dict[str, float]
 edges_m: tuple[float, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L43-L43)
 
 ### particula.execution.inverse_chemistry.SeededChamber.exchange
 
@@ -103745,7 +104468,7 @@ edges_m: tuple[float, ...]
 exchange: tuple[VaporExchange, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L40-L40)
 
 ### particula.execution.inverse_chemistry.SeededChamber.log_response_width
 
@@ -103755,7 +104478,7 @@ exchange: tuple[VaporExchange, ...]
 log_response_width: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L44-L44)
 
 ### particula.execution.inverse_chemistry.SeededChamber.measured_gases
 
@@ -103765,7 +104488,7 @@ log_response_width: float
 measured_gases: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L42-L42)
 
 ### particula.execution.inverse_chemistry.SeededChamber.mechanism
 
@@ -103775,7 +104498,7 @@ measured_gases: tuple[str, ...]
 mechanism: ReactionMechanism
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L37-L37)
 
 ### particula.execution.inverse_chemistry.SeededChamber.organic
 
@@ -103785,7 +104508,7 @@ mechanism: ReactionMechanism
 organic: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L41-L41)
 
 ### particula.execution.inverse_chemistry.SeededChamber.seed_fractions
 
@@ -103795,7 +104518,7 @@ organic: tuple[str, ...]
 seed_fractions: dict[str, float]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L39-L39)
 
 ### particula.execution.inverse_chemistry.SeededChamber.__init__
 
@@ -103817,7 +104540,17 @@ class Trajectory
 
 Predictions, final inventories, loss and optional derivatives.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L47-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L48-L58)
+
+### particula.execution.inverse_chemistry.Trajectory.channels
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+channels: tuple[tuple[str, str], ...] = ()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L58-L58)
 
 ### particula.execution.inverse_chemistry.Trajectory.final_state
 
@@ -103827,7 +104560,7 @@ Predictions, final inventories, loss and optional derivatives.
 final_state: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L53-L53)
 
 ### particula.execution.inverse_chemistry.Trajectory.gradients
 
@@ -103837,7 +104570,7 @@ final_state: np.ndarray
 gradients: dict[str, np.ndarray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L56-L56)
 
 ### particula.execution.inverse_chemistry.Trajectory.loss
 
@@ -103847,7 +104580,7 @@ gradients: dict[str, np.ndarray]
 loss: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L55-L55)
 
 ### particula.execution.inverse_chemistry.Trajectory.predictions
 
@@ -103857,7 +104590,7 @@ loss: float | None
 predictions: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L52-L52)
 
 ### particula.execution.inverse_chemistry.Trajectory.species
 
@@ -103867,7 +104600,7 @@ predictions: np.ndarray
 species: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L54-L54)
 
 ### particula.execution.inverse_chemistry.Trajectory.transfer_bytes
 
@@ -103877,14 +104610,14 @@ species: tuple[str, ...]
 transfer_bytes: dict[str, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L57-L57)
 
 ### particula.execution.inverse_chemistry.Trajectory.__init__
 
 *method*
 
 ```python
-def __init__(predictions: np.ndarray, final_state: np.ndarray, species: tuple[str, ...], loss: float | None, gradients: dict[str, np.ndarray], transfer_bytes: dict[str, int]) -> None
+def __init__(predictions: np.ndarray, final_state: np.ndarray, species: tuple[str, ...], loss: float | None, gradients: dict[str, np.ndarray], transfer_bytes: dict[str, int], channels: tuple[tuple[str, str], ...] = ()) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L0-L0)
@@ -103899,7 +104632,7 @@ class VaporExchange
 
 Paired phases of one compound and its constant transport properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L17-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L18-L25)
 
 ### particula.execution.inverse_chemistry.VaporExchange.diffusivity_m2_s
 
@@ -103909,7 +104642,7 @@ Paired phases of one compound and its constant transport properties.
 diffusivity_m2_s: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L24-L24)
 
 ### particula.execution.inverse_chemistry.VaporExchange.gas
 
@@ -103919,7 +104652,7 @@ diffusivity_m2_s: float
 gas: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L22-L22)
 
 ### particula.execution.inverse_chemistry.VaporExchange.mean_free_path_m
 
@@ -103929,7 +104662,7 @@ gas: str
 mean_free_path_m: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L25-L25)
 
 ### particula.execution.inverse_chemistry.VaporExchange.particle
 
@@ -103939,7 +104672,7 @@ mean_free_path_m: float
 particle: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L23-L23)
 
 ### particula.execution.inverse_chemistry.VaporExchange.__init__
 
@@ -103951,6 +104684,130 @@ def __init__(gas: str, particle: str, diffusivity_m2_s: float, mean_free_path_m:
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L0-L0)
 
+## particula.execution.inverse_chemistry._DeviceProgram
+
+*class*
+
+```python
+class _DeviceProgram
+```
+
+Bind static data and either queue replay launches or stream one solve.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L248-L276)
+
+### particula.execution.inverse_chemistry._DeviceProgram.device
+
+*attribute* · *instance attribute*
+
+```python
+device = device
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L252-L252)
+
+### particula.execution.inverse_chemistry._DeviceProgram.gradient
+
+*attribute* · *instance attribute*
+
+```python
+gradient = gradient
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L253-L253)
+
+### particula.execution.inverse_chemistry._DeviceProgram.operations
+
+*attribute* · *instance attribute*
+
+```python
+operations = []
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L255-L255)
+
+### particula.execution.inverse_chemistry._DeviceProgram.stream
+
+*attribute* · *instance attribute*
+
+```python
+stream = stream
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L254-L254)
+
+### particula.execution.inverse_chemistry._DeviceProgram.__init__
+
+*method*
+
+```python
+def __init__(device, gradient, stream)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L251-L256)
+
+### particula.execution.inverse_chemistry._DeviceProgram.empty
+
+*method*
+
+```python
+def empty(shape)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L264-L270)
+
+### particula.execution.inverse_chemistry._DeviceProgram.floats
+
+*method*
+
+```python
+def floats(values)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L258-L259)
+
+### particula.execution.inverse_chemistry._DeviceProgram.ints
+
+*method*
+
+```python
+def ints(values)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L261-L262)
+
+### particula.execution.inverse_chemistry._DeviceProgram.run
+
+*method*
+
+```python
+def run(kernel, dim, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L272-L276)
+
+## particula.execution.inverse_chemistry._bind_responses
+
+*function*
+
+```python
+def _bind_responses(responses, names, calibration, ints, empty, run)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L229-L245)
+
+## particula.execution.inverse_chemistry._chamber_steps
+
+*function*
+
+```python
+def _chamber_steps(program, chamber, names, kinetics, mv, params, shape, bad)
+```
+
+Bind the reusable physical state and midpoint stage kernels.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L279-L340)
+
 ## particula.execution.inverse_chemistry._compile
 
 *function*
@@ -103959,29 +104816,7 @@ def __init__(gas: str, particle: str, diffusivity_m2_s: float, mean_free_path_m:
 def _compile(chamber)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L72-L119)
-
-## particula.execution.inverse_chemistry._finish
-
-*function*
-
-```python
-def _finish(bad, outputs, observations, tape, floats, params, gas_ids, state, names, download, traffic)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L382-L412)
-
-## particula.execution.inverse_chemistry._integrate
-
-*function*
-
-```python
-def _integrate(state, duration, max_step, slope, advance)
-```
-
-Take fixed midpoint steps ending exactly at an observation time.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L185-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L74-L121)
 
 ## particula.execution.inverse_chemistry._measurement_grid
 
@@ -103991,7 +104826,17 @@ Take fixed midpoint steps ending exactly at an observation time.
 def _measurement_grid(chamber, times, max_step, observations, gradient, seed)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L153-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L155-L184)
+
+## particula.execution.inverse_chemistry._response_controls
+
+*function*
+
+```python
+def _response_controls(responses, calibration, gradient)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L209-L226)
 
 ## particula.execution.inverse_chemistry._transfers
 
@@ -104003,7 +104848,7 @@ def _transfers(device)
 
 Count explicit input and output tensor bytes for a CUDA replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L195-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L187-L206)
 
 ## particula.execution.inverse_chemistry._validate_exchange
 
@@ -104013,7 +104858,7 @@ Count explicit input and output tensor bytes for a CUDA replay.
 def _validate_exchange(chamber, gases, particles, masses, composition)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L122-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L124-L152)
 
 ## particula.execution.inverse_chemistry._vector
 
@@ -104023,26 +104868,29 @@ def _validate_exchange(chamber, gases, particles, masses, composition)
 def _vector(values, length, label)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L59-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L61-L71)
 
 ## particula.execution.inverse_chemistry.simulate_chamber
 
 *function*
 
 ```python
-def simulate_chamber(chamber: SeededChamber, times, *, dose, rates, saturation, seed, max_step, device, observations: ObservationSeries | None = None, gradient=False) -> Trajectory
+def simulate_chamber(chamber: SeededChamber, times, *, dose, rates, saturation, seed, max_step, device, observations: ObservationSeries | None = None, gradient=False, responses=(), channels=None, exposure_starts=None, purge=None, calibration=()) -> Trajectory
 ```
 
-Integrate a fixed candidate with explicit midpoint and optional Warp AD.
+Integrate a seeded chamber and evaluate named response kernels.
 
-Dose is mol/m³ air in sorted gas-species order. Rates follow native reaction
-order, saturation (mol/m³) follows exchange order. Seed controls are total
-number/m³, median diameter (m), geometric standard deviation, and first-
-order deposition at 100 nm (1/s). Times and max_step are in seconds.
-Predictions consist of measured gases, suspended organic kg/m³, and the
-number spectrum including both tails. A NaN observation masks a channel.
+Dose is mol/m³ air in sorted gas-species order. Rates follow mechanism
+order and saturation (mol/m³) follows exchange order. Seed controls are
+number/m³, median diameter (m), geometric SD, and wall loss at 100 nm
+(1/s). Times and maximum step are seconds. Default output is measured gas
+and suspended organic mass (kg/m³), then number/m³ per size bin including
+tails. Pass ordered (name, unit) pairs to select or reorder channels.
+NaN observations mask individual readings. Exposure starts broadcast over
+time × channel. GasPurge accumulates removed moles in the gas row's second
+species block. External ChamberResponse kernels run on the same Warp tape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L217-L379)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/inverse_chemistry.py#L589-L639)
 
 ---
 
@@ -117600,6 +118448,2330 @@ RAISE = 'raise'
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/values.py#L12-L12)
+
+---
+
+# particula.experimental_design
+
+*module*
+
+Predict aerosol observations and compare process-discrimination designs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/__init__.py#L1-L1)
+
+## particula.experimental_design.CandidateFit
+
+*class* · *dataclass*
+
+```python
+class CandidateFit
+```
+
+Re-exported from: `particula.experimental_design.inference`
+
+One converged model fit; scores are half squared whitened residuals.
+
+parameter_covariance is a local linear approximation conditional on the
+specified measurement covariance. It is unavailable for active bounds or
+a deficient Jacobian. Predictions and residuals follow the observed
+schedule, channel order and units. Residuals are predicted minus observed
+and are NaN wherever the observation is missing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L30)
+
+### particula.experimental_design.CandidateFit.converged_starts
+
+*attribute* · *instance attribute*
+
+```python
+converged_starts: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
+
+### particula.experimental_design.CandidateFit.heldout_score
+
+*attribute* · *instance attribute*
+
+```python
+heldout_score: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
+
+### particula.experimental_design.CandidateFit.parameter_covariance
+
+*attribute* · *instance attribute*
+
+```python
+parameter_covariance: np.ndarray | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L25-L25)
+
+### particula.experimental_design.CandidateFit.parameters
+
+*attribute* · *instance attribute*
+
+```python
+parameters: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L24-L24)
+
+### particula.experimental_design.CandidateFit.predicted
+
+*attribute* · *instance attribute*
+
+```python
+predicted: Signals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
+
+### particula.experimental_design.CandidateFit.residuals
+
+*attribute* · *instance attribute*
+
+```python
+residuals: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
+
+### particula.experimental_design.CandidateFit.train_score
+
+*attribute* · *instance attribute*
+
+```python
+train_score: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
+
+### particula.experimental_design.CandidateFit.__init__
+
+*method*
+
+```python
+def __init__(parameters: np.ndarray, parameter_covariance: np.ndarray | None, predicted: Signals, residuals: np.ndarray, train_score: float, heldout_score: float | None, converged_starts: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L0-L0)
+
+## particula.experimental_design.InstrumentUncertainty
+
+*class*
+
+```python
+class InstrumentUncertainty
+```
+
+Re-exported from: `particula.experimental_design.uncertainty`
+
+Model a named set of channels in the units of their predictions.
+
+Covariances are additive, in products of channel units. Reading errors
+vary per exposure, run offsets are shared across its exposures, and
+campaign offsets persist across runs with the same campaign identity.
+campaign_gain_cov is fractional gain covariance applied before counting.
+counts_per_unit converts signals to expected counts, per channel or per
+exposure and channel. Zero disables counting for that entry.
+resolution is the rounding increment in output units (zero disables).
+detection_limit censors values strictly below threshold after digitization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L42-L152)
+
+### particula.experimental_design.InstrumentUncertainty._counts
+
+*attribute* · *instance attribute*
+
+```python
+_counts = self._count_factors(counts_per_unit)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L80-L80)
+
+### particula.experimental_design.InstrumentUncertainty._factors
+
+*attribute* · *instance attribute*
+
+```python
+_factors = tuple((covariance_factor(cov, len(self.names)) for cov in (campaign_cov, run_cov, reading_cov)))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L75-L78)
+
+### particula.experimental_design.InstrumentUncertainty._gain
+
+*attribute* · *instance attribute*
+
+```python
+_gain = covariance_factor(campaign_gain_cov, len(self.names))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L79-L79)
+
+### particula.experimental_design.InstrumentUncertainty._limit
+
+*attribute* · *instance attribute*
+
+```python
+_limit = _vector(detection_limit, len(self.names), -np.inf)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L82-L82)
+
+### particula.experimental_design.InstrumentUncertainty._resolution
+
+*attribute* · *instance attribute*
+
+```python
+_resolution = _vector(resolution, len(self.names), 0.0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L81-L81)
+
+### particula.experimental_design.InstrumentUncertainty.names
+
+*attribute* · *instance attribute*
+
+```python
+names = tuple(names)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L68-L68)
+
+### particula.experimental_design.InstrumentUncertainty.__init__
+
+*method*
+
+```python
+def __init__(names, *, reading_cov=None, run_cov=None, campaign_cov=None, campaign_gain_cov=None, counts_per_unit=None, resolution=None, detection_limit=None)
+```
+
+Validate and factor the covariances once per instrument design.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L55-L86)
+
+### particula.experimental_design.InstrumentUncertainty._count_factors
+
+*method*
+
+```python
+def _count_factors(factors)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L88-L100)
+
+### particula.experimental_design.InstrumentUncertainty.observe
+
+*method*
+
+```python
+def observe(expected, *, seed, campaign_id=0, run_id=0)
+```
+
+Draw a run independently of batch size and traversal order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L102-L152)
+
+## particula.experimental_design.ObserverResponse
+
+*class* · *dataclass*
+
+```python
+class ObserverResponse
+```
+
+Re-exported from: `particula.experimental_design.prediction`
+
+Scalar channel from an existing observer bound to one simulation.
+
+bind(owner, exit_stack) returns (record, values). record() appends one
+sample; values() flushes and returns the corresponding 1-D vector. Use
+exit_stack for temporary per-realization resources. Response authors can
+aggregate resident state before transfer using the owner's observer API.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L56-L73)
+
+### particula.experimental_design.ObserverResponse.bind
+
+*attribute* · *instance attribute*
+
+```python
+bind: Callable
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L69-L69)
+
+### particula.experimental_design.ObserverResponse.inputs
+
+*attribute* · *instance attribute*
+
+```python
+inputs: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L68-L68)
+
+### particula.experimental_design.ObserverResponse.name
+
+*attribute* · *instance attribute*
+
+```python
+name: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L66-L66)
+
+### particula.experimental_design.ObserverResponse.unit
+
+*attribute* · *instance attribute*
+
+```python
+unit: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L67-L67)
+
+### particula.experimental_design.ObserverResponse.__init__
+
+*method*
+
+```python
+def __init__(name: str, unit: str, inputs: tuple[str, ...], bind: Callable) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L0-L0)
+
+### particula.experimental_design.ObserverResponse.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Validate metadata before binding or advancing a simulation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L71-L73)
+
+## particula.experimental_design.PowerResult
+
+*class* · *dataclass*
+
+```python
+class PowerResult
+```
+
+Re-exported from: `particula.experimental_design.power`
+
+Rows are null/alternative truth, columns retain/reject the null.
+
+Wilson intervals describe fresh Monte Carlo trials conditional on the
+realized calibration threshold and the assumed data-generating models.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L23-L36)
+
+### particula.experimental_design.PowerResult.false_positive_interval
+
+*attribute* · *instance attribute*
+
+```python
+false_positive_interval: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L35-L35)
+
+### particula.experimental_design.PowerResult.false_positive_rate
+
+*attribute* · *instance attribute*
+
+```python
+false_positive_rate: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L33-L33)
+
+### particula.experimental_design.PowerResult.power
+
+*attribute* · *instance attribute*
+
+```python
+power: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L34-L34)
+
+### particula.experimental_design.PowerResult.power_interval
+
+*attribute* · *instance attribute*
+
+```python
+power_interval: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L36-L36)
+
+### particula.experimental_design.PowerResult.table
+
+*attribute* · *instance attribute*
+
+```python
+table: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L32-L32)
+
+### particula.experimental_design.PowerResult.threshold
+
+*attribute* · *instance attribute*
+
+```python
+threshold: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L31-L31)
+
+### particula.experimental_design.PowerResult.__init__
+
+*method*
+
+```python
+def __init__(threshold: float, table: np.ndarray, false_positive_rate: float, power: float, false_positive_interval: tuple[float, float], power_interval: tuple[float, float]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L0-L0)
+
+## particula.experimental_design.SignalContrast
+
+*class* · *dataclass*
+
+```python
+class SignalContrast
+```
+
+Re-exported from: `particula.experimental_design.signals`
+
+Linear physical effect and normal interval for known covariance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L160-L167)
+
+### particula.experimental_design.SignalContrast.estimate
+
+*attribute* · *instance attribute*
+
+```python
+estimate: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L164-L164)
+
+### particula.experimental_design.SignalContrast.interval
+
+*attribute* · *instance attribute*
+
+```python
+interval: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L166-L166)
+
+### particula.experimental_design.SignalContrast.standard_error
+
+*attribute* · *instance attribute*
+
+```python
+standard_error: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L165-L165)
+
+### particula.experimental_design.SignalContrast.unit
+
+*attribute* · *instance attribute*
+
+```python
+unit: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L167-L167)
+
+### particula.experimental_design.SignalContrast.__init__
+
+*method*
+
+```python
+def __init__(estimate: float, standard_error: float, interval: tuple[float, float], unit: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L0-L0)
+
+## particula.experimental_design.Signals
+
+*class* · *dataclass*
+
+```python
+class Signals
+```
+
+Re-exported from: `particula.experimental_design.signals`
+
+Expected or measured time-by-channel values in declared physical units.
+
+A one-dimensional schedule denotes instantaneous readings. Missing observed
+values use NaN. Censoring flags from simulated readings are retained in
+the corresponding simulated experiment result.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L45-L132)
+
+### particula.experimental_design.Signals.names
+
+*attribute* · *instance attribute*
+
+```python
+names: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L55-L55)
+
+### particula.experimental_design.Signals.schedule
+
+*attribute* · *instance attribute*
+
+```python
+schedule: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L54-L54)
+
+### particula.experimental_design.Signals.units
+
+*attribute* · *instance attribute*
+
+```python
+units: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L56-L56)
+
+### particula.experimental_design.Signals.values
+
+*attribute* · *instance attribute*
+
+```python
+values: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L57-L57)
+
+### particula.experimental_design.Signals.__init__
+
+*method*
+
+```python
+def __init__(schedule: np.ndarray, names: tuple[str, ...], units: tuple[str, ...], values: np.ndarray) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L0-L0)
+
+### particula.experimental_design.Signals.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Copy inputs and validate the time and channel coordinates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L59-L79)
+
+### particula.experimental_design.Signals.aligned
+
+*method*
+
+```python
+def aligned(reference)
+```
+
+Return values in reference order with matching units and times.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L81-L90)
+
+### particula.experimental_design.Signals.chamber_inputs
+
+*method*
+
+```python
+def chamber_inputs(covariance)
+```
+
+Bind these measurements to a native chemistry replay by name.
+
+Pass the returned keywords to ChamberReplay along with physical
+settings. Units must equal those declared by the chamber responses.
+Each channel shares its row's exposure interval. For different dwell
+times within one scan, supply explicit per-channel exposure starts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L103-L116)
+
+### particula.experimental_design.Signals.from_measurement
+
+*method* · *classmethod*
+
+```python
+def from_measurement(measurement, *, schedule, columns)
+```
+
+Import scalar scan columns already selected in the experiment frame.
+
+schedule supplies model-relative seconds for each recorded scan in
+source row order. Use the imported profile's output units and apply
+its quality policy and time alignment before selecting these rows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L118-L132)
+
+### particula.experimental_design.Signals.likelihood
+
+*method*
+
+```python
+def likelihood(covariance)
+```
+
+Build a masked Gaussian likelihood in this object's channel order.
+
+Supply one channel covariance matrix or one per reading. Cross-time
+systematic errors require explicit nuisance parameters or a joint
+covariance (see fit_observations).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L92-L101)
+
+## particula.experimental_design.SimulatedExperiment
+
+*class* · *dataclass*
+
+```python
+class SimulatedExperiment
+```
+
+Re-exported from: `particula.experimental_design.uncertainty`
+
+Pair the noiseless forecast with measured values and detection flags.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L155-L163)
+
+### particula.experimental_design.SimulatedExperiment.campaign_id
+
+*attribute* · *instance attribute*
+
+```python
+campaign_id: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L162-L162)
+
+### particula.experimental_design.SimulatedExperiment.censored
+
+*attribute* · *instance attribute*
+
+```python
+censored: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L161-L161)
+
+### particula.experimental_design.SimulatedExperiment.expected
+
+*attribute* · *instance attribute*
+
+```python
+expected: Signals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L159-L159)
+
+### particula.experimental_design.SimulatedExperiment.observed
+
+*attribute* · *instance attribute*
+
+```python
+observed: Signals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L160-L160)
+
+### particula.experimental_design.SimulatedExperiment.run_id
+
+*attribute* · *instance attribute*
+
+```python
+run_id: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L163-L163)
+
+### particula.experimental_design.SimulatedExperiment.__init__
+
+*method*
+
+```python
+def __init__(expected: Signals, observed: Signals, censored: np.ndarray, campaign_id: int, run_id: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L0-L0)
+
+## particula.experimental_design.StateResponse
+
+*class* · *dataclass*
+
+```python
+class StateResponse
+```
+
+Re-exported from: `particula.experimental_design.prediction`
+
+Define a scalar channel evaluated on a detached aerosol snapshot.
+
+inputs documents the state fields used, unit labels the scalar result,
+and sample(state) selects the appropriate box and species explicitly.
+A Warp simulation downloads a snapshot for each sampled step if a state
+response is present. CCN and extinction responses use reduced observers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L36-L53)
+
+### particula.experimental_design.StateResponse.inputs
+
+*attribute* · *instance attribute*
+
+```python
+inputs: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L48-L48)
+
+### particula.experimental_design.StateResponse.name
+
+*attribute* · *instance attribute*
+
+```python
+name: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L46-L46)
+
+### particula.experimental_design.StateResponse.sample
+
+*attribute* · *instance attribute*
+
+```python
+sample: Callable
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L49-L49)
+
+### particula.experimental_design.StateResponse.unit
+
+*attribute* · *instance attribute*
+
+```python
+unit: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L47-L47)
+
+### particula.experimental_design.StateResponse.__init__
+
+*method*
+
+```python
+def __init__(name: str, unit: str, inputs: tuple[str, ...], sample: Callable) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L0-L0)
+
+### particula.experimental_design.StateResponse.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Require named inputs for user-defined signals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L51-L53)
+
+## particula.experimental_design.calibrate_test
+
+*function*
+
+```python
+def calibrate_test(calibration_scores, null_scores, alternative_scores, *, alpha=0.05)
+```
+
+Re-exported from: `particula.experimental_design.power`
+
+Calibrate a one-sided Monte Carlo test and validate it on fresh draws.
+
+Supply independent groups of scalar campaign scores with large values
+favoring the alternative. Include all fitting, channel selection and
+search within each campaign score. Under exchangeable null draws the
+order-statistic rule bounds the unconditional rejection probability by
+alpha. Ties are retained. See Phipson & Smyth (2010),
+doi:10.2202/1544-6115.1585.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L39-L71)
+
+## particula.experimental_design.equilibrium_ccn_response
+
+*function*
+
+```python
+def equilibrium_ccn_response(name, config, *, box=0, saturation_index=0)
+```
+
+Re-exported from: `particula.experimental_design.prediction`
+
+Sample equilibrium activated number density [m^-3] at one setting.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L76-L88)
+
+## particula.experimental_design.evaluate_designs
+
+*function*
+
+```python
+def evaluate_designs(designs, simulate_scores, *, campaigns, seed, alpha=0.05)
+```
+
+Re-exported from: `particula.experimental_design.power`
+
+Run the complete analysis with independent calibration and test streams.
+
+designs maps design names to user settings (e.g. channels, run count and
+precision). simulate_scores(settings, truth, campaigns, rng) must simulate
+and fit entire independent campaigns, returning one score per campaign.
+truth is either 'null' or 'alternative'. Results retain design order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L84-L119)
+
+## particula.experimental_design.extinction_response
+
+*function*
+
+```python
+def extinction_response(name, config, *, box=0, wavelength_index=0)
+```
+
+Re-exported from: `particula.experimental_design.prediction`
+
+Sample population extinction [m^-1] through the live optical observer.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L91-L111)
+
+## particula.experimental_design.fit_observations
+
+*function*
+
+```python
+def fit_observations(observed: Signals, candidates: Mapping[str, Callable], *, covariance, starts, bounds=(-np.inf, np.inf), heldout=None, max_nfev=500)
+```
+
+Re-exported from: `particula.experimental_design.inference`
+
+Refit each candidate with shared nuisance bounds, starts and budget.
+
+Each candidate maps a parameter vector to Signals. Use starts=[[]] for
+fixed predictions. Covariance follows observed.names and is shared across
+models. Supply a channel matrix, a matrix per time, or a full joint matrix
+in row-major time/channel order. Missing readings (NaN) drop out. A
+detection limit is informative censoring; use a censored likelihood or
+calibrate the entire missing-value rule in independent simulated campaigns.
+heldout marks observations scored conditionally on the training residuals
+with the same fixed covariance, without fitting to their values.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L172-L207)
+
+## particula.experimental_design.monte_carlo_pvalue
+
+*function*
+
+```python
+def monte_carlo_pvalue(calibration_scores, observed_score)
+```
+
+Re-exported from: `particula.experimental_design.power`
+
+Return the upper-tail rank p-value, counting ties and the observation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L74-L81)
+
+## particula.experimental_design.predict
+
+*function*
+
+```python
+def predict(state, process, schedule, responses, *, time_step, device='numpy', seed=0)
+```
+
+Re-exported from: `particula.experimental_design.prediction`
+
+Advance a detached realization and predict exposure-mean signals.
+
+Use simulation-relative seconds for schedule (point times or start/end
+pairs). All endpoints must lie on the fixed timestep. Finite exposures
+use the composite trapezoidal rule over every enclosed step. Refine the
+timestep to check convergence. An instrument with a nonlinear response
+is evaluated before time averaging. Simulation physics and supported
+particle representations are those of the selected runnable and backend.
+Use 'numpy' for native CPU, 'cpu' for Warp CPU or 'cuda:0' for CUDA.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L169-L216)
+
+## particula.experimental_design.qualifying_designs
+
+*function*
+
+```python
+def qualifying_designs(results, *, target_power, maximum_false_positive_rate, use_intervals=True)
+```
+
+Re-exported from: `particula.experimental_design.power`
+
+Select designs meeting both operating targets on fresh validation.
+
+By default compare the lower 95% Wilson power limit and upper 95% false
+positive limit to the targets. These are separate pointwise intervals.
+Validate the chosen design again if it was selected across a broad sweep.
+Set use_intervals=False to select by point estimates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L122-L147)
+
+## particula.experimental_design.rank_candidates
+
+*function*
+
+```python
+def rank_candidates(losses, *, minimum_gap)
+```
+
+Re-exported from: `particula.experimental_design.inference`
+
+Return the best candidate or None when its runner-up is too close.
+
+Use comparable losses evaluated on the same data. Calibrate minimum_gap
+with the entire fitting/search procedure, including the unresolved call.
+Exact ties always remain unresolved.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L210-L231)
+
+## particula.experimental_design.score_template_bank
+
+*function*
+
+```python
+def score_template_bank(training, held_out, templates, *, scale, device='numpy', batch_size=256)
+```
+
+Re-exported from: `particula.experimental_design.template_bank`
+
+Select a nuisance setting on training data and score a fresh replicate.
+
+training and held_out have axes (campaign, exposure, channel). templates
+has axes (candidate, nuisance setting, exposure, channel); each entry is
+an expected signal in physical units. scale gives one positive standard
+deviation per channel. This loss assumes independent Gaussian errors
+after conditioning on the nuisance setting and complete measurements.
+Use a covariance-aware likelihood for correlated or masked measurements.
+Each candidate independently selects its minimum training loss. Exact
+ties select the first supplied setting. Return held-out half squared
+standardized residual sums with axes (campaign, candidate).
+
+Device 'numpy' supplies the reference. 'cpu' or 'cuda:0' selects native
+Warp. The Warp implementation uploads the template bank once and batches
+independent campaign pairs, downloading only the held-out losses.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L6-L73)
+
+## particula.experimental_design.signal_contrast
+
+*function*
+
+```python
+def signal_contrast(observations, weights, covariance, *, confidence=0.95)
+```
+
+Re-exported from: `particula.experimental_design.signals`
+
+Estimate a prespecified linear effect across readings in like units.
+
+For dimensionless weights w, the effect is w.T y and its variance is
+w.T covariance w. Weights have the same shape as observations.values.
+Supply full time-by-channel covariance in flattened row-major order.
+Use the measurement (or estimator) covariance appropriate to these values.
+The normal interval assumes a known covariance and Gaussian contrast.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L170-L217)
+
+## particula.experimental_design.simulate_experiment
+
+*function*
+
+```python
+def simulate_experiment(state, process, schedule, responses, instrument, *, time_step, seed, campaign_id=0, run_id=0, realize=None, device='numpy')
+```
+
+Re-exported from: `particula.experimental_design.uncertainty`
+
+Simulate a single independent run within a reproducible campaign.
+
+realize(detached_state, detached_process, rng) returns a state/process pair,
+for example after drawing initial size and a kinetic coefficient. Each run
+has separate streams for these inputs, process dynamics, and instrument
+noise. Repeating (seed,campaign_id,run_id) replays it. Batch runs by their
+IDs in any order; experiment independence does not depend on batch size.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L166-L209)
+
+**Modules**
+
+- `particula.experimental_design._template_warp`
+- `particula.experimental_design.inference`
+- `particula.experimental_design.power`
+- `particula.experimental_design.prediction`
+- `particula.experimental_design.signals`
+- `particula.experimental_design.template_bank`
+- `particula.experimental_design.uncertainty`
+
+---
+
+# particula.experimental_design._template_warp
+
+*module*
+
+Resident grid search and prediction on independent held-out replicates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/_template_warp.py#L1-L1)
+
+## particula.experimental_design._template_warp._heldout
+
+*function*
+
+```python
+def _heldout(samples: FloatMatrix, curves: FloatMatrix, scale: FloatVector, losses: FloatMatrix, settings: int, out: FloatMatrix)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/_template_warp.py#L27-L48)
+
+## particula.experimental_design._template_warp._training
+
+*function*
+
+```python
+def _training(samples: FloatMatrix, curves: FloatMatrix, scale: FloatVector, losses: FloatMatrix)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/_template_warp.py#L12-L24)
+
+## particula.experimental_design._template_warp.score_bank
+
+*function*
+
+```python
+def score_bank(train, test, bank, sd, device, batch_size)
+```
+
+Upload templates once and return per-campaign held-out scores.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/_template_warp.py#L51-L83)
+
+---
+
+# particula.experimental_design.inference
+
+*module*
+
+Bounded Gaussian fits and held-out comparisons of aerosol processes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L1-L1)
+
+## particula.experimental_design.inference.CandidateFit
+
+*class* · *dataclass*
+
+```python
+class CandidateFit
+```
+
+One converged model fit; scores are half squared whitened residuals.
+
+parameter_covariance is a local linear approximation conditional on the
+specified measurement covariance. It is unavailable for active bounds or
+a deficient Jacobian. Predictions and residuals follow the observed
+schedule, channel order and units. Residuals are predicted minus observed
+and are NaN wherever the observation is missing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L13-L30)
+
+### particula.experimental_design.inference.CandidateFit.converged_starts
+
+*attribute* · *instance attribute*
+
+```python
+converged_starts: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L30-L30)
+
+### particula.experimental_design.inference.CandidateFit.heldout_score
+
+*attribute* · *instance attribute*
+
+```python
+heldout_score: float | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L29-L29)
+
+### particula.experimental_design.inference.CandidateFit.parameter_covariance
+
+*attribute* · *instance attribute*
+
+```python
+parameter_covariance: np.ndarray | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L25-L25)
+
+### particula.experimental_design.inference.CandidateFit.parameters
+
+*attribute* · *instance attribute*
+
+```python
+parameters: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L24-L24)
+
+### particula.experimental_design.inference.CandidateFit.predicted
+
+*attribute* · *instance attribute*
+
+```python
+predicted: Signals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L26-L26)
+
+### particula.experimental_design.inference.CandidateFit.residuals
+
+*attribute* · *instance attribute*
+
+```python
+residuals: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L27-L27)
+
+### particula.experimental_design.inference.CandidateFit.train_score
+
+*attribute* · *instance attribute*
+
+```python
+train_score: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L28-L28)
+
+### particula.experimental_design.inference.CandidateFit.__init__
+
+*method*
+
+```python
+def __init__(parameters: np.ndarray, parameter_covariance: np.ndarray | None, predicted: Signals, residuals: np.ndarray, train_score: float, heldout_score: float | None, converged_starts: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L0-L0)
+
+## particula.experimental_design.inference._CovarianceBlock
+
+*class*
+
+```python
+class _CovarianceBlock
+```
+
+Factor a joint Gaussian over the observed entries of one block.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L33-L68)
+
+### particula.experimental_design.inference._CovarianceBlock.cross_factor
+
+*attribute* · *instance attribute*
+
+```python
+cross_factor = factor[cut:, :cut]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L55-L55)
+
+### particula.experimental_design.inference._CovarianceBlock.heldout_factor
+
+*attribute* · *instance attribute*
+
+```python
+heldout_factor = factor[cut:, cut:]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L56-L56)
+
+### particula.experimental_design.inference._CovarianceBlock.test
+
+*attribute* · *instance attribute*
+
+```python
+test = np.flatnonzero(present & heldout)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L38-L38)
+
+### particula.experimental_design.inference._CovarianceBlock.train
+
+*attribute* · *instance attribute*
+
+```python
+train = np.flatnonzero(present & ~heldout)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L37-L37)
+
+### particula.experimental_design.inference._CovarianceBlock.training_factor
+
+*attribute* · *instance attribute*
+
+```python
+training_factor = factor[:cut, :cut]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L54-L54)
+
+### particula.experimental_design.inference._CovarianceBlock.__init__
+
+*method*
+
+```python
+def __init__(cov, present, heldout, offset)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L36-L56)
+
+### particula.experimental_design.inference._CovarianceBlock.score_test
+
+*method*
+
+```python
+def score_test(residual, white)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L63-L68)
+
+### particula.experimental_design.inference._CovarianceBlock.whiten
+
+*method*
+
+```python
+def whiten(residual)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L58-L61)
+
+## particula.experimental_design.inference._GaussianBlocks
+
+*class*
+
+```python
+class _GaussianBlocks
+```
+
+Keep time-local covariance block diagonal without dense expansion.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L71-L113)
+
+### particula.experimental_design.inference._GaussianBlocks.blocks
+
+*attribute* · *instance attribute*
+
+```python
+blocks = [_CovarianceBlock(cov[t], present[t], heldout[t], t * channels) for t in range(rows) if present[t].any()]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L90-L94)
+
+### particula.experimental_design.inference._GaussianBlocks.__init__
+
+*method*
+
+```python
+def __init__(observed, covariance, heldout)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L74-L100)
+
+### particula.experimental_design.inference._GaussianBlocks.score_test
+
+*method*
+
+```python
+def score_test(residual, white)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L105-L113)
+
+### particula.experimental_design.inference._GaussianBlocks.whiten
+
+*method*
+
+```python
+def whiten(residual)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L102-L103)
+
+## particula.experimental_design.inference._fit_one
+
+*function*
+
+```python
+def _fit_one(predictor, observed, blocks, starts, bounds, max_nfev)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L130-L169)
+
+## particula.experimental_design.inference._local_covariance
+
+*function*
+
+```python
+def _local_covariance(result)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L116-L127)
+
+## particula.experimental_design.inference.fit_observations
+
+*function*
+
+```python
+def fit_observations(observed: Signals, candidates: Mapping[str, Callable], *, covariance, starts, bounds=(-np.inf, np.inf), heldout=None, max_nfev=500)
+```
+
+Refit each candidate with shared nuisance bounds, starts and budget.
+
+Each candidate maps a parameter vector to Signals. Use starts=[[]] for
+fixed predictions. Covariance follows observed.names and is shared across
+models. Supply a channel matrix, a matrix per time, or a full joint matrix
+in row-major time/channel order. Missing readings (NaN) drop out. A
+detection limit is informative censoring; use a censored likelihood or
+calibrate the entire missing-value rule in independent simulated campaigns.
+heldout marks observations scored conditionally on the training residuals
+with the same fixed covariance, without fitting to their values.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L172-L207)
+
+## particula.experimental_design.inference.rank_candidates
+
+*function*
+
+```python
+def rank_candidates(losses, *, minimum_gap)
+```
+
+Return the best candidate or None when its runner-up is too close.
+
+Use comparable losses evaluated on the same data. Calibrate minimum_gap
+with the entire fitting/search procedure, including the unresolved call.
+Exact ties always remain unresolved.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/inference.py#L210-L231)
+
+---
+
+# particula.experimental_design.power
+
+*module*
+
+Finite-simulation calibration and power of process-discrimination tests.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L1-L1)
+
+## particula.experimental_design.power.PowerResult
+
+*class* · *dataclass*
+
+```python
+class PowerResult
+```
+
+Rows are null/alternative truth, columns retain/reject the null.
+
+Wilson intervals describe fresh Monte Carlo trials conditional on the
+realized calibration threshold and the assumed data-generating models.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L23-L36)
+
+### particula.experimental_design.power.PowerResult.false_positive_interval
+
+*attribute* · *instance attribute*
+
+```python
+false_positive_interval: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L35-L35)
+
+### particula.experimental_design.power.PowerResult.false_positive_rate
+
+*attribute* · *instance attribute*
+
+```python
+false_positive_rate: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L33-L33)
+
+### particula.experimental_design.power.PowerResult.power
+
+*attribute* · *instance attribute*
+
+```python
+power: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L34-L34)
+
+### particula.experimental_design.power.PowerResult.power_interval
+
+*attribute* · *instance attribute*
+
+```python
+power_interval: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L36-L36)
+
+### particula.experimental_design.power.PowerResult.table
+
+*attribute* · *instance attribute*
+
+```python
+table: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L32-L32)
+
+### particula.experimental_design.power.PowerResult.threshold
+
+*attribute* · *instance attribute*
+
+```python
+threshold: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L31-L31)
+
+### particula.experimental_design.power.PowerResult.__init__
+
+*method*
+
+```python
+def __init__(threshold: float, table: np.ndarray, false_positive_rate: float, power: float, false_positive_interval: tuple[float, float], power_interval: tuple[float, float]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L0-L0)
+
+## particula.experimental_design.power._interval
+
+*function*
+
+```python
+def _interval(calls)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L16-L20)
+
+## particula.experimental_design.power._scores
+
+*function*
+
+```python
+def _scores(values)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L9-L13)
+
+## particula.experimental_design.power.calibrate_test
+
+*function*
+
+```python
+def calibrate_test(calibration_scores, null_scores, alternative_scores, *, alpha=0.05)
+```
+
+Calibrate a one-sided Monte Carlo test and validate it on fresh draws.
+
+Supply independent groups of scalar campaign scores with large values
+favoring the alternative. Include all fitting, channel selection and
+search within each campaign score. Under exchangeable null draws the
+order-statistic rule bounds the unconditional rejection probability by
+alpha. Ties are retained. See Phipson & Smyth (2010),
+doi:10.2202/1544-6115.1585.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L39-L71)
+
+## particula.experimental_design.power.evaluate_designs
+
+*function*
+
+```python
+def evaluate_designs(designs, simulate_scores, *, campaigns, seed, alpha=0.05)
+```
+
+Run the complete analysis with independent calibration and test streams.
+
+designs maps design names to user settings (e.g. channels, run count and
+precision). simulate_scores(settings, truth, campaigns, rng) must simulate
+and fit entire independent campaigns, returning one score per campaign.
+truth is either 'null' or 'alternative'. Results retain design order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L84-L119)
+
+## particula.experimental_design.power.monte_carlo_pvalue
+
+*function*
+
+```python
+def monte_carlo_pvalue(calibration_scores, observed_score)
+```
+
+Return the upper-tail rank p-value, counting ties and the observation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L74-L81)
+
+## particula.experimental_design.power.qualifying_designs
+
+*function*
+
+```python
+def qualifying_designs(results, *, target_power, maximum_false_positive_rate, use_intervals=True)
+```
+
+Select designs meeting both operating targets on fresh validation.
+
+By default compare the lower 95% Wilson power limit and upper 95% false
+positive limit to the targets. These are separate pointwise intervals.
+Validate the chosen design again if it was selected across a broad sweep.
+Set use_intervals=False to select by point estimates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/power.py#L122-L147)
+
+---
+
+# particula.experimental_design.prediction
+
+*module*
+
+Non-destructive aerosol forecasts on an explicit observation schedule.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L1-L1)
+
+## particula.experimental_design.prediction.ObserverResponse
+
+*class* · *dataclass*
+
+```python
+class ObserverResponse
+```
+
+Scalar channel from an existing observer bound to one simulation.
+
+bind(owner, exit_stack) returns (record, values). record() appends one
+sample; values() flushes and returns the corresponding 1-D vector. Use
+exit_stack for temporary per-realization resources. Response authors can
+aggregate resident state before transfer using the owner's observer API.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L56-L73)
+
+### particula.experimental_design.prediction.ObserverResponse.bind
+
+*attribute* · *instance attribute*
+
+```python
+bind: Callable
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L69-L69)
+
+### particula.experimental_design.prediction.ObserverResponse.inputs
+
+*attribute* · *instance attribute*
+
+```python
+inputs: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L68-L68)
+
+### particula.experimental_design.prediction.ObserverResponse.name
+
+*attribute* · *instance attribute*
+
+```python
+name: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L66-L66)
+
+### particula.experimental_design.prediction.ObserverResponse.unit
+
+*attribute* · *instance attribute*
+
+```python
+unit: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L67-L67)
+
+### particula.experimental_design.prediction.ObserverResponse.__init__
+
+*method*
+
+```python
+def __init__(name: str, unit: str, inputs: tuple[str, ...], bind: Callable) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L0-L0)
+
+### particula.experimental_design.prediction.ObserverResponse.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Validate metadata before binding or advancing a simulation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L71-L73)
+
+## particula.experimental_design.prediction.StateResponse
+
+*class* · *dataclass*
+
+```python
+class StateResponse
+```
+
+Define a scalar channel evaluated on a detached aerosol snapshot.
+
+inputs documents the state fields used, unit labels the scalar result,
+and sample(state) selects the appropriate box and species explicitly.
+A Warp simulation downloads a snapshot for each sampled step if a state
+response is present. CCN and extinction responses use reduced observers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L36-L53)
+
+### particula.experimental_design.prediction.StateResponse.inputs
+
+*attribute* · *instance attribute*
+
+```python
+inputs: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L48-L48)
+
+### particula.experimental_design.prediction.StateResponse.name
+
+*attribute* · *instance attribute*
+
+```python
+name: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L46-L46)
+
+### particula.experimental_design.prediction.StateResponse.sample
+
+*attribute* · *instance attribute*
+
+```python
+sample: Callable
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L49-L49)
+
+### particula.experimental_design.prediction.StateResponse.unit
+
+*attribute* · *instance attribute*
+
+```python
+unit: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L47-L47)
+
+### particula.experimental_design.prediction.StateResponse.__init__
+
+*method*
+
+```python
+def __init__(name: str, unit: str, inputs: tuple[str, ...], sample: Callable) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L0-L0)
+
+### particula.experimental_design.prediction.StateResponse.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Require named inputs for user-defined signals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L51-L53)
+
+## particula.experimental_design.prediction._collect
+
+*function*
+
+```python
+def _collect(owner, steps, responses, stack, dt)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L130-L166)
+
+## particula.experimental_design.prediction._step_windows
+
+*function*
+
+```python
+def _step_windows(windows, dt)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L114-L127)
+
+## particula.experimental_design.prediction._validate_response
+
+*function*
+
+```python
+def _validate_response(name, unit, fields, operation)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L22-L33)
+
+## particula.experimental_design.prediction.equilibrium_ccn_response
+
+*function*
+
+```python
+def equilibrium_ccn_response(name, config, *, box=0, saturation_index=0)
+```
+
+Sample equilibrium activated number density [m^-3] at one setting.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L76-L88)
+
+## particula.experimental_design.prediction.extinction_response
+
+*function*
+
+```python
+def extinction_response(name, config, *, box=0, wavelength_index=0)
+```
+
+Sample population extinction [m^-1] through the live optical observer.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L91-L111)
+
+## particula.experimental_design.prediction.predict
+
+*function*
+
+```python
+def predict(state, process, schedule, responses, *, time_step, device='numpy', seed=0)
+```
+
+Advance a detached realization and predict exposure-mean signals.
+
+Use simulation-relative seconds for schedule (point times or start/end
+pairs). All endpoints must lie on the fixed timestep. Finite exposures
+use the composite trapezoidal rule over every enclosed step. Refine the
+timestep to check convergence. An instrument with a nonlinear response
+is evaluated before time averaging. Simulation physics and supported
+particle representations are those of the selected runnable and backend.
+Use 'numpy' for native CPU, 'cpu' for Warp CPU or 'cuda:0' for CUDA.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/prediction.py#L169-L216)
+
+---
+
+# particula.experimental_design.signals
+
+*module*
+
+Named scalar channels, exposure intervals, and measured signals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L1-L1)
+
+## particula.experimental_design.signals.SignalContrast
+
+*class* · *dataclass*
+
+```python
+class SignalContrast
+```
+
+Linear physical effect and normal interval for known covariance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L160-L167)
+
+### particula.experimental_design.signals.SignalContrast.estimate
+
+*attribute* · *instance attribute*
+
+```python
+estimate: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L164-L164)
+
+### particula.experimental_design.signals.SignalContrast.interval
+
+*attribute* · *instance attribute*
+
+```python
+interval: tuple[float, float]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L166-L166)
+
+### particula.experimental_design.signals.SignalContrast.standard_error
+
+*attribute* · *instance attribute*
+
+```python
+standard_error: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L165-L165)
+
+### particula.experimental_design.signals.SignalContrast.unit
+
+*attribute* · *instance attribute*
+
+```python
+unit: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L167-L167)
+
+### particula.experimental_design.signals.SignalContrast.__init__
+
+*method*
+
+```python
+def __init__(estimate: float, standard_error: float, interval: tuple[float, float], unit: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L0-L0)
+
+## particula.experimental_design.signals.Signals
+
+*class* · *dataclass*
+
+```python
+class Signals
+```
+
+Expected or measured time-by-channel values in declared physical units.
+
+A one-dimensional schedule denotes instantaneous readings. Missing observed
+values use NaN. Censoring flags from simulated readings are retained in
+the corresponding simulated experiment result.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L45-L132)
+
+### particula.experimental_design.signals.Signals.names
+
+*attribute* · *instance attribute*
+
+```python
+names: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L55-L55)
+
+### particula.experimental_design.signals.Signals.schedule
+
+*attribute* · *instance attribute*
+
+```python
+schedule: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L54-L54)
+
+### particula.experimental_design.signals.Signals.units
+
+*attribute* · *instance attribute*
+
+```python
+units: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L56-L56)
+
+### particula.experimental_design.signals.Signals.values
+
+*attribute* · *instance attribute*
+
+```python
+values: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L57-L57)
+
+### particula.experimental_design.signals.Signals.__init__
+
+*method*
+
+```python
+def __init__(schedule: np.ndarray, names: tuple[str, ...], units: tuple[str, ...], values: np.ndarray) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L0-L0)
+
+### particula.experimental_design.signals.Signals.__post_init__
+
+*method*
+
+```python
+def __post_init__()
+```
+
+Copy inputs and validate the time and channel coordinates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L59-L79)
+
+### particula.experimental_design.signals.Signals.aligned
+
+*method*
+
+```python
+def aligned(reference)
+```
+
+Return values in reference order with matching units and times.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L81-L90)
+
+### particula.experimental_design.signals.Signals.chamber_inputs
+
+*method*
+
+```python
+def chamber_inputs(covariance)
+```
+
+Bind these measurements to a native chemistry replay by name.
+
+Pass the returned keywords to ChamberReplay along with physical
+settings. Units must equal those declared by the chamber responses.
+Each channel shares its row's exposure interval. For different dwell
+times within one scan, supply explicit per-channel exposure starts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L103-L116)
+
+### particula.experimental_design.signals.Signals.from_measurement
+
+*method* · *classmethod*
+
+```python
+def from_measurement(measurement, *, schedule, columns)
+```
+
+Import scalar scan columns already selected in the experiment frame.
+
+schedule supplies model-relative seconds for each recorded scan in
+source row order. Use the imported profile's output units and apply
+its quality policy and time alignment before selecting these rows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L118-L132)
+
+### particula.experimental_design.signals.Signals.likelihood
+
+*method*
+
+```python
+def likelihood(covariance)
+```
+
+Build a masked Gaussian likelihood in this object's channel order.
+
+Supply one channel covariance matrix or one per reading. Cross-time
+systematic errors require explicit nuisance parameters or a joint
+covariance (see fit_observations).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L92-L101)
+
+## particula.experimental_design.signals._labels
+
+*function*
+
+```python
+def _labels(values, label)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L10-L16)
+
+## particula.experimental_design.signals._readonly
+
+*function*
+
+```python
+def _readonly(values)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L19-L22)
+
+## particula.experimental_design.signals.covariance_factor
+
+*function*
+
+```python
+def covariance_factor(cov, width)
+```
+
+Factor a positive semidefinite channel covariance in mixed units.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L135-L157)
+
+## particula.experimental_design.signals.intervals
+
+*function*
+
+```python
+def intervals(schedule)
+```
+
+Return validated (start, end) pairs in seconds, ordered by end time.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L25-L42)
+
+## particula.experimental_design.signals.signal_contrast
+
+*function*
+
+```python
+def signal_contrast(observations, weights, covariance, *, confidence=0.95)
+```
+
+Estimate a prespecified linear effect across readings in like units.
+
+For dimensionless weights w, the effect is w.T y and its variance is
+w.T covariance w. Weights have the same shape as observations.values.
+Supply full time-by-channel covariance in flattened row-major order.
+Use the measurement (or estimator) covariance appropriate to these values.
+The normal interval assumes a known covariance and Gaussian contrast.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/signals.py#L170-L217)
+
+---
+
+# particula.experimental_design.template_bank
+
+*module*
+
+Bounded nuisance-grid refits for large sets of simulated experiments.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L1-L1)
+
+## particula.experimental_design.template_bank.score_template_bank
+
+*function*
+
+```python
+def score_template_bank(training, held_out, templates, *, scale, device='numpy', batch_size=256)
+```
+
+Select a nuisance setting on training data and score a fresh replicate.
+
+training and held_out have axes (campaign, exposure, channel). templates
+has axes (candidate, nuisance setting, exposure, channel); each entry is
+an expected signal in physical units. scale gives one positive standard
+deviation per channel. This loss assumes independent Gaussian errors
+after conditioning on the nuisance setting and complete measurements.
+Use a covariance-aware likelihood for correlated or masked measurements.
+Each candidate independently selects its minimum training loss. Exact
+ties select the first supplied setting. Return held-out half squared
+standardized residual sums with axes (campaign, candidate).
+
+Device 'numpy' supplies the reference. 'cpu' or 'cuda:0' selects native
+Warp. The Warp implementation uploads the template bank once and batches
+independent campaign pairs, downloading only the held-out losses.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/template_bank.py#L6-L73)
+
+---
+
+# particula.experimental_design.uncertainty
+
+*module*
+
+Propagate physical and instrument uncertainty in simulated campaigns.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L1-L1)
+
+## particula.experimental_design.uncertainty.InstrumentUncertainty
+
+*class*
+
+```python
+class InstrumentUncertainty
+```
+
+Model a named set of channels in the units of their predictions.
+
+Covariances are additive, in products of channel units. Reading errors
+vary per exposure, run offsets are shared across its exposures, and
+campaign offsets persist across runs with the same campaign identity.
+campaign_gain_cov is fractional gain covariance applied before counting.
+counts_per_unit converts signals to expected counts, per channel or per
+exposure and channel. Zero disables counting for that entry.
+resolution is the rounding increment in output units (zero disables).
+detection_limit censors values strictly below threshold after digitization.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L42-L152)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty._counts
+
+*attribute* · *instance attribute*
+
+```python
+_counts = self._count_factors(counts_per_unit)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L80-L80)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty._factors
+
+*attribute* · *instance attribute*
+
+```python
+_factors = tuple((covariance_factor(cov, len(self.names)) for cov in (campaign_cov, run_cov, reading_cov)))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L75-L78)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty._gain
+
+*attribute* · *instance attribute*
+
+```python
+_gain = covariance_factor(campaign_gain_cov, len(self.names))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L79-L79)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty._limit
+
+*attribute* · *instance attribute*
+
+```python
+_limit = _vector(detection_limit, len(self.names), -np.inf)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L82-L82)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty._resolution
+
+*attribute* · *instance attribute*
+
+```python
+_resolution = _vector(resolution, len(self.names), 0.0)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L81-L81)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty.names
+
+*attribute* · *instance attribute*
+
+```python
+names = tuple(names)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L68-L68)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty.__init__
+
+*method*
+
+```python
+def __init__(names, *, reading_cov=None, run_cov=None, campaign_cov=None, campaign_gain_cov=None, counts_per_unit=None, resolution=None, detection_limit=None)
+```
+
+Validate and factor the covariances once per instrument design.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L55-L86)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty._count_factors
+
+*method*
+
+```python
+def _count_factors(factors)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L88-L100)
+
+### particula.experimental_design.uncertainty.InstrumentUncertainty.observe
+
+*method*
+
+```python
+def observe(expected, *, seed, campaign_id=0, run_id=0)
+```
+
+Draw a run independently of batch size and traversal order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L102-L152)
+
+## particula.experimental_design.uncertainty.SimulatedExperiment
+
+*class* · *dataclass*
+
+```python
+class SimulatedExperiment
+```
+
+Pair the noiseless forecast with measured values and detection flags.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L155-L163)
+
+### particula.experimental_design.uncertainty.SimulatedExperiment.campaign_id
+
+*attribute* · *instance attribute*
+
+```python
+campaign_id: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L162-L162)
+
+### particula.experimental_design.uncertainty.SimulatedExperiment.censored
+
+*attribute* · *instance attribute*
+
+```python
+censored: np.ndarray
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L161-L161)
+
+### particula.experimental_design.uncertainty.SimulatedExperiment.expected
+
+*attribute* · *instance attribute*
+
+```python
+expected: Signals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L159-L159)
+
+### particula.experimental_design.uncertainty.SimulatedExperiment.observed
+
+*attribute* · *instance attribute*
+
+```python
+observed: Signals
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L160-L160)
+
+### particula.experimental_design.uncertainty.SimulatedExperiment.run_id
+
+*attribute* · *instance attribute*
+
+```python
+run_id: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L163-L163)
+
+### particula.experimental_design.uncertainty.SimulatedExperiment.__init__
+
+*method*
+
+```python
+def __init__(expected: Signals, observed: Signals, censored: np.ndarray, campaign_id: int, run_id: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L0-L0)
+
+## particula.experimental_design.uncertainty._identity
+
+*function*
+
+```python
+def _identity(value, key)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L14-L21)
+
+## particula.experimental_design.uncertainty._stream
+
+*function*
+
+```python
+def _stream(seed, *ids)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L24-L25)
+
+## particula.experimental_design.uncertainty._vector
+
+*function*
+
+```python
+def _vector(value, width, default)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L28-L39)
+
+## particula.experimental_design.uncertainty.simulate_experiment
+
+*function*
+
+```python
+def simulate_experiment(state, process, schedule, responses, instrument, *, time_step, seed, campaign_id=0, run_id=0, realize=None, device='numpy')
+```
+
+Simulate a single independent run within a reproducible campaign.
+
+realize(detached_state, detached_process, rng) returns a state/process pair,
+for example after drawing initial size and a kinetic coefficient. Each run
+has separate streams for these inputs, process dynamics, and instrument
+noise. Repeating (seed,campaign_id,run_id) replays it. Batch runs by their
+IDs in any order; experiment independence does not depend on batch size.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/experimental_design/uncertainty.py#L166-L209)
 
 ---
 

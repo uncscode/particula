@@ -43,7 +43,7 @@ def __getattr__(name: str)
 
 Expose prepared simulation types without loading optional runtimes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/__init__.py#L68-L82)
 
 **Modules**
 
@@ -63,6 +63,7 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.dynamics`
 - `particula.equilibria`
 - `particula.execution`
+- `particula.experimental_design`
 - `particula.extension_fields`
 - `particula.flow`
 - `particula.gas`

@@ -46,7 +46,7 @@ def advance(state: FloatMatrix, slope: FloatMatrix, dt: wp.float64, result: Floa
 
 Advance one explicit stage and flag failed domain checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L176-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L184-L197)
 
 ## particula.execution._discovery_trajectory.cohort_observables
 
@@ -56,19 +56,19 @@ Advance one explicit stage and flag failed domain checks.
 def cohort_observables(bulk: FloatMatrix, diam: FloatMatrix, count: FloatMatrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L192-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L200-L206)
 
 ## particula.execution._discovery_trajectory.derivative
 
 *function*
 
 ```python
-def derivative(state: FloatMatrix, bulk: FloatMatrix, flux: FloatMatrix, gas: IntVector, particle: IntVector, rates: FloatVector, phase: IntVector, first: IntVector, second: IntVector, change: wp.array2d(dtype=int), seed: FloatVector, result: FloatMatrix)
+def derivative(state: FloatMatrix, bulk: FloatMatrix, flux: FloatMatrix, gas: IntVector, particle: IntVector, rates: FloatVector, phase: IntVector, first: IntVector, second: IntVector, change: wp.array2d(dtype=int), seed: FloatVector, purge_rate: wp.float64, result: FloatMatrix)
 ```
 
 Compute molar tendencies and accumulate deposited inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L131-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L131-L181)
 
 ## particula.execution._discovery_trajectory.exchange
 
@@ -128,4 +128,4 @@ def observe(state: FloatMatrix, spectra: FloatMatrix, masses: FloatVector, organ
 
 Observe gas and organic mass in kg/m³ and number per instrument bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L201-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L209-L231)
