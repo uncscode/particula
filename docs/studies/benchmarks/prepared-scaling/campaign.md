@@ -313,7 +313,11 @@ particle count the independent variable. Use the tuner above to rank splits
 for a particular production shape.
 
 For each size, a fresh process makes one warm-up and three measured runs.
-Each run rebuilds the aerosol. **Complete time** includes host setup,
+Each point on the timing plots shows the fastest wall-clock time for one
+complete run advancing **0.01 s of simulated time**. The 1 min and 1 h ticks
+provide a reference for longer steps on other machines. Every plotted minimum
+on this machine was under 10 s. Each run rebuilds the aerosol.
+**Complete time** includes host setup,
 preparation, graph capture on CUDA, advance, snapshot and close. **Advance
 time** includes the synchronized execution of the prepared graph on CUDA.
 Native NumPy executes condensation with four matching substeps. The collision
@@ -340,7 +344,13 @@ simulation is still live. Briefer peaks can fall between readings.
 | Coagulation | 30,190,592 | 89.9% | 6.53 | 9.483 | 9.484 | 9.495 | 7.390 |
 | Both | 22,223,872 | 89.1% | 6.47 | 8.050 | 8.255 | 8.190 | 5.733 |
 
-![Fastest complete step versus particle count for independent boxes on CPU and GPU, alongside measured board occupancy for each GPU workload.](../../../images/gpu/extent-boxes.png)
+![Minimum wall time for one step across independent boxes, GPU board occupancy, and GPU speedup over CPU. At 524,288 particles the GPU is 18.6× faster for condensation, 27.7× for coagulation and 22.9× for both.](../../../images/gpu/extent-boxes.png)
+
+The lower panel divides the fastest complete CPU step by the fastest complete
+GPU step at the same box shape. At 1× they tie. Below 1× the CPU finishes
+first. With 1,024 particles, condensation reached 0.34×. At 524,288
+particles the GPU reached 18.6× for condensation, 27.7× for coagulation and
+22.9× for the coupled step. Each curve ends at the last measured CPU match.
 
 The initial sweep reached its time limit while attempting the largest
 condensation case. For the coupled run, a large extrapolation completed at
@@ -370,7 +380,7 @@ and scales its physical volume to hold concentration fixed.
 | Coagulation | 106,863 | 8.2% | 3.347 | 16,384 | 2.047 | 0.104 |
 | Both | 105,558 | 8.7% | 3.286 | 16,384 | 2.063 | 0.112 |
 
-![Minimum complete step time for increasing slots in one physical box on CPU and GPU, and GPU board occupancy at those sizes.](../../../images/gpu/extent-slots.png)
+![Minimum wall time for one step as a single box grows, GPU board occupancy, and matched GPU speedup. At 16,384 particles the CPU and GPU tie for condensation, while the GPU is about 20× faster for coagulation.](../../../images/gpu/extent-slots.png)
 
 The single-box collision runs reached their time budgets at about 8% board
 occupancy. At 106,863 particles, the coagulation rate search already visits
