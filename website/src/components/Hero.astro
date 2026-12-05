@@ -3,11 +3,13 @@ import { LinkButton } from '@astrojs/starlight/components';
 import Codex from '../assets/agent-icons/codex.svg';
 import ClaudeCode from '../assets/agent-icons/claude-code.svg';
 import OpenCode from '../assets/agent-icons/opencode.svg';
+import Antigravity from '../assets/agent-icons/antigravity.svg';
 import ParticleCloud from './ParticleCloud.astro';
 const agents = [
-  { name: 'Codex', slug: 'codex', Icon: Codex },
-  { name: 'Claude Code', slug: 'claude', Icon: ClaudeCode },
-  { name: 'OpenCode', slug: 'opencode', Icon: OpenCode },
+  { name: 'Codex', guide: 'codex/', Icon: Codex },
+  { name: 'Claude Code', guide: 'claude/', Icon: ClaudeCode },
+  { name: 'OpenCode', guide: 'opencode/', Icon: OpenCode },
+  { name: 'Antigravity', guide: '#google-antigravity', Icon: Antigravity },
 ];
 const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero ?? {};
@@ -21,8 +23,8 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
     <div class="hero-actions">
       {actions.map(({ text, link, variant, icon, attrs }) => <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>{text}</LinkButton>)}
       <nav class="agent-links" aria-label="Agent setup guides">
-        {agents.map(({ name, slug, Icon }) => (
-          <a href={`/particula/guide/agent-plugins/${slug}/`} aria-label={`Set up Particula for ${name}`}>
+        {agents.map(({ name, guide, Icon }) => (
+          <a href={`/particula/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
             <Icon width="24" height="24" aria-hidden="true" focusable="false" />
             <span class="agent-name" aria-hidden="true">{name}</span>
           </a>
