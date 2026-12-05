@@ -71,7 +71,9 @@ convention. Compare CPU and GPU observables only under matching assumptions.
 
 Parallel tiles evaluate every active unordered pair and reduce the maximum of
 the summed rate. Property and active-index storage scale linearly with slot
-capacity. By default, up to 4,096 parallel lanes per box share the pair search.
+capacity. Direct kernel calls default to a cap of 4,096 parallel lanes per box.
+[Prepared Brownian runs](../prepared.md#tune-coagulation-alone-or-with-condensation)
+choose the initial cap from the box layout on CUDA.
 Pass `CoagulationWorkConfig(max_pair_lanes=16384)` to try a wider split.
 For a positive slot capacity `N`, the search uses the smaller of the cap and
 `ceil(N² / 32)`, with eight bytes of partial-maximum storage per lane per box.
