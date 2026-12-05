@@ -314,9 +314,8 @@ for a particular production shape.
 
 For each size, a fresh process makes one warm-up and three measured runs.
 Each point on the timing plots shows the fastest wall-clock time for one
-complete run advancing **0.01 s of simulated time**. The 1 min and 1 h ticks
-provide a reference for longer steps on other machines. Every plotted minimum
-on this machine was under 10 s. Each run rebuilds the aerosol.
+complete run advancing **0.01 s of simulated time**. The plotted minima
+ranged from about 3 ms to 9.48 s across both layouts. Each run rebuilds the aerosol.
 **Complete time** includes host setup,
 preparation, graph capture on CUDA, advance, snapshot and close. **Advance
 time** includes the synchronized execution of the prepared graph on CUDA.

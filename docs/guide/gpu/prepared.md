@@ -811,8 +811,8 @@ size. Condensation uses native NumPy with four substeps.
 Coagulation and coupled runs use Warp CPU with the prepared collision
 sampler. For each shape, `complete` covers building the aerosol and advancing
 one 0.01 s step, including GPU preparation, graph capture and download where
-applicable. The graph shows this complete wall time per step, with tick labels
-in milliseconds, seconds, minutes and hours. When CPU and GPU trials complete
+applicable. The wall-time axis fits the measured steps and uses minutes or
+hours when timings reach those ranges. When CPU and GPU trials complete
 for the same workload and box shape, a separate panel shows their speedup.
 A value of 5× means the fastest GPU run took one fifth of the fastest CPU
 run's wall time. GPU-only sizes appear in the timing and memory panels.
