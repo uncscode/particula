@@ -168,6 +168,10 @@
             "slug": "guide/data-sources"
           },
           {
+            "label": "Versioned Zenodo study files",
+            "slug": "guide/data-sources/zenodo"
+          },
+          {
             "label": "USGS 3DEP terrain tiles",
             "slug": "guide/data-sources/usgs-3dep"
           },
