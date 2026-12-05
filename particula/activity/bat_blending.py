@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.activity import phase_separation
+from particula.activity._compat import _deprecated_alias
 from particula.util.validate_inputs import validate_inputs
 
 
@@ -22,7 +23,7 @@ from particula.util.validate_inputs import validate_inputs
         "oxygen2carbon": "nonnegative",
     }
 )
-def bat_blending_weights(
+def get_bat_blending_weights(
     molar_mass_ratio: Union[float, NDArray[np.float64]],
     oxygen2carbon: Union[float, NDArray[np.float64]],
 ) -> NDArray[np.float64]:
@@ -38,14 +39,14 @@ def bat_blending_weights(
             return (n, 3) where n is the length of ``oxygen2carbon``.
 
     Examples:
-        >>> from particula.activity.bat_blending import bat_blending_weights
-        >>> bat_blending_weights(molar_mass_ratio=0.5, oxygen2carbon=0.35)
+        >>> from particula.activity.bat_blending import get_bat_blending_weights
+        >>> get_bat_blending_weights(molar_mass_ratio=0.5, oxygen2carbon=0.35)
         array([0.00000000e+00, 9.11531178e-05, 9.99908847e-01])
     """
     molar_mass_ratio = np.asarray(molar_mass_ratio, dtype=np.float64)
     oxygen2carbon = np.asarray(oxygen2carbon, dtype=np.float64)
 
-    oxygen2carbon_ml = phase_separation.organic_water_single_phase(
+    oxygen2carbon_ml = phase_separation.get_organic_water_miscibility_threshold(
         molar_mass_ratio=molar_mass_ratio
     )
 
@@ -113,3 +114,9 @@ def _calculate_blending_weights(
         blending_weights[2] = 1
 
     return blending_weights
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+bat_blending_weights = _deprecated_alias(
+    "bat_blending_weights", get_bat_blending_weights
+)

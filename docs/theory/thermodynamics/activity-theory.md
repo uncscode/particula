@@ -50,14 +50,43 @@ A homogeneous activity curve can pass through compositions where two liquids are
 
 The functional API returns both activities, both mass fractions and both activity coefficients. The existing particle strategy `ActivityNonIdealBinary.activity()` returns organic activity. For direct evaluation of particle-phase water activity use the first output below. At fixed organic properties these same two activity curves can be tabulated against $x_o$. Off-grid errors matter especially near zero net flux, where a small surface-pressure error can change the sign of growth.
 
+### Activity function names
+
+Use the `get_` names in new code. The old names forward to the same
+calculations and emit a `DeprecationWarning` when called. They are scheduled
+for removal in Particula **0.5.0**.
+
+| Old name | Replacement |
+| --- | --- |
+| `bat_activity_coefficients` | `get_bat_activity_coefficients` |
+| `bat_blending_weights` | `get_bat_blending_weights` |
+| `coefficients_c` | `get_bat_fit_coefficient` |
+| `convert_to_oh_equivalent` | `get_bat_hydroxyl_equivalent_descriptors` |
+| `gibbs_free_energy`, `gibbs_free_engery` | `get_gibbs_free_energy_of_mixing` |
+| `gibbs_of_mixing` | `get_bat_excess_gibbs_energy_and_derivative` |
+| `gibbs_mix_weight` | `get_blended_bat_excess_gibbs_energy_and_derivative` |
+| `find_phase_sep_index` | `get_activity_phase_separation_indices` |
+| `find_phase_separation` | `get_binary_phase_separation` |
+| `organic_water_single_phase` | `get_organic_water_miscibility_threshold` |
+| `q_alpha` | `get_bat_alpha_phase_fraction` |
+| `to_molar_mass_ratio` | `get_molar_mass_ratio` |
+| `from_molar_mass_ratio` | `get_molar_mass_from_ratio` |
+| `biphasic_water_activity_point` | `get_bat_biphasic_water_activity` |
+| `fixed_water_activity` | `get_bat_phases_at_water_activity` |
+
+Import the two water-activity functions from `particula.activity.water_activity`.
+Use `separation_activity=` with `get_bat_alpha_phase_fraction`. The old
+`q_alpha` still accepts `seperation_activity=` until its removal.
+
+
 ### Example Usage
 
 ```python
-from particula.activity import bat_activity_coefficients
+from particula.activity import get_bat_activity_coefficients
 
 # Calculate activities for a water-organic mixture
 activity_water, activity_organic, mass_water, mass_organic, gamma_water, gamma_organic = (
-    bat_activity_coefficients(
+    get_bat_activity_coefficients(
         molar_mass_ratio=0.09,  # M_water / M_organic
         organic_mole_fraction=0.3,
         oxygen2carbon=0.4,

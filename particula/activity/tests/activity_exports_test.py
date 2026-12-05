@@ -1,7 +1,7 @@
-"""Tests verifying activity package exports and q_alpha helpers.
+"""Tests verifying activity package exports and get_bat_alpha_phase_fraction helpers.
 
 This suite makes sure the activity package exposes the intended public
-APIs, that convenience imports resolve correctly, and that the q_alpha
+APIs, that convenience imports resolve correctly, and that the get_bat_alpha_phase_fraction
 helper behaves over the minimum allowed spread.
 """
 
@@ -36,36 +36,36 @@ def test_activity_convenience_imports():
     from particula.activity import (
         MIN_SPREAD_IN_AW,
         Q_ALPHA_AT_1PHASE_AW,
-        bat_activity_coefficients,
-        bat_blending_weights,
-        coefficients_c,
-        find_phase_sep_index,
-        find_phase_separation,
-        from_molar_mass_ratio,
-        gibbs_free_energy,
-        gibbs_mix_weight,
-        gibbs_of_mixing,
-        q_alpha,
-        to_molar_mass_ratio,
+        get_activity_phase_separation_indices,
+        get_bat_activity_coefficients,
+        get_bat_alpha_phase_fraction,
+        get_bat_blending_weights,
+        get_bat_excess_gibbs_energy_and_derivative,
+        get_bat_fit_coefficient,
+        get_binary_phase_separation,
+        get_blended_bat_excess_gibbs_energy_and_derivative,
+        get_gibbs_free_energy_of_mixing,
+        get_molar_mass_from_ratio,
+        get_molar_mass_ratio,
     )
 
-    assert callable(bat_activity_coefficients)
-    assert callable(bat_blending_weights)
-    assert callable(coefficients_c)
-    assert callable(find_phase_separation)
-    assert callable(find_phase_sep_index)
-    assert callable(gibbs_free_energy)
-    assert callable(gibbs_mix_weight)
-    assert callable(gibbs_of_mixing)
+    assert callable(get_bat_activity_coefficients)
+    assert callable(get_bat_blending_weights)
+    assert callable(get_bat_fit_coefficient)
+    assert callable(get_binary_phase_separation)
+    assert callable(get_activity_phase_separation_indices)
+    assert callable(get_gibbs_free_energy_of_mixing)
+    assert callable(get_blended_bat_excess_gibbs_energy_and_derivative)
+    assert callable(get_bat_excess_gibbs_energy_and_derivative)
     assert isinstance(MIN_SPREAD_IN_AW, float)
     assert isinstance(Q_ALPHA_AT_1PHASE_AW, float)
-    assert callable(q_alpha)
-    assert callable(to_molar_mass_ratio)
-    assert callable(from_molar_mass_ratio)
+    assert callable(get_bat_alpha_phase_fraction)
+    assert callable(get_molar_mass_ratio)
+    assert callable(get_molar_mass_from_ratio)
 
 
 def test_q_alpha_min_spread_shape_and_finiteness():
-    """Check q_alpha stays finite and preserves shape near MIN_SPREAD.
+    """Check get_bat_alpha_phase_fraction stays finite and preserves shape near MIN_SPREAD.
 
     Passing the MIN_SPREAD_IN_AW value ensures the transition width stays above
     the enforced minimum while exercising the logistic curve.
@@ -76,7 +76,9 @@ def test_q_alpha_min_spread_shape_and_finiteness():
     """
     activities = np.linspace(0.5, 1.0, 5)
     separation_activity = np.array(activity.MIN_SPREAD_IN_AW, dtype=np.float64)
-    result = activity.q_alpha(separation_activity, activities)
+    result = activity.get_bat_alpha_phase_fraction(
+        separation_activity, activities
+    )
     assert result.shape == activities.shape
     assert np.all(np.isfinite(result))
     assert np.all(result >= 0)

@@ -80,7 +80,7 @@ density = get_organic_density_estimate(
     mass_organic,
     gamma_water,
     gamma_organic,
-) = activity_coefficients.bat_activity_coefficients(
+) = activity_coefficients.get_bat_activity_coefficients(
     molar_mass_ratio,
     organic_mole_fraction,
     oxygen2carbon,
@@ -150,11 +150,11 @@ plt.show()
 
 # %%
 # Finding phase separation points and calculating q_alpha
-phase_sep_aw = phase_separation.find_phase_separation(
+phase_sep_aw = phase_separation.get_binary_phase_separation(
     activity_water, activity_organic
 )
-q_alpha = phase_separation.q_alpha(
-    seperation_activity=phase_sep_aw["upper_seperation"],
+q_alpha = phase_separation.get_bat_alpha_phase_fraction(
+    separation_activity=phase_sep_aw["upper_seperation"],
     activities=activity_water,
 )
 
@@ -192,11 +192,13 @@ oxygen2carbon = 0.25
 
 # calculate the mass fraction of water in the alpha and beta phases
 # for each water activity
-alpha_raw, beta_raw, q_alpha_raw = water_activity.fixed_water_activity(
-    water_activity=water_activity_desired,
-    molar_mass_ratio=molar_mass_ratio,
-    oxygen2carbon=oxygen2carbon,
-    density=density,
+alpha_raw, beta_raw, q_alpha_raw = (
+    water_activity.get_bat_phases_at_water_activity(
+        water_activity=water_activity_desired,
+        molar_mass_ratio=molar_mass_ratio,
+        oxygen2carbon=oxygen2carbon,
+        density=density,
+    )
 )
 alpha = np.atleast_1d(np.asarray(alpha_raw, dtype=float))
 q_alpha = np.atleast_1d(np.asarray(q_alpha_raw, dtype=float))
@@ -251,11 +253,13 @@ oxygen2carbon = 0.6
 
 # calculate the mass fraction of water in the alpha and beta phases
 # for each water activity
-alpha_raw, beta_raw, q_alpha_raw = water_activity.fixed_water_activity(
-    water_activity=water_activity_desired,
-    molar_mass_ratio=molar_mass_ratio,
-    oxygen2carbon=oxygen2carbon,
-    density=density,
+alpha_raw, beta_raw, q_alpha_raw = (
+    water_activity.get_bat_phases_at_water_activity(
+        water_activity=water_activity_desired,
+        molar_mass_ratio=molar_mass_ratio,
+        oxygen2carbon=oxygen2carbon,
+        density=density,
+    )
 )
 alpha = np.atleast_1d(np.asarray(alpha_raw, dtype=float))
 q_alpha = np.atleast_1d(np.asarray(q_alpha_raw, dtype=float))

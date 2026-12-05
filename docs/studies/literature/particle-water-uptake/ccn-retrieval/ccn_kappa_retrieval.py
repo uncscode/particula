@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import style as mplstyle
 from particula import plotting
-from particula.activity import bat_activity_coefficients
+from particula.activity import get_bat_activity_coefficients
 from particula.particles import get_kelvin_radius
 from scipy.optimize import brentq, minimize_scalar
 
@@ -56,7 +56,7 @@ def critical_supersaturation(dry_m, kappa=None):
             organic_moles = ORGANIC_DENSITY / ORGANIC_MOLAR_MASS
             water_moles = water_volume * WATER_DENSITY / WATER_MOLAR_MASS
             organic_fraction = organic_moles / (water_moles + organic_moles)
-            water_activity = bat_activity_coefficients(
+            water_activity = get_bat_activity_coefficients(
                 WATER_MOLAR_MASS / ORGANIC_MOLAR_MASS,
                 organic_fraction,
                 0.50,

@@ -208,13 +208,13 @@ organic species inventory would create a false mass imbalance.
 
 ## Standalone BAT calculations
 
-For a single water–organic pair, call `fixed_water_activity` with the imposed water activity, the **water/organic** molar mass ratio, the organic O:C ratio, and the organic density in kg/m³. The water-rich branch, optional organic-rich branch and alpha allocation fraction are available as named fields and by tuple unpacking. Within a branch, the six quantities are water and organic activities, water and organic mass fractions, then water and organic activity coefficients. Sweep results follow the requested activity order. The allocation fraction is the BAT parameterization used by the partitioning calculation.
+For a single water–organic pair, call `get_bat_phases_at_water_activity` with the imposed water activity, the **water/organic** molar mass ratio, the organic O:C ratio, and the organic density in kg/m³. The water-rich branch, optional organic-rich branch and alpha allocation fraction are available as named fields and by tuple unpacking. Within a branch, the six quantities are water and organic activities, water and organic mass fractions, then water and organic activity coefficients. Sweep results follow the requested activity order. The allocation fraction is the BAT parameterization used by the partitioning calculation.
 
 ```python
 import numpy as np
-from particula.activity.water_activity import fixed_water_activity
+from particula.activity.water_activity import get_bat_phases_at_water_activity
 
-binary = fixed_water_activity(
+binary = get_bat_phases_at_water_activity(
     water_activity=np.array([0.8, 0.6]),
     molar_mass_ratio=18.01528 / 200.0,
     oxygen2carbon=0.5,

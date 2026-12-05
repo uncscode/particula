@@ -1,15 +1,15 @@
 """Calculates the Gibbs free energy of mixing for a binary solution."""
 
-import warnings
 from typing import Tuple
 
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._compat import _deprecated_alias
 from particula.util.machine_limit import get_safe_log
 
 
-def gibbs_free_energy(
+def get_gibbs_free_energy_of_mixing(
     organic_mole_fraction: NDArray[np.float64],
     gibbs_mix: NDArray[np.float64],
 ) -> Tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -27,10 +27,10 @@ def gibbs_free_energy(
 
     Examples:
         >>> import numpy as np
-        >>> from particula.activity.gibbs import gibbs_free_energy
+        >>> from particula.activity.gibbs import get_gibbs_free_energy_of_mixing
         >>> x_org = np.array([0.2, 0.5, 0.8])
         >>> g_mix = np.array([0.1, 0.2, 0.1])
-        >>> g_ideal, g_real = gibbs_free_energy(x_org, g_mix)
+        >>> g_ideal, g_real = get_gibbs_free_energy_of_mixing(x_org, g_mix)
         >>> g_ideal.shape, g_real.shape
         ((3,), (3,))
     """
@@ -41,20 +41,10 @@ def gibbs_free_energy(
     return gibbs_ideal, gibbs_real
 
 
-def gibbs_free_engery(
-    organic_mole_fraction: NDArray[np.float64],
-    gibbs_mix: NDArray[np.float64],
-) -> Tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Deprecated alias for gibbs_free_energy.
-
-    .. deprecated:: 0.3.0
-        Use :func:`gibbs_free_energy` instead. This alias will be removed
-        in a future version.
-    """
-    warnings.warn(
-        "gibbs_free_engery is deprecated and will be removed in a future "
-        "version. Use gibbs_free_energy instead.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return gibbs_free_energy(organic_mole_fraction, gibbs_mix)
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+gibbs_free_energy = _deprecated_alias(
+    "gibbs_free_energy", get_gibbs_free_energy_of_mixing
+)
+gibbs_free_engery = _deprecated_alias(
+    "gibbs_free_engery", get_gibbs_free_energy_of_mixing
+)

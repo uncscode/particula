@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.397566252970137,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 4.060994751285762,
+  "package_source_sha256": "547de36f71aa52b9d2de77e86a8bb6730a9922cb59d3df347f680bcd987ea3e5",
+  "scientific_source_sha256": "986f5a251fdc18a165e8a2eed87832824ea7882edbe83a008ca0f5dd70f78795",
   "input_sha256": {},
   "example": "examples-thermodynamics-equilibria-activity-part1",
-  "fingerprint": "e564a66f613dbda16962bf3d56bb42863bb6c7ed39202c42ab696180fa3b33fd",
-  "source": "docs/examples/thermodynamics/equilibria/activity_part1.py",
-  "revision": "e6d8de004d68d2f8054a7654be48430a2af02cb9",
-  "package_dirty": false,
-  "executed_at": "2026-11-19T14:47:24.581662+00:00",
+  "fingerprint": "a9442c5c7785ee9c3e9bd16f2653b4d93e12807480685ed2654d24360994262f",
+  "source": "docs/studies/examples/thermodynamics/equilibria/activity_part1.py",
+  "revision": "cdd5115fd9003ab76924c0ef509cca4422507f2f",
+  "package_dirty": true,
+  "executed_at": "2026-12-05T13:14:33.846810+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -55,6 +56,6 @@
     "figure-4-1.png": "6f0ce6f4042aaf26e24ab539ac064d873f85ee1224167084e01bfcd986ff4817",
     "figure-3-2.png": "49b0b9e90546a59417226ff6c0ccd41d157af89ecc1550ccd5e5c88f1b0da3d8",
     "figure-3-1.png": "616c245763ecc8f44c89a8a7cfc5979dc55d65d43ef605f80acb15b9258b6c95",
-    "source.py": "565efcbbf657f792b2244658fa78dc15301ce3e3c481e4f97e4de13be05162cb"
+    "source.py": "283dc14cbcde41b6870f767d51ee54ee2d7ab541946b81fba41cc579a8f942a1"
   }
 }

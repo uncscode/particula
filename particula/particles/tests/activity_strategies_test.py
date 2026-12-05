@@ -6,8 +6,10 @@ from typing import Optional
 
 import numpy as np
 import pytest
-from particula.activity.activity_coefficients import bat_activity_coefficients
-from particula.activity.ratio import to_molar_mass_ratio
+from particula.activity.activity_coefficients import (
+    get_bat_activity_coefficients,
+)
+from particula.activity.ratio import get_molar_mass_ratio
 from particula.particles.activity_strategies import (
     ActivityBAT,
     ActivityIdealMass,
@@ -30,7 +32,7 @@ def _compute_expected_activity(
     organic_moles = mass_concentration[..., 1] / molar_mass
     total_moles = water_moles + organic_moles
     organic_mole_fraction = organic_moles / total_moles
-    molar_mass_ratio = to_molar_mass_ratio(molar_mass * 1000.0)
+    molar_mass_ratio = get_molar_mass_ratio(molar_mass * 1000.0)
     (
         _activity_water,
         activity_organic,
@@ -38,7 +40,7 @@ def _compute_expected_activity(
         _mass_organic,
         _gamma_water,
         _gamma_organic,
-    ) = bat_activity_coefficients(
+    ) = get_bat_activity_coefficients(
         molar_mass_ratio=molar_mass_ratio,
         organic_mole_fraction=organic_mole_fraction,
         oxygen2carbon=oxygen2carbon,

@@ -5,13 +5,14 @@ from typing import Iterable, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.activity._compat import _deprecated_alias
 from particula.util.validate_inputs import validate_inputs
 
 FloatArray = Union[float, NDArray[np.float64]]
 
 
 @validate_inputs({"molar_mass": "positive", "other_molar_mass": "positive"})
-def to_molar_mass_ratio(
+def get_molar_mass_ratio(
     molar_mass: Union[float, Iterable[float], NDArray[np.float64]],
     other_molar_mass: float = 18.01528,
 ) -> FloatArray:
@@ -29,11 +30,11 @@ def to_molar_mass_ratio(
         ValueError: If molar_mass or other_molar_mass is not positive.
 
     Examples:
-        >>> to_molar_mass_ratio(36.03)
+        >>> get_molar_mass_ratio(36.03)
         0.5
-        >>> to_molar_mass_ratio([36.03, 18.01528])
+        >>> get_molar_mass_ratio([36.03, 18.01528])
         array([0.5, 1. ])
-        >>> to_molar_mass_ratio(np.array([72.06]))
+        >>> get_molar_mass_ratio(np.array([72.06]))
         array([0.25])
     """
     molar_mass_array = np.asarray(molar_mass, dtype=np.float64)
@@ -49,7 +50,7 @@ def to_molar_mass_ratio(
         "other_molar_mass": "positive",
     }
 )
-def from_molar_mass_ratio(
+def get_molar_mass_from_ratio(
     molar_mass_ratio: Union[float, Iterable[float], NDArray[np.float64]],
     other_molar_mass: float = 18.01528,
 ) -> FloatArray:
@@ -69,11 +70,11 @@ def from_molar_mass_ratio(
         ValueError: If molar_mass_ratio or other_molar_mass is not positive.
 
     Examples:
-        >>> from_molar_mass_ratio(0.5)
+        >>> get_molar_mass_from_ratio(0.5)
         36.03056
-        >>> from_molar_mass_ratio([0.5, 1.0])
+        >>> get_molar_mass_from_ratio([0.5, 1.0])
         array([36.03056, 18.01528])
-        >>> from_molar_mass_ratio(np.array([0.25]))
+        >>> get_molar_mass_from_ratio(np.array([0.25]))
         array([72.06112])
     """
     molar_mass_ratio_array = np.asarray(molar_mass_ratio, dtype=np.float64)
@@ -83,3 +84,12 @@ def from_molar_mass_ratio(
     ):
         return float(molar_mass)
     return molar_mass
+
+
+# Compatibility aliases scheduled for removal in Particula 0.5.0.
+to_molar_mass_ratio = _deprecated_alias(
+    "to_molar_mass_ratio", get_molar_mass_ratio
+)
+from_molar_mass_ratio = _deprecated_alias(
+    "from_molar_mass_ratio", get_molar_mass_from_ratio
+)
