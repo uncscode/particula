@@ -81,9 +81,19 @@ a `ParticleCountRate` with detector counts/s and temperature in kelvin.
 and number per log₁₀ diameter decade in m⁻³. The profile supplies the clock
 zone for the AIM export. Set it for the deployment before interpreting times.
 
-For a custom instrument, start from the closest profile and save the edited
-mapping as JSON or plain YAML. This example adapts a counter to a headered
-three-column file containing Unix seconds, counts/s and degrees Celsius.
+For a counter with a different export layout, call `describe_profile("cpc-3010")`
+to get an editable copy of the built-in profile. This example keeps the
+counter’s Unix clock and measurement units and maps them to three named
+columns. Save these sample readings as `bench.csv` in your working directory.
+
+```csv
+seconds,pulses_per_second,temp_C
+1700000000,100,20
+1700000001,120,21
+```
+
+Run the following block in that directory to save the edited profile as JSON,
+check it against the CSV header, and import the readings.
 
 ```python
 import json
@@ -104,11 +114,16 @@ path.write_text(json.dumps(profile, indent=2), encoding="utf-8")
 validate_profile(path, source="bench.csv").raise_for_errors()
 layout = inspect_source("bench.csv", path)
 product = Instrument(path).read("bench.csv")
+print(product.frame["count_rate"].to_list())  # [100.0, 120.0]
 ```
 
-`describe_profile()` returns the installed versioned JSON Schema. It supplies
-allowed keys, physical quantities, compatible units and field descriptions to
-editors and automated profile authors. Validation errors expose a `code`,
+To inspect the rules for writing profiles, call `describe_profile()` with no
+argument. Its JSON Schema lists the available top-level keys under
+`schema["properties"]` and the mandatory ones under `schema["required"]`,
+where `schema = describe_profile()`. To inspect the saved column mappings,
+use `describe_profile(path)["fields"]`.
+
+Validation errors expose a `code`,
 `path` (JSON Pointer), and `message`. A source inspection also returns the
 bound header, a sample clock token and the preamble. A calendar clock needs an
 explicit timezone. An ambiguous daylight-saving transition produces a
