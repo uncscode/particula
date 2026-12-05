@@ -9,6 +9,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
+from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 from particula.data.sources import _http
@@ -126,6 +127,26 @@ def preview_zenodo(identifier: str | int) -> ZenodoRecord:
         raise ValueError("Incomplete Zenodo record metadata.") from exc
 
 
+def _check_destination_names(directory: Path, filenames: Sequence[str]) -> None:
+    """Check exact archive names against the destination's filesystem rules."""
+    directory.mkdir(parents=True, exist_ok=True)
+    existing = {entry.name for entry in directory.iterdir()}
+    # Probe on the same filesystem. Case and Unicode equivalence can vary by
+    # mounted volume, even on the same operating system.
+    with TemporaryDirectory(dir=directory) as scratch:
+        probe = Path(scratch)
+        (probe / ".particula-provenance").mkdir()
+        for name in filenames:
+            if name not in existing and (directory / name).exists():
+                raise ValueError(f"Filename aliases an existing entry: {name}")
+            try:
+                (probe / name).touch(exist_ok=False)
+            except FileExistsError as exc:
+                raise ValueError(
+                    f"Filename collision on the destination filesystem: {name}"
+                ) from exc
+
+
 def download_zenodo_files(
     identifier: str | int, filenames: Sequence[str], directory: str | Path
 ) -> list[Path]:
@@ -144,7 +165,8 @@ def download_zenodo_files(
 
     Raises:
         ValueError: The record is invalid, the identifier selects a concept,
-            or a filename is missing, repeated or unavailable.
+            or a filename is missing, repeated, unavailable or aliases
+            another filename on the destination filesystem.
         DownloadError: A request failed or the bytes differ from the
             advertised size or MD5. Earlier verified files remain on disk
             if a later transfer fails. Retry using the same version ID.
@@ -165,6 +187,8 @@ def download_zenodo_files(
         raise ValueError(
             f"Files unavailable in {record.doi}: {sorted(missing)}"
         )
+    destination = Path(directory) / record.record_id
+    _check_destination_names(destination, filenames)
     paths = []
     for name in filenames:
         file = entries[name]
@@ -172,7 +196,7 @@ def download_zenodo_files(
         paths.append(
             _http.download(
                 url,
-                Path(directory) / record.record_id / name,
+                destination / name,
                 size=file.size_bytes,
                 expected_md5=file.checksum.removeprefix("md5:"),
                 source={
