@@ -12,6 +12,8 @@ description: "Design and write Particula aerosol simulations; use for scripts, n
 6. Start small, then check finite/nonnegative state, relevant conservation and time-step or resolution sensitivity before increasing scale. Avoid clamping negative values to hide numerical errors.
 Deliver executable code, assumptions, exact run command, expected artifacts, and validation criteria. If requested, continue with particula-run rather than stopping at code generation.
 
+When choosing a backend for a simulation, use the [measured CPU/GPU guidance](../../references/cpu-gpu-timing.md). Consider the processes, particles per physical box, independent boxes and how often the study needs results back on the host.
+
 For a specialized calculation, use the workflow that owns its inputs and checks:
 
 - [Gas chemistry](../particula-gas-chemistry/SKILL.md) for catalog selection, rate laws and gas boxes.

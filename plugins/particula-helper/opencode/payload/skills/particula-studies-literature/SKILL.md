@@ -52,6 +52,8 @@ Let the question determine the simulation effort. Use paired runs for a single p
 
 For these literature studies, follow up by reanalyzing an existing record, retrieving an accessible published dataset, or running a specified simulation. Give the data field or model change, observable and outcome that would change the interpretation. If an unmeasured quantity prevents attribution, state that limit. A simulation can bound its consequences.
 
+For repeated fits, sensitivity runs or ensembles with an available CUDA GPU, use the [CPU/GPU timing guidance](../../references/cpu-gpu-timing.md) to choose a backend before scaling up. Preserve the physical meaning of each box when batching independent cases.
+
 ## Run a self-directed research loop
 
 For a scheduled literature study, plan **three hours of active simulation and analysis** on the selected comparison. Start from the paper and the reproduced baseline. Set your own study goal in the packet. Name the physical question, observable, comparison and evidence that would support a conclusion, including an inconclusive one. For example, “Determine whether changing particle arrival times can account for the delayed count rise while preserving the measured spectrum.” Keep that goal visible as the individual tests change.

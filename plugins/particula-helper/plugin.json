@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Google Antigravity can load all 25 Particula Helper skills. Literature study guidance now pairs each experimental comparison with a figure or table and checks the display against saved outputs."
+        "release_notes": "Simulation design, execution and literature-study skills use measured single-box and independent-box timings to choose CPU or CUDA and verify the choice on local hardware."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "license": "MIT",
   "homepage": "https://uncscode.github.io/particula/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"
