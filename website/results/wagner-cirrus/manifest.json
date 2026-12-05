@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.4392621670849621,
+  "package_source_sha256": "3b5c4072c3e961b5a20d579bf6fa458d636bc513426f748bc1ddf913132caa8f",
+  "scientific_source_sha256": "6e20d9c39bdccba77c8367276b8a05f0fc50aa1699a8c816638ca2f50d1389a0",
+  "input_sha256": {
+    "website/public/study-data/wagner-cirrus/figure-data.zip": "d80bb4ad99452b530c1d8b3589b8314012c473371e28387157b4793d9b3c2811",
+    "studies/wagner-cirrus/README.md": "4663eb835dfddc9c22f7dbce1a72a5c74dc13273b1e3729e04cd04c2ab3e2ee2",
+    "studies/wagner-cirrus/analysis.py": "0dc4ab3ac2cd5c1ffb08c623574743350f22cab7736873d65a2e51eaa9d22779",
+    "studies/wagner-cirrus/boxes.py": "c3c45d7f781118101d60662c5a4945e8ac0b6afe616e5d003a9b6abd060eee63",
+    "studies/wagner-cirrus/calibration.py": "82833e7d696c43ee967259995c0d1adb54846821c8c6051f305c947b4a527b8a",
+    "studies/wagner-cirrus/certify.py": "e29b10089a740f25c3f05189d2931872ce173209848f01c4616e73fba216f236",
+    "studies/wagner-cirrus/challenges.py": "04a1cac7955b61bdce5cb430601347d60f3cbd00c9a0130e83dd7172e1cfaab9",
+    "studies/wagner-cirrus/cloud-extension/cloud_parcel.py": "3c5bfa3c15b1f33dda5517efb6a753cc1514fcfa959763271fa82d3dc831589d",
+    "studies/wagner-cirrus/cloud-extension/exposure.py": "fab91529457979bf01ef21eecc6b466490cb90475a28db114afac34dc20cc9bb",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/central.py": "87e90446226602e0915f863031005ff8deefcfa5d6bfb85fd5fc008003e4afde",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/ensemble.py": "1e189713c87716dfbfdbf2c1bc829cce55d564499b9f3e2e26e471cf41f8b950",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/kinetic.py": "03dee0edd747fcc2c8a8ded173443d7cac3a8abca33e7aab82d130e9d4d264df",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/pulse/analyze.py": "add76c681344e0a633a59cce1659cff498df978b1d5b824cdf115d7b5ce71a6d",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/pulse/pulse.py": "71d4e087e1732eebb1afb6844de654645bee040c2f95a3f47c23ef0a53571536",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/spectral/build.py": "fd5a98fc20229b46ee0c15378c595e0f7e82ec89fbff517d71d53acb75beca7f",
+    "studies/wagner-cirrus/cloud-extension/monte-carlo/statistics_report.py": "75ecd1ca9be62d974078eac97df2b7214efc986f2bbc094f973c53866246e1f8",
+    "studies/wagner-cirrus/cloud-extension/observations/benchmark.py": "28041ae83c4b1a2c0a9c9f33ffae3756b23add36a635796c03a381f4a994fa00",
+    "studies/wagner-cirrus/cloud-extension/optics/radiation.py": "cdea5e37a47dcebed843e6b7cc233aa7d7421cbff585090a2fbc528340309f5d",
+    "studies/wagner-cirrus/cloud-extension/optics/shape.py": "1e05fccc63762e3b65aa3878dbd5c1b62b2540a46d751db32ade38c8c76a504b",
+    "studies/wagner-cirrus/cloud-extension/optics/summarize.py": "cdde349355192cec55435a9bfce5e59a7a071af32e7c200afbff9c1e6ff656a0",
+    "studies/wagner-cirrus/delay.py": "c38095fe7ce4c66b189d9f35fa5c75bbc0f886c182e25c0bf800e578ed51d450",
+    "studies/wagner-cirrus/drift.py": "bf2688e0b744a784f07bf2c0153d33395a18abd9edb4340835a724f843bb59c6",
+    "studies/wagner-cirrus/drift_cover.py": "ecfdacb796c0ea390d92fed220c3acda85873463a38d321cb242bcbe0058458c",
+    "studies/wagner-cirrus/extract_size.py": "8cbce590626e889ef5cb5ed9783cfdbeda1b0466b53102d39a4bc06b2848f0ed",
+    "studies/wagner-cirrus/inherited.py": "243d39865d5c39be9c529328ffd99169a4590b81ca657cfd62b685f7f30788d1",
+    "studies/wagner-cirrus/instrument.py": "5148b9815dff7ee249e3f7ca8c1fc28287afc4803c6af1556378727a20dd63ff",
+    "studies/wagner-cirrus/power/aircraft/analyse.py": "dfbeb232602a4847991abcd3245814615897ddb3c55e819daedafaaaf004005d",
+    "studies/wagner-cirrus/power/bank.py": "abfd03d1c2f1192b23e711054a240574f08c34fb458ea378d7962183c4f42a35",
+    "studies/wagner-cirrus/power/campaigns.py": "4c9b31736c2872f14fc53fec371ed27f4ab7a963ce31411307739e812a16fcb5",
+    "studies/wagner-cirrus/power/mass-optics/power.py": "64cc0273a41400eba58ec6476020e9d5743eeb96c2dc8bf5c3d51f4ce06fd72b",
+    "studies/wagner-cirrus/power/path_sensitivity.py": "d65109772570938c317ad6e913cef3aa07b23b563a7531cf9a507000699058ed",
+    "studies/wagner-cirrus/replay.py": "d66587201dc6a68ab0a897ea713ef4b5103e43c49f3ab746bad4b3a7fbcdc3b8",
+    "studies/wagner-cirrus/residence.py": "f5ecd1fe2cf246ae92c6bec42c715ecfe0473c5a049f2ed92e855e70acdb6340",
+    "studies/wagner-cirrus/toc.py": "b4fd4a94f7b1d25f6832132d6deef205a94df05d19a3ef0579ff9f5884129a8f",
+    "studies/wagner-cirrus/traverse.py": "67d1431787f5085f3d2cfdf41b5850b58cb4c1f51565385e2866f7fb03cdb92b",
+    "studies/wagner-cirrus/witnesses.py": "9829e4f83fc30ffbd0a0ac676399819235832d5255764833ce57aa9b027e6424",
+    "studies/wagner-cirrus/cloud-extension/summarize.py": "b25a62aea3d98aee2f1c0e4a7d8004f62bb0efcc460b14b782693d4405ccd9a7"
+  },
+  "example": "wagner-cirrus",
+  "fingerprint": "baa8c608e95893e3643f4faf5d9669db6bfb2fdfb07d6bebb013991831845e08",
+  "source": "docs/studies/literature/wagner-cirrus/plot.py",
+  "revision": "4b2e733a37c8b493f47f43aa69cdd62a3847737c",
+  "package_dirty": false,
+  "executed_at": "2026-12-05T20:40:52.239785+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-4-1.png"
+      },
+      {
+        "text": "{'series': {'dried': {'time_min': [0.0,\n    0.5,\n    1.0,\n    1.5,\n    2.0,\n    2.5,\n    3.0,\n    3.5,\n    4.0,\n    4.5,\n    5.0,\n    5.5,\n    6.0,\n    6.5,\n    7.0,\n    7.5,\n    8.0,\n    8.5,\n    9.0,\n    9.5,\n    10.0,\n    10.5,\n    11.0,\n    11.5,\n    12.0,\n    12.5,\n    13.0,\n    13.5,\n    14.0,\n    14.5,\n    15.0,\n    15.5,\n    16.0,\n    16.5,\n    17.0,\n    17.5,\n    18.0,\n    18.5,\n    19.0,\n    19.5,\n    20.0],\n   'mass': [0.49999998482385,\n    0.48738723106042,\n    0.4731592619288,\n    0.45750199982837,\n    0.44059873699091,\n    0.4226342889655,\n    0.4037848914603,\n    0.38422496089152,\n    0.36412135173081,\n    0.34363190261443,\n    0.3229064175631,\n    0.3020947521217,\n    0.28134319292692,\n    0.26080244547497,\n    0.24061760565401,\n    0.22090491734643,\n    0.20175235431905,\n    0.18323109429738,\n    0.1654205775255,\n    0.14839382144452,\n    0.1322097031813,\n    0.11689647351255,\n    0.1025074900918,\n    0.089154283628932,\n    0.076866380752195,\n    0.065603983057394,\n    0.055388551954762,\n    0.046233510590528,\n    0.038112395615617,\n    0.030959952830065,\n    0.024683331276693,\n    0.019230157107348,\n    0.014586558949245,\n    0.010775067366476,\n    0.0078101901108941,\n    0.0054647170626004,\n    0.0036373743271152,\n    0.0022813987953784,\n    0.0013724050506689,\n    0.0007809374974994,\n    0.0004281012749803],\n   'removed': [2.220930343807004,\n    2.166624568771003,\n    2.1082874251190042,\n    2.0447289619940023,\n    1.9774500559490038,\n    1.9070550178600043,\n    1.8338378272499956,\n    1.7554474177770008,\n    1.6744606386539962,\n    1.590958318288005,\n    1.5066210298860017,\n    1.4241585396850054,\n    1.3421256897680034,\n    1.253913555899,\n    1.1689571358350026,\n    1.088976480185,\n    1.0076363992890025,\n    0.9273436311610039,\n    0.8509288619130029,\n    0.7757415964929959,\n    0.7041757705550045,\n    0.6339989871809948,\n    0.5677195272539959,\n    0.5013158330190004,\n    0.44278474481499464,\n    0.3853015482150002,\n    0.33443492132699815,\n    0.2851547617589989,\n    0.24196976663799497,\n    0.2026749077610024,\n    0.16852976039199996,\n    0.13621359790899623,\n    0.10716721781499627,\n    0.08159286920600417,\n    0.061515533848000015,\n    0.04561764762900378,\n    0.032057955387998494,\n    0.021196763626996074,\n    0.013114558994997694,\n    0.007817416748001627,\n    0.004599098484003861]},\n  'compact': {'time_min': [0.0,\n    0.5,\n    1.0,\n    1.5,\n    2.0,\n    2.5,\n    3.0,\n    3.5,\n    4.0,\n    4.5,\n    5.0,\n    5.5,\n    6.0,\n    6.5,\n    7.0,\n    7.5,\n    8.0,\n    8.5,\n    9.0,\n    9.5,\n    10.0,\n    10.5,\n    11.0,\n    11.5,\n    12.0,\n    12.5,\n    13.0,\n    13.5,\n    14.0,\n    14.5,\n    15.0,\n    15.5,\n    16.0,\n    16.5,\n    17.0,\n    17.5,\n    18.0,\n    18.5,\n    19.0,\n    19.5,\n    20.0],\n   'mass': [0.49999998482384,\n    0.46091543111376,\n    0.42489466347019,\n    0.39169964041903,\n    0.36111026516852,\n    0.33292312439215,\n    0.30695030436936,\n    0.28301829005492,\n    0.26096696623066,\n    0.24064839860123,\n    0.22192611693516,\n    0.20467434057966,\n    0.18877711574358,\n    0.17412758623531,\n    0.16062733064726,\n    0.14818580342456,\n    0.13671977644485,\n    0.12615133543841,\n    0.11640951748373,\n    0.10742915791896,\n    0.099150504798889,\n    0.091518459094129,\n    0.084480943684907,\n    0.077991210221347,\n    0.072006511979231,\n    0.066487448198299,\n    0.061396143712956,\n    0.056699120310554,\n    0.05236593205722,\n    0.048368239479107,\n    0.044678512586005,\n    0.041272977350564,\n    0.03812994015741,\n    0.035227296396607,\n    0.032546131548537,\n    0.030069169171005,\n    0.027780422945102,\n    0.025665215517166,\n    0.023710058626629,\n    0.021902537816913,\n    0.020231226894824],\n   'removed': [0.5496620612300052,\n    0.5091779382080053,\n    0.47177371348999797,\n    0.4373551829110034,\n    0.40487534066799835,\n    0.3754576083800032,\n    0.34796458360799587,\n    0.32247603316499784,\n    0.2990567563299962,\n    0.2776826384899955,\n    0.2577403858650018,\n    0.23944164242599708,\n    0.22216138282199482,\n    0.20613351884399833,\n    0.1909582167930024,\n    0.17710834199899939,\n    0.1645247976190034,\n    0.15316016408100097,\n    0.14236527338300498,\n    0.13210376597999618,\n    0.12249247733999713,\n    0.1138808138010039,\n    0.10617750964699857,\n    0.09873550415400167,\n    0.09154785735799864,\n    0.08517953680300394,\n    0.07946291277299844,\n    0.0737689531990049,\n    0.06846569790199819,\n    0.06396776618600164,\n    0.059586252484999935,\n    0.05528533402000546,\n    0.05165542672399548,\n    0.048196146766998904,\n    0.044735146291996486,\n    0.04184342747399761,\n    0.0389618969729999,\n    0.03629219702699915,\n    0.03393010037999744,\n    0.03156724657600307,\n    0.029470139563003706]}},\n 'crossings_s': {'IWC_mg_m3': [744.0, 746.0],\n  'projected_area_m2_m3': [1056.0, 1058.0],\n  'direct_fraction': [1058.0, 1060.0]}}"
+      }
+    ]
+  ],
+  "files": {
+    "figure-4-1.png": "165941398e270b017826f103ede54ef215f2784c5d17a8632aaf8c43107bf326",
+    "source.py": "2c1de4b5af51cc5d05c795b7c548110a38f5769bc1391ed6329f1de32663dffe"
+  }
+}

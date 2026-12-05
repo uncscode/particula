@@ -79,11 +79,17 @@ Deliver key findings, linked plots/data, quantitative check results and justifie
 
 Write the publication draft in the researcher's chosen manuscript or report. Use its existing filename, format and venue guidelines. When preparing a study for the Particula collection, write the manuscript in the study packet's `review.md`, or link from that file to the existing manuscript so there is one draft to revise.
 
-Read the cycle results together. Select the claim that changes how a reader would interpret the published result, choose a model, or design a simulation. Show the matched reference and the Particula extension in a figure or table, quantify the effect and its uncertainty, and bring in the strongest counterexample or competing explanation. Include a negative result when it rules out a tempting explanation or sets a useful bound. Move detailed runs to linked supporting pages and introduce each through the finding it contributes.
+### Make the main page stand on its own
 
-In every results section of the main manuscript and its supporting pages, place a figure or table beside the text for each experiment or comparison explored, including sensitivity tests and inconclusive results. Choose the simplest display that makes the finding clear at a glance. A small plot can show where two predictions diverge, a diagram can show a mechanism, and a compact table can compare a few exact values. Related experiments can share a figure or table when each has a labeled panel, row or column. Label the observable, units and relevant uncertainty. Give the takeaway in a short caption or table title and use the prose to explain why it matters.
+Write for a researcher who opens only the main page and has never read the paper. Explain what motivated the authors, what they measured or modeled, and what their evidence established. Show which published comparison this study could reproduce and how well it held. Then identify the question it left open. Name what Particula carried forward from the paper, what we varied or held fixed, and what the new comparison lets the reader infer. Keep the principal result, its most consequential uncertainty and the next test together in the main narrative.
 
-Make the value to the reader concrete. For example, if two wall-loss fits reproduce the same dark decay yet predict different growth times, state which forecast remains uncertain and show how to run both fits against another archived record. Close with the conditions under which the conclusion applies and one specific way to build on it. Link the original data, compact plot data and replay instructions. Before handing the draft to the researcher, check each results section for coverage and verify its figures and tables against the saved outputs.
+Read the main page as someone meeting both the paper and this study for the first time. Where the paper’s findings lead into our work, explain in plain language what we used Particula to do, why we chose that comparison, and how it produced the reported result. For example, a reader needs to know that we used Wagner’s freezing measurements to grow two simulated clouds and matched their ice mass before comparing how much light each transmitted.
+
+Choose the evidence for each section before drafting it. Give every core scientific section a nearby plot or table that answers its question. Use a plot for a trend or crossover and a compact table for a few exact comparisons. Identify the observed and simulated cases, units and relevant uncertainty. In the accompanying text, explain how to read the decisive difference and why it matters. Related comparisons can share labeled panels or rows.
+
+Put exploratory perturbations, full sensitivity sweeps, refinement checks and replay instructions on linked supporting pages. Decide placement by asking whether removing a result would change the conclusion a reader takes away. If an alternative reverses the effect, makes it too small to measure, or changes the next test, keep that consequence and its decisive evidence on the main page. Link from that passage to the full comparison. For example, in the paired-cirrus study the overview needs the mass and light trajectories and the finding that allowing time-dependent freezing changes the size of the simulated optical reversal. The individual dry-air pulse shapes and integration time steps belong with the supporting calculations. Each supporting results page should give its question, evidence and interpretation, with a figure or table for the comparisons it covers.
+
+Close with what another researcher could now infer or do, the conditions under which that inference holds, and one feasible next test. State what outcome of the test would change the interpretation. Link the original data, compact plot data and replay instructions from the relevant passage or study resources.
 
 ## Write a literature report
 
@@ -95,9 +101,9 @@ applies any repairs and approves the copy against the paper and run evidence.
 For the Particula collection, use the sequence below and choose headings that express the findings. For other venues, adapt the sequence, abstract length and figure placement to the submission format.
 
 1. Pair the table-of-contents (TOC) figure with an unheaded 100–200 word opening directly below the title. Let the figure show the comparison and the prose explain the question, the reference study, the principal result and its implication. Include the decisive numbers and conditions. When a report has no TOC figure, the opening still stands on its own.
-2. Give the paper's background a descriptive heading naming the experiment, phenomenon or question that motivated it. In fewer than 300 words, explain what the authors measured or modeled and how their work motivates the comparison.
-3. Present the repeated comparison before the Particula extension. Label measured series, the authors' model and each Particula case in figures and tables. Introduce follow-ups with the gap or discrepancy that motivated them. In a large study, keep the main report readable on its own and give each supporting page a physical question, result and replay. Link it where its finding changes the main interpretation.
-4. Close the scientific narrative under a heading that states the takeaway or calls for a specific next test. Explain what the result lets the reader infer, where that inference is limited and what evidence could change it.
+2. Head the background with the original paper’s relevant finding. In fewer than 300 words, explain what the authors measured or modeled and how their work motivates the comparison.
+3. Present the repeated comparison before the Particula extension. Label measured series, the authors' model and each Particula case in figures and tables. Introduce follow-ups with the gap or discrepancy that motivated them. Use the [main-page guidance](#make-the-main-page-stand-on-its-own) to select the comparisons and place supporting work.
+4. Close with the supported takeaway. For a proposed test, the heading can state what signal it could detect and under which conditions. Explain what the result lets the reader infer, where that inference is limited and what evidence could change it.
 5. End with reproducibility information and study resources. Collect inputs, run conditions, versions, commands and saved outputs there. A **Study resources** section can serve this purpose on its own or follow **Reproducibility** with the site's generated links. Place footnote definitions at the end and keep reference markers beside the material they credit.
 
 Let the reader see the contribution through a specific consequence, such as an assumption that reverses a prediction or an archived channel that distinguishes two explanations. Credit the original study and identify the model where needed for attribution.
@@ -106,7 +112,20 @@ Write the headline as the answer you would give a researcher. Lead with the comp
 
 When revisiting a report with several findings, ask which comparison would most change a reader’s interpretation or next experiment. A later test can earn the lead if its controls and uncertainty support that inference. State the observable, time, reference case and regime that give the effect its meaning. Check whether the ranking holds in another tested regime. A large percentage alone is a poor reason to promote a result.
 
-Use section headings to carry that argument from the evidence to its limits and the next test. For an approved runnable example in the Particula repository, use `../particula-examples/SKILL.md`.
+### Write the finding into the heading
+
+Draft the study title and each scientific section or subsection heading as the answer to the reader’s question. The paragraph below can then explain how the authors reached that answer. Keep the comparator, number, denominator or condition that changes its meaning. State what remains unresolved when the evidence gives only a bound or leaves competing explanations open. For example, these four headings answer the working questions from a paired-cloud study.
+
+| Working question | Heading supported by the evidence |
+| --- | --- |
+| How long did the cloud with less ice block more light? | For five minutes, the freeze-dried cloud held less ice while blocking more light |
+| How often did the optical order reverse? | With fixed freezing thresholds, the freeze-dried cloud transmitted more light in 59% of simulated pairs at 20 minutes |
+| Did crystal area help explain the aircraft observations? | Crystal area improved extinction estimates on 13 of 15 flight dates |
+| What would it take to distinguish the freezing models? | At 20 minutes, 48 pairs on a 707 m path gave about 90% simulated power to distinguish freezing models |
+
+Read the title and headings alone, including those on supporting pages. Check each claim against its figure or table. Keep simulated frequencies, field observations and prospective detection power identifiable. A sampling time specifies when the observable was evaluated. A power estimate also depends on the effect, independent sample count and assumed errors. Give resource or replay sections short labels that help the reader find the data or perform the task.
+
+For an approved runnable example in the Particula repository, use `../particula-examples/SKILL.md`.
 
 After the narrative revision, read the final title, opening and conclusion beside the existing TOC figure. If the lead finding, comparator or interpretation changed, revise the figure and its alt text wherever the collection displays it. Keep artwork that still conveys the final comparison. For a new or revised graphical abstract, use `../particula-toc/SKILL.md` with the final title and comparison.
 

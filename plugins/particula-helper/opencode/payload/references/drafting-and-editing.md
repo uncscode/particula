@@ -112,9 +112,9 @@ simulation could now vary it between those limits to locate the reversal.
 That calculation would establish the model's sensitivity. The actual floor
 humidity would remain unknown.
 
-For literature studies, draft the opening alongside the TOC figure. Use the
-first descriptive heading to introduce the original paper. Give the analysis
-its own scientific heading and organize its comparisons as subsections.
+For literature studies, draft the opening alongside the TOC figure. Give the first
+scientific heading the paper’s relevant finding. Use the analysis headings
+to state what each comparison showed, then explain how the evidence supports it.
 Write the opening and closing paragraphs with three reader questions in mind.
 
 | Reader question | What the drafter should give them |
@@ -157,24 +157,13 @@ reader's difficulty and a proposed repair. The owner reconciles competing
 suggestions once, so a later wording change cannot silently undo an earlier
 scientific correction.
 
-### Read the study summary and ending on their own
+### Read the literature overview as a newcomer
 
-Read the TOC figure and its unheaded 100–200 word summary together. Check
-that the following background uses fewer than 300 words to explain the paper's
-motivation. Count prose separately, excluding headings, figure credits and
-citation labels. Then skim just the headings. Can a reader tell what the
-paper investigated, which question the simulations tested, and what to take
-away or do next? Replace generic labels with those answers. Check that the
-individual analyses sit beneath their parent heading. The scientific
-conclusion leads into reproducibility information, study resources or both,
-followed by any footnotes.
+Give the editor only the main page for a first read. Ask them to explain in their own words what the original authors established, what we used Particula to do with that evidence, and how the comparison led to the conclusion. Wherever they have to guess how we got from one step to the next, add the missing explanation at that point. Have them name the limitation that matters most and the next test that could change the answer. For each core scientific section, ask them to point to the plotted comparison or table entries on that page that support their reading. If they need a link or prior knowledge for any of those answers, repair the passage with the missing context, evidence or interpretation, then read it again.
 
-Read the opening question, summary and last scientific paragraph, including any
-future-work passage, before consulting the methods or reproduction notes.
-In your own words, answer the three reader questions above. Check those
-answers against the most relevant figure, table or source. If you could
-answer only because you already knew the paper, identify the missing link
-and return replacement prose for that passage.
+Next open the supporting pages. Check whether a perturbation or negative result there would qualify or reverse the main takeaway. Bring its consequence and the decisive comparison into the overview and leave detailed runs beside the supporting explanation. Verify each core claim against the saved results or source. For placement examples, see “Make the main page stand on its own” in the Particula literature study skill.
+
+Read the TOC figure and its unheaded 100–200 word summary together. Check that the following background uses fewer than 300 words to explain the paper’s motivation. Count prose separately from headings, figure credits and citation labels. Skim the title and section headings on the overview and supporting pages. Each scientific heading should give the answer its figure or table supports. The literature study skill gives four worked examples under “Write the finding into the heading”.
 
 Look for a sentence praising the software or calling a factor “important.”
 Could a reader tell what changed, relative to which reference, and why that

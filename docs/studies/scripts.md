@@ -161,6 +161,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Separate water uptake from organic partitioning](examples/thermodynamics/equilibria/equilibria_example.py)
 - [Sixty-four heterogeneous aerosol boxes on one GPU](examples/coupled-populations/forcing/gpu_prepared_multibox.py)
 - [Test the fitted burst against the quiet camera record](literature/hyytiala-ice-burst/check_burst.py)
+- [The clouds switched order in ice mass five minutes before they switched in light attenuation](literature/wagner-cirrus/plot.py)
 - [The coupled evaporation model predicts a pentane drop 3–5 K cooler than measured](literature/evaporation-and-uptake/pendant-drop/pendant_drop_evaporation.py)
 - [The lucky few: growth, charging and background capture](examples/coupled-populations/charged-aerosols/gpu_lucky_few.py)
 - [Track a gas reaction through a chamber pulse](examples/custom-processes/native_gas_chemistry.py)

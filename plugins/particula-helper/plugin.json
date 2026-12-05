@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Add experimental power analysis for aerosol measurements, with a runnable example of resolving competing collision processes under instrument uncertainty."
+        "release_notes": "Literature studies now lead with the findings in section headings and give readers the paper’s result, Particula’s contribution, key figures or tables, limits and next test on one page. A first-time reader check helps authors decide which details belong on supporting pages."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.19",
+  "version": "0.3.20",
   "license": "MIT",
   "homepage": "https://uncscode.github.io/particula/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"
