@@ -793,6 +793,7 @@ def prepare_simulation(
     root_seed: int = 0,
     logical_box_ids: tuple[str, ...] | None = None,
     process_registry=None,
+    condensation_reduction: str = "auto",
     coagulation_work_config=None,
     coagulation_subcycling=None,
     time: float = 0.0,
@@ -834,10 +835,17 @@ def prepare_simulation(
         else _plan_process(process, aerosol)
         for process in processes
     )
+    from particula.execution.prepared_condensation import configure_reduction
     from particula.execution.prepared_processes import (
         configure_coagulation_work,
     )
 
+    plans = configure_reduction(
+        plans,
+        condensation_reduction,
+        (*aerosol.particles.masses.shape[:2], len(aerosol.gas.name)),
+        device,
+    )
     plans = configure_coagulation_work(
         plans, coagulation_work_config, coagulation_subcycling
     )

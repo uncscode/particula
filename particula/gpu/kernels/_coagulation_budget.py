@@ -6,21 +6,34 @@ from typing import no_type_check
 import numpy as np
 import warp as wp
 
+DEFAULT_MAX_PAIR_LANES = 4096
+
+
+def pair_reduction_lanes(slots: int, max_pair_lanes: int) -> int:
+    """Number of parallel partial maxima allocated per box."""
+    return max(1, min((slots * slots + 31) // 32, int(max_pair_lanes)))
+
 
 @dataclass(frozen=True)
 class CoagulationWorkConfig:
     """Bound execution work independently of the physical population size.
 
     Attributes:
+        max_pair_lanes: Maximum independent lanes scanning pair ranks per box.
         max_trials_per_box: Maximum scheduled candidate trials per step.
         max_collision_buffer_bytes: Maximum collision-output allocation [byte].
     """
 
     max_trials_per_box: int = 65_536
     max_collision_buffer_bytes: int = 256 * 1024 * 1024
+    max_pair_lanes: int = DEFAULT_MAX_PAIR_LANES
 
     def __post_init__(self):
-        for name in ("max_trials_per_box", "max_collision_buffer_bytes"):
+        for name in (
+            "max_trials_per_box",
+            "max_collision_buffer_bytes",
+            "max_pair_lanes",
+        ):
             value = getattr(self, name)
             if (
                 isinstance(value, (bool, np.bool_))
@@ -28,11 +41,18 @@ class CoagulationWorkConfig:
                 or value <= 0
             ):
                 raise ValueError(f"{name} must be a positive integer")
+        if self.max_pair_lanes > np.iinfo(np.int32).max:
+            raise ValueError("max_pair_lanes exceeds signed int32 indexing")
         if self.max_trials_per_box > np.iinfo(np.int32).max:
             raise ValueError("max_trials_per_box exceeds signed int32 indexing")
 
 
-def validate_coagulation_layout(boxes: int, slots: int, species: int) -> None:
+def validate_coagulation_layout(
+    boxes: int,
+    slots: int,
+    species: int,
+    max_pair_lanes: int = DEFAULT_MAX_PAIR_LANES,
+) -> None:
     """Reject unaddressable native layouts before allocating device scratch.
 
     Warp dimensions and slot indices are signed int32. Pair ranks use int64;
@@ -50,7 +70,10 @@ def validate_coagulation_layout(boxes: int, slots: int, species: int) -> None:
             raise ValueError(
                 f"coagulation {name} exceeds signed int32 indexing"
             )
-    largest_elements = max(boxes * slots * species, boxes * slots, boxes * 4096)
+    lanes = pair_reduction_lanes(slots, max_pair_lanes)
+    largest_elements = max(
+        boxes * slots * species, boxes * slots, boxes * lanes
+    )
     if largest_elements * 8 > address_max:
         raise ValueError(
             "coagulation array byte size exceeds host address space"

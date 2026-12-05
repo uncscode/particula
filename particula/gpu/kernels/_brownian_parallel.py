@@ -1,7 +1,7 @@
 """Bounded-memory parallel properties and exact collision pair maxima.
 
-Pair evaluation remains quadratic in the active cohort size. A fixed maximum
-of 4096 reduction lanes per box bounds scratch independently of pair count.
+Pair evaluation remains quadratic in the active cohort size. A configurable cap
+on reduction lanes per box bounds scratch independently of pair count.
 Selection, acceptance, merge admission and random draws use the original
 sequential device function.
 """
@@ -16,6 +16,10 @@ from particula.gpu.dynamics.ion_pair_data import (
     replace_ion_pair_rate,
 )
 from particula.gpu.dynamics.van_der_waals import CaptureData, capture_pair_wp
+from particula.gpu.kernels._coagulation_budget import (
+    DEFAULT_MAX_PAIR_LANES,
+    pair_reduction_lanes,
+)
 from particula.gpu.kernels.coagulation import (
     _sanitize_positive_finite,
     _select_coagulation_pairs_impl,
@@ -649,13 +653,18 @@ class _PreparedBrownianWork:
 
 
 def prepare_brownian_work(
-    selector_inputs, device, work_counts=None, capture=None
+    selector_inputs,
+    device,
+    work_counts=None,
+    capture=None,
+    *,
+    max_pair_lanes=DEFAULT_MAX_PAIR_LANES,
 ):
-    """Allocate O(BN) flags and at most 4096 fp64 maxima per box."""
+    """Allocate O(BN) flags and a bounded number of fp64 maxima per box."""
     boxes, slots = selector_inputs[1].shape
     if work_counts is None:
         work_counts = wp.zeros((boxes, 2), dtype=wp.int32, device=device)
-    lanes = max(1, min((slots * slots + 31) // 32, 4096))
+    lanes = pair_reduction_lanes(slots, max_pair_lanes)
     active = wp.empty((boxes, slots), dtype=wp.int32, device=device)
     counts = wp.empty(boxes, dtype=wp.int32, device=device)
     partials = wp.empty((boxes, lanes), dtype=wp.float64, device=device)

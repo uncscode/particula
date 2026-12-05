@@ -1,0 +1,140 @@
+"""Check the benchmark's production preparation and terminal parity."""
+
+import pytest
+
+wp = pytest.importorskip("warp")
+
+
+@pytest.mark.parametrize(
+    "boxes,slots,expected",
+    [
+        (1, 511, "serial"),
+        (1, 512, "chunked"),
+        (8, 639, "serial"),
+        (8, 640, "chunked"),
+    ],
+)
+def test_auto_prepares_expected_reduction(boxes, slots, expected):
+    """Run the ordinary public entry point and inspect the frozen work choice."""
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    from scripts.gpu_studies.condensation_reductions import initial_state
+
+    aerosol, process = initial_state(slots, boxes)
+    with process.prepare(
+        aerosol, time_step=0.2 / 32, device="cuda:0"
+    ) as simulation:
+        simulation.capture()
+        simulation.run(1)
+        checkpoint = simulation.checkpoint()
+        assert checkpoint.processes[0].values["reduction"] == expected
+        work = simulation._bindings["condensation"].prepared.parallel_reductions
+        assert (work is not None) == (expected == "chunked")
+
+
+@pytest.mark.parametrize("coupled", [False, True])
+def test_coagulation_tuner_returns_reusable_distinct_settings(coupled):
+    """Fresh CUDA runs preserve budgets and collapse equal effective widths."""
+    import numpy as np
+    from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+    from particula.execution.gpu_timing import tune_coagulation_work
+    from particula.gpu.kernels.coagulation import CoagulationWorkConfig
+    from scripts.gpu_studies.condensation_reductions import initial_state
+
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    aerosol, condensation = initial_state(32, 1)
+    coagulation = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    process = condensation | coagulation if coupled else coagulation
+    options = dict(time_step=0.001, root_seed=41, device="cuda:0")
+    with process.prepare(aerosol, **options) as baseline:
+        baseline.capture()
+        baseline.run(2)
+        expected = baseline.snapshot()
+
+    def validate(result):
+        np.testing.assert_array_equal(
+            result.particles.population, expected.particles.population
+        )
+        np.testing.assert_allclose(
+            result.particles.masses,
+            expected.particles.masses,
+            rtol=1e-12,
+            atol=0,
+        )
+
+    ranked = tune_coagulation_work(
+        process,
+        aerosol,
+        steps=2,
+        validate=validate,
+        repetitions=2,
+        lane_caps=(4, 4096, 16384),
+        coagulation_work_config=CoagulationWorkConfig(max_trials_per_box=17),
+        **options,
+    )
+    modes = ("serial", "chunked") if coupled else ("auto",)
+    assert {
+        (r.coagulation_work_config.max_pair_lanes, r.condensation_reduction)
+        for r in ranked
+    } == {(cap, mode) for cap in (4, 4096) for mode in modes}
+    assert all(
+        r.coagulation_work_config.max_trials_per_box == 17 for r in ranked
+    )
+    with process.prepare(
+        aerosol, **options, **ranked[0].prepare_options
+    ) as sim:
+        sim.capture()
+        sim.run(2)
+        validate(sim.snapshot())
+
+
+def test_native_cpu_report_can_be_plotted_without_cuda(tmp_path, monkeypatch):
+    """Time droplets that evaporate, then plot just the local measured size."""
+    import json
+    import statistics
+    import sys
+
+    from scripts.gpu_studies import (
+        condensation_reduction_figure as figure,
+    )
+    from scripts.gpu_studies import (
+        condensation_reductions as benchmark,
+    )
+
+    def reject_cuda_query(*args):
+        pytest.fail("native NumPy timing must work without a CUDA device")
+
+    monkeypatch.setattr(wp, "is_cuda_available", reject_cuda_query)
+    report = tmp_path / "timing.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "measure",
+            "--backend",
+            "cpu",
+            "--boxes",
+            "1",
+            "--slots",
+            "512",
+            "--repetitions",
+            "2",
+            "--output",
+            str(report),
+        ],
+    )
+    benchmark.main()
+    data = json.loads(report.read_text())
+    assert data["results"] == [] and "gpu" not in data
+    (row,) = data["native_cpu_reference_timing"]["results"]
+    samples = row["samples_s"]
+    assert len(samples) == 2 and min(samples) > 0
+    assert row["minimum_s"] == min(samples)
+    assert row["median_s"] == statistics.median(samples)
+    assert row["mean_s"] == statistics.fmean(samples)
+    monkeypatch.setattr(sys, "argv", ["plot", "--input", str(report)])
+    figure.main()
+    assert report.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
+    with pytest.raises(ValueError, match="measured sizes"):
+        figure.render(data, tmp_path / "absent.png", trial_slots=2048)

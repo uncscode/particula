@@ -318,6 +318,29 @@ def plan_condensation(
     )
 
 
+def configure_reduction(plans, mode, shape, device):
+    """Freeze the summation order in built-in condensation checkpoints."""
+    if mode not in ("auto", "serial", "chunked"):
+        raise ValueError(
+            "condensation_reduction must be auto, serial or chunked"
+        )
+    for index, plan in enumerate(plans):
+        if type(plan) is _ProcessPlan and plan.family == "condensation":
+            if mode == "auto":
+                from particula.gpu.kernels._condensation_parallel import (
+                    default_reduction,
+                )
+
+                mode = default_reduction(shape, device)
+            fixed = replace(
+                plan, parameters=(*plan.parameters, ("reduction", mode))
+            )
+            return (*plans[:index], fixed, *plans[index + 1 :])
+    if mode != "auto":
+        raise ValueError("explicit reduction requires built-in condensation")
+    return plans
+
+
 def compile_condensation(
     plan: _ProcessPlan, context: BuiltinPreparationContext
 ):
@@ -399,6 +422,14 @@ def compile_condensation(
         if config["surface_mode"]
         else CondensationSurfaceMode.STATIC,
     )
+    from particula.gpu.kernels._condensation_parallel import LEGACY_MIN_SLOTS
+
+    # Checkpoints predating the selector used the same cutoff on all devices.
+    legacy = (
+        "chunked"
+        if context.particles.masses.shape[1] >= LEGACY_MIN_SLOTS
+        else "serial"
+    )
     state = WarpCondensationState(
         CondensationExecutionConfig(profile),
         context.particles,
@@ -408,6 +439,7 @@ def compile_condensation(
         activity_surface=activity,
         scratch_buffers=resources.scratch_buffers,
         species_binding=species_binding,
+        reduction=config.get("reduction", legacy),
         surface_tension=array(config["tensions"]),
         mass_accommodation=array(config["accommodation"]),
         diffusion_coefficient_vapor=array(config["diffusion"]),

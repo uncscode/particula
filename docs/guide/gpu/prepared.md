@@ -544,11 +544,225 @@ reports separate preparation and transfer costs. Nsight Systems supplies
 kernel-level attribution; profiling runs are separate from timing repetitions.
 See [Warp profiling guidance](https://nvidia.github.io/warp/v1.11/deep_dive/profiling.html).
 
+### Tune condensation for a fixed workload
+
+The `condensation_reduction` preparation option accepts `"auto"` (the
+default), `"serial"`, or `"chunked"`. Serial summation scans slots in one
+lane per box and gas species. Chunked summation uses fixed groups of 256 slots
+and a second reduction over the groups. For one vapor on CUDA, automatic
+dispatch starts chunking at 512 slots for a single box and 640 slots per box
+for two through eight boxes. Other shapes and Warp CPU use the historical
+4,096-slot cutoff. The process plan records the selected
+order so a checkpoint can resume it exactly.
+
+To choose for your own GPU, supply an initial aerosol, the production process
+or sequence, and a reference final aerosol for the same duration and forcing.
+Here `reference` is a matched deterministic condensation calculation. Set
+tolerances in the units and precision appropriate to your workload.
+
+```python
+import numpy as np
+from particula.execution.gpu_timing import tune_condensation_reduction
+
+def validate(final):
+    np.testing.assert_allclose(final.particles.masses, reference.particles.masses,
+                               rtol=2e-7, atol=1e-30)
+    np.testing.assert_allclose(final.gas.concentration, reference.gas.concentration,
+                               rtol=2e-7, atol=1e-15)
+    np.testing.assert_array_equal(final.particles.population,
+                                  reference.particles.population)
+
+timings = tune_condensation_reduction(
+    processes, aerosol, steps=32, time_step=0.2 / 32, device="cuda:0",
+    capture=True, repetitions=32, validate=validate,
+)
+for trial in timings:
+    print(trial.configuration, trial.minimum_s, trial.median_s, trial.mean_s)
+
+with processes.prepare(aerosol, time_step=0.2 / 32, device="cuda:0",
+                       condensation_reduction=timings[0].configuration) as simulation:
+    simulation.capture()
+    simulation.run(32)
+    final = simulation.snapshot()
+```
+
+Each trial prepares fresh device state, optionally captures, advances, downloads
+the final aerosol and closes the simulation. A warm-up precedes the measured
+rounds. The timer waits for the selected device on both sides of each run.
+Rank settings by the minimum complete time across the same number of trials.
+The minimum gives the fastest observed run and is less sensitive to occasional
+scheduling delays. For one box with 2,048 slots on the RTX 5060, chunked
+summation took 72.43 ms at best, 73.12 ms at the median, and 85.29 ms on
+average. Use the median when estimating a typical run. The
+[graph of all 32 trials](../../studies/benchmarks/prepared-scaling/campaign.md#condensation-reduction-crossover)
+shows how a few slower runs affected the mean.
+
+Keep the same particle population,
+time step, duration, forcing and seed across candidates. For workloads with
+custom setup, observations or execution parameters, pass a mapping of named
+fresh-run callbacks and a validator to `time_gpu_configurations` in the same
+module.
+
 The [two-million-particle environmental sweep](../../studies/examples/coupled-populations/environment/gpu_environment_sweep.py)
 combines charged Brownian coagulation with closed water condensation across
 sixteen temperature, pressure and initial-humidity conditions. It keeps all
 2,097,152 initial particles resident together and documents its constant
 vapor-diffusivity approximation.
+
+### Tune coagulation alone or with condensation
+
+Set `coagulation_work_config` when preparing a simulation to control how many
+parallel lanes per box search particle pairs for the maximum collision rate.
+All pairs are covered at every width. The lane cap controls how they are
+divided among workers. The collision budget and physical timestep have separate
+settings. Preparation saves the chosen split in the checkpoint.
+
+For a known split, pass the settings directly. Here `processes` is your
+coagulation runnable or an ordered sequence such as `condensation | coagulation`.
+
+```python
+from particula.gpu.kernels.coagulation import CoagulationWorkConfig
+
+options = dict(time_step=0.01, device="cuda:0", root_seed=41)
+work = CoagulationWorkConfig(max_pair_lanes=16384)
+with processes.prepare(aerosol, **options, coagulation_work_config=work) as sim:
+    sim.capture()
+    sim.run(8)
+    result = sim.snapshot()
+```
+
+To measure a split on your own GPU, use the same initial aerosol, seed, process
+order and number of steps as your intended run. First compute a reference with
+the default settings. For the equal-count water example below, validation
+checks which slots survive, their masses and charges, and the remaining vapor
+concentration in each box.
+
+```python
+import numpy as np
+from particula.execution.gpu_timing import tune_coagulation_work
+
+with processes.prepare(aerosol, **options) as sim:
+    sim.capture()
+    sim.run(8)
+    reference = sim.snapshot()
+
+def validate(final):
+    np.testing.assert_array_equal(final.particles.population, reference.particles.population)
+    np.testing.assert_array_equal(final.particles.charge, reference.particles.charge)
+    np.testing.assert_allclose(final.particles.masses, reference.particles.masses,
+                               rtol=2e-12, atol=0)
+    np.testing.assert_allclose(final.gas.concentration, reference.gas.concentration,
+                               rtol=2e-12, atol=0)
+
+ranked = tune_coagulation_work(
+    processes, aerosol, steps=8, **options, validate=validate, repetitions=32,
+    lane_caps=(4096, 1024, 16384, 65536),
+)
+for trial in ranked:
+    print(trial.configuration, trial.minimum_s, trial.median_s, trial.mean_s)
+
+with processes.prepare(aerosol, **options, **ranked[0].prepare_options) as sim:
+    sim.capture()
+    sim.run(8)
+    result = sim.snapshot()
+```
+
+The tuner ranks distinct splits by minimum synchronized elapsed time. When
+built-in condensation and coagulation run together, it measures serial and
+chunked condensation with each split. Pass `condensation_reduction="chunked"`
+to hold that choice fixed. Supply `coagulation_work_config=work` to keep your
+custom trial and collision-buffer budgets during tuning. At small slot
+capacities, several caps can produce the same allocation and are timed once.
+The [coagulation timing study](../../studies/benchmarks/prepared-scaling/campaign.md#coagulation-alone-and-with-condensation)
+shows where wider splits helped on one GPU.
+
+### Profile and plot timings on your own machine
+
+To find where a GPU starts paying off for water condensation, time the same
+closed-box simulation at several particle counts. Run these commands from the
+root of a Particula checkout in a Python 3.12+ environment. Install the plotting
+extra and keep your machine's results in a separate directory. The published
+CPU comparison used one OpenBLAS thread. The [benchmark script](https://github.com/uncscode/particula/blob/main/scripts/gpu_studies/condensation_reductions.py)
+contains the initial aerosol, integration loop and timing boundaries.
+
+```bash
+python -m pip install -e '.[plot]'
+mkdir -p profile-results
+export OPENBLAS_NUM_THREADS=1
+```
+
+On a machine with a CUDA-capable NVIDIA GPU, use `--backend both` to time
+native NumPy and both CUDA summation modes. On a CPU-only machine, use
+`--backend cpu` with the same arguments. Each trial starts with fresh
+droplets and advances 0.2 s of physical time. The CPU executes 128 updates.
+The GPU captures one four-update step and replays it 32 times. Both timers
+include building the initial aerosol and observing the final state. GPU wall
+time also includes preparation, capture, download and synchronization.
+The script warms each configuration once. It shuffles CPU sizes within each
+round and GPU modes within each size. It checks the final outputs after the
+timer stops.
+
+```bash
+python -m scripts.gpu_studies.condensation_reductions --backend both \
+  --boxes 1 --slots 256 512 2048 --repetitions 32 --output profile-results/water.json
+python -m scripts.gpu_studies.condensation_reduction_figure \
+  --input profile-results/water.json --output profile-results/water.png \
+  --boxes 1 --trial-slots 512
+```
+
+Open `water.png`. The lowest curve at a given slot count identifies the
+fastest observed configuration at that size. The second panel orders the
+individual runs at 512 slots, so you can see how far typical runs lie above
+the minimum. Use equal repetition counts when comparing minima. The JSON
+retains the samples, median and mean. Add particle counts near a crossing to
+locate it more precisely. For comparison, see the
+[published CPU and GPU measurements](../../studies/benchmarks/prepared-scaling/campaign.md#condensation-reduction-crossover).
+
+#### Find the expensive functions and kernels
+
+After timing, profile one size in a separate run. For the CPU, save a
+Python function profile and open it with `pstats`. At its prompt, enter
+`sort cumulative`, then `stats 15` to see the fifteen most expensive calls
+including time spent in their callees.
+
+```bash
+python -m scripts.gpu_studies.condensation_reductions --backend cpu \
+  --boxes 1 --slots 512 --cpu-profile profile-results/cpu.prof
+python -m pstats profile-results/cpu.prof
+```
+
+For CUDA, the published study used NVIDIA Nsight Systems on Linux. With
+`nsys` and `libcudart.so` available, capture the warmed advance for one
+summation mode. The kernel summary shows where the device spent its time
+during those 32 steps. Repeat with `--trace chunked` and a different output
+name to see how splitting the sums changes that cost.
+
+```bash
+nsys profile --trace=cuda --sample=none --cpuctxsw=none --cuda-graph-trace=node \
+  --capture-range=cudaProfilerApi --capture-range-end=stop --export=sqlite \
+  --output=profile-results/water-serial python -m scripts.gpu_studies.condensation_reductions \
+  --backend cuda --boxes 1 --slots 512 --trace serial
+nsys stats --report cuda_gpu_kern_sum profile-results/water-serial.sqlite
+```
+
+#### Compare coagulation work splits on CUDA
+
+The coagulation sweep runs Brownian collisions alone and then a separate case
+with condensation before each collision step. It keeps the initial state,
+timestep and random seed fixed within each comparison. Generate the report
+and draw the minimum elapsed time against the number of lanes sharing the
+pair search.
+
+```bash
+python -m scripts.gpu_studies.coagulation_work_splits --device cuda:0 \
+  --repetitions 32 --output profile-results/coagulation.json
+python -m scripts.gpu_studies.coagulation_work_split_figure \
+  --input profile-results/coagulation.json --output profile-results/coagulation.png
+```
+
+Read each panel at a fixed box count. The lowest point on each curve gives
+the fastest measured split for that workload. To try those settings on your
+production simulation, follow the [coagulation tuner example](#tune-coagulation-alone-or-with-condensation).
 
 ### Variable-temperature/pressure ion attachment
 

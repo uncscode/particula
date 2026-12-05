@@ -39,7 +39,10 @@ def configure_coagulation_work(plans, config=None, subcycling=None):
     """Freeze resource policy and sampler version in built-in process plans."""
     from dataclasses import replace
 
-    from particula.gpu.kernels._coagulation_budget import CoagulationWorkConfig
+    from particula.gpu.kernels._coagulation_budget import (
+        DEFAULT_MAX_PAIR_LANES,
+        CoagulationWorkConfig,
+    )
 
     config = CoagulationWorkConfig() if config is None else config
     if not isinstance(config, CoagulationWorkConfig):
@@ -68,6 +71,9 @@ def configure_coagulation_work(plans, config=None, subcycling=None):
                     config.max_collision_buffer_bytes
                 ),
             )
+            # Preserve the canonical plan of existing default-cap checkpoints.
+            if config.max_pair_lanes != DEFAULT_MAX_PAIR_LANES:
+                values["max_pair_lanes"] = int(config.max_pair_lanes)
             if subcycling:
                 values["subcycling"] = (
                     1,
@@ -513,9 +519,15 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext):
         hamaker_constant=plan.values.get("hamaker_constant"),
         relative_permittivity=plan.values.get("relative_permittivity"),
     )
-    from particula.gpu.kernels._coagulation_budget import CoagulationWorkConfig
+    from particula.gpu.kernels._coagulation_budget import (
+        DEFAULT_MAX_PAIR_LANES,
+        CoagulationWorkConfig,
+    )
 
     work_config = CoagulationWorkConfig(
+        max_pair_lanes=plan.values.get(
+            "max_pair_lanes", DEFAULT_MAX_PAIR_LANES
+        ),
         max_trials_per_box=plan.values["max_trials_per_box"],
         max_collision_buffer_bytes=plan.values["max_collision_buffer_bytes"],
     )
