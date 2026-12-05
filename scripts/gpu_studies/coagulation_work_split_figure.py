@@ -1,11 +1,11 @@
 """Plot measured pair-reduction work splits at a fixed capacity per box."""
 
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 from particula import plotting
+from scripts.gpu_studies.timing_reports import read_report
 
 
 @plt.style.context("particula.default")
@@ -88,7 +88,7 @@ def main():
         if args.input
         else docs / "images/gpu/coagulation-work-splits-1830.png"
     )
-    render(json.loads(data.read_text()), destination)
+    render(read_report(data), destination)
 
 
 if __name__ == "__main__":

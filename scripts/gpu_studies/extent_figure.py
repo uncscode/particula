@@ -1,7 +1,6 @@
 """Plot measured particle scaling and device occupancy for an extent sweep."""
 
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -12,6 +11,7 @@ from matplotlib.ticker import (
     PercentFormatter,
 )
 from particula import plotting
+from scripts.gpu_studies.timing_reports import read_report
 
 COLORS = {
     "condensation": plotting.COLORS["teal"],
@@ -200,4 +200,4 @@ if __name__ == "__main__":
     parser.add_argument("--input", type=Path, nargs="+", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    render([json.loads(path.read_text()) for path in args.input], args.output)
+    render([read_report(path) for path in args.input], args.output)

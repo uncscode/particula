@@ -205,7 +205,7 @@ also include transport and all other kernels in the advance.
 | 8 | 640 | 31.1 | 38.2 | 77.6 | 11.5 | 43.9 | 61.9 |
 | 8 | 641 | 58.2 | 116.1 | 182.5 | 14.8 | 51.7 | 73.4 |
 
-The [timing samples and per-kernel profiles](https://github.com/uncscode/particula/blob/main/docs/data/gpu/condensation-reductions-1828.json)
+The [timing samples and per-kernel profiles (ZIP)](../../../../website/public/study-data/prepared-scaling/particle-scaling.zip)
 record the measurements, sample counts and CPU comparisons. The worktree
 started at `774da88de9`. Run the following from the checkout with a CUDA-enabled
 Python environment to reproduce the two timing sweeps and one isolated trace.
@@ -286,7 +286,7 @@ and gas concentrations agreed at relative tolerance 2 × 10⁻¹². The largest
 relative closed-box water residual was 2.22 × 10⁻¹⁶. These checks establish
 schedule equivalence for the measured inputs and seed.
 
-The [archived samples and reference diagnostics](https://github.com/uncscode/particula/blob/main/docs/data/gpu/coagulation-work-splits-1830.json)
+The [archived samples and reference diagnostics (ZIP)](../../../../website/public/study-data/prepared-scaling/particle-scaling.zip)
 include all candidate timings, actual lane counts, collision counts, vapor
 changes and software versions. The recorded source hash matches the library
 and benchmark at commit `dfff0cb080`. To repeat the sweep and draw the graph
@@ -295,8 +295,8 @@ different simulation, see the [prepared simulation guide](../../../guide/gpu/pre
 
 ```bash
 OPENBLAS_NUM_THREADS=1 python -m scripts.gpu_studies.coagulation_work_splits \
-  --device cuda:0 --repetitions 32 --output docs/data/gpu/coagulation-work-splits-1830.json
-python -m scripts.gpu_studies.coagulation_work_split_figure
+  --device cuda:0 --repetitions 32 --output my-work-splits.json
+python -m scripts.gpu_studies.coagulation_work_split_figure --input my-work-splits.json
 ```
 
 ## Maximum extent of scaling
@@ -378,7 +378,7 @@ python -m scripts.gpu_studies.extent_figure --input profile-results/extent-slots
   profile-results/extent-single-upper.json --output profile-results/slots.png
 ```
 
-The [downloadable scripts and four timing reports (ZIP)](../../../../website/public/study-data/prepared-scaling/particle-scaling.zip)
+The [downloadable scripts and six timing reports (ZIP)](../../../../website/public/study-data/prepared-scaling/particle-scaling.zip)
 include the plotting routine, profiler and instructions for running both layouts.
 The [profiling guide](../../../guide/gpu/prepared.md#scale-particle-count-toward-the-gpu-memory-limit)
 explains how to change the workload and time budget.

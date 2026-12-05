@@ -11,10 +11,12 @@ python -m pip install 'particula[plot] @ https://github.com/uncscode/particula/a
 
 ## Redraw the published plots
 
-The four JSON reports in `docs/data/gpu/` include individual trials. Plotting
+The six JSON reports in `docs/data/gpu/` include individual trials. Plotting
 uses Particula's Matplotlib paper style and runs on a CPU.
 
 ```bash
+python -m scripts.gpu_studies.condensation_reduction_figure --output condensation.png
+python -m scripts.gpu_studies.coagulation_work_split_figure --output coagulation.png
 python -m scripts.gpu_studies.extent_figure --input docs/data/gpu/extent-slots.json docs/data/gpu/extent-single-upper.json --output single-box.png
 python -m scripts.gpu_studies.extent_figure --input docs/data/gpu/extent-boxes.json docs/data/gpu/extent-upper.json --output multiple-boxes.png
 ```
