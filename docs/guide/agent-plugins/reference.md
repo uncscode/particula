@@ -41,6 +41,7 @@ are illustrative parameters, not measured or calibrated research results.
 | Evidence | Status / boundary |
 | --- | --- |
 | Latest Codex, Claude Code and OpenCode 2 CLIs | [Live discovery checks](https://github.com/uncscode/particula/actions/workflows/plugin-discovery.yml) install the checkout in isolated profiles on PRs to main and daily on main. Each job records the CLI version and checks every bundled skill. |
+| Antigravity CLI 1.5.24 | The Helper 0.3.17 ZIP passed strict host validation. An offline install in an isolated profile discovered all 25 skills. |
 | Codex CLI 0.167.0; Claude Code 2.1.319 | Local marketplace/package installation tested in isolated configurations; see the PR for recorded commands |
 | OpenCode 2.1.3 / SDK 2.1.3 | Original six-skill inventory discovered in a live isolated host from an extracted npm package; installed-package tests cover paths, reload, duplicate preservation, and cleanup |
 | Python 3.12 / Particula 0.2.14 | Condensation numerical smoke and time-step comparison passed for the documented bounded case |
@@ -66,6 +67,7 @@ the checks to make other workloads pass. See the
 `particula-helper-codex.zip`, `particula-helper-claude.zip`,
 `particula-helper-opencode.zip`, and `SHA256SUMS` starting with releases that
 include this distribution workflow. Earlier releases will not have these files.
+Starting with Helper 0.3.17 the distribution also includes `particula-helper-antigravity.zip`.
 The OpenCode ZIP includes both a native package and manual-install skills.
 
 Plugin versions are independent of Python library versions. Archives include
@@ -106,7 +108,7 @@ Existing installations need a marketplace refresh/reinstall and a new session;
 merging a change does not update installed plugin caches automatically. See the
 [Codex update commands](codex.md#codex-cli) or [choose the guide for your assistant](index.md#choose-your-assistant).
 
-To prepare an update, increase the root, Codex, Claude and OpenCode package
+To prepare an update, increase the root, Codex, Claude, Antigravity and OpenCode package
 versions together, including both version entries in `npm-shrinkwrap.json`.
 Update the portable manifest's release notes, then run:
 

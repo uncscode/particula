@@ -20,6 +20,10 @@ claude plugin install particula-helper@particula
 opencode plugin add 'github:uncscode/particula#main::path:plugins/particula-helper/opencode'
 ```
 
+For Google Antigravity, run `agy plugin install ./plugins/particula-helper`
+from a Particula checkout and use `agy plugin list --json` to inspect the skills.
+You can also install the extracted `particula-helper-antigravity.zip` folder.
+
 Choose the commands for your host, then start a new session and ask:
 "Use particula-setup to check my project's existing .venv."
 See the [installation and compatibility guide](https://uncscode.github.io/particula/guide/agent-plugins/).
@@ -118,7 +122,7 @@ python scripts/build_particula_plugins.py --check --output /tmp/particula-plugin
 The committed OpenCode payload is generated so Git subdirectory installation
 works without accessing parent folders or running a prepare/install hook.
 CI rejects drift. Plugin versions are independent of the Python library;
-change all three plugin manifests, the OpenCode package version and both root
+change all four plugin manifests, the OpenCode package version and both root
 version entries in its shrinkwrap file together. Update release notes and
 regenerate the payload. After validation, a version increase on upstream main
 automatically publishes `particula-helper-vVERSION` with the tested archives.

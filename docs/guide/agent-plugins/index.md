@@ -21,6 +21,23 @@ your task and the assistant loads the relevant skills automatically.
 | OpenAI | [Codex CLI](codex.md#codex-cli) · [Codex desktop or ChatGPT](codex.md#chatgpt-and-desktop-packages) |
 | Claude | [Claude Code](claude.md#claude-code) · [Claude Desktop or Cowork](claude.md#desktop-and-cowork) |
 | OpenCode | [OpenCode 2](opencode.md#native-opencode-2-package) |
+| Google Antigravity | [Install with the Antigravity CLI](#google-antigravity) |
+
+## Google Antigravity
+
+From a Particula checkout containing Helper 0.3.17 or later, run:
+
+```bash
+agy plugin install ./plugins/particula-helper
+agy plugin list --json
+```
+
+For a standalone installation, extract `particula-helper-antigravity.zip`
+from the corresponding Particula Helper release into a new folder and pass
+that folder to `agy plugin install`. Look for `particula-helper` and its skills
+in the inventory. Start a new conversation and ask the agent to use
+`particula-setup` to check your project's Python environment.
+[Antigravity plugin commands](https://antigravity.google/docs/cli/plugins/).
 
 ## Ask your assistant to install it
 
