@@ -228,6 +228,7 @@ def tune_coagulation_work(
         type(p) in (Coagulation, AtmosphericCoagulation) for p in processes
     ):
         raise ValueError("tuning requires built-in coagulation")
+    modes: tuple[str, ...]
     if "condensation_reduction" in prepare_options:
         modes = (prepare_options.pop("condensation_reduction"),)
     elif any(type(p) is MassCondensation for p in processes):

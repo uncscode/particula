@@ -202,7 +202,8 @@ class RunnableABC:
             logical_box_ids: Optional stable identities in physical box order.
             process_registry: Exact-type custom GPU adapter registrations.
             condensation_reduction: Slot summation mode (auto, serial, chunked).
-            coagulation_work_config: Optional coagulation resource budgets.
+            coagulation_work_config: Coagulation budgets and maximum parallel
+                pair-search lanes per box (CoagulationWorkConfig).
             coagulation_subcycling: Optional bounded adaptive policy.
             time: Absolute initial simulation time [s].
 
@@ -446,7 +447,8 @@ class RunnableSequence:
             logical_box_ids: Optional stable identities in physical box order.
             process_registry: Exact-type custom GPU adapter registrations.
             condensation_reduction: Slot summation mode (auto, serial, chunked).
-            coagulation_work_config: Optional coagulation resource budgets.
+            coagulation_work_config: Coagulation budgets and maximum parallel
+                pair-search lanes per box (CoagulationWorkConfig).
             coagulation_subcycling: Optional bounded adaptive policy.
             time: Absolute initial simulation time [s].
 

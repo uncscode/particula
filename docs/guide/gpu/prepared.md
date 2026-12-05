@@ -609,6 +609,73 @@ sixteen temperature, pressure and initial-humidity conditions. It keeps all
 2,097,152 initial particles resident together and documents its constant
 vapor-diffusivity approximation.
 
+### Tune coagulation alone or with condensation
+
+Set `coagulation_work_config` when preparing a simulation to control how many
+parallel lanes per box search particle pairs for the maximum collision rate.
+All pairs are covered at every width. The lane cap controls how they are
+divided among workers. The collision budget and physical timestep have separate
+settings. Preparation saves the chosen split in the checkpoint.
+
+For a known split, pass the settings directly. Here `processes` is your
+coagulation runnable or an ordered sequence such as `condensation | coagulation`.
+
+```python
+from particula.gpu.kernels.coagulation import CoagulationWorkConfig
+
+options = dict(time_step=0.01, device="cuda:0", root_seed=41)
+work = CoagulationWorkConfig(max_pair_lanes=16384)
+with processes.prepare(aerosol, **options, coagulation_work_config=work) as sim:
+    sim.capture()
+    sim.run(8)
+    result = sim.snapshot()
+```
+
+To measure a split on your own GPU, use the same initial aerosol, seed, process
+order and number of steps as your intended run. First compute a reference with
+the default settings. For the equal-count water example below, validation
+checks which slots survive, their masses and charges, and the remaining vapor
+concentration in each box.
+
+```python
+import numpy as np
+from particula.execution.gpu_timing import tune_coagulation_work
+
+with processes.prepare(aerosol, **options) as sim:
+    sim.capture()
+    sim.run(8)
+    reference = sim.snapshot()
+
+def validate(final):
+    np.testing.assert_array_equal(final.particles.population, reference.particles.population)
+    np.testing.assert_array_equal(final.particles.charge, reference.particles.charge)
+    np.testing.assert_allclose(final.particles.masses, reference.particles.masses,
+                               rtol=2e-12, atol=0)
+    np.testing.assert_allclose(final.gas.concentration, reference.gas.concentration,
+                               rtol=2e-12, atol=0)
+
+ranked = tune_coagulation_work(
+    processes, aerosol, steps=8, **options, validate=validate, repetitions=32,
+    lane_caps=(4096, 1024, 16384, 65536),
+)
+for trial in ranked:
+    print(trial.configuration, trial.minimum_s, trial.median_s, trial.mean_s)
+
+with processes.prepare(aerosol, **options, **ranked[0].prepare_options) as sim:
+    sim.capture()
+    sim.run(8)
+    result = sim.snapshot()
+```
+
+The tuner ranks distinct splits by minimum synchronized elapsed time. When
+built-in condensation and coagulation run together, it measures serial and
+chunked condensation with each split. Pass `condensation_reduction="chunked"`
+to hold that choice fixed. Supply `coagulation_work_config=work` to keep your
+custom trial and collision-buffer budgets during tuning. At small slot
+capacities, several caps can produce the same allocation and are timed once.
+The [coagulation timing study](../../studies/benchmarks/prepared-scaling/campaign.md#coagulation-alone-and-with-condensation)
+shows where wider splits helped on one GPU.
+
 ### Variable-temperature/pressure ion attachment
 
 `AtmosphericCoagulation(..., attachment_model="mobility")` selects an explicit
