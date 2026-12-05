@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 4.707913661841303,
+  "package_source_sha256": "5a82a5bc4ee3711a6a3a8a940d08185496dc79113d9f9a19443d810ad1a6a3d5",
+  "scientific_source_sha256": "76aebdd97b3090ec5f8a814fa3f256545c5a82dac458a8e0c180f800f3101507",
+  "input_sha256": {},
+  "example": "experimental-design-coagulation",
+  "fingerprint": "cbe69b3d4433e042b20ec60028aba3154f89f384b558b9bccadc759ddd0bae19",
+  "source": "docs/studies/examples/experimental-design/coagulation.py",
+  "revision": "3dbec33c17876f23279c7c74e887707aa3d73b0d",
+  "package_dirty": false,
+  "executed_at": "2026-12-05T17:54:26.270000+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "e048697e2e6d51ac20df223c1e7413a3575c87472742e0f12f984de011b723e7",
+    "data.json": "1638b2ae33ae3613a1efc75508c560240d5f874edac9099473526653427deee0",
+    "figure-5-1.png": "78cf817633d6477da90b47d538d7fe4c8508577655409fda77a7d57409591c98"
+  },
+  "simulation_fingerprint": "4d11ece33bd54b1dcdb1165d73ca1bb8bb41917efc914343503f16567c2daf82"
+}
