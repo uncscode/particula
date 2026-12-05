@@ -43,6 +43,7 @@ def plot_series(series_list, speed, memory):
                     for r in rows
                 ],
                 color=color,
+                ls="-",
                 marker="o",
                 markersize=3,
                 label=label,
@@ -52,11 +53,31 @@ def plot_series(series_list, speed, memory):
 @plt.style.context("particula.default")
 def render(reports, destination):
     """Compare complete CPU/GPU steps and their measured device occupancy."""
-    fields = ("layout", "fraction", "slots_per_box", "device", "repetitions")
     baseline = reports[0]["settings"]
+    fields = ("layout", "fraction", "device", "repetitions")
+    if baseline["layout"] == "boxes":
+        fields += ("slots_per_box",)
+
     if any(r["settings"][k] != baseline[k] for r in reports for k in fields):
         raise ValueError(
             "plot together only matching layouts and timing settings"
+        )
+    points = [
+        p
+        for report in reports
+        for series in report["series"]
+        for p in series["points"]
+    ]
+    if not points:
+        raise ValueError("no completed timing samples to plot")
+    boards = {
+        (p["memory"]["gpu"], p["memory"]["total_bytes"])
+        for p in points
+        if p["memory"]
+    }
+    if len(boards) > 1 or len({p["cpu"] for p in points}) > 1:
+        raise ValueError(
+            "plot reports from one hardware configuration together"
         )
     fig, (speed, memory) = plotting.subplots(1, 2)
     for values in reports:

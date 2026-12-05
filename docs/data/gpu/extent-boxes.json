@@ -1,0 +1,1502 @@
+{
+  "settings": {
+    "output": "/tmp/1830-extent-boxes.json",
+    "layout": "boxes",
+    "workloads": [
+      "condensation",
+      "coagulation",
+      "coupled"
+    ],
+    "slots_per_box": 1024,
+    "device": "cuda:0",
+    "fraction": 0.9,
+    "seconds": 540,
+    "point_seconds": 55,
+    "repetitions": 3,
+    "growth": 8
+  },
+  "time_step_s": 0.01,
+  "root_seed": 41,
+  "number_density_m3": 500000000000000.0,
+  "accommodation": 0.001,
+  "series": [
+    {
+      "workload": "condensation",
+      "backend": "cuda",
+      "layout": "boxes",
+      "points": [
+        {
+          "particles": 1024,
+          "complete": {
+            "samples_s": [
+              0.010665892157703638,
+              0.009282412938773632,
+              0.00908711040392518
+            ],
+            "minimum_s": 0.00908711040392518,
+            "median_s": 0.009282412938773632,
+            "mean_s": 0.009678471833467484
+          },
+          "advance": {
+            "samples_s": [
+              0.00235090684145689,
+              0.002238247077912092,
+              0.0022401814348995686
+            ],
+            "minimum_s": 0.002238247077912092,
+            "median_s": 0.0022401814348995686,
+            "mean_s": 0.002276445118089517
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 536477696,
+            "pool_peak_bytes": 131888,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663027712,
+          "rss_peak_bytes": 783540224,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 1024,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.275005945004523,
+          "boxes": 1,
+          "slots": 1024,
+          "host_delta_bytes": 120512512,
+          "device_delta_bytes": 39845888
+        },
+        {
+          "particles": 8192,
+          "complete": {
+            "samples_s": [
+              0.011739195790141821,
+              0.01031949883326888,
+              0.010151215828955173
+            ],
+            "minimum_s": 0.010151215828955173,
+            "median_s": 0.01031949883326888,
+            "mean_s": 0.010736636817455292
+          },
+          "advance": {
+            "samples_s": [
+              0.0024961871095001698,
+              0.0024593290872871876,
+              0.0024285707622766495
+            ],
+            "minimum_s": 0.0024285707622766495,
+            "median_s": 0.0024593290872871876,
+            "mean_s": 0.002461362319688002
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 536477696,
+            "pool_peak_bytes": 1053424,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663515136,
+          "rss_peak_bytes": 739647488,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 8192,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.189314471092075,
+          "boxes": 8,
+          "slots": 1024,
+          "host_delta_bytes": 76132352,
+          "device_delta_bytes": 39845888
+        },
+        {
+          "particles": 65536,
+          "complete": {
+            "samples_s": [
+              0.018812745809555054,
+              0.01731299003586173,
+              0.017466675024479628
+            ],
+            "minimum_s": 0.01731299003586173,
+            "median_s": 0.017466675024479628,
+            "mean_s": 0.017864136956632137
+          },
+          "advance": {
+            "samples_s": [
+              0.004916522651910782,
+              0.004863203037530184,
+              0.004872321151196957
+            ],
+            "minimum_s": 0.004863203037530184,
+            "median_s": 0.004872321151196957,
+            "mean_s": 0.004884015613545974
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 536477696,
+            "pool_peak_bytes": 8425712,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664322048,
+          "rss_peak_bytes": 770420736,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 65536,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.3915661382488906,
+          "boxes": 64,
+          "slots": 1024,
+          "host_delta_bytes": 106098688,
+          "device_delta_bytes": 39845888
+        },
+        {
+          "particles": 524288,
+          "complete": {
+            "samples_s": [
+              0.06394122680649161,
+              0.06236410699784756,
+              0.06372944172471762
+            ],
+            "minimum_s": 0.06236410699784756,
+            "median_s": 0.06372944172471762,
+            "mean_s": 0.06334492517635226
+          },
+          "advance": {
+            "samples_s": [
+              0.009715186897665262,
+              0.009745853021740913,
+              0.009748507756739855
+            ],
+            "minimum_s": 0.009715186897665262,
+            "median_s": 0.009745853021740913,
+            "mean_s": 0.009736515892048677
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 603586560,
+            "pool_peak_bytes": 67404016,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664186880,
+          "rss_peak_bytes": 787009536,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 524288,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.465480745304376,
+          "boxes": 512,
+          "slots": 1024,
+          "host_delta_bytes": 122822656,
+          "device_delta_bytes": 106954752
+        },
+        {
+          "particles": 4194304,
+          "complete": {
+            "samples_s": [
+              0.47027653781697154,
+              0.4548584776930511,
+              0.451800337061286
+            ],
+            "minimum_s": 0.451800337061286,
+            "median_s": 0.4548584776930511,
+            "mean_s": 0.45897845085710287
+          },
+          "advance": {
+            "samples_s": [
+              0.06362819485366344,
+              0.06430467078462243,
+              0.06376518914476037
+            ],
+            "minimum_s": 0.06362819485366344,
+            "median_s": 0.06376518914476037,
+            "mean_s": 0.06389935159434874
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 1073348608,
+            "pool_peak_bytes": 539230448,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664219648,
+          "rss_peak_bytes": 1087369216,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 4194304,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 5.0837561609223485,
+          "boxes": 4096,
+          "slots": 1024,
+          "host_delta_bytes": 423149568,
+          "device_delta_bytes": 576716800
+        },
+        {
+          "particles": 33554432,
+          "complete": {
+            "samples_s": [
+              6.141787379980087,
+              6.2846478200517595,
+              6.032803075853735
+            ],
+            "minimum_s": 6.032803075853735,
+            "median_s": 6.141787379980087,
+            "mean_s": 6.153079425295194
+          },
+          "advance": {
+            "samples_s": [
+              0.5021067121997476,
+              0.5041694627143443,
+              0.5027362089604139
+            ],
+            "minimum_s": 0.5021067121997476,
+            "median_s": 0.5027362089604139,
+            "mean_s": 0.5030041279581686
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 4831444992,
+            "pool_peak_bytes": 4313841904,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664457216,
+          "rss_peak_bytes": 3211436032,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 33554432,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 28.719642284791917,
+          "boxes": 32768,
+          "slots": 1024,
+          "host_delta_bytes": 2546978816,
+          "device_delta_bytes": 4334813184
+        }
+      ],
+      "stop": "wall-time limit",
+      "stopped_candidate": {
+        "boxes": 53782,
+        "slots": 1024,
+        "elapsed_s": 43.149416434112936
+      }
+    },
+    {
+      "workload": "condensation",
+      "backend": "numpy",
+      "layout": "boxes",
+      "points": [
+        {
+          "particles": 1024,
+          "complete": {
+            "samples_s": [
+              0.0032525421120226383,
+              0.0030760630033910275,
+              0.003134491853415966
+            ],
+            "minimum_s": 0.0030760630033910275,
+            "median_s": 0.003134491853415966,
+            "mean_s": 0.003154365656276544
+          },
+          "advance": {
+            "samples_s": [
+              0.00300184590741992,
+              0.002835826948285103,
+              0.0029236809350550175
+            ],
+            "minimum_s": 0.002835826948285103,
+            "median_s": 0.0029236809350550175,
+            "mean_s": 0.00292045126358668
+          },
+          "memory": {},
+          "rss_before_bytes": 350961664,
+          "rss_peak_bytes": 350961664,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 1024,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 2.0533495540730655,
+          "boxes": 1,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 8192,
+          "complete": {
+            "samples_s": [
+              0.018682373221963644,
+              0.02196667529642582,
+              0.02000979008153081
+            ],
+            "minimum_s": 0.018682373221963644,
+            "median_s": 0.02000979008153081,
+            "mean_s": 0.02021961286664009
+          },
+          "advance": {
+            "samples_s": [
+              0.018326702993363142,
+              0.021659873891621828,
+              0.019689965061843395
+            ],
+            "minimum_s": 0.018326702993363142,
+            "median_s": 0.019689965061843395,
+            "mean_s": 0.019892180648942787
+          },
+          "memory": {},
+          "rss_before_bytes": 350433280,
+          "rss_peak_bytes": 350826496,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 8192,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 2.1373491869308054,
+          "boxes": 8,
+          "slots": 1024,
+          "host_delta_bytes": 393216,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 65536,
+          "complete": {
+            "samples_s": [
+              0.14216289622709155,
+              0.1445932392962277,
+              0.14048982691019773
+            ],
+            "minimum_s": 0.14048982691019773,
+            "median_s": 0.14216289622709155,
+            "mean_s": 0.14241532081117234
+          },
+          "advance": {
+            "samples_s": [
+              0.14158410066738725,
+              0.1440784940496087,
+              0.13996552396565676
+            ],
+            "minimum_s": 0.13996552396565676,
+            "median_s": 0.14158410066738725,
+            "mean_s": 0.14187603956088424
+          },
+          "memory": {},
+          "rss_before_bytes": 351764480,
+          "rss_peak_bytes": 356483072,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 65536,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 2.5920634819194674,
+          "boxes": 64,
+          "slots": 1024,
+          "host_delta_bytes": 4718592,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 524288,
+          "complete": {
+            "samples_s": [
+              1.1612318907864392,
+              1.1596159096807241,
+              1.159661834128201
+            ],
+            "minimum_s": 1.1596159096807241,
+            "median_s": 1.159661834128201,
+            "mean_s": 1.1601698781984549
+          },
+          "advance": {
+            "samples_s": [
+              1.1563146971166134,
+              1.1542064808309078,
+              1.154176555108279
+            ],
+            "minimum_s": 1.154176555108279,
+            "median_s": 1.1542064808309078,
+            "mean_s": 1.1548992443519335
+          },
+          "memory": {},
+          "rss_before_bytes": 351105024,
+          "rss_peak_bytes": 394027008,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 524288,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 6.632249704096466,
+          "boxes": 512,
+          "slots": 1024,
+          "host_delta_bytes": 42921984,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 4194304,
+          "complete": {
+            "samples_s": [
+              9.33804707415402,
+              9.457324830815196,
+              9.35685771331191
+            ],
+            "minimum_s": 9.33804707415402,
+            "median_s": 9.35685771331191,
+            "mean_s": 9.384076539427042
+          },
+          "advance": {
+            "samples_s": [
+              9.305900290142745,
+              9.422503157984465,
+              9.321617120876908
+            ],
+            "minimum_s": 9.305900290142745,
+            "median_s": 9.321617120876908,
+            "mean_s": 9.350006856334707
+          },
+          "memory": {},
+          "rss_before_bytes": 351719424,
+          "rss_peak_bytes": 665669632,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 4194304,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 39.7894012760371,
+          "boxes": 4096,
+          "slots": 1024,
+          "host_delta_bytes": 313950208,
+          "device_delta_bytes": 0
+        }
+      ],
+      "stop": "wall-time limit",
+      "stopped_candidate": {
+        "boxes": 32768,
+        "slots": 1024,
+        "elapsed_s": 36.79821608494967
+      }
+    },
+    {
+      "workload": "coagulation",
+      "backend": "cuda",
+      "layout": "boxes",
+      "points": [
+        {
+          "particles": 1024,
+          "complete": {
+            "samples_s": [
+              0.0072762551717460155,
+              0.005338675808161497,
+              0.005499325226992369
+            ],
+            "minimum_s": 0.005338675808161497,
+            "median_s": 0.005499325226992369,
+            "mean_s": 0.00603808540229996
+          },
+          "advance": {
+            "samples_s": [
+              0.001407845877110958,
+              0.0013735010288655758,
+              0.0013680909760296345
+            ],
+            "minimum_s": 0.0013680909760296345,
+            "median_s": 0.0013735010288655758,
+            "mean_s": 0.0013831459606687229
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 704249856,
+            "pool_peak_bytes": 627280,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664211456,
+          "rss_peak_bytes": 742670336,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 1020,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.2735989200882614,
+          "boxes": 1,
+          "slots": 1024,
+          "host_delta_bytes": 78458880,
+          "device_delta_bytes": 207618048
+        },
+        {
+          "particles": 8192,
+          "complete": {
+            "samples_s": [
+              0.009040712844580412,
+              0.008047298062592745,
+              0.007864428218454123
+            ],
+            "minimum_s": 0.007864428218454123,
+            "median_s": 0.008047298062592745,
+            "mean_s": 0.008317479708542427
+          },
+          "advance": {
+            "samples_s": [
+              0.0032592536881566048,
+              0.0031725927256047726,
+              0.0032124267891049385
+            ],
+            "minimum_s": 0.0031725927256047726,
+            "median_s": 0.0032124267891049385,
+            "mean_s": 0.003214757734288772
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 704249856,
+            "pool_peak_bytes": 5017736,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664489984,
+          "rss_peak_bytes": 769417216,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 8169,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.242047477979213,
+          "boxes": 8,
+          "slots": 1024,
+          "host_delta_bytes": 104927232,
+          "device_delta_bytes": 207618048
+        },
+        {
+          "particles": 65536,
+          "complete": {
+            "samples_s": [
+              0.02455918863415718,
+              0.024110987316817045,
+              0.023977167904376984
+            ],
+            "minimum_s": 0.023977167904376984,
+            "median_s": 0.024110987316817045,
+            "mean_s": 0.02421578128511707
+          },
+          "advance": {
+            "samples_s": [
+              0.0172019531019032,
+              0.01725664408877492,
+              0.017220566980540752
+            ],
+            "minimum_s": 0.0172019531019032,
+            "median_s": 0.017220566980540752,
+            "mean_s": 0.017226388057072956
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 704249856,
+            "pool_peak_bytes": 26764336,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663781376,
+          "rss_peak_bytes": 744001536,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 65364,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.262172437738627,
+          "boxes": 64,
+          "slots": 1024,
+          "host_delta_bytes": 80220160,
+          "device_delta_bytes": 207618048
+        },
+        {
+          "particles": 524288,
+          "complete": {
+            "samples_s": [
+              0.15637552179396152,
+              0.15560828614979982,
+              0.15571666788309813
+            ],
+            "minimum_s": 0.15560828614979982,
+            "median_s": 0.15571666788309813,
+            "mean_s": 0.15590015860895315
+          },
+          "advance": {
+            "samples_s": [
+              0.129878262989223,
+              0.12970106303691864,
+              0.1298182108439505
+            ],
+            "minimum_s": 0.12970106303691864,
+            "median_s": 0.1298182108439505,
+            "mean_s": 0.12979917895669738
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 804913152,
+            "pool_peak_bytes": 121729068,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664113152,
+          "rss_peak_bytes": 805916672,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 522933,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.849233648274094,
+          "boxes": 512,
+          "slots": 1024,
+          "host_delta_bytes": 141803520,
+          "device_delta_bytes": 308281344
+        },
+        {
+          "particles": 4194304,
+          "complete": {
+            "samples_s": [
+              1.2035138979554176,
+              1.205480370670557,
+              1.3971839053556323
+            ],
+            "minimum_s": 1.2035138979554176,
+            "median_s": 1.205480370670557,
+            "mean_s": 1.268726057993869
+          },
+          "advance": {
+            "samples_s": [
+              1.0239101899787784,
+              1.023774798028171,
+              1.023644174914807
+            ],
+            "minimum_s": 1.023644174914807,
+            "median_s": 1.023774798028171,
+            "mean_s": 1.0237763876405854
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 1643773952,
+            "pool_peak_bytes": 957005868,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664555520,
+          "rss_peak_bytes": 1059074048,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 4183459,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 8.257123852148652,
+          "boxes": 4096,
+          "slots": 1024,
+          "host_delta_bytes": 394518528,
+          "device_delta_bytes": 1147142144
+        },
+        {
+          "particles": 30190592,
+          "complete": {
+            "samples_s": [
+              9.483657247852534,
+              9.51830150699243,
+              9.482921675778925
+            ],
+            "minimum_s": 9.482921675778925,
+            "median_s": 9.483657247852534,
+            "mean_s": 9.494960143541297
+          },
+          "advance": {
+            "samples_s": [
+              7.3899926519952714,
+              7.3902709521353245,
+              7.389558140188456
+            ],
+            "minimum_s": 7.389558140188456,
+            "median_s": 7.3899926519952714,
+            "mean_s": 7.389940581439684
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 7683571712,
+            "pool_peak_bytes": 7009642260,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663928832,
+          "rss_peak_bytes": 3000668160,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 30113160,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 41.98984711105004,
+          "boxes": 29483,
+          "slots": 1024,
+          "host_delta_bytes": 2336739328,
+          "device_delta_bytes": 7186939904
+        }
+      ],
+      "stop": "within 1.5 percentage points of VRAM target",
+      "stopped_candidate": {}
+    },
+    {
+      "workload": "coagulation",
+      "backend": "warp_cpu",
+      "layout": "boxes",
+      "points": [
+        {
+          "particles": 1024,
+          "complete": {
+            "samples_s": [
+              0.01097566680982709,
+              0.01071267994120717,
+              0.011237973812967539
+            ],
+            "minimum_s": 0.01071267994120717,
+            "median_s": 0.01097566680982709,
+            "mean_s": 0.010975440188000599
+          },
+          "advance": {
+            "samples_s": [
+              0.0087537900544703,
+              0.008704730309545994,
+              0.009382558055222034
+            ],
+            "minimum_s": 0.008704730309545994,
+            "median_s": 0.0087537900544703,
+            "mean_s": 0.008947026139746109
+          },
+          "memory": {},
+          "rss_before_bytes": 656515072,
+          "rss_peak_bytes": 656515072,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 1020,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 2.946768913883716,
+          "boxes": 1,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 8192,
+          "complete": {
+            "samples_s": [
+              0.06984980683773756,
+              0.07029559509828687,
+              0.07227492239326239
+            ],
+            "minimum_s": 0.06984980683773756,
+            "median_s": 0.07029559509828687,
+            "mean_s": 0.07080677477642894
+          },
+          "advance": {
+            "samples_s": [
+              0.06711189076304436,
+              0.06767479702830315,
+              0.06963907508179545
+            ],
+            "minimum_s": 0.06711189076304436,
+            "median_s": 0.06767479702830315,
+            "mean_s": 0.06814192095771432
+          },
+          "memory": {},
+          "rss_before_bytes": 656519168,
+          "rss_peak_bytes": 656519168,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 8169,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.1335079530254006,
+          "boxes": 8,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 65536,
+          "complete": {
+            "samples_s": [
+              0.5446641002781689,
+              0.5432163514196873,
+              0.5421365452930331
+            ],
+            "minimum_s": 0.5421365452930331,
+            "median_s": 0.5432163514196873,
+            "mean_s": 0.5433389989969631
+          },
+          "advance": {
+            "samples_s": [
+              0.5398424244485795,
+              0.5385071742348373,
+              0.5373596623539925
+            ],
+            "minimum_s": 0.5373596623539925,
+            "median_s": 0.5385071742348373,
+            "mean_s": 0.5385697536791364
+          },
+          "memory": {},
+          "rss_before_bytes": 657526784,
+          "rss_peak_bytes": 657526784,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 65364,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 5.057223825715482,
+          "boxes": 64,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 524288,
+          "complete": {
+            "samples_s": [
+              4.340725410263985,
+              4.3079044399783015,
+              4.331712249200791
+            ],
+            "minimum_s": 4.3079044399783015,
+            "median_s": 4.331712249200791,
+            "mean_s": 4.32678069981436
+          },
+          "advance": {
+            "samples_s": [
+              4.316142085939646,
+              4.283478359226137,
+              4.306508603040129
+            ],
+            "minimum_s": 4.283478359226137,
+            "median_s": 4.306508603040129,
+            "mean_s": 4.302043016068637
+          },
+          "memory": {},
+          "rss_before_bytes": 657371136,
+          "rss_peak_bytes": 683069440,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 522933,
+            "max_abs_vapor_change_kg_m3": 0.0
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 20.361253948882222,
+          "boxes": 512,
+          "slots": 1024,
+          "host_delta_bytes": 25698304,
+          "device_delta_bytes": 0
+        }
+      ],
+      "stop": "wall-time limit",
+      "stopped_candidate": {
+        "boxes": 4096,
+        "slots": 1024,
+        "elapsed_s": 55.21573093440384
+      }
+    },
+    {
+      "workload": "coupled",
+      "backend": "cuda",
+      "layout": "boxes",
+      "points": [
+        {
+          "particles": 1024,
+          "complete": {
+            "samples_s": [
+              0.016019647009670734,
+              0.013689477927982807,
+              0.013416101224720478
+            ],
+            "minimum_s": 0.013416101224720478,
+            "median_s": 0.013689477927982807,
+            "mean_s": 0.014375075387458006
+          },
+          "advance": {
+            "samples_s": [
+              0.003628819715231657,
+              0.0035285837948322296,
+              0.0035036876797676086
+            ],
+            "minimum_s": 0.0035036876797676086,
+            "median_s": 0.0035285837948322296,
+            "mean_s": 0.003553697063277165
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 706347008,
+            "pool_peak_bytes": 750928,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663027712,
+          "rss_peak_bytes": 786518016,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 1020,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.5633279331959784,
+          "boxes": 1,
+          "slots": 1024,
+          "host_delta_bytes": 123490304,
+          "device_delta_bytes": 209715200
+        },
+        {
+          "particles": 8192,
+          "complete": {
+            "samples_s": [
+              0.020432862918823957,
+              0.016145089641213417,
+              0.015890246257185936
+            ],
+            "minimum_s": 0.015890246257185936,
+            "median_s": 0.016145089641213417,
+            "mean_s": 0.017489399605741102
+          },
+          "advance": {
+            "samples_s": [
+              0.005727369338274002,
+              0.005444522947072983,
+              0.00548590999096632
+            ],
+            "minimum_s": 0.005444522947072983,
+            "median_s": 0.00548590999096632,
+            "mean_s": 0.005552600758771102
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 706347008,
+            "pool_peak_bytes": 6004820,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 664035328,
+          "rss_peak_bytes": 787595264,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 8169,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.3588006519712508,
+          "boxes": 8,
+          "slots": 1024,
+          "host_delta_bytes": 123559936,
+          "device_delta_bytes": 209715200
+        },
+        {
+          "particles": 65536,
+          "complete": {
+            "samples_s": [
+              0.04027879796922207,
+              0.038261250127106905,
+              0.04176763305440545
+            ],
+            "minimum_s": 0.038261250127106905,
+            "median_s": 0.04027879796922207,
+            "mean_s": 0.040102560383578144
+          },
+          "advance": {
+            "samples_s": [
+              0.021947066765278578,
+              0.021930104587227106,
+              0.0221829148940742
+            ],
+            "minimum_s": 0.021930104587227106,
+            "median_s": 0.021947066765278578,
+            "mean_s": 0.02202002874885996
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 739901440,
+            "pool_peak_bytes": 34645108,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663908352,
+          "rss_peak_bytes": 762417152,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 65364,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.3863861900754273,
+          "boxes": 64,
+          "slots": 1024,
+          "host_delta_bytes": 98508800,
+          "device_delta_bytes": 243269632
+        },
+        {
+          "particles": 524288,
+          "complete": {
+            "samples_s": [
+              0.20498067000880837,
+              0.20325169898569584,
+              0.20608958881348372
+            ],
+            "minimum_s": 0.20325169898569584,
+            "median_s": 0.20498067000880837,
+            "mean_s": 0.20477398593599597
+          },
+          "advance": {
+            "samples_s": [
+              0.1389784710481763,
+              0.13899793708696961,
+              0.13896257197484374
+            ],
+            "minimum_s": 0.13896257197484374,
+            "median_s": 0.1389784710481763,
+            "mean_s": 0.1389796600366632
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 840564736,
+            "pool_peak_bytes": 161728756,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663506944,
+          "rss_peak_bytes": 800468992,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 522932,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 4.201392325107008,
+          "boxes": 512,
+          "slots": 1024,
+          "host_delta_bytes": 136962048,
+          "device_delta_bytes": 343932928
+        },
+        {
+          "particles": 4194304,
+          "complete": {
+            "samples_s": [
+              1.5686909100040793,
+              1.5354472496546805,
+              1.7274358458817005
+            ],
+            "minimum_s": 1.5354472496546805,
+            "median_s": 1.5686909100040793,
+            "mean_s": 1.6105246685134869
+          },
+          "advance": {
+            "samples_s": [
+              1.082126460969448,
+              1.0823432127945125,
+              1.0814257683232427
+            ],
+            "minimum_s": 1.0814257683232427,
+            "median_s": 1.082126460969448,
+            "mean_s": 1.081965147362401
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 1947860992,
+            "pool_peak_bytes": 1310654708,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 665808896,
+          "rss_peak_bytes": 1106198528,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 4183467,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 9.780499373096973,
+          "boxes": 4096,
+          "slots": 1024,
+          "host_delta_bytes": 440389632,
+          "device_delta_bytes": 1451229184
+        },
+        {
+          "particles": 22880256,
+          "complete": {
+            "samples_s": [
+              8.650288030970842,
+              8.48539232602343,
+              8.72119205724448
+            ],
+            "minimum_s": 8.48539232602343,
+            "median_s": 8.650288030970842,
+            "mean_s": 8.618957471412918
+          },
+          "advance": {
+            "samples_s": [
+              5.903184719849378,
+              5.930064239073545,
+              5.93129973532632
+            ],
+            "minimum_s": 5.903184719849378,
+            "median_s": 5.930064239073545,
+            "mean_s": 5.9215162314164145
+          },
+          "memory": {
+            "total_bytes": 8546942976,
+            "cuda_total_bytes": 8177909760,
+            "baseline_used_bytes": 496631808,
+            "observed_used_bytes": 7853441024,
+            "pool_peak_bytes": 7149722740,
+            "gpu": "NVIDIA GeForce RTX 5060",
+            "cuda_driver": [
+              13,
+              4
+            ]
+          },
+          "rss_before_bytes": 663793664,
+          "rss_peak_bytes": 2459418624,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 22821576,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 38.28483258932829,
+          "boxes": 22344,
+          "slots": 1024,
+          "host_delta_bytes": 1795624960,
+          "device_delta_bytes": 7356809216
+        }
+      ],
+      "stop": "measured VRAM target exceeded",
+      "stopped_candidate": {}
+    },
+    {
+      "workload": "coupled",
+      "backend": "warp_cpu",
+      "layout": "boxes",
+      "points": [
+        {
+          "particles": 1024,
+          "complete": {
+            "samples_s": [
+              0.017233651131391525,
+              0.017175623681396246,
+              0.017005256842821836
+            ],
+            "minimum_s": 0.017005256842821836,
+            "median_s": 0.017175623681396246,
+            "mean_s": 0.017138177218536537
+          },
+          "advance": {
+            "samples_s": [
+              0.011825635097920895,
+              0.012065020855516195,
+              0.012038291431963444
+            ],
+            "minimum_s": 0.011825635097920895,
+            "median_s": 0.012038291431963444,
+            "mean_s": 0.01197631579513351
+          },
+          "memory": {},
+          "rss_before_bytes": 658948096,
+          "rss_peak_bytes": 658948096,
+          "science": {
+            "relative_water_residual": 0.0,
+            "occupied_slots": 1020,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 4.081897464115173,
+          "boxes": 1,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 8192,
+          "complete": {
+            "samples_s": [
+              0.08017364097759128,
+              0.08075619302690029,
+              0.08098546974360943
+            ],
+            "minimum_s": 0.08017364097759128,
+            "median_s": 0.08075619302690029,
+            "mean_s": 0.08063843458270033
+          },
+          "advance": {
+            "samples_s": [
+              0.07349423505365849,
+              0.07424643216654658,
+              0.07449751812964678
+            ],
+            "minimum_s": 0.07349423505365849,
+            "median_s": 0.07424643216654658,
+            "mean_s": 0.07407939511661728
+          },
+          "memory": {},
+          "rss_before_bytes": 657186816,
+          "rss_peak_bytes": 657186816,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 8169,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 3.321893709246069,
+          "boxes": 8,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 65536,
+          "complete": {
+            "samples_s": [
+              0.5892554111778736,
+              0.5893857427872717,
+              0.5912257800810039
+            ],
+            "minimum_s": 0.5892554111778736,
+            "median_s": 0.5893857427872717,
+            "mean_s": 0.5899556446820498
+          },
+          "advance": {
+            "samples_s": [
+              0.5759686823002994,
+              0.576774216722697,
+              0.5775584043003619
+            ],
+            "minimum_s": 0.5759686823002994,
+            "median_s": 0.576774216722697,
+            "mean_s": 0.5767671011077861
+          },
+          "memory": {},
+          "rss_before_bytes": 657281024,
+          "rss_peak_bytes": 657281024,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 65364,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 5.319290482904762,
+          "boxes": 64,
+          "slots": 1024,
+          "host_delta_bytes": 0,
+          "device_delta_bytes": 0
+        },
+        {
+          "particles": 524288,
+          "complete": {
+            "samples_s": [
+              4.655864282045513,
+              4.6572718932293355,
+              4.683012300636619
+            ],
+            "minimum_s": 4.655864282045513,
+            "median_s": 4.6572718932293355,
+            "mean_s": 4.665382825303823
+          },
+          "advance": {
+            "samples_s": [
+              4.5844721919856966,
+              4.587647466920316,
+              4.61150213284418
+            ],
+            "minimum_s": 4.5844721919856966,
+            "median_s": 4.587647466920316,
+            "mean_s": 4.594540597250064
+          },
+          "memory": {},
+          "rss_before_bytes": 656809984,
+          "rss_peak_bytes": 726007808,
+          "science": {
+            "relative_water_residual": 2.220446049250313e-16,
+            "occupied_slots": 522932,
+            "max_abs_vapor_change_kg_m3": 2.211391279630104e-05
+          },
+          "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+          "warp": "1.11.1",
+          "source_sha256": "147dd4f8d08a26da33d0a6b4123b77790e318e9da3ac252bd5cc3106c777c620",
+          "elapsed_s": 21.655678399838507,
+          "boxes": 512,
+          "slots": 1024,
+          "host_delta_bytes": 69197824,
+          "device_delta_bytes": 0
+        }
+      ],
+      "stop": "wall-time limit",
+      "stopped_candidate": {
+        "boxes": 4096,
+        "slots": 1024,
+        "elapsed_s": 55.21634316397831
+      }
+    }
+  ],
+  "wall_s": 483.0440495996736
+}

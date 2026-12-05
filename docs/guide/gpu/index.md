@@ -10,7 +10,7 @@ is explicit. Direct kernels remain available for manual resource control.
 | --- | --- |
 | Run native aerosol processes on CUDA | [Prepared simulations](prepared.md) |
 | Choose the supported execution path | [Execution](execution.md), [support matrix](support.md), [backend selection](backend-selection.md) |
-| Measure CPU and GPU time and plot your results | [Profile on your own machine](prepared.md#profile-and-plot-timings-on-your-own-machine) |
+| Measure CPU and GPU time and plot your results | [Profile on your own machine](prepared.md#profile-and-plot-timings-on-your-own-machine), [scale toward the GPU memory limit](prepared.md#scale-particle-count-toward-the-gpu-memory-limit) |
 | Move state between CPU and Warp | [Transfers](transfers.md) |
 | Manage fixed-capacity particle storage | [Slots](slots.md), [capacity exhaustion](slot-exhaustion.md) |
 | Configure direct condensation | [Condensation](direct/condensation.md), [configuration](direct/condensation-configuration.md) |

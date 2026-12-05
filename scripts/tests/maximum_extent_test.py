@@ -95,3 +95,25 @@ def test_quadratic_single_box_growth_is_time_bounded():
     assert 128 < size < 170 and not stop
     _, stop = extent.candidate(settings, workload, [last], 1, [], 2)
     assert "time" in stop
+
+
+def test_measured_overshoot_stops_after_warmup(monkeypatch):
+    """A warm-up beyond the target must not schedule three timed repeats."""
+    import pytest
+    from scripts.gpu_studies import extent_worker as worker
+
+    calls = []
+
+    def trial(*args):
+        calls.append(1)
+        return 0.1, 0.01, {}
+
+    monkeypatch.setattr(worker, "trial", trial)
+    with pytest.raises(worker.VramTargetExceededError):
+        worker.repeated_trials(
+            dict(repetitions=3, fraction=0.9),
+            None,
+            lambda: None,
+            dict(observed_used_bytes=91, total_bytes=100),
+        )
+    assert len(calls) == 1
