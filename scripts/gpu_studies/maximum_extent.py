@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -46,7 +47,12 @@ def next_size(history, config, quantum, multiple):
     while low < high:
         mid = (low + high + 1) // 2
         delta = estimate(history, mid * quantum, "device_delta_bytes", 512)
-        if memory["baseline_used_bytes"] + delta * 1.015 <= ceiling:
+        # Reserve extra room on a large extrapolation; shrink the margin
+        # as smaller increments approach the target measured on this board.
+        headroom = (
+            0.06 * max(0, delta - last["device_delta_bytes"]) + 0.005 * capacity
+        )
+        if memory["baseline_used_bytes"] + delta + headroom <= ceiling:
             low = mid
         else:
             high = mid - 1
@@ -61,7 +67,7 @@ def execute(config, timeout, folder):
     output.unlink(missing_ok=True)
     start = monotonic()
     try:
-        finished = subprocess.run(
+        finished = subprocess.run(  # noqa: S603 -- fixed child module
             [
                 sys.executable,
                 "-m",
@@ -79,12 +85,47 @@ def execute(config, timeout, folder):
         return dict(stop="wall-time limit", elapsed_s=monotonic() - start)
     if finished.returncode:
         error = (finished.stderr or finished.stdout)[-2000:]
+        if "CoagulationBudgetError" in error:
+            return dict(stop="coagulation trial admission", error=error)
         if "out of memory" in error.lower() or "MemoryError" in error:
             return dict(stop="allocation failed", error=error)
         raise RuntimeError(error)
     result = json.loads(output.read_text())
     result["elapsed_s"] = monotonic() - start
     return result
+
+
+def candidate(settings, config, rows, quantum, gpu_sizes, timeout):
+    """Select a matched CPU shape or a memory- and time-admitted GPU shape."""
+    if config["backend"] != "cuda":
+        if len(rows) >= len(gpu_sizes):
+            return 0, "all completed GPU sizes matched"
+        size = gpu_sizes[len(rows)]
+        if (
+            settings.cpu_max_particles is not None
+            and size > settings.cpu_max_particles
+        ):
+            return size, "CPU particle cap"
+        return size, ""
+    if not rows:
+        return settings.slots_per_box * settings.start_boxes, ""
+    size, reason = next_size(rows, config, quantum, settings.growth)
+    if (
+        reason
+        or settings.layout != "slots"
+        or config["workload"] == "condensation"
+    ):
+        return size, reason
+    # Exact pair search grows quadratically in one physical box.
+    last = rows[-1]
+    per_trial = timeout / (settings.repetitions + 1)
+    feasible = int(
+        last["particles"]
+        * math.sqrt(0.75 * per_trial / last["advance"]["median_s"])
+    )
+    if feasible <= last["particles"]:
+        return size, "predicted pair-search time exceeds remaining budget"
+    return min(size, feasible), ""
 
 
 def track(settings, workload, backend, deadline, folder, gpu_sizes):
@@ -106,17 +147,11 @@ def track(settings, workload, backend, deadline, folder, gpu_sizes):
         if timeout <= 0.1:
             reason = "series wall-time budget"
             break
-        if backend == "cuda":
-            if not rows:
-                size = settings.slots_per_box
-            else:
-                size, reason = next_size(rows, config, quantum, settings.growth)
-                if not size:
-                    break
-        elif len(rows) < len(gpu_sizes):
-            size = gpu_sizes[len(rows)]
-        else:
-            reason = "all completed GPU sizes matched"
+        size, reason = candidate(
+            settings, config, rows, quantum, gpu_sizes, timeout
+        )
+        if reason:
+            limit = {"particles": size} if size else {}
             break
         boxes, slots = (
             (size // quantum, quantum) if layout == "boxes" else (1, size)
@@ -150,11 +185,12 @@ def track(settings, workload, backend, deadline, folder, gpu_sizes):
             else 0
         )
         rows.append(point)
-        print(
-            f"  {point['complete']['minimum_s']:.4f} s, "
-            f"{mem.get('observed_used_bytes', 0) / 2**30:.2f} GiB device occupied",
-            flush=True,
+        occupied = (
+            f", {mem['observed_used_bytes'] / 2**30:.2f} GiB board occupied"
+            if mem
+            else ""
         )
+        print(f"  {point['complete']['minimum_s']:.4f} s{occupied}", flush=True)
         if (
             mem
             and mem["observed_used_bytes"]
@@ -190,6 +226,17 @@ def main():
         default=1024,
         help="Fixed slots per box, or starting slots for one-box growth",
     )
+    parser.add_argument(
+        "--start-boxes",
+        type=int,
+        default=1,
+        help="Starting box count for batched scaling",
+    )
+    parser.add_argument(
+        "--cpu-max-particles",
+        type=int,
+        help="Optional cap on total particles in matched CPU runs",
+    )
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--fraction", type=float, default=0.90)
     parser.add_argument(
@@ -204,10 +251,15 @@ def main():
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--growth", type=int, default=8)
     args = parser.parse_args()
+    if args.layout == "slots" and args.start_boxes != 1:
+        parser.error("single-box scaling requires --start-boxes 1")
+    if args.cpu_max_particles is not None and args.cpu_max_particles < 0:
+        parser.error("--cpu-max-particles must be nonnegative")
     if (
         not 0 < args.fraction <= 0.95
         or args.growth < 2
         or min(
+            args.start_boxes,
             args.slots_per_box,
             args.repetitions,
             args.point_seconds,
@@ -222,20 +274,26 @@ def main():
     end = started + args.seconds
     report = dict(
         settings={**vars(args), "output": str(args.output)},
+        python=platform.python_version(),
+        platform=platform.platform(),
+        openblas_num_threads=1,
         time_step_s=DT,
         root_seed=ROOT_SEED,
         number_density_m3=NUMBER_DENSITY,
         accommodation=ACCOMMODATION,
         series=[],
     )
-    remaining = 2 * len(args.workloads)
+    include_cpu = args.cpu_max_particles != 0
+    remaining = (1 + int(include_cpu)) * len(args.workloads)
     with tempfile.TemporaryDirectory() as folder:
         for workload in args.workloads:
             sizes = []
-            for backend in (
-                "cuda",
-                "numpy" if workload == "condensation" else "warp_cpu",
-            ):
+            backends = ["cuda"]
+            if include_cpu:
+                backends.append(
+                    "numpy" if workload == "condensation" else "warp_cpu"
+                )
+            for backend in backends:
                 now = monotonic()
                 deadline = now + (end - now) / remaining
                 series = track(

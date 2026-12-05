@@ -2,6 +2,7 @@
 
 import json
 import resource
+import shutil
 import subprocess
 import sys
 import threading
@@ -131,9 +132,12 @@ def trial(config, target, observe):
 
 def board_bytes(target):
     """Read board capacity by CUDA UUID even with CUDA_VISIBLE_DEVICES set."""
-    result = subprocess.check_output(
+    smi = shutil.which("nvidia-smi")
+    if smi is None:
+        raise RuntimeError("physical VRAM measurement requires nvidia-smi")
+    result = subprocess.check_output(  # noqa: S603 -- fixed query and device UUID
         [
-            "nvidia-smi",
+            smi,
             "-i",
             target.uuid,
             "--query-gpu=memory.total",
@@ -161,6 +165,34 @@ def sample_memory(observe):
     finally:
         done.set()
         thread.join()
+
+
+class VramTargetExceededError(Exception):
+    """Stop subsequent trials once a completed trial exceeds the VRAM target."""
+
+
+def repeated_trials(config, target, observe, memory):
+    """Discard warm-up, then require repeatable terminal diagnostics."""
+    complete, advances = [], []
+    with sample_memory(observe) if memory else nullcontext():
+        for index in range(config["repetitions"] + 1):
+            elapsed, advance, science = trial(config, target, observe)
+            if (
+                memory
+                and memory["observed_used_bytes"]
+                > config["fraction"] * memory["total_bytes"]
+            ):
+                raise VramTargetExceededError
+            if index == 0:
+                reference = science
+            elif reference != science:
+                raise ArithmeticError(
+                    "repeated fresh runs changed terminal diagnostics"
+                )
+            if index:
+                complete.append(elapsed)
+                advances.append(advance)
+    return complete, advances, reference
 
 
 def measure(config):
@@ -193,25 +225,19 @@ def measure(config):
 
     def observe():
         if target is not None and target.is_cuda:
+            occupied = memory["total_bytes"] - target.free_memory
             memory["observed_used_bytes"] = max(
-                memory["observed_used_bytes"],
-                memory["total_bytes"] - target.free_memory,
+                memory["observed_used_bytes"], occupied
             )
 
     rss_before = peak_rss()
-    complete, advances = [], []
-    with sample_memory(observe) if memory else nullcontext():
-        for index in range(config["repetitions"] + 1):
-            elapsed, advance, science = trial(config, target, observe)
-            if index == 0:
-                reference = science
-            elif reference != science:
-                raise ArithmeticError(
-                    "repeated fresh runs changed terminal diagnostics"
-                )
-            if index:
-                complete.append(elapsed)
-                advances.append(advance)
+    try:
+        complete, advances, reference = repeated_trials(
+            config, target, observe, memory
+        )
+    except VramTargetExceededError:
+        return dict(stop="measured VRAM target exceeded", **memory)
+
     if memory:
         memory["pool_peak_bytes"] = wp.get_mempool_used_mem_high(target)
         memory["gpu"] = target.name
