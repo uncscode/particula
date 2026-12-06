@@ -120,6 +120,9 @@ A cloud activation fit predicts 49% more water than BAT at 95% humidity for one 
 
 <div class="study-figures">
 
+[![Two modeled ice populations reproduce the same chase-aircraft histogram yet contain 7.54 and 41.11 kg of ice per equivalent kilogram of hydrogen, on opposite sides of the 8.938 kg water release.](../../images/braun-contrail-water/toc.svg)\
+More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?](braun-contrail-water/index.md)
+
 [![At 15 minutes a thinning cirrus cloud contains less ice than its partner yet attenuates more direct light.](../../images/wagner-cirrus/toc.svg)\
 In simulated cirrus, the cloud with less ice can still block more light](wagner-cirrus/index.md)
 
@@ -223,6 +226,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?](braun-contrail-water/index.md)
 - [In simulated cirrus, the cloud with less ice can still block more light](wagner-cirrus/index.md)
 - [Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)
 - [Why Hyytiälä’s ice-crystal burst leaves the yield per breakup uncertain](hyytiala-ice-burst/index.md)
