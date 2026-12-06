@@ -38,6 +38,12 @@ that site. AERONET measures spectral aerosol optical depth through the atmospher
 column above a station. Earthdata offers satellite and aircraft products, while the Copernicus
 Atmosphere Data Store supplies gridded atmospheric fields. When reproducing a
 published study, use its Zenodo version DOI to retrieve the authors’ original files.</p>
+<p>If you already have a file, start with what you want to recover from it:</p>
+<ul>
+<li>For a counter log or a mobility-sizer export, <a href="/particula/studies/examples/measurement_import/">read the two bundled instrument excerpts</a> to trace a repaired count rate and reconstruct a scan total. You can run both without an archive account.</li>
+<li>For a downloaded ARM file, choose the <a href="/particula/guide/data-model/arm/#convert-a-utc-observation-to-model-inputs">surface weather conversion</a> or the <a href="/particula/guide/data-model/arm-aerosol/#read-a-size-distribution">aerosol instrument reader</a> according to its datastream.</li>
+<li>For a NASA granule, <a href="/particula/guide/data-model/earthdata/#choose-a-reader-for-a-downloaded-file">match the product to a reader</a> before installing a file-format dependency.</li>
+</ul>
 <table>
 <thead>
 <tr>

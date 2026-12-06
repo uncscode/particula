@@ -60,6 +60,12 @@ integrates to <strong>4.3453 × 10⁶ m⁻³</strong> across the supplied bins. 
 <code dir="auto">total_N_conc</code> is <strong>8.2041 × 10⁶ m⁻³</strong> for that scan. The cause of the
 difference has not been established. Keep both values and check the size
 range and processing notes before using either as a comparison target.</p>
+<p>To compare this scan with a counter reporting cm⁻³, divide both concentrations
+by one million. The bin integral becomes 4.3453 cm⁻³ and the archived total
+becomes 8.2041 cm⁻³. Converting units preserves their discrepancy. If the
+counter reports counts per second, first establish its sample flow before
+comparing the two instruments. The <a href="/particula/studies/examples/measurement_import/">counter log example</a>
+shows where that distinction enters an import.</p>
 <p>For a number-per-decade spectrum, bin concentration equals
 <code dir="auto">dN_dlogDp × log10(upper / lower)</code> after unit conversion. PCASP supplies
 number per bin. Its reader divides by the measured log width to expose the
