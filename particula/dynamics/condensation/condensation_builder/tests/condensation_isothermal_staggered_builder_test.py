@@ -1,36 +1,6 @@
 """Tests for CondensationIsothermalStaggeredBuilder."""
-# ruff: noqa: E402
-
-import os
-import sys
-import types
-from pathlib import Path
-from typing import Any
 
 import pytest
-
-os.environ.setdefault("SCIPY_USE_CALC_DOCSTRINGS", "0")
-
-ROOT = Path(__file__).resolve().parents[5]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-lognormal_module: Any = types.ModuleType(
-    "particula.particles.properties.lognormal_size_distribution"
-)
-
-
-def _stubbed_lognormal(*_args, **_kwargs):
-    raise RuntimeError("lognormal size distribution stubbed for fast tests")
-
-
-lognormal_module.get_lognormal_pdf_distribution = _stubbed_lognormal
-lognormal_module.get_lognormal_pmf_distribution = _stubbed_lognormal
-lognormal_module.get_lognormal_sample_distribution = _stubbed_lognormal
-sys.modules["particula.particles.properties.lognormal_size_distribution"] = (
-    lognormal_module
-)
-
 from particula.dynamics.condensation.condensation_builder import (
     CondensationIsothermalStaggeredBuilder,
 )

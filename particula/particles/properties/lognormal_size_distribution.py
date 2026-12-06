@@ -185,6 +185,9 @@ def get_lognormal_sample_distribution(
     This function uses scipy.stats.lognorm.rvs() to draw samples for each mode,
     with a specified scale (mode) and shape (GSD). The total samples are then
     combined according to the relative number of particles in each mode.
+    After assigning the whole part of each mode's sample quota, the largest
+    fractional remainders receive the remaining slots. Ties follow input
+    order.
 
     Args:
         mode: Array of lognormal mode (scale) values for each mode.
@@ -235,15 +238,16 @@ def get_lognormal_sample_distribution(
     replacements = valid_values[replacement_indices]
     distribution[nan_mask] = replacements
 
-    # Calculate normalized weights and sample accordingly
+    # Allocate whole slots, then give the remaining slots to the modes
+    # closest to their next whole slot. This preserves the sample budget.
     weights = number_of_particles / number_of_particles.sum()
-    sample_counts = np.ceil(number_of_samples * weights).astype(int)
-    samples = np.concatenate(
+    quotas = number_of_samples * weights
+    sample_counts = np.floor(quotas).astype(int)
+    remaining = number_of_samples - int(sample_counts.sum())
+    if remaining > 0:
+        remainders = quotas - sample_counts
+        order = np.argsort(-remainders, kind="stable")
+        sample_counts[order[:remaining]] += 1
+    return np.concatenate(
         [distribution[:count, i] for i, count in enumerate(sample_counts)]
     )
-
-    # Handle over sampling by truncating the samples
-    if samples.size > number_of_samples:
-        samples = samples[:number_of_samples]
-
-    return samples
