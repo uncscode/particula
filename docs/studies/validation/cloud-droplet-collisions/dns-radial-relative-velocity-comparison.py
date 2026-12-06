@@ -61,7 +61,7 @@ data = np.array(
 # These are used in subsequent calculations of particle par.particles.
 
 # %%
-particle_radius = np.linspace(10e-6, 60e-6, 50)
+particle_radius = np.unique(np.r_[np.linspace(10e-6, 60e-6, 150), 30e-6])
 temperature = 273  # Temperature in Kelvin
 particle_density = 1000  # Particle density in kg/m³
 fluid_density = 1.0  # Fluid (air) density in kg/m³
@@ -168,7 +168,7 @@ collisional_radius = (
     particle_radius[:, np.newaxis] + particle_radius[np.newaxis, :]
 )
 
-velocity_dispersion = get_relative_velocity_variance(
+velocity_variance = get_relative_velocity_variance(
     fluid_rms_velocity=fluid_rms_velocity,
     collisional_radius=collisional_radius,
     particle_inertia_time=particle_inertia_time,
@@ -179,51 +179,39 @@ velocity_dispersion = get_relative_velocity_variance(
     lagrangian_taylor_microscale_time=lagrangian_taylor_microscale_time,
 )
 
+# The radial-velocity formula uses standard deviation in m/s.
+velocity_dispersion = np.sqrt(velocity_variance)
+
 fig, ax = plotting.subplots()
 ax.grid(False)
 graph = ax.contourf(
-    velocity_dispersion, cmap=plotting.colormap("magnitude"), origin="lower"
+    particle_radius * 1e6,
+    particle_radius * 1e6,
+    velocity_dispersion,
+    cmap=plotting.colormap("magnitude"),
 )
-ax.set_xlabel("Particle Radius")
-ax.set_ylabel("Particle Radius")
-ax.set_title("Velocity Dispersion")
+ax.set_xlabel("First droplet radius (µm)")
+ax.set_ylabel("Second droplet radius (µm)")
+ax.set_title("Radial velocity standard deviation (m/s)")
 plt.colorbar(graph)
 plotting.fit(fig)
 plt.show()
 
 
-# %%
-def radial_velocity_calc(velocity_dispersion, particle_inertia_time):
-    # Check if velocity_dispersion contains NaN
-    if np.isnan(velocity_dispersion).any():
-        print("Warning: velocity_dispersion contains NaN")
-
-    # Compute Radial Relative Velocities
-    radial_relative_velocity = get_radial_relative_velocity_dz2002(
-        velocity_dispersion,
-        particle_inertia_time,
-    )
-
-    return radial_relative_velocity
-
-
 # %% [markdown]
-# ## Radial Relative Velocities and Plotting
+# ## Radial relative velocities
 #
-# Define a function to compute the radial relative velocities using the velocity dispersion and particle inertia time.
-# This function includes a check for NaN values in the velocity dispersion.
-# Plot the radial relative velocities for different particle radii, including both the model predictions and the DNS data for comparison.
-# Additionally, create an image plot of the radial relative velocity using a contour plot to provide a visual representation of the velocity field.
+# The Dodin and Elperin expression combines the turbulent standard deviation
+# with differential settling. The dashed curve uses an exactly 30 µm
+# partner, matching the DNS comparison.
 
 # %%
-radial_relative_velocity = radial_velocity_calc(
-    np.abs(velocity_dispersion), particle_inertia_time
+radial_relative_velocity = get_radial_relative_velocity_dz2002(
+    velocity_dispersion, particle_inertia_time
 )
-
-# %%
-index = np.argmin(np.abs(particle_radius - 30e-6))
+index = np.flatnonzero(particle_radius == 30e-6).item()
 fig, ax = plotting.subplots()
-# Plot the average radial relative velocity over all particle pairs
+# Show the other partner radii for context.
 ax.plot(
     particle_radius * 1e6,
     radial_relative_velocity * 100,

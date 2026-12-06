@@ -18,15 +18,8 @@ from .velocity_correlation_f2_ao2008 import (
     get_f2_longitudinal_velocity_correlation,
 )
 from .velocity_correlation_terms_ao2008 import (
-    compute_b1,
-    compute_b2,
+    _correlation_modes,
     compute_beta,
-    compute_c1,
-    compute_c2,
-    compute_d1,
-    compute_d2,
-    compute_e1,
-    compute_e2,
     compute_z,
 )
 
@@ -34,14 +27,26 @@ from .velocity_correlation_terms_ao2008 import (
 class VelocityCorrelationTerms(NamedTuple):
     """Parameters from computing velocity correlation terms."""
 
-    b1: Union[float, NDArray[np.float64]]
-    b2: Union[float, NDArray[np.float64]]
-    d1: Union[float, NDArray[np.float64]]
-    d2: Union[float, NDArray[np.float64]]
-    c1: Union[float, NDArray[np.float64]]
-    c2: Union[float, NDArray[np.float64]]
-    e1: Union[float, NDArray[np.float64]]
-    e2: Union[float, NDArray[np.float64]]
+    b1: complex
+    b2: complex
+    d1: complex
+    d2: complex
+    c1: complex
+    c2: complex
+    e1: complex
+    e2: complex
+
+
+def _velocity_correlation_terms(
+    z: float,
+    beta: float,
+    lagrangian_integral_time: float,
+    eulerian_integral_length: float,
+) -> VelocityCorrelationTerms:
+    """Evaluate the temporal and spatial modes with their own scale ratios."""
+    b1, b2, c1, c2 = _correlation_modes(z, lagrangian_integral_time)
+    d1, d2, e1, e2 = _correlation_modes(beta, eulerian_integral_length)
+    return VelocityCorrelationTerms(b1, b2, d1, d2, c1, c2, e1, e2)
 
 
 @validate_inputs(
@@ -110,15 +115,8 @@ def get_relative_velocity_variance(
     z = compute_z(lagrangian_taylor_microscale_time, lagrangian_integral_time)
     beta = compute_beta(taylor_microscale, eulerian_integral_length)
 
-    vel_corr_terms = VelocityCorrelationTerms(
-        b1=compute_b1(z),
-        b2=compute_b2(z),
-        d1=compute_d1(beta),
-        d2=compute_d2(beta),
-        c1=compute_c1(z, lagrangian_integral_time),
-        c2=compute_c2(z, lagrangian_integral_time),
-        e1=compute_e1(z, eulerian_integral_length),
-        e2=compute_e2(z, eulerian_integral_length),
+    vel_corr_terms = _velocity_correlation_terms(
+        z, beta, lagrangian_integral_time, eulerian_integral_length
     )
 
     rms_velocity = _compute_rms_fluctuation_velocity(
@@ -233,7 +231,7 @@ def _compute_rms_fluctuation_velocity(
         particle_velocity,
     )
 
-    return (fluid_rms_velocity**2 / particle_inertia_time) * (
+    variance = (fluid_rms_velocity**2 / particle_inertia_time) * (
         (
             velocity_correlation_terms.b1
             * velocity_correlation_terms.d1
@@ -255,6 +253,7 @@ def _compute_rms_fluctuation_velocity(
             * psi_c2_e2
         )
     )
+    return np.real(variance)
 
 
 @validate_inputs(
@@ -367,7 +366,7 @@ def _compute_cross_correlation_velocity(
         inertia_array[:, np.newaxis] * inertia_array[np.newaxis, :]
     )
 
-    return (
+    covariance = (
         (fluid_rms_velocity**2 * f2_r)
         / (particle_inertia_time_pairwise_product)
         * (
@@ -393,3 +392,4 @@ def _compute_cross_correlation_velocity(
             )
         )
     )
+    return np.real(covariance)
