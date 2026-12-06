@@ -72,6 +72,10 @@
       "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-dns.csv",
       "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-model.csv"
     ],
+    "input_destinations": {
+      "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-dns.csv": "ayala2008-fig18a-dns.csv",
+      "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-model.csv": "ayala2008-fig18a-model.csv"
+    },
     "full_canvas": true
   },
   "theory-dns-radial-distribution-comparison": {
