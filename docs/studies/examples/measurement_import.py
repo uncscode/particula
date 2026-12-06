@@ -13,9 +13,9 @@
 # The mobility excerpt contains its 24-line preamble, column headings and first
 # scan (26 physical lines in all). Keep the incomplete first counter line and
 # the sizer preamble when copying: the example uses both to interpret the data.
-# The original exports are available as plain text in the pinned
-# [counter log](https://raw.githubusercontent.com/uncscode/particula-beta/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data/CPC_3010_data/CPC_3010_data_20220709_Jul.csv)
-# and [mobility export](https://raw.githubusercontent.com/uncscode/particula-beta/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data/SMPS_data/2022-07-07_095151_SMPS.csv).
+# The original exports are available as plain text in the full
+# [counter log](https://uncscode.github.io/particula/study-data/measurement-exports/CPC_3010_data/CPC_3010_data_20220709_Jul.csv)
+# and [mobility export](https://uncscode.github.io/particula/study-data/measurement-exports/SMPS_data/2022-07-07_095151_SMPS.csv).
 #
 # The code locates the excerpts from the checkout or extracted download. Each
 # named profile supplies its own delimiter, timestamp convention and units.
