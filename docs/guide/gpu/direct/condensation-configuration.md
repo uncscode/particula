@@ -31,6 +31,16 @@ Only two vapor-pressure model codes are shipped: constant `wp.int32(0)`, which r
 `parameters[:, 0]` in Pa, and canonical Buck `wp.int32(1)`, which evaluates
 the water/ice equations and ignores all four reserved parameter slots.
 
+To check a two-species configuration before stepping, use the gas order
+`("tracer", "water")` from the [binding example](condensation.md#tagged-native-populations-and-species-binding).
+Choose a constant reference pressure of 100 Pa for the example tracer and
+Buck for water. In that order the modes are `[0, 1]`, the parameter rows are
+`[100, 0, 0, 0]` and `[0, 0, 0, 0]`, and the reference molar masses follow
+the original gas container in kg/mol. Give the tracer its row even though
+only water exchanges with the particles. At 273.15 K a standalone refresh
+should return approximately `[100, 611.21]` Pa in the first box. The
+distinct pressures make a swapped model assignment visible before mass moves.
+
 `condensation_step_gpu()` requires keyword-only `thermodynamics=` while
 preserving the positional `mass_transfer` slot. Its accepted temperature
 sources are a direct scalar, a direct same-device Warp array with shape
@@ -85,7 +95,7 @@ rebinding, not array mutation; callers must not mutate storage during launch.
 
 Successful direct calls mutate particle masses and gas concentration in place,
 overwrite the derived GPU-only vapor-pressure buffer, and return the accumulated
-**inventory-limited, inventory-limited** transfer. A supplied total-transfer buffer
+**inventory-limited** transfer. A supplied total-transfer buffer
 holds that finalized accumulated output and is returned by identity; separate
 supplied work storage retains only the final gated raw proposal and is never the
 returned transfer. The two-item return assignment is

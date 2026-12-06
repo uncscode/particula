@@ -6,7 +6,15 @@ All 15 nonempty subsets are executable, including Brownian + sedimentation +
 shear. This development capability removes the former 256 and 16,384 active-slot
 limits. It does not change the supported population measure or collision physics.
 
+## Check a timestep before advancing the population
+
+Start with one box containing two equally weighted particles of different
+masses. This example uses the Warp CPU device so the preflight report can be
+reproduced on a machine with Warp installed. To run on a CUDA device, pass its
+name at transfer.
+
 ```python
+from particula.gpu import to_warp_particle_data
 from particula.gpu.kernels import coagulation_step_gpu
 from particula.gpu.kernels.coagulation import (
     CoagulationMechanismConfig,
@@ -14,6 +22,12 @@ from particula.gpu.kernels.coagulation import (
     coagulation_preflight_gpu,
 )
 
+from particula.particles import create_resolved_particle_data
+
+population = create_resolved_particle_data(
+    masses=[1e-18, 8e-18], density=1000.0, population=[1.0, 1.0], volume=1e-8,
+)
+particles = to_warp_particle_data(population, device="cpu")
 mechanisms = CoagulationMechanismConfig(
     mechanisms=("brownian", "sedimentation_sp2016", "turbulent_shear_st1956")
 )
@@ -25,12 +39,18 @@ inputs = dict(
     max_collisions=particles.masses.shape[1] // 2,
 )
 report = coagulation_preflight_gpu(particles, time_step=0.1, **inputs)
-# Inspect report["admitted"] before calling the step at the same state.
+print(report["active_counts"], report["pair_evaluations"], report["admitted"])
 if report["admitted"].all():
     particles, pairs, counts = coagulation_step_gpu(
         particles, time_step=0.1, **inputs
     )
 ```
+
+The report shows two active slots, one unordered pair and an admitted step.
+One eligible pair gives the sampler a chance to collide. The realized count
+in `counts` can still be zero. For a rejected box, compare
+`required_trials` with `available_trials` and inspect `max_time_step`
+before choosing another timestep.
 
 The configuration and preflight helpers are concrete-module APIs, not package
 exports. The return tuple remains `(particles, collision_pairs, n_collisions)`.

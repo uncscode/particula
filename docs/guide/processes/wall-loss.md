@@ -1,14 +1,19 @@
 # Wall Loss Strategy System
 
-For the supported CUDA configuration of this runnable, use
-[prepared GPU simulations](../gpu/prepared.md). The CPU and direct-kernel
-contracts below retain their own, sometimes broader, capabilities.
+A falling particle count in a chamber can come from deposition, dilution or
+coagulation. In a wall-loss-only run, track the number remaining at each radius.
+Wall loss can shift the size distribution even when each surviving particle
+keeps its mass. The [spherical chamber example](../../studies/examples/particle-processes/wall-loss/spherical_wall_loss_strategy.py)
+shows the total number and remaining spectrum together.
 
 ## Complete direct-process context
 
-The direct wall-loss call appears in the illustrative [explicit-transfer sequence](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py), with [direct-process validation evidence](https://github.com/Gorkowski/particula/blob/main/particula/gpu/tests/process_sequence_test.py) and a [example regression](https://github.com/Gorkowski/particula/blob/main/examples_tests/gpu_complete_process_sequence_example_test.py). Caller-owned persistent RNG and sidecars remain explicit; this is not a `Runnable`, backend selector, scheduler, or CPU fallback.
-
-> Strategy-based wall loss for chamber simulations that plugs directly into particula's dynamics workflow.
+For a Warp calculation, [choose the direct wall-loss inputs](../gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss)
+and retain the random-number state between resolved steps. The
+[explicit-transfer sequence](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
+applies dilution immediately before wall loss. To measure deposition alone,
+compare the population immediately before and after the wall-loss call.
+See [prepared GPU simulations](../gpu/prepared.md) for supported runnable configurations.
 
 ## Overview
 
@@ -26,7 +31,9 @@ This feature is built around user-facing APIs exposed via `particula.dynamics`:
 - `WallLoss` runnable – delegates to a wall loss strategy on `Aerosol`, splits
   `time_step` across `sub_steps`, and delegates native positivity validation to the strategy.
 
-## Native CPU strategy contract (v0.3.0)
+<span id="native-cpu-strategy-contract-v030"></span>
+
+## Native CPU strategy contract
 
 The built-in wall-loss strategies accept explicitly tagged, single-box
 `ParticleData` directly. Configuration

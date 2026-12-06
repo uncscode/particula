@@ -11,17 +11,20 @@ from particula.gpu.kernels import coagulation_step_gpu
 from particula.gpu.kernels.coagulation import CoagulationMechanismConfig
 ```
 
-It accepts only explicitly tagged `distribution_type="particle_resolved"`
-populations. Direct and prepared entry points reject untagged, discrete, and
-continuous-PDF populations before particle-array access; no population meaning
-is inferred. The identifiers are
-`brownian`, `charged_hard_sphere`, `sedimentation_sp2016`, and
-`turbulent_shear_st1956`; requested tuples normalize to Brownian, charged,
-sedimentation, then turbulent order. Executable masks are singleton masks `1`,
-`2`, `4`, `8`; two-term masks `3`, `5`, `6`, `9`, `10`, `12`; and four-term
-mask `15`. Three-term masks `7`, `11`, `13`, and `14` are deferred and fail
-closed. Mask `7` rejects before particle metadata or enabled-term validation;
-masks `11`, `13`, and `14` validate metadata and enabled terms before failing.
+Transfer a particle-resolved population to Warp before stepping it. Each
+active slot in a box must represent the same number of physical particles.
+Choose the collision mechanisms by name. Brownian motion, charged Brownian
+motion, differential settling and turbulent shear support all 15 nonempty
+combinations, including each three-mechanism combination. For example,
+select `("brownian", "sedimentation_sp2016", "turbulent_shear_st1956")` to
+include thermal motion, differential fall speeds and turbulent shear in one
+sampling pass. The charged model already includes a Brownian encounter rate,
+so combining it with ordinary Brownian adds both rates.
+
+For dielectric and dispersion forces, `van_der_waals` supplies its own Brownian
+encounter model. Use it alone or with settling, shear or both. The
+[configuration walkthrough](coagulation-configuration.md) shows how to build
+the particle state and check whether a proposed timestep fits the work budget.
 
 Every turbulent mask requires keyword-only positive finite
 `turbulent_dissipation` and `fluid_density`: either scalars or same-device
@@ -41,15 +44,15 @@ inactive. Every native schedule includes the common count: its trial budget
 scales as `K_majorant * pair_count * count * dt / volume`. The original
 per-particle species masses and raw counts remain in their original storage.
 Accepted merges conserve count-weighted species mass and charge; donor fields
-are cleared and recipient counts remain unchanged. Untagged legacy inputs keep
-their separately tested, mechanism-specific behavior.
+are cleared and recipient counts remain unchanged.
 
 Native admission rejects PMF/PDF populations, unequal active counts, malformed
 fp64 primary storage, invalid physical state, and overlapping writable and
 protected arrays. A supplied volume must match the physical volume on the
 particle container. CPU-to-Warp and reverse transfers retain raw counts and
-representation metadata. Existing charged/sedimentation active-count limits
-remain mechanism-specific; the native tag does not add new mechanism support.
+representation metadata. The former 256- and 16,384-slot
+cutoffs have been removed. Admission now depends on available storage and the
+trial demand of each box at the proposed timestep.
 
 The private prepared call freezes the native scheduling mode and device
 references. Enqueue uses current counts from the pinned device arrays and
@@ -57,16 +60,16 @@ performs no allocation, readback, synchronization, reset or host configuration
 resolution. Callers keep arrays alive and state compatible between enqueues;
 new bindings or semantics require preparation again. This is direct/prepared
 science evidence. Native resident continuation is illustrated in the
-[resident walkthrough](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py); it requires
+[resident walkthrough](../../../studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py); it requires
 fresh exact-device containers and bindings after explicit restart.
 
-Native regression coverage uses resolved volumes 0.25/1/4 m³, common counts
-0.25/1/4, independent species/charge inventories and independent one-pair
-stochastic expectations for all eleven supported masks on Warp CPU and optional
-CUDA. Run it with:
+The native regression suite checks represented mass and charge. The scalable
+suite exercises all 15 additive combinations and prepares populations up to
+32,768 slots. To run the Warp CPU checks for those combinations and sizes:
 
 ```bash
-pytest particula/gpu/kernels/tests/coagulation_native_test.py -q --no-cov
+python -m pytest -q particula/gpu/kernels/tests/scalable_coagulation_test.py \
+    -k 'cpu and (all_additive_masks or no_physical_population_cap)'
 ```
 
 Malformed configuration and unsupported distributions fail before particle
@@ -147,12 +150,11 @@ with `initialize_rng=False`. Only `initialize_rng=True` resets it, even when
 Callers control conversion, restoration, device placement, and
 `wp.synchronize()` before observing or resolving device state. The adapter
 does not upload, restore, synchronize, select a fallback, reseed per step,
-retry, create a session or scheduler, or roll back state after launch. Resident sessions
-resident-session lifecycle, resident scheduling scheduling, and resident RNG and restart checkpoint/restart
-stream policy remain explicitly deferred.
+retry, create a session or scheduler, or roll back state after launch. For a multistep run with checkpoints, see the
+[resident checkpoint guide](../resident/checkpoints.md).
 
 For a runnable selected-Brownian introduction, see the
-[GPU coagulation example](https://github.com/Gorkowski/particula/blob/main/docs/studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py). It
+[GPU coagulation example](../../../studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py). It
 keeps explicit conversion, synchronization, restoration, and caller-owned
 collision/RNG sidecars; it is not a CPU fallback or a high-level `Runnable`
 workflow. The direct-kernel evidence/command record above remains the complete

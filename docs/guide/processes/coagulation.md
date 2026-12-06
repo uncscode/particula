@@ -1,14 +1,18 @@
 # Coagulation Strategy System
 
-For the supported CUDA configuration of this runnable, use
-[prepared GPU simulations](../gpu/prepared.md). The CPU and direct-kernel
-contracts below retain their own, sometimes broader, capabilities.
+A collision turns two particles into one and carries their material into the
+product. To check a coagulation-only run, follow both total particle number
+and material mass. The [discrete Brownian example](../../studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py)
+weights each bin by its single-particle mass and reports the relative mass
+drift. Use that check when varying the bin range or timestep.
 
 ## Complete direct-process context
 
-The direct coagulation call is part of the illustrative [explicit-transfer sequence](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py), with [direct-process validation evidence](https://github.com/Gorkowski/particula/blob/main/particula/gpu/tests/process_sequence_test.py) and a [example regression](https://github.com/Gorkowski/particula/blob/main/examples_tests/gpu_complete_process_sequence_example_test.py). Persistent RNG remains caller-owned; the example is not a backend selector, scheduler, `Runnable`, resident loop, or CPU fallback.
-
-> Strategy-based coagulation kernels with unified builders, factory selection, runnable integration, and particle-resolved support.
+For a resolved Warp population, [choose the collision mechanisms and work limits](../gpu/direct/coagulation-configuration.md)
+before advancing the particles. The [explicit-transfer sequence](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
+keeps collision buffers and random-number state on the device between calls.
+See [prepared GPU simulations](../gpu/prepared.md) to run a supported configuration
+through the simulation interface.
 
 ## Overview
 
@@ -35,7 +39,9 @@ for the Fuchs matching distance and the same-bin pair count. The
 [validation study](../../studies/validation/coagulation/brownian-kernel/index.md)
 compares the alternative kernel conventions and replays the CPU sampler.
 
-## Native kernel and rate contract (v0.3.0)
+<span id="native-kernel-and-rate-contract-v030"></span>
+
+## Native kernel and rate contract
 
 The six concrete CPU strategy families accept explicitly tagged `ParticleData`
 for kernel evaluation: Brownian, charged, sedimentation, turbulent shear,
@@ -619,7 +625,7 @@ resolved_particles = particle_resolved.step(
 
 - **Wall loss strategies**: [wall_loss_strategy_system.md](wall-loss.md)
 - **Condensation strategies**: [condensation_strategy_system.md](condensation.md)
-- **GPU direct example**: [gpu_coagulation_direct.py](https://github.com/Gorkowski/particula/blob/main/docs/studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py)
+- **GPU direct example**: [gpu_coagulation_direct.py](../../studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py)
 - **GPU roadmap**: [Pending initial-state optimization](../../contribute/roadmap.md)
 
 ## FAQ

@@ -1,19 +1,26 @@
 # Scientific processes
 
-Choose a process guide for practical setup and an executable example:
+Which process could explain the change in a chamber measurement? Start with
+the quantity that changed, then check what else the process would do in an
+isolated, fixed-volume box.
 
-- [Dry PSL mobility sizing](psl-mobility.md)
-- [Choose an activity model](activity.md)
-- [Designing a size-resolved CCN experiment](ccn-retrieval.md)
-- [Native gas reaction mechanisms](gas-chemistry.md)
-- [React gas and particle materials in a resolved box](resolved-chemistry.md)
-- [Condensation](condensation.md)
-- [Run a parcel experiment](parcels.md)
-- [Numerical integration and process splitting](numerical-integration.md)
-- [Coagulation](coagulation.md)
-- [Wall loss](wall-loss.md)
-- [Dilution](dilution.md)
-- [Nucleation](nucleation.md)
+| Observation | Process to try | Second quantity to check |
+| --- | --- | --- |
+| Particle number falls while larger particles appear | [Coagulation](coagulation.md) | Collisions redistribute particle material among survivors. Compare the total particle mass before and after the step. |
+| Particle number and an inert gas tracer decay together | [Dilution](dilution.md) | At fixed clean-air flow Q and chamber volume V, both fractions follow exp(−Qt/V). Check that the material mass per surviving particle stays fixed. |
+| Suspended particles disappear at rates that depend on size | [Wall loss](wall-loss.md) | Deposition removes suspended particle mass. Check the chamber geometry and compare decay across sizes. |
+| Particles gain material as vapor concentration falls | [Condensation](condensation.md) | In a closed box, compare the particle mass gain with the vapor mass lost over the represented volume. |
+| New small particles appear as precursor gas is consumed | [Nucleation](nucleation.md) | Check the number formed, the mass assigned to new particles and the available precursor inventory. |
+
+For coupled chemistry, choose [gas reaction mechanisms](gas-chemistry.md) or
+[reactions involving particle materials](resolved-chemistry.md). To combine
+processes in time, see [integration and process splitting](numerical-integration.md)
+or [parcel experiments](parcels.md) for a changing air history.
+
+For water uptake and activation, [choose an activity model](activity.md)
+or [design a size-resolved CCN experiment](ccn-retrieval.md). To infer dry
+particle diameter from an electrical mobility measurement, see
+[dry PSL mobility sizing](psl-mobility.md).
 
 ## Native scientific process calls
 
