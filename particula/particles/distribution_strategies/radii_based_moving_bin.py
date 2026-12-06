@@ -61,8 +61,11 @@ class RadiiBasedMovingBin(DistributionStrategy):
         Returns:
             Updated distribution (radii) and concentration arrays.
         """
-        mass_per_particle = np.where(
-            concentration > 0, added_mass / concentration, 0
+        mass_per_particle = np.divide(
+            added_mass,
+            concentration,
+            out=np.zeros_like(distribution, dtype=np.float64),
+            where=concentration > 0,
         )
         initial_volumes = (4 / 3) * np.pi * np.power(distribution, 3)
         new_volumes = initial_volumes + mass_per_particle / density

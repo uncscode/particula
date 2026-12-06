@@ -76,7 +76,7 @@ class ParticleResolvedSpeciatedMass(DistributionStrategy):
             where=concentration_expand != 0,
         )
         if new_mass.ndim == 1:
-            new_mass_sum = np.sum(new_mass)
+            new_mass_sum = new_mass
         else:
             new_mass_sum = np.sum(new_mass, axis=1)
         concentration = np.where(new_mass_sum > 0, concentration, 0)

@@ -72,8 +72,11 @@ class SpeciatedMassMovingBin(DistributionStrategy):
             concentration_expand = concentration[:, np.newaxis]
         else:
             concentration_expand = concentration
-        mass_per_particle = np.where(
-            concentration_expand > 0, added_mass / concentration_expand, 0
+        mass_per_particle = np.divide(
+            added_mass,
+            concentration_expand,
+            out=np.zeros_like(distribution, dtype=np.float64),
+            where=concentration_expand > 0,
         )
         new_distribution = np.maximum(distribution + mass_per_particle, 0)
         return new_distribution, concentration

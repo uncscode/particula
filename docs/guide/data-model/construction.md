@@ -98,6 +98,12 @@ to the factory signature.
 | `create_resolved_particle_data` | Scalar or `(N,)` single-species mass, `(N,S)` or `(B,N,S)` mass; explicit density, optional counts, charge and physical volume |
 | `create_lognormal_resolved_particle_data` | Existing sampled mixture, single material, one count per sampled slot |
 
+In a sampled lognormal mixture, each mode's number concentration sets its
+share of the requested sample slots. The sampler assigns whole slots first
+and distributes the rest to the modes with the largest fractional remainders.
+Each sampled slot represents one particle, so the final number density is
+the sample count divided by the represented volume.
+
 Direct mass/species construction also remains available through
 `ParticleDataBuilder`; there is no need for a facade or strategy selection.
 
