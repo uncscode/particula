@@ -392,7 +392,7 @@ def get_particle_settling_velocity_with_drag(
 
     # If inputs were scalars, return a scalar. Else return the array.
     if velocities.size == 1:
-        return float(velocities)
+        return float(velocities.item())
     return velocities
 
 

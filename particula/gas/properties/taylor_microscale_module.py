@@ -74,7 +74,7 @@ def get_taylor_microscale(
     turbulence. It characterizes the smoothness of velocity fluctuations
     in turbulent flows. It is given by:
 
-    - λ = u' * (15 ν² / ε)^(1/2)
+    - λ = u' * (15 ν / ε)^(1/2)
         - λ is Taylor microscale [m]
         - u' (rms_velocity) is Fluid RMS fluctuation velocity [m/s]
         - v (kinematic_viscosity) is Kinematic viscosity of the fluid [m²/s]
@@ -94,14 +94,14 @@ def get_taylor_microscale(
         ``` py title="Example Usage"
         import particula as par
         par.gas.get_taylor_microscale(0.35, 1.5e-5, 0.1)
-        # Output: 0.00021081851067789195
+        # Output: 0.01660195771588399
         ```
 
     References:
         - https://en.wikipedia.org/wiki/Taylor_microscale
     """
     return fluid_rms_velocity * np.sqrt(
-        (15 * kinematic_viscosity**2) / turbulent_dissipation
+        (15 * kinematic_viscosity) / turbulent_dissipation
     )
 
 

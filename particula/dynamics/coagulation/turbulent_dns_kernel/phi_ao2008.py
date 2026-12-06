@@ -15,8 +15,8 @@ class PhiComputeTerms(NamedTuple):
     v2: Union[float, NDArray[np.float64]]
     tau1: Union[float, NDArray[np.float64]]
     tau2: Union[float, NDArray[np.float64]]
-    alpha: Union[float, NDArray[np.float64]]
-    phi: Union[float, NDArray[np.float64]]
+    alpha: Union[complex, NDArray[np.float64]]
+    phi: Union[complex, NDArray[np.float64]]
 
 
 @validate_inputs(
@@ -28,11 +28,11 @@ class PhiComputeTerms(NamedTuple):
     }
 )
 def get_phi_ao2008(
-    alpha: Union[float, NDArray[np.float64]],
-    phi: Union[float, NDArray[np.float64]],
+    alpha: Union[complex, NDArray[np.float64]],
+    phi: Union[complex, NDArray[np.float64]],
     particle_inertia_time: Union[float, NDArray[np.float64]],
     particle_velocity: Union[float, NDArray[np.float64]],
-) -> Union[float, NDArray[np.float64]]:
+) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]:
     """Compute the function Φ(α, φ) for the given particle properties using
     Ayala et al. (2008).
 
@@ -42,7 +42,7 @@ def get_phi_ao2008(
     Φ(α, φ), for vₚ₁ > vₚ₂ =
         {  1 / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )\
         -  1 / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) ) }\
-        ×  ( vₚ₁ - vₚ₂ ) / ( 2 φ ( (vₚ₁ - vₚ₂ / φ) + (1 / τₚ₁) + (1 / τₚ₂) )² )
+        ×  (vₚ₁ - vₚ₂) / (2φ (((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂))²)
 
         + {  4 / ( (vₚ₂ / φ)² - ( (1 / τₚ₂) + (1 / α) )² )\
         -  1 / ( (vₚ₂ / φ) + (1 / τₚ₂) + (1 / α) )²\
@@ -54,21 +54,22 @@ def get_phi_ao2008(
         -  2φ / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )\
         -  vₚ₁ / ( ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )² )\
         +  vₚ₂ / ( ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )² )  }\
-        ×  1 / ( 2φ ( (vₚ₁ - vₚ₂ / φ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
+        ×  1 / ( 2φ ( ((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
 
       - v₁ and v₂: Velocities of particles 1 and 2 in m/s.
       - τ₁ and τ₂: Inertia timescales of particles 1 and 2 in s.
-      - α: Turbulent interaction parameter (dimensionless).
-      - φ: Characteristic velocity (m/s).
+      - α: Temporal correlation scale (s).
+      - φ: Spatial correlation scale (m).
 
     Args:
-        alpha: Turbulence/droplet interaction parameter (dimensionless).
-        phi: Characteristic velocity parameter (m/s).
+        alpha: Temporal correlation scale (s).
+        phi: Spatial correlation scale (m). Complex scales represent
+            damped oscillatory modes and must have positive real parts.
         particle_inertia_time: Inertia timescales τₚ₁ and τₚ₂ (s).
         particle_velocity: Velocities vₚ₁ and vₚ₂ (m/s).
 
     Returns:
-        The computed Φ(α, φ) (dimensionless).
+        The computed Φ(α, φ) in s².
 
     Examples:
         ```py
@@ -89,6 +90,8 @@ def get_phi_ao2008(
           the geometric collision rate of sedimenting droplets. Part 2.
           Theory and parameterization. New Journal of Physics, 10.
           https://doi.org/10.1088/1367-2630/10/7/075016
+        - The corrigendum corrects both denominators in Equation (76).
+          https://doi.org/10.1088/1367-2630/10/9/099802
     """
     # valid for v1 > v2, in pairwise comparison
     # Type narrowing: ensure arrays for indexing operations
@@ -130,14 +133,14 @@ def get_phi_ao2008(
 
 def _compute_phi_term1(
     terms: PhiComputeTerms,
-) -> Union[float, NDArray[np.float64]]:
+) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]:
     """Compute the first term of the Φ function.
 
      term_1 = {
         1 / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )\
         -  1 / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )
     }\
-        ×  ( vₚ₁ - vₚ₂ ) / ( 2 φ ( (vₚ₁ - vₚ₂ / φ) + (1 / τₚ₁) + (1 / τₚ₂) )² )
+        ×  (vₚ₁ - vₚ₂) / (2φ (((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂))²)
     """
     denominator1 = terms.v2 / terms.phi - (1 / terms.tau2) - (1 / terms.alpha)
     denominator2 = terms.v1 / terms.phi + (1 / terms.tau1) + (1 / terms.alpha)
@@ -145,7 +148,9 @@ def _compute_phi_term1(
     first_term = (1 / denominator1) - (1 / denominator2)
 
     common_denominator = (
-        (terms.v1 - terms.v2 / terms.phi) + (1 / terms.tau1) + (1 / terms.tau2)
+        ((terms.v1 - terms.v2) / terms.phi)
+        + (1 / terms.tau1)
+        + (1 / terms.tau2)
     )
 
     return first_term * (
@@ -155,7 +160,7 @@ def _compute_phi_term1(
 
 def _compute_phi_term2(
     terms: PhiComputeTerms,
-) -> Union[float, NDArray[np.float64]]:
+) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]:
     """Compute the second term of the Φ function.
 
     term₂ =
@@ -190,7 +195,7 @@ def _compute_phi_term2(
 
 def _compute_phi_term3(
     terms: PhiComputeTerms,
-) -> Union[float, NDArray[np.float64]]:
+) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]:
     """Compute the third term of the Φ function.
 
     term_3 =
@@ -200,7 +205,7 @@ def _compute_phi_term3(
         -  vₚ₁ / ( ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )² )\
         +  vₚ₂ / ( ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )² )
     }
-        ×  1 / ( 2φ ( (vₚ₁ - vₚ₂/φ ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
+        ×  1 / ( 2φ ( ((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
     """
     denominator1 = (terms.v1 / terms.phi) + (1 / terms.tau1) + (1 / terms.alpha)
     denominator2 = (terms.v2 / terms.phi) - (1 / terms.tau2) - (1 / terms.alpha)
@@ -213,7 +218,9 @@ def _compute_phi_term3(
     )
 
     shared_denominator = (
-        (terms.v1 - terms.v2 / terms.phi) + (1 / terms.tau1) + (1 / terms.tau2)
+        ((terms.v1 - terms.v2) / terms.phi)
+        + (1 / terms.tau1)
+        + (1 / terms.tau2)
     )
 
     return (first_component + second_component) / (

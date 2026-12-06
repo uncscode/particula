@@ -27,6 +27,8 @@ This is valid under the conditions when a_k ≪ η, ρ_w ≫ ρ, and Sv > 1, the
 
 Γ₁₂ = 2πR² ⟨|wᵣ|⟩ g₁₂
 
+The contact separation is R = a₁ + a₂. The kernel has units of m³/s.
+
 [Run the kernel comparison](../../../studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py)
 
 <a id="radial-relative-velocity"></a>
@@ -51,17 +53,24 @@ f(b) = (½)√π (b + 0.5⁄b) erf(b) + (½) exp(−b²)
 
 b = [g |τₚ₁ − τₚ₂|]⁄[√2 σ]
 
+The finite limit at equal settling speeds is f(0) = 1. The mean absolute
+radial speed then reduces to √(2⁄π) σ.
+
 ### ⟨|wᵣ|⟩ Ayala 2008:
 
-Here both particle inertia and gravitational effects are accounted for in the relative velocity calculation. Derived by Ayala et al. (2008) based on DNS results.
+The [Ayala et al. corrigendum](https://doi.org/10.1088/1367-2630/10/9/099802)
+also gives an approximation that combines the turbulent spread and the
+difference in settling speeds.
 
-⟨|wᵣ|⟩ = √(2⁄π) √[σ² + (π⁄8)(τₚ₁ + τₚ₂)² |g|²]
+⟨|wᵣ|⟩ = √(2⁄π) √[σ² + (π⁄8)(τₚ₁ − τₚ₂)² |g|²]
 
-### σ²: Direct Numerical Simulation Fit
+### σ²: Variance of relative velocity
 
 σ² = ⟨(v′^(2))²⟩ + ⟨(v′^(1))²⟩ − 2 ⟨v′^(1) v′^(2)⟩
 
-The term ⟨(v′^(2))²⟩ is the square of the RMS fluctuation velocity of droplet 2, and ⟨v′^(1) v′^(2)⟩ is the cross-correlation of the fluctuating velocities of droplets 1 and 2.
+The single-droplet terms are horizontal velocity variances, and the cross
+term is their covariance. All three have units of m²/s². Take the square root
+of the resulting variance to obtain σ in m/s for either radial-speed formula.
 
 <a id="horizontal-velocity-correlation"></a>
 
@@ -77,13 +86,7 @@ Cross term is defined as:
 
 ### f₂(R): Longitudinal velocity correlation
 
-f₂(R) = [1 ⁄ 2√(1 − 2β²)]  
-{  
- [1 + √(1 − 2β²)]  
- e^[-2R⁄((1 + √(1 − 2β²)) Lₑ)]  
- − [1 − √(1 − 2β²)]  
- e^[-2R⁄((1 − √(1 − 2β²)) Lₑ)]  
-}
+f₂(R) = d₁ exp(−R/e₁) − d₂ exp(−R/e₂)
 
 #### b₁, b₂, c₁, c₂, d₁, d₂, e₁, e₂: Definitions
 
@@ -109,25 +112,32 @@ z = τ_T ⁄ T_L
 
 β = (√2 λ) ⁄ L_e
 
+Use z for the temporal coefficients b₁, b₂, c₁ and c₂. Use β for the
+spatial coefficients d₁, d₂, e₁ and e₂. The c terms are in seconds and the
+e terms are in metres.
+
+For either ratio $x=z$ or $x=\beta$, the two decays become a damped
+oscillation when $2x^2>1$. Let $q=\sqrt{2x^2-1}$ and $w=s/(x^2 S)$,
+where $s$ is the lag or separation and $S$ is its integral scale. The
+mode difference evaluates to $e^{-w}[\cos(qw)+\sin(qw)/q]$. Its
+repeated-root limit is $e^{-w}(1+w)$. These forms follow from Ayala et
+al. (2008), Eqs. (58) and (63), and keep the correlation real across the
+transition.
+
 #### Φ(α, φ): Definitions
 
-For the case when taking vₚ₁ > vₚ₂.
+The pair-history term integrates the temporal and spatial correlation modes
+over both droplets’ settling histories. For one temporal mode with timescale
+α and one spatial mode with length φ, let t₁ and t₂ be the elapsed times and
+let s = |vₚ₁ t₁ − vₚ₂ t₂| be their vertical separation. The integrand in
+Eq. (72) is
 
-Φ(α, φ) = term_1 + term_2 + term_3
+(1 − s⁄(2φ)) exp[−s⁄φ − |t₁ − t₂|⁄α − t₁⁄τₚ₁ − t₂⁄τₚ₂].
 
-term_1 = { 
- 1 / ( (vₚ2/φ) − (1/τₚ2) − (1/α) ) − 
- 1 / ( (vₚ1/φ) + (1/τₚ1) + (1/α) ) 
-} × [ (vₚ1 − vₚ2) / (2φ ((vₚ1 − (vₚ2/φ)) + (1/τₚ1) + (1/τₚ2))² ) ]
-
-term_2 = { 
- 4 / [ ( (vₚ2/φ) + (1/τₚ2) + (1/α) )² − ( (vₚ2/φ) − (1/τₚ2) − (1/α) )² ] 
-} × [ (vₚ2) / (2φ ((1/τₚ1) − (1/α) + ((1/τₚ2) + (1/α))(vₚ1/vₚ2)) ) ]
-
-term_3 = { 
- 2φ / ( (vₚ1/φ) + (1/τₚ1) + (1/α) ) − 
- 2φ / ( (vₚ2/φ) − (1/τₚ2) − (1/α) ) 
-} × [ 1 / (2φ ((vₚ1 − (vₚ2/φ)) + (1/τₚ1) + (1/τₚ2)) ) ]
+Integrate over t₁ and t₂ from zero to infinity to obtain Φ in s². In the
+closed form, both affected denominators in Eq. (76) use (vₚ₁ − vₚ₂)⁄φ,
+as corrected by the [authors’ corrigendum](https://doi.org/10.1088/1367-2630/10/9/099802).
+This grouping keeps the entire term in inverse seconds.
 
 #### Ψ(α, φ): Definitions
 
@@ -236,7 +246,11 @@ Time correlation decay for turbulent trajectories:
 
 Length scale linked to fluid flow:
 
-λ = u' √[15 ν² ⁄ ε]
+λ = u′ √[15 ν ⁄ ε]
+
+Here ν is kinematic viscosity in m²/s and ε is dissipation in m²/s³. For
+the flow in Figure 18(a), this gives λ ≈ 9.9 mm. Part I reports 0.991 cm
+for that DNS flow in Table 4.
 
 ### τ_p: Droplet Inertia Time
 

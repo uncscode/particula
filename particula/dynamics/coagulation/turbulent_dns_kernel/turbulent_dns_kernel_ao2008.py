@@ -247,8 +247,8 @@ def get_turbulent_dns_kernel_ao2008_via_system_state(
         )
     )
 
-    # 5. Relative velocity variance
-    velocity_dispersion = get_relative_velocity_variance(
+    # The radial-velocity closure takes standard deviation in m/s.
+    velocity_variance = get_relative_velocity_variance(
         fluid_rms_velocity=fluid_rms_velocity,
         collisional_radius=collisional_radius,
         particle_inertia_time=particle_inertia_time,
@@ -259,10 +259,12 @@ def get_turbulent_dns_kernel_ao2008_via_system_state(
         lagrangian_taylor_microscale_time=lagrangian_taylor_microscale_time,
     )
 
-    # Compute Kernel Values
+    if np.any(velocity_variance < 0):
+        raise ValueError("relative velocity variance must be nonnegative")
+
     return get_turbulent_dns_kernel_ao2008(
         particle_radius=particle_radius,
-        velocity_dispersion=np.abs(velocity_dispersion),
+        velocity_dispersion=np.sqrt(velocity_variance),
         particle_inertia_time=particle_inertia_time,
         stokes_number=stokes_number,
         kolmogorov_length_scale=kolmogorov_length_scale,

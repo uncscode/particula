@@ -17,11 +17,11 @@ from particula.util.validate_inputs import validate_inputs
     }
 )
 def get_psi_ao2008(
-    alpha: Union[float, NDArray[np.float64]],
-    phi: Union[float, NDArray[np.float64]],
+    alpha: Union[complex, NDArray[np.float64]],
+    phi: Union[complex, NDArray[np.float64]],
     particle_inertia_time: Union[float, NDArray[np.float64]],
     particle_velocity: Union[float, NDArray[np.float64]],
-) -> Union[float, NDArray[np.float64]]:
+) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]:
     """Compute the function Ψ(α, φ) for the k-th droplet.
 
     This function calculates Ψ(α, φ) for the droplet collision kernel in the
@@ -30,18 +30,19 @@ def get_psi_ao2008(
     - Ψ(α, φ) = 1 / ((1/τₚₖ) + (1/α) + (vₚₖ/φ))
                 - (vₚₖ / (2φ ((1/τₚₖ) + (1/α) + (vₚₖ/φ))²))
         - τₚₖ is the inertia timescale of the droplet (s),
-        - α is a parameter related to turbulence (dimensionless),
-        - φ is a characteristic velocity/timescale parameter (m/s),
+        - α is the temporal correlation scale (s),
+        - φ is the spatial correlation scale (m),
         - vₚₖ is the droplet velocity (m/s).
 
     Args:
-        alpha: Parameter related to turbulence (dimensionless).
-        phi: Characteristic velocity or timescale parameter (m/s).
+        alpha: Temporal correlation scale (s).
+        phi: Spatial correlation scale (m). Complex scales represent
+            damped oscillatory modes and must have positive real parts.
         particle_inertia_time: Inertia timescale of the droplet τₚₖ (s).
         particle_velocity: Velocity of the droplet vₚₖ (m/s).
 
     Returns:
-        The value of Ψ(α, φ) (dimensionless).
+        The value of Ψ(α, φ) in s.
 
     Examples:
         ``` py

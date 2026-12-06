@@ -351,3 +351,23 @@ def compute_e2(
             https://doi.org/10.1088/1367-2630/10/7/075016
     """
     return beta**2 * eulerian_integral_length / (1 + np.sqrt(1 - 2 * beta**2))
+
+
+def _correlation_modes(
+    ratio: float, integral_scale: float
+) -> tuple[complex, complex, complex, complex]:
+    """Return the two modes of the exponential or damped cosine correlation."""
+    root = complex(np.emath.sqrt(1 - 2 * ratio**2))
+    # Near the repeated root, balance the quadratic limit error against
+    # cancellation between the two modes.
+    resolution = np.cbrt(np.finfo(float).eps)
+    if abs(root) < resolution:
+        root = complex(0, resolution)
+    long_fraction = (1 + root) / 2
+    short_fraction = ratio**2 / (1 + root)
+    return (
+        long_fraction / root,
+        short_fraction / root,
+        long_fraction * integral_scale,
+        short_fraction * integral_scale,
+    )
