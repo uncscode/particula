@@ -8,12 +8,14 @@
 # 7 July. Each file samples a different day and has its own time axis.
 #
 # From the Particula checkout, install the reader and figure dependencies with
-# `pip install ".[data,plot]"`. Both excerpts ship in the example download.
+# `pip install ".[data]"`. Both excerpts ship in the example download.
 # The counter excerpt contains the first 21 physical lines of the original file.
 # The mobility excerpt contains its 24-line preamble, column headings and first
-# scan. To reproduce the excerpts, take those same lines from the pinned
-# [counter log](https://github.com/Gorkowski/particula-dev-data/blob/4e56f7da0d29b6c5cb08d8dcc36cf40c990ef8b8/particula_beta/data/tests/example_data/CPC_3010_data/CPC_3010_data_20220709_Jul.csv)
-# and [mobility export](https://github.com/Gorkowski/particula-dev-data/blob/4e56f7da0d29b6c5cb08d8dcc36cf40c990ef8b8/particula_beta/data/tests/example_data/SMPS_data/2022-07-07_095151_SMPS.csv).
+# scan (26 physical lines in all). Keep the incomplete first counter line and
+# the sizer preamble when copying: the example uses both to interpret the data.
+# The original exports are available as plain text in the full
+# [counter log](https://uncscode.github.io/particula/study-data/measurement-exports/CPC_3010_data/CPC_3010_data_20220709_Jul.csv)
+# and [mobility export](https://uncscode.github.io/particula/study-data/measurement-exports/SMPS_data/2022-07-07_095151_SMPS.csv).
 #
 # The code locates the excerpts from the checkout or extracted download. Each
 # named profile supplies its own delimiter, timestamp convention and units.

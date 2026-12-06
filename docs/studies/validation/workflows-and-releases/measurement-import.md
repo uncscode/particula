@@ -46,27 +46,27 @@ spectra and unsorted campaign aggregations have different resource needs.
 
 ## Compare with the original field exports
 
-The [pinned beta checkout](https://github.com/uncscode/particula-beta/tree/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data)
-contains the following source files. To replay the checksum-pinned comparison
-from the Particula checkout, run:
+Particula includes the five original CSVs under
+`website/public/study-data/measurement-exports/`. From the repository root, point the
+field checks at that directory. The tests verify the original file checksums
+as they compare the imported scans with the recorded values. These copies
+preserve the bytes archived in Particula Beta at revision
+`112974887c6f805dbac35e585a4e6d305301421e`.
 
 ```bash
-git clone https://github.com/uncscode/particula-beta .artifacts/particula-beta
-git -C .artifacts/particula-beta checkout 112974887c6f805dbac35e585a4e6d305301421e
-PARTICULA_BETA_FIXTURES=.artifacts/particula-beta/particula_beta/data/tests/example_data \
+PARTICULA_BETA_FIXTURES=website/public/study-data/measurement-exports \
     python -m pytest particula/data/tests/field_export_test.py
 ```
 
-The
-`cpc-3010` and `smps-aim` profiles declare the columns, units and clock.
+The `cpc-3010` and `smps-aim` profiles declare the columns, units and clock.
 
 | Export | Reopened readings | Independent check |
 | --- | ---: | --- |
-| CPC, 9 July 2022 | 33,267 | All 13 split pairs recovered. First span 1–2 yields 32,660 counts/s and 290.25 K. |
-| CPC, 10 July 2022 | 35,297 | No repairs. Source timestamps and both channels agree with the beta formatter. |
-| AIM, 7 July 2022 | 2,854 × 203 | Maximum relative difference between integrated spectra and printed totals is 4.97 × 10⁻⁶. All scans retain the detector flow and incomplete-scan warnings. |
-| AIM, 10 July 2022 | 1,015 × 203 | All source spectrum values match after conversion from cm⁻³ to m⁻³. |
-| AIM chamber, 25 September 2023 | 336 × 216 | The same profile binds a distinct diameter grid and preserves all 216 channels. |
+| [CPC, 9 July 2022](../../../../website/public/study-data/measurement-exports/CPC_3010_data/CPC_3010_data_20220709_Jul.csv) | 33,267 | All 13 split pairs recovered. First span 1–2 yields 32,660 counts/s and 290.25 K. |
+| [CPC, 10 July 2022](../../../../website/public/study-data/measurement-exports/CPC_3010_data/CPC_3010_data_20220710_Jul.csv) | 35,297 | No repairs. Source timestamps and both channels agree with the beta formatter. |
+| [AIM, 7 July 2022](../../../../website/public/study-data/measurement-exports/SMPS_data/2022-07-07_095151_SMPS.csv) | 2,854 × 203 | Maximum relative difference between integrated spectra and printed totals is 4.97 × 10⁻⁶. All scans retain the detector flow and incomplete-scan warnings. |
+| [AIM, 10 July 2022](../../../../website/public/study-data/measurement-exports/SMPS_data/2022-07-10_094659_SMPS.csv) | 1,015 × 203 | All source spectrum values match after conversion from cm⁻³ to m⁻³. |
+| [AIM chamber, 25 September 2023](../../../../website/public/study-data/measurement-exports/chamber_data/2023-09-25_160155_SMPS.csv) | 336 × 216 | The same profile binds a distinct diameter grid and preserves all 216 channels. |
 
 For July 9, independently join a comma-terminated partial row and its numeric
 continuation to recover five fields. Compare the original line numbers, epoch
@@ -98,7 +98,7 @@ the counter mean and a null sizer concentration.
 | Counter detector rate | 1,203 | 20–21 | 17,260.6 counts/s |
 | Sizer vendor number concentration | 40 | 0–1 | 1.38240 × 10¹⁰ m⁻³ |
 
-The comparison uses the 10 July files in the [pinned checkout above](#compare-with-the-original-field-exports).
+The comparison uses the 10 July files in the [included field exports](#compare-with-the-original-field-exports).
 The reference decoder reads the counter's Unix timestamp and the sizer's
 printed date and scan start with Python's CSV reader. It interprets the
 sizer clock as UTC per the donor settings, converts the printed concentration
@@ -113,15 +113,14 @@ of scan starts. Excluding the incomplete-scan flag leaves 60 null sizer means
 and preserves the 1,203 counter samples. Actual exposure within those
 windows remains unknown.
 
-Use the same donor checkout and `PARTICULA_BETA_FIXTURES` directory as in the
-single-instrument comparison above. This command imports into temporary
+Run this second check from the Particula repository root. It imports into temporary
 datasets, reopens them lazily and checks the entire hour. To reuse archived
 datasets produced with the earlier importer, set `PARTICULA_CAMPAIGN_DATASETS`
 to a directory containing the two completed datasets named `counter` and
 `sizer`. The test verifies the source digest of each.
 
 ```bash
-PARTICULA_BETA_FIXTURES=.artifacts/particula-beta/particula_beta/data/tests/example_data \
+PARTICULA_BETA_FIXTURES=website/public/study-data/measurement-exports \
     python -m pytest particula/data/tests/campaign_field_test.py
 ```
 

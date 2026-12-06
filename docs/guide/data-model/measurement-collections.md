@@ -10,8 +10,8 @@ grids, and source diagnostics.
 
 To reproduce the hour below, install the measurement dependencies with
 `python -m pip install "particula[data]"`. Save the July 10
-[counter log](https://raw.githubusercontent.com/uncscode/particula-beta/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data/CPC_3010_data/CPC_3010_data_20220710_Jul.csv)
-and [mobility sizer export](https://raw.githubusercontent.com/uncscode/particula-beta/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data/SMPS_data/2022-07-10_094659_SMPS.csv)
+[counter log](../../../website/public/study-data/measurement-exports/CPC_3010_data/CPC_3010_data_20220710_Jul.csv)
+and [mobility sizer export](../../../website/public/study-data/measurement-exports/SMPS_data/2022-07-10_094659_SMPS.csv)
 in the same working directory, keeping their filenames. Run the Python blocks
 from that directory. Each import writes a Parquet dataset that you can reopen
 for later comparisons.
