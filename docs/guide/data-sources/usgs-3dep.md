@@ -114,5 +114,11 @@ and units, then subtract the local terrain elevation. Use the raster's validity
 mask at the sample location. A masked cell has unknown elevation, while a
 valid zero means terrain at the datum surface. [Edition metadata](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/historical/n34w113/USGS_1_n34w113_20260601.xml) · [USGS datum guidance](https://www.usgs.gov/faqs/what-projection-horizontal-datum-vertical-datum-and-resolution-a-usgs-digital-elevation-model)
 
+For example, an inlet surveyed at 350.00 m NAVD88 at this coordinate would sit
+3.84 m above the sampled terrain (350.00 − 346.16 m). This difference uses the
+DEM cell as the ground reference. For a mast with a measured inlet height above
+the local ground, retain that field measurement when comparing near-surface
+observations.
+
 Run the [Glendale terrain example](../../studies/examples/glendale_terrain.py)
 to reproduce the site calculation and inspect the surrounding terrain.

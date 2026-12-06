@@ -14,6 +14,12 @@ Zenodo gives a dataset a **concept DOI** that follows its latest published versi
 particula-data zenodo-preview 10.5281/zenodo.19103877
 ```
 
+For an exact replay, preview the version printed in the study before choosing files. The concept DOI above can resolve to a newer inventory. This command lets you check that the cited edition contains the counter CSV before downloading it:
+
+```bash
+particula-data zenodo-preview 10.5281/zenodo.22008294
+```
+
 ## Retrieve and verify the counter measurements
 
 The Antarctic study used record `22008294`. Supply that version and the exact counter filename, including spaces. The first command checks the bytes against the archived size and MD5 and saves the CSV under `data/22008294/`. The second verifies the local SHA-256 against its receipt offline.

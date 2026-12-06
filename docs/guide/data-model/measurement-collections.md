@@ -9,18 +9,27 @@ grids, and source diagnostics.
 ## Import the July 10 instrument files
 
 To reproduce the hour below, install the measurement dependencies with
-`python -m pip install "particula[data]"`. Save the July 10
-[counter log](https://raw.githubusercontent.com/uncscode/particula-beta/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data/CPC_3010_data/CPC_3010_data_20220710_Jul.csv)
-and [mobility sizer export](https://raw.githubusercontent.com/uncscode/particula-beta/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data/SMPS_data/2022-07-10_094659_SMPS.csv)
-in the same working directory, keeping their filenames. Run the Python blocks
-from that directory. Each import writes a Parquet dataset that you can reopen
-for later comparisons.
+`python -m pip install "particula[data]"`. Download the
+[field exports ZIP](../../../website/public/study-data/measurement-exports.zip)
+to your working directory. Extract it once, then run the Python blocks from
+that same directory.
+
+```bash
+python -m zipfile -e measurement-exports.zip measurement-exports
+```
+
+The July 10 logs are in separate instrument folders. Each import writes a
+Parquet dataset that you can reopen for later comparisons.
 
 ```python
+from pathlib import Path
 from particula.data import import_to_parquet
 
-import_to_parquet("CPC_3010_data_20220710_Jul.csv", "counter-dataset", profile="cpc-3010")
-import_to_parquet("2022-07-10_094659_SMPS.csv", "mobility-dataset", profile="smps-aim")
+exports = Path("measurement-exports")
+import_to_parquet(exports / "CPC_3010_data/CPC_3010_data_20220710_Jul.csv",
+                  "counter-dataset", profile="cpc-3010")
+import_to_parquet(exports / "SMPS_data/2022-07-10_094659_SMPS.csv",
+                  "mobility-dataset", profile="smps-aim")
 ```
 
 For your own files, [choose an import profile](measurements.md) that matches

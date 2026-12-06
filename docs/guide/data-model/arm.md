@@ -86,6 +86,12 @@ pressure and humidity. Run `particula-data verify` on your downloaded file
 to identify the exact copy by its SHA-256 and processing version.
 [Public reference file](https://github.com/ARM-DOE/arm-test-data/blob/7c805763e93a2bd2aab339ff1030803b7e29c3e1/data/sgpmetE13.b1.20190101.000000.cdf)
 
+As a unit check, 273.807 K corresponds to about 0.66 °C, and 97,900 Pa
+to 97.9 kPa. A water saturation ratio of 0.864 corresponds to 86.4%
+relative humidity. When passing the returned state into a simulation, use
+its Kelvin temperature, pascal pressure and fractional saturation ratio
+directly. A second percent-to-fraction conversion would give 0.00864.
+
 For a simulation with another condensable species followed by water,
 supply that species' saturation ratio from the study configuration. With
 the example value of 0.2, the two columns are `[0.2, 0.864]`.

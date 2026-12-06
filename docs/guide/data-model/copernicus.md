@@ -42,6 +42,13 @@ form to find the accepted variable names, dates and formats.
 }
 ```
 
+When pairing this field with the [NASA MAIAC tiles](earthdata.md#find-the-science-file-and-verify-the-download),
+use the same region in each service's coordinate order. The ADS area above
+starts at the northwest corner. The matching Earthdata search starts at the
+southwest corner: `--bbox -109.1 31.3 -103 37`. Matching bounds selects a
+common region; use each satellite observation's time when comparing it with
+the 18:00 UTC analysis.
+
 Run this command once. Copy the job ID it prints. Submission confirms that
 ADS accepted the request. File generation can take longer.
 

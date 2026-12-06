@@ -46,19 +46,21 @@ spectra and unsorted campaign aggregations have different resource needs.
 
 ## Compare with the original field exports
 
-The [pinned beta checkout](https://github.com/uncscode/particula-beta/tree/112974887c6f805dbac35e585a4e6d305301421e/particula_beta/data/tests/example_data)
-contains the following source files. To replay the checksum-pinned comparison
-from the Particula checkout, run:
+The [field exports ZIP](../../../../website/public/study-data/measurement-exports.zip)
+contains the five original CSVs with their instrument folder names. From the
+repository root, extract the archive once into the local artifacts directory.
+The tests verify the original file checksums
+as they compare the imported scans with the recorded values. These copies
+preserve the bytes archived in Particula Beta at revision
+`112974887c6f805dbac35e585a4e6d305301421e`.
 
 ```bash
-git clone https://github.com/uncscode/particula-beta .artifacts/particula-beta
-git -C .artifacts/particula-beta checkout 112974887c6f805dbac35e585a4e6d305301421e
-PARTICULA_BETA_FIXTURES=.artifacts/particula-beta/particula_beta/data/tests/example_data \
+python -m zipfile -e website/public/study-data/measurement-exports.zip .artifacts/measurement-exports
+PARTICULA_BETA_FIXTURES=.artifacts/measurement-exports \
     python -m pytest particula/data/tests/field_export_test.py
 ```
 
-The
-`cpc-3010` and `smps-aim` profiles declare the columns, units and clock.
+The `cpc-3010` and `smps-aim` profiles declare the columns, units and clock.
 
 | Export | Reopened readings | Independent check |
 | --- | ---: | --- |
@@ -98,7 +100,7 @@ the counter mean and a null sizer concentration.
 | Counter detector rate | 1,203 | 20–21 | 17,260.6 counts/s |
 | Sizer vendor number concentration | 40 | 0–1 | 1.38240 × 10¹⁰ m⁻³ |
 
-The comparison uses the 10 July files in the [pinned checkout above](#compare-with-the-original-field-exports).
+The comparison uses the 10 July files in the [included field exports](#compare-with-the-original-field-exports).
 The reference decoder reads the counter's Unix timestamp and the sizer's
 printed date and scan start with Python's CSV reader. It interprets the
 sizer clock as UTC per the donor settings, converts the printed concentration
@@ -113,15 +115,14 @@ of scan starts. Excluding the incomplete-scan flag leaves 60 null sizer means
 and preserves the 1,203 counter samples. Actual exposure within those
 windows remains unknown.
 
-Use the same donor checkout and `PARTICULA_BETA_FIXTURES` directory as in the
-single-instrument comparison above. This command imports into temporary
+Run this second check from the Particula repository root. It imports into temporary
 datasets, reopens them lazily and checks the entire hour. To reuse archived
 datasets produced with the earlier importer, set `PARTICULA_CAMPAIGN_DATASETS`
 to a directory containing the two completed datasets named `counter` and
 `sizer`. The test verifies the source digest of each.
 
 ```bash
-PARTICULA_BETA_FIXTURES=.artifacts/particula-beta/particula_beta/data/tests/example_data \
+PARTICULA_BETA_FIXTURES=.artifacts/measurement-exports \
     python -m pytest particula/data/tests/campaign_field_test.py
 ```
 
