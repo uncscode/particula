@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.2686563230017782,
+  "package_source_sha256": "17dcd97b45289d3487eb8f296e20b6bf82a3c5172f276c028371e6f4761fed3e",
+  "scientific_source_sha256": "0841a0860ce5a3184ca9c605688b734e140b39aa9503a076a89d3d46d3ffff7a",
+  "input_sha256": {
+    "website/public/study-data/braun-contrail-water/study.zip": "bbd0cabb98a676a796a959d698676495e43a6a7f15cd067dd8402ddd956145e3",
+    "studies/braun-contrail-water/actual-blanks/blanks.py": "2502def1adb7f46fc40779b2caddf65a644a47d15d33bfc1a5a2f3f9f3d9b032",
+    "studies/braun-contrail-water/confidence/analysis.py": "082fd94950c40abcd0906f31eb966917a3818c95d62e17d7d1f01db8fd1eef6b",
+    "studies/braun-contrail-water/figures/toc.svg.in": "c65c8551b4fb185138da4a7bad50c26a62da4b679901c3233f934b5964df1d9b",
+    "studies/braun-contrail-water/parcel/flight_checks.py": "ba57618d63c3a2dfba67e2d0196648dc0d7451a5c8944eaac76d0b4639baf6cf",
+    "studies/braun-contrail-water/parcel/inverse/challenge.py": "3043386edb20f7e442521cb6caac1791923779b3ddd924b19d33f72e3550a1f6",
+    "studies/braun-contrail-water/parcel/inverse/differentiate.py": "e5f9a5fcf1fc66e412b07d47536931444dc40477b0ee888baad184f6a0189710",
+    "studies/braun-contrail-water/parcel/inverse/envelope.py": "e9678da23627895b3235b3848060879c2d9cb3d3b99e19f5fca95d0dcc5d71bb",
+    "studies/braun-contrail-water/parcel/inverse/fit.py": "593d4cf170e38480755732c9aa7870f433f6084aa49b293dd74b6b86766d99cd",
+    "studies/braun-contrail-water/parcel/inverse/gas_witnesses.py": "666c04a1f0543db1e24026d505ba186f7dc0c40da2e7f00a0a9d82bb6ecfc292",
+    "studies/braun-contrail-water/parcel/inverse/response.py": "bfb254c28fddc8ed4f6b4c1befca5925ef7c705790d7cdfb8bb075bc22bfcb6d",
+    "studies/braun-contrail-water/parcel/inverse/terminal.py": "c9ac4de00720aa77482d8d4dedb255ce535d468a636a33aa4dd15a0b2e0f3e86",
+    "studies/braun-contrail-water/parcel/inverse/tracer_gate.py": "cd005fe4827470b4833d2d1a087b982eddf5b030d62d18b225d01cc5d3758f8c",
+    "studies/braun-contrail-water/parcel/inverse/witnesses.py": "d60445041fa4ee89ac047aea9ba92151fddecfebddffd9079c7af40b3f819b20",
+    "studies/braun-contrail-water/parcel/joint_closure.py": "c8f8a852d4803a1b4bdc2c4bde6dd9b231b5f3b1b1ceaf6d9214a14164a772c3",
+    "studies/braun-contrail-water/parcel/physics/benchmark.py": "b32c15804591110ec9f96434433d68daf41fc538dcae49ab420401d1d8207e3d",
+    "studies/braun-contrail-water/parcel/physics/parcel.cu": "6e8ef618b9e933f030ff52aae2f6f22343d5bf1a7c20cccd28835f8148f605d4",
+    "studies/braun-contrail-water/parcel/physics/qualify.py": "bdd8951a669fe2f9be89b04fc1cee8f6048040f2a6198578acfac7cc9d9d47fd",
+    "studies/braun-contrail-water/parcel/physics/run.py": "1c5ea57d02eb167d97727e947d03d57c572855ab2b706ac09c4fdc9c5629fd5e",
+    "studies/braun-contrail-water/parcel/source_checks.py": "c1b99771e29af7e1098fb39df3b2a37c545045e58525f83a0e8e51e462b85809",
+    "studies/braun-contrail-water/parcel/thermal_check.py": "54d5b80f9c36fa4fabfeab2f175e56f9d696d471521fd024ef96ccee0c345864",
+    "studies/braun-contrail-water/parcel/three_scenarios.py": "49695b08db8db518baf32e64448ad36d895afe331ea68985c421f17f502430ad",
+    "studies/braun-contrail-water/plume/area.py": "028ce3a42a1d50c8f9b2397436c50d5812aa529dcd07ff1ec087e9fb585c881d",
+    "studies/braun-contrail-water/plume/diagnose.py": "fa64e5ba823acc576afeb148e084ffbe83c0a835622e4f19f9eb10482efdefcb",
+    "studies/braun-contrail-water/plume/optical.py": "748f0579f654cd0b034488ba39a5daef7089ff408b860ae9e7dab1769157aa07",
+    "studies/braun-contrail-water/plume/replot.py": "6d1cd726e681d47a43c74cca07a3537c78a7040d0f900669a4e0e609f72837b9",
+    "studies/braun-contrail-water/plume/study.py": "24bbd680a02f82b990a834cb4bf8146981d6be021f724a4309f74b9088ad8186",
+    "studies/braun-contrail-water/plume/transfer.py": "b2b281de85d5cc5624a8831db34fcbea8238b59e200d3893d71f001dc9ebd14a",
+    "studies/braun-contrail-water/pulse/budget.py": "3b069b4ec5ea64d0bf6548f18ea145cff6790e32e0ea537d2b709efb1ef98bde",
+    "studies/braun-contrail-water/pulse/detector.py": "c0379754056aa686a2d7ac0650586ad9ac2fc88e4ceb302a80f675b0a53b537c",
+    "studies/braun-contrail-water/pulse/optics/matched_figure.py": "8ebdffea6d5102f9b3fcebb91a5b3d635c0af9b1870e3749a5ab35ac7f5a0b8e",
+    "studies/braun-contrail-water/pulse/optics/optical_operator.py": "c4924054c349e94d4cba2942b3097036b3ec8b2c0cc16f84df0530cd7b50497b",
+    "studies/braun-contrail-water/pulse/optics/overview.py": "94d6c5e5ad6db90b0bbf740485e295947b0fcbb728cb9aa966b8c4ee54b5ccbe",
+    "studies/braun-contrail-water/pulse/optics/pulse_predictions.py": "ed14236f74174a96a3053c0ba1ef963b5187e9f9da21c7065310423b2af4226b",
+    "studies/braun-contrail-water/pulse/optics/raw_histogram.py": "f267c8ea3ed3eddf229cdd1f1ac910311f16fa595b9948ff6739301af9a84f07",
+    "studies/braun-contrail-water/pulse/optics/refined_refit.py": "2b1912442a84d64f49aee4ce10a93140a95f054f5115d436e829540b96480d9c",
+    "studies/braun-contrail-water/pulse/optics/refit.py": "e0a2691cf743ba2658adcdb14d93c1c77d181736f114e11ad243c269872ef396",
+    "studies/braun-contrail-water/pulse/optics/refit_identical.py": "fa17b1f77efe54899c22b93507b7584821967efc95a344f7c6df15c8dae7893c",
+    "studies/braun-contrail-water/pulse/optics/refit_mass.py": "34fd982856bb099e13b4ab277e322acb35dfa6f896d48b528dddb5d9f5b00f4c",
+    "studies/braun-contrail-water/pulse/optics/refit_native.py": "64259f1485db2699010c745f36edbc0a3739faa8f5f0162c96ea9d2ca132bab3",
+    "studies/braun-contrail-water/pulse/optics/refitted_power.py": "a99d820337fac402c80e430160c158b68007eb2604dfcc57fb1df14294ac6e31",
+    "studies/braun-contrail-water/pulse/optics/scattering.py": "c381f2a159320e2ec1a7711cde4a4d7534d23f349a90c235418c2681eab0283e",
+    "studies/braun-contrail-water/pulse/optics/scattering_accuracy.py": "79180a8a59a63f1ec00a4031bb2c68f7db37264e81103f8a98413229168663d5",
+    "studies/braun-contrail-water/pulse/optics/source_power.py": "a2cdc387943cbba710ce7008a576295c7f8d75034dcc159105835352c06958ab",
+    "studies/braun-contrail-water/pulse/two_splits.py": "2899202c4aa56351c96a18ade4dc25b3639b506d9d2caf83c60d20667dc6064e",
+    "studies/braun-contrail-water/replay.py": "2e01838710c420eb66e799ea9bba43bf33121bf4fd54cebc7b89cc4e44304a8a",
+    "studies/braun-contrail-water/replot.py": "7ff1b5800272590d58e6ee2da4060151329a48ad7b31338c6cbf32d1f4ef711a",
+    "studies/braun-contrail-water/spectra/calibration.py": "357137e1f8817cb65e0cc5298ab5535842c0bff6b4a9641e169f042ff629fcb9",
+    "studies/braun-contrail-water/spectra/extract.py": "41c66f8683620f75bd0779be0e2ddf8dfc9c31861de6b6653e0a8b618df26652",
+    "studies/braun-contrail-water/spectra/moments.py": "12892400f4af0318a6f4c50a6f3486bf690a71dc8c16bfdbbeb0e94bfb448da3",
+    "studies/braun-contrail-water/spectra/reading.py": "0c8b53af31d34e049cfae40fc5237efdd96c4437ce6141a36faa085302dd27f8",
+    "studies/braun-contrail-water/spectra/shared.py": "259d008a22ced79de0bc9304822b5ed1d2e18dc8f5849861616cb6b2b82a0c0e",
+    "studies/braun-contrail-water/spectra/smooth.py": "0adb306a2a1ee6ab3d491bf222d431e230de47a5308090c2c5187dd4df2b2086",
+    "studies/braun-contrail-water/spectra/subchannel.py": "6ea10714f7c8b2d9d98197b94d14dd38201bc54d1eac356d192f470b0dcbe8d1",
+    "studies/braun-contrail-water/tracer/extract.py": "fd535263c103a5fefa2df54bd661437eca2acf534d0f7a07552807ce303926de",
+    "studies/braun-contrail-water/tracer/passage_water.py": "9e0a0ef2e5648d6fa7d5dd101ad08cc04aa16789990797d4cfccf22f7deb1691",
+    "studies/braun-contrail-water/tracer/plot.py": "82e890942667b166e5218253910dfd0d8557c94442fbf4a91d4372571688c0f0"
+  },
+  "example": "braun-contrail-water",
+  "fingerprint": "5ffa8a5238eaa0dc5acdb5a0b2e20478251c1454e2f82444b43548914a134142",
+  "source": "docs/studies/literature/braun-contrail-water/check_budget.py",
+  "revision": "b17d427a0f1d657aaddc570bd8ae6c3208010a76",
+  "package_dirty": false,
+  "executed_at": "2026-12-06T17:38:48.429219+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Low ice inventory: 7.54 kg per equivalent kg H\u2082 (0.84 times the emitted water)\nHigh ice inventory: 41.11 kg per equivalent kg H\u2082 (4.60 times the emitted water)\n"
+      }
+    ],
+    [
+      {
+        "text": "Low case, total variation against flight: 0.0000384\nHigh case, total variation against flight: 0.0000384\nLargest difference between the cases in one channel: 3.1e-11\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "2dbceeeedfc23e34a9fc6375d9a235ae1633eda89b4adb1127131b50307827a3"
+  }
+}
