@@ -11,6 +11,12 @@ column above a station. Earthdata offers satellite and aircraft products, while 
 Atmosphere Data Store supplies gridded atmospheric fields. When reproducing a
 published study, use its Zenodo version DOI to retrieve the authors' original files.
 
+If you already have a file, start with what you want to recover from it:
+
+- For a counter log or a mobility-sizer export, [read the two bundled instrument excerpts](../../studies/examples/measurement_import.py) to trace a repaired count rate and reconstruct a scan total. You can run both without an archive account.
+- For a downloaded ARM file, choose the [surface weather conversion](../data-model/arm.md#convert-a-utc-observation-to-model-inputs) or the [aerosol instrument reader](../data-model/arm-aerosol.md#read-a-size-distribution) according to its datastream.
+- For a NASA granule, [match the product to a reader](../data-model/earthdata.md#choose-a-reader-for-a-downloaded-file) before installing a file-format dependency.
+
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
 | [Zenodo](zenodo.md) | Original files deposited with a study, including instrument data and supplementary tables | Preview filenames, byte counts, MD5 checksums and attribution by record ID or Zenodo DOI | Public files by version DOI and filename. [Zenodo records API](https://developers.zenodo.org/#records) |

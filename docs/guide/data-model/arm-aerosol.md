@@ -46,6 +46,13 @@ integrates to **4.3453 × 10⁶ m⁻³** across the supplied bins. ARM's
 difference has not been established. Keep both values and check the size
 range and processing notes before using either as a comparison target.
 
+To compare this scan with a counter reporting cm⁻³, divide both concentrations
+by one million. The bin integral becomes 4.3453 cm⁻³ and the archived total
+becomes 8.2041 cm⁻³. Converting units preserves their discrepancy. If the
+counter reports counts per second, first establish its sample flow before
+comparing the two instruments. The [counter log example](../../studies/examples/measurement_import.py)
+shows where that distinction enters an import.
+
 For a number-per-decade spectrum, bin concentration equals
 `dN_dlogDp × log10(upper / lower)` after unit conversion. PCASP supplies
 number per bin. Its reader divides by the measured log width to expose the

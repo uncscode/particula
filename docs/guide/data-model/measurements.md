@@ -5,6 +5,19 @@ Use `particula.data` for a new delimited format and `particula.instruments`
 for a named instrument. A measurement carries a Polars scan table, its units,
 the source profile, any coordinate grids, and diagnostics.
 
+## Start with a local instrument file
+
+Use the [counter and mobility-sizer walkthrough](../../studies/examples/measurement_import.py)
+for a first import. Its two short files let you check a result against the
+original text: two split logger lines form one counter reading, while the
+sizer's bin concentrations sum to its printed scan total. Choose a profile
+by instrument and export layout. The counter yields a count rate in counts/s;
+the integrated sizer spectrum yields a number concentration in cm⁻³.
+
+For a new delimited layout, [map its columns with a custom profile](#choose-an-import-profile).
+For a long recording, [stream the rows to Parquet](#work-with-a-dataset-larger-than-memory)
+before selecting columns or calculating averages.
+
 ## Authenticate once and download archive files
 
 Use `particula.data.sources` to find, download, and verify original archive

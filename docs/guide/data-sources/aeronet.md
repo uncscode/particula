@@ -36,6 +36,8 @@ print(first.numeric("AOD_500nm"), first.numeric("Exact_Wavelengths_of_AOD(um)_50
 print(first.numeric("AOD_1640nm"))
 ```
 
+For a model comparison, 0.500600 µm corresponds to 500.6 nm. Use the exact wavelength if you can evaluate the model there. To compare with a 550 nm map, first obtain a spectral estimate at 550 nm and match the observation time to the map. The [CAMS example](../data-model/copernicus.md#plot-aerosol-optical-depth) shows the grid and analysis time associated with that field.
+
 For fine- and coarse-mode estimates, change the product to SDA while keeping the site, dates and quality level fixed. Read the fields by their original archive names. At the first timestamp the retrieved total AOD is 0.155373, comprising 0.083284 fine-mode and 0.072089 coarse-mode AOD. The SDA total is a spectral fit and can differ from the direct AOD measurement at the nominal 500 nm wavelength.
 
 ```python

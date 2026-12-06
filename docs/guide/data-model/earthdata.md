@@ -49,6 +49,15 @@ identifies one science file, including its granule ID and collection ID.
 
 ```bash
 particula-data earthdata-search --short-name MCD19A2 --version 061 --start 2025-01-01T00:00:00Z --end 2025-01-01T23:59:59Z --bbox -109.1 31.3 -103 37
+```
+
+For a single-file reader check, download the example granule below. For
+coverage of the entire search region, retain the IDs of both intersecting
+tiles from the listing and download each to a distinct local filename.
+The search bounds select whole granules; apply the region and quality
+filters to their pixels before computing a regional statistic.
+
+```bash
 particula-data earthdata-download G3357593965-LPCLOUD data/earthdata/maiac.hdf
 particula-data verify data/earthdata/maiac.hdf
 ```
