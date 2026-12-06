@@ -49,6 +49,12 @@ Recovering the actual probe calibration and the raw pulse amplitudes could tell 
 
 For a flight test, first obtain the spectral acquisition window, gain settings, threshold table and calibrated response, then align the pulse data with the tracer and source release. A second calibrated scattering angle or independent physical sizing of the same small crystals could separate sizes that send equal light into the original detector. If every population consistent with those measurements held more ice than the emitter supplied, additional water or differential sampling would be required. Attribution to ambient air would also require accounting for carrier-engine water. The FT5 merged archive lists bulk counts and diameter, so the original instrument pulse files are a separate data need. [FT5 data catalogue](https://halo-db.pa.op.dlr.de/dataset/11644)
 
+## Conclusion
+
+The chase aircraft detected more ice crystals per unit of tagged exhaust in the middle passage. **Whether their combined mass exceeded the water released by the emitter remains unresolved.** Under the assumed probe calibration, two populations produced the same optical counts and closely matched the flight spectrum. One contained 7.54 kg of ice per equivalent kilogram of hydrogen, below the 8.938 kg of emitted water. The other contained 41.11 kg, well above it.
+
+The ambiguity arises even among crystals the probe detects. Different crystal diameters can produce the same scattered-light signal, and the probe groups a range of signals into each reported size channel. Ice mass increases with the cube of diameter for compact spheres, so populations with the same counts can carry very different amounts of water. Rare large crystals could also move the lower reconstruction above the budget. The flight measurements leave the relative likelihood of the two outcomes unknown. Independent sizing of the small crystals and a check of the large-crystal counts would test which ice masses remain consistent with the flight. [Detector response](detector-and-power.md) · [Flight observations and size bounds](observations.md)
+
 ## Explore the calculations
 
 - [Flight observations and size bounds](observations.md)
