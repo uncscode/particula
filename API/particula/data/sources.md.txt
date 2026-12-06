@@ -382,6 +382,192 @@ def __init__(url: str, granule_id: str, collection_id: str, title: str, start: s
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L0-L0)
 
+## particula.data.sources.PangaeaAsset
+
+*class* · *dataclass*
+
+```python
+class PangaeaAsset
+```
+
+Re-exported from: `particula.data.sources.pangaea`
+
+Identify an original table export or a file linked in a data matrix.
+
+**Attributes**
+
+- `filename` (`str`) — Provider filename including all extensions.
+- `url` (`str`) — HTTPS address of the selected original.
+- `size_bytes` (`int | None`) — Exact Content-Length for a named preview, when supplied.
+- `md5` (`str | None`) — Hex digest from the provider's Content-MD5 header, if present.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L22-L36)
+
+### particula.data.sources.PangaeaAsset.filename
+
+*attribute* · *instance attribute*
+
+```python
+filename: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L33-L33)
+
+### particula.data.sources.PangaeaAsset.md5
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+md5: str | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L36-L36)
+
+### particula.data.sources.PangaeaAsset.size_bytes
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+size_bytes: int | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L35-L35)
+
+### particula.data.sources.PangaeaAsset.url
+
+*attribute* · *instance attribute*
+
+```python
+url: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L34-L34)
+
+### particula.data.sources.PangaeaAsset.__init__
+
+*method*
+
+```python
+def __init__(filename: str, url: str, size_bytes: int | None = None, md5: str | None = None) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L0-L0)
+
+## particula.data.sources.PangaeaRecord
+
+*class* · *dataclass*
+
+```python
+class PangaeaRecord
+```
+
+Re-exported from: `particula.data.sources.pangaea`
+
+Describe one DOI without transferring its observations.
+
+**Attributes**
+
+- `doi` (`str`) — Canonical dataset DOI.
+- `kind` (`str`) — One of series, table, file-inventory or unsupported.
+- `citation` (`str`) — Dataset authors, year, title, publisher and persistent DOI.
+- `license` (`str | None`) — License URI or provider label, when available.
+- `access` (`str`) — Archive access condition, or unknown if omitted.
+- `parent_doi` (`str | None`) — Publication series DOI when supplied by the child.
+- `children` (`tuple[str, ...]`) — Dataset DOIs listed by a series, in archive order.
+- `assets` (`tuple[PangaeaAsset, ...]`) — Table export and/or hosted originals available for selection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L39-L61)
+
+### particula.data.sources.PangaeaRecord.access
+
+*attribute* · *instance attribute*
+
+```python
+access: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L58-L58)
+
+### particula.data.sources.PangaeaRecord.assets
+
+*attribute* · *instance attribute*
+
+```python
+assets: tuple[PangaeaAsset, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L61-L61)
+
+### particula.data.sources.PangaeaRecord.children
+
+*attribute* · *instance attribute*
+
+```python
+children: tuple[str, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L60-L60)
+
+### particula.data.sources.PangaeaRecord.citation
+
+*attribute* · *instance attribute*
+
+```python
+citation: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L56-L56)
+
+### particula.data.sources.PangaeaRecord.doi
+
+*attribute* · *instance attribute*
+
+```python
+doi: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L54-L54)
+
+### particula.data.sources.PangaeaRecord.kind
+
+*attribute* · *instance attribute*
+
+```python
+kind: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L55-L55)
+
+### particula.data.sources.PangaeaRecord.license
+
+*attribute* · *instance attribute*
+
+```python
+license: str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L57-L57)
+
+### particula.data.sources.PangaeaRecord.parent_doi
+
+*attribute* · *instance attribute*
+
+```python
+parent_doi: str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L59-L59)
+
+### particula.data.sources.PangaeaRecord.__init__
+
+*method*
+
+```python
+def __init__(doi: str, kind: str, citation: str, license: str | None, access: str, parent_doi: str | None, children: tuple[str, ...], assets: tuple[PangaeaAsset, ...]) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L0-L0)
+
 ## particula.data.sources.TerrainTile
 
 *class* · *dataclass*
@@ -849,6 +1035,36 @@ Download by NASA URL, CMR search asset or single-asset granule ID.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L67-L106)
 
+## particula.data.sources.download_pangaea
+
+*function*
+
+```python
+def download_pangaea(doi: str, directory: str | Path, *, filename: str | None = None, expected_sha256: str | None = None) -> Path
+```
+
+Re-exported from: `particula.data.sources.pangaea`
+
+Download one original and record its attribution and byte identity.
+
+**Parameters**
+
+- `doi` (`str`) — Explicit dataset or child DOI. Select a child before downloading data from a publication series.
+- `directory` (`str | Path`) — Destination root. Each dataset uses its numeric ID as a subdirectory and retains the original filename.
+- `filename` (`str | None`) (default: `None`) — Exact name from the preview. Optional for a plain table.
+- `expected_sha256` (`str | None`) (default: `None`) — Optional SHA-256 from a trusted earlier download.
+
+**Returns**
+
+- (`Path`) — Path to the complete original with an adjacent verification receipt.
+
+**Raises**
+
+- `ValueError` — Invalid or ambiguous selection, DOI, metadata or digest.
+- `DownloadError` — Access denied, transfer failure or digest mismatch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L251-L311)
+
 ## particula.data.sources.download_usgs_3dep
 
 *function*
@@ -957,6 +1173,36 @@ Re-exported from: `particula.data.sources.auth`
 Remove this provider's saved credential from the current OS account.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L146-L155)
+
+## particula.data.sources.preview_pangaea
+
+*function*
+
+```python
+def preview_pangaea(doi: str, *, filename: str | None = None) -> PangaeaRecord
+```
+
+Re-exported from: `particula.data.sources.pangaea`
+
+Resolve a dataset DOI and list its children or downloadable originals.
+
+**Parameters**
+
+- `doi` (`str`) — PANGAEA DOI, optionally prefixed by doi: or a DOI resolver URL.
+- `filename` (`str | None`) (default: `None`) — Optional exact original name. Request its headers to preview the advertised byte count and checksum without fetching the body.
+
+**Returns**
+
+- (`PangaeaRecord`) — Citation and access conditions plus exact selectable filenames.
+- (`PangaeaRecord`) — A series lists child DOIs. A file inventory lists the table and
+- (`PangaeaRecord`) — hosted download links published in its HTML data matrix.
+
+**Raises**
+
+- `ValueError` — Invalid DOI or inconsistent dataset metadata.
+- `DownloadError` — The archive request failed or returned invalid XML.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/pangaea.py#L198-L248)
 
 ## particula.data.sources.preview_zenodo
 
@@ -1123,6 +1369,7 @@ moving a download. Verification requires neither credentials nor network.
 - `particula.data.sources.auth`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
+- `particula.data.sources.pangaea`
 - `particula.data.sources.provenance`
 - `particula.data.sources.providers`
 - `particula.data.sources.usgs_3dep`

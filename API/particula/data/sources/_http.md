@@ -30,7 +30,7 @@ class _Redirect(HTTPRedirectHandler)
 
 Bases: `HTTPRedirectHandler`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L42-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L42-L57)
 
 ### particula.data.sources._http._Redirect.redirect_request
 
@@ -40,7 +40,7 @@ Bases: `HTTPRedirectHandler`
 def redirect_request(req, fp, code, msg, headers, newurl)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L43-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L43-L57)
 
 ## particula.data.sources._http._check_data_response
 
@@ -50,7 +50,7 @@ def redirect_request(req, fp, code, msg, headers, newurl)
 def _check_data_response(content_type: str, first: bytes) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L99-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L101-L113)
 
 ## particula.data.sources._http.download
 
@@ -60,7 +60,7 @@ def _check_data_response(content_type: str, first: bytes) -> None
 def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L114-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L172)
 
 ## particula.data.sources._http.https_host
 
@@ -80,14 +80,14 @@ def https_host(url: str) -> str
 def json_response(url: str, **kwargs) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L86-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L88-L98)
 
 ## particula.data.sources._http.response
 
 *function*
 
 ```python
-def response(url: str, *, headers=None, payload=None)
+def response(url: str, *, headers=None, payload=None, method=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L58-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L60-L85)
