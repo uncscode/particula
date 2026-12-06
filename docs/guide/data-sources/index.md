@@ -19,6 +19,7 @@ If you already have a file, start with what you want to recover from it:
 
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
+| [PANGAEA](pangaea.md) | Aircraft meteorology, radar profiles and lidar cloud tops for an ACLOUD flight | Preview an explicit DOI, its child records or linked files | Public originals for the selected flight. [PANGAEA data access](https://wiki.pangaea.de/wiki/Data_Access_and_Reuse) |
 | [Zenodo](zenodo.md) | Original files deposited with a study, including instrument data and supplementary tables | Preview filenames, byte counts, MD5 checksums and attribution by record ID or Zenodo DOI | Public files by version DOI and filename. [Zenodo records API](https://developers.zenodo.org/#records) |
 | [USGS 3DEP](usgs-3dep.md) | Bare-earth elevation for a US study domain in one-arc-second GeoTIFF tiles, with edition metadata | Open bounding-box search | Open. No account or API token. [USGS National Map](https://apps.nationalmap.gov/tnmaccess/) |
 | [AERONET V3](aeronet.md) | Direct-sun spectral aerosol optical depth, spectral deconvolution and provisional lunar AOD | Select an exact site name or geographic bounds and an explicit date interval | Public web service. [NASA AERONET](https://aeronet.gsfc.nasa.gov/print_web_data_help_v3.html) |

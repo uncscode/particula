@@ -218,6 +218,8 @@ def test_redirects_confine_authorization():
     assert not redirect("https://objects.example/file").has_header(
         "Authorization"
     )
+    req = Request(url, method="HEAD")  # noqa: S310
+    assert redirect("https://objects.example/file").get_method() == "HEAD"
     with pytest.raises(sources.DownloadError):
         redirect("http://data.example/insecure")
 

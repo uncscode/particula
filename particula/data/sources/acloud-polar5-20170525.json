@@ -1,0 +1,23 @@
+{
+  "event": "P5_206_ACLOUD_2017_1705250701",
+  "start_utc": "2017-05-25T08:45:00Z",
+  "stop_utc": "2017-05-25T08:50:00Z",
+  "instruments": {
+    "meteorology": {
+      "doi": "10.1594/PANGAEA.902849",
+      "filename": "Flight_20170525_07_P5_1s.asc.gz",
+      "sha256": "d56d1e3a0ba7bfa2718f016beccd5b5259c19e23c3c2d8755ea546a38fca591f"
+    },
+    "radar": {
+      "doi": "10.1594/PANGAEA.965027",
+      "filename": "ACLOUD_P5_MiRAC-A_20170525_RF05.nc",
+      "sha256": "248e932c3be4f1564f5e1fc4b65031c349a1043c7cdea127c29c7046ca3f327d"
+    },
+    "lidar": {
+      "parent_doi": "10.1594/PANGAEA.899962",
+      "doi": "10.1594/PANGAEA.899939",
+      "filename": "P5_206_ACLOUD_2017_1705250701_cloud-tops.tab",
+      "sha256": "859853ee7c15229b172278b6823f67610843c884d7fc0f579cdf1ddd5e61b91d"
+    }
+  }
+}

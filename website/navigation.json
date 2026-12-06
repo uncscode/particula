@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "PANGAEA ACLOUD flight data",
+            "slug": "guide/data-sources/pangaea"
+          },
+          {
             "label": "AERONET spectral optical depth",
             "slug": "guide/data-sources/aeronet"
           },
