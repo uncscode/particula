@@ -1,10 +1,10 @@
 ---
-description: Two simulated contrail populations yield the same optical counts while carrying 7.54 and 41.11 kg of ice per equivalent kilogram of hydrogen. Flight tracers constrain the exhaust supply, and a modeled optical response tests how much ice the detector could distinguish.
+description: Both ice-to-water ratios predict the same observation. With 0.84 or 4.60 times the emitted water in ice, the simulated detector gives the same counts in all 20 optical size bins.
 ---
 
 # More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?
 
-![The emitter on the left flies ahead of the chase aircraft sampling its wake on the right. Two modeled populations match its optical counts with 7.54 and 41.11 kg of ice per equivalent kg of hydrogen, below and above the 8.938 kg water release.](../../../images/braun-contrail-water/toc.svg)
+![The emitter on the left flies ahead of the chase aircraft sampling its wake on the right. Ice masses below and above the 8.938 kg water release (7.54 and 41.11 kg per equivalent kg of hydrogen) give the same modeled counts in all 20 optical size bins.](../../../images/braun-contrail-water/toc.svg)
 
 A chase aircraft counted more ice crystals per unit of exhaust in one contrail passage than in two others. Could the water released by the lead aircraft supply all that ice? Braun and colleagues measured how much vapor an exhaust emulator released and used a tracer to track dilution. We simulated ice formation in its wake and used Particula to calculate how the surviving crystals would scatter light into the chase probe. Two populations produced the same modeled counts and indicated sizes, yet contained **7.54 and 41.11 kg of frozen water** per equivalent kilogram of hydrogen. The emitter supplied **8.938 kg** on that basis. Even adding a hypothetical pulse-height threshold gave the same result in both populations. Crystals of quite different physical sizes can send the same amount of light to this detector. Resolving the water source requires a measurement that can tell those sizes apart and establish which exhaust the sampled crystals accompanied.
 

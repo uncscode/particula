@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.6795542409963673,
+  "elapsed_seconds": 1.2686563230017782,
   "package_source_sha256": "17dcd97b45289d3487eb8f296e20b6bf82a3c5172f276c028371e6f4761fed3e",
   "scientific_source_sha256": "0841a0860ce5a3184ca9c605688b734e140b39aa9503a076a89d3d46d3ffff7a",
   "input_sha256": {
     "website/public/study-data/braun-contrail-water/study.zip": "bbd0cabb98a676a796a959d698676495e43a6a7f15cd067dd8402ddd956145e3",
     "studies/braun-contrail-water/actual-blanks/blanks.py": "2502def1adb7f46fc40779b2caddf65a644a47d15d33bfc1a5a2f3f9f3d9b032",
     "studies/braun-contrail-water/confidence/analysis.py": "082fd94950c40abcd0906f31eb966917a3818c95d62e17d7d1f01db8fd1eef6b",
-    "studies/braun-contrail-water/figures/toc.svg.in": "722014ae9d5095c9b5bdbe77f79903a713e1068435aa0bc54b3141517acc9cb2",
+    "studies/braun-contrail-water/figures/toc.svg.in": "c65c8551b4fb185138da4a7bad50c26a62da4b679901c3233f934b5964df1d9b",
     "studies/braun-contrail-water/parcel/flight_checks.py": "ba57618d63c3a2dfba67e2d0196648dc0d7451a5c8944eaac76d0b4639baf6cf",
     "studies/braun-contrail-water/parcel/inverse/challenge.py": "3043386edb20f7e442521cb6caac1791923779b3ddd924b19d33f72e3550a1f6",
     "studies/braun-contrail-water/parcel/inverse/differentiate.py": "e5f9a5fcf1fc66e412b07d47536931444dc40477b0ee888baad184f6a0189710",
@@ -64,11 +64,11 @@
     "studies/braun-contrail-water/tracer/plot.py": "82e890942667b166e5218253910dfd0d8557c94442fbf4a91d4372571688c0f0"
   },
   "example": "braun-contrail-water",
-  "fingerprint": "059872a78f6382aa5d8281334fbf9fcf643f61552dce73e5e8deff0d59962649",
+  "fingerprint": "5ffa8a5238eaa0dc5acdb5a0b2e20478251c1454e2f82444b43548914a134142",
   "source": "docs/studies/literature/braun-contrail-water/check_budget.py",
-  "revision": "13af52d6c35bf9abd01130f341849d7ea09e325f",
+  "revision": "b17d427a0f1d657aaddc570bd8ae6c3208010a76",
   "package_dirty": false,
-  "executed_at": "2026-12-06T17:22:18.599999+00:00",
+  "executed_at": "2026-12-06T17:38:48.429219+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
