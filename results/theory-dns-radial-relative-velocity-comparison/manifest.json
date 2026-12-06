@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.672646161052398,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 5.00773539399961,
+  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
+  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
   "input_sha256": {},
   "example": "theory-dns-radial-relative-velocity-comparison",
-  "fingerprint": "3118988c48c9678dd8689fbc697f174f0def96993096407f142f8f592e6cca25",
-  "source": "docs/theory/dynamics/cloud-droplet-coagulation/dns-radial-relative-velocity-comparison.py",
-  "revision": "dd92d3c1ca71f36eacad56b49661b32c0da77ac7",
+  "fingerprint": "b36444bffff4cca28dc495a5a334f98567e70c6819d9c0a3d5b515187c258609",
+  "source": "docs/studies/validation/cloud-droplet-collisions/dns-radial-relative-velocity-comparison.py",
+  "revision": "34e35d802bd0711fddc1377da36162b385b2447a",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:42:29.934321+00:00",
+  "executed_at": "2026-12-06T20:52:48.603370+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -32,21 +33,19 @@
         "image": "figure-5-1.png"
       }
     ],
-    [],
-    [],
     [
       {
-        "image": "figure-8-1.png"
+        "image": "figure-6-1.png"
       },
       {
-        "image": "figure-8-2.png"
+        "image": "figure-6-2.png"
       }
     ]
   ],
   "files": {
-    "figure-8-2.png": "2f868b86c563b83e10f2600f3027f8685e77b9b025246b84c4dcad00b0a16a78",
-    "figure-8-1.png": "9587d9f478578b229f2c9b4f872507295d95c7bc7d8f9028c831b01434d64653",
-    "figure-5-1.png": "3e33e9122f4178d549411c0089d7fc1349fbe8384aff9681b0387ee74278de92",
-    "source.py": "6b100248c18dc7766a8c436eb8447cfeefd892fa1aece1703adceb908b58bc6e"
+    "figure-6-2.png": "3cb6ea18e9c3095e7fc46aacd74fb6fe02528ec79121561b8ad75a2a86decbbe",
+    "figure-6-1.png": "2e67a80463fe44930e613d052c3526ddb6884d2a864bc9a670408c4184af4627",
+    "figure-5-1.png": "e8fea9d08cb9c9e95353cb6278d9b927caf1ea208db7dcbf1d315fb5d7305548",
+    "source.py": "17b60bbbdec7ce056ffe495c47601f2796c295cc3cee09705b308f5bc0c3a848"
   }
 }

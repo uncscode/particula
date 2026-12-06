@@ -37,17 +37,19 @@
 factories, and <code dir="auto">Runnable</code> APIs. Import its direct step and immutable host
 configuration with:</p>
 <div class="expressive-code"><link rel="stylesheet" href="/particula/_astro/ec.xxb0k.css"><script type="module" src="/particula/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> particula.gpu.kernels </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> coagulation_step_gpu</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> particula.gpu.kernels.coagulation </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> CoagulationMechanismConfig</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="from particula.gpu.kernels import coagulation_step_gpufrom particula.gpu.kernels.coagulation import CoagulationMechanismConfig"><div></div></button></div></figure></div>
-<p>It accepts only explicitly tagged <code dir="auto">distribution_type="particle_resolved"</code>
-populations. Direct and prepared entry points reject untagged, discrete, and
-continuous-PDF populations before particle-array access; no population meaning
-is inferred. The identifiers are
-<code dir="auto">brownian</code>, <code dir="auto">charged_hard_sphere</code>, <code dir="auto">sedimentation_sp2016</code>, and
-<code dir="auto">turbulent_shear_st1956</code>; requested tuples normalize to Brownian, charged,
-sedimentation, then turbulent order. Executable masks are singleton masks <code dir="auto">1</code>,
-<code dir="auto">2</code>, <code dir="auto">4</code>, <code dir="auto">8</code>; two-term masks <code dir="auto">3</code>, <code dir="auto">5</code>, <code dir="auto">6</code>, <code dir="auto">9</code>, <code dir="auto">10</code>, <code dir="auto">12</code>; and four-term
-mask <code dir="auto">15</code>. Three-term masks <code dir="auto">7</code>, <code dir="auto">11</code>, <code dir="auto">13</code>, and <code dir="auto">14</code> are deferred and fail
-closed. Mask <code dir="auto">7</code> rejects before particle metadata or enabled-term validation;
-masks <code dir="auto">11</code>, <code dir="auto">13</code>, and <code dir="auto">14</code> validate metadata and enabled terms before failing.</p>
+<p>Transfer a particle-resolved population to Warp before stepping it. Each
+active slot in a box must represent the same number of physical particles.
+Choose the collision mechanisms by name. Brownian motion, charged Brownian
+motion, differential settling and turbulent shear support all 15 nonempty
+combinations, including each three-mechanism combination. For example,
+select <code dir="auto">("brownian", "sedimentation_sp2016", "turbulent_shear_st1956")</code> to
+include thermal motion, differential fall speeds and turbulent shear in one
+sampling pass. The charged model already includes a Brownian encounter rate,
+so combining it with ordinary Brownian adds both rates.</p>
+<p>For dielectric and dispersion forces, <code dir="auto">van_der_waals</code> supplies its own Brownian
+encounter model. Use it alone or with settling, shear or both. The
+<a href="/particula/guide/gpu/direct/coagulation-configuration/">configuration walkthrough</a> shows how to build
+the particle state and check whether a proposed timestep fits the work budget.</p>
 <p>Every turbulent mask requires keyword-only positive finite
 <code dir="auto">turbulent_dissipation</code> and <code dir="auto">fluid_density</code>: either scalars or same-device
 <code dir="auto">wp.float64</code> arrays with shape <code dir="auto">(n_boxes,)</code>. Non-turbulent masks ignore these
@@ -65,27 +67,26 @@ inactive. Every native schedule includes the common count: its trial budget
 scales as <code dir="auto">K_majorant * pair_count * count * dt / volume</code>. The original
 per-particle species masses and raw counts remain in their original storage.
 Accepted merges conserve count-weighted species mass and charge; donor fields
-are cleared and recipient counts remain unchanged. Untagged legacy inputs keep
-their separately tested, mechanism-specific behavior.</p>
+are cleared and recipient counts remain unchanged.</p>
 <p>Native admission rejects PMF/PDF populations, unequal active counts, malformed
 fp64 primary storage, invalid physical state, and overlapping writable and
 protected arrays. A supplied volume must match the physical volume on the
 particle container. CPU-to-Warp and reverse transfers retain raw counts and
-representation metadata. Existing charged/sedimentation active-count limits
-remain mechanism-specific; the native tag does not add new mechanism support.</p>
+representation metadata. The former 256- and 16,384-slot
+cutoffs have been removed. Admission now depends on available storage and the
+trial demand of each box at the proposed timestep.</p>
 <p>The private prepared call freezes the native scheduling mode and device
 references. Enqueue uses current counts from the pinned device arrays and
 performs no allocation, readback, synchronization, reset or host configuration
 resolution. Callers keep arrays alive and state compatible between enqueues;
 new bindings or semantics require preparation again. This is direct/prepared
 science evidence. Native resident continuation is illustrated in the
-<a href="https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py">resident walkthrough</a>; it requires
+<a href="/particula/studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep/">resident walkthrough</a>; it requires
 fresh exact-device containers and bindings after explicit restart.</p>
-<p>Native regression coverage uses resolved volumes 0.25/1/4 m³, common counts
-0.25/1/4, independent species/charge inventories and independent one-pair
-stochastic expectations for all eleven supported masks on Warp CPU and optional
-CUDA. Run it with:</p>
-<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/coagulation_native_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--no-cov</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pytest particula/gpu/kernels/tests/coagulation_native_test.py -q --no-cov"><div></div></button></div></figure></div>
+<p>The native regression suite checks represented mass and charge. The scalable
+suite exercises all 15 additive combinations and prepares populations up to
+32,768 slots. To run the Warp CPU checks for those combinations and sizes:</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">python</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/scalable_coagulation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">\</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#82AAFF;--1:#3B61B0">-k</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">'</span><span style="--0:#ECC48D;--1:#984E4D">cpu and (all_additive_masks or no_physical_population_cap)</span><span style="--0:#D9F5DD;--1:#111111">'</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="python -m pytest -q particula/gpu/kernels/tests/scalable_coagulation_test.py \    -k &#x27;cpu and (all_additive_masks or no_physical_population_cap)&#x27;"><div></div></button></div></figure></div>
 <p>Malformed configuration and unsupported distributions fail before particle
 access. Same-device preflight validates caller state, but a later runtime
 failure has no rollback guarantee. Transfers are explicit: there is no automatic
@@ -136,11 +137,10 @@ with <code dir="auto">initialize_rng=False</code>. Only <code dir="auto">initial
 <p>Callers control conversion, restoration, device placement, and
 <code dir="auto">wp.synchronize()</code> before observing or resolving device state. The adapter
 does not upload, restore, synchronize, select a fallback, reseed per step,
-retry, create a session or scheduler, or roll back state after launch. Resident sessions
-resident-session lifecycle, resident scheduling scheduling, and resident RNG and restart checkpoint/restart
-stream policy remain explicitly deferred.</p>
+retry, create a session or scheduler, or roll back state after launch. For a multistep run with checkpoints, see the
+<a href="/particula/guide/gpu/resident/checkpoints/">resident checkpoint guide</a>.</p>
 <p>For a runnable selected-Brownian introduction, see the
-<a href="https://github.com/Gorkowski/particula/blob/main/docs/studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py">GPU coagulation example</a>. It
+<a href="/particula/studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct/">GPU coagulation example</a>. It
 keeps explicit conversion, synchronization, restoration, and caller-owned
 collision/RNG sidecars; it is not a CPU fallback or a high-level <code dir="auto">Runnable</code>
 workflow. The direct-kernel evidence/command record above remains the complete

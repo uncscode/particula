@@ -12,6 +12,18 @@ model by Ayala 2008.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L1-L1)
 
+## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008._correlation_modes
+
+*function*
+
+```python
+def _correlation_modes(ratio: float, integral_scale: float) -> tuple[complex, complex, complex, complex]
+```
+
+Return the two modes of the exponential or damped cosine correlation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L356-L373)
+
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_b1
 
 *function*
@@ -84,7 +96,7 @@ b2_val = compute_b2(0.5)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L129-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L129-L158)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_beta
 
@@ -162,7 +174,7 @@ c1_val = compute_c1(0.5, 1.0)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L160-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L161-L191)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_c2
 
@@ -172,7 +184,7 @@ c1_val = compute_c1(0.5, 1.0)
 def compute_c2(z: Union[float, NDArray[np.float64]], lagrangian_integral_scale: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
 ```
 
-Compute c₂, a dimensionless timescale factor in the Ayala 2008 model.
+Compute c₂, the short correlation time in the Ayala 2008 model.
 
 - c₂ = ((1 - √(1 - 2z²)) × T_L) / 2
     - z is τ_T / T_L.
@@ -185,7 +197,7 @@ Compute c₂, a dimensionless timescale factor in the Ayala 2008 model.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — c₂ value [dimensionless].
+- (`Union[float, NDArray[np.float64]]`) — Short correlation time c₂ [s].
 
 **Examples**
 
@@ -201,7 +213,7 @@ c2_val = compute_c2(0.5, 1.0)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L193-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L194-L224)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_d1
 
@@ -238,7 +250,7 @@ d1_val = compute_d1(0.5)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L226-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L227-L255)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_d2
 
@@ -275,7 +287,7 @@ d2_val = compute_d2(0.5)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L257-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L258-L287)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_e1
 
@@ -314,7 +326,7 @@ e1_val = compute_e1(0.5, 0.1)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L288-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L290-L320)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_e2
 
@@ -337,7 +349,7 @@ Compute e₂, which scales the integral length by a factor in Ayala 2008.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — e₂ value [dimensionless].
+- (`Union[float, NDArray[np.float64]]`) — Short correlation length e₂ [m].
 
 **Examples**
 
@@ -353,7 +365,7 @@ e2_val = compute_e2(0.5, 0.1)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L321-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L323-L353)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_z
 

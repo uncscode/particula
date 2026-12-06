@@ -106,4 +106,4 @@ kernel_via_state = get_turbulent_dns_kernel_ao2008_via_system_state(
 >   Theory and parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/turbulent_dns_kernel_ao2008.py#L103-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/turbulent_dns_kernel_ao2008.py#L103-L275)

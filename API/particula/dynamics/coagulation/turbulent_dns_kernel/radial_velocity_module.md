@@ -56,7 +56,7 @@ except NotImplementedError as e:
 >   the geometric collision rate of sedimenting droplets. Part 2. Theory
 >   and parameterization. New Journal of Physics, 10.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L75-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L77-L134)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.radial_velocity_module.get_radial_relative_velocity_dz2002
 
@@ -104,4 +104,4 @@ print(result)
 >
 > - Dodin, Z., & Elperin, T. (2002). Phys. Fluids, 14, 2921–2924.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L13-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L13-L74)

@@ -33,19 +33,11 @@ import numpy as np
 import particula as par
 from particula import plotting
 from particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008 import (
-    VelocityCorrelationTerms,
     _compute_rms_fluctuation_velocity,
+    _velocity_correlation_terms,
 )
 from particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008 import (
-    compute_b1,
-    compute_b2,
     compute_beta,
-    compute_c1,
-    compute_c2,
-    compute_d1,
-    compute_d2,
-    compute_e1,
-    compute_e2,
     compute_z,
 )
 
@@ -205,15 +197,8 @@ def calculate_horizontal_velocity(turbulent_dissipation, reynolds_lambda):
     beta = compute_beta(taylor_microscale, eulerian_integral_length)
 
     # Calculate v'² Values
-    vel_corr_terms = VelocityCorrelationTerms(
-        b1=compute_b1(z),
-        b2=compute_b2(z),
-        d1=compute_d1(beta),
-        d2=compute_d2(beta),
-        c1=compute_c1(z, lagrangian_integral_time),
-        c2=compute_c2(z, lagrangian_integral_time),
-        e1=compute_e1(z, eulerian_integral_length),
-        e2=compute_e2(z, eulerian_integral_length),
+    vel_corr_terms = _velocity_correlation_terms(
+        z, beta, lagrangian_integral_time, eulerian_integral_length
     )
 
     return _compute_rms_fluctuation_velocity(
@@ -318,6 +303,10 @@ plt.show()
 # %% [markdown]
 # ## Summary
 #
-# Overall we have a similar comparison as Ayala et al. (2008) for the horizontal velocity of particles in a turbulent flow. The model predictions align well with the DNS data, confirming the validity of the model.
-#
-# The curves are very sensitive to the temperature, and you can increase the temperature to move the curves up.
+# The plotted points show how the mean-square horizontal velocity changes
+# with droplet radius at the three dissipation rates. The spread between the
+# curves and the DNS points shows the accuracy of the parameterization in
+# these cases.
+
+# %% [markdown]
+# Return to the [equation and assumptions](../../../theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#horizontal-velocity-correlation) used in this comparison.

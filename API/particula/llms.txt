@@ -39425,7 +39425,7 @@ Parameters for computing Φ function terms.
 *attribute* · *instance attribute*
 
 ```python
-alpha: Union[float, NDArray[np.float64]]
+alpha: Union[complex, NDArray[np.float64]]
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L18-L18)
@@ -39435,7 +39435,7 @@ alpha: Union[float, NDArray[np.float64]]
 *attribute* · *instance attribute*
 
 ```python
-phi: Union[float, NDArray[np.float64]]
+phi: Union[complex, NDArray[np.float64]]
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L19-L19)
@@ -39485,23 +39485,23 @@ v2: Union[float, NDArray[np.float64]]
 *function*
 
 ```python
-def _compute_phi_term1(terms: PhiComputeTerms) -> Union[float, NDArray[np.float64]]
+def _compute_phi_term1(terms: PhiComputeTerms) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]
 ```
 
 Compute the first term of the Φ function.
 
  term_1 = {
     1 / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )        -  1 / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )
-}        ×  ( vₚ₁ - vₚ₂ ) / ( 2 φ ( (vₚ₁ - vₚ₂ / φ) + (1 / τₚ₁) + (1 / τₚ₂) )² )
+}        ×  (vₚ₁ - vₚ₂) / (2φ (((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂))²)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L131-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L134-L158)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.phi_ao2008._compute_phi_term2
 
 *function*
 
 ```python
-def _compute_phi_term2(terms: PhiComputeTerms) -> Union[float, NDArray[np.float64]]
+def _compute_phi_term2(terms: PhiComputeTerms) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]
 ```
 
 Compute the second term of the Φ function.
@@ -39511,14 +39511,14 @@ term₂ =
   4 / [ (v₂ / φ)² − ( (1 / τ₂) + (1 / α) )² ]       − 1 / [ (v₂ / φ) + (1 / τ₂) + (1 / α) ]²       − 1 / [ (v₂ / φ) − (1 / τ₂) − (1 / α) ]²     }
 × v₂ /       [ 2 φ ( (1 / τ₁) − (1 / α) + ( (1 / τ₂) + (1 / α) ) × (v₁ / v₂) ) ]
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L156-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L161-L193)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.phi_ao2008._compute_phi_term3
 
 *function*
 
 ```python
-def _compute_phi_term3(terms: PhiComputeTerms) -> Union[float, NDArray[np.float64]]
+def _compute_phi_term3(terms: PhiComputeTerms) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]
 ```
 
 Compute the third term of the Φ function.
@@ -39527,16 +39527,16 @@ term_3 =
 {
     2φ / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )        -  2φ / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )        -  vₚ₁ / ( ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )² )        +  vₚ₂ / ( ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )² )
 }
-    ×  1 / ( 2φ ( (vₚ₁ - vₚ₂/φ ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
+    ×  1 / ( 2φ ( ((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L191-L221)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L196-L228)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.phi_ao2008.get_phi_ao2008
 
 *function*
 
 ```python
-def get_phi_ao2008(alpha: Union[float, NDArray[np.float64]], phi: Union[float, NDArray[np.float64]], particle_inertia_time: Union[float, NDArray[np.float64]], particle_velocity: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
+def get_phi_ao2008(alpha: Union[complex, NDArray[np.float64]], phi: Union[complex, NDArray[np.float64]], particle_inertia_time: Union[float, NDArray[np.float64]], particle_velocity: Union[float, NDArray[np.float64]]) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]
 ```
 
 Compute the function Φ(α, φ) for the given particle properties using
@@ -39546,27 +39546,27 @@ This function calculates Φ(α, φ) when vₚ₁ > vₚ₂ by considering the
 velocities (vₚ₁, vₚ₂) and inertia times (τₚ₁, τₚ₂). The equation is:
 
 Φ(α, φ), for vₚ₁ > vₚ₂ =
-    {  1 / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )        -  1 / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) ) }        ×  ( vₚ₁ - vₚ₂ ) / ( 2 φ ( (vₚ₁ - vₚ₂ / φ) + (1 / τₚ₁) + (1 / τₚ₂) )² )
+    {  1 / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )        -  1 / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) ) }        ×  (vₚ₁ - vₚ₂) / (2φ (((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂))²)
 
     + {  4 / ( (vₚ₂ / φ)² - ( (1 / τₚ₂) + (1 / α) )² )        -  1 / ( (vₚ₂ / φ) + (1 / τₚ₂) + (1 / α) )²        -  1 / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )²  }        ×  ( vₚ₂ / ( 2 φ ( (1 / τₚ₁) - (1 / α)         + ( (1 / τₚ₂) + (1 / α) ) (vₚ₁ / vₚ₂) ) ) )
 
-    + {  2φ / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )        -  2φ / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )        -  vₚ₁ / ( ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )² )        +  vₚ₂ / ( ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )² )  }        ×  1 / ( 2φ ( (vₚ₁ - vₚ₂ / φ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
+    + {  2φ / ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )        -  2φ / ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )        -  vₚ₁ / ( ( (vₚ₁ / φ) + (1 / τₚ₁) + (1 / α) )² )        +  vₚ₂ / ( ( (vₚ₂ / φ) - (1 / τₚ₂) - (1 / α) )² )  }        ×  1 / ( 2φ ( ((vₚ₁ - vₚ₂) / φ) + (1 / τₚ₁) + (1 / τₚ₂) ) )
 
   - v₁ and v₂: Velocities of particles 1 and 2 in m/s.
   - τ₁ and τ₂: Inertia timescales of particles 1 and 2 in s.
-  - α: Turbulent interaction parameter (dimensionless).
-  - φ: Characteristic velocity (m/s).
+  - α: Temporal correlation scale (s).
+  - φ: Spatial correlation scale (m).
 
 **Parameters**
 
-- `alpha` (`Union[float, NDArray[np.float64]]`) — Turbulence/droplet interaction parameter (dimensionless).
-- `phi` (`Union[float, NDArray[np.float64]]`) — Characteristic velocity parameter (m/s).
+- `alpha` (`Union[complex, NDArray[np.float64]]`) — Temporal correlation scale (s).
+- `phi` (`Union[complex, NDArray[np.float64]]`) — Spatial correlation scale (m). Complex scales represent damped oscillatory modes and must have positive real parts.
 - `particle_inertia_time` (`Union[float, NDArray[np.float64]]`) — Inertia timescales τₚ₁ and τₚ₂ (s).
 - `particle_velocity` (`Union[float, NDArray[np.float64]]`) — Velocities vₚ₁ and vₚ₂ (m/s).
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The computed Φ(α, φ) (dimensionless).
+- (`Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]`) — The computed Φ(α, φ) in s².
 
 **Examples**
 
@@ -39589,8 +39589,10 @@ print(result)
 >   the geometric collision rate of sedimenting droplets. Part 2.
 >   Theory and parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
+> - The corrigendum corrects both denominators in Equation (76).
+>   https://doi.org/10.1088/1367-2630/10/9/099802
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L22-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/phi_ao2008.py#L22-L131)
 
 ---
 
@@ -39607,7 +39609,7 @@ Psi function for the droplet collision kernel in the turbulent DNS model.
 *function*
 
 ```python
-def get_psi_ao2008(alpha: Union[float, NDArray[np.float64]], phi: Union[float, NDArray[np.float64]], particle_inertia_time: Union[float, NDArray[np.float64]], particle_velocity: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
+def get_psi_ao2008(alpha: Union[complex, NDArray[np.float64]], phi: Union[complex, NDArray[np.float64]], particle_inertia_time: Union[float, NDArray[np.float64]], particle_velocity: Union[float, NDArray[np.float64]]) -> Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]
 ```
 
 Compute the function Ψ(α, φ) for the k-th droplet.
@@ -39618,20 +39620,20 @@ turbulent DNS model. The equation is:
 - Ψ(α, φ) = 1 / ((1/τₚₖ) + (1/α) + (vₚₖ/φ))
             - (vₚₖ / (2φ ((1/τₚₖ) + (1/α) + (vₚₖ/φ))²))
     - τₚₖ is the inertia timescale of the droplet (s),
-    - α is a parameter related to turbulence (dimensionless),
-    - φ is a characteristic velocity/timescale parameter (m/s),
+    - α is the temporal correlation scale (s),
+    - φ is the spatial correlation scale (m),
     - vₚₖ is the droplet velocity (m/s).
 
 **Parameters**
 
-- `alpha` (`Union[float, NDArray[np.float64]]`) — Parameter related to turbulence (dimensionless).
-- `phi` (`Union[float, NDArray[np.float64]]`) — Characteristic velocity or timescale parameter (m/s).
+- `alpha` (`Union[complex, NDArray[np.float64]]`) — Temporal correlation scale (s).
+- `phi` (`Union[complex, NDArray[np.float64]]`) — Spatial correlation scale (m). Complex scales represent damped oscillatory modes and must have positive real parts.
 - `particle_inertia_time` (`Union[float, NDArray[np.float64]]`) — Inertia timescale of the droplet τₚₖ (s).
 - `particle_velocity` (`Union[float, NDArray[np.float64]]`) — Velocity of the droplet vₚₖ (m/s).
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — The value of Ψ(α, φ) (dimensionless).
+- (`Union[complex, NDArray[np.float64], NDArray[np.complexfloating]]`) — The value of Ψ(α, φ) in s.
 
 **Examples**
 
@@ -39657,7 +39659,7 @@ print(psi_value)
 >   Theory and parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/psi_ao2008.py#L11-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/psi_ao2008.py#L11-L72)
 
 ---
 
@@ -39719,7 +39721,7 @@ except NotImplementedError as e:
 >   the geometric collision rate of sedimenting droplets. Part 2. Theory
 >   and parameterization. New Journal of Physics, 10.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L75-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L77-L134)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.radial_velocity_module.get_radial_relative_velocity_dz2002
 
@@ -39767,7 +39769,7 @@ print(result)
 >
 > - Dodin, Z., & Elperin, T. (2002). Phys. Fluids, 14, 2921–2924.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L13-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/radial_velocity_module.py#L13-L74)
 
 ---
 
@@ -39795,87 +39797,87 @@ Bases: `NamedTuple`
 
 Parameters from computing velocity correlation terms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L34-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L27-L37)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.b1
 
 *attribute* · *instance attribute*
 
 ```python
-b1: Union[float, NDArray[np.float64]]
+b1: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L30-L30)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.b2
 
 *attribute* · *instance attribute*
 
 ```python
-b2: Union[float, NDArray[np.float64]]
+b2: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L31-L31)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.c1
 
 *attribute* · *instance attribute*
 
 ```python
-c1: Union[float, NDArray[np.float64]]
+c1: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L34-L34)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.c2
 
 *attribute* · *instance attribute*
 
 ```python
-c2: Union[float, NDArray[np.float64]]
+c2: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L35-L35)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.d1
 
 *attribute* · *instance attribute*
 
 ```python
-d1: Union[float, NDArray[np.float64]]
+d1: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L32-L32)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.d2
 
 *attribute* · *instance attribute*
 
 ```python
-d2: Union[float, NDArray[np.float64]]
+d2: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L33-L33)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.e1
 
 *attribute* · *instance attribute*
 
 ```python
-e1: Union[float, NDArray[np.float64]]
+e1: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L36-L36)
 
 ### particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.VelocityCorrelationTerms.e2
 
 *attribute* · *instance attribute*
 
 ```python
-e2: Union[float, NDArray[np.float64]]
+e2: complex
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L37-L37)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008._compute_cross_correlation_velocity
 
@@ -39939,7 +39941,7 @@ ccv = _compute_cross_correlation_velocity(
 >   parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L260-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L259-L395)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008._compute_rms_fluctuation_velocity
 
@@ -39997,7 +39999,19 @@ rms_fluct = _compute_rms_fluctuation_velocity(
 >   parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L155-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L153-L256)
+
+## particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008._velocity_correlation_terms
+
+*function*
+
+```python
+def _velocity_correlation_terms(z: float, beta: float, lagrangian_integral_time: float, eulerian_integral_length: float) -> VelocityCorrelationTerms
+```
+
+Evaluate the temporal and spatial modes with their own scale ratios.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L40-L49)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008.get_relative_velocity_variance
 
@@ -40055,7 +40069,7 @@ sigma_sq = get_relative_velocity_variance(
 >   parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L47-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/sigma_relative_velocity_ao2008.py#L52-L150)
 
 ---
 
@@ -40167,7 +40181,7 @@ kernel_via_state = get_turbulent_dns_kernel_ao2008_via_system_state(
 >   Theory and parameterization. New Journal of Physics, 10.
 >   https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/turbulent_dns_kernel_ao2008.py#L103-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/turbulent_dns_kernel_ao2008.py#L103-L275)
 
 ---
 
@@ -40253,6 +40267,18 @@ model by Ayala 2008.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L1-L1)
 
+## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008._correlation_modes
+
+*function*
+
+```python
+def _correlation_modes(ratio: float, integral_scale: float) -> tuple[complex, complex, complex, complex]
+```
+
+Return the two modes of the exponential or damped cosine correlation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L356-L373)
+
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_b1
 
 *function*
@@ -40325,7 +40351,7 @@ b2_val = compute_b2(0.5)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L129-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L129-L158)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_beta
 
@@ -40403,7 +40429,7 @@ c1_val = compute_c1(0.5, 1.0)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L160-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L161-L191)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_c2
 
@@ -40413,7 +40439,7 @@ c1_val = compute_c1(0.5, 1.0)
 def compute_c2(z: Union[float, NDArray[np.float64]], lagrangian_integral_scale: Union[float, NDArray[np.float64]]) -> Union[float, NDArray[np.float64]]
 ```
 
-Compute c₂, a dimensionless timescale factor in the Ayala 2008 model.
+Compute c₂, the short correlation time in the Ayala 2008 model.
 
 - c₂ = ((1 - √(1 - 2z²)) × T_L) / 2
     - z is τ_T / T_L.
@@ -40426,7 +40452,7 @@ Compute c₂, a dimensionless timescale factor in the Ayala 2008 model.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — c₂ value [dimensionless].
+- (`Union[float, NDArray[np.float64]]`) — Short correlation time c₂ [s].
 
 **Examples**
 
@@ -40442,7 +40468,7 @@ c2_val = compute_c2(0.5, 1.0)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L193-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L194-L224)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_d1
 
@@ -40479,7 +40505,7 @@ d1_val = compute_d1(0.5)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L226-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L227-L255)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_d2
 
@@ -40516,7 +40542,7 @@ d2_val = compute_d2(0.5)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L257-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L258-L287)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_e1
 
@@ -40555,7 +40581,7 @@ e1_val = compute_e1(0.5, 0.1)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L288-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L290-L320)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_e2
 
@@ -40578,7 +40604,7 @@ Compute e₂, which scales the integral length by a factor in Ayala 2008.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — e₂ value [dimensionless].
+- (`Union[float, NDArray[np.float64]]`) — Short correlation length e₂ [m].
 
 **Examples**
 
@@ -40594,7 +40620,7 @@ e2_val = compute_e2(0.5, 0.1)
 >     Theory and parameterization. New Journal of Physics, 10.
 >     https://doi.org/10.1088/1367-2630/10/7/075016
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L321-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/turbulent_dns_kernel/velocity_correlation_terms_ao2008.py#L323-L353)
 
 ## particula.dynamics.coagulation.turbulent_dns_kernel.velocity_correlation_terms_ao2008.compute_z
 
@@ -130770,7 +130796,7 @@ turbulence, linking the dissipative and energy-containing ranges of
 turbulence. It characterizes the smoothness of velocity fluctuations
 in turbulent flows. It is given by:
 
-- λ = u' * (15 ν² / ε)^(1/2)
+- λ = u' * (15 ν / ε)^(1/2)
     - λ is Taylor microscale [m]
     - u' (rms_velocity) is Fluid RMS fluctuation velocity [m/s]
     - v (kinematic_viscosity) is Kinematic viscosity of the fluid [m²/s]
@@ -130792,7 +130818,7 @@ in turbulent flows. It is given by:
 ``` py title="Example Usage"
 import particula as par
 par.gas.get_taylor_microscale(0.35, 1.5e-5, 0.1)
-# Output: 0.00021081851067789195
+# Output: 0.01660195771588399
 ```
 
 > **References**
@@ -133700,7 +133726,7 @@ turbulence, linking the dissipative and energy-containing ranges of
 turbulence. It characterizes the smoothness of velocity fluctuations
 in turbulent flows. It is given by:
 
-- λ = u' * (15 ν² / ε)^(1/2)
+- λ = u' * (15 ν / ε)^(1/2)
     - λ is Taylor microscale [m]
     - u' (rms_velocity) is Fluid RMS fluctuation velocity [m/s]
     - v (kinematic_viscosity) is Kinematic viscosity of the fluid [m²/s]
@@ -133722,7 +133748,7 @@ in turbulent flows. It is given by:
 ``` py title="Example Usage"
 import particula as par
 par.gas.get_taylor_microscale(0.35, 1.5e-5, 0.1)
-# Output: 0.00021081851067789195
+# Output: 0.01660195771588399
 ```
 
 > **References**
