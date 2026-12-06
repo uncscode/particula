@@ -39,7 +39,7 @@ def prepare(output, archive):
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(data)
     for source in HERE.rglob("*"):
-        if source.suffix in {".py", ".cu"} and source.name != "replay.py":
+        if (source.suffix in {".py", ".cu"} or source == HERE / "figures/toc.svg.in") and source.name != "replay.py":
             destination = output / source.relative_to(HERE)
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, destination)

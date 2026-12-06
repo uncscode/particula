@@ -1,10 +1,15 @@
 """Render an original schematic of the FT5 flight and generic CAS readout."""
 from pathlib import Path
+from xml.etree import ElementTree
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Ellipse, FancyArrowPatch, Polygon, Rectangle
+from fontTools.pens.recordingPen import RecordingPen
+from fontTools.svgLib.path import parse_path
+from matplotlib.path import Path as PlotPath
+from matplotlib.patches import Ellipse, FancyArrowPatch, PathPatch, Rectangle
+from matplotlib.transforms import Affine2D
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
@@ -32,17 +37,26 @@ def arrow(start, end, color, width=1.7, head=11, **kwargs):
                                  **kwargs))
 
 
-def aircraft(x, y, scale):
-    # Plan view, nose pointing left. Both aircraft fly in the same direction.
-    body = np.array([(-1.42,0),(-1.23,.105),(-.48,.13),(.09,1.00),(.31,1.02),
-                     (.10,.12),(.91,.085),(1.15,.40),(1.26,.40),(1.17,0),
-                     (1.26,-.40),(1.15,-.40),(.91,-.085),(.10,-.12),
-                     (.31,-1.02),(.09,-1.00),(-.48,-.13),(-1.23,-.105)])
-    ax.add_patch(Polygon(body*scale+[x,y], facecolor=INK, edgecolor="white",
-                         lw=.9, zorder=3))
-    for sign in [-1,1]:
-        ax.add_patch(Ellipse((x-.12*scale,y+sign*.47*scale),
-                             .57*scale,.15*scale,fc=INK,ec="white",lw=.7,zorder=4))
+def aircraft(x, y, scale, color):
+    """Draw the TOC silhouette with its nose pointing into the flight direction."""
+    template = ROOT.parents[1] / "figures" / "toc.svg.in"
+    plane = ElementTree.parse(template).find(".//*[@id='plane']")
+    transform = Affine2D().scale(-scale, -scale).translate(x, y) + ax.transData
+    codes = {"moveTo": PlotPath.MOVETO, "lineTo": PlotPath.LINETO,
+             "qCurveTo": PlotPath.CURVE3, "curveTo": PlotPath.CURVE4}
+    for shape in plane:
+        pen = RecordingPen()
+        parse_path(shape.attrib["d"], pen)
+        vertices, commands = [], []
+        for operation, points in pen.value:
+            if operation == "closePath":
+                vertices.append((0, 0))
+                commands.append(PlotPath.CLOSEPOLY)
+            else:
+                vertices.extend(points)
+                commands.extend([codes[operation]] * len(points))
+        ax.add_patch(PathPatch(PlotPath(vertices, commands), transform=transform,
+                               facecolor=shape.get("fill", color), edgecolor="none", zorder=4))
 
 
 label(.18,8.93,"Following water from the emulator to the chase-aircraft detector",
@@ -62,8 +76,8 @@ label(6.22,6.18,"Mean aircraft separation ≈1.46 km.\nReference travel time ≈
 label(11.46,7.75,"Piper Cheyenne  /  chase aircraft",size=15,weight="bold")
 label(11.46,7.35,"Measured downstream",size=12.4,color=BLUE,weight="bold")
 label(11.46,7.08,"CAPS counted and optically sized ice.\nNearby gas inlets sampled N₂O, CO₂\nand water vapor.",size=12.1)
-aircraft(2.05,5.22,.71)
-aircraft(13.40,5.20,.52)
+aircraft(2.05, 5.22, .020, "#243E43")
+aircraft(13.40, 5.20, .013, "#135963")
 arrow((3.45,4.68),(2.67,4.68),INK,width=1.25,head=9)
 label(3.55,4.78,"Flight direction",size=10.4,color=SUB)
 # Released plumes and the chase sampling location are deliberately schematic.

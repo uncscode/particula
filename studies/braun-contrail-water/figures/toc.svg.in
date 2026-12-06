@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
   <title id="title">One optical histogram permits ice masses on either side of the emitted water</title>
-  <desc id="desc">A smaller chase aircraft samples the moist wake behind the emitter aircraft. Two model populations closely match the same flight optical counts. Their ice masses are 7.54 and 41.11 kilograms per equivalent kilogram of hydrogen. The emitter released 8.938 kilograms of water on the same basis.</desc>
+  <desc id="desc">Both aircraft fly left. The emitter on the left releases vapor, and the smaller chase aircraft on the right samples its wake. Two model populations closely match the same flight optical counts. Their ice masses are 7.54 and 41.11 kilograms per equivalent kilogram of hydrogen. The emitter released 8.938 kilograms of water on the same basis.</desc>
   <defs>
     <clipPath id="frame"><rect width="300" height="300"/></clipPath>
     <g id="plane" fill="currentColor">
@@ -11,16 +11,18 @@
   </defs>
   <rect width="300" height="300" fill="#FBF2E3"/>
   <g clip-path="url(#frame)">
-    <!-- Longitudinal wake in an overhead schematic. The aircraft fly to the right. -->
-    <path d="M205,53 C169,55 143,42 108,42 C74,42 38,35 -7,41 L-7,75 C40,64 70,73 102,65 C141,54 167,58 205,55 Z" fill="#CAD9D2"/>
-    <path d="M207,54 C169,55 148,48 119,49 C88,49 68,56 42,51 C23,47 5,51 -5,56 M189,56 C169,57 148,54 122,58 C84,66 64,57 36,65" fill="none" stroke="#617679" stroke-width="1.3"/>
-    <use href="#plane" transform="translate(210 55) scale(.94)" color="#243E43"/>
-    <use href="#plane" transform="translate(61 56) rotate(-4) scale(.61)" color="#135963"/>
+    <!-- Longitudinal wake in an overhead schematic. The aircraft fly left and the wake trails to the right. -->
+    <g transform="translate(300 0) scale(-1 1)">
+      <path d="M205,53 C169,55 143,42 108,42 C74,42 38,35 -7,41 L-7,75 C40,64 70,73 102,65 C141,54 167,58 205,55 Z" fill="#CAD9D2"/>
+      <path d="M207,54 C169,55 148,48 119,49 C88,49 68,56 42,51 C23,47 5,51 -5,56 M189,56 C169,57 148,54 122,58 C84,66 64,57 36,65" fill="none" stroke="#617679" stroke-width="1.3"/>
+      <use href="#plane" transform="translate(210 55) scale(.94)" color="#243E43"/>
+      <use href="#plane" transform="translate(61 56) rotate(-4) scale(.61)" color="#135963"/>
+    </g>
     <g transform="translate(264 12)">$dots</g>
   </g>
   <g font-family="DejaVu Sans, sans-serif" fill="#243E43">
     <g font-size="13" font-weight="bold" text-anchor="middle">
-      <text x="59" y="97">Chase</text><text x="212" y="97">Emitter</text>
+      <text x="90" y="97">Emitter</text><text x="239" y="97">Chase</text>
     </g>
     <path d="M17 106 H283" fill="none" stroke="#A7AAA0" stroke-width="1"/>
     <text x="17" y="132" font-size="17" font-weight="bold">Fits to one optical histogram</text>
