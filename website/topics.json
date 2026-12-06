@@ -8516,6 +8516,96 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/braun-contrail-water/index.md",
+      "title": "More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "braun-contrail-water",
+        "runs": [
+          "braun-contrail-water"
+        ],
+        "companions": [
+          "docs/studies/literature/braun-contrail-water/observations.md",
+          "docs/studies/literature/braun-contrail-water/parcel-histories.md",
+          "docs/studies/literature/braun-contrail-water/detector-and-power.md",
+          "docs/studies/literature/braun-contrail-water/reproduction.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Calculate light scattered by a sphere"
+          },
+          {
+            "target": "docs/guide/experimental-design.md",
+            "label": "Design a test with instrument uncertainty"
+          }
+        ]
+      },
+      "tocFigure": "braun-contrail-water/toc.svg",
+      "tocSource": "studies/braun-contrail-water/figures/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/braun-contrail-water/observations.md",
+      "title": "Flight observations and the water budget",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/braun-contrail-water/parcel-histories.md",
+      "title": "Source-to-chase parcel simulations",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/braun-contrail-water/detector-and-power.md",
+      "title": "Detector response and statistical power",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/braun-contrail-water/reproduction.md",
+      "title": "Reproduce the measurements and simulations",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/braun-contrail-water/check_budget.py",
+      "title": "Check the ice budget for two matching optical spectra",
+      "topic": "parcels",
+      "also": [
+        "optics",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [

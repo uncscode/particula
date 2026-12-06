@@ -45,6 +45,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Charged aerosols and ions across sixteen humid environments](examples/coupled-populations/environment/gpu_environment_sweep.py)
 - [Check adaptive CUDA growth against an independent depletion reference](validation/condensation/adaptive/adaptive_reservoir_depletion_cuda.py)
 - [Check CUDA condensation against independent equations](validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py)
+- [Check the ice budget for two matching optical spectra](literature/braun-contrail-water/check_budget.py)
 - [Choose an activity model by the comparison it enables](examples/thermodynamics/activity/activity_tutorial.py)
 - [Cloud-droplet collision kernel against DNS](validation/cloud-droplet-collisions/dns-kernel-comparison.py)
 - [Compare activity rules along a composition path](examples/thermodynamics/particle-properties/activity_functions.py)
