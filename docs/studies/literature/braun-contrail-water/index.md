@@ -14,7 +14,7 @@ The question matters for aircraft that emit water vapor. Controlling water at th
 
 ![Both aircraft fly left. The Convair on the left releases tracer-tagged vapor into the mixing wake. The Cheyenne on the right measures ice with an optical probe and gases through nearby inlets. Scattered light produces a pulse that is assigned to a size channel.](../../../images/braun-contrail-water/overview.webp)
 
-*From aircraft exhaust to a count.* The chase probe collects a portion of the light scattered by each qualifying particle, then sorts the peak signal into an optical size channel. The gas instruments separately track dilution. Aircraft separation in the middle passage averaged 1.46 km, equivalent to about 15 s of travel at the authors’ reference speed. The gas average spans 56 s and includes many sampled parcels.
+**Figure 1.** *From aircraft exhaust to a count.* The chase probe collects a portion of the light scattered by each qualifying particle, then sorts the peak signal into an optical size channel. The gas instruments separately track dilution. Aircraft separation in the middle passage averaged 1.46 km, equivalent to about 15 s of travel at the authors’ reference speed. The gas average spans 56 s and includes many sampled parcels.
 
 In three individually timed spectra, the middle passage at 20:34:53 UTC reached 2.50 × 10¹⁵ detected crystals per equivalent kg H₂, 5.43 times the first passage and 13.89 times the last. That ordering survived a separate comparison of integrated ice and tracer signals above a tracer cutoff. Applying the same modeled parcel histories to all three passages produced middle-to-outer count ratios of at most 1.29, leaving the observed contrast unexplained. About three quarters of the middle spectrum’s particle count fell in one broad channel spanning 1.10–2.83 µm. The mass depends on where the crystals fall within and across the channels, since a sphere’s volume grows as its diameter cubed. [Published size spectra](https://doi.org/10.5194/amt-19-7951-2026-supplement) · [Counts, size moments and vapor observations](observations.md)
 
@@ -24,7 +24,7 @@ Starting with the published outlet conditions, we followed liquid droplets formi
 
 ![Two populations have different physical crystal sizes in the dominant channel. The middle panel shows multiple sizes crossing one scattering threshold. The right panel shows overlapping modeled channel spectra.](../../../images/braun-contrail-water/matched-populations.webp)
 
-*Physical size, collected light and detector counts.* At the nominal calibration, spheres 1.39, 2.20 and 2.73 µm across reach the same pulse amplitude. The plot on the right compares the resulting optical spectra with the flight observation. Both reconstructions miss the rare channel around 33 µm.
+**Figure 2.** *Physical size, collected light and detector counts.* At the nominal calibration, spheres 1.39, 2.20 and 2.73 µm across reach the same pulse amplitude. The plot on the right compares the resulting optical spectra with the flight observation. Both reconstructions miss the rare channel around 33 µm.
 
 | Quantity at the middle passage | Lower-mass reconstruction | Higher-mass reconstruction |
 |---|---:|---:|

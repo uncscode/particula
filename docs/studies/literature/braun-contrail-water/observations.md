@@ -37,7 +37,7 @@ We multiplied each height in Figure S1 by its channel width in log diameter to o
 
 ![Possible ice masses from each timed spectrum as particle sizes vary within the measured channels, alongside the emitted-water inventory.](../../../images/braun-contrail-water/flight-bounds.webp)
 
-*Thick lines retain nominal channel populations and the exact printed effective diameter. Thin lines allow two-pixel reading errors, hidden or overlapping sections of the curves, and rounding of the diameter. Circles are the geometric-center estimates before imposing the diameter constraint. The bounds describe possible size assignments under the stated assumptions.*
+**Figure 3.** *Ice-mass bounds for the three timed passages.* Thick lines retain nominal channel populations and the exact printed effective diameter. Thin lines allow two-pixel reading errors, hidden or overlapping sections of the curves, and rounding of the diameter. Circles are the geometric-center estimates before imposing the diameter constraint. The bounds describe possible size assignments under the stated assumptions.
 
 With positive counts, physical diameter equal to optical diameter, and each reported effective diameter held fixed, all three nominal ranges include **8.25 kg/kg**. We constructed three such distributions and checked their masses with Particula. Redistributing particles inside the middle spectrum’s bins instead gives **17.876 kg/kg**, twice the emitter water, while preserving all three nominal channel histograms, particle indices and effective diameters. These constructions give two indistinguishable explanations under the binned observation model. The data assign no probabilities to them.
 
