@@ -41,7 +41,7 @@ Methods:
 - add_mass : Add mass to the particle distribution.
 - add_concentration : Add concentration to the distribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L14-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L14-L204)
 
 ### particula.particles.distribution_strategies.speciated_mass_moving_bin.SpeciatedMassMovingBin.add_concentration
 
@@ -64,7 +64,7 @@ raise ``ValueError`` to mirror sibling strategies.
 
 - (`tuple[NDArray[np.float64], NDArray[np.float64], Optional[NDArray[np.float64]]]`) — Updated distribution, concentration, and charge arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L81-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L84-L171)
 
 ### particula.particles.distribution_strategies.speciated_mass_moving_bin.SpeciatedMassMovingBin.add_mass
 
@@ -80,7 +80,7 @@ Add mass to the particle distribution per species.
 
 - (`tuple[NDArray[np.float64], NDArray[np.float64]]`) — Updated distribution and concentration arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L59-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L59-L82)
 
 ### particula.particles.distribution_strategies.speciated_mass_moving_bin.SpeciatedMassMovingBin.collide_pairs
 
@@ -109,7 +109,7 @@ concentrations.
 
 - `NotImplementedError` — Always raised as method is not applicable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L170-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/speciated_mass_moving_bin.py#L173-L204)
 
 ### particula.particles.distribution_strategies.speciated_mass_moving_bin.SpeciatedMassMovingBin.get_radius
 

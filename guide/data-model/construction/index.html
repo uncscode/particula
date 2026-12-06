@@ -100,6 +100,11 @@ to the factory signature.</p>
 </tr>
 </tbody>
 </table>
+<p>In a sampled lognormal mixture, each mode’s number concentration sets its
+share of the requested sample slots. The sampler assigns whole slots first
+and distributes the rest to the modes with the largest fractional remainders.
+Each sampled slot represents one particle, so the final number density is
+the sample count divided by the represented volume.</p>
 <p>Direct mass/species construction also remains available through
 <code dir="auto">ParticleDataBuilder</code>; there is no need for a facade or strategy selection.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="distribution-and-volume-rules">Distribution and volume rules</h3><a class="sl-anchor-link" href="#distribution-and-volume-rules"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Distribution and volume rules”</span></a></div>

@@ -41,7 +41,7 @@ Methods:
 - add_mass : Add mass to the particle distribution.
 - add_concentration : Add concentration to the distribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L14-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L14-L198)
 
 ### particula.particles.distribution_strategies.radii_based_moving_bin.RadiiBasedMovingBin.add_concentration
 
@@ -63,7 +63,7 @@ to avoid divide-by-zero.
 
 - (`tuple[NDArray[np.float64], NDArray[np.float64], Optional[NDArray[np.float64]]]`) — Updated distribution, concentration, and charge arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L78-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L81-L167)
 
 ### particula.particles.distribution_strategies.radii_based_moving_bin.RadiiBasedMovingBin.add_mass
 
@@ -79,7 +79,7 @@ Add mass to the particle distribution and update radii.
 
 - (`tuple[NDArray[np.float64], NDArray[np.float64]]`) — Updated distribution (radii) and concentration arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L52-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L52-L79)
 
 ### particula.particles.distribution_strategies.radii_based_moving_bin.RadiiBasedMovingBin.collide_pairs
 
@@ -108,7 +108,7 @@ concentrations.
 
 - `NotImplementedError` — Always raised as method is not applicable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L166-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/distribution_strategies/radii_based_moving_bin.py#L169-L198)
 
 ### particula.particles.distribution_strategies.radii_based_moving_bin.RadiiBasedMovingBin.get_radius
 

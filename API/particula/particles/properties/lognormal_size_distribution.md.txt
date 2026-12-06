@@ -119,6 +119,9 @@ Generate random samples from a lognormal distribution for given modes.
 This function uses scipy.stats.lognorm.rvs() to draw samples for each mode,
 with a specified scale (mode) and shape (GSD). The total samples are then
 combined according to the relative number of particles in each mode.
+After assigning the whole part of each mode's sample quota, the largest
+fractional remainders receive the remaining slots. Ties follow input
+order.
 
 **Parameters**
 
@@ -151,4 +154,4 @@ par.particles.get_lognormal_sample_distribution(
 > - [Probability Density Function Wikipedia](https://en.wikipedia.org/wiki/Probability_density_function)
 > - [Scipy Lognorm Documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.lognorm.html)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L166-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/lognormal_size_distribution.py#L166-L253)
