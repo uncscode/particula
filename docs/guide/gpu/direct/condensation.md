@@ -13,21 +13,36 @@ to particle column 0 during uptake. Encode that exchange as the
 exchange partner. Both arrays have two columns, so checking their widths alone
 would miss a reversed mapping.
 
-For that ordering, prepare the binding once after transferring the native
-containers. In the snippet, `cpu_gas` is the original gas container and
-`particles` and `gas` are its simulation's Warp particle and gas containers.
-The [direct-kernel quick start](../../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
-shows how to create and transfer a complete starting state.
+The following example builds one dry particle with a water mass column and
+transfers it and the two-species gas to the Warp CPU device. Prepare the
+binding from the transferred arrays and the original gas names.
 
 ```python
+import numpy as np
+import particula as par
 from particula.dynamics.condensation.species_mapping import CondensationSpeciesMap
+from particula.gpu import to_warp_gas_data, to_warp_particle_data
 from particula.gpu.species_mapping import prepare_condensation_species_map
 
+cpu_particles = par.particles.create_resolved_particle_data(
+    masses=[[0.0, 1e-18]], density=[1000.0, 1500.0], population=[1.0], volume=1.0,
+)
+cpu_gas = par.gas.GasData(
+    name=["tracer", "water"], molar_mass=np.array([0.040, 0.018]),
+    concentration=np.array([[1e-6, 1e-3]]), partitioning=np.array([False, True]),
+)
+particles = to_warp_particle_data(cpu_particles, device="cpu")
+gas = to_warp_gas_data(cpu_gas, device="cpu")
 water_exchange = CondensationSpeciesMap(("tracer", "water"), ((1, 0),))
 binding = prepare_condensation_species_map(
     particles, gas, gas_names=tuple(cpu_gas.name), species_map=water_exchange,
 )
+np.testing.assert_array_equal(binding.gas_to_particle.numpy(), [-1, 0])
 ```
+
+The first entry, `-1`, leaves the tracer unmapped. The second entry sends
+water to particle column 0. The [direct-kernel quick start](../../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
+shows how to advance condensation and compare particle uptake with gas depletion.
 
 Pass `species_binding=binding` to the direct step. Preparation compares the
 actual gas names with the map's expected order. Prepare a fresh binding after
