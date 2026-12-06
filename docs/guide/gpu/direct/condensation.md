@@ -4,14 +4,35 @@
 
 #### Tagged native populations and species binding
 
-Tagged discrete/resolved GPU calls require `species_binding=`. Create it
-explicitly with `prepare_condensation_species_map` from
-`particula.gpu.species_mapping`, using the exact Warp carriers, actual complete
-gas-name order retained at transfer, and the process's
-`CondensationSpeciesMap`. The binding owns fresh device lane maps and pins
-array identities, layouts, devices and population metadata. Keep its map
-contents unchanged; new storage, names, mapping or metadata requires fresh
-preparation. Full-gas partitioning remains live device state.
+Before transferring a discrete or particle-resolved population to Warp, record
+the full gas-name order and the material order used to construct the particle
+mass array. For example, suppose the gas contains `("tracer", "water")` and the
+particle materials are `("water", "dry_core")`. Water moves from gas column 1
+to particle column 0 during uptake. Encode that exchange as the
+`(gas_index, particle_index)` pair `(1, 0)`. The tracer and dry core have no
+exchange partner. Both arrays have two columns, so checking their widths alone
+would miss a reversed mapping.
+
+For that ordering, prepare the binding once after transferring the native
+containers. In the snippet, `cpu_gas` is the original gas container and
+`particles` and `gas` are its simulation's Warp particle and gas containers.
+The [direct-kernel quick start](../../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
+shows how to create and transfer a complete starting state.
+
+```python
+from particula.dynamics.condensation.species_mapping import CondensationSpeciesMap
+from particula.gpu.species_mapping import prepare_condensation_species_map
+
+water_exchange = CondensationSpeciesMap(("tracer", "water"), ((1, 0),))
+binding = prepare_condensation_species_map(
+    particles, gas, gas_names=tuple(cpu_gas.name), species_map=water_exchange,
+)
+```
+
+Pass `species_binding=binding` to the direct step. Preparation compares the
+actual gas names with the map's expected order. Prepare a fresh binding after
+replacing the Warp containers or arrays, or changing names, layout, population
+metadata or mapping. The step reads current gas partitioning flags on each call.
 
 | Native quantity | Species order / units |
 |---|---|
@@ -59,7 +80,7 @@ installed; CUDA is optional and skips explicitly when unavailable.
 #### Temporary untagged direct path
 
 This is a direct low-level Warp path, separate from the CPU strategies and the
-`MassCondensation` runnable described above. Its canonical step import is:
+[`MassCondensation` runnable](../../processes/condensation.md). Its canonical step import is:
 
 ```python
 from particula.gpu.kernels import condensation_step_gpu
