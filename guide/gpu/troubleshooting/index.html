@@ -33,31 +33,37 @@
 	StarlightThemeProvider.updatePickers();
 </script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div><div id="analytics-settings" data-id="G-L6FHQY4H4D" data-origin="https://uncscode.github.io" data-base="/particula/" class="astro-lbiy7gk7"><label title="Visit analytics is off on this site." class="astro-lbiy7gk7"><input type="checkbox" role="switch" disabled aria-describedby="analytics-description" class="astro-lbiy7gk7">Visit analytics</label><span id="analytics-description" hidden class="astro-lbiy7gk7">Visit analytics is off on this site.</span></div><script type="module">function e(e,t,n){try{let r=new URL(e);return[`http:`,`https:`].includes(r.protocol)?r.origin===t.origin&&r.pathname.startsWith(n)?r.origin+r.pathname:r.origin:``}catch{return``}}function t(e,t,n,r){return/^G-[A-Z0-9]+$/.test(e)&&r.origin===t&&r.pathname.startsWith(n)}function n(e,t,n,r){let i=e.history.replaceState.bind(e.history);function a(t){i(null,``,t.page_location),e.document.title=t.page_title}a(r),e.dataLayer=[];function o(){e.dataLayer.push(arguments)}o(`set`,r),o(`config`,t,{...r,cookie_path:n,cookie_domain:`none`,allow_google_signals:!1,allow_ad_personalization_signals:!1}),o(`js`,new Date);let s=e.document.createElement(`script`);return s.async=!0,s.referrerPolicy=`no-referrer`,s.src=`https://www.googletagmanager.com/gtag/js?id=`+t,e.document.head.append(s),(e,n)=>{e===`page_view`&&(a(n),o(`set`,n),r=n),o(`event`,e,{...r,...n,send_to:t})}}function r(t,r,i){let{document:a,location:o}=t,s=a.createElement(`iframe`);s.hidden=!0,s.title=`Documentation analytics`,s.referrerPolicy=`no-referrer`,s.src=i+`analytics-frame.html`;let c={page_location:o.origin+o.pathname,page_referrer:e(a.referrer,o,i),page_title:a.title},l=c.page_location,u=[],d=(e,t)=>u.push([e,t]);s.addEventListener(`load`,()=>{d=n(s.contentWindow,r,i,c);for(let[e,t]of u)d(e,t);u.length=0},{once:!0});let f=new AbortController;return a.addEventListener(`particula:topic-navigation`,()=>{let e=o.origin+o.pathname;e!==l&&(d(`page_view`,{page_location:e,page_referrer:l,page_title:a.title}),l=e)},{signal:f.signal}),a.addEventListener(`particula:share`,({detail:e})=>{(e===`native_share`||e===`copy_link`)&&d(`share`,{method:e,content_type:`page`,item_id:o.pathname})},{signal:f.signal}),a.addEventListener(`click`,e=>{let t=e.target.closest?.(`a[download][data-example-key]`);t&&d(`example_download`,{example_key:t.dataset.exampleKey,file_extension:t.dataset.exampleFormat,file_name:t.download})},{signal:f.signal}),a.body.append(s),()=>{f.abort(),s.contentWindow&&(s.contentWindow[`ga-disable-`+r]=!0),s.remove()}}var i=document.querySelector(`#analytics-settings`);if(i){let{id:e,origin:n,base:a}=i.dataset;if(e&&a&&t(e,n,a,location)){let t=`particula.analytics.consent`,n=i.querySelector(`input`),o;function s(t){n.checked=t,t&&!o?o=r(window,e,a):!t&&o&&(o(),o=void 0)}function c(){try{s(localStorage.getItem(t)!==`decline`)}catch{s(!1)}}n.addEventListener(`change`,()=>{let e=n.checked;try{localStorage.setItem(t,e?`allow`:`decline`)}catch{}s(e)}),window.addEventListener(`storage`,e=>{(e.key===t||e.key===null)&&c()}),window.addEventListener(`pageshow`,e=>{e.persisted&&c()}),c(),n.disabled=!1;let l=`Allow Google Analytics to count visits, shares and example downloads on this browser.`;i.querySelector(`label`).title=l,i.querySelector(`#analytics-description`).textContent=l}}</script></div></nav><div class="main-frame"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="reading-layout has-page-menu"><aside class="page-menu print:hidden"><div class="lg:sl-hidden astro-qok35upx"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-66cqc7ze"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-66cqc7ze"><details id="starlight__mobile-toc" class="astro-66cqc7ze"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-66cqc7ze"><span class="toggle sl-flex astro-66cqc7ze">On this page<svg aria-hidden="true" class="caret astro-66cqc7ze astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-66cqc7ze"></span></summary><div class="dropdown astro-66cqc7ze"><ul class="isMobile astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#direct-kernel-troubleshooting" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Direct-kernel troubleshooting</span></a><ul class="isMobile astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#focused-reproduction-commands" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Focused reproduction commands</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/particula/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-qok35upx"><div class="sl-container astro-qok35upx"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#direct-kernel-troubleshooting" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Direct-kernel troubleshooting</span></a><ul class="astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#focused-reproduction-commands" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Focused reproduction commands</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/particula/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></aside><div class="main-pane"><main data-pagefind-body class="astro-g5ptsecz" lang="en" dir="ltr"><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><h1 id="_top" class="astro-bebwqqxs">Troubleshooting</h1></div></div><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><div class="sl-markdown-content"><p><a id="troubleshooting"></a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="direct-kernel-troubleshooting">Direct-kernel troubleshooting</h2><a class="sl-anchor-link" href="#direct-kernel-troubleshooting"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Direct-kernel troubleshooting”</span></a></div>
-<p>Use
-<a href="https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py"><code dir="auto">docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py</code></a>
-as the canonical runnable reference when troubleshooting the low-level GPU
-path.</p>
+<p>A successful exit from the <a href="/particula/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start/">direct condensation quick start</a>
+can mean that the example ran a kernel or only constructed the CPU input.
+From the Particula checkout, run it in the environment used by your simulation
+and check the reported device.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Command</th>
+<th>How to read the result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does Warp see a CUDA device?</td>
+<td><code dir="auto">python -c "import warp as wp; print(wp.get_cuda_device_count())"</code></td>
+<td>A missing <code dir="auto">warp</code> import points to the Python installation. A count of zero means Warp loaded and found no CUDA devices. Check the NVIDIA driver and the environment selected by the launcher.</td>
+</tr>
+<tr>
+<td>Can the direct workflow run on Warp CPU?</td>
+<td><code dir="auto">python docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py</code></td>
+<td><code dir="auto">device=cpu, calls=2</code> identifies two Warp CPU kernel calls. “Warp is unavailable or disabled; no kernel ran” identifies the input-only path.</td>
+</tr>
+<tr>
+<td>Can the same workflow run on the first CUDA device?</td>
+<td><code dir="auto">python docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py --cuda</code></td>
+<td><code dir="auto">device=cuda:0, calls=2</code> confirms execution on that device. This mode requires CUDA and plots the result.</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><strong>Warp missing (<code dir="auto">WARP_AVAILABLE == False</code>)</strong>
-<ul>
-<li>The direct-kernel path is unavailable until Warp is installed.</li>
-<li>The canonical quick-start keeps <code dir="auto">particula.gpu.kernels</code> imports deferred
-and completes in a CPU-only documentation mode without importing kernel
-steps or pretending kernels ran.</li>
-</ul>
-</li>
-<li><strong>CUDA unavailable</strong>
-<ul>
-<li>CUDA is optional.</li>
-<li>Published GPU examples and prepared defaults require <code dir="auto">device="cuda:0"</code>.
-In the Python environment running your simulation, run
-<code dir="auto">python -c "import warp as wp; print(wp.get_cuda_device_count())"</code>.
-A count of zero means this interpreter sees no CUDA devices. Check the
-NVIDIA driver and the environment selected by the launcher. With a
-positive count, choose an available device index starting at zero.
-Explicit Warp <code dir="auto">device="cpu"</code> is regression execution, not GPU evidence.</li>
-</ul>
-</li>
 <li><strong>Explicit CPU↔GPU transfer boundary</strong>
 <ul>
 <li>Kernels operate on Warp-backed container mirrors, not CPU <code dir="auto">ParticleData</code>,
@@ -140,10 +146,6 @@ the other evidence classes.</p>
 </thead>
 <tbody>
 <tr>
-<td><code dir="auto">python docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py</code></td>
-<td>Canonical explicit-transfer walkthrough.</td>
-</tr>
-<tr>
 <td><code dir="auto">pytest examples_tests/gpu_direct_kernels_example_test.py -q</code></td>
 <td>Quick-start regression.</td>
 </tr>
@@ -196,7 +198,7 @@ checks are separate: no one class proves either of the others.</p>
 <div class="expressive-code"><link rel="stylesheet" href="/particula/_astro/ec.xxb0k.css"><script type="module" src="/particula/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/condensation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">pytest</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">particula/gpu/kernels/tests/coagulation_stochastic_validation_test.py</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-q</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-m</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">warp and cuda</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-Werror</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pytest particula/gpu/kernels/tests/condensation_test.py -q -m &#x22;warp and cuda&#x22; -Werrorpytest particula/gpu/kernels/tests/coagulation_stochastic_validation_test.py -q -m &#x22;warp and cuda&#x22; -Werror"><div></div></button></div></figure></div>
 <p>This is additive to the required Warp <code dir="auto">device="cpu"</code> baseline and skips
 cleanly when CUDA is unavailable.</p>
-<p>The <a href="https://github.com/uncscode/particula/blob/main/docs/studies/validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py">GPU condensation parity walkthrough</a>
+<p>The <a href="/particula/studies/validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough/">GPU condensation parity walkthrough</a>
 and its <a href="/particula/studies/validation/condensation/direct-kernel/qualification/">condensation parity walkthrough ownership record</a>
 document bounded physics, conservation, and energy evidence only. They retain
 the fixed-four-substep low-level direct-kernel boundary: Warp CPU is the
