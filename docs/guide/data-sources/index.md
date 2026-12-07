@@ -19,6 +19,7 @@ If you already have a file, start with what you want to recover from it:
 
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
+| [E3SM reference inputs](e3sm.md) | CASS forcing, prescribed-aerosol climatology, initial state, terrain, cloud microphysics and radiation tables | List the 16 pinned inputs offline by path and role | Public HTTPS archive. Verify the complete input tree offline. [E3SM atmosphere inputs](https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/) |
 | [PANGAEA](pangaea.md) | Aircraft meteorology, radar profiles and lidar cloud tops for an ACLOUD flight | Preview an explicit DOI, its child records or linked files | Public originals for the selected flight. [PANGAEA data access](https://wiki.pangaea.de/wiki/Data_Access_and_Reuse) |
 | [Zenodo](zenodo.md) | Original files deposited with a study, including instrument data and supplementary tables | Preview filenames, byte counts, MD5 checksums and attribution by record ID or Zenodo DOI | Public files by version DOI and filename. [Zenodo records API](https://developers.zenodo.org/#records) |
 | [USGS 3DEP](usgs-3dep.md) | Bare-earth elevation for a US study domain in one-arc-second GeoTIFF tiles, with edition metadata | Open bounding-box search | Open. No account or API token. [USGS National Map](https://apps.nationalmap.gov/tnmaccess/) |
@@ -27,11 +28,11 @@ If you already have a file, start with what you want to recover from it:
 | [NASA Earthdata](../data-model/earthdata.md) | Satellite aerosol optical depth and vertical profiles, aircraft observations, and atmospheric model products | Open search of public NASA Common Metadata Repository records | Earthdata Login token for protected science files. [NASA account guidance](https://urs.earthdata.nasa.gov/documentation/what_do_i_need_to_know) |
 | [Copernicus Atmosphere Data Store](../data-model/copernicus.md) | CAMS atmospheric composition reanalysis, including gridded aerosol optical depth by time and region | Open dataset catalog | Sign in, accept the dataset terms, and use a personal access token to submit and collect an ADS job. [ADS API setup](https://ads.atmosphere.copernicus.eu/how-to-api) |
 
-Each walkthrough shows how to obtain one original file with the
-`particula-data` command or `particula.data.sources` in Python. Retain the
-file and its adjacent `.particula-provenance/` directory together. Later,
-`particula-data verify FILE` recomputes the SHA-256 and finds the receipt
-without contacting the provider. For a protected archive, the
+For downloads with receipts, keep each file and its adjacent
+`.particula-provenance/` directory together. Use `particula-data verify FILE`
+to check a file against its receipt offline. For the E3SM collection,
+`particula-data e3sm-verify DIRECTORY` checks all 16 paths against the
+packaged manifest. For a protected archive, the
 [credential setup guide](../data-model/measurements.md#authenticate-once-and-download-archive-files)
 covers desktop and batch access.
 

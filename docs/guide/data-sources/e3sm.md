@@ -1,0 +1,76 @@
+---
+description: Retrieve the 16 pinned E3SM atmosphere inputs, verify their digests offline, and inspect the native CASS forcing and prescribed-aerosol grids.
+---
+
+# Retrieve E3SM CASS forcing and prescribed aerosols
+
+To compare aerosol providers under the same weather, keep the atmospheric forcing and physics tables fixed. Particula packages a manifest for 16 public inputs used by the Energy Exascale Earth System Model (E3SM) atmosphere tests. It records the original URL, relative path, role and SHA-256 for each file. The model source is pinned to revision `d5d5a0d7438a95c67a43e58121d4def7d328b1e4`. [E3SM atmosphere input archive](https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/) · [Pinned model source](https://github.com/E3SM-Project/E3SM/tree/d5d5a0d7438a95c67a43e58121d4def7d328b1e4)
+
+## List, download and verify the collection
+
+Preview the collection offline before allocating space. Its files total 129,397,187 bytes (about 123.4 MiB). The public archive requires no account or token. When publishing results, cite the model revision and acknowledge the E3SM project and its sponsor. [E3SM acknowledgment guidance](https://e3sm.org/policies/acknowledge-e3sm/)
+
+```bash
+particula-data e3sm-list
+```
+
+Choose a destination for the input tree. The download preserves E3SM’s relative paths beginning with `atm/`. Run verification against the same root to detect a missing or altered file before building or launching the model. You can also point the verification command at an existing input cache while offline.
+
+```bash
+particula-data e3sm-download ./e3sm-inputdata
+particula-data e3sm-verify ./e3sm-inputdata
+```
+
+If a file differs from the manifest, the command names it and stops. Move that file aside and repeat the download to restore the pinned original. A retry verifies and reuses completed files.
+
+## Choose the inputs for a configuration
+
+The stock doubly periodic case combines CASS weather forcing with the prescribed-aerosol climatology (SPA). The stock physics-only configuration uses SPA and its specified initial state without the CASS forcing. The run’s active process list determines whether it reads SPA. [Stock periodic configuration](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/input.yaml) · [Stock physics-only configuration](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/tests/multi-process/physics_only/shoc_cld_spa_p3_rrtmgp/input.yaml)
+
+| Input group | Files | Where it is used |
+| --- | ---: | --- |
+| CASS forcing | 1 | The periodic cases read the site’s time-dependent meteorology. |
+| SPA climatology | 1 | The stock periodic and physics-only cases read monthly aerosol fields. |
+| Initial state and topography | 2 | Both atmospheric configurations start from the 72-level test state and specify the same terrain file. |
+| P3 cloud microphysics tables | 5 | Both atmospheric configurations use P3. The collection includes the v4.1.1 lookup table and four double-precision rain tables. |
+| RRTMGP gas coefficients, 2021 | 2 | Atmospheric cases use 112 shortwave and 128 longwave spectral quadrature points (`g112` and `g128`). |
+| RRTMGP cloud optics | 2 | Both atmospheric configurations and the standalone radiation tests share the shortwave and longwave cloud tables. |
+| RRTMGP standalone test inputs | 3 | The all-sky test supplies its own column profiles and uses the 2018 `g224` shortwave and `g256` longwave coefficients. |
+
+The two gas-coefficient pairs integrate absorption over the same 14 shortwave and 16 longwave bands with different numbers of quadrature points. Use the pair named by the configuration when reproducing a radiation calculation. [Pinned radiation test](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/src/physics/rrtmgp/tests/rrtmgp_tests.cpp)
+
+## Read a CASS profile and inspect the SPA grid
+
+The periodic case starts 61,100 seconds after midnight on 24 July 2000. Install the optional Python package `netCDF4` to inspect the original files. The following code selects the CASS temperature at that time and at the supplied pressure level closest to 900 hPa. The forcing file reports pressure in pascals.
+
+```python
+from pathlib import Path
+
+import numpy as np
+from netCDF4 import Dataset
+
+root = Path("e3sm-inputdata/atm")
+with Dataset(root / "cam/scam/iop/CASS_iopfile_4scam.nc") as cass:
+    seconds = cass["tsec"][:]
+    pressure = cass["lev"][:]
+    time_index = np.flatnonzero(seconds == 61100).item()
+    level_index = np.argmin(abs(pressure - 90000))
+    temperature = cass["T"][time_index, level_index, 0, 0]
+    print(cass["T"].dimensions, cass["T"].shape)
+    print(f"{pressure[level_index] / 100:.2f} hPa, {temperature:.2f} K")
+```
+
+The file gives 294.20 K at 896.91 hPa. It contains 505 profiles at 100-second intervals on 48 pressure levels at a single location, 36.605° N and 262.515° E. To see how SPA represents the aerosol field, inspect its cloud condensation nuclei (`CCN3`) and extinction arrays alongside the atmospheric initial state.
+
+```python
+init = root / "scream/init"
+with Dataset(init / "spa_from_v3LRamip_CMIP6_2010_clim_ne2_c20260930.nc") as spa:
+    for name in ("CCN3", "AER_EXT_SW", "AER_EXT_LW"):
+        field = spa[name]
+        print(name, field.dimensions, field.shape, field.units)
+
+with Dataset(init / "screami_unit_tests_ne2np4L72_20260813.nc") as state:
+    print("Initial-state levels:", len(state.dimensions["lev"]))
+```
+
+SPA provides 12 monthly fields on 218 columns and 80 hybrid model levels. `CCN3` gives nuclei per kilogram at 0.1% supersaturation. The shortwave extinction and longwave absorption fields have an additional axis for 14 and 16 spectral bands, respectively. The atmospheric initial state has 72 levels. Matching a CASS pressure level or a model layer to SPA therefore requires its pressure coordinate as well as a choice of column and month.
