@@ -6,6 +6,23 @@ resident interfaces remain available for callers who need explicit resource
 control. Warp is a declared package dependency. CUDA availability is a separate
 hardware/runtime requirement; requesting CUDA never selects Warp CPU silently.
 
+## Check a process plan before choosing CUDA
+
+Start with the population you need to represent. A native radius PDF stores
+number per metre of radius and uses CPU dynamics. With a discrete binned
+population, you can prepare supported condensation, while prepared coagulation
+requires resolved slots with equal positive counts among occupied slots in
+each box. Changing a representation tag alone would change how Particula
+interprets the stored values.
+
+Next, check every process in the planned sequence. For example, a resolved
+condensation–dilution experiment can start from the
+[prepared quick start](../../studies/tutorials/working-with-gpu/gpu_prepared_quick_start.py),
+which constructs the aerosol, runs both processes and checks the change in
+water inventory against dilution. When adding coagulation to a different plan,
+recheck the count constraint after any step that introduces new particles.
+[Supported process plans](prepared.md#supported-process-plans)
+
 <span id="support"></span>
 <span id="current-shipped-support-boundaries"></span>
 

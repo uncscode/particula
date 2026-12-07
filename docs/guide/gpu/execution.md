@@ -163,10 +163,11 @@ completed earlier substeps remain committed and documented vapor-pressure/work
 sidecars may already be written. Callers needing retry semantics must use their
 own snapshot/restore.
 
-The [direct-kernel quick start](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
-is the supported explicit-transfer path. It is separate from the bounded
-[GPU-resident session example](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/resident/gpu_resident_session.py), which
-documents lifecycle ownership rather than process execution.
+Choose a worked example by what you need to verify:
+
+- To follow vapor mass across two condensation calls, use the [direct condensation quick start](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py). It uploads particles and gas, advances condensation twice, then restores the state so you can compare particle uptake with gas depletion.
+- To verify restart, use the [resident session walkthrough](../../studies/tutorials/working-with-gpu/resident/gpu_resident_session.py). Compare physical values before and after restoring the checkpoint on the same device. A successful restart preserves those values in newly allocated storage.
+- To see how those choices compose over time, follow the [resident multi-timestep example](../../studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py).
 
 ### GPU-resident session lifecycle
 
@@ -429,7 +430,7 @@ documented in [GPU resident checkpoints](resident/checkpoints.md).
 ### Resident support validation matrix (2026-08-11)
 
 The supported resident example is the repository-relative
-[multi-timestep resident source](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py).
+[multi-timestep resident source](../../studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py).
 This closeout is scoped to [issue #1451](https://github.com/Gorkowski/particula/issues/1451).
 
 **Status: closeout validation pending.** The historical four-module evidence
@@ -516,22 +517,19 @@ cross-backend exact RNG replay remain deferred.
 
 ### Complete direct-process illustration
 
-The [complete direct-process source](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
-is an illustrative explicit-transfer five-call sequence, not a resident
-scheduler or coordinator example. It imports the five direct
-boundaries from `particula.gpu.kernels` in order: `condensation_step_gpu`,
-`coagulation_step_gpu`, `dilution_step_gpu`, `wall_loss_step_gpu`, then
-`nucleation_step_gpu`. CPU↔Warp conversion helpers remain under
-`particula.gpu`: use `to_warp_particle_data`, `to_warp_gas_data`, and
-`to_warp_environment_data` for one conversion per CPU container, select the
-device explicitly, then synchronize and restore once at the final checkpoint.
-Configuration and scratch sidecars remain concrete-module imports.
-Caller-owned sidecars have stable fixed shapes; persistent coagulation and
-wall-loss RNG is also caller-owned. There is no hidden transfer or CPU fallback,
-high-level `Runnable`, backend selector, scheduler, resident production loop, or
-transport API. See the [direct-process validation evidence](https://github.com/Gorkowski/particula/blob/main/particula/gpu/tests/process_sequence_test.py),
-[example regression](https://github.com/Gorkowski/particula/blob/main/examples_tests/gpu_complete_process_sequence_example_test.py),
-and [GPU process completeness inventory](support.md).
+The [five-call direct-process example](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
+uploads particles, gas and environment once. It applies condensation,
+coagulation, dilution, wall loss and nucleation in that order, then synchronizes
+and restores the final CPU state. The caller retains the process work buffers
+and the separate random-number streams for coagulation and wall loss.
+
+Read the durations alongside the final snapshot. Condensation advances 0.01 s,
+dilution advances 0.1 s, and coagulation and wall loss each advance 1 s.
+Nucleation receives zero elapsed time to exercise the call boundary. To
+attribute a change to one process, compare its input and output inventories.
+For a chamber trajectory, choose a shared physical interval and a
+[process splitting schedule](../processes/numerical-integration.md).
+The [GPU support guide](support.md) lists the available execution paths.
 
 `WarpParticleData`, `WarpEnvironmentData`, and `WarpGasData` are exported from
 `particula.gpu` only when Warp is available, so import them only behind an

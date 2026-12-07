@@ -1,22 +1,23 @@
 # GPU resident graph capture
 
-The prepared adaptive coagulation policy records a bounded number of guarded
-passes. It reads one status word per outer replay and keeps array identities
-stable across recoverable rejections. The canonical resident graph below
-continues to use fixed work admission. [Adaptive prepared execution](../prepared.md#adaptive-coagulation-intervals)
+Capture a schedule when the same operations will run many times on arrays that
+stay on one CUDA device. Each replay advances the **current** particle and gas
+state by one fixed timestep. To repeat a trajectory from a particular state,
+first keep a [checkpoint](checkpoints.md). Restarting restores the state on
+fresh arrays, so the new owner needs a fresh capture.
 
-For the public runnable workflow, use
-[`PreparedSimulation.capture()`](../prepared.md#capture-and-random-streams).
-The contract below describes the separate concrete canonical resident scheduler.
+With a public runnable, [`PreparedSimulation.capture()`](../prepared.md#capture-and-random-streams)
+records the step and subsequent `step()` and `run()` calls replay it. For a
+caller-managed resident schedule, the [native graph walkthrough](../../../studies/tutorials/working-with-gpu/resident/gpu_resident_graph_capture.py)
+records once and replays twice at one second per replay. Its gas concentration
+and saturation arrays each have shape `(3, 1)`: three boxes, one gas species.
+The arrays describe the state after two seconds. Retiring and renewing the graph
+adds no simulated time.
 
-Native resident graph capture is concrete, direct-import-only machinery in
-`particula.execution.graph_capture`; it is not a package or top-level API. The
-only eligible path is a caller-qualified, non-CPU native Warp CUDA device. CPU
-and Warp CPU are neither capture paths, capture evidence, nor fallback or
-emulation paths. The maintained [qualification walkthrough](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/resident/gpu_resident_graph_capture.py)
-owns composition code; this runbook records operations rather than providing a
-second runnable recipe. Checkpoint and restart limits are defined by the
-[GPU resident checkpoint contract](checkpoints.md).
+The setup below applies to the fixed-work scheduler in
+`particula.execution.graph_capture` and requires native CUDA. For prepared
+adaptive coagulation, each outer replay instead runs a bounded set of guarded
+passes and reads a status word. [Adaptive prepared execution](../prepared.md#adaptive-coagulation-intervals)
 
 ## Ordered setup and capture
 
@@ -140,7 +141,7 @@ row is optional pass-or-clean-skip evidence only; it is never CPU or Warp-CPU
 substitution.
 
 ```bash
-pytest examples_tests/gpu_resident_graph_capture_docs_test.py -q --no-cov
+PARTICULA_RUN_NATIVE_CAPTURE_EXAMPLE=1 python -m pytest examples_tests/gpu_resident_graph_capture_docs_test.py -q --no-cov
 pytest particula/execution/tests/graph_capture_test.py -q --no-cov
 pytest particula/execution/tests/captured_full_loop_test.py -q --no-cov
 pytest particula/execution/tests/captured_full_loop_test.py -q \

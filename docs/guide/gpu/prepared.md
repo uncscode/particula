@@ -480,9 +480,31 @@ its actual inventory change when checking conservation. Volume remains owned by
 Snapshots are independent analysis objects. Editing one cannot change the GPU,
 the initial CPU aerosol or another snapshot. A snapshot alone does not preserve
 random-stream continuation. Checkpoints do; their canonical bytes, rather than
-editable inspection arrays, govern restart. Checkpoints are currently in-memory
-records, not a promised portable on-disk format. External forcing schedules and
+editable inspection arrays, govern restart. External forcing schedules and
 their current position remain caller-owned.
+
+### Save a prepared checkpoint to disk
+
+To continue after Python exits, save the checkpoint while the prepared owner
+is active. The quick start above creates `checkpoint` after 3,000 steps.
+Using that checkpoint and the same configured `processes`, the following
+round trip checks the step counter before and after the first resumed step.
+
+```python
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+
+save_checkpoint(checkpoint, "prepared.restart")
+with processes.resume(load_checkpoint("prepared.restart"), device="cuda:0") as restored:
+    assert restored.completed_steps == 3000
+    restored.step()
+    restored.synchronize()
+    assert restored.completed_steps == 3001
+```
+
+Loading checks the Particula, NumPy and Warp versions. Resume also checks the
+device and process configuration. If the next segment needs a captured graph,
+call `restored.capture()` on the new owner before advancing it. To keep a time
+series alongside a restart, follow the [prepared recording example](../getting-started/recording-restart.md#observe-and-restart-prepared-gpu-runs).
 
 ## Capture and random streams
 

@@ -2,25 +2,17 @@
 
 ## Direct-kernel troubleshooting
 
-Use
-[`docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py`](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
-as the canonical runnable reference when troubleshooting the low-level GPU
-path.
+A successful exit from the [direct condensation quick start](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
+can mean that the example ran a kernel or only constructed the CPU input.
+From the Particula checkout, run it in the environment used by your simulation
+and check the reported device.
 
-- **Warp missing (`WARP_AVAILABLE == False`)**
-  - The direct-kernel path is unavailable until Warp is installed.
-  - The canonical quick-start keeps `particula.gpu.kernels` imports deferred
-    and completes in a CPU-only documentation mode without importing kernel
-    steps or pretending kernels ran.
-- **CUDA unavailable**
-  - CUDA is optional.
-  - Published GPU examples and prepared defaults require `device="cuda:0"`.
-    In the Python environment running your simulation, run
-    `python -c "import warp as wp; print(wp.get_cuda_device_count())"`.
-    A count of zero means this interpreter sees no CUDA devices. Check the
-    NVIDIA driver and the environment selected by the launcher. With a
-    positive count, choose an available device index starting at zero.
-    Explicit Warp `device="cpu"` is regression execution, not GPU evidence.
+| Question | Command | How to read the result |
+| --- | --- | --- |
+| Does Warp see a CUDA device? | `python -c "import warp as wp; print(wp.get_cuda_device_count())"` | A missing `warp` import points to the Python installation. A count of zero means Warp loaded and found no CUDA devices. Check the NVIDIA driver and the environment selected by the launcher. |
+| Can the direct workflow run on Warp CPU? | `python docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py` | `device=cpu, calls=2` identifies two Warp CPU kernel calls. “Warp is unavailable or disabled; no kernel ran” identifies the input-only path. |
+| Can the same workflow run on the first CUDA device? | `python docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py --cuda` | `device=cuda:0, calls=2` confirms execution on that device. This mode requires CUDA and plots the result. |
+
 - **Explicit CPU↔GPU transfer boundary**
   - Kernels operate on Warp-backed container mirrors, not CPU `ParticleData`,
     `GasData`, or `EnvironmentData` objects directly.
@@ -77,7 +69,6 @@ the other evidence classes.
 
 | Command | Evidence |
 | --- | --- |
-| `python docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py` | Canonical explicit-transfer walkthrough. |
 | `pytest examples_tests/gpu_direct_kernels_example_test.py -q` | Quick-start regression. |
 | `pytest particula/gpu/kernels/tests/condensation_test.py -q -Werror` | Primary direct CPU-oracle particle-mass/gas-concentration parity matrix. |
 | `pytest particula/gpu/kernels/tests/condensation_stiffness_test.py -q -Werror` | Bounded direct-step stiffness coverage. |
@@ -104,7 +95,7 @@ pytest particula/gpu/kernels/tests/coagulation_stochastic_validation_test.py -q 
 This is additive to the required Warp `device="cpu"` baseline and skips
 cleanly when CUDA is unavailable.
 
-The [GPU condensation parity walkthrough](https://github.com/uncscode/particula/blob/main/docs/studies/validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py)
+The [GPU condensation parity walkthrough](../../studies/validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py)
 and its [condensation parity walkthrough ownership record](../../studies/validation/condensation/direct-kernel/qualification.md)
 document bounded physics, conservation, and energy evidence only. They retain
 the fixed-four-substep low-level direct-kernel boundary: Warp CPU is the

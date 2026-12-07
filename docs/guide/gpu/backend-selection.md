@@ -69,6 +69,7 @@ context.register_adapter(process, Backend.CPU, adapter)
 request = ExecutionRequest(Backend.CPU, device, process, requirements)
 
 assert context.resolve(request) is adapter
+assert adapter.calls == 0
 ```
 
 ## Availability and fallback boundaries
@@ -99,26 +100,20 @@ boundary. Fallback provenance is separate from and does not change native
 result metadata. Adapter, kernel, and runtime errors after invocation propagate
 without CPU retry.
 
-### Resident boundary illustration (non-executed pseudocode)
+<span id="resident-boundary-illustration-non-executed-pseudocode"></span>
 
-The following is a boundary illustration, not an availability API or automatic
-fallback path. Active resident state requires a caller-owned checkpoint/finalize
-snapshot and a separate explicit restoration to CPU-authoritative state plus a
-CPU-authority declaration before a distinct CPU request. Resident restart is
-an exact-device GPU lifecycle operation, not CPU restoration or fallback. No
-component restores, transfers, synchronizes, migrates, or retries silently.
+### Which copy can continue after a failed request?
 
-```text
-WARP_AVAILABLE = False
-
-if WARP_AVAILABLE:
-    from particula.execution.checkpoint import ResidentCheckpointController
-    from particula.execution.gpu_session import ResidentSession
-
-    controller = ResidentCheckpointController()
-    checkpoint = resident_session.checkpoint(registry, guard)
-    finalized = resident_session.finalize(registry, guard)
-    cpu_state = caller_restore_to_cpu_authoritative_state(checkpoint)
-    cpu_authority = "caller declares CPU_AUTHORITATIVE after explicit restore"
-    cpu_request = "a distinct canonical CPU request"
-```
+- **Before upload.** If the target device is unavailable and the native CPU
+  aerosol still holds the current state, a caller using the fallback API can
+  explicitly request CPU fallback with the pre-upload boundary. The ordinary
+  prepared simulation raises when its requested device is unavailable.
+- **After device steps.** The initial CPU aerosol still describes the start
+  of the run. At a valid observation boundary, obtain the current state and
+  explicitly restore CPU authority before issuing a separate CPU request.
+  A [resident checkpoint](resident/checkpoints.md) is for continuation on
+  its matching device.
+- **After an adapter or kernel raises during execution.** The failure
+  propagates. The process may already have written part of its output. Use
+  the last known good checkpoint or CPU state to establish a fresh starting
+  point before attempting another run.
