@@ -8,7 +8,7 @@ validation may synchronize and read back status to surface invalid values.
 
 For a complete aerosol and supported runnables, [prepared simulations](prepared.md)
 own these transfers through `prepare()` and `snapshot()`. The examples below
-show direct CUDA transfers. Use `device="cpu"` only when deliberately testing
+show direct transfers using a CUDA device. Use `device="cpu"` only when deliberately testing
 the separate Warp CPU path.
 
 Available public helpers:
@@ -34,15 +34,31 @@ For the direct-kernel example path, keep the import split explicit:
 ### Particle transfer boundary
 
 `WarpParticleData` is the explicit Warp mirror for `ParticleData`. Use the
-helper boundary when particle-resident arrays must move between CPU-owned
-containers and Warp-owned storage:
+helper boundary to move a tagged population and its represented air volume
+together. The example below creates two resolved slots in a 10⁻⁶ m³ sample.
+The first holds one particle with two materials. The second is available
+for a later source. Select `device="cpu"` to run the same round trip with
+Warp's CPU backend.
 
 ```python
+import numpy as np
 from particula.gpu import from_warp_particle_data, to_warp_particle_data
+from particula.particles import create_resolved_particle_data
 
+particle_data = create_resolved_particle_data(
+    masses=[[1e-18, 2e-18], [0.0, 0.0]], density=[1000.0, 1200.0],
+    population=[1.0, 0.0], volume=1e-6,
+)
 gpu_particle = to_warp_particle_data(particle_data, device="cuda:0")
 restored_particle = from_warp_particle_data(gpu_particle)
+np.testing.assert_array_equal(restored_particle.population, [[1.0, 0.0]])
+np.testing.assert_allclose(restored_particle.number_density, [1e6])
+np.testing.assert_array_equal(restored_particle.species_mass_inventory, [[1e-18, 2e-18]])
 ```
+
+The restored number density is one million particles per cubic metre. Uploading that density as
+the slot population would divide by the air volume a second time. To inspect
+the remaining storage, [count the active and free slots](slots.md#cpu-slot-diagnostics).
 
 Across this boundary, the shipped particle schema stays aligned:
 

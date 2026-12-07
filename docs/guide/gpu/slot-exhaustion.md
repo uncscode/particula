@@ -2,20 +2,18 @@
 
 ## Complete direct-process context
 
-Fixed-shape slot sidecars remain caller-owned in the illustrative [direct-process example](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py). See [direct-process validation evidence](https://github.com/Gorkowski/particula/blob/main/particula/gpu/tests/process_sequence_test.py) and the [example regression](https://github.com/Gorkowski/particula/blob/main/examples_tests/gpu_complete_process_sequence_example_test.py). This documentation does not add resizing, hidden transfer, CPU fallback, or a production scheduler.
+When a source needs more records than a box has free slots, first check the
+shortfall with [slot diagnostics](slots.md#cpu-slot-diagnostics). For example,
+a request for three records with one slot free requires two additional slots.
+If at least two slots can be released by resampling, the default CPU policy
+selects a resampling plan. With fewer releasable slots, the default policy
+rejects the request. Enabling representative-volume scaling allows the source
+to consider a smaller represented sample in that case.
 
-This guide documents shipped fixed-capacity CPU primitives and direct Warp
-primitives. The concrete CPU-only GPU diagnostics
-`particula.dynamics.nucleation.particle_source.commit_particle_source`
-transaction is a shipped consumer that composes slot discovery, policy
-resolution, and activation, but is not package-exported or a public API.
-Fixed-slot management owns the authoritative discovery, free-index classification, and
-activation boundary. The shipped public, CPU-only one-box
-`particula.dynamics.Nucleation` runnable consumes these primitives; scheduler
-integration and broader policy orchestration remain deferred.
-
-For the supported one-box CPU consumer and its public construction boundary,
-see the [CPU Nucleation Strategy System](../processes/nucleation.md).
+The [CPU nucleation guide](../processes/nucleation.md#execution-fixed-capacity-and-accounting)
+shows how the runnable applies that decision per box during a substep. For
+direct Warp use, the [explicit-transfer example](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
+shows where the caller allocates and retains the fixed-size work arrays.
 
 ## Native population boundary
 
@@ -80,21 +78,21 @@ implementation plan, so applications must not expose or depend on
 box and the target state before its first assignment, then commits the complete
 fixed-capacity remap.
 
-CPU CPU activation consumes writable `ParticleData` NumPy `float64` arrays with these
+CPU resampling consumes writable `ParticleData` NumPy `float64` arrays with these
 schemas: `masses (B, N, S)`, `concentration (B, N)`, `charge (B, N)`,
 `density (S,)`, and `volume (B,)`. The arrays must not share writable memory.
 An inactive slot has zero concentration and literal-zero mass and charge.
 These are CPU-only planning and commit helpers, not a CPU-to-Warp transfer or
 parity interface.
 
-GPU activation scaling consumes writable, contiguous, nonaliasing NumPy sidecars:
+CPU representative-volume scaling consumes writable, contiguous, nonaliasing NumPy sidecars:
 
 | Sidecar | CPU dtype and shape |
 | --- | --- |
 | `provisional_source_demand`, `requested_scale`, `minimum_scale`, `minimum_volume`, `resolved_scale` | `float64 (B,)` |
 | `scaling_required` | `bool (B,)` |
 
-CPU GPU activation rejects invalid schemas, physical values, bounds, aliasing, or selected
+CPU representative-volume scaling rejects invalid schemas, physical values, bounds, aliasing, or selected
 minimum volumes before diagnostic or particle writes. A row is selected only
 when `scaling_required` is true and demand is positive. Even when no rows are
 selected, a successful call writes `resolved_scale`: it is `1.0` for unselected
@@ -116,9 +114,9 @@ from particula.gpu.kernels.exhaustion import (
 concrete-module-only. The direct functions consume caller-owned, same-device,
 fixed-shape particle state, counts, sidecars, and buffers. Callers perform
 CPU/Warp transfer and synchronization. In particular, synchronize Warp before
-observing successful asynchronous GPU activation results.
+observing successful asynchronous CUDA results.
 
-Warp CPU activation accepts same-device `int32 (B,)` `required_release_counts`. Its
+Warp resampling accepts same-device `int32 (B,)` `required_release_counts`. Its
 caller-owned `ResamplingBuffers` fields are all distinct, same-device arrays:
 
 | Fields | dtype and shape |
@@ -130,35 +128,35 @@ caller-owned `ResamplingBuffers` fields are all distinct, same-device arrays:
 | `radius_cubed_relative_error`, `mean_radius_relative_error`, `surface_relative_error`, `diversity_absolute_error` | `float64 (B,)` |
 
 After successful nonzero-demand planning, unused index lanes are `-1` and
-unused replacement lanes are zero. CPU activation preflight rejects before caller writes.
+unused replacement lanes are zero. Resampling preflight rejects before caller writes.
 A zero-demand call is write-free. Planning may alter documented buffer lanes;
 if a planning diagnostic fails, particles remain unchanged and the commit is
 skipped. No rollback is promised after a commit launch.
 
-Warp GPU activation sidecars are same-device, contiguous, nonaliasing arrays: all numeric
+Warp representative-volume scaling sidecars are same-device, contiguous, nonaliasing arrays: all numeric
 sidecars (`provisional_source_demand`, `requested_scale`, `minimum_scale`,
 `minimum_volume`, and `resolved_scale`) are `float64 (B,)`, while
 `scaling_required` is `int32 (B,)` containing `0` or `1`. Preflight rejects
-before a caller write. Successful GPU activation writes `resolved_scale` as the requested
+before a caller write. Successful scaling writes `resolved_scale` as the requested
 factor for selected rows and `1.0` otherwise; no-selected-row calls are
 otherwise write-free.
 
 ## Mutation boundaries
 
-CPU slot classification resolution and CPU CPU activation `plan_resampling` are read-only. CPU CPU activation
+CPU policy resolution and `plan_resampling` are read-only. On the CPU,
 `apply_resampling` validates every target box and its detached plan before its
-first assignment, then commits the all-box remap. CPU GPU activation rejects invalid input
+first assignment, then commits the all-box remap. CPU representative-volume scaling rejects invalid input
 before writing either diagnostics or particle state.
 
-Warp CPU activation and GPU activation preflight rejection likewise preserves caller-owned state. A
-zero-demand Warp CPU activation call is write-free. A failed Warp CPU activation planning diagnostic
+Both Warp primitives preserve caller-owned state on preflight rejection. A
+zero-demand Warp resampling call is write-free. A failed resampling diagnostic
 may alter documented buffer lanes, but it preserves particles and skips the
 commit. Neither direct Warp primitive promises rollback after a commit kernel
 has launched.
 
 ## Accounting and diagnostics
 
-The CPU float64 ledger uses concentration-weighted reductions:
+The CPU ledger weights each slot by its represented particle count.
 
 \[
 N = \sum w, \qquad M_s = \sum w m_s, \qquad Q = \sum w q.
@@ -170,15 +168,15 @@ are box totals, while the helper-normalized values $N/V$, $M_s/V$, and $Q/V$
 are their corresponding volume densities. Supported resolved storage contains
 counts; apply volume normalization exactly once when comparing with gas density.
 
-CPU activation has tolerance-bounded conservation diagnostics. Its radius-cubed,
+CPU resampling checks conservation within numerical tolerances. Its radius-cubed,
 mean-radius, surface-area, and Riemer-diversity diagnostics are separate,
 non-exact properties, not extra physics guarantees. The four configurable
 bounds are `radius_cubed_relative_error`, `mean_radius_relative_error`,
-`surface_relative_error`, and `diversity_absolute_error`. Warp CPU activation records the
+`surface_relative_error`, and `diversity_absolute_error`. Warp resampling records the
 result in `planning_status` (`0` is success; nonzero values identify inventory,
 moment, diversity, or non-finite planning failures).
 
-For a selected GPU activation row, with $s = requested\_scale$,
+For a row selected for representative-volume scaling, with $s = requested\_scale$,
 
 \[
 V_{new} = s V_{old}, \qquad w_{new} = s w_{old}, \qquad
@@ -189,7 +187,7 @@ where $0 < minimum\_scale \le requested\_scale = s \le 1$ and
 `minimum_volume` is in `[m^3]`. `resolved_scale` is $s$ for a selected row and
 `1.0` otherwise. Masses, charge, density, configuration sidecars, and
 unselected rows are preserved. Later unscaled source work targets
-`pre_state + source`; selected GPU activation work targets `s * pre_state + source`.
+`pre_state + source`; selected scaling work targets `s * pre_state + source`.
 These primitives do not construct a source, deplete gas, activate slots, or
 implement nucleation physics.
 

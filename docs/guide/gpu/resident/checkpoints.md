@@ -1,12 +1,24 @@
 # GPU resident checkpoints
 
-Prepared adaptive coagulation checkpoints also retain the controller version,
-outer duration and subcycling limits. After a recoverable policy rejection,
-checkpoint the active owner and use the runnable's `resume(...,
-retry_subcycling=policy)` to relax the limits on the same device. The prepared
-owner restores the last committed outer state before this checkpoint. [Adaptive prepared execution](../prepared.md#adaptive-coagulation-intervals)
+Choose the restart call that matches the object advancing your simulation.
 
-For public runnable continuation, use [prepared checkpoints and resume](../prepared.md#state-forcing-and-observations). The detailed concrete resident schema below remains the underlying continuation authority.
+| Simulation owner | What to keep | How to continue |
+| --- | --- | --- |
+| `PreparedSimulation` returned by `process.prepare(...)` | `prepared.checkpoint()` retains the process plan, counters and resident state. For a later Python session, save that checkpoint with `save_checkpoint`. | Reconstruct the same process, load the archive and call `process.resume(loaded, device=...)`. See [save and resume a prepared run](../prepared.md#save-a-prepared-checkpoint-to-disk). |
+| Concrete `ResidentSession` | Call `session.checkpoint(registry, guard)` at a closed step boundary. This checkpoint stays in host memory. | Call `restart_resident_session(checkpoint, device)` on the same device. Use the returned fresh session, registry and guard for subsequent steps. |
+
+To check a low-level restart, compare the checkpoint's gas concentration and
+temperature with the restored state **before** applying more forcing or running
+another step. The [multistep resident example](../../../studies/tutorials/working-with-gpu/resident/gpu_resident_multi_timestep.py)
+makes this comparison, then advances the restored session. For a plot of the
+current state of a prepared run, `prepared.snapshot()` gives you the CPU aerosol
+directly.
+
+Prepared adaptive coagulation also retains the controller version, outer
+duration and subcycling limits. After a recoverable policy rejection, checkpoint
+the active owner and use the runnable's `resume(..., retry_subcycling=policy)`
+to relax the limits on the same device. The prepared owner restores the last
+committed outer state before this checkpoint. [Adaptive prepared execution](../prepared.md#adaptive-coagulation-intervals)
 
 Current controllers create schema-v6 checkpoints with explicit population type
 and independent particle-material and gas widths. Schemas v1–v5 reject before
@@ -96,7 +108,7 @@ contract for normal-step limits.
 
 For a lazy lifecycle-only walkthrough that does not schedule or launch physics,
 see the
-[GPU-resident session lifecycle source](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/resident/gpu_resident_session.py).
+[GPU-resident session lifecycle source](../../../studies/tutorials/working-with-gpu/resident/gpu_resident_session.py).
 
 Validate documentation with:
 

@@ -32,7 +32,7 @@ slot 1, and the second pads the row to the box capacity.
 CPU and direct-Warp primitives classify slots identically before diagnostics or
 activation:
 
-| Classification | Concentration | Mass lanes and total | Charge |
+| Classification | Stored population (count) | Mass lanes and total | Charge |
 | --- | --- | --- | --- |
 | Active | Finite and positive | Every lane finite and nonnegative; finite, positive total | Finite |
 | Free | Exactly zero | Every lane exactly zero | Exactly zero |
@@ -47,12 +47,29 @@ and `-1` tails; `active_counts` and `free_counts` have shape `(n_boxes,)`.
 
 ### CPU slot activation
 
-`activate_slots` is a CPU-only direct import, not a `particula.particles`
-package export:
+To fill the free slot in the CPU example, request one record that represents
+four particles. Use a copy here so that `particle_data` still has its free
+slot for the direct Warp example below.
 
 ```python
 from particula.particles.slot_management import activate_slots
+
+filled = particle_data.copy()
+activated = activate_slots(
+    filled,
+    np.array([[[2e-18, 3e-18]]]),  # kg per particle, in material order
+    np.array([[4.0]]),             # represented particle count
+    np.array([[0.0]]),             # elementary charges per particle
+    np.array([1], dtype=np.int32), # number of records to insert
+)
+_, active_after, free_after = get_slot_diagnostics(filled)
+assert (activated[0], active_after[0], free_after[0]) == (1, 2, 0)
+assert filled.population.sum() == 5.0
 ```
+
+Both slots are now occupied and together represent five particles. If a
+subsequent source needs another record, [check its capacity options](slot-exhaustion.md#cpu-planning-contract)
+before calling activation again.
 
 For each box, request rank `r` is copied to the `r`-th ascending free slot from
 `get_slot_diagnostics()`. The function performs global read-only schema,
