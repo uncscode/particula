@@ -104,8 +104,7 @@ allows intervening events, and applies a maximum of 30 minutes per transition.
 The report lists frequently followed internal links and a separate study-landing
 cohort. Use GA4 Path exploration backward from a download to identify additional
 journeys worth investigating. Check a large drop against the page content
-and a comparable period before editing. The mock shows how to interpret these
-numbers. [Fictional sample report](../plans/ga4-site-analytics-mock.md)
+and a comparable period before editing.
 
 ## Track discovery of Particula Helper
 

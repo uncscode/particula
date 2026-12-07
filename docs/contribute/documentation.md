@@ -49,10 +49,9 @@ without duplicating the interactive map or editing generated pages.
 5. Add purpose, prerequisites, units, device requirements, and version context.
    Keep CPU tutorials separate from optional Warp and native-CUDA-only examples.
 
-Implementation plans and task closeouts belong in `plans/`, not in
-public feature pages. A study owns its scientific evidence, reference, revision, device and limits.
+Keep implementation plans and task closeouts in the local, Git-ignored
+`plans/` directory. A study owns its scientific evidence, reference, revision, device and limits.
 Keep validation records with the study they qualify. Place benchmark protocols beside their performance results. File cross-cutting workflow and release qualifications under [Validation studies](../studies/validation/index.md).
-The public roadmap contains active or pending work only.
 
 ## Move, merge, or retire
 

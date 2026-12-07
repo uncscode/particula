@@ -94,7 +94,7 @@ Any future proposal that changes production defaults must, at minimum:
 - account for clamp behavior explicitly rather than hiding it inside aggregate
   error metrics,
 - document storage/memory tradeoffs truthfully, and
-- update downstream roadmap and migration guidance in the same change so the
+- update downstream migration guidance in the same change so the
   canonical policy reference stays consistent.
 
 ## Reproducibility

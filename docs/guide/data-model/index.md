@@ -34,9 +34,7 @@ while top-level `particula.gpu` stays focused on `WARP_AVAILABLE` and the
 For particle counts, measured density and archived runs, see the
 [0.3.6 to 0.4.0 upgrade guide](../migration/v0.4.0/index.md).
 For the earlier move to native aerosol containers, see
-[Particle & Gas Data Migration](../migration/v0.3.0/index.md). For future work
-and planned expansions, see the
-[Pending initial-state optimization](../../contribute/roadmap.md).
+[Particle & Gas Data Migration](../migration/v0.3.0/index.md).
 
 The Python snippets in each walkthrough share imports and state in page order.
 Slot examples continue the container construction shown here; follow the
@@ -394,8 +392,6 @@ inside each source interval. Continuous radius PDFs require radius quadrature.
 - Treat Warp and CUDA as optional runtime capabilities: without Warp, this
   low-level GPU path is unavailable. Warp `device="cpu"` is the baseline;
   CUDA support is optional and tests skip cleanly when CUDA is unavailable.
-- Treat roadmap pages as future-work references, not as evidence that broader
-  runtime support has already shipped.
 
 ## Related references
 
@@ -406,7 +402,6 @@ runtime regression command is
 
 - [Data Containers example](../../studies/tutorials/building-an-aerosol/containers/data-containers.md)
 - [Particle & Gas Data Migration](../migration/v0.3.0/index.md)
-- [Pending initial-state optimization](../../contribute/roadmap.md)
 - [Mass Precision Recommendation Report](../../studies/validation/material-properties/mass-precision/decisions.md)
 
 ## Related execution guides

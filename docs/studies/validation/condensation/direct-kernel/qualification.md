@@ -18,7 +18,7 @@ It does not qualify the following independent paths:
 | Backend selection, native/runnable integration, resident loops | [Execution](../../../../guide/gpu/execution.md); use its explicit supported paths and separate tests, without inferring general CPU-strategy parity |
 | Graph capture and host-validation separation | [Graph-capture runbook](../../../../guide/gpu/resident/graph-capture.md); capture qualification requires separate evidence |
 | Performance and memory budget | [Resident benchmarks](../../workflows-and-releases/graph-capture/benchmark-protocol.md) and [qualification gates](../../workflows-and-releases/graph-capture/index.md); no reviewed measurement is supplied by the walkthrough |
-| Broad state/multi-step autodiff | [Pending initial-state optimization](../../../../contribute/roadmap.md); distinct from the bounded raw-rate interior probe |
+| Broad state/multi-step autodiff | The [initial-size recovery study](../initial-size/index.md) tests multi-step gradients for single-material condensation. This walkthrough tests the raw rate at interior states. |
 | Phase-aware surface tension and BAT activity in the direct kernel | Future approved physics expansion and validation contract |
 
 ## Focused reproduction commands

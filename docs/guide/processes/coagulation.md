@@ -620,7 +620,6 @@ resolved_particles = particle_resolved.step(
 - **Wall loss strategies**: [wall_loss_strategy_system.md](wall-loss.md)
 - **Condensation strategies**: [condensation_strategy_system.md](condensation.md)
 - **GPU direct example**: [gpu_coagulation_direct.py](https://github.com/Gorkowski/particula/blob/main/docs/studies/validation/coagulation/direct-coagulation/gpu_coagulation_direct.py)
-- **GPU roadmap**: [Pending initial-state optimization](../../contribute/roadmap.md)
 
 ## FAQ
 
