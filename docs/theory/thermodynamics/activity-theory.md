@@ -81,11 +81,17 @@ Use `separation_activity=` with `get_bat_alpha_phase_fraction`. The old
 
 ### Example Usage
 
+Convert a measured mass composition to the mole fraction expected by BAT.
+For example, take 0.600 ng of organic material with molar mass 200 g/mol
+and 0.126 ng of water with molar mass 18 g/mol. These masses give 3 and
+7 pmol, respectively. Thus the organic mole fraction is 0.30 even though
+the organic accounts for about 83% of the particle mass.
+
 ```python
 from particula.activity import get_bat_activity_coefficients
 
 # Calculate activities for a water-organic mixture
-activity_water, activity_organic, mass_water, mass_organic, gamma_water, gamma_organic = (
+activity_water, activity_organic, water_mass_fraction, organic_mass_fraction, gamma_water, gamma_organic = (
     get_bat_activity_coefficients(
         molar_mass_ratio=0.09,  # M_water / M_organic
         organic_mole_fraction=0.3,
@@ -99,6 +105,13 @@ print(f"Organic activity: {activity_organic:.3f}")
 print(f"Water activity coefficient: {gamma_water:.3f}")
 print(f"Organic activity coefficient: {gamma_organic:.3f}")
 ```
+
+The calculation returns a water mass fraction of 0.174 and a water activity
+of 0.815. At 80% RH and the same temperature, the ambient water pressure
+is $0.80 p_w^{sat}$, below the flat-surface equilibrium pressure
+$0.815 p_w^{sat}$. Water initially evaporates. At 90% RH the sign reverses
+in the flat-surface limit. For a small curved particle, include the Kelvin
+factor before deciding the direction of transfer.
 
 ## Reference implementation
 

@@ -156,6 +156,23 @@ the coefficient of $-n^2$.
 [Fuchs (1955), §49, Eqs. 49.10–49.12](https://djvu.online/jpg2/q/K/2/qK2qDndiAAjHI/136.webp) ·
 [Riemer et al. (2009), §4](https://doi.org/10.1029/2008JD011073)
 
+### Counting encounters between two size bins
+
+Suppose one bin holds three unit-weight particles of radius $r_i$ and a
+second holds two of radius $r_j$. The first bin contains three unordered
+pairs, the second contains one, and the two bins together supply six
+cross-bin pairs. In a box of volume $V$, the initial collision intensity is
+
+$$
+\frac{3K_{ii}+6K_{ij}+K_{jj}}{V}.
+$$
+
+The six cross-bin pairs already count every small–large combination once.
+If you sum over the upper triangle of a kernel matrix, use $N_i N_j$ for
+each off-diagonal entry and $N_i(N_i-1)/2$ on the diagonal. With a constant
+kernel the weights sum to ten, the number of distinct pairs among five
+particles. After a merge, recompute the counts for the new population.
+
 The CPU sampler draws uniformly from all $N$ slots for the first particle
 and from the remaining $N-1$ for its partner. Either order gives the same
 pair, so its proposal probability is $2/[N(N-1)]=1/M$ per trial. For $S$

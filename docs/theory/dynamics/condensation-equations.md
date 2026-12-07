@@ -8,26 +8,21 @@ In the isothermal case, we consider condensation processes where the temperature
 
 This follows Chapter 2 (EQ 2.41) by Topping, D., & Bane, M. (2022). Introduction to Aerosol Modelling (D. Topping & M. Bane, Eds.). Wiley. https://doi.org/10.1002/9781119625728. Also Chapter 12 and 13 (EQ 13.3) of Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric Chemistry and Physics: From Air Pollution to Climate Change (3rd ed.). Wiley.
 
-The isothermal condensation or evaporation process is defined by the following equation:
+**Equation 1. Mass change of one particle**
 
-**Equation 1: Rate of Mass Change**
+For a particle of a given size and composition, the gas-to-surface pressure difference sets the direction of transfer:
 
-dmi/dt = N × k_cond × (pᵢ, gas − pᵢ, particle surface) × (molar massᵢ / (R × T))
+$$
+\frac{dm_i}{dt}=k_{\rm cond}(p_{i,\rm gas}-p_{i,\rm surface})\frac{M_i}{RT}.
+$$
 
-**Where:**
+The ideal gas law converts the pressure difference (Pa) into a mass concentration difference (kg/m³) using molar mass $M_i$ (kg/mol), temperature $T$ (K) and the gas constant $R$ (J/(mol K)). Multiplying by the transport coefficient $k_{\rm cond}$ (m³/s) gives kg/s for one particle. A positive result adds material to the particle. Reversing the pressure difference gives evaporation.
 
-- **dmi/dt**: Rate of change of mass of species **i** in the particle phase.
-- **N**: Number of particles.
-- **k_cond**: Per-particle first-order condensation coefficient.
-- **pᵢ, gas**: Partial pressure of species **i** in the gas phase.
-- **pᵢ, particle surface**: Partial pressure of species **i** at the particle surface, accounting for curvature and activity effects.
-- **molar massᵢ**: Molar mass of species **i**.
-- **R**: Ideal gas constant.
-- **T**: Temperature.
+### From one particle to a box
 
-**Description:**
+As a unit check, take $k_{\rm cond}=10^{-12}$ m³/s, a pressure difference of 1 Pa, $M_i=0.018$ kg/mol and $T=298.15$ K. The uptake rate is $7.26\times10^{-18}$ kg/s per particle. For a bin representing 100 identical particles in 0.25 m³, multiply by the count to obtain $7.26\times10^{-16}$ kg/s in the box. Divide by the volume to obtain a particle-phase gain of $2.90\times10^{-15}$ kg/(m³ s). In a closed box with exchange enabled, the gas loses mass at that same volumetric rate.
 
-This equation quantifies the net mass flux of species **i** from the gas phase to the particle phase (or vice versa) due to condensation or evaporation. The driving force is the difference in partial pressures (**pᵢ, gas − pᵢ, particle surface**), and it's scaled by the molar mass and thermodynamic constants to yield a mass rate.
+For several sizes, weight each size's rate by its own particle count before summing. For a continuous radius distribution, integrate the rate against the number distribution over radius. The [binned condensation tutorial](../../studies/tutorials/condensation/condensation_1_bin.py) shows how the runnable reports population-weighted rates on a discrete grid.
 
 ## Condensation with Latent Heat
 

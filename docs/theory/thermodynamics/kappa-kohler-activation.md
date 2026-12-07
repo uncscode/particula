@@ -46,4 +46,11 @@ N_{\rm CCN,eq}(S)=\frac{1}{V_{\rm air}}
 \sum_i n_i\,\mathbf{1}\!\left[D_{d,i}\ge D_{d,\rm crit}(\kappa_i,S,A)\right].
 $$
 
+For example, let the 80 nm dry class represent 40 particles and the 130 nm
+class represent 10 particles in 1 cm³ of air. At the 0.20% setting shown
+above ($S=1.002$), only the 130 nm class meets the equilibrium criterion. Its represented
+count gives 10 CCN/cm³, or $10^7$ m⁻³. The equilibrium CCN fraction is 10/50 = 0.20.
+Counting the two size classes equally would instead assign an activated
+fraction of 0.50 to this same population.
+
 When composition varies across particles, evaluating a single mean $\kappa$ can move particles on either side of the cutoff. Recording the weighted sum captures the effect of these differences at the sampled settings. To evaluate another saturation setting later, save the individual dry sizes, composition and represented counts together with the sample volume and Kelvin length or its inputs. To predict an instrument count, model the sampled size distribution, inlet hydration, growth during the residence time and optical detection. [Worked example with live and saved populations](../../studies/examples/thermodynamics/activity/equilibrium_ccn_spectrum.py) · [Guide to designing a size-resolved CCN experiment](../../guide/processes/ccn-retrieval.md)
