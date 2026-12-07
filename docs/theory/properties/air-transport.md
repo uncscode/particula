@@ -8,7 +8,7 @@ $$
 \mu(T) = \mu_0 (T/T_0)^{3/2}(T_0+C)/(T+C).
 $$
 
-Here $\mu_0$ is the reference viscosity in Pa s, and $T$, $T_0$, and the Sutherland constant $C$ are in kelvin. Particula's air correlation uses an implementation-defined $C$. Its value at $T=T_0$ is $\mu_0$. [Evaluate the viscosity at 298.15 K](../../studies/examples/gas-transport/dynamic-viscosity.py).
+Here $\mu_0$ is the reference viscosity in Pa s, and $T$, $T_0$, and the Sutherland constant $C$ are in kelvin. The default air correlation uses $C=110.4$ K, $T_0=273.15$ K and $\mu_0=1.716\times10^{-5}$ Pa s. At $T=T_0$ the viscosity equals $\mu_0$. [Evaluate the viscosity at 298.15 K](../../studies/examples/gas-transport/dynamic-viscosity.py).
 
 For a sphere in the Stokes settling regime, the drag is proportional to air
 viscosity. At fixed radius and air conditions, a denser particle has a higher
@@ -27,3 +27,19 @@ $$
 $$
 
 The result is a length in meters. At a fixed temperature and composition the mean free path varies inversely with pressure. [Calculate it for air at one atmosphere](../../studies/examples/gas-transport/mean-free-path.py).
+
+
+### Check the pressure and length scales
+
+At 298.15 K the air correlation gives a dynamic viscosity of about
+1.837 × 10⁻⁵ Pa s. With air molar mass 0.02897 kg/mol and pressure
+101,325 Pa, the mean free path is 66.47 nm. Halving the pressure to
+50,662.5 Pa at the same temperature leaves the viscosity in this
+correlation unchanged and doubles the mean free path to 132.95 nm.
+
+For a 100 nm **diameter** sphere the radius is 50 nm. Using the radius
+convention, the Knudsen number at one atmosphere is therefore
+66.47/50 ≈ 1.33. This is a transition-regime particle. The
+[dry mobility sizing guide](../../guide/processes/psl-mobility.md)
+uses the equivalent diameter form, twice the mean free path divided by
+diameter, when interpreting a slip correction.

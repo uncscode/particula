@@ -168,6 +168,17 @@ $$
 K_{\mathrm{m^3/s}} = 10^{-6} K_{\mathrm{cm^3/s}}.
 $$
 
+**From a formation rate to events in a box.** In the
+[CPU setup example](../../guide/processes/nucleation.md#public-api-equations-and-units),
+the precursor mass concentration is 10⁻¹² kg/m³ and its molar mass is
+0.1 kg/mol. Equation 9 gives 6.02 × 10¹² molecules/m³. With activation
+coefficient 0.01 s⁻¹ and unit survival, the initial potential rate is
+6.02 × 10¹⁰ events/(m³ s). For a 0.001 s substep in a 0.25 m³ box,
+the potential demand is about 1.51 × 10⁷ events. Multiply by both time
+and volume before comparing demand with represented particle counts.
+The gas inventory and slot-capacity checks below determine how many
+events the source can commit.
+
 The survival factor is supplied configuration, not a quantity inferred from
 the state. It is dimensionless and represents a caller's modelling choice
 about the relation between the formation size and another size of interest.
@@ -276,10 +287,9 @@ planning, and mutation boundaries are documented in the
 
 These are slot-management primitives, not a nucleation process: they do not
 construct a particle source or deplete gas. The supported process boundary is
-the CPU-only, single-box `particula.dynamics.Nucleation` runnable, configured
-with `NucleationCommitConfig`. It adapts the legacy `Aerosol` backing
-containers and mutates the backing particle and partitioning-gas data by
-identity; it does not provide GPU execution.
+the CPU `particula.dynamics.Nucleation` runnable configured with
+`NucleationCommitConfig`. It advances each resolved box independently and
+updates the particle and partitioning-gas data held by the native `Aerosol`.
 
 **Implementation boundary:**
 
@@ -295,7 +305,7 @@ identity; it does not provide GPU execution.
   state before each rate calculation, so completed substeps can change later
   rates. Atomicity is per attempted source transaction substep only: a completed earlier
   substep is not rolled back if a later substep fails. Demand planning/source transaction helpers remain
-   concrete-only, and GPU support remains deferred.
+   concrete-only. The direct Warp step has its own execution contract below.
 
 ### Shipped CPU source transaction
 
@@ -309,7 +319,7 @@ flowchart LR
     planning --> admission[Shared inventory-admitted events and limiting-species diagnostics]
     admission --> staging[Staged fixed-capacity commit]
     staging --> transaction[Particle/gas transaction and finalized diagnostics]
-    transaction --> runnable[CPU-only one-box runnable]
+    transaction --> runnable[CPU runnable for each resolved box]
     runnable --> gas[Re-read current gas for the next equal substep]
 ```
 
@@ -397,7 +407,7 @@ the gas removal. This is direct-kernel conservation evidence, not CPU parity.
 The direct step excludes hidden transfer/synchronization, CPU fallback,
 resize/compaction, GPU Runnable/scheduling/backend selection, direct-process integration
 orchestration, expanded physics, graph capture, autodiff, and performance
-guarantees. See the [direct example](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_nucleation.py)
+guarantees. See the [direct example](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_nucleation.py)
 and [feature contract](../../guide/processes/nucleation.md).
 
 ## Variable Descriptions
@@ -469,8 +479,7 @@ and [feature contract](../../guide/processes/nucleation.md).
   particle inventory directly. For a row selected for representative-volume
   scaling, accounting instead compares the post-step inventory to the selected
   scale times its pre-step inventory, with the finalized source-mass transfer
-  included in that transaction reference. This CPU-only, single-box,
-  fixed-capacity work is not a general multiphysics source.
+  included in that transaction reference. The CPU runnable applies this fixed-capacity accounting per resolved box.
 
 - **Injection-Size Convention:** Models inject particles at a chosen formation size, not at the true critical size. The nucleation rate must be survival-corrected (Equation 10) to be consistent with that choice.
 
@@ -489,8 +498,7 @@ and [feature contract](../../guide/processes/nucleation.md).
 Nucleation converts supersaturated vapor into new particles through a
 barrier-crossing process whose rate is exponentially sensitive to saturation
 ratio and surface tension. The bounded CPU implementation is narrower:
-it evaluates configured empirical potential rates and commits a one-box,
-fixed-capacity, gas-conserving source transaction. Its configured survival
+it evaluates configured empirical potential rates and commits a fixed-capacity source transaction independently in each resolved box. Its configured survival
 factor provides no independently calculated growth or scavenging physics.
 Vehkamäki et al. (2002) is scientific context only, not implemented physics.
 

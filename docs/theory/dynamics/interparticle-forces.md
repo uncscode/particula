@@ -28,6 +28,14 @@ U_{\mathrm{vdW}}=-\frac A6\left[\frac{u}{2}
  +\frac{u}{2(1+u)}-\ln(1+u)\right].
 $$
 
+For the two diameters in the figure, the radii are 45 and 75 nm, so
+$R=120$ nm. At a **surface gap** of 10 nm the centres are $s=130$ nm apart.
+Use $x=120/130$ and $p=45/120$ in the equation above. This gives $u=5.4$
+and $U_{\mathrm{vdW}}\approx-1.88\times10^{-20}$ J, about $-4.56\,k_BT$
+at 298 K. For neutral particles this is the full interaction energy at that
+gap. For charged particles, add the electrical contribution at the same
+centre separation before evaluating the encounter-rate integrals.
+
 At large separation the terms in brackets nearly cancel. Their leading term
 is $u^3/6$, giving the expected $s^{-6}$ dependence. At contact dispersion
 is singular. The integrals below use its one-sided limit. [Hamaker (1937)](https://doi.org/10.1016/S0031-8914(37)80203-7)

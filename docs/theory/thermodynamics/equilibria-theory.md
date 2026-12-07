@@ -36,7 +36,14 @@ The **dry saturation concentration** ($C^*_{dry}$) assumes an ideal, single-comp
 
 $$C^*_{dry} = \frac{p^{\circ} \cdot M}{R \cdot T}$$
 
-where $M$ is the molecular weight, $R$ is the gas constant, and $T$ is temperature.
+With vapor pressure in Pa, molar mass $M$ in kg/mol, the gas constant $R$
+in J/(mol K) and temperature $T$ in K, this expression gives kg/m³.
+Multiply by $10^9$ to compare with a volatility bin in µg/m³. For example,
+at 298.15 K a compound with $p^\circ=10^{-4}$ Pa and $M=0.200$ kg/mol has
+$C^*_{dry}=8.07$ µg/m³. For an activity of 0.25 in a flat liquid mixture,
+the equilibrium vapor concentration is $0.25 \times 8.07=2.02$ µg/m³.
+This is the vapor mass per volume of air. To obtain a condensed fraction,
+you also need the species inventory.
 
 For a single flat liquid phase and ideal vapor, the equilibrium gas mass concentration is $C_{g,j}=a_j C^*_{j,\mathrm{dry}}$. Evaluating the activity requires the liquid composition. In a partitioning solve that composition itself depends on the amount condensed.
 
