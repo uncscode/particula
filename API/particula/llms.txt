@@ -54194,12 +54194,12 @@ primary interlaboratory study https://doi.org/10.1021/acs.analchem.7b01729.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L1-L1)
 
-## particula.dynamics.ions.mobility_attachment.mobility_attachment
+## particula.dynamics.ions.mobility_attachment.get_ion_attachment_coefficient_via_mobility
 
 *function*
 
 ```python
-def mobility_attachment(radius, mass, charge, temperature, pressure, ion_mass, ion_mobility, ion_sign, ion_radius=2.5e-10)
+def get_ion_attachment_coefficient_via_mobility(radius, mass, charge, temperature, pressure, ion_mass, ion_mobility, ion_sign, ion_radius=2.5e-10)
 ```
 
 Return broadcast ion-aerosol attachment coefficients [m^3/s].
@@ -54227,7 +54227,21 @@ enhancement below 1e-80 is treated as zero, matching device guards.
 
 - `ValueError` — For invalid inputs or unrepresentable rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L27-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L29-L126)
+
+## particula.dynamics.ions.mobility_attachment.mobility_attachment
+
+*function*
+
+```python
+def mobility_attachment(radius, mass, charge, temperature, pressure, ion_mass, ion_mobility, ion_sign, ion_radius=2.5e-10)
+```
+
+Deprecated alias scheduled for removal in Particula 0.5.0.
+
+Use ``get_ion_attachment_coefficient_via_mobility``.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/mobility_attachment.py#L129-L160)
 
 ---
 
@@ -140248,9 +140262,14 @@ _TREF = wp.constant(wp.float64(REF_TEMPERATURE_STP))
 def mobility_attachment_wp(radius: wp.float64, mass: wp.float64, charge: wp.float64, temperature: wp.float64, pressure: wp.float64, ion_mass: wp.float64, ion_mobility: wp.float64, ion_sign: wp.float64, ion_radius: wp.float64) -> wp.float64
 ```
 
-Return SI attachment rate, or -1 for unsupported numeric inputs.
+Return the ion attachment coefficient in m³/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/mobility_attachment.py#L48-L115)
+This is the Warp counterpart of
+``get_ion_attachment_coefficient_via_mobility`` in
+``particula.dynamics.ions.mobility_attachment``. Return -1 for unsupported
+numeric inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/mobility_attachment.py#L48-L121)
 
 ---
 

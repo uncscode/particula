@@ -164,6 +164,11 @@ _TREF = wp.constant(wp.float64(REF_TEMPERATURE_STP))
 def mobility_attachment_wp(radius: wp.float64, mass: wp.float64, charge: wp.float64, temperature: wp.float64, pressure: wp.float64, ion_mass: wp.float64, ion_mobility: wp.float64, ion_sign: wp.float64, ion_radius: wp.float64) -> wp.float64
 ```
 
-Return SI attachment rate, or -1 for unsupported numeric inputs.
+Return the ion attachment coefficient in m³/s.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/mobility_attachment.py#L48-L115)
+This is the Warp counterpart of
+``get_ion_attachment_coefficient_via_mobility`` in
+``particula.dynamics.ions.mobility_attachment``. Return -1 for unsupported
+numeric inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/mobility_attachment.py#L48-L121)
