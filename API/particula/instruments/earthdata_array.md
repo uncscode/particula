@@ -222,7 +222,7 @@ def _profile_layout(handle, hdf4, short, paths)
 
 Collect axis lengths and check consistency across selected fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L221-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L230-L240)
 
 ## particula.instruments.earthdata_array._raw_window
 
@@ -234,7 +234,7 @@ def _raw_window(var, attrs, hdf4, key)
 
 Read packed samples and honor unsigned NetCDF metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L192-L218)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L192-L227)
 
 ## particula.instruments.earthdata_array._resolve_window
 
@@ -246,7 +246,7 @@ def _resolve_window(axes, window)
 
 Expand native-axis slices to contiguous, nonempty index ranges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L234-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L243-L259)
 
 ## particula.instruments.earthdata_array.earthdata_array_dimensions
 
@@ -267,7 +267,7 @@ Inspect the native axes of a supported granule before selecting a window.
 - (`dict[str, int]`) — Dimension names and lengths across the profiled science and
 - (`dict[str, int]`) — companion variables. Only metadata is read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L253-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L262-L278)
 
 ## particula.instruments.earthdata_array.read_earthdata_array
 
@@ -296,4 +296,4 @@ Read a native window of satellite, lidar or ATom synthesis data.
 - `ValueError` — The product or revision is unrecognized, a requested
 variable is unsupported, or the selected window is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L272-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/instruments/earthdata_array.py#L281-L332)
