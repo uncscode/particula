@@ -1,8 +1,5 @@
 # Warp Autodiff: Limitations and Stochastic Process Handling
 
-Reference notes for the differentiable-simulation goal in the
-[Pending initial-state optimization](../../roadmap.md#differentiability-and-initial-state-optimization-epic-i).
-
 For the shipped container, transfer, and runnable-example baseline that this
 follow-on differentiability work builds on, start with the
 [Data Containers and GPU Foundations](../../../guide/data-model/index.md)
@@ -18,8 +15,7 @@ compatible with gradient-based global optimization.
   The relevant patterns are reproduced inline below so this page is usable
   offline without web access.
 - Code references are to the current particula GPU kernels.
-- Scope: informs, but does not replace, the roadmap milestones. Treat the
-  stochastic-coagulation approach as an open decision.
+- The stochastic-coagulation approaches discussed below are design options.
 
 ## How `wp.Tape` Works
 
@@ -205,7 +201,7 @@ grad-tracked fields of `WarpParticleData`/`WarpGasData` still need manual review
 | Array overwrite | Writing to an array after reading it breaks gradients (write-after-read). Set `wp.config.verify_autograd_array_access=True` to detect | Applies to in-place mass merges |
 | Non-finite grads | `wp.sqrt(0)`, division by zero produce `inf`/`nan` adjoints; guard with a custom `@wp.func_grad` | Kelvin/diffusivity terms need safe grads |
 | Structs | `requires_grad` set on an array after storing it in a struct may not propagate; arrays-in-structs are not fully covered by overwrite tracking | `WarpParticleData`/`WarpGasData` grad flags need care |
-| fp64 | Differentiable, but fp64 throughput is heavily reduced on consumer CUDA | Precision and speed trade-off, see roadmap |
+| fp64 | Differentiable, but fp64 throughput is heavily reduced on consumer CUDA | See the [mass precision study](../../../studies/validation/material-properties/mass-precision/decisions.md) |
 
 ### Custom gradients and replay functions
 
@@ -460,7 +456,7 @@ The essential Warp patterns are reproduced inline in
 used without internet access. The external links below are for optional
 follow-up only and are not required to implement the guidance here.
 
-- Roadmap: [Pending initial-state optimization](../../roadmap.md)
+- [Initial-size recovery after closed-box condensation](../../../studies/validation/condensation/initial-size/index.md)
 - Warp version referenced: 1.14 (`warp-lang`). Verify against the installed
   version with `python -c "import warp; print(warp.__version__)"`, since autodiff
   behavior can change between releases.

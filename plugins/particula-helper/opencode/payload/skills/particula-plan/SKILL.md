@@ -27,9 +27,9 @@ imports, failure boundaries, CPU/GPU coverage, documentation and release effects
 where they actually matter. Preserve numerical and qualification gates.
 
 Return the plan in the requested place or chat. If a repository artifact is
-requested without a destination, use a descriptive file under `plans/`; public
-roadmap entries contain pending outcomes and durable scientific evidence belongs
-with its owning study under `docs/studies/`. Study records preserve qualification
+requested without a destination, use a descriptive file in the local,
+Git-ignored `plans/` directory. Keep durable scientific evidence with its
+owning study under `docs/studies/`. Study records preserve qualification
 procedures and release decisions alongside their supporting evidence. Do not require a workflow engine, generate
 agent-state files, assign automation labels, post issues or launch implementation
 unless requested. When planning is part of an implementation request, continue

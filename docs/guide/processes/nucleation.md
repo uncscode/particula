@@ -218,7 +218,7 @@ orchestration, expanded physics, graph capture, autodiff, and performance
 guarantees. Fixed-slot management fixed-slot activation, slot exhaustion primitives, and CPU nucleation are dependencies; direct-process integration is only a downstream explicit-transfer
 integration consumer. See the [equations](../../theory/dynamics/nucleation-equations.md),
 [direct example](https://github.com/uncscode/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_nucleation.py), and
-[GPU roadmap](../../contribute/roadmap.md).
+[GPU support guide](../gpu/support.md).
 
 Focused validation:
 

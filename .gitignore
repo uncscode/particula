@@ -160,6 +160,7 @@ architect
 
 # Specs and planning documents
 specs/
+/plans/
 
 logs/*
 agents/*

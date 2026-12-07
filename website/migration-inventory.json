@@ -163,12 +163,6 @@
       "replacement": null
     },
     {
-      "source": "docs/contribute/roadmap.md",
-      "route": "/particula/contribute/roadmap/",
-      "kind": "narrative",
-      "replacement": null
-    },
-    {
       "source": "docs/contribute/setup.md",
       "route": "/particula/contribute/setup/",
       "kind": "narrative",

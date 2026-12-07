@@ -202,8 +202,7 @@ exact CPU/Warp/CUDA RNG replay. Validation and planning may perform bounded
 scalar status readbacks. They do not establish a loop that invokes a policy
 before exhaustion.
 
-For the delivered-versus-deferred GPU roadmap, see
-[Current roadmap](../../contribute/roadmap.md).
+See [GPU support](support.md) for the available execution paths.
 
 ## Focused validation
 
