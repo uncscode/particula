@@ -17,7 +17,9 @@ from particula.dynamics.ions.coagulation import (
     NEGATIVE_ION_MASS,
     POSITIVE_ION_MASS,
 )
-from particula.dynamics.ions.mobility_attachment import mobility_attachment
+from particula.dynamics.ions.mobility_attachment import (
+    get_ion_attachment_coefficient_via_mobility,
+)
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import expm_multiply
 
@@ -60,7 +62,7 @@ class IonBox:
         r, m, z = self.geometry(host)
         lane = int(sign < 0)
         return float(
-            mobility_attachment(
+            get_ion_attachment_coefficient_via_mobility(
                 r,
                 m,
                 z,

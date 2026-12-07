@@ -57,7 +57,13 @@ def mobility_attachment_wp(
     ion_sign: wp.float64,
     ion_radius: wp.float64,
 ) -> wp.float64:
-    """Return SI attachment rate, or -1 for unsupported numeric inputs."""
+    """Return the ion attachment coefficient in m³/s.
+
+    This is the Warp counterpart of
+    ``get_ion_attachment_coefficient_via_mobility`` in
+    ``particula.dynamics.ions.mobility_attachment``. Return -1 for unsupported
+    numeric inputs.
+    """
     zero = wp.float64(0.0)
     if (
         not wp.isfinite(radius)

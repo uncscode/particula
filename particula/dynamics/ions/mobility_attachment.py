@@ -8,6 +8,8 @@ https://doi.org/10.1103/PhysRevE.85.026410. For the mobility relation see the
 primary interlaboratory study https://doi.org/10.1021/acs.analchem.7b01729.
 """
 
+import warnings
+
 import numpy as np
 
 from particula import gas, particles
@@ -24,7 +26,7 @@ from particula.util.constants import (
 )
 
 
-def mobility_attachment(
+def get_ion_attachment_coefficient_via_mobility(
     radius,
     mass,
     charge,
@@ -122,3 +124,37 @@ def mobility_attachment(
     if np.any(~np.isfinite(rate)) or np.any(rate < 0):
         raise ValueError("unrepresentable mobility attachment rate")
     return rate
+
+
+def mobility_attachment(
+    radius,
+    mass,
+    charge,
+    temperature,
+    pressure,
+    ion_mass,
+    ion_mobility,
+    ion_sign,
+    ion_radius=0.25e-9,
+):
+    """Deprecated alias scheduled for removal in Particula 0.5.0.
+
+    Use ``get_ion_attachment_coefficient_via_mobility``.
+    """
+    warnings.warn(
+        "mobility_attachment is deprecated and will be removed in Particula "
+        "0.5.0. Use get_ion_attachment_coefficient_via_mobility instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return get_ion_attachment_coefficient_via_mobility(
+        radius,
+        mass,
+        charge,
+        temperature,
+        pressure,
+        ion_mass,
+        ion_mobility,
+        ion_sign,
+        ion_radius,
+    )

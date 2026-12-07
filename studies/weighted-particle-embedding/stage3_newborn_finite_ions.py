@@ -20,7 +20,7 @@ from stage3_ion_clocks import (
     PRESSURE,
     RECOMB,
     T,
-    mobility_attachment,
+    get_ion_attachment_coefficient_via_mobility,
 )
 from stage3_newborn_charge import FIELDS, uptake
 
@@ -40,7 +40,7 @@ LEVELS = (
 def attachment(radius, charge, sign):
     """Evaluate the native small-ion mobility rate at the actual dry density."""
     i = int(sign < 0)
-    return mobility_attachment(
+    return get_ion_attachment_coefficient_via_mobility(
         radius,
         MASS_FACTOR * radius**3,
         charge,
