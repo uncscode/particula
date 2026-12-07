@@ -1,0 +1,188 @@
+{
+  "collection": "e3sm-cass-spa",
+  "upstream_revision": "d5d5a0d7438a95c67a43e58121d4def7d328b1e4",
+  "upstream_repository": "https://github.com/E3SM-Project/E3SM",
+  "citation": "Energy Exascale Earth System Model (E3SM) project, U.S. Department of Energy.",
+  "acknowledgment_url": "https://e3sm.org/policies/acknowledge-e3sm/",
+  "configurations": {
+    "periodic-cass-spa": "Periodic dynamics and physics with CASS forcing and prescribed aerosols",
+    "column-spa": "Column physics with prescribed aerosols",
+    "rrtmgp-standalone": "Standalone RRTMGP radiation tests"
+  },
+  "files": [
+    {
+      "path": "atm/scream/init/screami_unit_tests_ne2np4L72_20260813.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/screami_unit_tests_ne2np4L72_20260813.nc",
+      "role": "Atmosphere initial state and 72-level vertical coordinate",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 2619736,
+      "sha256": "c286e3a937939be6dc8adb5f543362b279713d7e59bdeb0ab3455942503032d8"
+    },
+    {
+      "path": "atm/scream/init/spa_from_v3LRamip_CMIP6_2010_clim_ne2_c20260930.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/spa_from_v3LRamip_CMIP6_2010_clim_ne2_c20260930.nc",
+      "role": "Monthly prescribed aerosol climatology",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 49413380,
+      "sha256": "9847a856689fea44cfd5d926cf4c86f1d30b4d2388383e7ebd2fdd5b1e8b87b0"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-allsky.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-allsky.nc",
+      "role": "All-sky atmosphere for standalone radiation tests",
+      "configurations": [
+        "rrtmgp-standalone"
+      ],
+      "size_bytes": 815820,
+      "sha256": "d9b2d430891e0789ff878eecc0a3f7a5bea5ec315e2e5034589baf63d9c675a3"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-cloud-optics-coeffs-sw.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-cloud-optics-coeffs-sw.nc",
+      "role": "Shortwave cloud optics coefficients",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa",
+        "rrtmgp-standalone"
+      ],
+      "size_bytes": 28888,
+      "sha256": "8b81cbf0795dd339daaa0ab72c869f1546e867867220fa8a4bd637b146238b5d"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-cloud-optics-coeffs-lw.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-cloud-optics-coeffs-lw.nc",
+      "role": "Longwave cloud optics coefficients",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa",
+        "rrtmgp-standalone"
+      ],
+      "size_bytes": 32212,
+      "sha256": "443eae499e46e871163eb379ea975cea01f65b8b45d5524bd79ee50ea5eb3773"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-data-sw-g112-210809.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-data-sw-g112-210809.nc",
+      "role": "Shortwave gas optics, 112 g-points (210809)",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 7537668,
+      "sha256": "74f699d147cd5074eb495793a1fafd2924442d0350c06295f8e6a00b738cf932"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-data-lw-g128-210809.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-data-lw-g128-210809.nc",
+      "role": "Longwave gas optics, 128 g-points (210809)",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 16333600,
+      "sha256": "77c39fc74e5cddf3aef4c1cf1ccc73aba5008cdb32b22a56ad068fb517ecbebd"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-data-sw-g224-2018-12-04.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-data-sw-g224-2018-12-04.nc",
+      "role": "Shortwave gas optics, 224 g-points (2018-12-04)",
+      "configurations": [
+        "rrtmgp-standalone"
+      ],
+      "size_bytes": 14954928,
+      "sha256": "b9f4b15796d132880fffb49ac45c29753c1ee70a8ee3fed733899cb315c75e9b"
+    },
+    {
+      "path": "atm/scream/init/rrtmgp-data-lw-g256-2018-12-04.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/init/rrtmgp-data-lw-g256-2018-12-04.nc",
+      "role": "Longwave gas optics, 256 g-points (2018-12-04)",
+      "configurations": [
+        "rrtmgp-standalone"
+      ],
+      "size_bytes": 32530992,
+      "sha256": "3c78d7dde0480775b6d9fd1e9f3e360c2c28bcbd107a6adfa83dadb8140bd197"
+    },
+    {
+      "path": "atm/scream/tables/p3_lookup_table_1.dat-v4.1.1",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/tables/p3_lookup_table_1.dat-v4.1.1",
+      "role": "P3 ice microphysics lookup table v4.1.1",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 3266015,
+      "sha256": "0d188b2df17dbfe5c6bd635c1db881213db11e8d3c2f13190cf6c2dac9df6dd9"
+    },
+    {
+      "path": "atm/scream/tables/mu_r_table_vals_v2.dat8",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/tables/mu_r_table_vals_v2.dat8",
+      "role": "P3 double-precision rain shape parameter table",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 1200,
+      "sha256": "4b8f1fdf84b712b0651b192a183f273d6a2bc0aa4df2d8b1d946f03c74c081b7"
+    },
+    {
+      "path": "atm/scream/tables/revap_table_vals_v2.dat8",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/tables/revap_table_vals_v2.dat8",
+      "role": "P3 double-precision rain evaporation table",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 24000,
+      "sha256": "940a01c445c5ba01b2b5bf88923700f9d65715fa15c0355ffbf1f68910aeb2eb"
+    },
+    {
+      "path": "atm/scream/tables/vm_table_vals_v2.dat8",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/tables/vm_table_vals_v2.dat8",
+      "role": "P3 double-precision mass-weighted rain fall speed table",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 24000,
+      "sha256": "1c166e2644a32ae249d47f1e29078cebfa535411ef2028f9b2a9a81d8bbc5cf1"
+    },
+    {
+      "path": "atm/scream/tables/vn_table_vals_v2.dat8",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/scream/tables/vn_table_vals_v2.dat8",
+      "role": "P3 double-precision number-weighted rain fall speed table",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 24000,
+      "sha256": "eb9914e12df5d68fd70b716ad66a53c2401986da13e66232d7851b3c867841f4"
+    },
+    {
+      "path": "atm/cam/topo/USGS-gtopo30_ne2np4pg2_x6t_20230331.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/cam/topo/USGS-gtopo30_ne2np4pg2_x6t_20230331.nc",
+      "role": "Physics-grid surface topography",
+      "configurations": [
+        "periodic-cass-spa",
+        "column-spa"
+      ],
+      "size_bytes": 8360,
+      "sha256": "5cda1bd462c0ebe0def5487cd27427cddb300bb18fb4f3e9b4d76c67e3e8568d"
+    },
+    {
+      "path": "atm/cam/scam/iop/CASS_iopfile_4scam.nc",
+      "url": "https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/cam/scam/iop/CASS_iopfile_4scam.nc",
+      "role": "CASS intensive observing period forcing",
+      "configurations": [
+        "periodic-cass-spa"
+      ],
+      "size_bytes": 1782388,
+      "sha256": "bbe208eee10cf5b011167673cd37e662b6c5a38fa4f3dd45b7cd662851de55d6"
+    }
+  ]
+}

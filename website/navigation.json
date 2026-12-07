@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "E3SM CASS and prescribed aerosols",
+            "slug": "guide/data-sources/e3sm"
+          },
+          {
             "label": "PANGAEA ACLOUD flight data",
             "slug": "guide/data-sources/pangaea"
           },

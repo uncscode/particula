@@ -19,6 +19,11 @@ from particula.data.sources.auth import (
     login,
     logout,
 )
+from particula.data.sources.e3sm import (
+    download_e3sm_inputs,
+    list_e3sm_inputs,
+    verify_e3sm_inputs,
+)
 from particula.data.sources.earthdata import EarthdataFile, search_earthdata
 from particula.data.sources.pangaea import (
     PangaeaAsset,
@@ -63,6 +68,9 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "list_e3sm_inputs",
+    "download_e3sm_inputs",
+    "verify_e3sm_inputs",
     "PangaeaAsset",
     "PangaeaRecord",
     "preview_pangaea",

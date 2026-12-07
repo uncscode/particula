@@ -122,6 +122,7 @@ def download(
     size=None,
     record_etag=False,
     expected_md5: str | None = None,
+    expected_sha256: str | None = None,
     inspect_file: Callable[[Path, str], dict] | None = None,
 ) -> Path:
     target = Path(target)
@@ -130,7 +131,7 @@ def download(
         content_type = stream.headers.get_content_type()
         first = stream.read(65536)
         # A checksum-pinned original can itself be JSON, HTML or empty.
-        if expected_md5 is None:
+        if expected_md5 is None and expected_sha256 is None:
             _check_data_response(content_type, first)
         with NamedTemporaryFile(dir=target.parent, delete=False) as out:
             partial = Path(out.name)
@@ -162,6 +163,8 @@ def download(
                 if record_etag and (etag := stream.headers.get("ETag")):
                     source = {**source, "http_etag": etag}
                 sha256 = digest.hexdigest()
+                if expected_sha256 is not None and sha256 != expected_sha256:
+                    raise DownloadError(f"SHA-256 mismatch for {target.name}")
                 if inspect_file is not None:
                     source = {**source, **inspect_file(partial, sha256)}
                 _record(target, partial, sha256, count, source)

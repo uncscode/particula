@@ -7584,6 +7584,14 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/data-sources/e3sm.md",
+      "title": "Retrieve E3SM CASS forcing and prescribed aerosols",
+      "topic": "atmosphere",
+      "also": ["applications"],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/data-sources/pangaea.md",
       "title": "Retrieve an ACLOUD flight from PANGAEA",
       "topic": "atmosphere",

@@ -72,6 +72,14 @@ def _parser() -> argparse.ArgumentParser:
             cmd.add_argument("directory", type=Path)
             cmd.add_argument("--sha256")
         cmd.set_defaults(handler=_pangaea)
+    for action in ("list", "download", "verify"):
+        cmd = commands.add_parser(
+            f"e3sm-{action}",
+            help=f"{action} the pinned E3SM CASS and SPA inputs",
+        )
+        if action != "list":
+            cmd.add_argument("directory", type=Path, help="E3SM inputdata root")
+        cmd.set_defaults(handler=_e3sm)
     preview = commands.add_parser(
         "zenodo-preview", help="list a record's files"
     )
@@ -186,6 +194,19 @@ def _aeronet(args):
                 query, args.target, expected_sha256=args.sha256
             )
         )
+
+
+def _e3sm(args):
+    if args.command == "e3sm-list":
+        print(json.dumps(sources.list_e3sm_inputs(), indent=2))
+        return
+    operation = (
+        sources.download_e3sm_inputs
+        if args.command == "e3sm-download"
+        else sources.verify_e3sm_inputs
+    )
+    for path in operation(args.directory):
+        print(path)
 
 
 def _pangaea(args):
