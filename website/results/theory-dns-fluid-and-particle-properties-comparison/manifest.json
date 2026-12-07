@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.8004098769742996,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 17.74828100000741,
+  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
+  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
   "input_sha256": {},
   "example": "theory-dns-fluid-and-particle-properties-comparison",
   "fingerprint": "8411e7bef0cc449dbb4a440f795c607c6790218b87a5a7a5f204643531dcd3e9",
-  "source": "docs/theory/dynamics/cloud-droplet-coagulation/dns-fluid-and-particle-properties-comparison.py",
-  "revision": "6af97152d1570464ac5ccae56e3110001657e170",
+  "source": "docs/studies/validation/cloud-droplet-collisions/dns-fluid-and-particle-properties-comparison.py",
+  "revision": "34e35d802bd0711fddc1377da36162b385b2447a",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:32:04.908791+00:00",
+  "executed_at": "2026-12-06T20:52:07.992474+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -104,6 +105,6 @@
   "files": {
     "figure-12-1.png": "a98ac0e223501950f293a3c8171d01f92d0a9ce99c4dd470d9b77499134877c2",
     "figure-9-1.png": "b2bb949bb8cc9c3fbe23a0e7b51ecf58ff0445c45c53f40a4e1ff723a4c672e2",
-    "source.py": "24887f81d282776d462ce751627fd84a5d971822107c1172751268f173332c1f"
+    "source.py": "466120f6743547877cf1f0aa65da73f5e349fb5868501d1f297291188d94f041"
   }
 }

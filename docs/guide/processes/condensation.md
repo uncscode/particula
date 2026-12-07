@@ -1,21 +1,23 @@
 # Condensation Strategy System
 
+Condensation adds vapor mass to existing particles. Evaporation returns it
+to the gas. To check a closed box with gas updates enabled, compare the gas
+mass lost with the particle mass gained for each exchanging material. Multiply
+the gas concentration change (kg/m³) by the box volume (m³) before comparing
+it with the population-weighted particle mass change (kg).
+[Population measures and species inventories](index.md#representation-and-inventory)
+
 The [glyoxal chamber example](../../studies/literature/evaporation-and-uptake/glyoxal_chamber.py)
-uses reversible condensation and particle chemistry to compare organic loss
-and imidazole formation during a measured chamber dilution.
-
-For the supported CUDA configuration of this runnable, use
-[prepared GPU simulations](../gpu/prepared.md). The CPU and direct-kernel
-contracts below retain their own, sometimes broader, capabilities.
-
-For aggregate construction, population units and explicit cross-process calls,
-see [native scientific process calls](index.md).
+adds reversible transfer and particle chemistry during a measured chamber dilution.
 
 ## Complete direct-process context
 
-The direct condensation call begins the illustrative [explicit-transfer sequence](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py). The [direct-process validation evidence](https://github.com/Gorkowski/particula/blob/main/particula/gpu/tests/process_sequence_test.py) and [example regression](https://github.com/Gorkowski/particula/blob/main/examples_tests/gpu_complete_process_sequence_example_test.py) preserve caller-owned sidecars and do not claim a high-level coordinator, resident loop, hidden transfer, or CPU fallback.
-
-> Strategy-based condensation and evaporation with unified dynamics APIs, staggered Gauss-Seidel updates for stability, and runnable integration.
+In a [direct Warp condensation step](../gpu/direct/condensation.md), first bind
+the gas species to the corresponding particle materials. The
+[explicit-transfer sequence](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
+shows where to prepare that mapping after transferring the containers and
+before the first transfer of vapor mass. For supported runnable configurations,
+see [prepared GPU simulations](../gpu/prepared.md).
 
 ## Overview
 
@@ -100,7 +102,9 @@ The parcel guide shows how to record an ascent, replay it, and exchange a
 named vapor between cells. [Run a parcel experiment](parcels.md) ·
 [Derive the parcel water budget](../../theory/thermodynamics/parcel-dynamics.md#replaying-prescribed-water-vapor)
 
-## Native data contract (v0.3.0)
+<span id="native-data-contract-v030"></span>
+
+## Native data contract
 
 Direct native calls to `CondensationIsothermal`,
 `CondensationIsothermalStaggered`, and `CondensationLatentHeat` accept tagged

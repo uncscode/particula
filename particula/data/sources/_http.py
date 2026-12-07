@@ -48,6 +48,8 @@ class _Redirect(HTTPRedirectHandler):
                 "ARM redirected away from its archive endpoint."
             )
         redirect = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirect is not None and req.get_method() == "HEAD":
+            redirect.method = "HEAD"
         if redirect is not None and target == origin:
             for key in ("Authorization", "Private-token"):
                 if value := req.get_header(key):
@@ -56,10 +58,10 @@ class _Redirect(HTTPRedirectHandler):
 
 
 @contextmanager
-def response(url: str, *, headers=None, payload=None):
+def response(url: str, *, headers=None, payload=None, method=None):
     https_host(url)
     body = None if payload is None else json.dumps(payload).encode()
-    req = Request(url, data=body)  # noqa: S310
+    req = Request(url, data=body, method=method)  # noqa: S310
     if body is not None:
         req.add_header("Content-Type", "application/json")
     for name, value in (headers or {}).items():

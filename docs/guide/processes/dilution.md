@@ -32,6 +32,9 @@ strategy = par.dynamics.DilutionStrategy(coefficient=0.1)
 dilution = par.dynamics.Dilution(strategy)
 result = dilution.execute(aerosol, time_step=10.0, sub_steps=2)
 assert result is aerosol
+remaining = np.exp(-1.0)  # coefficient × duration = 0.1/s × 10 s
+np.testing.assert_allclose(result.particles.population, [[4 * remaining, 8 * remaining]])
+np.testing.assert_allclose(result.gas.concentration, [[3e-6 * remaining, 5e-6 * remaining]], atol=0)
 ```
 
 Execution mutates the supplied `Aerosol` and returns that same `Aerosol`
@@ -41,6 +44,11 @@ sample can occupy a different air volume. Every supported concentration follows
 the exact exponential update
 
 `c_new = c * exp(-alpha * time_step)`.
+
+For the ten-second flush above, about 36.8% of each initial population and
+each gas concentration remains. The two five-second updates each retain
+`exp(-0.5)` of the amount present at the start of that substep. Multiplying
+those two fractions gives the same result as one ten-second update.
 
 Here `time_step` is in s. Dilution multiplies the stored population in each
 slot by the decay factor at fixed represented air volume. This scales counts
@@ -147,7 +155,7 @@ runnable above for supported execution.
 
 The deterministic, hardware-free example uses only this public API:
 
-- Source: <https://github.com/Gorkowski/particula/blob/main/docs/studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py>
+- [Run the CPU dilution example and compare its decay curves](../../studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py).
 - Run: `python docs/studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py`
 
 Focused regression commands are:

@@ -62,6 +62,16 @@ def _parser() -> argparse.ArgumentParser:
             cmd.add_argument("target", type=Path)
             cmd.add_argument("--sha256")
         cmd.set_defaults(handler=_aeronet)
+    for action in ("preview", "download"):
+        cmd = commands.add_parser(
+            f"pangaea-{action}", help=f"{action} an explicit PANGAEA DOI"
+        )
+        cmd.add_argument("doi")
+        cmd.add_argument("--filename", help="exact archive filename")
+        if action == "download":
+            cmd.add_argument("directory", type=Path)
+            cmd.add_argument("--sha256")
+        cmd.set_defaults(handler=_pangaea)
     preview = commands.add_parser(
         "zenodo-preview", help="list a record's files"
     )
@@ -174,6 +184,21 @@ def _aeronet(args):
         print(
             sources.download_aeronet(
                 query, args.target, expected_sha256=args.sha256
+            )
+        )
+
+
+def _pangaea(args):
+    if args.command == "pangaea-preview":
+        record = sources.preview_pangaea(args.doi, filename=args.filename)
+        print(json.dumps(asdict(record), indent=2))
+    else:
+        print(
+            sources.download_pangaea(
+                args.doi,
+                args.directory,
+                filename=args.filename,
+                expected_sha256=args.sha256,
             )
         )
 

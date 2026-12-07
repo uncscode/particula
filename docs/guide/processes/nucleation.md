@@ -1,20 +1,18 @@
 # Nucleation Strategy System
 
-For the supported CUDA configuration of this runnable, use
-[prepared GPU simulations](../gpu/prepared.md). The CPU and direct-kernel
-contracts below retain their own, sometimes broader, capabilities.
+Use nucleation when precursor vapor forms new particles. Start with the
+[closed-box CPU example](../../studies/examples/particle-processes/sources-and-dilution/cpu_nucleation.py):
+it begins with empty slots, forms particles, and checks the combined gas and
+particle mass. Each occupied slot can represent many nuclei. Sum the slot
+populations to recover the number formed in this initially empty box.
 
 ## Complete direct-process context
 
-The direct nucleation boundary is shown last in the illustrative [explicit-transfer sequence](https://github.com/Gorkowski/particula/blob/main/docs/studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py). Its [direct-process validation evidence](https://github.com/Gorkowski/particula/blob/main/particula/gpu/tests/process_sequence_test.py) and [example regression](https://github.com/Gorkowski/particula/blob/main/examples_tests/gpu_complete_process_sequence_example_test.py) do not turn the example into a public coordinator, GPU `Runnable`, backend selector, resident loop, or CPU fallback.
-
-> Convert partitioning precursor gas into fixed-capacity particle slots with a
-> public, conservation-accounted CPU runnable.
-
-The CPU execution method of the nucleation runnable executes each resolved box independently
-through the shared transactional driver. It combines immutable potential-rate construction (public construction) with the public
-`Nucleation` runnable (runnable execution). Its CPU execution method is not a GPU scheduler or general
-empirical new-particle-formation model.
+The [explicit-transfer sequence](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py)
+ends with a zero-duration nucleation call to check how the process receives
+the state left by wall loss. To observe actual precursor consumption and
+particle formation, run the [positive-duration direct nucleation example](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_nucleation.py).
+For supported runnable configurations, see [prepared GPU simulations](../gpu/prepared.md).
 
 ## Public API, equations, and units
 

@@ -4,14 +4,50 @@
 
 #### Tagged native populations and species binding
 
-Tagged discrete/resolved GPU calls require `species_binding=`. Create it
-explicitly with `prepare_condensation_species_map` from
-`particula.gpu.species_mapping`, using the exact Warp carriers, actual complete
-gas-name order retained at transfer, and the process's
-`CondensationSpeciesMap`. The binding owns fresh device lane maps and pins
-array identities, layouts, devices and population metadata. Keep its map
-contents unchanged; new storage, names, mapping or metadata requires fresh
-preparation. Full-gas partitioning remains live device state.
+Before transferring a discrete or particle-resolved population to Warp, record
+the full gas-name order and the material order used to construct the particle
+mass array. For example, suppose the gas contains `("tracer", "water")` and the
+particle materials are `("water", "dry_core")`. Water moves from gas column 1
+to particle column 0 during uptake. Encode that exchange as the
+`(gas_index, particle_index)` pair `(1, 0)`. The tracer and dry core have no
+exchange partner. Both arrays have two columns, so checking their widths alone
+would miss a reversed mapping.
+
+The following example builds one dry particle with a water mass column and
+transfers it and the two-species gas to the Warp CPU device. Prepare the
+binding from the transferred arrays and the original gas names.
+
+```python
+import numpy as np
+import particula as par
+from particula.dynamics.condensation.species_mapping import CondensationSpeciesMap
+from particula.gpu import to_warp_gas_data, to_warp_particle_data
+from particula.gpu.species_mapping import prepare_condensation_species_map
+
+cpu_particles = par.particles.create_resolved_particle_data(
+    masses=[[0.0, 1e-18]], density=[1000.0, 1500.0], population=[1.0], volume=1.0,
+)
+cpu_gas = par.gas.GasData(
+    name=["tracer", "water"], molar_mass=np.array([0.040, 0.018]),
+    concentration=np.array([[1e-6, 1e-3]]), partitioning=np.array([False, True]),
+)
+particles = to_warp_particle_data(cpu_particles, device="cpu")
+gas = to_warp_gas_data(cpu_gas, device="cpu")
+water_exchange = CondensationSpeciesMap(("tracer", "water"), ((1, 0),))
+binding = prepare_condensation_species_map(
+    particles, gas, gas_names=tuple(cpu_gas.name), species_map=water_exchange,
+)
+np.testing.assert_array_equal(binding.gas_to_particle.numpy(), [-1, 0])
+```
+
+The first entry, `-1`, leaves the tracer unmapped. The second entry sends
+water to particle column 0. The [direct-kernel quick start](../../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)
+shows how to advance condensation and compare particle uptake with gas depletion.
+
+Pass `species_binding=binding` to the direct step. Preparation compares the
+actual gas names with the map's expected order. Prepare a fresh binding after
+replacing the Warp containers or arrays, or changing names, layout, population
+metadata or mapping. The step reads current gas partitioning flags on each call.
 
 | Native quantity | Species order / units |
 |---|---|
@@ -59,7 +95,7 @@ installed; CUDA is optional and skips explicitly when unavailable.
 #### Temporary untagged direct path
 
 This is a direct low-level Warp path, separate from the CPU strategies and the
-`MassCondensation` runnable described above. Its canonical step import is:
+[`MassCondensation` runnable](../../processes/condensation.md). Its canonical step import is:
 
 ```python
 from particula.gpu.kernels import condensation_step_gpu

@@ -154,7 +154,8 @@ def compute_b2(
             https://doi.org/10.1088/1367-2630/10/7/075016
     """
     sqrt_term = np.sqrt(1 - 2 * z**2)
-    return (1 - sqrt_term) / (2 * sqrt_term)
+    # Rationalize 1 - sqrt_term to keep the short mode at small ratios.
+    return z**2 / (sqrt_term * (1 + sqrt_term))
 
 
 @validate_inputs({"z": "positive", "lagrangian_integral_scale": "positive"})
@@ -195,7 +196,7 @@ def compute_c2(
     z: Union[float, NDArray[np.float64]],
     lagrangian_integral_scale: Union[float, NDArray[np.float64]],
 ) -> Union[float, NDArray[np.float64]]:
-    """Compute c₂, a dimensionless timescale factor in the Ayala 2008 model.
+    """Compute c₂, the short correlation time in the Ayala 2008 model.
 
     - c₂ = ((1 - √(1 - 2z²)) × T_L) / 2
         - z is τ_T / T_L.
@@ -206,7 +207,7 @@ def compute_c2(
         lagrangian_integral_scale: Lagrangian integral timescale [s].
 
     Returns:
-        c₂ value [dimensionless].
+        Short correlation time c₂ [s].
 
     Examples:
         ```py
@@ -220,7 +221,7 @@ def compute_c2(
             Theory and parameterization. New Journal of Physics, 10.
             https://doi.org/10.1088/1367-2630/10/7/075016
     """
-    return ((1 - np.sqrt(1 - 2 * z**2)) * lagrangian_integral_scale) / 2
+    return z**2 * lagrangian_integral_scale / (1 + np.sqrt(1 - 2 * z**2))
 
 
 @validate_inputs({"beta": "positive"})
@@ -282,7 +283,8 @@ def compute_d2(
             https://doi.org/10.1088/1367-2630/10/7/075016
     """
     sqrt_term = np.sqrt(1 - 2 * beta**2)
-    return (1 - sqrt_term) / (2 * sqrt_term)
+    # Rationalize 1 - sqrt_term to keep the short mode at small ratios.
+    return beta**2 / (sqrt_term * (1 + sqrt_term))
 
 
 @validate_inputs({"beta": "positive", "eulerian_integral_length": "positive"})
@@ -334,7 +336,7 @@ def compute_e2(
         eulerian_integral_length: Eulerian integral length scale [m].
 
     Returns:
-        e₂ value [dimensionless].
+        Short correlation length e₂ [m].
 
     Examples:
         ```py
@@ -348,4 +350,24 @@ def compute_e2(
             Theory and parameterization. New Journal of Physics, 10.
             https://doi.org/10.1088/1367-2630/10/7/075016
     """
-    return ((1 - np.sqrt(1 - 2 * beta**2)) * eulerian_integral_length) / 2
+    return beta**2 * eulerian_integral_length / (1 + np.sqrt(1 - 2 * beta**2))
+
+
+def _correlation_modes(
+    ratio: float, integral_scale: float
+) -> tuple[complex, complex, complex, complex]:
+    """Return the two modes of the exponential or damped cosine correlation."""
+    root = complex(np.emath.sqrt(1 - 2 * ratio**2))
+    # Near the repeated root, balance the quadratic limit error against
+    # cancellation between the two modes.
+    resolution = np.cbrt(np.finfo(float).eps)
+    if abs(root) < resolution:
+        root = complex(0, resolution)
+    long_fraction = (1 + root) / 2
+    short_fraction = ratio**2 / (1 + root)
+    return (
+        long_fraction / root,
+        short_fraction / root,
+        long_fraction * integral_scale,
+        short_fraction * integral_scale,
+    )

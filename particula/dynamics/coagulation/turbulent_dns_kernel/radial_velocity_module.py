@@ -65,9 +65,11 @@ def get_radial_relative_velocity_dz2002(
     sqrt_pi = np.sqrt(np.pi)
     erf_b = erf(b)
     exp_b2 = np.exp(-(b**2))
-    f_b = (
-        0.5 * sqrt_pi * (b + 0.5 / np.maximum(b, 1e-16)) * erf_b + 0.5 * exp_b2
+    # erf(b) / b tends to 2 / sqrt(pi) when settling speeds are equal.
+    erf_over_b = np.divide(
+        erf_b, b, out=np.full_like(b, 2 / sqrt_pi), where=b != 0
     )
+    f_b = 0.5 * sqrt_pi * (b * erf_b + 0.5 * erf_over_b) + 0.5 * exp_b2
 
     return np.sqrt(2 / np.pi) * velocity_dispersion * f_b
 

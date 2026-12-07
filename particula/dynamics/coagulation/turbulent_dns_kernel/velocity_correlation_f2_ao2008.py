@@ -70,18 +70,18 @@ def get_f2_longitudinal_velocity_correlation(
     """
     beta = compute_beta(taylor_microscale, eulerian_integral_length)
 
-    sqrt_term = np.sqrt(1 - 2 * beta**2)
-    denominator = 2 * sqrt_term
-
-    # Compute exponential terms
-    exp_term_1 = np.exp(
-        -2 * collisional_radius / ((1 + sqrt_term) * eulerian_integral_length)
+    root = np.emath.sqrt(1 - 2 * beta**2)
+    separation = 2 * collisional_radius / eulerian_integral_length
+    long_mode = np.exp(-separation / (1 + root))
+    # Rationalize the short length and use the exact repeated-root limit.
+    short_mode = np.exp(-separation * (1 + root) / (2 * beta**2))
+    limit = separation * np.exp(-separation)
+    difference = np.divide(
+        long_mode - short_mode,
+        2 * root,
+        out=np.broadcast_to(limit, np.shape(long_mode)).astype(
+            long_mode.dtype, copy=True
+        ),
+        where=np.abs(root) >= np.cbrt(np.finfo(float).eps),
     )
-    exp_term_2 = np.exp(
-        -2 * collisional_radius / ((1 - sqrt_term) * eulerian_integral_length)
-    )
-
-    # Compute f₂(R)
-    return (1 / denominator) * (
-        (1 + sqrt_term) * exp_term_1 - (1 - sqrt_term) * exp_term_2
-    )
+    return np.real((long_mode + short_mode) / 2 + difference)

@@ -54,35 +54,17 @@ def test_get_lagrangian_taylor_microscale_time_invalid():
 
 
 def test_get_taylor_microscale_scalar():
-    """Test get_taylor_microscale with scalar inputs."""
-    rms_velocity = 0.5  # m/s
-    kinematic_viscosity = 1.5e-5  # m²/s
-    turbulent_dissipation = 1e-3  # m²/s³
-
-    expected = rms_velocity * np.sqrt(
-        (15 * kinematic_viscosity**2) / turbulent_dissipation
-    )
-    result = get_taylor_microscale(
-        rms_velocity, kinematic_viscosity, turbulent_dissipation
-    )
-
-    assert np.isclose(result, expected, atol=1e-10)
+    """Recover the measured 0.991 cm microscale in Ayala et al. Part I."""
+    # Table 4, 400 cm²/s³ and Taylor Reynolds number 72.408.
+    result = get_taylor_microscale(0.12416, 1.7e-5, 0.04)
+    assert result == pytest.approx(0.00991, rel=0, abs=5e-6)
 
 
 def test_get_taylor_microscale_array():
-    """Test get_taylor_microscale with NumPy array inputs."""
-    rms_velocity = np.array([0.5, 0.8])
-    kinematic_viscosity = np.array([1.5e-5, 1.2e-5])
-    turbulent_dissipation = np.array([1e-3, 2e-3])
-
-    expected = rms_velocity * np.sqrt(
-        (15 * kinematic_viscosity**2) / turbulent_dissipation
-    )
-    result = get_taylor_microscale(
-        rms_velocity, kinematic_viscosity, turbulent_dissipation
-    )
-
-    assert np.allclose(result, expected, atol=1e-10)
+    """The length scales with the square root of the viscosity."""
+    viscosity = np.array([1.5e-5, 6e-5])
+    lengths = get_taylor_microscale(0.5, viscosity, 1e-3)
+    np.testing.assert_allclose(lengths[1], 2 * lengths[0], rtol=1e-14, atol=0)
 
 
 def test_get_taylor_microscale_invalid():
@@ -116,14 +98,13 @@ def test_taylor_scales_edge_case():
     kinematic_viscosity = 1e-10
     turbulent_dissipation = 1e-10
 
-    expected_lambda = rms_velocity * np.sqrt(
-        (15 * kinematic_viscosity**2) / turbulent_dissipation
-    )
+    # The viscosity and dissipation have equal numerical values here.
+    expected_lambda = np.sqrt(15) * rms_velocity
     result_lambda = get_taylor_microscale(
         rms_velocity, kinematic_viscosity, turbulent_dissipation
     )
 
-    assert np.isclose(result_lambda, expected_lambda, atol=1e-10)
+    assert np.isclose(result_lambda, expected_lambda, rtol=1e-14, atol=0)
 
 
 class TestTaylorMicroscaleReynolds(unittest.TestCase):

@@ -93,7 +93,7 @@ def get_g12_radial_distribution_ao2008(
         stokes_number[:, np.newaxis] - stokes_number[np.newaxis, :]
     )
     stokes_max_matrix = np.maximum(
-        stokes_number[: np.newaxis], stokes_number[np.newaxis, :]
+        stokes_number[:, np.newaxis], stokes_number[np.newaxis, :]
     )
 
     c1 = _calculate_c1(

@@ -20,6 +20,12 @@ from particula.data.sources.auth import (
     logout,
 )
 from particula.data.sources.earthdata import EarthdataFile, search_earthdata
+from particula.data.sources.pangaea import (
+    PangaeaAsset,
+    PangaeaRecord,
+    download_pangaea,
+    preview_pangaea,
+)
 from particula.data.sources.provenance import verify_download
 from particula.data.sources.providers import (
     download_arm,
@@ -57,6 +63,10 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "PangaeaAsset",
+    "PangaeaRecord",
+    "preview_pangaea",
+    "download_pangaea",
     "AeronetQuery",
     "AeronetRow",
     "download_aeronet",

@@ -1,19 +1,20 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.125911755952984,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 4.628571373003069,
+  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
+  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
   "input_sha256": {},
   "example": "theory-dns-radial-distribution-comparison",
   "fingerprint": "fb55b2b8e7306263706e9c0961bf42254589fd088f995d1c7ed5f94d664d899f",
-  "source": "docs/theory/dynamics/cloud-droplet-coagulation/dns-radial-distribution-comparison.py",
-  "revision": "6af97152d1570464ac5ccae56e3110001657e170",
+  "source": "docs/studies/validation/cloud-droplet-collisions/dns-radial-distribution-comparison.py",
+  "revision": "34e35d802bd0711fddc1377da36162b385b2447a",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:32:11.100487+00:00",
+  "executed_at": "2026-12-06T20:52:42.060244+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -35,6 +36,6 @@
   ],
   "files": {
     "figure-5-1.png": "3f1797a2f7c63bfacfe47c12ef038849e5eb4839ef9fdd16ebf55fdb894593b3",
-    "source.py": "695d142f053e157e37067ba54b72b3476c2ef2f06ce90be577f07cb006afddd6"
+    "source.py": "fa020f7b4ba13ccfdd1b8b030820ca82fa98a2cb257b918363e1c1e941f2c48c"
   }
 }

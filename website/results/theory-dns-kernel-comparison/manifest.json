@@ -1,20 +1,23 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 4.146568958996795,
-  "package_source_sha256": "e7a8dec04ec165d4dd632a008f2c0bcbb2eeeefb92d0cacb704ceb94f8bd3be3",
-  "scientific_source_sha256": "a3ab2110331b437c679cb2b93c8ac67790e4239e684691704b25f61cc5640285",
-  "input_sha256": {},
+  "elapsed_seconds": 5.430348784007947,
+  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
+  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
+  "input_sha256": {
+    "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-dns.csv": "b02675a183672a3878015716ace6e527c3e375209ce6d078a7db5ff2aa52ba49",
+    "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-model.csv": "30b2b8a199de7331b488b0799d521dac485a80a7b9013e3575a9ab4989e6befd"
+  },
   "example": "theory-dns-kernel-comparison",
-  "fingerprint": "641fd6f5bbcd2a223116607501fc2c90dcebe82191c6676581226ffbd73462ba",
+  "fingerprint": "88578824eff54485a3edf737527b03a4b5bbabb7adf7398224750da6dc1863c8",
   "source": "docs/studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py",
-  "revision": "55bcd4b90372b20b091a8f28a8af5c3a56e355e4",
+  "revision": "f6c430b6d954ae40561176d1e4476596a8d27e16",
   "package_dirty": false,
-  "executed_at": "2026-11-20T13:00:32.123019+00:00",
+  "executed_at": "2026-12-06T20:54:04.044238+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.3",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -26,22 +29,22 @@
   "outputs": [
     [],
     [],
-    [],
-    [],
     [
       {
-        "image": "figure-5-1.png"
+        "image": "figure-3-1.png"
       }
     ],
-    [],
     [
       {
-        "html": "<div>\n<style scoped>\n    .dataframe tbody tr th:only-of-type {\n        vertical-align: middle;\n    }\n\n    .dataframe tbody tr th {\n        vertical-align: top;\n    }\n\n    .dataframe thead th {\n        text-align: right;\n    }\n</style>\n<table border=\"1\" class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Radius (\u00b5m)</th>\n      <th>DNS Kernel (cm\u00b3/s)</th>\n      <th>Model Kernel (cm\u00b3/s)</th>\n      <th>Percent Error (%)</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>10.060680</td>\n      <td>0.000582</td>\n      <td>0.000568</td>\n      <td>-2.393023</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>14.975728</td>\n      <td>0.000655</td>\n      <td>0.000615</td>\n      <td>-5.972799</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>19.890777</td>\n      <td>0.000642</td>\n      <td>0.000585</td>\n      <td>-8.902835</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>25.109223</td>\n      <td>0.000582</td>\n      <td>0.000425</td>\n      <td>-27.027138</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>27.536408</td>\n      <td>0.000485</td>\n      <td>0.000287</td>\n      <td>-40.777352</td>\n    </tr>\n    <tr>\n      <th>5</th>\n      <td>29.963592</td>\n      <td>0.000315</td>\n      <td>0.000105</td>\n      <td>-66.672752</td>\n    </tr>\n    <tr>\n      <th>6</th>\n      <td>32.512136</td>\n      <td>0.000667</td>\n      <td>0.000353</td>\n      <td>-46.976581</td>\n    </tr>\n    <tr>\n      <th>7</th>\n      <td>40.036408</td>\n      <td>0.001964</td>\n      <td>0.001530</td>\n      <td>-22.077130</td>\n    </tr>\n    <tr>\n      <th>8</th>\n      <td>50.048544</td>\n      <td>0.004618</td>\n      <td>0.004313</td>\n      <td>-6.617935</td>\n    </tr>\n    <tr>\n      <th>9</th>\n      <td>60.000000</td>\n      <td>0.009127</td>\n      <td>0.008997</td>\n      <td>-1.426415</td>\n    </tr>\n  </tbody>\n</table>\n</div>"
+        "html": "<div>\n<style scoped>\n    .dataframe tbody tr th:only-of-type {\n        vertical-align: middle;\n    }\n\n    .dataframe tbody tr th {\n        vertical-align: top;\n    }\n\n    .dataframe thead th {\n        text-align: right;\n    }\n</style>\n<table border=\"1\" class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Radius (\u00b5m)</th>\n      <th>DNS (cm\u00b3/s)</th>\n      <th>Published model (cm\u00b3/s)</th>\n      <th>Particula (cm\u00b3/s)</th>\n      <th>Particula vs DNS (%)</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>10.0</td>\n      <td>0.000577</td>\n      <td>0.000606</td>\n      <td>0.000593</td>\n      <td>2.705468</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>15.0</td>\n      <td>0.000663</td>\n      <td>0.000665</td>\n      <td>0.000648</td>\n      <td>-2.196341</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>20.0</td>\n      <td>0.000662</td>\n      <td>0.000639</td>\n      <td>0.000622</td>\n      <td>-6.117623</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>25.0</td>\n      <td>0.000588</td>\n      <td>0.000478</td>\n      <td>0.000463</td>\n      <td>-21.189848</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>27.5</td>\n      <td>0.000503</td>\n      <td>0.000323</td>\n      <td>0.000312</td>\n      <td>-37.908944</td>\n    </tr>\n    <tr>\n      <th>5</th>\n      <td>30.0</td>\n      <td>0.000337</td>\n      <td>0.000197</td>\n      <td>0.000192</td>\n      <td>-43.107243</td>\n    </tr>\n    <tr>\n      <th>6</th>\n      <td>32.5</td>\n      <td>0.000682</td>\n      <td>0.000423</td>\n      <td>0.000409</td>\n      <td>-39.989279</td>\n    </tr>\n    <tr>\n      <th>7</th>\n      <td>40.0</td>\n      <td>0.001972</td>\n      <td>0.001806</td>\n      <td>0.001751</td>\n      <td>-11.222586</td>\n    </tr>\n    <tr>\n      <th>8</th>\n      <td>50.0</td>\n      <td>0.004600</td>\n      <td>0.004905</td>\n      <td>0.004692</td>\n      <td>1.986130</td>\n    </tr>\n    <tr>\n      <th>9</th>\n      <td>60.0</td>\n      <td>0.009134</td>\n      <td>0.009882</td>\n      <td>0.009566</td>\n      <td>4.724400</td>\n    </tr>\n  </tbody>\n</table>\n</div>"
+      },
+      {
+        "text": "Mean absolute difference from the published curve: 3.44%\n"
       }
     ]
   ],
   "files": {
-    "figure-5-1.png": "ed6eb67ac88793bdeaf6999126f9b0b7f4b2e8c6e67937057d19a1c0dcdb909a",
-    "source.py": "21e608da17c4dc9a7d14b8197e433d0753984d222e4c38b796b80e39f0000095"
+    "figure-3-1.png": "75bae30b1c655e271457325f89cf04273e98e3546eaa702b6efde57363b379a5",
+    "source.py": "97c3e24a4b9cd3e423f6275a938ef7c4ce22bc70387d1200af0a458d31102766"
   }
 }
