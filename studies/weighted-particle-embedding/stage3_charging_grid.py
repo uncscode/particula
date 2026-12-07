@@ -8,8 +8,11 @@ from itertools import product
 from pathlib import Path
 
 import numpy as np
+from particula.dynamics.ions.mobility_attachment import (
+    get_ion_attachment_coefficient_via_mobility,
+)
 from scipy.integrate import solve_ivp
-from stage3_ion_clocks import ION_MASS, PRESSURE, RECOMB, T, mobility_attachment
+from stage3_ion_clocks import ION_MASS, PRESSURE, RECOMB, T
 from stage3_moving_grid import MovingGrid
 
 MOBILITY = (1.4e-4, 1.9e-4)
@@ -20,7 +23,7 @@ def attach(radius, charge, sign):
     """Evaluate the native mobility attachment coefficient in cubic metres/s."""
     lane = int(sign < 0)
     mass = (4 * np.pi / 3 * 1400) * radius**3
-    return mobility_attachment(
+    return get_ion_attachment_coefficient_via_mobility(
         radius, mass, charge, T, PRESSURE, ION_MASS[lane], MOBILITY[lane], sign
     )
 

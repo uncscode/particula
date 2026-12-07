@@ -9,7 +9,9 @@ from particula.dynamics.ions.coagulation import (
     POSITIVE_ION_MASS,
     AtmosphericCoagulation,
 )
-from particula.dynamics.ions.mobility_attachment import mobility_attachment
+from particula.dynamics.ions.mobility_attachment import (
+    get_ion_attachment_coefficient_via_mobility,
+)
 from particula.execution.tests.prepared_atmospheric_test import (  # noqa: F401, F811
     device,
     pair_case,
@@ -64,7 +66,7 @@ def test_parity_and_polarities(device):  # noqa: F811
             for sign in [-1, 1]
         ]
     )
-    expected = mobility_attachment(*rows.T)
+    expected = get_ion_attachment_coefficient_via_mobility(*rows.T)
     output = wp.empty(len(rows), dtype=wp.float64, device=device)
     wp.launch(
         evaluate,
@@ -73,7 +75,7 @@ def test_parity_and_polarities(device):  # noqa: F811
         device=device,
     )
     np.testing.assert_allclose(output.numpy(), expected, rtol=2e-12, atol=0)
-    rates = mobility_attachment(
+    rates = get_ion_attachment_coefficient_via_mobility(
         35e-9,
         2e-19,
         np.array([-1, 0, 1]),
@@ -101,7 +103,9 @@ def test_independent_neutral_limits():
         * (r + ri) ** 2
         * np.sqrt(8 * BOLTZMANN_CONSTANT * t / np.pi * (1 / m + 1 / mi))
     )
-    actual = mobility_attachment(r, m, 0, t, 1e-8, mi, z, 1, ri)
+    actual = get_ion_attachment_coefficient_via_mobility(
+        r, m, 0, t, 1e-8, mi, z, 1, ri
+    )
     np.testing.assert_allclose(actual, ballistic, rtol=2e-8)
     # Very small mobility makes ion diffusion negligible; use analytic Stokes
     # drag for the aerosol in the high-pressure continuum limit.
@@ -116,7 +120,9 @@ def test_independent_neutral_limits():
         * t
         * (zi / ELEMENTARY_CHARGE_VALUE + 1 / (6 * np.pi * mu * r))
     )
-    actual = mobility_attachment(r, m, 0, t, p, mi, z, 1, ri)
+    actual = get_ion_attachment_coefficient_via_mobility(
+        r, m, 0, t, p, mi, z, 1, ri
+    )
     # Aerosol Brownian ballistic correction remains at this small radius.
     np.testing.assert_allclose(actual, expected, rtol=0.005)
 
@@ -149,7 +155,7 @@ def test_invalid_inputs(index, value):
     ]
     args[index] = value
     with pytest.raises(ValueError, match="invalid mobility"):
-        mobility_attachment(*args)
+        get_ion_attachment_coefficient_via_mobility(*args)
 
 
 def test_variable_environment_capture_restart(device):  # noqa: F811
@@ -158,7 +164,7 @@ def test_variable_environment_capture_restart(device):  # noqa: F811
     initial.environment.temperature[:] = 278.15
     initial.environment.pressure[:] = 70000.0
     rate = float(
-        mobility_attachment(
+        get_ion_attachment_coefficient_via_mobility(
             10e-9,
             initial.particles.masses[0, 0].sum(),
             0,
@@ -212,7 +218,7 @@ def test_environment_update_refreshes_attachment(device):  # noqa: F811
         after = sim._bindings[
             "coagulation"
         ].brownian_parallel.majorants.numpy()[0]
-        expected = mobility_attachment(
+        expected = get_ion_attachment_coefficient_via_mobility(
             10e-9,
             initial.particles.masses[0, 0].sum(),
             0,

@@ -2,7 +2,9 @@
 
 import numpy as np
 from numpy.testing import assert_allclose
-from particula.dynamics.ions.mobility_attachment import mobility_attachment
+from particula.dynamics.ions.mobility_attachment import (
+    get_ion_attachment_coefficient_via_mobility,
+)
 from particula.util.constants import (
     BOLTZMANN_CONSTANT,
     ELECTRIC_PERMITTIVITY,
@@ -24,7 +26,7 @@ def test_coulomb_continuum_attachment_ratio():
     # Integrating the steady radial diffusion resistance in a 1/r
     # potential gives a flux factor x/(1 - exp(-x)). The ratio for
     # contact energies -x and +x cancels the diffusion prefactor.
-    attractive, repulsive = mobility_attachment(
+    attractive, repulsive = get_ion_attachment_coefficient_via_mobility(
         radius,
         4 * np.pi / 3 * radius**3 * 1000,
         np.array([-2, 2]),

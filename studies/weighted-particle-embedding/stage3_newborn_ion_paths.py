@@ -17,7 +17,7 @@ from stage3_ion_clocks import (
     ION_VOLUME,
     PRESSURE,
     T,
-    mobility_attachment,
+    get_ion_attachment_coefficient_via_mobility,
 )
 from stage3_newborn_charge import FIELDS, uptake
 from stage3_newborn_finite_ions import Host, kernel_table
@@ -102,7 +102,7 @@ class Medium:
                 ) * self.bg
             mass = MASS_FACTOR * self.rad**3 + extra
             ions = [
-                mobility_attachment(
+                get_ion_attachment_coefficient_via_mobility(
                     self.rad,
                     mass,
                     np.full(len(mass), q),
