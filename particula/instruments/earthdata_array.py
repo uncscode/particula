@@ -204,7 +204,8 @@ def _raw_window(var, attrs, hdf4, key):
             and raw.dtype.kind == "i"
         ):
             unsigned = np.dtype(f"u{raw.dtype.itemsize}")
-            raw = raw.view(unsigned)
+            # NetCDF samples can use file byte order while metadata is native.
+            raw = raw.view(unsigned.newbyteorder(raw.dtype.byteorder))
             attrs = dict(attrs)
             for k in (
                 "_FillValue",
@@ -213,8 +214,16 @@ def _raw_window(var, attrs, hdf4, key):
                 "valid_min",
                 "valid_max",
             ):
-                if k in attrs and np.asarray(attrs[k]).dtype == var.dtype:
-                    attrs[k] = np.asarray(attrs[k]).view(unsigned)
+                if k not in attrs:
+                    continue
+                value = np.asarray(attrs[k])
+                if (
+                    value.dtype.kind == "i"
+                    and value.dtype.itemsize == unsigned.itemsize
+                ):
+                    attrs[k] = value.view(
+                        unsigned.newbyteorder(value.dtype.byteorder)
+                    )
     return raw, attrs
 
 
