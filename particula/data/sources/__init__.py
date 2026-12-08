@@ -44,6 +44,11 @@ from particula.data.sources.usgs_3dep import (
     download_usgs_3dep,
     search_usgs_3dep,
 )
+from particula.data.sources.worldcover import (
+    WorldCoverTile,
+    download_worldcover,
+    search_worldcover,
+)
 from particula.data.sources.zenodo import (
     ZenodoFile,
     ZenodoRecord,
@@ -68,6 +73,9 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "WorldCoverTile",
+    "download_worldcover",
+    "search_worldcover",
     "list_e3sm_inputs",
     "download_e3sm_inputs",
     "verify_e3sm_inputs",
