@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.00773539399961,
-  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
-  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
+  "elapsed_seconds": 4.430895195007906,
+  "package_source_sha256": "eb7125fd3e69f932d33db1c085f7496aab803817c930f933035d9b37ec112eea",
+  "scientific_source_sha256": "7698b66de10237c9c172ffc8c5aaa291fdf15bb699d601f74d09d882562875ea",
   "input_sha256": {},
   "example": "theory-dns-radial-relative-velocity-comparison",
-  "fingerprint": "b36444bffff4cca28dc495a5a334f98567e70c6819d9c0a3d5b515187c258609",
+  "fingerprint": "acbd6b1a95f5e5fcf48ed9f88977c855d0dc0b55f96c69a55975de3ba7c9232a",
   "source": "docs/studies/validation/cloud-droplet-collisions/dns-radial-relative-velocity-comparison.py",
-  "revision": "34e35d802bd0711fddc1377da36162b385b2447a",
+  "revision": "59e6d08c4056ad5bfbdb6677230d79e67ad21bef",
   "package_dirty": false,
-  "executed_at": "2026-12-06T20:52:48.603370+00:00",
+  "executed_at": "2026-12-08T08:59:52.519933+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -43,9 +43,9 @@
     ]
   ],
   "files": {
-    "figure-6-2.png": "3cb6ea18e9c3095e7fc46aacd74fb6fe02528ec79121561b8ad75a2a86decbbe",
-    "figure-6-1.png": "2e67a80463fe44930e613d052c3526ddb6884d2a864bc9a670408c4184af4627",
+    "source.py": "5c3536d1604c6f3ee29a00ffc6f273afc0c3bf3e7ab92c1a188409d67d0bf1c5",
     "figure-5-1.png": "e8fea9d08cb9c9e95353cb6278d9b927caf1ea208db7dcbf1d315fb5d7305548",
-    "source.py": "17b60bbbdec7ce056ffe495c47601f2796c295cc3cee09705b308f5bc0c3a848"
+    "figure-6-1.png": "2e67a80463fe44930e613d052c3526ddb6884d2a864bc9a670408c4184af4627",
+    "figure-6-2.png": "2d8513dae8fc403d3c55052e449cff0d9614e454a0ae4f9296167ec0a02b5839"
   }
 }
