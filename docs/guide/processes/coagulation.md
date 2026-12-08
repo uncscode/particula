@@ -589,7 +589,7 @@ resolved_particles = particle_resolved.step(
 
 **Scenario:** You want turbulence-driven coagulation rates for an industrial duct with known dissipation and Reynolds lambda.
 
-**Solution:** Configure `TurbulentDNSCoagulationStrategy` via `CoagulationFactory` using measured `turbulent_dissipation`, `fluid_density`, `reynolds_lambda`, and `relative_velocity`; run through `Coagulation` with other dynamics chained.
+**Solution:** Configure `TurbulentDNSCoagulationStrategy` via `CoagulationFactory` using the measured dissipation, fluid density and Taylor-microscale Reynolds number. Set the velocity offset using the convention below, then advance the population with `Coagulation`.
 
 ## Configuration
 
@@ -600,7 +600,7 @@ resolved_particles = particle_resolved.step(
 | `turbulent_dissipation` | Turbulent energy dissipation rate | Required, m^2/s^3 | Turbulent shear, Turbulent DNS |
 | `fluid_density` | Fluid density for the medium | Required, kg/m^3 | Turbulent shear, Turbulent DNS |
 | `reynolds_lambda` | Taylor-scale Reynolds number | Required | Turbulent DNS |
-| `relative_velocity` | Relative particle-flow velocity | Required, m/s | Turbulent DNS |
+| `relative_velocity` | Velocity offset subtracted from each size’s settling velocity | Required, m/s | Turbulent DNS |
 | `strategies` | List of strategies to sum | Required | Combine |
 | `particle_resolved_kernel_radius` | Kernel-radius grid (optional) | Optional | Particle-resolved modes |
 | `particle_resolved_kernel_bins_number` | Number of kernel bins | Optional | Particle-resolved modes |
@@ -636,9 +636,13 @@ by the local fluid shear, the Saffman–Turner kernel uses the contact radius
 and the shear scale derived from dissipation and kinematic viscosity. For
 inertial droplets whose clustering and relative motion at contact matter,
 the Ayala parameterization estimates both contributions. It also needs the
-Taylor-microscale Reynolds number and a mean particle–fluid relative velocity
-in m/s. Supply that particle–fluid speed as `relative_velocity`. The model
-calculates the radial speed of a *pair* of droplets internally. To judge the
+Taylor-microscale Reynolds number and a velocity offset in m/s. For droplets
+settling in still air, use `relative_velocity=0.0`, as in the published
+comparison. The kernel computes each size’s drift speed as
+`abs(settling_velocity - relative_velocity)`. An offset equal to a size’s
+settling velocity gives zero drift for that size, which the variance
+calculation rejects. The model uses these drift speeds to calculate the
+radial relative speed of a droplet pair. To judge the
 fit for your droplet sizes and flow, follow the
 [cloud-droplet collision comparisons](../../studies/validation/cloud-droplet-collisions/index.md).
 
