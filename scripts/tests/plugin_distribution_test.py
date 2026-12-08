@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -432,7 +433,7 @@ def test_plugin_release_does_not_publish_python_or_reattach_assets(
         (builder.ROOT / ".github/workflows/pypi.yml").read_text()
     )
     assert "release-assets" not in workflow["jobs"]
-    for job_name in ("release-plan", "validate", "testing"):
+    for job_name in ("release-plan", "validate", "source-tests"):
         assert (
             _workflow_condition(
                 workflow["jobs"][job_name]["if"],
@@ -523,7 +524,8 @@ def test_relocated_archives_smoke(tmp_path):
         archives = tmp_path / "archives"
         manifest, _ = builder.validate()
         builder.build(archives, manifest)
-    for host in ("codex", "claude", "opencode", "antigravity"):
+
+    def check_host(host):
         archive_path = archives / f"particula-helper-{host}.zip"
         destination = tmp_path / archive_path.stem
         with zipfile.ZipFile(archive_path) as archive:
@@ -563,7 +565,10 @@ def test_relocated_archives_smoke(tmp_path):
             result = subprocess.run(  # noqa: S603 - extracted, locally built test helpers
                 command,
                 cwd=tmp_path,
-                env={**os.environ, "MPLCONFIGDIR": str(tmp_path / "mpl")},
+                env={
+                    **os.environ,
+                    "MPLCONFIGDIR": str(tmp_path / f"mpl-{host}"),
+                },
                 capture_output=True,
                 text=True,
             )
@@ -579,3 +584,8 @@ def test_relocated_archives_smoke(tmp_path):
             )
             assert retry.returncode != 0
             assert "already exists" in retry.stderr
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(
+            pool.map(check_host, ("codex", "claude", "opencode", "antigravity"))
+        )

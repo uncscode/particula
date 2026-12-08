@@ -19,6 +19,7 @@ import tarfile
 import tempfile
 import venv
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from email.parser import BytesParser
 from pathlib import Path
 
@@ -362,10 +363,19 @@ def check(wheel: Path, sdist: Path, source: Path) -> dict:
             raise ValueError("Building a wheel changed the source archive tree")
         if verify_wheel(rebuilt, expected) != manifest:
             raise ValueError("Direct and sdist-built documentation differ")
-        for name, candidate in (("direct", wheel), ("sdist", rebuilt)):
-            installation = root / name
-            installation.mkdir()
-            info = install_and_check(candidate, installation, expected)
+        direct, from_sdist = root / "direct", root / "sdist"
+        direct.mkdir()
+        from_sdist.mkdir()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            installs = [
+                pool.submit(install_and_check, candidate, directory, expected)
+                for candidate, directory in (
+                    (wheel, direct),
+                    (rebuilt, from_sdist),
+                )
+            ]
+        for install in installs:
+            info = install.result()
             if info["version"] != manifest["version"]:
                 raise ValueError("Installed locator version mismatch")
     return {

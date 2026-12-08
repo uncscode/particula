@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  testing:
+  source-tests:
     if: >-
       github.event_name != 'workflow_dispatch' &&
       (github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'chemistry-catalog-v') && !startsWith(github.event.release.tag_name, 'particula-helper-v') && !startsWith(github.event.release.tag_name, 'particula-aiomfac-v')))
@@ -27,7 +27,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-         python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.12", "3.13", "3.14"]
+        suite: [package, execution, examples-and-scripts]
+    env:
+      COVERAGE_FILE: ${{ github.workspace }}/coverage-data.${{ matrix.suite }}
+      COVERAGE_ARGS: ${{ matrix.python-version == '3.14' && '--cov=particula --cov-append --cov-report=' || '' }}
 
     steps:
     - uses: actions/checkout@v7
@@ -44,14 +48,84 @@ jobs:
         # Native examples exercise plotting, unit conversion, and chemistry.
         python -m pip install ".[extra,data,terrain]"
 
-    - name: Test package
-      run: pytest -Werror -m "not slow and not performance" --durations=10
+    - name: Install coverage measurement
+      if: matrix.python-version == '3.14'
+      run: python -m pip install pytest-cov
+
+    - name: Test package outside execution
+      if: matrix.suite == 'package'
+      run: pytest -Werror -m "not slow and not performance" --ignore=particula/execution --durations=10 $COVERAGE_ARGS
+
+    - name: Test execution
+      if: matrix.suite == 'execution'
+      run: pytest particula/execution -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
 
     - name: Test examples
-      run: pytest examples_tests -Werror -m "not slow and not performance" --durations=10
+      if: matrix.suite == 'examples-and-scripts'
+      run: pytest examples_tests -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
 
     - name: Test repository scripts
-      run: pytest scripts/tests -Werror --durations=10
+      if: matrix.suite == 'examples-and-scripts'
+      run: pytest scripts/tests -Werror --durations=10 $COVERAGE_ARGS
+
+    - name: Save coverage for this suite
+      if: matrix.python-version == '3.14'
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage-${{ matrix.suite }}
+        path: ${{ env.COVERAGE_FILE }}
+        if-no-files-found: error
+        retention-days: 7
+
+  # Branch protection requires the three original Python-version check names.
+  # A failed or cancelled shard must make the required checks fail.
+  testing:
+    needs: source-tests
+    if: always() && needs.source-tests.result != 'skipped'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - name: Require all source test shards to pass
+        env:
+          SHARD_RESULT: ${{ needs.source-tests.result }}
+        run: test "$SHARD_RESULT" = success
+
+      - uses: actions/checkout@v7
+        if: matrix.python-version == '3.14'
+      - uses: actions/setup-python@v7
+        if: matrix.python-version == '3.14'
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v8
+        if: matrix.python-version == '3.14'
+        with:
+          pattern: coverage-*
+          path: ${{ runner.temp }}/source-coverage
+          merge-multiple: true
+      - name: Report combined package coverage
+        if: matrix.python-version == '3.14'
+        env:
+          COVERAGE_FILE: coverage-data
+        run: |
+          python -m pip install coverage
+          python -m coverage combine "$RUNNER_TEMP/source-coverage"/coverage-data.{package,execution,examples-and-scripts}
+          python -m coverage json -o "$RUNNER_TEMP/coverage-summary.json"
+          python - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "coverage-summary.json"
+          totals = json.loads(path.read_text())["totals"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(
+                  f"Routine Python 3.14 package coverage: {totals['percent_covered']:.2f}% "
+                  f"({totals['covered_lines']:,}/{totals['num_statements']:,} statements).",
+                  file=summary,
+              )
+          PYTHON
 
   release-plan:
     if: >-
