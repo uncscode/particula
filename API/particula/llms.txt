@@ -21373,6 +21373,34 @@ checks once and downloads immediately if the asset is ready.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L125-L186)
 
+## particula.data.sources.download_e3sm_inputs
+
+*function*
+
+```python
+def download_e3sm_inputs(directory: str | Path) -> list[Path]
+```
+
+Re-exported from: `particula.data.sources.e3sm`
+
+Retrieve missing originals from the public E3SM input archive.
+
+**Parameters**
+
+- `directory` (`str | Path`) — Destination inputdata root. Existing files must match the manifest. A retry reuses previously verified files.
+
+**Returns**
+
+- (`list[Path]`) — Paths of all 16 originals in manifest order. Newly downloaded files
+- (`list[Path]`) — have adjacent Particula provenance receipts.
+
+**Raises**
+
+- `ValueError` — An existing file differs from the pinned content.
+- `DownloadError` — A transfer failed or did not match its byte or hash pin.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L52-L96)
+
 ## particula.data.sources.download_earthdata
 
 *function*
@@ -21497,6 +21525,27 @@ Re-exported from: `particula.data.sources.providers`
 List ARM Live filenames for a datastream and provider date range.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L29-L38)
+
+## particula.data.sources.list_e3sm_inputs
+
+*function*
+
+```python
+def list_e3sm_inputs() -> dict
+```
+
+Re-exported from: `particula.data.sources.e3sm`
+
+Read the packaged CASS and SPA fixture manifest offline.
+
+**Returns**
+
+- (`dict`) — Collection metadata and the 16 original files in fixture order.
+- (`dict`) — Each entry gives the inputdata-relative path, HTTPS source URL, role,
+- (`dict`) — applicable configurations, byte count and SHA-256. The upstream
+- (`dict`) — revision identifies the E3SM configuration that uses these inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L11-L21)
 
 ## particula.data.sources.login
 
@@ -21710,6 +21759,33 @@ moving a download. Verification requires neither credentials nor network.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/provenance.py#L73-L99)
 
+## particula.data.sources.verify_e3sm_inputs
+
+*function*
+
+```python
+def verify_e3sm_inputs(directory: str | Path) -> list[Path]
+```
+
+Re-exported from: `particula.data.sources.e3sm`
+
+Rehash the complete cache against the packaged manifest offline.
+
+**Parameters**
+
+- `directory` (`str | Path`) — E3SM inputdata root containing the original atm/ tree. Caches staged by an existing model build can be checked directly.
+
+**Returns**
+
+- (`list[Path]`) — Paths of all verified originals in manifest order.
+
+**Raises**
+
+- `FileNotFoundError` — A required original is missing.
+- `ValueError` — An original differs from the pinned SHA-256.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L30-L49)
+
 **Modules**
 
 - `particula.data.sources.__main__`
@@ -21719,6 +21795,7 @@ moving a download. Verification requires neither credentials nor network.
 - `particula.data.sources.aeronet`
 - `particula.data.sources.arm_met`
 - `particula.data.sources.auth`
+- `particula.data.sources.e3sm`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
 - `particula.data.sources.pangaea`
@@ -21746,7 +21823,17 @@ Manage archive credentials and download science files.
 def _aeronet(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L170-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L178-L196)
+
+## particula.data.sources.__main__._e3sm
+
+*function*
+
+```python
+def _e3sm(args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L199-L209)
 
 ## particula.data.sources.__main__._manage_credential
 
@@ -21756,7 +21843,7 @@ def _aeronet(args)
 def _manage_credential(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L146-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L154-L163)
 
 ## particula.data.sources.__main__._pangaea
 
@@ -21766,7 +21853,7 @@ def _manage_credential(args: argparse.Namespace) -> None
 def _pangaea(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L191-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L212-L224)
 
 ## particula.data.sources.__main__._parser
 
@@ -21776,7 +21863,7 @@ def _pangaea(args)
 def _parser() -> argparse.ArgumentParser
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L144)
 
 ## particula.data.sources.__main__._print_search
 
@@ -21786,7 +21873,7 @@ def _parser() -> argparse.ArgumentParser
 def _print_search(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L158-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L166-L175)
 
 ## particula.data.sources.__main__._run
 
@@ -21796,7 +21883,7 @@ def _print_search(args: argparse.Namespace) -> None
 def _run(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L253-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L274-L297)
 
 ## particula.data.sources.__main__._submit
 
@@ -21806,7 +21893,7 @@ def _run(args: argparse.Namespace) -> None
 def _submit(collection: str, path: Path) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L139-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L147-L151)
 
 ## particula.data.sources.__main__._usgs
 
@@ -21816,7 +21903,7 @@ def _submit(collection: str, path: Path) -> str
 def _usgs(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L220-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L241-L271)
 
 ## particula.data.sources.__main__._zenodo
 
@@ -21826,7 +21913,7 @@ def _usgs(args)
 def _zenodo(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L206-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L227-L238)
 
 ## particula.data.sources.__main__.main
 
@@ -21838,7 +21925,7 @@ def main(argv: list[str] | None = None) -> None
 
 Run the Particula data-source CLI.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L279-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L300-L313)
 
 ---
 
@@ -21901,10 +21988,10 @@ def _check_data_response(content_type: str, first: bytes) -> None
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, expected_sha256: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L175)
 
 ## particula.data.sources._http.https_host
 
@@ -22729,6 +22816,96 @@ def logout(provider: str) -> None
 Remove this provider's saved credential from the current OS account.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/auth.py#L146-L155)
+
+---
+
+# particula.data.sources.e3sm
+
+*module*
+
+Stage and verify pinned E3SM atmosphere inputs before a model build.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L1-L1)
+
+## particula.data.sources.e3sm._check_file
+
+*function*
+
+```python
+def _check_file(target: Path, entry: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L24-L27)
+
+## particula.data.sources.e3sm.download_e3sm_inputs
+
+*function*
+
+```python
+def download_e3sm_inputs(directory: str | Path) -> list[Path]
+```
+
+Retrieve missing originals from the public E3SM input archive.
+
+**Parameters**
+
+- `directory` (`str | Path`) — Destination inputdata root. Existing files must match the manifest. A retry reuses previously verified files.
+
+**Returns**
+
+- (`list[Path]`) — Paths of all 16 originals in manifest order. Newly downloaded files
+- (`list[Path]`) — have adjacent Particula provenance receipts.
+
+**Raises**
+
+- `ValueError` — An existing file differs from the pinned content.
+- `DownloadError` — A transfer failed or did not match its byte or hash pin.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L52-L96)
+
+## particula.data.sources.e3sm.list_e3sm_inputs
+
+*function*
+
+```python
+def list_e3sm_inputs() -> dict
+```
+
+Read the packaged CASS and SPA fixture manifest offline.
+
+**Returns**
+
+- (`dict`) — Collection metadata and the 16 original files in fixture order.
+- (`dict`) — Each entry gives the inputdata-relative path, HTTPS source URL, role,
+- (`dict`) — applicable configurations, byte count and SHA-256. The upstream
+- (`dict`) — revision identifies the E3SM configuration that uses these inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L11-L21)
+
+## particula.data.sources.e3sm.verify_e3sm_inputs
+
+*function*
+
+```python
+def verify_e3sm_inputs(directory: str | Path) -> list[Path]
+```
+
+Rehash the complete cache against the packaged manifest offline.
+
+**Parameters**
+
+- `directory` (`str | Path`) — E3SM inputdata root containing the original atm/ tree. Caches staged by an existing model build can be checked directly.
+
+**Returns**
+
+- (`list[Path]`) — Paths of all verified originals in manifest order.
+
+**Raises**
+
+- `FileNotFoundError` — A required original is missing.
+- `ValueError` — An original differs from the pinned SHA-256.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L30-L49)
 
 ---
 

@@ -57,10 +57,10 @@ def _check_data_response(content_type: str, first: bytes) -> None
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, expected_sha256: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L175)
 
 ## particula.data.sources._http.https_host
 

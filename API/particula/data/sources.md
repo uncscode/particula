@@ -1021,6 +1021,34 @@ checks once and downloads immediately if the asset is ready.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L125-L186)
 
+## particula.data.sources.download_e3sm_inputs
+
+*function*
+
+```python
+def download_e3sm_inputs(directory: str | Path) -> list[Path]
+```
+
+Re-exported from: `particula.data.sources.e3sm`
+
+Retrieve missing originals from the public E3SM input archive.
+
+**Parameters**
+
+- `directory` (`str | Path`) — Destination inputdata root. Existing files must match the manifest. A retry reuses previously verified files.
+
+**Returns**
+
+- (`list[Path]`) — Paths of all 16 originals in manifest order. Newly downloaded files
+- (`list[Path]`) — have adjacent Particula provenance receipts.
+
+**Raises**
+
+- `ValueError` — An existing file differs from the pinned content.
+- `DownloadError` — A transfer failed or did not match its byte or hash pin.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L52-L96)
+
 ## particula.data.sources.download_earthdata
 
 *function*
@@ -1145,6 +1173,27 @@ Re-exported from: `particula.data.sources.providers`
 List ARM Live filenames for a datastream and provider date range.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L29-L38)
+
+## particula.data.sources.list_e3sm_inputs
+
+*function*
+
+```python
+def list_e3sm_inputs() -> dict
+```
+
+Re-exported from: `particula.data.sources.e3sm`
+
+Read the packaged CASS and SPA fixture manifest offline.
+
+**Returns**
+
+- (`dict`) — Collection metadata and the 16 original files in fixture order.
+- (`dict`) — Each entry gives the inputdata-relative path, HTTPS source URL, role,
+- (`dict`) — applicable configurations, byte count and SHA-256. The upstream
+- (`dict`) — revision identifies the E3SM configuration that uses these inputs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L11-L21)
 
 ## particula.data.sources.login
 
@@ -1358,6 +1407,33 @@ moving a download. Verification requires neither credentials nor network.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/provenance.py#L73-L99)
 
+## particula.data.sources.verify_e3sm_inputs
+
+*function*
+
+```python
+def verify_e3sm_inputs(directory: str | Path) -> list[Path]
+```
+
+Re-exported from: `particula.data.sources.e3sm`
+
+Rehash the complete cache against the packaged manifest offline.
+
+**Parameters**
+
+- `directory` (`str | Path`) — E3SM inputdata root containing the original atm/ tree. Caches staged by an existing model build can be checked directly.
+
+**Returns**
+
+- (`list[Path]`) — Paths of all verified originals in manifest order.
+
+**Raises**
+
+- `FileNotFoundError` — A required original is missing.
+- `ValueError` — An original differs from the pinned SHA-256.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/e3sm.py#L30-L49)
+
 **Modules**
 
 - `particula.data.sources.__main__`
@@ -1367,6 +1443,7 @@ moving a download. Verification requires neither credentials nor network.
 - `particula.data.sources.aeronet`
 - `particula.data.sources.arm_met`
 - `particula.data.sources.auth`
+- `particula.data.sources.e3sm`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
 - `particula.data.sources.pangaea`
