@@ -39,6 +39,23 @@ The stock doubly periodic case combines CASS weather forcing with the prescribed
 
 The two gas-coefficient pairs integrate absorption over the same 14 shortwave and 16 longwave bands with different numbers of quadrature points. Use the pair named by the configuration when reproducing a radiation calculation. [Pinned radiation test](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/src/physics/rrtmgp/tests/rrtmgp_tests.cpp)
 
+## Check SPA replay at the radiation and microphysics calls
+
+The stock periodic case sets `do_aerosol_rad: false`. With that setting RRTMGP fills its four aerosol optics arrays with zeros. To test a provider handoff, set `do_aerosol_rad: true` in both the native SPA case and the adapter case. Keep the input files, atmospheric initial state and radiation cadence fixed. With `rad_frequency: 3`, the first four atmosphere steps include two radiation solves, on steps 1 and 4 (zero-based start-of-step indices 0 and 3). [Stock CASS settings](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/input.yaml#L73-L83) · [RRTMGP aerosol inputs](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/src/physics/rrtmgp/eamxx_rrtmgp_process_interface.cpp#L887-L921)
+
+The optional CPU qualification uses a native SPA run, a second run that records the remapped SPA fields, and a third that replays those records through the Particula adapter with SPA removed. The test samples the arguments immediately before the physics calls. It compares `aero_tau_sw`, `aero_ssa_sw`, `aero_g_sw` and `aero_tau_lw` after RRTMGP reorders them to (column, level, band). Separately, it compares P3’s prescribed `nccn` in nuclei per kilogram on every step.
+
+Start with a disposable copy of the adapter’s E3SM source and CPU build. Follow the adapter build instructions at Particula revision `35626d0f13`, which supplies the E3SM changes relative to the pinned upstream source. In that development image, mount this input-collection checkout read-only at `/src/collection`, the adapter checkout at `/src/particula`, and the verified input cache at `/work/inputdata`. Use the disposable source at `/src/e3sm` and build at `/work/build-cpu`. [Adapter build instructions](https://github.com/uncscode/particula/blob/35626d0f13dbf237d654ff739781151361e34e97/scripts/eamxx/README.md#rebuild-from-the-pinned-sources)
+
+```bash
+git -C /src/e3sm apply /src/collection/scripts/e3sm_cass_parity/consumers.patch
+cmake --build /work/build-cpu --target homme_shoc_cld_spa_p3_rrtmgp_pg2_dp --parallel 6
+PYTHONPATH=/src/collection python /src/collection/scripts/e3sm_cass_parity/qualify.py \
+    /work/results/cass-consumer-parity
+```
+
+The runner requires a fresh results directory and verifies the 16 input digests before launching. On two CPU ranks, all four optical inputs matched the native SPA records exactly on both solves across 100 columns, 72 levels, 14 shortwave bands and 16 longwave bands. P3’s `nccn` matched exactly on all four steps. This tests the adapter’s replay of remapped SPA fields. An independently computed aerosol population would require its own reference.
+
 ## Read a CASS profile and inspect the SPA grid
 
 The periodic case starts 61,100 seconds after midnight on 24 July 2000. Install the optional Python package `netCDF4` to inspect the original files. The following code selects the CASS temperature at that time and at the supplied pressure level closest to 900 hPa. The forcing file reports pressure in pascals.
