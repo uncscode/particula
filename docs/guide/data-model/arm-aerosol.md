@@ -192,15 +192,32 @@ Interpret the codes with the source metadata. Filter transmittance is
 dimensionless. Estimating a light absorption coefficient from it requires
 additional calibration and corrections.
 
-For a fine CPC file, compute a time-series summary and save the processed
-product with its metadata and source identity. This CPC reports number
-concentration directly.
+### Count the observations behind a CPC mean
+
+The fine CPC reports number concentration directly. Download its own file
+after completing the [ARM account setup](arm.md), then summarize the
+concentration field. The summary lets you report how much of the time
+series contributed to the mean.
+
+```bash
+particula-data arm-download sgpaoscpcfE13.b1.20240701.000000.nc data/sgpaoscpcfE13.b1.20240701.000000.nc
+```
 
 ```python
 from particula.data import save_measurement
 from particula.instruments import read_arm_aerosol
 
 cpc = read_arm_aerosol("data/sgpaoscpcfE13.b1.20240701.000000.nc")
-print(cpc.quality_summary("concentration").collect())
+summary = cpc.quality_summary("concentration").collect()
+print(summary.select("scans", "retained", "valid_samples", "mean"))
 saved = save_measurement(cpc, "data/processed/cpc")
 ```
+
+`scans` counts imported timestamps. With the default summary policy,
+`retained` counts all of those rows, including ones whose concentration
+the reader masked. `valid_samples` counts the non-null concentrations
+that enter the mean in m⁻³. For example, if two scans each report
+2 cm⁻³ and the second has a nonzero concentration QC flag, the summary
+has two retained rows, one valid sample and a mean of 2 × 10⁶ m⁻³.
+Each valid scan carries equal weight, even when the time between scans
+varies.

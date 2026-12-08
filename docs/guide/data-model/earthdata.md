@@ -115,7 +115,7 @@ scale factor once. The QA flags are packed bits in an unsigned integer.
 import numpy as np
 from pyhdf.SD import SD, SDC
 
-dataset = SD(str(path), SDC.READ)
+dataset = SD("data/earthdata/maiac.hdf", SDC.READ)
 aod = dataset.select("Optical_Depth_055")
 quality = dataset.select("AOD_QA")
 raw = aod[0]
@@ -129,14 +129,21 @@ keep = (
     & (((qa >> 8) & 15) == 0)   # bits 8–11: best AOD quality
 )
 values = (raw[keep].astype(float) - attrs["add_offset"]) * attrs["scale_factor"]
-print(values.size, np.median(values))
+print(f"{values.size:,} / {raw.size:,} pixels retained ({values.size / raw.size:.1%})")
+if values.size:
+    print("Median 550 nm AOD:", np.median(values))
 aod.endaccess()
 quality.endaccess()
 dataset.end()
 ```
 
-For this file, the check retained **334,185 pixels** from the first overpass
-and gave a median 550 nm column optical depth of **0.102**.
+For this file, **334,185 of 1,440,000 pixels (23.2%)** pass the screen on the
+first overpass. Their median 550 nm column optical depth is **0.102**.
+The denominator covers the entire tile, including pixels outside the search
+region. For a regional estimate, intersect the region mask with
+`keep` and use the number of pixels inside the region as the denominator.
+Report the resulting coverage alongside the median. If the intersection
+is empty, report zero coverage and leave the median undefined.
 
 ## If NASA asks for authorization
 

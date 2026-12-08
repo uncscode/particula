@@ -23,6 +23,44 @@ particula-data e3sm-verify ./e3sm-inputdata
 
 If a file differs from the manifest, the command names it and stops. Move that file aside and repeat the download to restore the pinned original. A retry verifies and reuses completed files.
 
+Once verification succeeds, [read the forcing profile and inspect the aerosol grid](#read-a-cass-profile-and-inspect-the-spa-grid) directly from the local archive. If you are configuring an E3SM run, [choose the inputs for your configuration](#choose-the-inputs-for-a-configuration) before running the optional replay comparison.
+
+## Read a CASS profile and inspect the SPA grid
+
+The periodic case starts 61,100 seconds after midnight on 24 July 2000. Install the optional Python package `netCDF4` to inspect the original files. The following code selects the CASS temperature at that time and at the supplied pressure level closest to 900 hPa. The forcing file reports pressure in pascals.
+
+```python
+from pathlib import Path
+
+import numpy as np
+from netCDF4 import Dataset
+
+root = Path("e3sm-inputdata/atm")
+with Dataset(root / "cam/scam/iop/CASS_iopfile_4scam.nc") as cass:
+    seconds = cass["tsec"][:]
+    pressure = cass["lev"][:]
+    time_index = np.flatnonzero(seconds == 61100).item()
+    level_index = np.argmin(abs(pressure - 90000))
+    temperature = cass["T"][time_index, level_index, 0, 0]
+    print(cass["T"].dimensions, cass["T"].shape)
+    print(f"{pressure[level_index] / 100:.2f} hPa, {temperature:.2f} K")
+```
+
+The selected level is 896.91 hPa, about 3.09 hPa below the requested pressure. Its temperature of 294.20 K is the archived value on that level. Estimating temperature at exactly 900 hPa would require interpolation between pressure levels. The CASS forcing file contains 505 profiles at 100-second intervals on 48 pressure levels at a single location, 36.605° N and 262.515° E. To see how SPA represents the aerosol field, inspect its cloud condensation nuclei (`CCN3`) and extinction arrays alongside the atmospheric initial state.
+
+```python
+init = root / "scream/init"
+with Dataset(init / "spa_from_v3LRamip_CMIP6_2010_clim_ne2_c20260930.nc") as spa:
+    for name in ("CCN3", "AER_EXT_SW", "AER_EXT_LW"):
+        field = spa[name]
+        print(name, field.dimensions, field.shape, field.units)
+
+with Dataset(init / "screami_unit_tests_ne2np4L72_20260813.nc") as state:
+    print("Initial-state levels:", len(state.dimensions["lev"]))
+```
+
+SPA provides 12 monthly fields on 218 columns and 80 hybrid model levels. `CCN3` gives nuclei per kilogram at 0.1% supersaturation. The shortwave extinction and longwave absorption fields have an additional axis for 14 and 16 spectral bands, respectively. The atmospheric initial state has 72 levels. Matching a CASS pressure level or a model layer to SPA therefore requires its pressure coordinate as well as a choice of column and month.
+
 ## Choose the inputs for a configuration
 
 The stock doubly periodic case combines CASS weather forcing with the prescribed-aerosol climatology (SPA). The stock physics-only configuration uses SPA and its specified initial state without the CASS forcing. The run’s active process list determines whether it reads SPA. [Stock periodic configuration](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/tests/multi-process/dynamics_physics/homme_shoc_cld_spa_p3_rrtmgp_pg2_dp/input.yaml) · [Stock physics-only configuration](https://github.com/E3SM-Project/E3SM/blob/d5d5a0d7438a95c67a43e58121d4def7d328b1e4/components/eamxx/tests/multi-process/physics_only/shoc_cld_spa_p3_rrtmgp/input.yaml)
@@ -55,39 +93,3 @@ PYTHONPATH=/src/collection python /src/collection/scripts/e3sm_cass_parity/quali
 ```
 
 The runner requires a fresh results directory and verifies the 16 input digests before launching. On two CPU ranks, all four optical inputs matched the native SPA records exactly on both solves across 100 columns, 72 levels, 14 shortwave bands and 16 longwave bands. P3’s `nccn` matched exactly on all four steps. This tests the adapter’s replay of remapped SPA fields. An independently computed aerosol population would require its own reference.
-
-## Read a CASS profile and inspect the SPA grid
-
-The periodic case starts 61,100 seconds after midnight on 24 July 2000. Install the optional Python package `netCDF4` to inspect the original files. The following code selects the CASS temperature at that time and at the supplied pressure level closest to 900 hPa. The forcing file reports pressure in pascals.
-
-```python
-from pathlib import Path
-
-import numpy as np
-from netCDF4 import Dataset
-
-root = Path("e3sm-inputdata/atm")
-with Dataset(root / "cam/scam/iop/CASS_iopfile_4scam.nc") as cass:
-    seconds = cass["tsec"][:]
-    pressure = cass["lev"][:]
-    time_index = np.flatnonzero(seconds == 61100).item()
-    level_index = np.argmin(abs(pressure - 90000))
-    temperature = cass["T"][time_index, level_index, 0, 0]
-    print(cass["T"].dimensions, cass["T"].shape)
-    print(f"{pressure[level_index] / 100:.2f} hPa, {temperature:.2f} K")
-```
-
-The file gives 294.20 K at 896.91 hPa. It contains 505 profiles at 100-second intervals on 48 pressure levels at a single location, 36.605° N and 262.515° E. To see how SPA represents the aerosol field, inspect its cloud condensation nuclei (`CCN3`) and extinction arrays alongside the atmospheric initial state.
-
-```python
-init = root / "scream/init"
-with Dataset(init / "spa_from_v3LRamip_CMIP6_2010_clim_ne2_c20260930.nc") as spa:
-    for name in ("CCN3", "AER_EXT_SW", "AER_EXT_LW"):
-        field = spa[name]
-        print(name, field.dimensions, field.shape, field.units)
-
-with Dataset(init / "screami_unit_tests_ne2np4L72_20260813.nc") as state:
-    print("Initial-state levels:", len(state.dimensions["lev"]))
-```
-
-SPA provides 12 monthly fields on 218 columns and 80 hybrid model levels. `CCN3` gives nuclei per kilogram at 0.1% supersaturation. The shortwave extinction and longwave absorption fields have an additional axis for 14 and 16 spectral bands, respectively. The atmospheric initial state has 72 levels. Matching a CASS pressure level or a model layer to SPA therefore requires its pressure coordinate as well as a choice of column and month.

@@ -88,6 +88,35 @@ with path.open("rb") as stream:
 print(path, path.stat().st_size, "bytes")
 ```
 
+## Select a grid point for a site
+
+A `GRIB` header identifies the file format. To compare a surface site's
+column measurement with EAC4, also check the field, valid time and distance
+to the nearest grid point. For example, sample the downloaded New Mexico
+field at 35.08° N, 106.65° W. Install the Python reader with
+`python -m pip install eccodes` and run this on the single-message file
+from the download step.
+
+```python
+import eccodes as ec
+
+with open("data/cams/aod550.grib", "rb") as stream:
+    message = ec.codes_grib_new_from_file(stream)
+    try:
+        assert ec.codes_get(message, "paramId") == 210207  # Total AOD at 550 nm
+        print(ec.codes_get(message, "validityDate"), ec.codes_get(message, "validityTime"))
+        point, = ec.codes_grib_find_nearest(message, 35.08, -106.65)
+        print(point["lat"], point["lon"], point["distance"], point["value"])
+    finally:
+        ec.codes_release(message)
+```
+
+For 18:00 UTC on January 1, 2025, the nearest grid point is 35.25° N,
+106.50° W, about 23.3 km from the site. Its dimensionless AOD is **0.03894**.
+Report the site and grid coordinates together so the spatial separation is
+clear. A sun photometer comparison also needs a measurement at a compatible
+time and wavelength. [Match the AERONET wavelength and time](../data-sources/aeronet.md#match-the-wavelength-and-time)
+
 ## Plot aerosol optical depth
 
 The worked example maps aerosol optical depth on the 0.75° EAC4 grid for

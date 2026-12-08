@@ -108,6 +108,32 @@ axis and aligned arrays for `temp_mean` (degC), `atmos_pressure` (kPa),
 supply their source markers in `missing_values`. Both conversion paths
 accept the same species order.
 
+### Match a site log to an archive minute
+
+Use the observation’s time zone when a field log records local time.
+At the Southern Great Plains site, 18:00 Central Standard Time on
+December 31 corresponds to the first UTC observation in the January 1
+file used above. With the same local file, both selections return the
+same temperature, pressure and humidity.
+
+```python
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+from particula.instruments import read_arm_environment
+
+local_time = datetime(2018, 12, 31, 18, 0, tzinfo=ZoneInfo("America/Chicago"))
+archive_time = local_time.astimezone(UTC)
+print(archive_time.isoformat())  # 2019-01-01T00:00:00+00:00
+state = read_arm_environment("data/arm/sgpmetE13.b1.20190101.000000.cdf", archive_time)
+```
+
+If the reader reports that it expected one observation, check that the UTC
+date falls in the downloaded file and that the timestamp occurs exactly
+once. A request at 00:00:30 falls between two minute records. If the error
+names a quality flag instead, the reader found the row and rejected that
+field. Select another recorded minute with acceptable measurements or
+preserve the gap in your analysis.
+
 ## If the file is unavailable
 
 If ARM rejects the query, repeat `particula-data login arm` with the

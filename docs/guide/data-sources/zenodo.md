@@ -55,4 +55,23 @@ for path in download_zenodo_files(record.record_id, names, "data"):
 
 Particula checks that every selected name exists in the archive and names a distinct file on the destination drive before transferring data. If two names differ only in capitalization and the drive treats them as identical, choose a case-sensitive destination to retain both originals. On drives that normalize accented filenames, keep the receipt so a retry can identify the original archive spelling. If a later transfer fails, files already verified remain available. Retry with the same record ID and the outstanding filenames.
 
-For King Sejong Station, aligning the three original CSVs by observation time recovers 373 common hours across 104 dates. Follow the source-to-figure instructions to repeat the retrieval and prepare the matched arrays. [Study reproduction instructions](../../../scripts/antarctic_ccn/README.md) · [Antarctic CCN comparison](../../studies/literature/antarctic-ccn/index.md)
+## Recover the hours shared by the three instruments
+
+With the three CSVs under `data/22008294/`, run the study preparer from the Particula repository root in a Python environment with NumPy and pandas. It checks the original MD5 values and matches observations by timestamp. This produces one row per shared hour so counter and size measurements can be compared for the same air sample period.
+
+```bash
+python -m scripts.antarctic_ccn.prepare data/22008294 data/ksj-prepared
+```
+
+Check the resulting time coverage and channel count before interpreting the measured CCN spectra. The pinned record gives 373 common hours across 104 local dates, with five supersaturation settings per hour. Use the stored `sc` values to identify the columns of `measured`.
+
+```python
+import numpy as np
+
+with np.load("data/ksj-prepared/inputs.npz") as hourly:
+    dates = hourly["dates"]
+    print(len(dates), len(np.unique(dates.astype("datetime64[D]"))))
+    print(hourly["measured"].shape, hourly["sc"])
+```
+
+The [source-to-figure instructions](../../../scripts/antarctic_ccn/README.md) connect these hourly arrays to the [Antarctic CCN comparison](../../studies/literature/antarctic-ccn/index.md).

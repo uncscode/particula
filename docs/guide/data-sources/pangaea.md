@@ -16,12 +16,17 @@ Particula includes the event identifier, UTC interval, dataset DOIs, filenames a
 import json
 from importlib.resources import files
 
-from particula.data.sources import download_pangaea, preview_pangaea, verify_download
-
 manifest = files("particula.data.sources").joinpath("acloud-polar5-20170525.json")
 flight = json.loads(manifest.read_text(encoding="utf-8"))
 instruments = flight["instruments"]
 print(flight["event"], flight["start_utc"], flight["stop_utc"])
+
+```
+
+If the originals are already on disk, continue to [reopen the cached flight](#reopen-the-cached-flight) after loading the manifest above. For a new download, use a network connection to inspect the series and the linked radar file.
+
+```python
+from particula.data.sources import download_pangaea, preview_pangaea, verify_download
 
 lidar_table = instruments["lidar"]
 series = preview_pangaea(lidar_table["parent_doi"])
@@ -46,6 +51,24 @@ for instrument, entry in instruments.items():
 ```
 
 The aircraft file contains 460,425 bytes, the radar file 148,548,946 bytes and the lidar table 151,643 bytes. You can run the rest of the guide offline with these files.
+
+## Reopen the cached flight
+
+In a fresh session, run the manifest-loading block above to recover the pinned filenames, digests and UTC interval. Set the root below to the directory used for the downloads. The numeric suffix of each instrument DOI names its local subdirectory. Check both the adjacent receipt and the flight manifest before using the cached paths.
+
+```python
+from pathlib import Path
+
+from particula.data.sources import verify_download
+
+paths = {}
+for instrument, entry in instruments.items():
+    dataset_id = entry["doi"].rsplit(".", 1)[1]
+    path = Path("data") / dataset_id / entry["filename"]
+    receipt = verify_download(path)
+    assert receipt["sha256"] == entry["sha256"], instrument
+    paths[instrument] = path
+```
 
 ## Check the native time and height coordinates
 

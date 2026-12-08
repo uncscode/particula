@@ -36,7 +36,31 @@ print(first.numeric("AOD_500nm"), first.numeric("Exact_Wavelengths_of_AOD(um)_50
 print(first.numeric("AOD_1640nm"))
 ```
 
-For a model comparison, 0.500600 µm corresponds to 500.6 nm. Use the exact wavelength if you can evaluate the model there. To compare with a 550 nm map, first obtain a spectral estimate at 550 nm and match the observation time to the map. The [CAMS example](../data-model/copernicus.md#plot-aerosol-optical-depth) shows the grid and analysis time associated with that field.
+For a model comparison at the observed wavelength, 0.500600 µm corresponds
+to 500.6 nm. For a model that supplies only 550 nm AOD, estimate the station
+value between two channels measured at the same time. A local Ångström
+power law assumes that log AOD varies linearly with log wavelength over
+that interval. Use positive, finite AODs and actual channel wavelengths
+that bracket 0.550 µm. A row with a missing channel can still be used at
+its other measured wavelengths.
+
+```python
+from math import isfinite, log
+
+aod_lo = first.numeric("AOD_500nm")
+aod_hi = first.numeric("AOD_675nm")
+lo = first.numeric("Exact_Wavelengths_of_AOD(um)_500nm")
+hi = first.numeric("Exact_Wavelengths_of_AOD(um)_675nm")
+if all(isfinite(v) and v > 0 for v in (aod_lo, aod_hi, lo, hi)) and lo < 0.550 < hi:
+    alpha = log(aod_lo / aod_hi) / log(hi / lo)
+    aod_550 = aod_lo * (0.550 / lo) ** (-alpha)
+    print(f"Estimated AOD at 550 nm: {aod_550:.4f}")
+```
+
+The first Cart_Site observation gives **0.1416** at 550 nm from its 500.6
+and 674.5 nm channels. Keep the estimate with the station’s coordinates
+and UTC timestamp when matching a grid cell and analysis time.
+[Select a CAMS grid point](../data-model/copernicus.md#select-a-grid-point-for-a-site)
 
 For fine- and coarse-mode estimates, change the product to SDA while keeping the site, dates and quality level fixed. Read the fields by their original archive names. At the first timestamp the retrieved total AOD is 0.155373, comprising 0.083284 fine-mode and 0.072089 coarse-mode AOD. The SDA total is a spectral fit and can differ from the direct AOD measurement at the nominal 500 nm wavelength.
 
