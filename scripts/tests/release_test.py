@@ -365,13 +365,45 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
         "3.13",
         "3.14",
     ]
-    commands = [step.get("run", "") for step in jobs["testing"]["steps"]]
-    for suite in ("pytest -Werror", "pytest examples_tests"):
-        assert any(
-            suite in cmd and "not slow and not performance" in cmd
-            for cmd in commands
-        )
-    assert any("pytest scripts/tests -Werror" in cmd for cmd in commands)
+    gate = jobs["testing"]
+    shards = jobs["source-tests"]
+    assert gate["needs"] == "source-tests"
+    assert gate["if"] == "always() && needs.source-tests.result != 'skipped'"
+    assert gate["steps"][0]["env"]["SHARD_RESULT"] == (
+        "${{ needs.source-tests.result }}"
+    )
+    assert gate["steps"][0]["run"] == 'test "$SHARD_RESULT" = success'
+    matrix = shards["strategy"]["matrix"]
+    assert (
+        matrix["python-version"] == gate["strategy"]["matrix"]["python-version"]
+    )
+    assert set(matrix["suite"]) == {
+        "package",
+        "execution",
+        "examples-and-scripts",
+    }
+    steps = {step["name"]: step for step in shards["steps"] if "name" in step}
+    common = '-Werror -m "not slow and not performance"'
+    for name, suite, command in (
+        (
+            "Test package outside execution",
+            "package",
+            f"pytest {common} --ignore=particula/execution",
+        ),
+        ("Test execution", "execution", f"pytest particula/execution {common}"),
+        (
+            "Test examples",
+            "examples-and-scripts",
+            f"pytest examples_tests {common}",
+        ),
+        (
+            "Test repository scripts",
+            "examples-and-scripts",
+            "pytest scripts/tests -Werror",
+        ),
+    ):
+        assert steps[name]["if"] == f"matrix.suite == '{suite}'"
+        assert steps[name]["run"] == f"{command} --durations=10 $COVERAGE_ARGS"
     slow = jobs["slow-examples"]
     assert slow["needs"] == "release-plan"
     assert slow["if"] == "needs.release-plan.outputs.publish == 'true'"
