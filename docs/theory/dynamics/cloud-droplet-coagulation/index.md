@@ -1,21 +1,32 @@
 # Cloud Droplet Coagulation
 
-In this folder, we discuss the implementation of the geometric collision kernel for cloud droplets as described in Part II by Ayala et al. (2008). Part I provides a detailed explanation of the direct numerical simulations. Where as Part II is the parameterization of the collision kernel for cloud droplets in turbulent flows. The implementation involves calculating the geometric collision rate of sedimenting droplets based on the turbulent flow properties and droplet characteristics.
+How often do two sizes of settling cloud droplets meet in turbulent air? Their
+geometric collision kernel combines how fast droplets move toward one another
+with how often turbulence brings a pair to contact separation. This predicts
+geometric encounters. Predicting how many encounters produce a larger droplet
+also requires the physics of collision efficiency and coalescence.
 
-Ayala, O., Rosa, B., Wang, L. P., & Grabowski, W. W. (2008). Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 1. Results from direct numerical simulation. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/075015
+## Geometric Collision Kernel Γ₁₂
 
-Ayala, O., Rosa, B., & Wang, L. P. (2008). Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 2. Theory and parameterization. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/075016
+Choose the quantity you want to explain. Each comparison below isolates a
+different part of the calculation.
 
-## Geometric Collision Kernel Γ₁₂ 
-
-The geometric collision kernel from the paper is outlined in [Ayala et al. (2008)](droplet-coagulation-kernel-ayala2008.md).
+| Question | Where to start | What to compare |
+| --- | --- | --- |
+| Do the droplets respond to the same eddies? | [Fluid and droplet timescales](droplet-coagulation-kernel-ayala2008.md#fluid-and-particle-timescales) | [Response time, settling speed and Stokes number](../../../studies/validation/cloud-droplet-collisions/dns-fluid-and-particle-properties-comparison.py) |
+| How much turbulent motion do the two droplets share? | [Velocity variance and covariance](droplet-coagulation-kernel-ayala2008.md#horizontal-velocity-correlation) | [Horizontal droplet velocity fluctuations](../../../studies/validation/cloud-droplet-collisions/dns-horizontal-velocity-comparison.py) |
+| How quickly does the separation change at contact? | [Radial relative velocity](droplet-coagulation-kernel-ayala2008.md#radial-relative-velocity) | [Mean absolute radial speed](../../../studies/validation/cloud-droplet-collisions/dns-radial-relative-velocity-comparison.py) |
+| Does turbulence concentrate pairs at contact? | [Radial distribution function](droplet-coagulation-kernel-ayala2008.md#radial-distribution-function) | [Pair abundance relative to a uniform population](../../../studies/validation/cloud-droplet-collisions/dns-radial-distribution-comparison.py) |
+| How often will a given pair of sizes meet? | [Geometric collision kernel](droplet-coagulation-kernel-ayala2008.md#geometric-collision-kernel) | [Kernel for collisions with a 30 µm droplet](../../../studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py) |
 
 ## Validations
 
-We validate our implementation of the geometric collision kernel against the results from Ayala et al. (2008) using runnable calculations. The comparisons cover comparison graphs and tables from the original paper and Direct Numerical Simulations (DNS) results.
-
-- [DNS Fluid and Particle Properties](../../../studies/validation/cloud-droplet-collisions/dns-fluid-and-particle-properties-comparison.py)
-- [DNS Horizontal Velocity](../../../studies/validation/cloud-droplet-collisions/dns-horizontal-velocity-comparison.py)
-- [DNS Radial Relative Velocity](../../../studies/validation/cloud-droplet-collisions/dns-radial-relative-velocity-comparison.py)
-- [DNS Radial Distribution](../../../studies/validation/cloud-droplet-collisions/dns-radial-distribution-comparison.py)
-- [DNS Kernel Comparison](../../../studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py)
+Ayala and colleagues used direct numerical simulation (DNS) to count
+collisions, then developed a parameterization from droplet motion and
+clustering. The kernel comparison includes both the published model curve and
+the DNS values. First compare Particula with the model curve to check the
+calculation. Then compare the model with DNS to see how closely its assumptions
+describe that flow. Agreement on the kernel alone leaves open whether errors
+in speed and clustering offset each other.
+[Ayala et al., Part I (DNS)](https://doi.org/10.1088/1367-2630/10/7/075015) ·
+[Ayala et al., Part II (parameterization)](https://doi.org/10.1088/1367-2630/10/7/075016)

@@ -631,7 +631,16 @@ resolved_particles = particle_resolved.step(
 
 ### How do I choose between turbulent shear and turbulent DNS?
 
-Use turbulent shear (`TurbulentShearCoagulationStrategy`) for Saffman–Turner regimes with moderate dissipation and when Reynolds lambda is not specified. Use turbulent DNS (`TurbulentDNSCoagulationStrategy`) when you have DNS-fit parameters (`reynolds_lambda`, `relative_velocity`) or want higher-Re effects.
+Choose by the process that brings droplets together. For small droplets carried
+by the local fluid shear, the Saffman–Turner kernel uses the contact radius
+and the shear scale derived from dissipation and kinematic viscosity. For
+inertial droplets whose clustering and relative motion at contact matter,
+the Ayala parameterization estimates both contributions. It also needs the
+Taylor-microscale Reynolds number and a mean particle–fluid relative velocity
+in m/s. Supply that particle–fluid speed as `relative_velocity`. The model
+calculates the radial speed of a *pair* of droplets internally. To judge the
+fit for your droplet sizes and flow, follow the
+[cloud-droplet collision comparisons](../../studies/validation/cloud-droplet-collisions/index.md).
 
 ### Can I mix charged and turbulent effects?
 

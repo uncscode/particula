@@ -1,33 +1,31 @@
 # Droplet Coagulation Kernel Ayala 2008
 
-Here, we discuss the implementation of the geometric collision kernel for cloud droplets as described in Part II by Ayala et al. (2008). Part I provides a detailed explanation of the direct numerical simulations. Where as Part II is the parameterization of the collision kernel for cloud droplets in turbulent flows. The implementation involves calculating the geometric collision rate of sedimenting droplets based on the turbulent flow properties and droplet characteristics.
-
-Ayala, O., Rosa, B., Wang, L. P., & Grabowski, W. W. (2008). Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 1. Results from direct numerical simulation. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/075015
-
-Ayala, O., Rosa, B., & Wang, L. P. (2008). Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 2. Theory and parameterization. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/075016
+Use this parameterization for small, dense droplets settling through turbulent
+air. The [cloud-droplet overview](index.md) pairs each term with a published
+comparison. Here the calculation starts from droplet radii and flow properties
+and ends with a kernel for that pair of sizes.
+[Ayala, Rosa and Wang (2008), Part II](https://doi.org/10.1088/1367-2630/10/7/075016)
 
 ## Γ₁₂: Kernel Description
 
-In the parameterization below, the input parameters are:
-
-- The radii a₁ and a₂ of the droplets
-- The water density ρ_w
-- Turbulent air flow requires:
-    - The density ρ
-    - The viscosity ν
-    - The turbulence dissipation rate ε
-    - The Taylor-microscale Reynolds number R_λ
-- The gravitational acceleration |g|
-
-The output is the collision kernel Γ₁₂
-
-This is valid under the conditions when a_k ≪ η, ρ_w ≫ ρ, and Sv > 1, the geometric collision kernel can be calculated as follows:
+Specify the two radii in metres, the water and air densities in kg/m³, the
+air's kinematic viscosity ν in m²/s, the turbulent dissipation rate ε in
+m²/s³, the Taylor-microscale Reynolds number and gravitational acceleration
+in m/s². Use the [derived scales](#fluid-and-particle-timescales) to check
+the model assumptions. Each radius should be small relative to the
+Kolmogorov length η, the droplets should be much denser than air, and the
+settling speed should exceed the Kolmogorov velocity scale (Sv = vₚ/vₖ > 1).
 
 <a id="geometric-collision-kernel"></a>
 
 Γ₁₂ = 2πR² ⟨|wᵣ|⟩ g₁₂
 
-The contact separation is R = a₁ + a₂. The kernel has units of m³/s.
+Evaluate both factors at the centre separation R = a₁ + a₂. The mean
+absolute radial speed ⟨|wᵣ|⟩ has units of m/s. The radial distribution
+function g₁₂ is dimensionless and equals one for uniformly distributed,
+independent droplets. Multiplying by the area factor 2πR² gives Γ₁₂ in m³/s.
+For two distinct size classes with number concentrations n₁ and n₂ in m⁻³,
+the expected encounter rate per unit volume is Γ₁₂ n₁ n₂ in m⁻³ s⁻¹.
 
 [Run the kernel comparison](../../../studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py)
 
@@ -74,7 +72,10 @@ of the resulting variance to obtain σ in m/s for either radial-speed formula.
 
 <a id="horizontal-velocity-correlation"></a>
 
-The square of the RMS fluctuation velocity is given by, for k-th droplet:
+When droplets follow the same fluctuations, positive covariance reduces the
+variance of their relative motion. Compute each droplet's mean-square
+horizontal fluctuation first, then subtract twice the pair covariance as in
+the equation above. For droplet k the mean-square fluctuation is
 
 [Compare horizontal velocity with DNS](../../../studies/validation/cloud-droplet-collisions/dns-horizontal-velocity-comparison.py)
 
@@ -174,17 +175,23 @@ Since the fitting for y(St) was done for a limited range of St in DNS, it should
 
 ##### r_c: Expression
 
-(r_c / η)² = |St₂ - St₁| F(aₒ, R_λ)
+The crossover length $r_c$ depends on the difference in the two Stokes
+numbers. First calculate the fluid acceleration coefficient $a_o$ from the
+Taylor-microscale Reynolds number, then include gravity to obtain $a_{og}$.
+[Ayala et al., Part II, radial distribution model](https://doi.org/10.1088/1367-2630/10/7/075016)
 
-solving for r_c:
+$$
+a_{og}=a_o+\frac{\pi}{8}\left(\frac{|g|}{v_k/\tau_k}\right)^2,
+\qquad F(a_{og},R_\lambda)=20.115\sqrt{\frac{a_{og}}{R_\lambda}}.
+$$
 
-r_c = η √(|St₂ - St₁| F(aₒ, R_λ))
+$$
+r_c=\eta\sqrt{|St_2-St_1|\,F(a_{og},R_\lambda)}.
+$$
 
-where:
-
-aₒ = aₒ + (π / 8) (|g| / (v_k / τ_k))²
-
-F(aₒ, R_λ) = 20.115 (aₒ / R_λ)^(1/2)
+Droplets with equal Stokes numbers have $r_c=0$. At fixed $C_1>0$ and
+$R<\eta$, increasing $r_c$ brings the predicted pair concentration at
+contact closer to the uniform value $g_{12}=1$.
 
 ---
 

@@ -48,9 +48,15 @@ if report["admitted"].all():
 
 The report shows two active slots, one unordered pair and an admitted step.
 One eligible pair gives the sampler a chance to collide. The realized count
-in `counts` can still be zero. For a rejected box, compare
-`required_trials` with `available_trials` and inspect `max_time_step`
-before choosing another timestep.
+in `counts` can still be zero.
+
+If this two-slot box requires two trials at a longer timestep, the pass
+will be rejected even with a budget of 65,536. A slot can merge only once
+per pass, so `available_trials` is at most one. Increasing
+`max_trials_per_box` cannot free another pair. Read the box's
+`max_time_step` in seconds and repeat preflight at a shorter interval.
+Recompute the limit after advancing, because the next pass sees the new
+population.
 
 The configuration and preflight helpers are concrete-module APIs, not package
 exports. The return tuple remains `(particles, collision_pairs, n_collisions)`.

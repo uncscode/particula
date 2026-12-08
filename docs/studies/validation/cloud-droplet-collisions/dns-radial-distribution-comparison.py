@@ -15,19 +15,12 @@
 # %% [markdown]
 # # Radial Distribution Function Comparison
 #
-# This script compares the radial distribution function g₁₂ between DNS data
-# and the model predictions from Ayala et al. (2008) for a range of particle radii.
-# It uses the function `get_g12_radial_distribution_ao2008` from the `particula`
-# library to compute g₁₂ values over a range of particle radii.
-# The script then plots these computed values against the DNS datasets
-# for visual comparison.
-#
-# Reference: Figure 16 in Ayala et al. (2008).
-#
-# Ayala, O., Rosa, B., & Wang, L. P. (2008). Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 2. Theory and parameterization. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/07501
-#
-# Usage:
-# - Run this script to generate and display the comparison graph.
+# How much more frequently do droplets of the same size occur at contact
+# than a uniform random distribution would predict? The radial distribution
+# function at contact, g₁₂, expresses that ratio. A value of 1 gives the
+# random reference and a value of 10 indicates tenfold enrichment.
+# Figure 16 compares the parameterization with direct numerical simulation
+# (DNS) at four turbulence settings. [Ayala et al., Part 2](https://doi.org/10.1088/1367-2630/10/7/075016)
 
 # %%
 import matplotlib.pyplot as plt
@@ -181,11 +174,10 @@ turbulent_dissipation_400 = 400 * par.util.get_unit_conversion(
 
 # %% [markdown]
 # ## Compute g₁₂ Values for Each Case
-# Using the `g12_calc` function, we compute the radial distribution function for each case:
-# - **Case 1**: R_λ = 23, ε = 100 cm²/s³
-# - **Case 2**: R_λ = 23, ε = 400 cm²/s³
-# - **Case 3**: R_λ = 72.4, ε = 100 cm²/s³
-# - **Case 4**: R_λ = 72.4, ε = 400 cm²/s³
+# Each calculation returns a matrix over two droplet radii. Figure 16
+# compares equal-radius pairs, so the plot takes the diagonal from each
+# matrix. Moving along a line changes both radii together. To study a
+# fixed collector radius, take the corresponding column instead.
 
 # %%
 g12_values_re23_e100 = g12_calc(
@@ -284,7 +276,12 @@ plt.show()
 # %% [markdown]
 # ## Summary
 #
-# Overall the comparison is good, and the curves are visually similar to Figure 16 in Ayala et al. (2008).
+# Stronger dissipation shifts the strongest sampled DNS clustering to smaller
+# droplets at a Taylor-scale Reynolds number of 72.4. At 100 cm²/s³ the
+# largest sampled g₁₂ is about 10.8 near 50 µm. At 400 cm²/s³ it is 16.8
+# near 30 µm. The six sampled radii per case locate this shift only coarsely.
+# A large g₁₂ means many neighbors at contact, but estimating collisions
+# also requires their radial relative speed.
 
 # %% [markdown]
 # Return to the [equation and assumptions](../../../theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#radial-distribution-function) used in this comparison.
