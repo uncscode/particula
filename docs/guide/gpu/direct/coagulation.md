@@ -46,6 +46,16 @@ per-particle species masses and raw counts remain in their original storage.
 Accepted merges conserve count-weighted species mass and charge; donor fields
 are cleared and recipient counts remain unchanged.
 
+### Interpret a collision count
+
+A reported collision counts one merged slot pair. For example, if each active
+slot represents five physical particles, one accepted pair reduces the box's
+represented population by five. The surviving slot still represents five
+particles, each carrying the sum of the two original per-particle masses.
+For a coagulation-only pass, multiply `n_collisions` for each box by its
+common slot weight to check the decrease in represented number. Divide that
+decrease by the physical box volume to express it as a number concentration.
+
 Native admission rejects PMF/PDF populations, unequal active counts, malformed
 fp64 primary storage, invalid physical state, and overlapping writable and
 protected arrays. A supplied volume must match the physical volume on the

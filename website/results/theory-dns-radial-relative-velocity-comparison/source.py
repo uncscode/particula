@@ -13,14 +13,12 @@
 # ---
 
 # %% [markdown]
-# # Radial relative velocity\ncomparison
+# # Radial relative velocity comparison
 #
-# This notebook provides a comparison between DNS (Direct Numerical Simulation) radial relative velocities and the model predictions from the particula library.
-#
-# In this notebook, we replicate and compare the collision kernels from the DNS data as presented in Figure 13 of the following reference:
-#
-# **Reference:**
-# Ayala, O., Rosa, B., & Wang, L. P. (2008). *Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 2. Theory and parameterization*. New Journal of Physics, 10. https://doi.org/10.1088/1367-2630/10/7/075016
+# How fast does the separation of two droplets change as they reach contact?
+# Figure 13 holds one radius at 30 µm and varies the other. The DNS markers
+# give the mean absolute radial relative speed in cm/s. This speed contributes
+# one factor to the geometric collision kernel. [Ayala et al., Part 2](https://doi.org/10.1088/1367-2630/10/7/075016)
 
 # %%
 import matplotlib.pyplot as plt
@@ -55,10 +53,10 @@ data = np.array(
 # %% [markdown]
 # ## Parameter Definition and Viscosity Calculation
 #
-# Define the particle radii and other parameters such as temperature, particle density, and fluid density.
-# These parameters are essential for calculating various par.particles and velocities.
-# Calculate the dynamic and kinematic viscosity of the fluid, as well as turbulence par.particles like Kolmogorov time.
-# These are used in subsequent calculations of particle par.particles.
+# Use water droplets in 273 K air at a Taylor-scale Reynolds number of 72.41.
+# The code converts the dissipation rate of 400 cm²/s³ to SI units before
+# calculating the Kolmogorov time. Including 30 µm exactly in the radius grid
+# makes the equal-size comparison possible.
 
 # %%
 particle_radius = np.unique(np.r_[np.linspace(10e-6, 60e-6, 150), 30e-6])
@@ -239,23 +237,32 @@ plt.show()
 fig, ax = plotting.subplots()
 ax.grid(False)
 graph = ax.contourf(
-    radial_relative_velocity,
+    particle_radius * 1e6,
+    particle_radius * 1e6,
+    radial_relative_velocity * 100,
     cmap=plotting.colormap("magnitude"),
-    origin="lower",
 )
-ax.set_xlabel("Particle Radius (µm)")
-ax.set_ylabel("Particle Radius (µm)")
-ax.set_title("Radial Relative Velocity")
-plt.colorbar(graph)
+ax.set_xlabel("First droplet radius (µm)")
+ax.set_ylabel("Second droplet radius (µm)")
+ax.set_title("Mean absolute radial relative speed")
+fig.colorbar(graph, ax=ax, label="Radial relative speed (cm/s)")
 plotting.fit(fig)
 plt.show()
 
 # %% [markdown]
 # ## Summary
 #
-# This notebook provides a comparison of the radial relative velocities between DNS data and model predictions.
+# The slowest approach occurs near equal size, where differential settling
+# vanishes for the equal-radius pair. The dashed curve gives about 0.058 cm/s
+# at exactly 30 µm. The digitized DNS point near 30 µm is about 0.108 cm/s.
+# Both show a minimum, though the model gives a lower speed there. This
+# comparison combines turbulence and settling, so a difference between the
+# curve and a DNS point does not by itself identify a drag error.
 #
-# There are non-realistic jumps in the `particula` library predictions, which are not present in the DNS data. These are due to errors in the calculation of the settling velocity, which should be improved in future versions of the library.
+# Use the dashed line for quantitative comparisons. The faint lines show
+# other partner sizes. In the final contour, follow the horizontal line at
+# a second radius of 30 µm to recover the dashed curve. Follow the diagonal
+# to see how the equal-size relative speed changes with radius.
 
 # %% [markdown]
 # Return to the [equation and assumptions](../../../theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#radial-relative-velocity) used in this comparison.
