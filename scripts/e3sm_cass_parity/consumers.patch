@@ -1,0 +1,68 @@
+diff --git a/components/eamxx/src/physics/p3/eamxx_p3_run.cpp b/components/eamxx/src/physics/p3/eamxx_p3_run.cpp
+index a23f32dcd9..88b0886b38 100644
+--- a/components/eamxx/src/physics/p3/eamxx_p3_run.cpp
++++ b/components/eamxx/src/physics/p3/eamxx_p3_run.cpp
+@@ -1,3 +1,4 @@
++#include <fstream>
+ #include "physics/p3/eamxx_p3_process_interface.hpp"
+ #include "share/util/eamxx_timing.hpp"
+
+@@ -58,6 +59,20 @@ void P3Microphysics::run_impl (const double dt)
+     get_field_out("qi_sed").deep_copy(0.0);
+   }
+
++  // Qualification probe: only physical levels in the packed P3 argument.
++  if (infrastructure.prescribedCCN) {
++    auto nccn = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), diag_inputs.nccn);
++    std::ofstream out("p3-nccn-" + end_of_step_ts().to_string() +
++                      "-r" + std::to_string(m_comm.rank()) + ".bin", std::ios::binary);
++    out.exceptions(std::ios::badbit | std::ios::failbit);
++    for (int i = 0; i < m_num_cols; ++i)
++      for (int k = 0; k < m_num_levs; ++k) {
++        const double value = nccn(i,k/Pack::n)[k%Pack::n];
++        out.write(reinterpret_cast<const char*>(&value), sizeof(value));
++      }
++    out.close();
++  }
++
+   start_timer("EAMxx::P3::p3_main");
+   P3F::p3_main(runtime_options, prog_state, diag_inputs, diag_outputs, infrastructure,
+                history_only, lookup_tables,
+diff --git a/components/eamxx/src/physics/rrtmgp/eamxx_rrtmgp_process_interface.cpp b/components/eamxx/src/physics/rrtmgp/eamxx_rrtmgp_process_interface.cpp
+index 3279e395df..5dcbcd559e 100644
+--- a/components/eamxx/src/physics/rrtmgp/eamxx_rrtmgp_process_interface.cpp
++++ b/components/eamxx/src/physics/rrtmgp/eamxx_rrtmgp_process_interface.cpp
+@@ -1,3 +1,4 @@
++#include <fstream>
+ #include "physics/rrtmgp/eamxx_rrtmgp_interface.hpp"
+ #include "physics/rrtmgp/eamxx_rrtmgp_process_interface.hpp"
+ #include "physics/rrtmgp/rrtmgp_utils.hpp"
+@@ -1008,6 +1009,28 @@ void RRTMGPRadiation::run_impl (const double dt) {
+                    );
+       // Compute cloud optical properties here?
+
++      // Qualification probe: capture exactly the active columns in the driver layout.
++      if (do_aerosol_rad) {
++        auto capture = [&](const std::string& name, const auto& view, const int bands) {
++          auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), view);
++          std::ofstream out("rrtmgp-" + name + "-" + end_of_step_ts().to_string() +
++                            "-r" + std::to_string(m_comm.rank()) + "-col" +
++                            std::to_string(beg) + ".bin", std::ios::binary);
++          out.exceptions(std::ios::badbit | std::ios::failbit);
++          for (int i = 0; i < ncol; ++i)
++            for (int k = 0; k < nlay; ++k)
++              for (int b = 0; b < bands; ++b) {
++                const double value = host(i,k,b);
++                out.write(reinterpret_cast<const char*>(&value), sizeof(value));
++              }
++          out.close();
++        };
++        capture("aero_tau_sw", aero_tau_sw_k, nswbands);
++        capture("aero_ssa_sw", aero_ssa_sw_k, nswbands);
++        capture("aero_g_sw", aero_g_sw_k, nswbands);
++        capture("aero_tau_lw", aero_tau_lw_k, nlwbands);
++      }
++
+       // Run RRTMGP driver
+       TIMED_KERNEL(
+       interface_t::rrtmgp_main(
