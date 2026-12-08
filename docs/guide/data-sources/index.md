@@ -19,6 +19,7 @@ If you already have a file, start with what you want to recover from it:
 
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
+| [ESA WorldCover](worldcover.md) | Categorical land cover for screening possible dust-source surfaces | Find 2021 v200 classification tiles intersecting a bounding box | Public download of original GeoTIFFs. [WorldCover access](https://esa-worldcover.org/en/data-access) |
 | [E3SM reference inputs](e3sm.md) | CASS forcing, prescribed-aerosol climatology, initial state, terrain, cloud microphysics and radiation tables | List the 16 pinned inputs offline by path and role | Public HTTPS archive. Verify the complete input tree offline. [E3SM atmosphere inputs](https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/) |
 | [PANGAEA](pangaea.md) | Aircraft meteorology, radar profiles and lidar cloud tops for an ACLOUD flight | Preview an explicit DOI, its child records or linked files | Public originals for the selected flight. [PANGAEA data access](https://wiki.pangaea.de/wiki/Data_Access_and_Reuse) |
 | [Zenodo](zenodo.md) | Original files deposited with a study, including instrument data and supplementary tables | Preview filenames, byte counts, MD5 checksums and attribution by record ID or Zenodo DOI | Public files by version DOI and filename. [Zenodo records API](https://developers.zenodo.org/#records) |

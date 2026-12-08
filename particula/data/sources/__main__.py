@@ -90,6 +90,27 @@ def _parser() -> argparse.ArgumentParser:
     zenodo.add_argument("directory", type=Path)
     zenodo.add_argument("filenames", nargs="+")
     zenodo.set_defaults(handler=_zenodo)
+    cover = commands.add_parser(
+        "worldcover-search", help="list ESA WorldCover Map tiles"
+    )
+    cover.add_argument(
+        "--bbox",
+        nargs=4,
+        type=float,
+        required=True,
+        metavar=("WEST", "SOUTH", "EAST", "NORTH"),
+    )
+    cover.add_argument("--year", type=int, default=2021)
+    cover.add_argument("--version", default="v200")
+    cover.set_defaults(handler=_worldcover)
+    fetch_cover = commands.add_parser(
+        "worldcover-download", help="retrieve selected Map tiles"
+    )
+    fetch_cover.add_argument(
+        "selection", type=Path, help="saved worldcover-search JSON"
+    )
+    fetch_cover.add_argument("directory", type=Path)
+    fetch_cover.set_defaults(handler=_worldcover)
     usgs = commands.add_parser(
         "usgs-3dep-search", help="preview current terrain editions"
     )
@@ -236,6 +257,24 @@ def _zenodo(args):
             args.identifier, args.filenames, args.directory
         ):
             print(path)
+
+
+def _worldcover(args):
+    if args.command == "worldcover-search":
+        tiles = sources.search_worldcover(
+            args.bbox, year=args.year, version=args.version
+        )
+        print(json.dumps([asdict(tile) for tile in tiles], indent=2))
+        return
+    selection = json.loads(args.selection.read_text(encoding="utf-8"))
+    if not isinstance(selection, list):
+        raise ValueError("Expected a list of WorldCover tiles.")
+    try:
+        tiles = [sources.WorldCoverTile(**entry) for entry in selection]
+    except TypeError as exc:
+        raise ValueError("Invalid WorldCover selection entry.") from exc
+    for tile in tiles:
+        print(sources.download_worldcover(tile, args.directory))
 
 
 def _usgs(args):

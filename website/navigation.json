@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "ESA WorldCover land cover",
+            "slug": "guide/data-sources/worldcover"
+          },
+          {
             "label": "E3SM CASS and prescribed aerosols",
             "slug": "guide/data-sources/e3sm"
           },
