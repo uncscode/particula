@@ -120,5 +120,21 @@ DEM cell as the ground reference. For a mast with a measured inlet height above
 the local ground, retain that field measurement when comparing near-surface
 observations.
 
+### Diagnose an unavailable terrain height
+
+Use the sampler’s outcome to decide whether you can calculate height above
+ground for a particular site.
+
+| Outcome | Interpretation and action |
+| --- | --- |
+| A finite elevation, including zero or a negative value | The cell contains valid terrain in metres relative to the identified datum. Use the signed value in the subtraction. |
+| `None` | The containing cell is masked. Keep the derived height above ground missing for that location. |
+| `ValueError` reporting coordinates outside the footprint | Check coordinate order and the native CRS, then use the tile that contains the site. |
+| `ValueError` reporting inconsistent units or datum | Inspect `info["issues"]`, `info["elevation_units"]` and `info["vertical_datum"]`. Restore the matching edition XML if missing and reconcile any conflicting sources before sampling. |
+
+For example, a cell at −12 m and an instrument at +3 m in the same vertical
+datum yield 15 m above ground. Dropping elevations at or below zero would
+discard that valid comparison.
+
 Run the [Glendale terrain example](../../studies/examples/glendale_terrain.py)
 to reproduce the site calculation and inspect the surrounding terrain.

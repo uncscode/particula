@@ -11,11 +11,23 @@ column above a station. Earthdata offers satellite and aircraft products, while 
 Atmosphere Data Store supplies gridded atmospheric fields. When reproducing a
 published study, use its Zenodo version DOI to retrieve the authors' original files.
 
-If you already have a file, start with what you want to recover from it:
+## Compare aerosol optical depth across archives
+
+A sun photometer, a satellite and a reanalysis can all report dimensionless aerosol optical depth (AOD) for the same region. Choose the source by the question you want the comparison to answer.
+
+| Question | What one value represents | How to match it |
+| --- | --- | --- |
+| What did an instrument see above this station? | An [AERONET direct-sun observation](aeronet.md#match-the-wavelength-and-time) at one UTC time and instrument wavelength. | Use the exact channel wavelength. The example's nominal 500 nm channel measured at 500.6 nm. Comparing with a 550 nm field requires a spectral estimate. |
+| How did the aerosol column vary around the station during an overpass? | A [MAIAC 550 nm retrieval](../data-model/earthdata.md#read-a-550-nm-optical-depth-window) for a satellite pixel. | Select the overpass, retain valid pixels and use their geographic footprints to define the area around the station. |
+| What did the atmospheric analysis estimate there? | [CAMS 550 nm AOD](../data-model/copernicus.md#select-a-grid-point-for-a-site) at a requested analysis time and grid cell. | Record the cell, analysis time and maximum time difference you allow between samples. For an area comparison, aggregate the screened satellite pixels over that cell and retain the number of valid pixels. |
+
+## Start from a downloaded file
 
 - For a counter log or a mobility-sizer export, [read the two bundled instrument excerpts](../../studies/examples/measurement_import.py) to trace a repaired count rate and reconstruct a scan total. You can run both without an archive account.
 - For a downloaded ARM file, choose the [surface weather conversion](../data-model/arm.md#convert-a-utc-observation-to-model-inputs) or the [aerosol instrument reader](../data-model/arm-aerosol.md#read-a-size-distribution) according to its datastream.
 - For a NASA granule, [match the product to a reader](../data-model/earthdata.md#choose-a-reader-for-a-downloaded-file) before installing a file-format dependency.
+
+## Choose an archive and check access
 
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
