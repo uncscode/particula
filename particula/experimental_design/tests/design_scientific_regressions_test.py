@@ -1,0 +1,232 @@
+"""Deterministic references for observations, inference and calibration."""
+
+from types import SimpleNamespace
+
+import numpy as np
+from numpy.testing import assert_allclose, assert_array_equal
+from particula import experimental_design as ed
+from particula.dynamics import Dilution, DilutionStrategy
+from particula.dynamics.tests.native_runnable_test import state
+from particula.experimental_design.inference import (
+    _CovarianceBlock,
+    _local_covariance,
+)
+from particula.experimental_design.signals import covariance_factor
+
+
+def test_covariance_factor_preserves_singular_mixed_unit_covariance():
+    """A shared calibration error yields perfectly anticorrelated channels."""
+    # A single unit-normal perturbation drives two channels with sensitivities
+    # of +2e-12 kg/m³ and -7e6 m⁻³. The third channel is noise-free.
+    covariance = [[4e-24, -1.4e-5, 0], [-1.4e-5, 49e12, 0], [0, 0, 0]]
+    amplitudes = np.array([2e-12, 7e6, 1])
+    normalized = covariance_factor(covariance, 3) / amplitudes[:, None]
+    assert_allclose(
+        normalized @ normalized.T,
+        [[1, -1, 0], [-1, 1, 0], [0, 0, 0]],
+        rtol=1e-14,
+        atol=0,
+    )
+    assert_array_equal(normalized[2], [0, 0, 0])
+
+
+def test_cross_channel_contrast_uses_row_major_active_covariance():
+    """Unused readings with undefined covariance contribute nothing."""
+    observations = ed.Signals(
+        [0, 4],
+        ("upstream", "downstream"),
+        ("nm", "nm"),
+        [[10, np.nan], [np.nan, 16]],
+    )
+    covariance = np.full((4, 4), np.nan)
+    covariance[np.ix_([0, 3], [0, 3])] = [[9, 2], [2, 4]]
+    effect = ed.signal_contrast(
+        observations,
+        [[-1, 0], [0, 1]],
+        covariance,
+        confidence=0.6826894921370859,
+    )
+    # Delta = 16 - 10 nm, sigma² = 9 + 4 - 2×2 nm². A central Gaussian
+    # interval with the selected confidence spans one sigma either side.
+    assert effect.estimate == 6 and effect.unit == "nm"
+    assert_allclose(effect.standard_error, 3, rtol=1e-14, atol=0)
+    assert_allclose(effect.interval, [3, 9], rtol=1e-14, atol=0)
+
+
+def test_local_covariance_retains_off_diagonal_fit_uncertainty():
+    """Known observation variance yields inverse information in two parameters."""
+    jacobian = np.array([[2.0, 1.0], [0.0, 3.0], [1.0, -1.0]])
+    fit = SimpleNamespace(
+        jac=jacobian,
+        x=np.array([2.0, -1.0]),
+        active_mask=np.zeros(2),
+    )
+    # Expanding the three whitened equations gives information [[5,1],[1,11]].
+    inverse_information = np.array([[11, -1], [-1, 5]]) / 54
+    assert_allclose(
+        _local_covariance(fit), inverse_information, rtol=1e-14, atol=0
+    )
+
+
+def test_heldout_gaussian_score_shifts_mean_after_training_residual():
+    """A nonzero training residual changes the conditional test mean."""
+    block = _CovarianceBlock(
+        np.array([[4.0, 3.0], [3.0, 9.0]]),
+        np.array([True, True]),
+        np.array([False, True]),
+        0,
+    )
+    residual = np.array([[4.0, 5.0]])
+    # Training standardized residual is 4/2. Conditional mean of test
+    # residual is 3/4 × 4, and conditional variance is 9 - 3²/4.
+    assert_allclose(
+        block.score_test(residual, np.array([2.0])),
+        8 / 27,
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+def test_fit_observations_uses_known_variances_on_training_rows():
+    """An imprecise middle reading has less influence on intercept and slope."""
+    times = np.arange(4, dtype=float)
+    observations = ed.Signals(
+        times, ("growing diameter",), ("nm",), [[1], [4], [5], [50]]
+    )
+
+    def line(parameters):
+        return ed.Signals(
+            times,
+            observations.names,
+            observations.units,
+            (parameters[0] + parameters[1] * times)[:, None],
+        )
+
+    model = ed.fit_observations(
+        observations,
+        {"linear": line},
+        covariance=np.array([1, 4, 1, 1], dtype=float)[:, None, None],
+        starts=[[0, 0]],
+        heldout=np.array([[False], [False], [False], [True]]),
+    )["linear"]
+    # Training weights (1, 1/4, 1) give slope 2 from symmetry. The
+    # weighted mean at t=1 is 28/9, so its extrapolated intercept is 10/9.
+    # Tolerance allows the numerical least-squares Jacobian's roundoff.
+    assert_allclose(model.parameters, [10 / 9, 2], rtol=1e-7, atol=0)
+
+
+def test_calibration_rejects_only_eligible_exchangeable_null_ranks():
+    """For eight distinct ranks and alpha below 1/4, only the largest rejects."""
+    scores = np.array([3.0, 9.0, 0.0, 7.0, 1.0, 4.0, 2.0, 6.0])
+    calls = []
+    for index, held_out in enumerate(scores):
+        result = ed.calibrate_test(
+            np.delete(scores, index), [held_out], [20.0], alpha=0.24
+        )
+        calls.append(result.table[0, 1])
+    assert_array_equal(calls, [0, 1, 0, 0, 0, 0, 0, 0])
+
+
+def test_monte_carlo_tail_counts_every_tied_score_and_the_observation():
+    """Ties carry multiplicity, and the smallest attainable p-value is finite."""
+    scores = [2.0, 0.0, 2.0, 1.0, 2.0, 5.0, 4.0]
+    assert ed.monte_carlo_pvalue(scores, 2.0) == 6 / 8
+    assert ed.monte_carlo_pvalue(scores, 6.0) == 1 / 8
+
+
+def test_qualifying_designs_check_the_upper_false_positive_bound():
+    """Equal point estimates can have different strength of evidence."""
+    # Equal point estimates of 5% use different independent campaign counts.
+    # At 95% Wilson confidence their upper bounds are about 24% and 11%.
+    calibration_scores = np.arange(39)
+    small = ed.calibrate_test(
+        calibration_scores, np.r_[np.ones(19), 40], np.full(20, 50)
+    )
+    large = ed.calibrate_test(
+        calibration_scores, np.r_[np.ones(95), np.full(5, 40)], np.full(100, 50)
+    )
+    designs = {"limited": small, "replicated": large}
+    kwargs = dict(target_power=0.8, maximum_false_positive_rate=0.15)
+    assert ed.qualifying_designs(designs, **kwargs) == ("replicated",)
+    assert ed.qualifying_designs(designs, use_intervals=False, **kwargs) == (
+        "limited",
+        "replicated",
+    )
+
+
+def test_design_calibration_and_evaluation_use_distinct_random_streams():
+    """Audit stream separation using three deterministic scores per sample."""
+    calls = []
+
+    def simulate(setting, truth, campaigns, rng):
+        assert campaigns == 3
+        calls.append((setting, truth, tuple(rng.bit_generator.random_raw(2))))
+        if truth == "null":
+            return [0, 1, 2]
+        return [3, 4, 5]
+
+    results = ed.evaluate_designs(
+        {"reference": "one", "extra channel": "two"},
+        simulate,
+        campaigns=3,
+        seed=42,
+        alpha=0.27,
+    )
+    assert [(setting, truth) for setting, truth, _ in calls] == [
+        ("one", "null"),
+        ("one", "null"),
+        ("one", "alternative"),
+        ("two", "null"),
+        ("two", "null"),
+        ("two", "alternative"),
+    ]
+    assert len({signature for _, _, signature in calls}) == 6
+    for result in results.values():
+        assert_array_equal(result.table, [[3, 0], [0, 3]])
+
+
+def test_detector_applies_digitization_before_its_detection_threshold():
+    """The cutoff uses digitized signals in the detector's channel order."""
+    data = ed.Signals(
+        [0, 3],
+        ("mass", "diameter"),
+        ("µg/m³", "nm"),
+        [[2.11, 0.76], [1.99, 0.74]],
+    )
+    detector = ed.InstrumentUncertainty(
+        ["diameter", "mass"],
+        resolution=[0.5, 0.25],
+        detection_limit=[1.0, 2.0],
+    )
+    result = detector.observe(data, seed=0)
+    assert result.observed.names == data.names
+    assert_array_equal(result.censored, [[False, False], [False, True]])
+    assert_array_equal(result.observed.values, [[2, 1], [2, np.nan]])
+
+
+def test_prediction_averages_a_nonlinear_response_within_overlapping_exposures():
+    """Dilution halves number every second before a quadratic observation."""
+    initial = state(volume=0.002)
+    number_initial = initial.particles.population.sum() / 0.002
+
+    def binary_signal(snapshot):
+        return float(snapshot.particles.number_density[0]) ** 2
+
+    response = ed.StateResponse(
+        "pair density", "m^-6", ("particles",), binary_signal
+    )
+    sample = ed.predict(
+        initial,
+        Dilution(DilutionStrategy(np.log(2))),
+        [[0, 2], [1, 3], [4, 4]],
+        [response],
+        time_step=1,
+    )
+    # The squared signal drops by 1/4 per second. Trapezoid weights over
+    # each two-second exposure are (1, 2, 1)/4 on the sampled signal.
+    assert_allclose(
+        sample.values[:, 0] / number_initial**2,
+        [25 / 64, 25 / 256, 1 / 256],
+        rtol=1e-13,
+        atol=0,
+    )
