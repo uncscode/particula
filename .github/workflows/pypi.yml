@@ -52,17 +52,24 @@ jobs:
       if: matrix.python-version == '3.14'
       run: python -m pip install pytest-cov
 
-    - name: Test package outside execution
+    - name: Test remaining package
       if: matrix.suite == 'package'
-      run: pytest -Werror -m "not slow and not performance" --ignore=particula/execution --durations=10 $COVERAGE_ARGS
+      run: >-
+        pytest -Werror -m "not slow and not performance"
+        --ignore=particula/execution --ignore=particula/optics
+        --ignore=particula/integration_tests --durations=10 $COVERAGE_ARGS
 
-    - name: Test execution
+    - name: Test execution, optics and wall loss
       if: matrix.suite == 'execution'
-      run: pytest particula/execution -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
+      run: >-
+        pytest particula/execution particula/optics particula/dynamics/wall_loss/tests
+        -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
 
-    - name: Test examples
+    - name: Test examples and integration
       if: matrix.suite == 'examples-and-scripts'
-      run: pytest examples_tests -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
+      run: >-
+        pytest examples_tests particula/integration_tests
+        -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
 
     - name: Test repository scripts
       if: matrix.suite == 'examples-and-scripts'

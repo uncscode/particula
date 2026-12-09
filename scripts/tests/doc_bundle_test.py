@@ -11,6 +11,7 @@ import sys
 import tarfile
 import venv
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import build
@@ -85,28 +86,27 @@ def artifacts(tmp_path_factory):
     guide = source / "docs/guide/bundle_probe.md"
     guide.write_text("[Example data](../data/nested/bundle_probe.csv)\n")
     before = snapshot(source)
-    # Use pip's normal wheel path, with already-installed build prerequisites.
-    run(
-        [
-            sys.executable,
-            "-m",
-            "pip",
-            "wheel",
-            "--no-build-isolation",
-            "--no-deps",
-            "--no-cache-dir",
-            "--wheel-dir",
-            root / "wheels",
-            source,
-        ],
-        cwd=root,
-    )
-    (wheel,) = (root / "wheels").glob("*.whl")
-    sdist = Path(
-        build.ProjectBuilder(source, runner=CHECK.offline_runner).build(
-            "sdist", root / "sdist"
+    # Both frontends read the same staged source and write separate artifacts.
+    builder = build.ProjectBuilder(source, runner=CHECK.offline_runner)
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        archive_build = executor.submit(builder.build, "sdist", root / "sdist")
+        run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "wheel",
+                "--no-build-isolation",
+                "--no-deps",
+                "--no-cache-dir",
+                "--wheel-dir",
+                root / "wheels",
+                source,
+            ],
+            cwd=root,
         )
-    )
+        sdist = Path(archive_build.result())
+    (wheel,) = (root / "wheels").glob("*.whl")
     assert snapshot(source) == before
     assert not (source / "particula/docs").exists()
     return root, source, wheel, sdist

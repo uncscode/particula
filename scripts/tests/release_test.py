@@ -386,15 +386,21 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     common = '-Werror -m "not slow and not performance"'
     for name, suite, command in (
         (
-            "Test package outside execution",
+            "Test remaining package",
             "package",
-            f"pytest {common} --ignore=particula/execution",
+            f"pytest {common} --ignore=particula/execution --ignore=particula/optics "
+            "--ignore=particula/integration_tests",
         ),
-        ("Test execution", "execution", f"pytest particula/execution {common}"),
         (
-            "Test examples",
+            "Test execution, optics and wall loss",
+            "execution",
+            "pytest particula/execution particula/optics "
+            f"particula/dynamics/wall_loss/tests {common}",
+        ),
+        (
+            "Test examples and integration",
             "examples-and-scripts",
-            f"pytest examples_tests {common}",
+            f"pytest examples_tests particula/integration_tests {common}",
         ),
         (
             "Test repository scripts",
