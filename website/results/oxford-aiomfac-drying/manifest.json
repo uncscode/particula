@@ -1,11 +1,12 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.972540251997998,
+  "elapsed_seconds": 85.83842935599387,
   "package_source_sha256": "f186974651453f05689781a37b314ecfcaf330ec01b4d8ba2572315eefe59f0c",
   "scientific_source_sha256": "4c1854114d51903736caf8001fbc1ff21962dcdd2033ef0630d9d9272f080fb4",
   "input_sha256": {
-    "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip": "1f2ff22b3f6cb64d4fc169d64f84e146e1cbb47ea3b932f6d6e6fc66ac68cb0b",
+    "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip": "ecdff96d355712b7d412bc60ee39e32301cde47a3bc23623da06ff3336cd0525",
+    "scripts/oxford_filter_water/humidity_cycle.py": "91d14cffc2b671bfde520470dd37e5054baee2e7243cc633db3f1965b4b23af1",
     "packages/particula-aiomfac/src/particula_aiomfac/__init__.py": "e88f4b703f5f350494efb4e1cd67a024a9b0e154627995bb89beb9fc2b352f9b",
     "packages/particula-aiomfac/src/particula_aiomfac/model.py": "5228ec542038bcc401db62b8f03501bfe7d09f07ca9c81dc47cfd41ee1ac28a1",
     "packages/particula-aiomfac/src/particula_aiomfac/_terms.py": "631e25c763a5e3cea0ca7b47f59c57977f39e2509b36396fe2e00e653070d7f7",
@@ -14,11 +15,11 @@
     "packages/particula-aiomfac/src/particula_aiomfac/data/parameters.npz": "14d464c03eb549578d26158bdfe9f7f209f79110e6e4b9a95a0ae4c18c0813ce"
   },
   "example": "oxford-aiomfac-drying",
-  "fingerprint": "5418a2ffdbecaf39b2543d4e3a9bfcc17915b0a79d933156533181674b3af1c6",
+  "fingerprint": "ef66a536c7d2290bcaed8ea8735282d0190d0f196394a10d651456163d8fa7ac",
   "source": "docs/studies/literature/oxford-filter-water/aiomfac_drying.py",
-  "revision": "1b5a238502a32ee5b4de1479fb457764edcc6f99",
+  "revision": "757e91b1d859ba9e2315514cce95378559f582d1",
   "package_dirty": false,
-  "executed_at": "2026-12-09T03:51:19.206612+00:00",
+  "executed_at": "2026-12-09T04:03:14.637285+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -39,9 +40,15 @@
       {
         "text": "Water lost (\u00b5g) on drying\nRH step    All inferred NH4HSO4 liquid   Partly solid: salts + other = total\n45 \u2192 19%                  200.65                  65.30 + 26.79 = 92.09\n35 \u2192 19%                  104.47                  33.41 + 14.31 = 47.72\n"
       }
+    ],
+    [],
+    [
+      {
+        "text": "145 RH/temperature points, 2533 liquid-water equilibria.\n"
+      }
     ]
   ],
   "files": {
-    "source.py": "813df79066275b37aeac319d6e92303e1c6b8015d366c4897f092c5d46e25032"
+    "source.py": "0757f61eee1924a0ae6c71f3310057cda08f485c86c0e9008893e711ecf0e6cc"
   }
 }

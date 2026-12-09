@@ -3056,12 +3056,14 @@
     "source": "docs/studies/literature/oxford-filter-water/aiomfac_drying.py",
     "policy": "cpu",
     "device": "cpu",
-    "timeout": 120,
+    "timeout": 600,
     "inputs": [
-      "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip"
+      "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip",
+      "scripts/oxford_filter_water/humidity_cycle.py"
     ],
     "input_destinations": {
-      "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip": "aiomfac-inputs.zip"
+      "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip": "aiomfac-inputs.zip",
+      "scripts/oxford_filter_water/humidity_cycle.py": "humidity_cycle.py"
     },
     "science_inputs": [
       "packages/particula-aiomfac/src/particula_aiomfac/__init__.py",
@@ -3070,6 +3072,7 @@
       "packages/particula-aiomfac/src/particula_aiomfac/_equilibrium.py",
       "packages/particula-aiomfac/src/particula_aiomfac/data/manifest.json",
       "packages/particula-aiomfac/src/particula_aiomfac/data/parameters.npz"
-    ]
+    ],
+    "invoke": "run_humidity_cycle(step=0.5, output=\"humidity-cycle.csv\")"
   }
 }

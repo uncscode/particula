@@ -16,7 +16,7 @@ Mifflin and colleagues found wetting thresholds spanning 38–59% among 20 nm pa
 
 ## Moving one wetting threshold reverses the path through the first 45% weighing
 
-In the mixed-sulfate test we fitted the masses of two responding fractions on the drying branch. Acidic salt in one fraction remained liquid. The other followed a measured brine–crystal solubility boundary on drying and had a prescribed onset on wetting. Other material held its water constant in this comparison. About 9% of the original ammoniated sulfate inventory switched phase in the fit shown here. Allowing the other material to follow Oxford’s water correction raised that share to about 10%. At 42% onset this fraction had already wetted before the rising 45% weighing. At 46% it remained solid there and wetted before the 54% peak. On return through 45%, the fraction could retain brine. [Laboratory ammonium–sulfate solubilities](https://www.aim.env.uea.ac.uk/aim/accent/h-nh4-so4.htm)
+In the mixed-sulfate test we fitted the masses of two responding fractions on the drying branch. Acidic salt in one fraction remained liquid. The other followed a measured brine–crystal solubility boundary on drying and had a prescribed onset on wetting. Other material held its water constant in this comparison. About 9% of the original ammoniated sulfate inventory switched phase in the fit shown here. Allowing the other material to follow Oxford’s water correction raised that share to about 10%. At 42% onset this fraction had already wetted before the rising 45% weighing. At 46% it remained solid there and wetted before the 54% peak. On return through 45%, the fraction retained brine. On further drying the calculation set its water to zero at 39.07% RH, the lower limit of the laboratory solubility boundary interpolated to the chamber temperature. That cutoff is an assumption about the mixed fraction. Oxford’s weighings do not locate its crystallization point. [Laboratory ammonium–sulfate solubilities](https://www.aim.env.uea.ac.uk/aim/accent/h-nh4-so4.htm)
 
 | Mass gain at 45% RH over branch-specific 35% reference | Wetting (µg) | Drying (µg) |
 | --- | ---: | ---: |
@@ -24,7 +24,16 @@ In the mixed-sulfate test we fitted the masses of two responding fractions on th
 | Mixed domain first wets at 42%, other water constant | 49.1 | 49.2 |
 | Same masses, domain first wets at 46% or 50% | 37.5 | 49.2 |
 
-Both later thresholds give identical values at the sampled humidities. Moreover, fitting the authors' processed Figure 2 ratios reduced the changing fraction below 1%. The 46% case offers an explanation for the gap that prompted it. Finer humidity steps or phase measurements through 45–54% would test the transition directly. [Oxford et al., Figures 1–2](https://doi.org/10.5194/amt-19-7933-2026)
+Both later thresholds give identical values at the sampled humidities. Moreover, fitting the authors' processed Figure 2 ratios reduced the changing fraction below 1%. The 46% case offers an explanation for the gap that prompted it. On a finer humidity grid, the two onsets separate on the way up. An additional weighing at 48% RH on the way down would provide a control because both histories have passed the 54% peak. [Oxford et al., Figures 1–2](https://doi.org/10.5194/amt-19-7933-2026)
+
+| Prescribed first wetting of the mixed fraction | Predicted gain at 48% on wetting (µg) | Predicted gain at 48% on drying (µg) |
+| --- | ---: | ---: |
+| 46% RH | 64.7 | 64.7 |
+| 50% RH | 51.5 | 64.7 |
+
+We evaluated the five phase assignments at 71 humidity–temperature points on wetting and 74 on drying. The refined grid required 2,533 liquid-water equilibrium solves on an AMD Ryzen AI 9 HX 370 CPU. The grid includes each measured humidity and each prescribed phase boundary, with at most 0.5 percentage points RH between neighbors. Within continuous segments the largest difference between a directly solved half-step and a line through the coarser 1-point results was 0.092 µg. All five assignments recovered their original offsets at the eight branch conditions to within 0.000001 µg.
+
+Each gain uses the 35% reference on the same branch. Adding a rising 48% weighing would test the predicted 13.2 µg gap. Repeated cycles with known filter composition and a phase measurement during that hold would help distinguish a change of phase from water taken up by other material.
 
 ## This one cycle had little power to resolve a 10 µg branch difference
 
