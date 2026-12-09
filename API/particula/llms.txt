@@ -167052,7 +167052,7 @@ def _finite_flux(value: wp.vec3d)
 
 Check all three directional flux components for NaN or infinity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L325-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L329-L336)
 
 ## particula.optics.gpu._shortwave._scaled_depth
 
@@ -167074,7 +167074,7 @@ def begin_solve(status: wp.array2d(dtype=int))
 
 Mark every lane pending until all its angular launches have completed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L318-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L322-L326)
 
 ## particula.optics.gpu._shortwave.difference_flux
 
@@ -167086,7 +167086,7 @@ def difference_flux(total: wp.array2d(dtype=wp.vec3d), refs: wp.array(dtype=int)
 
 Subtract reference broadband flux at the same interface [W m⁻²].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L369-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L373-L385)
 
 ## particula.optics.gpu._shortwave.integrate_flux
 
@@ -167098,7 +167098,7 @@ def integrate_flux(flux: wp.array3d(dtype=wp.vec3d), weights: wp.array2d(dtype=F
 
 Integrate the three spectral fluxes at each column interface.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L335-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L339-L353)
 
 ## particula.optics.gpu._shortwave.integrate_radiance
 
@@ -167110,7 +167110,7 @@ def integrate_radiance(radiance: wp.array2d(dtype=F), response: wp.array2d(dtype
 
 Apply normalized wavelength weights to each directional spectrum.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L352-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L356-L370)
 
 ## particula.optics.gpu._shortwave.transport_kernel
 
@@ -167122,7 +167122,7 @@ def transport_kernel(n)
 
 Specialize local dense matrices to the number of angular ordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L41-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/gpu/_shortwave.py#L41-L319)
 
 ---
 
