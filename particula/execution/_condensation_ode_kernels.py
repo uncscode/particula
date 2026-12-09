@@ -129,6 +129,29 @@ def stage(
     result[i] = state[i] + h * value
 
 
+# Construct the weights outside JIT code so the literals enter Warp as float64.
+_RK23_ERROR_FIRST = wp.constant(wp.float64(-5.0 / 72.0))
+_RK23_ERROR_SECOND = wp.constant(wp.float64(1.0 / 12.0))
+_RK23_ERROR_THIRD = wp.constant(wp.float64(1.0 / 9.0))
+
+
+@wp.func
+def rk23_defect(
+    h: wp.float64,
+    first: wp.float64,
+    second: wp.float64,
+    third: wp.float64,
+    fourth: wp.float64,
+):
+    """Return the signed Bogacki–Shampine third minus second order increment."""
+    return h * (
+        _RK23_ERROR_FIRST * first
+        + _RK23_ERROR_SECOND * second
+        + _RK23_ERROR_THIRD * third
+        - wp.float64(0.125) * fourth
+    )
+
+
 @wp.kernel
 def error_norm(
     old: FloatVector,
@@ -144,12 +167,7 @@ def error_norm(
 ):
     """Reduce the shared Bogacki-Shampine local estimate across every lane."""
     i = wp.tid()
-    error = h * (
-        -wp.float64(5.0 / 72.0) * k1[i]
-        + wp.float64(1.0 / 12.0) * k2[i]
-        + wp.float64(1.0 / 9.0) * k3[i]
-        - wp.float64(1.0 / 8.0) * k4[i]
-    )
+    error = rk23_defect(h, k1[i], k2[i], k3[i], k4[i])
     denominator = atol[i] + rtol[i] * wp.max(
         wp.abs(old[i]), wp.abs(candidate[i])
     )

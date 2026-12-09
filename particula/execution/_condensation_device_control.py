@@ -13,8 +13,15 @@ from particula.execution._condensation_ode_kernels import (
     FloatTensor,
     FloatVector,
     IntVector,
+    rk23_defect,
 )
 from particula.execution._condensation_ros3_kernels import C21, C31, C32
+
+# Preserve the host controller and physical scale floors in float64 on device.
+_STEP_SAFETY = wp.constant(wp.float64(0.9))
+_MIN_REJECTED_STEP_FACTOR = wp.constant(wp.float64(0.1))
+_PARTICLE_SCALE_FLOOR = wp.constant(wp.float64(1e-30))
+_GAS_SCALE_FLOOR = wp.constant(wp.float64(1e-12))
 
 
 @wp.kernel
@@ -80,7 +87,7 @@ def decide(
                 wp.float64(5.0),
                 wp.max(
                     wp.float64(0.2),
-                    wp.float64(0.9)
+                    _STEP_SAFETY
                     * wp.pow(error, -wp.float64(1.0) / wp.float64(3.0)),
                 ),
             )
@@ -92,10 +99,10 @@ def decide(
         factor = wp.float64(0.5)
         if not domain:
             factor = wp.max(
-                wp.float64(0.1),
+                _MIN_REJECTED_STEP_FACTOR,
                 wp.min(
                     wp.float64(0.5),
-                    wp.float64(0.9)
+                    _STEP_SAFETY
                     * wp.pow(error, -wp.float64(1.0) / wp.float64(3.0)),
                 ),
             )
@@ -153,11 +160,11 @@ def import_physical(
         value = masses[box, slot, material]
         for m in range(masses.shape[2]):
             unit += masses[box, slot, m]
-        unit = wp.max(unit, wp.float64(1e-30))
+        unit = wp.max(unit, _PARTICLE_SCALE_FLOOR)
     else:
         index = i - mass_size
         value = gas[index // gas.shape[1], index % gas.shape[1]]
-        unit = wp.max(value, wp.float64(1e-12))
+        unit = wp.max(value, _GAS_SCALE_FLOOR)
     scale[i] = unit
     state[i] = value / unit
     initial_scaled[i] = state[i]
@@ -202,12 +209,7 @@ def rk_error(
     norm: FloatVector,
 ):
     i = wp.tid()
-    error = control[0] * (
-        -wp.float64(5.0 / 72.0) * k1[i]
-        + wp.float64(1.0 / 12.0) * k2[i]
-        + wp.float64(1.0 / 9.0) * k3[i]
-        - wp.float64(1.0 / 8.0) * k4[i]
-    )
+    error = rk23_defect(control[0], k1[i], k2[i], k3[i], k4[i])
     value = wp.abs(error) / (
         atol[i] + rtol[i] * wp.max(wp.abs(state[i]), wp.abs(candidate[i]))
     )
