@@ -14,7 +14,7 @@ Manage archive credentials and download science files.
 def _aeronet(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L178-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L199-L217)
 
 ## particula.data.sources.__main__._e3sm
 
@@ -24,7 +24,7 @@ def _aeronet(args)
 def _e3sm(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L199-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L220-L230)
 
 ## particula.data.sources.__main__._manage_credential
 
@@ -34,7 +34,7 @@ def _e3sm(args)
 def _manage_credential(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L154-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L175-L184)
 
 ## particula.data.sources.__main__._pangaea
 
@@ -44,7 +44,7 @@ def _manage_credential(args: argparse.Namespace) -> None
 def _pangaea(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L212-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L233-L245)
 
 ## particula.data.sources.__main__._parser
 
@@ -54,7 +54,7 @@ def _pangaea(args)
 def _parser() -> argparse.ArgumentParser
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L165)
 
 ## particula.data.sources.__main__._print_search
 
@@ -64,7 +64,7 @@ def _parser() -> argparse.ArgumentParser
 def _print_search(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L166-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L187-L196)
 
 ## particula.data.sources.__main__._run
 
@@ -74,7 +74,7 @@ def _print_search(args: argparse.Namespace) -> None
 def _run(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L274-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L313-L336)
 
 ## particula.data.sources.__main__._submit
 
@@ -84,7 +84,7 @@ def _run(args: argparse.Namespace) -> None
 def _submit(collection: str, path: Path) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L147-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L168-L172)
 
 ## particula.data.sources.__main__._usgs
 
@@ -94,7 +94,17 @@ def _submit(collection: str, path: Path) -> str
 def _usgs(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L241-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L280-L310)
+
+## particula.data.sources.__main__._worldcover
+
+*function*
+
+```python
+def _worldcover(args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L262-L277)
 
 ## particula.data.sources.__main__._zenodo
 
@@ -104,7 +114,7 @@ def _usgs(args)
 def _zenodo(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L227-L238)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L248-L259)
 
 ## particula.data.sources.__main__.main
 
@@ -116,4 +126,4 @@ def main(argv: list[str] | None = None) -> None
 
 Run the Particula data-source CLI.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L300-L313)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L339-L352)
