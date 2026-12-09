@@ -384,32 +384,39 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
     common = '-Werror -m "not slow and not performance"'
-    for name, suite, command in (
+    for name, suite, report, command in (
         (
             "Test remaining package",
             "package",
-            f"pytest {common} --ignore=particula/execution --ignore=particula/optics "
+            "package",
+            f"{common} --ignore=particula/execution --ignore=particula/optics "
             "--ignore=particula/integration_tests",
         ),
         (
             "Test execution, optics and wall loss",
             "execution",
-            "pytest particula/execution particula/optics "
+            "execution",
+            "particula/execution particula/optics "
             f"particula/dynamics/wall_loss/tests {common}",
         ),
         (
             "Test examples and integration",
             "examples-and-scripts",
-            f"pytest examples_tests particula/integration_tests {common}",
+            "examples",
+            f"examples_tests particula/integration_tests {common}",
         ),
         (
             "Test repository scripts",
             "examples-and-scripts",
-            "pytest scripts/tests -Werror",
+            "scripts",
+            "scripts/tests -Werror",
         ),
     ):
         assert steps[name]["if"] == f"matrix.suite == '{suite}'"
-        assert steps[name]["run"] == f"{command} --durations=10 $COVERAGE_ARGS"
+        assert steps[name]["run"] == (
+            f"python -m pytest -p scripts.ci_test_timings {command} "
+            f'--durations=20 --ci-timings="$RUNNER_TEMP/timings/{report}.json" $COVERAGE_ARGS'
+        )
     slow = jobs["slow-examples"]
     assert slow["needs"] == "release-plan"
     assert slow["if"] == "needs.release-plan.outputs.publish == 'true'"
