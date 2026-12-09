@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Water lost as Abu Dhabi aerosol filters dried</title>
+  <desc id="desc">From 45% to 19% relative humidity, twelve filters lost 92 micrograms after drift correction. At nominal volume, AIOMFAC predicts 201 micrograms if all inferred bisulfate on eight candidate filters stays liquid, and 92 micrograms with less sulfate in solution and water uptake from other material fitted.</desc>
+  <defs>
+    <pattern id="membrane" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 1h5M1 0v5" fill="none" stroke="#617679" stroke-width=".55"/>
+    </pattern>
+    <pattern id="liquid-bar" patternUnits="userSpaceOnUse" width="6" height="6">
+      <rect width="6" height="6" fill="#A44D21"/>
+      <path d="m0 6 6-6" stroke="#EFD1A5" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g transform="translate(57 41) rotate(-14)" stroke="#243E43" stroke-linejoin="round">
+    <path d="M-35 0v4c0 17 70 17 70 0V0" fill="#CAD9D2" stroke-width="1.5"/>
+    <ellipse rx="35" ry="14" fill="#FBF2E3" stroke-width="1.6"/>
+    <ellipse rx="29" ry="10.2" fill="url(#membrane)" stroke-width=".7"/>
+    <g fill="#617679" stroke="none"><circle cx="-12" cy="1" r="1.6"/><circle cx="4" cy="-4" r="1.1"/><circle cx="10" cy="2" r="2.1"/><circle cx="-1" cy="4" r="1.4"/><circle cx="19" cy="-2" r="1.2"/><circle cx="-19" cy="-3" r="1.1"/></g>
+  </g>
+  <g font-family="DejaVu Sans, sans-serif" fill="#243E43">
+    <text x="102" y="33" font-size="17" font-weight="bold">Abu Dhabi filters</text>
+    <text x="102" y="54" font-size="13">PM₂.₅ • 45% → 19% RH</text>
+    <path d="M20 72h260" stroke="#B3B8AA" stroke-width="1"/>
+    <text x="20" y="94" font-size="15.5" font-weight="bold">Mass lost on drying (µg)</text>
+    <text x="20" y="126" font-size="13">Measured · drift-corrected</text>
+    <rect x="20" y="136" width="91.9" height="13" fill="#243E43"/>
+    <text x="120" y="149" font-size="15" font-weight="bold">92</text>
+    <text x="20" y="185" font-size="13">AIOMFAC · all inferred bisulfate liquid</text>
+    <rect x="20" y="195" width="200.6" height="13" fill="url(#liquid-bar)"/>
+    <text x="229" y="208" font-size="15" font-weight="bold">201</text>
+    <text x="20" y="244" font-size="13">AIOMFAC · less sulfate liquid, fitted</text>
+    <rect x="20" y="254" width="92.1" height="13" fill="#135963"/>
+    <text x="120" y="267" font-size="15" font-weight="bold">92</text>
+  </g>
+  <g transform="translate(263 12)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+</svg>
