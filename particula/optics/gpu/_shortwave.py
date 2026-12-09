@@ -44,6 +44,7 @@ def transport_kernel(n):  # noqa: C901 - specialize one Warp module per size
     size = 2 * n + 1
     matrix_type = wp.types.matrix((n, n), F)
     vector_type = wp.types.vector(n, F)
+    column_type = wp.types.vector(size, F)
     generator_type = wp.types.matrix((size, size), F)
     module = wp.get_module(f"{__name__}.ordinates_{n}")
     module.options.update(max_unroll=1, enable_backward=False)
@@ -135,29 +136,32 @@ def transport_kernel(n):  # noqa: C901 - specialize one Warp module per size
             bound *= F(0.5)
             scale *= F(0.5)
             doubles += 1
-        exponential = generator_type()
-        for i in range(size):
-            exponential[i, i] = F(1.0)
-        term = exponential
-        scaled = scale * generator
-        for order in range(1, 17):
-            term = (term * scaled) * (F(1.0) / F(order))
-            exponential += term
-
+        generator *= scale
         uu = matrix_type()
         ud = matrix_type()
         du = matrix_type()
         dd = matrix_type()
         up_source = vector_type()
         down_source = vector_type()
-        for i in range(n):
-            up_source[i] = -exponential[n + i, size - 1]
-            down_source[i] = exponential[i, size - 1]
-            for j in range(n):
-                uu[i, j] = exponential[n + i, n + j]
-                ud[i, j] = -exponential[n + i, j]
-                du[i, j] = exponential[i, n + j]
-                dd[i, j] = exponential[i, j]
+        # Apply the Taylor polynomial to each basis vector. Only its current
+        # column and term need to be live alongside the scaled generator.
+        for j in range(size):
+            column = column_type()
+            column[j] = F(1.0)
+            term = column
+            for order in range(1, 17):
+                term = (generator * term) * (F(1.0) / F(order))
+                column += term
+            for i in range(n):
+                if j < n:
+                    dd[i, j] = column[i]
+                    ud[i, j] = -column[n + i]
+                elif j < 2 * n:
+                    du[i, j - n] = column[i]
+                    uu[i, j - n] = column[n + i]
+                else:
+                    down_source[i] = column[i]
+                    up_source[i] = -column[n + i]
         eliminate = inverse(uu, eye)
         r = eliminate * ud
         su = eliminate * up_source
