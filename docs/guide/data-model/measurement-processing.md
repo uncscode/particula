@@ -138,9 +138,23 @@ The operation converts volumetric flow to cm³/s. At 0.60 L/min the
 counter samples 10 cm³/s. A rate of 100 counts/s gives 10 cm⁻³. In the
 [worked calibration change](../../studies/examples/calibrated_particle_count.py),
 doubling the calibrated flow to 1.20 L/min halves the inferred concentration
-to 5 cm⁻³ at the same rate. A zero
-rate with a valid positive flow gives zero. A zero flow or missing
-matching flow reading gives a null concentration with its reason. Quality
+to 5 cm⁻³ at the same rate.
+
+### Diagnose a missing concentration
+
+Three rows of the synthetic run distinguish a measured zero from two ways
+to lose the flow denominator. Use the flags and parent IDs to decide which
+source record to inspect.
+
+| Time (UTC) | Concentration (cm⁻³) | What to check |
+| --- | --- | --- |
+| 00:00:01 | 0 | The detector reported zero with positive flow. Include this measured value in a mean. |
+| 00:00:03 | null | `nonpositive:sample_flow` identifies a matched flow reading of zero. Inspect the voltage and calibration for that reading. |
+| 00:00:04 | null | `unmatched:sample_flow` identifies an absent flow timestamp. The rate parent exists and the flow parent ID is null. Compare the two instrument clocks and their recording intervals. |
+
+For this five-row run, the three valid concentrations are 10, 0 and
+10 cm⁻³. Their sample mean is about 6.67 cm⁻³. Filling both nulls with zero
+would lower the mean to 4 cm⁻³ and hide the missing flow evidence. Quality
 flags from both input readings travel with the result. This calculation
 assumes the declared volume basis and one count per detected particle.
 Corrections for coincidence and detection efficiency require instrument

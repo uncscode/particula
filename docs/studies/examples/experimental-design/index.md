@@ -8,6 +8,15 @@ to start from your own aerosol state. The two-size collision example provides
 an analytical starting point. The [theory guide](../../../theory/methods/experimental-design.md)
 explains the probabilities and how to transfer the decision rule to observations.
 
+## Choose a comparison by the measurement you can change
+
+| Experimental choice | What to compare in the worked study |
+| --- | --- |
+| Prepare more chambers or recalibrate the size channels? | In the [collision experiment](coagulation.py), compare paired tracer losses across runs that share one calibration. Common dilution cancels between sizes, while relative channel drift persists across preparations. |
+| Count more particles at each supersaturation or tighten its calibration? | In the [activation scan](activation.py), compare the displacement of activation curves across dry sizes after refitting the activity law and calibration. |
+| Add a vapor trap to a diameter measurement? | In the [evaporation experiment](evaporation.py), compare two trap detection limits. A reading below threshold can distinguish models if they predict different amounts of vapor above that limit. |
+| Measure a product fragment during a purge? | In the [chemistry experiment](chemistry.py), follow the gas and particle signals through the purge and test what the product-sensitive channel adds to the bulk measurements. |
+
 <!-- STUDY_LIST_START -->
 - [Which particle losses distinguish two collision kernels?](coagulation.py)
 - [Can a DMA–CCN scan resolve organic co-condensation?](activation.py)

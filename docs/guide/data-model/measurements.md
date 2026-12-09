@@ -127,8 +127,19 @@ path.write_text(json.dumps(profile, indent=2), encoding="utf-8")
 validate_profile(path, source="bench.csv").raise_for_errors()
 layout = inspect_source("bench.csv", path)
 product = Instrument(path).read("bench.csv")
-print(product.frame["count_rate"].to_list())  # [100.0, 120.0]
+print(product.frame.select("time_utc", "count_rate", "temperature"))
 ```
+
+### Check the first reading against the logger
+
+Match the first source row to the three imported fields before applying
+this profile to a longer file. Unix time 1700000000 becomes
+2023-11-14 22:13:20 UTC, 100 pulses per second stays 100 counts/s, and
+20 °C becomes 293.15 K. The second row is one second later at 294.15 K.
+A temperature near 20 in the imported table would suggest that Celsius
+was declared as kelvin. A shifted timestamp with the correct count rate
+calls for checking the clock encoding and units separately from the field
+mapping.
 
 To inspect the rules for writing profiles, call `describe_profile()` with no
 argument. Its JSON Schema lists the available top-level keys under

@@ -42,11 +42,16 @@ Slot examples continue the container construction shown here; follow the
 require Warp installed and select its CPU device explicitly; no CUDA evidence
 is implied. Native transfers and caller-owned scratch remain visible.
 
-Instrument exports have a separate profile-driven reader for time, units,
-coordinates and quality flags. [Read instrument measurements](measurements.md).
-For products from several deployments, [compare instruments on a common time
-grid](measurement-collections.md) or [apply a calibration and derive a
-measurement product](measurement-processing.md).
+## Use instrument measurements with a simulation
+
+Choose the conversion from the quantity recorded by the instrument. A UTC timestamp lets you align two measurements. For a concentration comparison, also match the particle size range, sampling interval and volume basis.
+
+| What you have | What to do next |
+| --- | --- |
+| A raw counter log or mobility-sizer export | [Choose an import profile](measurements.md#choose-an-import-profile) that declares the clock, units and channel coordinates. Keep the diagnostics with the imported scans. |
+| A counter rate in counts/s and a calibrated flow from the same inlet | [Pair the rate and flow](measurement-processing.md#pair-the-count-rate-with-the-calibrated-sample-flow) to obtain a number concentration. At 100 counts/s and 10 cm³/s, the inferred concentration is 10 cm⁻³ for one detected particle per count. |
+| Concentrations or rates from instruments with different sampling schedules | [Compare on a common UTC grid](measurement-collections.md#assign-observations-to-minutes). Check each field’s units and number of valid observations before interpreting the difference between two series. |
+| A simulated bin or resolved population | [Inspect the represented counts and box volume](ownership.md#raw-fields-and-derived-quantities) and read `aerosol.particles.number_density` for the box total in m⁻³. An observed 10 cm⁻³ corresponds to 10⁷ m⁻³. |
 
 For original terrain, atmospheric observations and reanalysis files, compare
 the [data sources and access requirements](../data-sources/index.md).
