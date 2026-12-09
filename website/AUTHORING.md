@@ -19,6 +19,9 @@ the result page links back to that equation.
 Keep a report, its script and a frozen specification together as one sidebar
 choice. A collection with seven choices merits review for subject or task
 groups. Make each group landing meaningful in the installed Markdown bundle.
+In the literature gallery, use a level-two heading for a subject and optional
+level-three headings for subgroups. Place each card grid under its heading.
+The sidebar and installed Markdown follow this hierarchy.
 Run `python scripts/docs_studies.py sync` to regenerate the marked lists in the
 installed Markdown. Verify them with `python scripts/docs_studies.py check`.
 Study reports list each companion calculation with its code and downloads in

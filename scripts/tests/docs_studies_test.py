@@ -200,7 +200,7 @@ def test_portable_literature_groups_follow_gallery_across_directories(tmp_path):
         "# Literature analyses\n\n## Measured drops\n\n"
         '<div class="study-figures">\n\n'
         f"[![Drops](drops.png) Drops]({absolute})\n\n</div>\n\n"
-        '## Organic aerosols\n\n<div class="study-figures">\n\n'
+        '## Organic aerosols\n\n### Growth below saturation\n\n<div class="study-figures">\n\n'
         "[![Aerosols](aerosols.png) Aerosols](archive/first.md)\n\n</div>\n\n"
         "<!-- STUDY_LIST_START -->\n<!-- STUDY_LIST_END -->\n"
     )
@@ -218,15 +218,17 @@ def test_portable_literature_groups_follow_gallery_across_directories(tmp_path):
         "Measured drops",
         "Organic aerosols",
     ]
-    assert [group["items"][0]["slug"] for group in groups] == [
-        docs_studies.route(second),
-        docs_studies.route(first),
-    ]
+    assert groups[0]["items"][0]["slug"] == docs_studies.route(second)
+    (subgroup,) = groups[1]["items"]
+    assert subgroup["label"] == "Growth below saturation"
+    assert subgroup["anchor"] == "growth-below-saturation"
+    assert subgroup["items"][0]["slug"] == docs_studies.route(first)
     assert docs_studies.offline_indexes(catalog, write=True) == []
     listing = path.read_text().split("<!-- STUDY_LIST_START -->")[1].strip()
     assert listing == (
         "**Measured drops**\n\n- [Drops](second.py)\n\n"
-        "**Organic aerosols**\n\n- [Aerosols](archive/first.md)\n\n"
+        "**Organic aerosols**\n\n- **Growth below saturation**\n"
+        "  - [Aerosols](archive/first.md)\n\n"
         "Related collections: [Historical collection](archive/index.md)\n"
         "<!-- STUDY_LIST_END -->"
     )

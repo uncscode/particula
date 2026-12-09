@@ -6,6 +6,7 @@ import json
 import os
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -20,6 +21,15 @@ CATEGORIES = {
 STUDIES = "docs/studies"
 LITERATURE = f"{STUDIES}/literature"
 SCRIPT_INDEX = f"{STUDIES}/scripts.md"
+
+
+@dataclass
+class GalleryGroup:
+    """An illustrated literature section and its optional subgroups."""
+
+    label: str
+    sources: list[str] = field(default_factory=list)
+    children: list["GalleryGroup"] = field(default_factory=list)
 
 
 def route(source):
@@ -232,50 +242,68 @@ class StudyCatalog:
             return []
         by_route = {route(source): source for source in expected}
         content = gallery.read_text().split("<!-- STUDY_LIST_START -->")[0]
-        sections = re.split(r"^## (.+)$", content, flags=re.M)
+        sections = re.split(r"^(#{2,3}) (.+)$", content, flags=re.M)
         groups = []
         seen = set()
-        for label, section in zip(sections[1::2], sections[2::2], strict=True):
+        parent = None
+        for level, label, section in zip(
+            sections[1::3], sections[2::3], sections[3::3], strict=True
+        ):
+            group = GalleryGroup(label)
+            if level == "##":
+                parent = group
+                groups.append(group)
             cards = re.search(
                 r'<div class="study-figures">(.*?)</div>', section, flags=re.S
             )
             if not cards:
                 continue
-            sources = []
-            for card in cards[1].strip().split("\n\n"):
-                link = re.search(r"\]\(([^()\s]+)\)\s*$", card)
-                if not card.startswith("[![") or not link:
-                    self.errors.append(f"{label}: malformed literature card")
-                    continue
-                url = urlsplit(link[1])
-                if url.netloc == "uncscode.github.io" and url.path.startswith(
-                    "/particula/"
-                ):
-                    slug = url.path.removeprefix("/particula/").rstrip("/")
-                elif not url.netloc and not url.scheme:
-                    target = os.path.normpath(
-                        os.path.join(LITERATURE, url.path)
-                    )
-                    slug = route(target)
-                else:
-                    slug = ""
-                source = by_route.get(slug)
-                if not source or source in seen:
+            if level == "###":
+                if parent is None:
                     self.errors.append(
-                        f"{label}: unknown or duplicate literature study "
-                        f"{link[1]}"
+                        f"{label}: missing parent gallery heading"
                     )
                     continue
-                sources.append(source)
-                seen.add(source)
-            self._check_choices(
-                f"{LITERATURE}#{self._gallery_anchor(label)}",
-                [self.title(s) for s in sources],
-            )
-            groups.append((label, sources))
+                parent.children.append(group)
+            self._read_gallery_cards(group, cards[1], by_route, seen)
+        groups = [group for group in groups if group.sources or group.children]
+        for group in groups:
+            for section in (group, *group.children):
+                choices = [self.title(source) for source in section.sources]
+                choices.extend(child.label for child in section.children)
+                self._check_choices(
+                    f"{LITERATURE}#{self._gallery_anchor(section.label)}",
+                    choices,
+                )
         for source in sorted(expected - seen):
             self.errors.append(f"{source}: missing literature gallery card")
         return groups
+
+    def _read_gallery_cards(self, group, cards, by_route, seen):
+        for card in cards.strip().split("\n\n"):
+            link = re.search(r"\]\(([^()\s]+)\)\s*$", card)
+            if not card.startswith("[![") or not link:
+                self.errors.append(f"{group.label}: malformed literature card")
+                continue
+            url = urlsplit(link[1])
+            if url.netloc == "uncscode.github.io" and url.path.startswith(
+                "/particula/"
+            ):
+                slug = url.path.removeprefix("/particula/").rstrip("/")
+            elif not url.netloc and not url.scheme:
+                target = os.path.normpath(os.path.join(LITERATURE, url.path))
+                slug = route(target)
+            else:
+                slug = ""
+            source = by_route.get(slug)
+            if not source or source in seen:
+                self.errors.append(
+                    f"{group.label}: unknown or duplicate literature study "
+                    f"{link[1]}"
+                )
+                continue
+            group.sources.append(source)
+            seen.add(source)
 
     def _group(self):
         orders = {}
@@ -316,7 +344,7 @@ class StudyCatalog:
                 children.insert(0, SCRIPT_INDEX)
             if folder == LITERATURE:
                 self._check_choices(
-                    folder, [g[0] for g in self.literature_groups]
+                    folder, [group.label for group in self.literature_groups]
                 )
             else:
                 self._check_choices(
@@ -343,26 +371,27 @@ class StudyCatalog:
     def navigation(self, folder=STUDIES):
         """Build the sidebar from primary study homes."""
         if folder == LITERATURE:
-            groups = []
-            for label, sources in self.literature_groups:
-                items = []
-                for source in sources:
-                    item = self._menu_entry(source)
-                    if source in self.secondary[folder]:
-                        item["secondary"] = True
-                    items.append(item)
-                groups.append(
-                    {
-                        "label": label,
-                        "slug": route(folder),
-                        "anchor": self._gallery_anchor(label),
-                        "items": items,
-                    }
-                )
-            return groups
+            return [
+                self._gallery_menu(group) for group in self.literature_groups
+            ]
         return [
             self._menu_entry(source) for source in self.by_collection[folder]
         ]
+
+    def _gallery_menu(self, group):
+        items = []
+        for source in group.sources:
+            item = self._menu_entry(source)
+            if source in self.secondary[LITERATURE]:
+                item["secondary"] = True
+            items.append(item)
+        items.extend(self._gallery_menu(child) for child in group.children)
+        return {
+            "label": group.label,
+            "slug": route(LITERATURE),
+            "anchor": self._gallery_anchor(group.label),
+            "items": items,
+        }
 
     def _menu_entry(self, source):
         item = {"label": self.title(source), "slug": route(source)}
@@ -460,9 +489,17 @@ def _portable_listing(catalog, source, links):
 
     if source == f"{LITERATURE}/index.md":
         groups = []
-        for label, sources in catalog.literature_groups:
-            items = [f"- {link(catalog.title(s), s)}" for s in sources]
-            groups.append(f"**{label}**\n\n" + "\n".join(items))
+        for group in catalog.literature_groups:
+            lines = [f"**{group.label}**"]
+            lines.extend(
+                f"- {link(catalog.title(s), s)}" for s in group.sources
+            )
+            for child in group.children:
+                lines.append(f"- **{child.label}**")
+                lines.extend(
+                    f"  - {link(catalog.title(s), s)}" for s in child.sources
+                )
+            groups.append(lines[0] + "\n\n" + "\n".join(lines[1:]))
         collections = [
             link(title, target)
             for title, target in links
