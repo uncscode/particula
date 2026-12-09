@@ -48,7 +48,21 @@ print(f"{contrast.integrate(contrast.up[0]):+.1f} W/m²")
 ```
 
 Dusty ground returns 258.2 W/m² more sunlight to the top of this clear column
-than the ocean does. For a broadband calculation, the reference provides
+than the ocean does. To trace where that energy came from, integrate the
+same difference at the ground and across the air layers.
+
+```python
+ground_change = contrast.integrate(contrast.net_down[-1])
+air_change = contrast.integrate(contrast.absorption.sum(axis=0))
+print(f"Ground {ground_change:+.1f} W/m², air {air_change:+.1f} W/m²")
+```
+
+The ground absorbs 284.2 W/m² less over dusty ground. Of that difference,
+258.2 W/m² leaves the column at the top and 26.0 W/m² is absorbed in the
+air as reflected sunlight travels back through it. With identical incoming
+sunlight, these three signed changes sum to zero within rounding.
+
+For a broadband calculation, the reference provides
 reduced quadrature. Full REPTRAN quadrature gives finer band averages.
 To check angular convergence, increase the stream count while holding the
 spectral grid fixed. A satellite sees a directional radiance. Match its

@@ -22,6 +22,31 @@ For a spectrum reported as dN/dlog₁₀D, supply its diameter edges to
 [native spectrum functions](../data-model/index.md) to recover integrated
 densities on those edges.
 
+### Convert a measured size spectrum before fitting
+
+Suppose two adjacent diameter bins span 100–125 and 125–250 nm, each with
+a reported dN/dlog₁₀D of 1,000 cm⁻³ per decade. The wider bin contains
+more particles even though both ordinates are equal. Convert the instrument
+units to SI, then let the grid integrate over each logarithmic bin width.
+
+```python
+import numpy as np
+from particula.optics.retrieval import OpticalGrid
+
+grid = OpticalGrid.from_diameter_bins(
+    np.array([100, 125, 250]) * 1e-9,
+    np.array([1000, 1000]) * 1e6,
+    [550e-9],
+    measure="dN_dlog10D",
+)
+print(grid.number_density[0] / 1e6)  # particles/cm³ in each bin
+```
+
+The two concentrations are about 96.9 and 301.0 cm⁻³. Their sum checks
+the particle inventory entering the optical calculation. If the instrument
+already reports integrated concentration in each bin, convert it to m⁻³
+and choose `measure="bin_density"` to preserve those counts.
+
 Determine which part of the light field each channel measures.
 `OpticalObservations` can combine bulk extinction, scattering and absorption
 coefficients, average them over wavelength or time, and use a full

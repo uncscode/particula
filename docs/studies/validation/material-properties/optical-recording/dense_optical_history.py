@@ -516,6 +516,14 @@ if __name__ == "__main__":
 # adds work before saving. The chosen accommodation coefficient controls
 # the timescale in this illustrative calculation.
 #
+# How much of the transient would six snapshots recover? At 550 nm,
+# linearly interpolating the six CUDA snapshot values onto the 181 recording
+# times gives its largest absolute error at 13.2 s, between the snapshots
+# at 9 and 18 s. The interpolation gives 3,987 Mm⁻¹ while the dense record
+# gives 4,020 Mm⁻¹. Agreement at the snapshot times checks the optical
+# calculation. The 34 Mm⁻¹ interpolation error measures the curvature
+# missed between them on this trajectory.
+#
 # To choose a cadence for your experiment, rerun the same physical trajectory
 # at a coarser optical sampling interval and compare the largest missed
 # extinction change with your measurement uncertainty. Save full snapshots

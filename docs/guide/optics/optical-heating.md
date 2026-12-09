@@ -22,6 +22,22 @@ Weight the individual contributions by the represented number per air volume
 when comparing them with a bulk energy budget.
 [Optical calculations](index.md) · [Solar flux through a parcel or column](solar-flux.md)
 
+### Convert a lamp spectrum to particle power
+
+A spectrometer may report irradiance per nanometre. For example, an
+approximately flat 2 W m⁻² nm⁻¹ from 500 to 510 nm contributes 20 W m⁻²
+to the band. Supply 20 for that band in the irradiance sequence, paired
+with its representative wavelength in `OpticalConfig`. For a channel
+already reported in W m⁻² over the band, use the reported value directly.
+A varying spectrum requires integration over the channel.
+
+For an illustrative absorption cross section of 0.5 µm² at the representative
+wavelength, the absorbed power is 20 W m⁻² × 0.5 × 10⁻¹² m² = 10 pW per
+droplet. At 10⁸ such droplets per m³, that band supplies 10⁻³ W m⁻³ of air.
+Over a 0.2 s step with this power held fixed, the absorbed energy increment
+is 2 × 10⁻⁴ J m⁻³. Compare the increment with the change between successive
+cumulative energy records.
+
 The heating step evaluates absorption when its turn in the process sequence
 begins. It solves the per-particle temperature balance with gas conduction,
 grey infrared emission, sensible heat and latent cooling. Evaporated water

@@ -9,6 +9,18 @@ a homogeneous sphere scatters and absorbs light. To predict what an instrument
 sees through a sample, you also need the particle size distribution and the
 distance the light travels. Start with the guide that matches your observable.
 
+## Match an extinction measurement to the model
+
+An instrument may report an extinction coefficient in inverse megametres (Mm⁻¹), a path optical depth, or a transmitted fraction. Check the wavelength and the quantity in the instrument record before comparing values.
+
+| Instrument result | Model quantity to compare |
+| --- | --- |
+| An extinction coefficient of 100 Mm⁻¹ | Compare with the [population extinction coefficient](population-extinction.md#population-coefficients-and-path-geometry) at the same wavelength. Convert the measurement to 0.0001 m⁻¹. |
+| Optical depth along a 1 km path | Integrate extinction along the actual light path. A uniform 0.0001 m⁻¹ gives an optical depth of 0.10. For a layered path, sum each layer’s coefficient times the distance traveled in it. |
+| The fraction of a direct beam transmitted along that path | Apply Beer’s law to the path optical depth. At 0.10 the fraction is exp(−0.10), about 0.905. If the detector also collects scattered light, account for its [angular acceptance](sphere-scattering.md#how-much-scattered-light-enters-a-collection-cone). |
+
+For a time series, [read the wavelength from the optical history](optical-history.md#select-a-channel-from-the-saved-wavelengths). Keep the path length and wavelength with the measured values so the same comparison can be repeated for each sample.
+
 ## From one particle to a column
 
 <span id="physical-scope-and-units"></span><span id="particle-spectra-and-retained-absorption"></span><span id="angular-scattering-and-polarization"></span><span id="scientific-basis"></span><span id="device-calculations"></span>

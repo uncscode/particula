@@ -80,6 +80,24 @@ divides by total scattering so element 11 integrates to one over solid angle.
 Always use the wavelength, medium and scattering cross section of the same
 particle calculation.
 
+### How much scattered light enters a collection cone?
+
+A detector with finite angular acceptance collects a range of scattering
+directions. For an unpolarized beam incident on a sphere and uniform
+acceptance around the beam axis, integrate the differential cross section
+over the cone. An angular ring has solid angle
+$2\pi\sin(\theta)\,d\theta$, with $\theta=0$ along the forward beam.
+
+For the 500 nm radius sphere at 550 nm in the
+[worked angular comparison](../../studies/validation/material-properties/sphere-optics/sphere_optics.py),
+a cone spanning 0–30° collects a scattering cross section of about
+2.47 × 10⁻¹² m². Integration over 0–180° gives 3.08 × 10⁻¹² m², so about
+80% of the scattered power enters the forward cone. To reproduce the
+fraction, sample the unpolarized differential cross section on a grid that
+includes the cone edge, weight it by the ring solid angle and divide by
+the full-sphere integral. Integrate over the instrument's actual azimuthal
+coverage and sensitivity when its acceptance varies across the cone.
+
 The scattering-plane Stokes convention is:
 
 - `I = |E_parallel|² + |E_perpendicular|²`.

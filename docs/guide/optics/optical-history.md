@@ -26,7 +26,6 @@ from particula.execution.cpu_simulation import CPUSimulation
 from particula.execution.optical_recording import (
     OpticalHistory,
     OpticalObserver,
-    read_optical_history,
 )
 from particula.execution.recording import run_until
 from particula.optics import OpticalConfig
@@ -43,16 +42,35 @@ history = OpticalHistory(
 observer = OpticalObserver(owner, history, batch_size=32)
 run_until(owner, 1.0, optics=observer, optical_initial=True)
 
-for metadata, arrays in read_optical_history(history.path):
+```
+
+## Select a channel from the saved wavelengths
+
+Each batch records its vacuum wavelengths in metres. Find the requested
+wavelength in that list before slicing the (time, box, wavelength) array.
+`OpticalConfig` requires increasing wavelengths. With 450, 550 and 700 nm,
+550 nm is the second channel. If a later run records only 550 and 700 nm,
+the same lookup finds it in the first column.
+
+```python
+import numpy as np
+from particula.execution.optical_recording import read_optical_history
+
+for metadata, arrays in read_optical_history("optics.sqlite"):
+    wavelengths = np.asarray(metadata["wavelength_m"])
+    matches = np.flatnonzero(np.isclose(wavelengths, 550e-9, rtol=1e-12, atol=0))
+    if matches.size != 1:
+        raise ValueError(f"Expected one 550 nm channel; saved wavelengths (m): {wavelengths}")
     time_s = arrays["time"]
-    extinction_550 = arrays["extinction"][:, 0, 1]  # m⁻¹, first box at 550 nm
+    extinction_550 = arrays["extinction"][:, 0, matches.item()]  # m⁻¹ in the first box
     rh = arrays["relative_humidity"][:, 0]
     print(time_s[0], time_s[-1], extinction_550[0], extinction_550[-1])
 ```
 
 The initial observation and eight 0.125 s steps give nine samples. At
 550 nm, extinction rises from 0.00282 to 0.00313 m⁻¹ during the first second.
-The wavelength index in the snippet selects that channel in the first box.
+If 550 nm is absent, use the listed channels to choose a recorded wavelength
+or calculate the missing channel from a saved aerosol state.
 
 With `water_vapor` set to the
 native gas species name, the reader also returns relative humidity on the
