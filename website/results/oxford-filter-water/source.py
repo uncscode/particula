@@ -157,140 +157,170 @@ def drying_figure(rows):
 
 
 # %% [markdown]
-# ## Follow the same humidity in both directions
+# ## Trace the aqueous response between weighings
 #
-# Lines connect the reported steps in sequence. Each branch has its own
-# 35% reference. The second panel shows the exploratory calculation that
-# allows one mixed domain to wet at 46% RH and retain liquid on drying.
-# The lower panel compares the models where the observed paths separate
-# most clearly. The 42% and 46% thresholds apply to the same mixed domain.
-# The sodium-bearing calculation keeps its phases fixed across the cycle.
+# Each line uses forward AIOMFAC evaluations at intermediate humidities.
+# The measured offsets appear only at Oxford's sampled humidities. Their
+# whiskers show one standard error after correcting for evaporation. All
+# values use the approximately 35% reference on their own branch.
+#
+# Follow the wetting curves toward higher RH, then the drying curves back
+# toward lower RH. In the threshold cases one mixed domain starts dry.
+# Gaps in a line separate the prescribed states on either side of a phase
+# switch. The detailed panel compares two wetting thresholds that produced
+# the same predictions at Oxford's measured humidities.
 
 
 # %%
-def cycle_figure(rows):
-    """Show the observed and modeled branches and compare their 45% offsets."""
-    fig = plt.figure(figsize=(7.6, 6.1))
-    grid = fig.add_gridspec(
-        2,
-        2,
-        left=0.11,
-        right=0.98,
-        top=0.88,
-        bottom=0.09,
-        hspace=0.60,
-        wspace=0.23,
-        height_ratios=[1.35, 1],
+def plot_path(ax, rows, **style):
+    """Connect consecutive evaluated points within each phase state."""
+    x = []
+    y = []
+    for point in rows:
+        if point["state"] == "after" and x:
+            # Two rows at the same RH straddle an imposed state change.
+            ax.plot(x, y, **style)
+            x, y = [], []
+        x.append(float(point["rh_pct"]))
+        y.append(float(point["offset_ug"]))
+    if x:
+        ax.plot(x, y, **style)
+
+
+def cycle_figure(observations, predictions):
+    """Overlay observed offsets on five forward curves and detail a proposed test."""
+    fig, axes = plt.subplots(3, 2, figsize=(7.6, 7.8))
+    fig.subplots_adjust(
+        left=0.11, right=0.97, top=0.90, bottom=0.08, hspace=0.47, wspace=0.22
     )
-    panels = [fig.add_subplot(grid[0, i]) for i in range(2)]
-    for ax, column, title in zip(
-        panels,
-        ["observed_ug", "wet_at_46_ug"],
-        ["Measured filter deposits", "AIOMFAC · wet at 46%"],
-        strict=True,
-    ):
-        for branch, style in (("wetting", WET), ("drying", DRY)):
-            points = sorted(
-                (r for r in rows if r["branch"] == branch),
-                key=lambda r: float(r["rh_percent"]),
-                reverse=branch == "drying",
+    models = [
+        ("acid_only", "All inferred bisulfate liquid"),
+        ("mineral_sodium_bisulfate", "Partly solid · sodium-bearing"),
+        ("delayed_42", "Mixed domain · wet at 42%"),
+        ("delayed_46", "Mixed domain · wet at 46%"),
+        ("delayed_50", "Mixed domain · wet at 50%"),
+    ]
+    for ax, (case, title) in zip(axes.flat, models):
+        for name, style, observed_branch in (
+            ("ascending", WET, "wetting"),
+            ("descending", DRY, "drying"),
+        ):
+            path = [
+                r
+                for r in predictions
+                if r["case"] == case and r["branch"] == name
+            ]
+            plot_path(
+                ax,
+                path,
+                color=style["color"],
+                linestyle=style["linestyle"],
+                lw=1.65,
+                zorder=2,
             )
-            x = [float(r["rh_percent"]) for r in points]
-            y = [float(r[column]) for r in points]
-            ax.plot(x, y, **style, lw=1.6, ms=7, markerfacecolor="white")
-            if column == "observed_ug":
-                for r in points:
-                    if r["observed_se_ug"]:
-                        ax.errorbar(
-                            float(r["rh_percent"]),
-                            float(r[column]),
-                            yerr=float(r["observed_se_ug"]),
-                            fmt="none",
-                            color=style["color"],
-                            capsize=3,
-                            lw=1.1,
-                        )
-        ax.set(
-            xlim=(16, 57),
-            ylim=(-60, 120),
-            xticks=[20, 35, 45, 54],
-            yticks=[-50, 0, 50, 100],
-            xlabel="Relative humidity (%)",
-        )
-        ax.set_title(title, loc="left", weight="bold")
+            points = [
+                r
+                for r in observations
+                if r["branch"] == observed_branch and r["observed_se_ug"]
+            ]
+            ax.errorbar(
+                [float(r["rh_percent"]) for r in points],
+                [float(r["observed_ug"]) for r in points],
+                yerr=[float(r["observed_se_ug"]) for r in points],
+                fmt=style["marker"],
+                color=style["color"],
+                markerfacecolor="white",
+                elinewidth=0.9,
+                capsize=2.5,
+                ms=6.5,
+                zorder=4,
+            )
         ax.axhline(0, lw=0.7, color=GRAY, zorder=0)
-        ax.grid(alpha=0.13)
-    panels[0].set_ylabel("Change from 35% RH (µg)")
-    panels[1].tick_params(labelleft=False)
+        ax.set_title(title, loc="left", weight="bold")
+        ax.set(
+            xlim=(17, 56),
+            xticks=[20, 35, 45, 54],
+            ylim=(-60, 120),
+            yticks=[-50, 0, 50, 100],
+        )
+        if case == "acid_only":
+            ax.set(ylim=(-125, 230), yticks=[-100, 0, 100, 200])
+        ax.grid(alpha=0.14)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Change from 35% RH (µg)")
+    axes[2, 0].set_xlabel("Relative humidity (%)")
+
+    detail = axes[2, 1]
+    for threshold, color, dash in (
+        (46, TEAL, "-"),
+        (50, "#68528A", (0, (3, 2))),
+    ):
+        path = [
+            r
+            for r in predictions
+            if r["case"] == f"delayed_{threshold}"
+            and r["branch"] == "ascending"
+            and 44 <= float(r["rh_pct"]) <= 52
+        ]
+        plot_path(detail, path, color=color, linestyle=dash, lw=1.9)
+        at48 = next(
+            float(r["offset_ug"]) for r in path if float(r["rh_pct"]) == 48
+        )
+        detail.plot(48, at48, marker="o", color=color, ms=4)
+        detail.annotate(
+            f"Wet at {threshold}%\n{at48:.1f} µg",
+            (48, at48),
+            xytext=(-5, 8) if threshold == 46 else (5, -8),
+            textcoords="offset points",
+            color=color,
+            va="bottom" if threshold == 46 else "top",
+            ha="right" if threshold == 46 else "left",
+            fontsize=9,
+            linespacing=1.1,
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5},
+        )
+    detail.axvline(48, color=GRAY, ls=":", lw=0.9, zorder=0)
+    detail.set(
+        xlim=(43.5, 52.5),
+        xticks=[44, 46, 48, 50, 52],
+        xlabel="Relative humidity (%)",
+        ylabel="Change from 35% RH (µg)",
+    )
+    detail.grid(alpha=0.14)
+    detail.set_title(
+        "Wetting detail · a test at 48%", loc="left", weight="bold"
+    )
+    handles = []
+    for style, label in ((WET, "wetting"), (DRY, "drying")):
+        handles.append(
+            Line2D(
+                [],
+                [],
+                color=style["color"],
+                ls=style["linestyle"],
+                label=f"AIOMFAC {label}",
+            )
+        )
+    for style, label in ((WET, "wetting"), (DRY, "drying")):
+        handles.append(
+            Line2D(
+                [],
+                [],
+                color=style["color"],
+                marker=style["marker"],
+                ls="none",
+                markerfacecolor="white",
+                label=f"Measured {label}",
+            )
+        )
     fig.legend(
-        handles=[
-            Line2D(
-                [],
-                [],
-                **WET,
-                markerfacecolor="white",
-                label="Wetting · humidity rises",
-            ),
-            Line2D(
-                [],
-                [],
-                **DRY,
-                markerfacecolor="white",
-                label="Drying · humidity falls",
-            ),
-        ],
+        handles=handles,
         loc="upper center",
         ncol=2,
         frameon=False,
+        columnspacing=2,
+        handlelength=2.5,
     )
-
-    # Read the two 45% rows at their actual chamber RH in each direction.
-    points = {r["branch"]: r for r in rows if r["setpoint"] == "45"}
-    detail = fig.add_subplot(grid[1, :])
-    detail.set_position([0.36, 0.09, 0.61, 0.27])
-    categories = [
-        "observed_ug",
-        "sodium_total_ug",
-        "wet_at_42_ug",
-        "wet_at_46_ug",
-    ]
-    labels = [
-        "Measured",
-        "Sodium-bearing · fixed phases",
-        "Mixed domain · wet at 42%",
-        "Mixed domain · wet at 46%",
-    ]
-    for i, column in enumerate(categories):
-        wet = float(points["wetting"][column])
-        dry = float(points["drying"][column])
-        detail.plot([wet, dry], [i, i], color=GRAY, lw=1.3)
-        for branch, style, value in (
-            ("wetting", WET, wet),
-            ("drying", DRY, dry),
-        ):
-            # At nearly equal values, opposing hollow triangles can cover
-            # each other. Offset their centers vertically by 0.10 category.
-            y = i - 0.05 if branch == "wetting" else i + 0.05
-            detail.plot(
-                value,
-                y,
-                marker=style["marker"],
-                color=style["color"],
-                markerfacecolor="white",
-                ms=8,
-                linestyle="none",
-            )
-    detail.set(
-        yticks=range(len(labels)),
-        yticklabels=labels,
-        ylim=(3.55, -0.5),
-        xlim=(33, 56),
-        xticks=[35, 40, 45, 50, 55],
-        xlabel="Mass above the same branch’s 35% reference (µg)",
-    )
-    detail.set_title("On the two visits to 45% RH", loc="left", weight="bold")
-    detail.tick_params(axis="y", length=0, pad=8)
-    detail.grid(axis="x", alpha=0.18)
     return fig
 
 
@@ -328,11 +358,12 @@ def save_figures(directory):
             }
         ),
     ):
-        for name, renderer in (
-            ("drying", drying_figure),
-            ("humidity-cycle", cycle_figure),
-        ):
-            figure = renderer(read_rows(archive, name))
+        drying = drying_figure(read_rows(archive, "drying"))
+        cycle = cycle_figure(
+            read_rows(archive, "humidity-cycle"),
+            read_rows(archive, "refined-cycle"),
+        )
+        for name, figure in (("drying", drying), ("humidity-cycle", cycle)):
             figure.savefig(directory / f"{name}.png", dpi=300)
             plt.close(figure)
 

@@ -26,18 +26,23 @@ from particula_aiomfac import AIOMFACModel, ConvergenceError, MixtureSpec
 from scipy.optimize import brentq
 
 
-def load_inputs():
-    """Load derived inventories from the example download or a checkout."""
-    name = "aiomfac-inputs.zip"
-    asset = Path("website/public/study-data/oxford-filter-water") / name
+def study_file(name, asset):
+    """Locate a study file in the full example download or a checkout."""
     script_dir = Path(globals().get("__file__", ".")).resolve().parent
     for start in (Path.cwd(), script_dir):
         for parent in (start, *start.parents):
             for path in (parent / name, parent / asset):
                 if path.is_file():
-                    with ZipFile(path) as archive:
-                        return json.loads(archive.read("drying-inputs.json"))
+                    return path
     raise FileNotFoundError(f"Extract the full example download with {name}.")
+
+
+def load_inputs():
+    """Read study-specific inventories, chamber conditions and frozen fit parameters."""
+    name = "aiomfac-inputs.zip"
+    asset = Path("website/public/study-data/oxford-filter-water") / name
+    with ZipFile(study_file(name, asset)) as archive:
+        return json.loads(archive.read("drying-inputs.json"))
 
 
 # %% [markdown]
@@ -58,6 +63,8 @@ def load_inputs():
 # %%
 SALTS = {
     "NH4HSO4": ({204: 1, 248: 1}, 115.11),
+    "(NH4)2SO4": ({204: 2, 261: 1}, 132.14),
+    "H2SO4": ({205: 2, 261: 1}, 98.079),
     "NaHSO4": ({202: 1, 248: 1}, 120.061),
     "Na2SO4": ({202: 2, 261: 1}, 142.043),
     "K2SO4": ({203: 2, 261: 1}, 174.259),
@@ -82,7 +89,10 @@ def liquid_domains(inventory):
     moles["Na2SO4"] -= transferred / 2
     moles["(NH4)2SO4"] += transferred / 2
     domains = ({}, {})
-    for formula, (_, molar_mass) in SALTS.items():
+    for formula in moles:
+        if formula in ("(NH4)2SO4", "CaSO4"):
+            continue
+        molar_mass = SALTS[formula][1]
         mass = moles[formula] * molar_mass
         if mass > 1e-11:
             index = 0 if formula.endswith("SO4") else 1
@@ -204,3 +214,62 @@ for start, losses in zip(
 # The aggregate loss constrains how much sulfate could have exchanged water
 # at the nominal loading. Individual filter volumes and drying contrasts
 # would test whether this phase assignment also transfers between filters.
+
+# %% [markdown]
+# ## Resolve the two paths between weighings
+#
+# Use `python aiomfac_drying.py --cycle-output humidity-cycle.csv` (or
+# `python example.py` with the same arguments in the download). This solves
+# every prescribed liquid at fresh RH/temperature points on each branch.
+# The default grid is spaced by at most 0.5 RH percentage points. The eight
+# measured branch conditions, the imposed wetting onsets (42%, 46%, 50%) and
+# the lower liquidus cutoff are included exactly. Temperature varies linearly
+# between adjacent measured conditions. Each branch has its own 35% reference.
+#
+# In the switching cases, the first fraction of each ammoniated inventory
+# remains liquid. A second fraction can take up water as saturated brine
+# coexisting with letovicite or as fully dissolved salt. Its composition is
+# determined from the measured 20 and 25 °C solubility curves and ammonium
+# and sulfate balances. On ascent this fraction waits until its prescribed
+# onset. After the peak it retains brine down to the lower solubility limit.
+# The same fitted inventory fractions apply to all three onset assumptions.
+# Paired rows at a threshold show the phase states on either side. The
+# sodium-bearing composition keeps its original phase assignment throughout.
+
+
+# %%
+def run_humidity_cycle(step=0.5, output="humidity-cycle.csv"):
+    """Recompute the branch paths and save a plot-ready table."""
+    from runpy import run_path
+
+    helper = study_file(
+        "humidity_cycle.py",
+        Path("scripts/oxford_filter_water/humidity_cycle.py"),
+    )
+    cycle = run_path(str(helper))
+    rows, counts = cycle["calculate_cycle"](
+        load_inputs(), liquid_domains, liquid_water, step
+    )
+    cycle["write_cycle"](rows, output)
+    print(
+        f"{counts['rh_temperature_nodes']} RH/temperature points, "
+        f"{counts['liquid_water_solves']} liquid-water equilibria."
+    )
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Recompute the Abu Dhabi filter-water study."
+    )
+    parser.add_argument("--cycle-output", type=Path)
+    parser.add_argument(
+        "--rh-step",
+        type=float,
+        default=0.5,
+        help="Maximum spacing in RH percentage points.",
+    )
+    options = parser.parse_args()
+    if options.cycle_output is not None:
+        run_humidity_cycle(options.rh_step, options.cycle_output)
