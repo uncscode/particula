@@ -8630,6 +8630,78 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oxford-filter-water/index.md",
+      "title": "Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters",
+      "topic": "activity-nonideal",
+      "also": [
+        "experimental-design"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "oxford-filter-water",
+        "runs": [
+          "oxford-filter-water",
+          "oxford-aiomfac-drying"
+        ],
+        "companions": [
+          "docs/studies/literature/oxford-filter-water/measurement.md",
+          "docs/studies/literature/oxford-filter-water/phase-history.md",
+          "docs/studies/literature/oxford-filter-water/composition.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/activity/aiomfac.md",
+            "label": "Liquid-phase activity with AIOMFAC"
+          }
+        ]
+      },
+      "tocFigure": "oxford-filter-water/toc.svg",
+      "tocSource": "docs/studies/literature/oxford-filter-water/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/oxford-filter-water/filter_water.py",
+      "title": "Redraw the Abu Dhabi filter drying and humidity-cycle comparisons",
+      "topic": "activity-nonideal",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oxford-filter-water/aiomfac_drying.py",
+      "title": "Calculate water loss from two sulfate phase assignments with AIOMFAC",
+      "topic": "activity-nonideal",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oxford-filter-water/measurement.md",
+      "title": "Reconstruct the Abu Dhabi filter weighings",
+      "topic": "activity-nonideal",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oxford-filter-water/phase-history.md",
+      "title": "How particle size and humidity history affect sulfate phase",
+      "topic": "activity-nonideal",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/oxford-filter-water/composition.md",
+      "title": "Which sulfate compositions can the filter measurements distinguish?",
+      "topic": "activity-nonideal",
+      "also": [
+        "experimental-design"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [
@@ -8943,6 +9015,7 @@
     "docs/studies/literature": "The seven literature themes separate field constraints on stratospheric chemistry from chamber evaporation, aerosol growth, water uptake, cloud activation, precipitation and transport comparisons.",
     "docs/studies/validation/condensation": "The sparse-activity benchmark compares chemistry construction, lookup and fallback costs across both parcel and box workflows. Its reference and timing matrix are shared across integrators.",
     "docs/studies/validation": "The validation collections distinguish prescribed-flow replay against external CFD from local process tests, optics and release qualification.",
+    "docs/studies/literature#water-uptake-and-cloud-activation": "The Abu Dhabi filter and Mt. Hua ion studies compare water uptake for proposed salt mixtures. Keep them with the cloud-activation studies so readers can follow how composition affects both subsaturated and cloud conditions.",
     "docs/studies/literature#organic-chemistry-and-evaporation": "The seven studies share a chamber or evaporation comparison. Keeping the three related Manchester reports together preserves navigation alongside the four independent experiments.",
     "docs/studies/literature#cloud-droplets-and-precipitation": "Keep the field and chamber precipitation studies together for comparisons of fall speed, breakup, and size-resolved sampling.",
     "docs/studies": "Six study categories and a cross-category index of runnable Python scripts.",

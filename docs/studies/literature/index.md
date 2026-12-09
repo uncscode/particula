@@ -73,6 +73,9 @@ Modeled convection supplies only a third of the heat needed for the reported pen
 
 <div class="study-figures">
 
+[![The filters lost 92 µg on drying. AIOMFAC gives 201 µg with all inferred bisulfate liquid and 92 µg with less sulfate in solution and other water uptake fitted.](../../images/oxford-filter-water/toc.svg)\
+Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters](oxford-filter-water/index.md)
+
 [![For the same clean summer parcel, sun-aged aerosol gives fewer, larger droplets and reduces reflected sunlight from 52.02 to 50.57 W/m² compared with dark aging.](../../images/bai-limonene/seasonal-toc.svg)\
 Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
 
@@ -209,6 +212,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Water uptake and cloud activation**
 
+- [Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters](oxford-filter-water/index.md)
 - [Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
 - [Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
 - [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
