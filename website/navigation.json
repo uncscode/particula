@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "NEXRAD radar volumes",
+            "slug": "guide/data-sources/nexrad"
+          },
+          {
             "label": "ESA WorldCover land cover",
             "slug": "guide/data-sources/worldcover"
           },
