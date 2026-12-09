@@ -1,0 +1,59 @@
+# Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters
+
+![The Abu Dhabi filters lost 92 µg on drying. The AIOMFAC case with all inferred bisulfate liquid gives 201 µg. Reducing the sulfate in solution and fitting other water uptake gives 92 µg.](../../../images/oxford-filter-water/toc.svg)
+
+How much of the sulfate on an air-sampling filter exchanges water when the laboratory dries out? Oxford and colleagues weighed twelve Abu Dhabi fine-particle filters as relative humidity (RH) rose and fell. On the way down from 45% to 19% RH, the deposits lost 92 µg after correction for evaporation. We used Particula to assign the measured ions to alternative solid and liquid phases, then used the AIOMFAC activity model to calculate how much water each liquid released. At nominal sampled volume, treating all the ammonium bisulfate inferred on eight candidate filters as liquid gave 201 µg of drying. A sodium-bearing acidic solution with neutral sulfates left solid gave 92 µg, including 27 µg fitted to other material. A different crystalline sulfate also came close. The weighing constrains the amount of sulfate that exchanged water, while the identity of the crystal and the composition of the liquid remain open. [Oxford et al. (2026)](https://doi.org/10.5194/amt-19-7933-2026)
+
+## Water contributed to filter mass even at the standard weighing humidity
+
+A microbalance weighs water along with the particles collected on a filter. Oxford and colleagues asked how much water remains at the 35% RH used to weigh fine particulate matter in the Surface PARTiculate mAtter Network (SPARTAN). They measured how filter mass changed with RH at three sites with different aerosol compositions. They fitted a separate water response to each of three chemical groups, tested the combined response on Beijing and Halifax filters, and applied it to 2,442 filters from 24 sites. The estimated mean water content at 35% RH was 2.06% of the deposited mass. [Oxford et al., §§2–4](https://amt.copernicus.org/articles/19/7933/2026/)
+
+Oxford selected Abu Dhabi as the calibration site for the medium-growth group, which included sulfate and ammonium. The same twelve filters carried 3,399 µg at the reference weighing. The authors conditioned them near 21.5 °C for at least 24 hours per humidity setting and returned repeatedly to 35% RH to track evaporation. We read the masses from their Figure 1 and reconstructed their pooled chemical correction from Equation 3 and Table 4. That reconstruction recovers the published medium-group water fraction at 40% RH to 0.02 percentage points. On the falling branch it gives 82.1 µg of water loss against 91.9 µg measured after refitting the evaporation lines. The group correction thus captures most of the drying. We used the ion measurements to ask how much sulfate had to be liquid to produce that loss. [Reconstructing the measurement and the published correction](measurement.md)
+
+## A partly solid deposit matches the total loss but still dries too much below 35% RH
+
+We kept the measured humidity and temperature at each weighing and varied which ions could exchange water. Ten archived 24-hour filters match the collection dates. Eight have enough ammonium for a mixture of ammonium sulfate and ammonium bisulfate. Their sampled volumes were set to 7.2 m³ each. The correspondence between these records and the twelve experimental barcodes still needs confirmation. For each candidate filter we prescribed its solid salts, then varied the water in the remaining liquid until AIOMFAC's calculated water activity matched the chamber RH. In the composition comparison we fitted one multiplier for water uptake by the remaining material to six mass offsets from the same humidity cycle. [Ion inventories and composition tests](composition.md)
+
+![Drying losses from Oxford's filters compared with the published correction and AIOMFAC calculations under different assumptions about the solid and liquid salts.](../../../images/oxford-filter-water/drying.png)
+
+*Figure 1. Positive values indicate mass lost as the chamber dried. In the sodium-bearing case the explicit salts released 65.3 µg from 45% to 19% RH. The other material supplied 26.8 µg after fitting. The balance measured the combined response of all twelve filters.*
+
+| Measurement or calculation | Loss from 45% to 19% RH (µg) | Loss from 35% to 19% RH (µg) |
+| --- | ---: | ---: |
+| Oxford, raw masses | 96.3 | 44.1 |
+| Oxford, refitted evaporation lines | 91.9 | 41.4 |
+| Oxford's pooled chemical correction, reconstructed | 82.1 | 43.9 |
+| AIOMFAC, all inferred ammonium bisulfate liquid, neutral ammonium sulfate solid | 200.6 | 104.5 |
+| AIOMFAC, sodium-bearing acidic liquid, neutral ammonium and calcium sulfates solid, fitted background | 92.1 | 47.7 |
+| AIOMFAC, dry letovicite crystals and remaining bisulfate liquid, zero background response | 96.9 | 50.4 |
+
+The raw 35% comparison uses the last 35% weighing. The drift correction uses the fitted 35% reference at the time of the 19% weighing.
+
+Keeping less sulfate in solution brings both drying steps closer to the measurements. Even the best-scoring case still releases about 6 µg too much below 35% RH. Replacing AIOMFAC's liquid ammonium bisulfate response with a laboratory measurement gives 178 µg over the long step, almost twice the corrected loss. The quantity of salt assigned to liquid matters more here than that difference in liquid thermodynamics. The sodium-bearing case ranked first among fourteen compositions, but the full cycle also admitted dry letovicite, an acidic ammonium sulfate crystal. A test accounting for that search gave p = 0.069 for the improvement over dry letovicite. [Laboratory comparison, model ranking and uncertainty](composition.md)
+
+## The 45% mass gain was larger on drying, with substantial uncertainty
+
+The chamber visited 45% RH twice. A soluble fraction that starts dry can remain solid on the first visit, take up water by the 54% peak, and retain liquid on the return. That history would give a larger mass gain on the falling branch, even at the same RH. The sodium-bearing calculation uses the same phases on both visits. We therefore compared it with a separate mixed-sulfate calculation in which a fraction of the deposit could wet at a prescribed threshold. AIOMFAC calculates the liquid water in each case. The threshold supplies the phase history. [Phase rules and particle-size evidence](phase-history.md)
+
+![Observed mass changes along the humidity cycle and a comparison of both visits to 45% RH. Fixed phases predict almost equal gains at 45%. Delaying wetting until 46% separates them.](../../../images/oxford-filter-water/humidity-cycle.png)
+
+*Figure 2. The measured paths connect discrete weighings relative to the 35% reference on each branch. Whiskers on the measured offsets show one estimated standard error. The 45% comparison shows what the same salt inventory can do on the way up and on return. The experiment leaves the timing and width of any phase transition between weighings unresolved.*
+
+| Gain at 45% above the same branch's 35% reference | Rising (µg) | Falling (µg) |
+| --- | ---: | ---: |
+| Oxford, refitted evaporation lines | 40.4 | 50.5 |
+| AIOMFAC, fixed partly solid sodium-bearing composition | 44.3 | 44.4 |
+| AIOMFAC, mixed fraction allowed to wet at 42% RH | 49.1 | 49.2 |
+| AIOMFAC, same fraction allowed to wet at 46% RH | 37.5 | 49.2 |
+
+The later threshold produces the observed ordering. Its physical support depends on particle size. In 100–300 nm laboratory mixtures, water uptake began near 37% or between 41% and 45% RH, depending on the ammonium content. Some 20 nm particles wetted later. Oxford's inlet selected fine particles with a 2.5 µm aerodynamic cut, but the sulfate mass in each size range is unknown. The 46% case was explored after seeing the rising branch. The observed 10 µg gap gave an adjusted p = 0.19, and the simulation had only 26% power to detect a gap that size. The filters permit delayed wetting on the rise without establishing that it occurred. [Rosenoern et al.](https://doi.org/10.1021/jp0771825) · [Mifflin et al.](https://doi.org/10.1039/B910432A) · [Wetting and drying tests](phase-history.md)
+
+## Two individual filters could distinguish a mineral-rich liquid from dry letovicite
+
+The aggregate loses nearly the same water under both explanations. Their predictions for individual filters diverge. If AEAZ-0249 and AEAZ-0253 were in the experiment, the sodium-bearing calculation predicts that the modeled salts on 0253 lose 3.8 µg less than on 0249 during drying from 45% to 19% RH. Dry letovicite predicts 38.8 µg more. Matching the original barcodes, sampled volumes and individual weighings would make this a test. A large positive difference after accounting for other material would favor dry letovicite. A small or negative difference would favor the mineral-bearing alternatives. Distinguishing sodium from ammonium in the remaining acidic liquid would require independent chemical or phase measurements. [Predicted filter losses and required precision](composition.md#individual-filter-losses-separate-the-two-phase-families)
+
+## Reproduce the comparison
+
+To recalculate the two drying steps, download the source bundle for [the AIOMFAC calculation](aiomfac_drying.py), extract it, and run `python example.py` with the Particula AIOMFAC companion installed. The script uses the derived inventories for the eight candidate filters and reports the salt and fitted background contributions separately. [Model inputs and provenance (ZIP)](../../../../website/public/study-data/oxford-filter-water/aiomfac-inputs.zip)
+
+To redraw Figures 1 and 2, extract the source bundle for [the figure script](filter_water.py) and run `python example.py --output-dir figures`. The data archive includes the plotted values, coordinates and extraction procedure for Oxford’s figure panels. [Figure data and digitized measurements (ZIP)](../../../../website/public/study-data/oxford-filter-water/filter-water-data.zip)

@@ -3036,5 +3036,40 @@
       "studies/braun-contrail-water/tracer/passage_water.py": "replay/tracer/passage_water.py",
       "studies/braun-contrail-water/tracer/plot.py": "replay/tracer/plot.py"
     }
+  },
+  "oxford-filter-water": {
+    "title": "Redraw the Abu Dhabi filter drying and humidity-cycle comparisons",
+    "source": "docs/studies/literature/oxford-filter-water/filter_water.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/oxford-filter-water/filter-water-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/oxford-filter-water/filter-water-data.zip": "filter-water-data.zip"
+    },
+    "invoke": "report_summary()"
+  },
+  "oxford-aiomfac-drying": {
+    "title": "Calculate water loss from two sulfate phase assignments with AIOMFAC",
+    "source": "docs/studies/literature/oxford-filter-water/aiomfac_drying.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [
+      "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/oxford-filter-water/aiomfac-inputs.zip": "aiomfac-inputs.zip"
+    },
+    "science_inputs": [
+      "packages/particula-aiomfac/src/particula_aiomfac/__init__.py",
+      "packages/particula-aiomfac/src/particula_aiomfac/model.py",
+      "packages/particula-aiomfac/src/particula_aiomfac/_terms.py",
+      "packages/particula-aiomfac/src/particula_aiomfac/_equilibrium.py",
+      "packages/particula-aiomfac/src/particula_aiomfac/data/manifest.json",
+      "packages/particula-aiomfac/src/particula_aiomfac/data/parameters.npz"
+    ]
   }
 }
