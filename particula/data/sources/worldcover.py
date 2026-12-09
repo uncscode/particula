@@ -5,17 +5,14 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode
-from xml.etree import ElementTree as ET
 
-from particula.data.sources import _http
+from particula.data.sources import _http, _s3
 from particula.data.sources.usgs_3dep import _bounds
 from particula.data.sources.usgs_terrain import _rasterio
 
 _BUCKET = "https://esa-worldcover.s3.eu-central-1.amazonaws.com"
 _PREFIX = "v200/2021/map/ESA_WorldCover_10m_2021_v200_"
 _TILE_ID = re.compile(r"([NS])([0-9]{2})([EW])([0-9]{3})")
-_NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 _CITATION = "Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200"
 _DOI = "https://doi.org/10.5281/zenodo.7254221"
 
@@ -89,33 +86,6 @@ class WorldCoverTile:
         return f"{_BUCKET}/{self.version}/{self.year}/map/{self.filename}"
 
 
-def _list_objects(prefix: str):
-    params = {"list-type": "2", "prefix": prefix}
-    seen = set()
-    while True:
-        with _http.response(f"{_BUCKET}/?{urlencode(params)}") as response:
-            try:
-                page = ET.parse(response).getroot()  # noqa: S314
-            except ET.ParseError as exc:
-                raise _http.DownloadError(
-                    "Invalid WorldCover listing."
-                ) from exc
-        if (
-            page.tag != _NS + "ListBucketResult"
-            or page.findtext(_NS + "Prefix") != prefix
-        ):
-            raise _http.DownloadError("Unexpected WorldCover listing.")
-        yield from page.findall(_NS + "Contents")
-        truncated = page.findtext(_NS + "IsTruncated")
-        if truncated == "false":
-            return
-        token = page.findtext(_NS + "NextContinuationToken")
-        if truncated != "true" or not token or token in seen:
-            raise _http.DownloadError("Incomplete WorldCover listing.")
-        seen.add(token)
-        params["continuation-token"] = token
-
-
 def search_worldcover(
     bounding_box: Sequence[float],
     *,
@@ -146,8 +116,8 @@ def search_worldcover(
     if north <= origin + 3:
         prefix += f"{'N' if origin >= 0 else 'S'}{abs(origin):02d}"
     tiles = []
-    for item in _list_objects(prefix):
-        key = item.findtext(_NS + "Key", "")
+    for item in _s3.list_objects(_BUCKET, prefix):
+        key = item.findtext(_s3.NS + "Key", "")
         match = re.fullmatch(
             _PREFIX + r"([NS][0-9]{2}[EW][0-9]{3})_Map\.tif", key
         )
@@ -161,8 +131,8 @@ def search_worldcover(
                     tile_id,
                     year,
                     version,
-                    int(item.findtext(_NS + "Size", "")),
-                    item.findtext(_NS + "ETag", "").strip('"'),
+                    int(item.findtext(_s3.NS + "Size", "")),
+                    item.findtext(_s3.NS + "ETag", "").strip('"'),
                 )
             )
     return sorted(tiles, key=lambda tile: tile.tile_id)

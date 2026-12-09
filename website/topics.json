@@ -7584,6 +7584,14 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/data-sources/nexrad.md",
+      "title": "Retrieve NEXRAD radar volumes across midnight",
+      "topic": "atmosphere",
+      "also": ["applications"],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/data-sources/worldcover.md",
       "title": "Screen possible dust sources with ESA WorldCover",
       "topic": "atmosphere",

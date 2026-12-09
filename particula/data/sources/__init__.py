@@ -25,6 +25,11 @@ from particula.data.sources.e3sm import (
     verify_e3sm_inputs,
 )
 from particula.data.sources.earthdata import EarthdataFile, search_earthdata
+from particula.data.sources.nexrad import (
+    NexradVolume,
+    download_nexrad,
+    search_nexrad,
+)
 from particula.data.sources.pangaea import (
     PangaeaAsset,
     PangaeaRecord,
@@ -73,6 +78,9 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "NexradVolume",
+    "download_nexrad",
+    "search_nexrad",
     "WorldCoverTile",
     "download_worldcover",
     "search_worldcover",

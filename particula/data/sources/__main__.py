@@ -90,6 +90,21 @@ def _parser() -> argparse.ArgumentParser:
     zenodo.add_argument("directory", type=Path)
     zenodo.add_argument("filenames", nargs="+")
     zenodo.set_defaults(handler=_zenodo)
+    radar = commands.add_parser(
+        "nexrad-search", help="list Level II volume starts"
+    )
+    radar.add_argument("station")
+    radar.add_argument("start", help="inclusive ISO timestamp with UTC offset")
+    radar.add_argument("end", help="exclusive ISO timestamp with UTC offset")
+    radar.set_defaults(handler=_nexrad)
+    radar_fetch = commands.add_parser(
+        "nexrad-download", help="download selected radar volumes"
+    )
+    radar_fetch.add_argument(
+        "selection", type=Path, help="saved nexrad-search JSON"
+    )
+    radar_fetch.add_argument("directory", type=Path)
+    radar_fetch.set_defaults(handler=_nexrad)
     cover = commands.add_parser(
         "worldcover-search", help="list ESA WorldCover Map tiles"
     )
@@ -257,6 +272,24 @@ def _zenodo(args):
             args.identifier, args.filenames, args.directory
         ):
             print(path)
+
+
+def _nexrad(args):
+    if args.command == "nexrad-search":
+        volumes = sources.search_nexrad(args.station, args.start, args.end)
+        print(json.dumps([asdict(volume) for volume in volumes], indent=2))
+        return
+    selection = json.loads(args.selection.read_text(encoding="utf-8"))
+    if not isinstance(selection, list):
+        raise ValueError("Expected a list of NEXRAD volumes.")
+    try:
+        volumes = [sources.NexradVolume(**entry) for entry in selection]
+    except TypeError as exc:
+        raise ValueError("Invalid NEXRAD selection entry.") from exc
+    if not volumes:
+        raise ValueError("No NEXRAD volumes in the saved selection.")
+    for volume in volumes:
+        print(sources.download_nexrad(volume, args.directory))
 
 
 def _worldcover(args):
