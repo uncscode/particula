@@ -71,16 +71,50 @@ Modeled convection supplies only a third of the heat needed for the reported pen
 
 ## Water uptake and cloud activation
 
+<a id="water-uptake-by-salts-and-organic-compounds"></a>
+
+### Hygroscopic growth below saturation
+
+How much water do filters, salts and organic particles take up as relative humidity changes?
+
 <div class="study-figures">
 
 [![The filters lost 92 µg on drying. AIOMFAC gives 201 µg with all inferred bisulfate liquid and 92 µg with less sulfate in solution and other water uptake fitted.](../../images/oxford-filter-water/toc.svg)\
 Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters](oxford-filter-water/index.md)
 
-[![For the same clean summer parcel, sun-aged aerosol gives fewer, larger droplets and reduces reflected sunlight from 52.02 to 50.57 W/m² compared with dark aging.](../../images/bai-limonene/seasonal-toc.svg)\
-Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
+[![Above the Mt. Hua ridge, three particles show mean wet diameters at 90% relative humidity for 18 winter foothill extracts. Dashed rings repeat the measured 157 nm diameter inside the larger pure-salt (212 nm) and liquid-mixture (229 nm) predictions.](../../images/mt-hua-salts/graphical-abstract.svg)\
+Liquid salt mixing widens the winter foothill growth-factor bias at Mt. Hua from +0.54 to +0.72](particle-water-uptake/mt-hua/index.md)
 
-[![Head-and-tail symbols grouped along a short arc of the droplet surface also mark the two cloud-model cases containing surfactant. Dodecyl sulfate lowered surface tension more than octyl sulfate at one tenth the molar dose. Moving where dry, smoky air entered the cloud increased the total at 100 m above cloud base by 89.0 droplets/cm³ with matched acid seeds or finite surfactant supply, and by 66.7/cm³ with surface tension fixed at the laboratory values.](../../images/cloud-edge-surfactants/toc.svg)\
-Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
+[![Two sulfur pathways predict growth factors of 1.654 and 1.657, compared with the measured 1.67 ± 0.02.](../../images/xiong-sea-spray/toc.svg)\
+Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
+
+[![Water activity declines as citric acid mass fraction rises. The BAT line and AIOMFAC ticks sit close together and above all 12 measured points. The largest separation from the measurements occurs toward concentrated acid.](../../images/citric-acid-activity/graphical-abstract.svg)\
+BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid concentrations](particle-water-uptake/citric-acid/index.md)
+
+</div>
+
+### Activation thresholds and hygroscopicity
+
+What does the supersaturation needed to activate a particle reveal about its composition and water uptake?
+
+<div class="study-figures">
+
+[![At 70% organic volume on ammonium sulfate, measured activation-derived κ falls from C2 to C7 and rises at C8. Both model curves continue downward.](../../images/xiong-coated-salt/toc.svg)\
+One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
+
+[![A dry particle grows into a cloud droplet. On the activation hygroscopicity (κ) scale, measurements rank pinic acid (0.248) above phthalic acid (0.051). BAT predicts the reverse, 0.114 for pinic acid and 0.155 for phthalic acid.](../../images/bat-ccn/graphical-abstract.svg)\
+BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
+
+[![Two arrows lead from the same 100 nm dry organic particle to its modeled wet sizes at 95% relative humidity. BAT predicts 127.7 nm and the activation-fitted κ predicts 137.6 nm. The bars show 1.49 times as much condensed water by volume with the fit.](../../images/ccn-kappa-retrieval/graphical-abstract.svg)\
+A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
+
+</div>
+
+### Cloud droplet activation in aerosol populations
+
+How do particle size, mixing state and surface composition change which particles become cloud droplets?
+
+<div class="study-figures">
 
 [![Pallas fits place 9.8% salt at 50 nm and 49.6% at 120 nm.](../../images/pallas-activation/salt-toc.svg)\
 Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
@@ -91,33 +125,15 @@ At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean
 [![At 0.4% full coating reduces mean CCN bias. Both adjacent rises move farther from the measurements at nominal calibration.](../../images/antarctic-ccn/graphical-abstract.svg)\
 How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
 
-[![Above the Mt. Hua ridge, three particles show mean wet diameters at 90% relative humidity for 18 winter foothill extracts. Dashed rings repeat the measured 157 nm diameter inside the larger pure-salt (212 nm) and liquid-mixture (229 nm) predictions.](../../images/mt-hua-salts/graphical-abstract.svg)\
-Liquid salt mixing widens the winter foothill growth-factor bias at Mt. Hua from +0.54 to +0.72](particle-water-uptake/mt-hua/index.md)
+[![For the same clean summer parcel, sun-aged aerosol gives fewer, larger droplets and reduces reflected sunlight from 52.02 to 50.57 W/m² compared with dark aging.](../../images/bai-limonene/seasonal-toc.svg)\
+Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
+
+[![Head-and-tail symbols grouped along a short arc of the droplet surface also mark the two cloud-model cases containing surfactant. Dodecyl sulfate lowered surface tension more than octyl sulfate at one tenth the molar dose. Moving where dry, smoky air entered the cloud increased the total at 100 m above cloud base by 89.0 droplets/cm³ with matched acid seeds or finite surfactant supply, and by 66.7/cm³ with surface tension fixed at the laboratory values.](../../images/cloud-edge-surfactants/toc.svg)\
+Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
 
 </div>
 
 The Pallas activation measurements motivate a related exploration of which particle properties a compact checkpoint must preserve. [Regenerating a particle-resolved aerosol](../explorations/parcel-composition/index.md)
-
-## Water uptake by salts and organic compounds
-
-<div class="study-figures">
-
-[![At 70% organic volume on ammonium sulfate, measured activation-derived κ falls from C2 to C7 and rises at C8. Both model curves continue downward.](../../images/xiong-coated-salt/toc.svg)\
-One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
-
-[![Two sulfur pathways predict growth factors of 1.654 and 1.657, compared with the measured 1.67 ± 0.02.](../../images/xiong-sea-spray/toc.svg)\
-Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
-
-[![Water activity declines as citric acid mass fraction rises. The BAT line and AIOMFAC ticks sit close together and above all 12 measured points. The largest separation from the measurements occurs toward concentrated acid.](../../images/citric-acid-activity/graphical-abstract.svg)\
-BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid concentrations](particle-water-uptake/citric-acid/index.md)
-
-[![A dry particle grows into a cloud droplet. On the activation hygroscopicity (κ) scale, measurements rank pinic acid (0.248) above phthalic acid (0.051). BAT predicts the reverse, 0.114 for pinic acid and 0.155 for phthalic acid.](../../images/bat-ccn/graphical-abstract.svg)\
-BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
-
-[![Two arrows lead from the same 100 nm dry organic particle to its modeled wet sizes at 95% relative humidity. BAT predicts 127.7 nm and the activation-fitted κ predicts 137.6 nm. The bars show 1.49 times as much condensed water by volume with the fit.](../../images/ccn-kappa-retrieval/graphical-abstract.svg)\
-A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
-
-</div>
 
 ## Cloud droplets and precipitation
 
@@ -212,21 +228,21 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Water uptake and cloud activation**
 
-- [Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters](oxford-filter-water/index.md)
-- [Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
-- [Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
-- [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
-- [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
-- [How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
-- [Liquid salt mixing widens the winter foothill growth-factor bias at Mt. Hua from +0.54 to +0.72](particle-water-uptake/mt-hua/index.md)
-
-**Water uptake by salts and organic compounds**
-
-- [One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
-- [Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
-- [BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid concentrations](particle-water-uptake/citric-acid/index.md)
-- [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
-- [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
+- **Hygroscopic growth below saturation**
+  - [Limiting the sulfate in solution brings AIOMFAC closer to measured drying on Abu Dhabi filters](oxford-filter-water/index.md)
+  - [Liquid salt mixing widens the winter foothill growth-factor bias at Mt. Hua from +0.54 to +0.72](particle-water-uptake/mt-hua/index.md)
+  - [Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
+  - [BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid concentrations](particle-water-uptake/citric-acid/index.md)
+- **Activation thresholds and hygroscopicity**
+  - [One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
+  - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
+  - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
+- **Cloud droplet activation in aerosol populations**
+  - [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
+  - [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
+  - [How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
+  - [Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
+  - [Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
 
 **Cloud droplets and precipitation**
 

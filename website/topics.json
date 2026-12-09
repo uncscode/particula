@@ -9012,10 +9012,8 @@
   ],
   "study_group_exceptions": {
     "docs/studies/examples": "Keep the two instrument examples adjacent so a reader can proceed from raw counter records to calibrated concentrations. The five remaining choices are subject collections.",
-    "docs/studies/literature": "The seven literature themes separate field constraints on stratospheric chemistry from chamber evaporation, aerosol growth, water uptake, cloud activation, precipitation and transport comparisons.",
     "docs/studies/validation/condensation": "The sparse-activity benchmark compares chemistry construction, lookup and fallback costs across both parcel and box workflows. Its reference and timing matrix are shared across integrators.",
     "docs/studies/validation": "The validation collections distinguish prescribed-flow replay against external CFD from local process tests, optics and release qualification.",
-    "docs/studies/literature#water-uptake-and-cloud-activation": "The Abu Dhabi filter and Mt. Hua ion studies compare water uptake for proposed salt mixtures. Keep them with the cloud-activation studies so readers can follow how composition affects both subsaturated and cloud conditions.",
     "docs/studies/literature#organic-chemistry-and-evaporation": "The seven studies share a chamber or evaporation comparison. Keeping the three related Manchester reports together preserves navigation alongside the four independent experiments.",
     "docs/studies/literature#cloud-droplets-and-precipitation": "Keep the field and chamber precipitation studies together for comparisons of fall speed, breakup, and size-resolved sampling.",
     "docs/studies": "Six study categories and a cross-category index of runnable Python scripts.",

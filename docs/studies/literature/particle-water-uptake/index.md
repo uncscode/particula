@@ -2,7 +2,15 @@
 
 How does composition change equilibrium water uptake or the supersaturation needed for activation? These studies use water-activity measurements, size-resolved CCN observations and published BAT calculations.
 
-To see how activation, mixing and measurement cutoffs shape population spectra, see [Π Chamber experiments and modeling](../pi-chamber/index.md).
+The full literature gallery groups these studies by the quantity measured.
+
+- [Hygroscopic growth below saturation](../index.md#hygroscopic-growth-below-saturation)
+- [Activation thresholds and hygroscopicity](../index.md#activation-thresholds-and-hygroscopicity)
+- [Cloud droplet activation in aerosol populations](../index.md#cloud-droplet-activation-in-aerosol-populations)
+
+For chamber measurements of population spectra, see [Π Chamber experiments and modeling](../pi-chamber/index.md).
+
+## Studies in this collection
 
 <!-- STUDY_LIST_START -->
 - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](ccn-retrieval/index.md)
