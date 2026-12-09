@@ -198,6 +198,16 @@ def run_example():
 # path length; direct-beam transmission falls as exp(−τ). The 2×10⁻⁶ m³
 # representative volume used in the count conversion is not a light-path length.
 #
+# At 90° in the angular panel, the scattered beam has −Q/I ≈ 0.154.
+# This corresponds to about 58% perpendicular and 42% parallel intensity
+# for a linear analyzer in the scattering-plane basis. At 30°, the ratio
+# changes sign (−0.214) and the parallel component dominates. Compare
+# readings at the detector's own angle when testing this prediction.
+#
+# The path panel asks a different experimental question. At 100 m,
+# the cloud optical depth is 5.36 and about 0.47% of the incident beam
+# reaches the detector without scattering or absorption.
+#
 # A nearly unit single-scattering albedo means little absorption per extinction
 # event. It does not imply high direct transmission: scattering also removes
 # photons from the unscattered beam. Diffuse radiation and multiple scattering

@@ -43,6 +43,23 @@ input conventions. Choose the input that matches the measurement:
 | `particle_resolved` | Represented particle count | Representative volume [m³] |
 | `continuous_pdf` | Radius density dn/dr [m⁻⁴] | Increasing radius grid [m] |
 
+### Convert a measured size channel into a bin weight
+
+A mobility sizer may report $dN/d\log_{10}D$ in cm⁻³ per decade of
+diameter. For a bin-average value of 1,000 between 100 and 200 nm diameter,
+the width is $\log_{10}(200/100)=0.3010$ decades. The bin therefore
+contributes 301 cm⁻³, or 3.01 × 10⁸ m⁻³, to the `discrete` weights.
+If the instrument already reports counts per unit volume in each bin,
+convert those units directly to m⁻³.
+
+For a representative-sphere estimate, use half the reported channel
+diameter as the optical radius. Using the geometric midpoint of these
+edges gives a diameter of 141.4 nm and a radius of 70.7 nm. Multiply the
+extinction cross section at that radius by the bin density to obtain the
+bin's contribution in m⁻¹. This approximation assumes a cross section
+evaluated at one radius adequately represents the particles across the bin.
+[Read the units of an exported size spectrum](../data-model/measurements.md#work-with-spectra-and-matrices).
+
 Use the exact distribution names in the API. PDF weights apply trapezoidal
 quadrature to the product of number density and optical cross section.
 Numerical GPU PDF integration does not imply support for native GPU PDF
