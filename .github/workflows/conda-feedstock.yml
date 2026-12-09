@@ -21,6 +21,7 @@ on:
       - website/public/study-data/arctic-soot-selection/study.zip
       - website/public/study-data/bai-limonene/monthly.csv
       - website/public/study-data/hyytiala-ice-burst/*.zip
+      - website/public/study-data/oxford-filter-water/*.zip
       - website/public/study-data/reach-droplets/figure-data.zip
       - website/public/study-data/pi-chamber-lidar/source-data.zip
       - website/public/study-data/wagner-cirrus/figure-data.zip
