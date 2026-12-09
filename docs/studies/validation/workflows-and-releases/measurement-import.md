@@ -37,6 +37,22 @@ mobility spectrum. [Worked instrument imports](../../examples/measurement_import
 | Peak sampled disk allocation, including input and outputs | 3,743,526,912 bytes |
 | Incomplete minutes / incorrect means | 0 / 0 |
 
+### Read the qualification report
+
+A successful run prints `minute_summary` as `[1800000, 0, 0]`. Read the
+entries as the number of output windows, the number with a sample count
+other than 60, and the number with a mean other than 129.5 counts/s.
+The generator advances one second per row, so an intact minute contains
+one of each rate from 100 through 159 and their arithmetic mean is 129.5.
+A missing minute could leave both error counts at zero. Compare the first
+entry with 1,800,000 and `scan_count` with 108,000,000 as well.
+
+To inspect a mismatch after the query has written its output, read
+`minute-means.parquet` in the run directory. Its `time_utc`, `samples`
+and `mean_rate` columns identify the affected minute and distinguish an
+unexpected count from a changed rate. The original CSV and the reopened
+dataset in `normalized/` let you trace the discrepancy to individual rows.
+
 Disk allocation was sampled every 0.25 s and checked at completion.
 The source SHA-256 was
 `1b8f47f03d5f94ac80891c07bc1fa03f302e3e01e476f226d9c8f22a4bb97550`.

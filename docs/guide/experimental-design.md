@@ -66,6 +66,24 @@ run = ed.simulate_experiment(
 
 `run.expected` contains the noiseless response of that preparation. `run.observed` contains the corresponding simulated readings. Change `run_id` to draw another preparation with the same calibration, or `campaign_id` for a new calibration. The covariance entries above have units (cm⁻³)². A Poisson channel can use `counts_per_unit` to convert its physical signal to expected counts per exposure. Specify resolution and detection limits in the reported channel units. Values below threshold carry an explicit censoring flag. The Gaussian fit below skips missing values. If nondetections help distinguish processes, retain the flags and use a censored likelihood, as in the [evaporation experiment](../studies/examples/experimental-design/evaporation.py). A decision rule that drops nondetections must repeat that deletion during calibration and validation.
 
+### Estimate reading noise with paired repeats
+
+To adapt the illustrative covariances, measure a stable reference twice per
+pair with the same calibration and both channels. Collect independent pairs
+at the signal level and exposure duration planned for the experiment. Form
+one two-channel difference per pair, keeping the channels in `expected.names`
+order. If the two readings have independent errors of equal covariance, the
+covariance of their difference is twice the single-reading covariance.
+For arrays `first` and `second` shaped (pairs, channels), use
+`np.cov(second - first, rowvar=False) / 2` to estimate `reading_cov`.
+
+The shared additive calibration offset cancels within each pair. For the
+total channel above, a reading variance of 9 (cm⁻³)² predicts a standard
+deviation of about 4.24 cm⁻³ between two readings of the same reference.
+Estimating `campaign_cov` also requires reference measurements across
+independent calibrations. A changing reference or serially correlated
+readout would change the paired-difference estimate.
+
 ## Fit the competing processes to the same readings
 
 Compare two candidate dilution rates while fitting the same uncertain initial abundance. The final point is held out. Since all four readings share one calibration, include that covariance between times when scoring the fit. Its contribution persists across repeated readings.

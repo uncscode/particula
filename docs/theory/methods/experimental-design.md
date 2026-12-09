@@ -75,6 +75,22 @@ drift remains until the calibration changes. Counting more particles in one
 run, preparing an independent chamber, and simulating more campaigns answer
 different design questions.
 
+### Find the precision limit before adding runs
+
+The collision example assumes a standard deviation of 0.06 for each
+channel's readout and 0.06 for its campaign drift, both in log-loss units.
+Going from two preparations to eight reduces the standard deviation of the
+mean paired contrast from 0.104 to 0.090. Even infinitely many preparations
+under that calibration would leave a standard deviation of about 0.085,
+because the same two channel offsets enter every run.
+
+For a target standard deviation of 0.05 in this scenario, increasing the
+number of preparations alone cannot reach the target. Reducing the drift
+to 0.015 per channel gives a standard deviation of about 0.037 at eight
+preparations. This check tells you which designs can meet a precision
+requirement. Their power also depends on the difference between the two
+kernels' predicted contrasts and the decision threshold.
+
 ## Calibrate and validate the decision
 
 Choose a statistic $T$ that increases when the observations favor the proposed

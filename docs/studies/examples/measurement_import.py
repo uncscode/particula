@@ -201,6 +201,12 @@ if __name__ == "__main__":
 # concentration would require the applicable sample flow. The complete
 # counter log contains 33,267 observations, including 13 repaired records.
 #
+# The tallest point in the spectrum occurs at 20.72 nm, the smallest
+# measured diameter. Its height is 6,103.186 cm⁻³ per decade. That channel
+# spans 1/128 of a decade, so it contributes 47.68 cm⁻³, about 2.2% of
+# the scan total. The peak sits at the lower measurement boundary. This
+# scan cannot locate a maximum at smaller diameters.
+#
 # The 203 channels integrate to 2,168.99816 cm⁻³, within 0.002 cm⁻³ of the
 # printed 2,169.00 cm⁻³. At the export’s printed precision, summing the selected
 # channels with the declared width reproduces the vendor total. The scan also

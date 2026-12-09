@@ -98,6 +98,37 @@ A missing right-hand value can mean the nearest scan fell outside the
 tolerance. Choose a tolerance justified by the clock and sampling protocols.
 Duplicate right-hand timestamps make the match ambiguous and raise an error.
 
+## Correct a logger clock against a reference pulse
+
+The July counter file starts at 05:00:02 UTC. Suppose an independent pulse
+record places that first reading at 05:00:00 UTC and establishes the same
+offset until the logger was reset at 05:00:08 on its reported clock. This
+hypothetical fast clock needs a correction of −2 s (reference minus
+reported). A clock that reports the same pulse two seconds early would
+need +2 s. Use the unselected counter product so that a reading moved
+across a window boundary is available when you select the corrected times.
+
+```python
+from particula.data import correct_clock
+
+aligned_counter = correct_clock(
+    members["inlet"], offset_seconds=-2,
+    start="2022-07-10T05:00:02Z", stop="2022-07-10T05:00:08Z",
+    source="Illustrative reference pulse at 05:00:00 UTC",
+)
+print(aligned_counter.lazy_frame.select(
+    "scan_id", "reported_time_utc", "time_utc"
+).head(3).collect())
+```
+
+The first two readings move from 05:00:02 and 05:00:05 to 05:00:00 and
+05:00:03. The reading reported at 05:00:08 stays at 05:00:08 because the
+stop is exclusive. The product retains the reference source and offset alongside the correction interval so another analyst can trace the change. To align with the sizer, construct a collection with
+`{"inlet": aligned_counter, "sizer": members["sizer"]}` and select the
+desired interval on that clock. Use a reference comparison to determine the
+logger offset for your deployment. Transport through the inlet introduces
+a separate physical delay.
+
 ## Use verified acquisition intervals for exposure weighting
 
 Use `weighting="exposure"` for interval means when the timestamp marks
@@ -171,13 +202,6 @@ assert (
 Alignment puts readings on a shared clock. Converting count rate into a
 number concentration also requires a compatible sample flow and its
 calibration. [Process calibrated measurements](measurement-processing.md).
-
-When a reference pulse establishes a clock error, apply `correct_clock` before
-selecting or matching observations. Its signed `offset_seconds` is added to
-the reported UTC time within the half-open `start`, `stop` interval. The
-returned product retains `reported_time_utc`, the reference `source`, the
-offset and the original scan IDs. A measured inlet transport delay describes
-the air path and requires its own interpretation.
 
 Keep the returned window object to save the analysis policy with the values.
 `minute["inlet"]` selects one member’s summaries. `minute.save("july-minutes")`
