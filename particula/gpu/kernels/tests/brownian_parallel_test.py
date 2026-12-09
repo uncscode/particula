@@ -74,6 +74,13 @@ def prepare(cpu, device, seed):
     )
 
 
+def assert_same_bits(actual, expected):
+    """Compare every value's representation, including signed zeros."""
+    assert actual.dtype == expected.dtype
+    assert actual.shape == expected.shape
+    assert actual.tobytes() == expected.tobytes()
+
+
 @pytest.mark.parametrize("slots", [17, 65, 257])
 @pytest.mark.parametrize("occupancy", [0.25, 0.75, 1.0])
 @pytest.mark.parametrize("seed", [0, 37])
@@ -123,29 +130,26 @@ def test_parallel_brownian_preserves_legacy_bytes_and_rng(
             device=device,
         )
         _enqueue_prepared_coagulation_call(optimized)
-        for name in (
-            "masses",
-            "concentration",
-            "charge",
-            "collision_pairs",
-            "n_collisions",
-        ):
-            np.testing.assert_array_equal(
-                getattr(optimized, name).numpy(), getattr(legacy, name).numpy()
+        state = {
+            name: getattr(optimized, name).numpy()
+            for name in (
+                "masses",
+                "concentration",
+                "charge",
+                "collision_pairs",
+                "n_collisions",
             )
+        }
+        for name, actual in state.items():
+            assert_same_bits(actual, getattr(legacy, name).numpy())
         for index in (15, 16, 17, 18, 22, 27):
-            np.testing.assert_array_equal(
+            assert_same_bits(
                 optimized.selector_inputs[index].numpy(),
                 legacy.selector_inputs[index].numpy(),
             )
-        masses, counts, charge = (
-            array.numpy()
-            for array in (
-                optimized.masses,
-                optimized.concentration,
-                optimized.charge,
-            )
-        )
+        masses = state["masses"]
+        counts = state["concentration"]
+        charge = state["charge"]
         np.testing.assert_allclose(
             np.sum(masses * counts[..., None], axis=1),
             initial_mass,
@@ -158,7 +162,7 @@ def test_parallel_brownian_preserves_legacy_bytes_and_rng(
             rtol=1e-13,
             atol=1e-12,
         )
-        events += optimized.n_collisions.numpy().sum()
+        events += state["n_collisions"].sum()
     if slots == 257:
         assert events > 0
     work = optimized.brownian_parallel
