@@ -233,6 +233,25 @@ def test_pair_coordinates():
         )
 
 
+@pytest.mark.cuda
+def test_16_stream_cuda_local_memory():
+    """Keep the SM 12.0 transport launch within the shared GPU memory budget."""
+    from particula.optics.gpu._shortwave import transport_kernel
+
+    if not wp.is_cuda_available():
+        pytest.skip("Requires a CUDA device")
+    gpu = wp.get_device("cuda:0")
+    if gpu.arch != 120:
+        pytest.skip("Compiled memory budget measured on SM 12.0")
+    properties = getattr(wp, "get_cuda_kernel_properties", None)
+    if properties is None:
+        pytest.skip("Installed Warp cannot query compiled kernel memory")
+    kernel, _, _ = transport_kernel(16)
+    # With 3,500 MiB free on the RTX 5060, 119,008 bytes/thread failed
+    # and 71,880 passed. Query the compiled kernel without reserving VRAM.
+    assert properties(kernel, device=gpu)["local_memory_size"] <= 80 * 1024
+
+
 def test_disort_pair(device):
     """Compare spectral boundary flux and paired broadband effect to C DISORT."""
     from pathlib import Path
