@@ -55,25 +55,39 @@ jobs:
     - name: Test remaining package
       if: matrix.suite == 'package'
       run: >-
-        pytest -Werror -m "not slow and not performance"
+        python -m pytest -p scripts.ci_test_timings -Werror -m "not slow and not performance"
         --ignore=particula/execution --ignore=particula/optics
-        --ignore=particula/integration_tests --durations=10 $COVERAGE_ARGS
+        --ignore=particula/integration_tests --durations=20
+        --ci-timings="$RUNNER_TEMP/timings/package.json" $COVERAGE_ARGS
 
     - name: Test execution, optics and wall loss
       if: matrix.suite == 'execution'
       run: >-
-        pytest particula/execution particula/optics particula/dynamics/wall_loss/tests
-        -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
+        python -m pytest -p scripts.ci_test_timings
+        particula/execution particula/optics particula/dynamics/wall_loss/tests
+        -Werror -m "not slow and not performance" --durations=20
+        --ci-timings="$RUNNER_TEMP/timings/execution.json" $COVERAGE_ARGS
 
     - name: Test examples and integration
       if: matrix.suite == 'examples-and-scripts'
       run: >-
-        pytest examples_tests particula/integration_tests
-        -Werror -m "not slow and not performance" --durations=10 $COVERAGE_ARGS
+        python -m pytest -p scripts.ci_test_timings examples_tests particula/integration_tests
+        -Werror -m "not slow and not performance" --durations=20
+        --ci-timings="$RUNNER_TEMP/timings/examples.json" $COVERAGE_ARGS
 
     - name: Test repository scripts
       if: matrix.suite == 'examples-and-scripts'
-      run: pytest scripts/tests -Werror --durations=10 $COVERAGE_ARGS
+      run: >-
+        python -m pytest -p scripts.ci_test_timings scripts/tests -Werror --durations=20
+        --ci-timings="$RUNNER_TEMP/timings/scripts.json" $COVERAGE_ARGS
+
+    - name: Save test timings
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: timings-${{ matrix.python-version }}-${{ matrix.suite }}
+        path: ${{ runner.temp }}/timings/
+        retention-days: 7
 
     - name: Save coverage for this suite
       if: matrix.python-version == '3.14'
@@ -133,6 +147,20 @@ jobs:
                   file=summary,
               )
           PYTHON
+
+  test-timings:
+    name: Slowest 20 tests
+    needs: source-tests
+    if: ${{ !cancelled() && needs.source-tests.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: timings-*
+          path: ${{ runner.temp }}/ci-timings
+      - name: Print slowest 20 tests across all Python versions
+        run: python3 scripts/ci_test_timings.py "$RUNNER_TEMP/ci-timings"
 
   release-plan:
     if: >-
