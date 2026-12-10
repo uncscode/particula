@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "HRRR wind and temperature",
+            "slug": "guide/data-sources/hrrr"
+          },
+          {
             "label": "NEXRAD radar volumes",
             "slug": "guide/data-sources/nexrad"
           },

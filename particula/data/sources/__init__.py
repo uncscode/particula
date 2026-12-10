@@ -25,6 +25,7 @@ from particula.data.sources.e3sm import (
     verify_e3sm_inputs,
 )
 from particula.data.sources.earthdata import EarthdataFile, search_earthdata
+from particula.data.sources.hrrr import HrrrMessage, download_hrrr, preview_hrrr
 from particula.data.sources.nexrad import (
     NexradVolume,
     download_nexrad,
@@ -78,6 +79,9 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "HrrrMessage",
+    "download_hrrr",
+    "preview_hrrr",
     "NexradVolume",
     "download_nexrad",
     "search_nexrad",

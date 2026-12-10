@@ -113,6 +113,13 @@ def _check_data_response(content_type: str, first: bytes) -> None:
         )
 
 
+def _check_range(stream, expected: str | None) -> None:
+    if expected is not None and (
+        stream.status != 206 or stream.headers.get("Content-Range") != expected
+    ):
+        raise DownloadError("Provider returned an unexpected byte range.")
+
+
 def download(
     url: str,
     target: Path,
@@ -121,6 +128,7 @@ def download(
     headers=None,
     size=None,
     record_etag=False,
+    expected_content_range: str | None = None,
     expected_md5: str | None = None,
     expected_sha256: str | None = None,
     inspect_file: Callable[[Path, str], dict] | None = None,
@@ -128,6 +136,7 @@ def download(
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     with response(url, headers=headers) as stream:
+        _check_range(stream, expected_content_range)
         content_type = stream.headers.get_content_type()
         first = stream.read(65536)
         # A checksum-pinned original can itself be JSON, HTML or empty.
