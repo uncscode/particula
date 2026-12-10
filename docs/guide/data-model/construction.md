@@ -180,3 +180,51 @@ tree. CPU-Warp population transfers and resident construction require explicit
 supported distribution metadata; untagged checkpoint records reject before
 restart setup. V0.3.0 final validation and review remain separate from release
 publication.
+
+## Statistical particle storage
+
+Fit a tagged resolved population with `StatisticalParticleData.from_resolved`.
+Supply the dry material names in particle-column order. If the input includes
+liquid water, identify its column explicitly. The fitter preserves water and
+signed charge separately. Each box chooses its own hard dry-mass window.
+
+```python
+from particula.particles import StatisticalParticleData
+
+# resolved has three material columns: sulfate, organic material, liquid water.
+particles = StatisticalParticleData.from_resolved(
+    resolved,
+    species=("sulfate", "organic"),
+    water_index=2,
+    capacity=512,
+    attempts=20,
+)
+curves = particles.distributions(
+    box=0, diameter=[50e-9, 100e-9, 1e-6], fraction=[0.001, 0.01, 0.5, 1.0]
+)
+```
+
+`curves["number"]` contains extensive counts below each dry diameter in metres.
+`curves["species_by_fraction"][s]` contains kilograms of dry material *s* in
+members whose fraction of *s* is at or below each threshold. Divide that row
+by `particles.species_mass_inventory[0, s]` to obtain a normalized CDF for
+a present species. These integrals use the fitted mass triangles and chemistry
+ranks. A seeded `particles.materialize(0, seed=42)` additionally applies the
+calibrated redraw corrections and returns a detached resolved box with water
+in the last column. Observing a draw leaves the physics stream unchanged.
+
+The core and buffer defaults are 512 and 384 rows per box. A box whose active
+slots fit in the core retains exact per-member masses and source weights.
+Larger initial fits require equal positive source weights. A hard window that
+cannot fit the budget raises an error if no candidate is feasible.
+
+Use the ordinary `Aerosol` constructor or `AerosolBuilder.set_particles` to
+retain this container. Use `StatisticalParticleDataBuilder` to bind existing
+fitted boxes to explicit materials and volumes. The concrete
+`particula.particles.statistical_archive` module saves and restores a CPU
+population checkpoint, including buffered rows and RNG counters. Analysis
+snapshots can be reopened with `checkpoint=False`. Explicit device copies use
+`particula.gpu.to_warp_statistical_particles` and
+`particula.gpu.from_warp_statistical_particles`. This milestone supports CPU
+fitting, diagnostics, and storage transfers on Warp CPU and CUDA. Native
+condensation, coagulation and other dynamics require subsequent milestones.

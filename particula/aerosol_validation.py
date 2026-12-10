@@ -8,6 +8,9 @@ import numpy as np
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
 from particula.particles.particle_data import ParticleData
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
 
 
 def _require_shape(value: object, field: str, shape: tuple[int, ...]) -> None:
@@ -64,8 +67,10 @@ def _require_containers(
     Raises:
         TypeError: If an input is not its required CPU container.
     """
-    if not isinstance(particles, ParticleData):
-        raise TypeError("particles must be ParticleData")
+    if not isinstance(particles, (ParticleData, StatisticalParticleData)):
+        raise TypeError(
+            "particles must be ParticleData or StatisticalParticleData"
+        )
     if not isinstance(gas, GasData):
         raise TypeError("gas must be GasData")
     if not isinstance(environment, EnvironmentData):
@@ -73,7 +78,7 @@ def _require_containers(
 
 
 def validate_aerosol_structure(
-    particles: ParticleData,
+    particles: ParticleData | StatisticalParticleData,
     gas: GasData,
     environment: EnvironmentData,
 ) -> None:
@@ -97,16 +102,23 @@ def validate_aerosol_structure(
     """
     _require_containers(particles, gas, environment)
 
-    masses = particles.masses
-    if not isinstance(masses, np.ndarray) or masses.ndim != 3:
-        raise ValueError("particles.masses must be a rank-3 ndarray")
-    boxes, slots, particle_species = masses.shape
-    if boxes == 0:
-        raise ValueError("particles.masses box count must be positive")
-    _require_shape(particles.population, "particles.population", (boxes, slots))
-    _require_shape(particles.charge, "particles.charge", (boxes, slots))
-    _require_shape(particles.density, "particles.density", (particle_species,))
-    _require_shape(particles.volume, "particles.volume", (boxes,))
+    if isinstance(particles, StatisticalParticleData):
+        boxes = particles.n_boxes
+    else:
+        masses = particles.masses
+        if not isinstance(masses, np.ndarray) or masses.ndim != 3:
+            raise ValueError("particles.masses must be a rank-3 ndarray")
+        boxes, slots, particle_species = masses.shape
+        if boxes == 0:
+            raise ValueError("particles.masses box count must be positive")
+        _require_shape(
+            particles.population, "particles.population", (boxes, slots)
+        )
+        _require_shape(particles.charge, "particles.charge", (boxes, slots))
+        _require_shape(
+            particles.density, "particles.density", (particle_species,)
+        )
+        _require_shape(particles.volume, "particles.volume", (boxes,))
 
     gas_species = _gas_species_count(gas.name)
     _require_shape(gas.molar_mass, "gas.molar_mass", (gas_species,))

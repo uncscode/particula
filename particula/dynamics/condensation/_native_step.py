@@ -30,6 +30,11 @@ def validate_native_step_storage(
     particle: ParticleData, gas: GasData, update_gases: bool
 ) -> None:
     """Reject read-only destinations and aliases with any protected field."""
+    from particula.particles.statistical_particle_data import (
+        require_existing_dynamics,
+    )
+
+    require_existing_dynamics(particle, "condensation")
     fields = [
         particle.masses,
         particle.population,

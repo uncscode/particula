@@ -147,7 +147,11 @@ def _preflight_cpu_session(
 
     from particula.gas import EnvironmentData, GasData
     from particula.particles import ParticleData
+    from particula.particles.statistical_particle_data import (
+        require_existing_dynamics,
+    )
 
+    require_existing_dynamics(particles, "prepared dynamics")
     if not isinstance(particles, ParticleData):
         raise TypeError("particles must be a ParticleData.")
     _require_native_population_kind(particles)

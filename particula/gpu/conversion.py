@@ -153,6 +153,10 @@ def to_warp_particle_data(
         >>> len(gpu_data.masses.shape)
         3
     """
+    if data.distribution_type == "statistical_particle":
+        raise ValueError(
+            "use to_warp_statistical_particles for statistical_particle storage"
+        )
     if data.distribution_type is None:
         raise ValueError("GPU transfer requires explicit population metadata")
     if data.distribution_type == "continuous_pdf":

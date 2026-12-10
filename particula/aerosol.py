@@ -1,13 +1,26 @@
 """Identity-preserving aggregate of native CPU aerosol data."""
 
+from typing import Generic
+
+from typing_extensions import TypeVar
+
 from particula.aerosol_validation import validate_aerosol_structure
 from particula.extension_fields import ExtensionFields, field_dimensions
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
 from particula.particles.particle_data import ParticleData
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
+
+_ParticleT = TypeVar(
+    "_ParticleT",
+    bound=ParticleData | StatisticalParticleData,
+    default=ParticleData,
+)
 
 
-class Aerosol:
+class Aerosol(Generic[_ParticleT]):
     """Hold particle, gas and environment containers without copying.
 
     Array mutation remains caller-owned. Processes must revalidate their
@@ -18,7 +31,7 @@ class Aerosol:
     def __init__(
         self,
         *,
-        particles: ParticleData,
+        particles: _ParticleT,
         gas: GasData,
         environment: EnvironmentData,
         fields: ExtensionFields | None = None,
@@ -49,12 +62,12 @@ class Aerosol:
         return self._fields
 
     @property
-    def particles(self) -> ParticleData:
+    def particles(self) -> _ParticleT:
         """Return the held particle container by identity."""
         return self._particles
 
     @particles.setter
-    def particles(self, particles: ParticleData) -> None:
+    def particles(self, particles: _ParticleT) -> None:
         """Validate and replace particles, retaining the other two objects."""
         self._replace_data(
             particles=particles, gas=self.gas, environment=self.environment
@@ -87,7 +100,7 @@ class Aerosol:
     def replace_data(
         self,
         *,
-        particles: ParticleData,
+        particles: _ParticleT,
         gas: GasData,
         environment: EnvironmentData,
     ) -> None:
@@ -114,7 +127,7 @@ class Aerosol:
     def _replace_data(
         self,
         *,
-        particles: ParticleData,
+        particles: _ParticleT,
         gas: GasData,
         environment: EnvironmentData,
     ) -> None:

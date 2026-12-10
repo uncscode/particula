@@ -194,3 +194,11 @@ from particula.particles.particle_data_initialization import (
     create_resolved_particle_data,
     create_lognormal_resolved_particle_data,
 )
+
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleBox,
+    StatisticalParticleData,
+)
+from particula.particles.statistical_particle_data_builder import (
+    StatisticalParticleDataBuilder,
+)
