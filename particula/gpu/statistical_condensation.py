@@ -40,6 +40,31 @@ class WarpStatisticalCondensation:
         self.nodes = to_warp_particle_data(nodes, device=device)
         self._elapsed = 0.0
 
+    def step(self, gas, temperature, pressure, time_step, **options):
+        """Advance the resident shape through four native condensation stages.
+
+        Args:
+            gas: Device-resident gas container.
+            temperature: Scalar or per-box temperature (K), or None with
+                an environment binding.
+            pressure: Scalar or per-box pressure (Pa), or None with an
+                environment binding.
+            time_step: Total duration (s).
+            **options: Native condensation configuration, species mapping and
+                output buffers bound to this carrier's nodes.
+
+        Returns:
+            This carrier and the native per-node, per-material transfer (kg).
+            Caller-supplied transfer storage retains its identity.
+        """
+        from particula.gpu.kernels.condensation import condensation_step_gpu
+
+        _, transferred = condensation_step_gpu(
+            self.nodes, gas, temperature, pressure, time_step, **options
+        )
+        self._elapsed += time_step
+        return self, transferred
+
     def to_cpu(self):
         """Synchronize and restore statistical rows, live flanks and clocks.
 
