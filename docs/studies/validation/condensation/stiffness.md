@@ -9,6 +9,25 @@ comparisons remain historical evidence only. The current production GPU path is
 concentration; this remains a narrow direct-kernel contract rather than a
 general GPU production claim.
 
+## Choose a comparison for a discrepant endpoint
+
+Suppose two runs give different final particle water masses. The historical
+`nanometer` rows below classify both 0.05 s and 50 s as stable. Each row
+starts from the same initial state and advances by its own stated interval,
+so those two endpoints represent different physical times. The threshold
+checks how much a bin changed relative to its initial mass. It gives no
+estimate of the error in either endpoint.
+
+For the current direct step, first reproduce the
+[independent four-substep calculation](direct-kernel/gpu_condensation_parity_walkthrough.py) with the
+same inputs and elapsed time on both backends. A discrepancy there points
+to a difference in the implemented update, input preparation or arithmetic.
+To test time resolution, restart from the same initial state and cover the
+same elapsed time with twice as many public calls at half the interval each.
+Carry particle and gas state forward between calls. Compare the same box,
+particle and species at the shared endpoint, and halve again to see whether
+the difference shrinks.
+
 ## Current Runtime Scope
 
 - Production path: explicit fixed-four GPU condensation. Every successful

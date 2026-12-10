@@ -334,6 +334,14 @@ def plot_results(report):
 # RK23 at relative tolerance 10⁻⁷ reaches a radius error of 2.57×10⁻⁸ with
 # 430 accepted steps; the initial-vapor-normalized error is 9.15×10⁻⁸. ROS2
 # also meets the targets but takes 2,574 accepted steps at tolerance 10⁻⁵.
+#
+# Read the vapor panel at 2 s to see the consequence for the gas phase.
+# The 0.5 s fixed step leaves 232.35 µg/m³, while the independent reference
+# gives 284.07 µg/m³. The 0.005 s step leaves 283.60 µg/m³ at that same
+# time. The coarse step therefore transfers about 51.7 µg/m³ too much
+# vapor to the particles by 2 s, even though its final radius is within
+# 0.02 nm of the reference at 10 s.
+#
 # This nonstiff case therefore does not justify choosing a stiff method solely
 # because it is available. For a new compound, change its declared properties and
 # repeat this comparison before adding collisions, forcing, or thermal feedback.
