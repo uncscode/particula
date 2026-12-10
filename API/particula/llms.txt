@@ -139636,6 +139636,7 @@ Resolve a public GPU symbol on first access and cache it in this module.
 - `particula.gpu.properties`
 - `particula.gpu.species_mapping`
 - `particula.gpu.statistical_particles`
+- `particula.gpu.statistical_transport`
 - `particula.gpu.warp_types`
 
 ---
@@ -142400,6 +142401,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels.parcel_rk23`
 - `particula.gpu.kernels.parcel_ros3`
 - `particula.gpu.kernels.slot_management`
+- `particula.gpu.kernels.statistical_transport`
 - `particula.gpu.kernels.thermodynamics`
 - `particula.gpu.kernels.wall_loss`
 
@@ -156450,6 +156452,308 @@ free.
 
 ---
 
+# particula.gpu.kernels.statistical_transport
+
+*module*
+
+Warp kernels for conservative transport of fitted statistical subgroups.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L1-L1)
+
+## particula.gpu.kernels.statistical_transport._RowWorkspace
+
+*class*
+
+```python
+class _RowWorkspace
+```
+
+Per-row scratch shared by sequential device layout passes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L189-L198)
+
+### particula.gpu.kernels.statistical_transport._RowWorkspace.first
+
+*attribute* · *instance attribute*
+
+```python
+first: wp.array(dtype=wp.int32)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L193-L193)
+
+### particula.gpu.kernels.statistical_transport._RowWorkspace.labels
+
+*attribute* · *instance attribute*
+
+```python
+labels: wp.array(dtype=wp.int32)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L195-L195)
+
+### particula.gpu.kernels.statistical_transport._RowWorkspace.lengths
+
+*attribute* · *instance attribute*
+
+```python
+lengths: wp.array(dtype=wp.int32)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L194-L194)
+
+### particula.gpu.kernels.statistical_transport._RowWorkspace.maximum
+
+*attribute* · *instance attribute*
+
+```python
+maximum: wp.array(dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L197-L197)
+
+### particula.gpu.kernels.statistical_transport._RowWorkspace.minimum
+
+*attribute* · *instance attribute*
+
+```python
+minimum: wp.array(dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L196-L196)
+
+### particula.gpu.kernels.statistical_transport._RowWorkspace.scores
+
+*attribute* · *instance attribute*
+
+```python
+scores: wp.array(dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L198-L198)
+
+## particula.gpu.kernels.statistical_transport._adjust_layout
+
+*function*
+
+```python
+def _adjust_layout(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), classes: wp.array(dtype=wp.int32), diameter: wp.array(dtype=wp.float64), priority: wp.array(dtype=wp.float64), parcel: int, ratio: wp.float64, limit: int, core: int, attempts: int, fill_only: int, rows: _RowWorkspace, status: wp.array(dtype=wp.int32))
+```
+
+Move feasible boundaries in sequence on the device.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Number of copies of each subgroup per parcel.
+- `starts` (`wp.array2d(dtype=wp.int32)`) — Candidate row starts, indexed by parcel and catalog member.
+- `order` (`wp.array(dtype=wp.int32)`) — Catalog member indices in deterministic traversal order.
+- `classes` (`wp.array(dtype=wp.int32)`) — Joint charge, wet tier and dominant species label.
+- `diameter` (`wp.array(dtype=wp.float64)`) — Representative dry diameter (m) per catalog subgroup.
+- `priority` (`wp.array(dtype=wp.float64)`) — Normalized weight assigned to each compact subgroup.
+- `parcel` (`int`) — Target parcel index.
+- `ratio` (`wp.float64`) — Maximum largest/smallest diameter ratio of a merged row.
+- `limit` (`int`) — Maximum compact subgroups in one mapped row.
+- `core` (`int`) — Target occupied core row count.
+- `attempts` (`int`) — Maximum requested direct boundary moves.
+- `fill_only` (`int`) — One to stop when core slots are filled, zero to redistribute.
+- `rows` (`_RowWorkspace`) — Reusable device workspace of row sums and extrema.
+- `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L390-L446)
+
+## particula.gpu.kernels.statistical_transport._compute_priorities
+
+*function*
+
+```python
+def _compute_priorities(weights: wp.array2d(dtype=wp.float64), inventory: wp.array2d(dtype=wp.float64), totals: wp.array(dtype=wp.float64), parcel: int, blend: wp.float64, priorities: wp.array(dtype=wp.float64))
+```
+
+Calculate per-subgroup allocation priorities.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Number of copies of each subgroup per parcel.
+- `inventory` (`wp.array2d(dtype=wp.float64)`) — Catalog counts, water (kg), cloud counts and dry species kg.
+- `totals` (`wp.array(dtype=wp.float64)`) — Parcel totals in the same column order as inventory.
+- `parcel` (`int`) — Target parcel index.
+- `blend` (`wp.float64`) — Applied cloud allocation fraction in [0, 1].
+- `priorities` (`wp.array(dtype=wp.float64)`) — Destination for normalized subgroup priorities.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L73-L128)
+
+## particula.gpu.kernels.statistical_transport._compute_totals
+
+*function*
+
+```python
+def _compute_totals(weights: wp.array2d(dtype=wp.float64), inventory: wp.array2d(dtype=wp.float64), parcel: int, totals: wp.array(dtype=wp.float64))
+```
+
+Sum one physical inventory column in stable catalog order.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Number of copies of each subgroup per parcel.
+- `inventory` (`wp.array2d(dtype=wp.float64)`) — Catalog counts, water (kg), cloud counts and dry species kg.
+- `parcel` (`int`) — Target parcel index.
+- `totals` (`wp.array(dtype=wp.float64)`) — Parcel totals in the same column order as inventory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L51-L70)
+
+## particula.gpu.kernels.statistical_transport._find_merge
+
+*function*
+
+```python
+def _find_merge(row_count: int, recipient: int, ratio: wp.float64, limit: int, core: int, rows: _RowWorkspace)
+```
+
+Choose the lowest priority compatible adjacent pair for a merge.
+
+**Parameters**
+
+- `row_count` (`int`) — Number of occupied rows in the candidate layout.
+- `recipient` (`int`) — Row reserved for a split, or -1 when none can split.
+- `ratio` (`wp.float64`) — Maximum largest/smallest diameter ratio of a merged row.
+- `limit` (`int`) — Maximum compact subgroups in one mapped row.
+- `core` (`int`) — Target occupied core row count.
+- `rows` (`_RowWorkspace`) — Reusable device workspace of row sums and extrema.
+
+**Returns**
+
+- Left row index and combined priority of the selected pair.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L249-L291)
+
+## particula.gpu.kernels.statistical_transport._move_boundary
+
+*function*
+
+```python
+def _move_boundary(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), classes: wp.array(dtype=wp.int32), diameter: wp.array(dtype=wp.float64), priority: wp.array(dtype=wp.float64), parcel: int, ratio: wp.float64, limit: int, core: int, fill_only: int, rows: _RowWorkspace)
+```
+
+Apply one compatible merge or priority-weighted split.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Number of copies of each subgroup per parcel.
+- `starts` (`wp.array2d(dtype=wp.int32)`) — Candidate row starts, indexed by parcel and catalog member.
+- `order` (`wp.array(dtype=wp.int32)`) — Catalog member indices in deterministic traversal order.
+- `classes` (`wp.array(dtype=wp.int32)`) — Joint charge, wet tier and dominant species label.
+- `diameter` (`wp.array(dtype=wp.float64)`) — Representative dry diameter (m) per catalog subgroup.
+- `priority` (`wp.array(dtype=wp.float64)`) — Normalized weight assigned to each compact subgroup.
+- `parcel` (`int`) — Target parcel index.
+- `ratio` (`wp.float64`) — Maximum largest/smallest diameter ratio of a merged row.
+- `limit` (`int`) — Maximum compact subgroups in one mapped row.
+- `core` (`int`) — Target occupied core row count.
+- `fill_only` (`int`) — One to stop when core slots are filled, zero to redistribute.
+- `rows` (`_RowWorkspace`) — Reusable device workspace of row sums and extrema.
+
+**Returns**
+
+- One for a changed layout, zero when no move was feasible.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L330-L387)
+
+## particula.gpu.kernels.statistical_transport._pack_arrivals
+
+*function*
+
+```python
+def _pack_arrivals(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), classes: wp.array(dtype=wp.int32), diameter: wp.array(dtype=wp.float64), parcel: int, ratio: wp.float64, limit: int, capacity: int, status: wp.array(dtype=wp.int32))
+```
+
+Pack a receiver within its class, diameter and capacity limits.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Number of copies of each subgroup per parcel.
+- `starts` (`wp.array2d(dtype=wp.int32)`) — Candidate row starts, indexed by parcel and catalog member.
+- `order` (`wp.array(dtype=wp.int32)`) — Catalog member indices in deterministic traversal order.
+- `classes` (`wp.array(dtype=wp.int32)`) — Joint charge, wet tier and dominant species label.
+- `diameter` (`wp.array(dtype=wp.float64)`) — Representative dry diameter (m) per catalog subgroup.
+- `parcel` (`int`) — Target parcel index.
+- `ratio` (`wp.float64`) — Maximum largest/smallest diameter ratio of a merged row.
+- `limit` (`int`) — Maximum compact subgroups in one mapped row.
+- `capacity` (`int`) — Available core and buffer slots in the receiver.
+- `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L131-L186)
+
+## particula.gpu.kernels.statistical_transport._split_row
+
+*function*
+
+```python
+def _split_row(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), priority: wp.array(dtype=wp.float64), parcel: int, recipient: int, rows: _RowWorkspace)
+```
+
+Split before the first member beyond half the chosen row's priority.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Multiplicity by parcel and subgroup.
+- `starts` (`wp.array2d(dtype=wp.int32)`) — Mutable boundary mask.
+- `order` (`wp.array(dtype=wp.int32)`) — Candidate subgroup traversal order.
+- `priority` (`wp.array(dtype=wp.float64)`) — Allocation weight per subgroup.
+- `parcel` (`int`) — Selected parcel index.
+- `recipient` (`int`) — Non-singleton row selected for splitting.
+- `rows` (`_RowWorkspace`) — Workspace containing the current row summaries.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L294-L327)
+
+## particula.gpu.kernels.statistical_transport._stage_exchange
+
+*function*
+
+```python
+def _stage_exchange(original: wp.array2d(dtype=wp.float64), staged: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), donor: int, fraction: wp.float64, status: wp.array(dtype=wp.int32))
+```
+
+Stage a debit and credit for each subgroup.
+
+**Parameters**
+
+- `original` (`wp.array2d(dtype=wp.float64)`) — Committed weight by parcel and compact subgroup.
+- `staged` (`wp.array2d(dtype=wp.float64)`) — Candidate weight ledger to write on the device.
+- `starts` (`wp.array2d(dtype=wp.int32)`) — Candidate row starts, indexed by parcel and catalog member.
+- `donor` (`int`) — Index of the sending parcel.
+- `fraction` (`wp.float64`) — Fraction of physical multiplicity transferred.
+- `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L9-L48)
+
+## particula.gpu.kernels.statistical_transport._summarize_rows
+
+*function*
+
+```python
+def _summarize_rows(weights: wp.array2d(dtype=wp.float64), starts: wp.array2d(dtype=wp.int32), order: wp.array(dtype=wp.int32), classes: wp.array(dtype=wp.int32), diameter: wp.array(dtype=wp.float64), priority: wp.array(dtype=wp.float64), parcel: int, rows: _RowWorkspace)
+```
+
+Collect class, joint diameter range, priority and membership per row.
+
+**Parameters**
+
+- `weights` (`wp.array2d(dtype=wp.float64)`) — Number of copies of each subgroup per parcel.
+- `starts` (`wp.array2d(dtype=wp.int32)`) — Candidate row starts, indexed by parcel and catalog member.
+- `order` (`wp.array(dtype=wp.int32)`) — Catalog member indices in deterministic traversal order.
+- `classes` (`wp.array(dtype=wp.int32)`) — Joint charge, wet tier and dominant species label.
+- `diameter` (`wp.array(dtype=wp.float64)`) — Representative dry diameter (m) per catalog subgroup.
+- `priority` (`wp.array(dtype=wp.float64)`) — Normalized weight assigned to each compact subgroup.
+- `parcel` (`int`) — Target parcel index.
+- `rows` (`_RowWorkspace`) — Reusable device workspace of row sums and extrema.
+
+**Returns**
+
+- Number of occupied rows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L201-L246)
+
+---
+
 # particula.gpu.kernels.thermodynamics
 
 *module*
@@ -159916,6 +160220,278 @@ Copy fitted statistical state to a Warp device at its native precision.
 - `RuntimeError` — Warp cannot resolve the requested device.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_particles.py#L32-L64)
+
+---
+
+# particula.gpu.statistical_transport
+
+*module*
+
+Resident Warp exchange and regrouping of statistical particles.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L1-L1)
+
+## particula.gpu.statistical_transport.WarpStatisticalParticleTransport
+
+*class*
+
+```python
+class WarpStatisticalParticleTransport
+```
+
+Own the ledgers and layout workspace for statistical transport.
+
+Calls on one session are sequential. Separate sessions own independent
+scratch space and can be advanced in any order. Use to_cpu for an explicit
+synchronized copy including the fitted conditional shapes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L18-L260)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._classes
+
+*attribute* · *instance attribute*
+
+```python
+_classes: wp.array = wp.array(source._classes, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L46-L46)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._diameter
+
+*attribute* · *instance attribute*
+
+```python
+_diameter: wp.array = wp.array(source._diameter, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L47-L49)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._initial_order
+
+*attribute* · *instance attribute*
+
+```python
+_initial_order: wp.array = wp.array(source._initial_order, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L40-L42)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._inventory
+
+*attribute* · *instance attribute*
+
+```python
+_inventory: wp.array = wp.array(np.column_stack((source._counts, source._water, source._cloud * source._counts, source._masses)), device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L50-L60)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._length
+
+*attribute* · *instance attribute*
+
+```python
+_length = len(source._counts)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L64-L64)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._priority
+
+*attribute* · *instance attribute*
+
+```python
+_priority = wp.empty(self._length, dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L65-L67)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._receive_order
+
+*attribute* · *instance attribute*
+
+```python
+_receive_order: wp.array = wp.array(source._receive_order, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L43-L45)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._scratch
+
+*attribute* · *instance attribute*
+
+```python
+_scratch = kernels._RowWorkspace()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L68-L68)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._source
+
+*attribute* · *instance attribute*
+
+```python
+_source = deepcopy(source)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L35-L35)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._starts
+
+*attribute* · *instance attribute*
+
+```python
+_starts: wp.array = wp.array(source._starts.astype(np.int32), device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L37-L39)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._totals
+
+*attribute* · *instance attribute*
+
+```python
+_totals = wp.empty(self._inventory.shape[1], dtype=wp.float64, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L61-L63)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._weights
+
+*attribute* · *instance attribute*
+
+```python
+_weights: wp.array = wp.array(source._weights, device=self.device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L36-L36)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.device
+
+*attribute* · *instance attribute*
+
+```python
+device = str(wp.get_device(device))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L34-L34)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.__init__
+
+*method*
+
+```python
+def __init__(source: StatisticalParticleTransport, *, device: str)
+```
+
+Upload an independent transport session to Warp CPU or CUDA.
+
+**Parameters**
+
+- `source` (`StatisticalParticleTransport`) — Initialized single- or two-parcel CPU transport session.
+- `device` (`str`) — Explicit Warp device, such as cpu or cuda:0.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L26-L80)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._adjust
+
+*method*
+
+```python
+def _adjust(weights, starts, parcel, applied, attempts, fill_only, status)
+```
+
+Adjust staged row boundaries at the supplied allocation.
+
+**Parameters**
+
+- `weights` — Candidate device ledger.
+- `starts` — Candidate row boundary mask on the device.
+- `parcel` — Target parcel index.
+- `applied` — Updated cloud allocation fraction.
+- `attempts` — Maximum requested moves.
+- `fill_only` — Stop when the core budget is reached on admission.
+- `status` — Device transaction error, arrival and move counters.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L107-L159)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport._sum_inventory
+
+*method*
+
+```python
+def _sum_inventory(weights, parcel)
+```
+
+Reduce resident count, water and dry species inventories.
+
+**Parameters**
+
+- `weights` — Device multiplicity ledger for the candidate state.
+- `parcel` — Session-local parcel index.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L93-L105)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.exchange
+
+*method*
+
+```python
+def exchange(donor, fraction)
+```
+
+Transfer multiplicity on device and commit both parcel ledgers.
+
+**Parameters**
+
+- `donor` — Sending parcel index, zero or one.
+- `fraction` — Fraction of each donor subgroup's physical multiplicity.
+
+**Raises**
+
+- `OverflowError` — Capacity or float64 resolution is exhausted.
+- `ValueError` — Parcel index or fraction is invalid.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L161-L220)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.regroup
+
+*method*
+
+```python
+def regroup(parcel, *, threshold=40.0, target=None)
+```
+
+Check the allocation and move feasible boundaries on device.
+
+**Parameters**
+
+- `parcel` — Session-local parcel index.
+- `threshold` (default: `40.0`) — Allocation gap in points, or zero to disable.
+- `target` (default: `None`) — Optional explicit cloud allocation fraction.
+
+**Returns**
+
+- Allocation gaps and counts of requested and completed row moves.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L222-L260)
+
+### particula.gpu.statistical_transport.WarpStatisticalParticleTransport.to_cpu
+
+*method*
+
+```python
+def to_cpu()
+```
+
+Download live boundaries and weights for CPU continuation.
+
+**Returns**
+
+- Independent CPU transport session including the applied allocations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_transport.py#L82-L91)
 
 ---
 
@@ -173342,6 +173918,8 @@ Import all the particle classes and functions, so they can be accessed from
 - `particula.particles.statistical_archive`
 - `particula.particles.statistical_particle_data`
 - `particula.particles.statistical_particle_data_builder`
+- `particula.particles.statistical_transport`
+- `particula.particles.statistical_transport_archive`
 - `particula.particles.surface_builders`
 - `particula.particles.surface_factories`
 - `particula.particles.surface_strategies`
@@ -173424,6 +174002,7 @@ Internal numerical routines for statistical-particle storage.
 - `particula.particles._statistical.partition`
 - `particula.particles._statistical.redraw`
 - `particula.particles._statistical.subgroups`
+- `particula.particles._statistical.transport_layout`
 
 ---
 
@@ -173826,7 +174405,7 @@ Average absolute CDF errors within each of the four curve families.
 - Mean absolute errors for number, dry mass, species by diameter and dry
 - mass by species fraction, in percentage points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L297-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L312-L340)
 
 ## particula.particles._statistical.integrals._get_fitted_row_cdfs
 
@@ -173850,7 +174429,7 @@ Integrate count, dry mass and chemistry over the fitted rows.
 - diameter, then kg by species fraction. Multiply by source weights to
 - obtain physical inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L139-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L139-L156)
 
 ## particula.particles._statistical.integrals._get_linear_threshold_moments
 
@@ -173900,7 +174479,29 @@ Accumulate the resolved counterpart of the four fitted curve families.
 - Row-by-cutoff matrix of counts, dry and species masses by diameter, and
 - dry mass (kg) by species fraction, in fitted-curve order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L230-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L245-L309)
+
+## particula.particles._statistical.integrals._get_subgroup_cdfs
+
+*function*
+
+```python
+def _get_subgroup_cdfs(packet, grid, *, species_weighted)
+```
+
+Integrate each occupied subgroup before applying its parcel weight.
+
+**Parameters**
+
+- `packet` — Source fit containing the subgroup and chemistry rank data.
+- `grid` — Dry diameter (m) and per-species mass-fraction cutoffs.
+- `species_weighted` — Weight fraction curves by species kg when true.
+
+**Returns**
+
+- Per-subgroup counts and kg in the column order of the row integrals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L159-L242)
 
 ## particula.particles._statistical.integrals._get_triangle_basis
 
@@ -174791,6 +175392,111 @@ Fit dry-mass triangles and conditional chemistry to ordered subgroups.
 - per row.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/subgroups.py#L15-L121)
+
+---
+
+# particula.particles._statistical.transport_layout
+
+*module*
+
+Direct statistical-row splits and merges on ordered compact subgroups.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L1-L1)
+
+## particula.particles._statistical.transport_layout._get_mandatory_starts
+
+*function*
+
+```python
+def _get_mandatory_starts(active, classes, diameters, ratio, limit)
+```
+
+Pack arriving subgroups without crossing a physical or storage bound.
+
+**Parameters**
+
+- `active` — Positive-weight subgroup mask in deterministic catalog order.
+- `classes` — Charge, wet tier and dominant material class per subgroup.
+- `diameters` — Subgroup dry diameter representatives (m).
+- `ratio` — Maximum joint largest/smallest diameter ratio in a new row.
+- `limit` — Maximum number of conditional subgroups in one new row.
+
+**Returns**
+
+- New row boundaries; an empty parcel has none.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L52-L83)
+
+## particula.particles._statistical.transport_layout._get_priorities
+
+*function*
+
+```python
+def _get_priorities(counts, masses, water, blend)
+```
+
+Evaluate number, mass and chemistry priorities in one parcel.
+
+**Parameters**
+
+- `counts` — Represented count per subgroup.
+- `masses` — Dry species inventory (kg) by subgroup and material.
+- `water` — Liquid water inventory (kg) per subgroup.
+- `blend` — Smooth cloud allocation target in [0, 1].
+
+**Returns**
+
+- Normalized subgroup priorities in catalog order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L6-L33)
+
+## particula.particles._statistical.transport_layout._get_rows
+
+*function*
+
+```python
+def _get_rows(active, starts)
+```
+
+Return nonempty rows as ordered arrays of compact subgroup indices.
+
+**Parameters**
+
+- `active` — Boolean mask of subgroups with positive source weight.
+- `starts` — Boolean row boundaries indexed by catalog position.
+
+**Returns**
+
+- Member-index arrays, one per occupied statistical row.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L36-L49)
+
+## particula.particles._statistical.transport_layout._move_boundary
+
+*function*
+
+```python
+def _move_boundary(rows, starts, priority, classes, diameter, ratio, limit, core)
+```
+
+Apply one compatible merge and/or one priority-weighted split.
+
+**Parameters**
+
+- `rows` — Ordered arrays of active subgroup indices.
+- `starts` — Mutable candidate boundary mask.
+- `priority` — Allocation priority per subgroup.
+- `classes` — Physical compatibility labels.
+- `diameter` — Representative dry diameters (m).
+- `ratio` — Maximum joint receiving diameter ratio.
+- `limit` — Maximum subgroups in a newly formed row.
+- `core` — Target number of statistical rows.
+
+**Returns**
+
+- True when a boundary changed. Ties follow catalog order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L86-L135)
 
 ---
 
@@ -187061,6 +187767,24 @@ state are invalid.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L51-L101)
 
+## particula.particles.statistical_archive._write_statistical_archive
+
+*function*
+
+```python
+def _write_statistical_archive(path, header, arrays)
+```
+
+Write numeric fields and JSON metadata by atomic destination replacement.
+
+**Parameters**
+
+- `path` — Destination on the same filesystem as the temporary archive.
+- `header` — JSON-serializable schema and physical metadata.
+- `arrays` — Named numeric arrays for the archive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L128-L150)
+
 ## particula.particles.statistical_archive.load_statistical_particles
 
 *function*
@@ -187087,7 +187811,7 @@ requested from an analysis snapshot.
 - `KeyError` — A required archive field is missing.
 - `OSError` — The archive cannot be opened.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L142-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L153-L185)
 
 ## particula.particles.statistical_archive.save_statistical_particles
 
@@ -187111,7 +187835,7 @@ Atomically replace a file with a statistical population archive.
 - `OSError` — The temporary file cannot be written or the destination
 replaced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L109-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L109-L125)
 
 ---
 
@@ -188185,6 +188909,529 @@ Convert the represented air volume to cubic metres.
 - `ImportError` — A unit other than ``m^3`` requires optional Pint.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data_builder.py#L52-L72)
+
+---
+
+# particula.particles.statistical_transport
+
+*module*
+
+Direct, deterministic transport of two fitted statistical populations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L1-L1)
+
+## particula.particles.statistical_transport.RegroupResult
+
+*class* · *dataclass*
+
+```python
+class RegroupResult
+```
+
+Outcome of an allocation check in one box.
+
+**Attributes**
+
+- `gap` (`float`) — Allocation gap before the check, in points.
+- `remaining_gap` (`float`) — Gap after updating the applied allocation, in points.
+- `requested` (`int`) — Row moves requested by the controller.
+- `moved` (`int`) — Feasible row moves performed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L27-L41)
+
+### particula.particles.statistical_transport.RegroupResult.gap
+
+*attribute* · *instance attribute*
+
+```python
+gap: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L38-L38)
+
+### particula.particles.statistical_transport.RegroupResult.moved
+
+*attribute* · *instance attribute*
+
+```python
+moved: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L41-L41)
+
+### particula.particles.statistical_transport.RegroupResult.remaining_gap
+
+*attribute* · *instance attribute*
+
+```python
+remaining_gap: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L39-L39)
+
+### particula.particles.statistical_transport.RegroupResult.requested
+
+*attribute* · *instance attribute*
+
+```python
+requested: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L40-L40)
+
+### particula.particles.statistical_transport.RegroupResult.__init__
+
+*method*
+
+```python
+def __init__(gap: float, remaining_gap: float, requested: int, moved: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L0-L0)
+
+## particula.particles.statistical_transport.StatisticalParticleTransport
+
+*class*
+
+```python
+class StatisticalParticleTransport
+```
+
+Direct CPU transport over one or two owned statistical populations.
+
+Construct through from_populations. Stable catalog indices identify source
+subgroups. Only their parcel multiplicities and statistical row boundaries
+change. A core or buffer slot holds a bounded mixture of these subgroups.
+Input populations remain independently usable. Session species order is
+ascending stable material ID. Volume is the original air volume in m³.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L156-L683)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport._check_exchange
+
+*method*
+
+```python
+def _check_exchange(donor)
+```
+
+Validate the donor and require two distinct physical parcels.
+
+**Parameters**
+
+- `donor` — Session-local index of the sending parcel.
+
+**Raises**
+
+- `ValueError` — The donor or the pair configuration is invalid.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L352-L363)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport._check_parcel
+
+*method*
+
+```python
+def _check_parcel(parcel)
+```
+
+Validate a session-local parcel index before staging a transaction.
+
+**Parameters**
+
+- `parcel` — Zero or one, in construction order.
+
+**Raises**
+
+- `ValueError` — The index does not identify either parcel.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L340-L350)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport._get_cloud_target
+
+*method*
+
+```python
+def _get_cloud_target(parcel)
+```
+
+Get the cloud allocation from wet subgroup counts.
+
+**Parameters**
+
+- `parcel` — Validated session-local parcel index.
+
+**Returns**
+
+- Cloud allocation in [0, 1] from the wet representative diameter.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L618-L632)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport._get_priority
+
+*method*
+
+```python
+def _get_priority(weights, applied)
+```
+
+Calculate allocation priority at candidate subgroup weights.
+
+**Parameters**
+
+- `weights` — Physical source weight per catalog subgroup.
+- `applied` — Allocation fraction in [0, 1].
+
+**Returns**
+
+- One normalized priority per catalog subgroup.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L528-L543)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport._initialize_catalog
+
+*method*
+
+```python
+def _initialize_catalog()
+```
+
+Index the owned source subgroups and initialize parcel ledgers.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L259-L338)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.exchange
+
+*method*
+
+```python
+def exchange(donor, fraction)
+```
+
+Transfer an extensive fraction of each donor subgroup atomically.
+
+**Parameters**
+
+- `donor` — Sending parcel index; the other parcel receives the transfer.
+- `fraction` — Fraction of physical multiplicity in [0, 1].
+
+**Raises**
+
+- `ValueError` — Invalid parcel or fraction.
+- `OverflowError` — The receiving capacity or float64 range is exhausted.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L545-L616)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.from_populations
+
+*method* · *classmethod*
+
+```python
+def from_populations(first, second=None, *, boxes=None, diameter_ratio=1.1, subgroups_per_row=8)
+```
+
+Start a transport session from one or two independent CPU fits.
+
+**Parameters**
+
+- `first` — Native statistical population supplying parcel zero.
+- `second` (default: `None`) — Optional second population for parcel exchange.
+- `boxes` (default: `None`) — Source box indices in parcel order. Defaults to zero.
+- `diameter_ratio` (default: `1.1`) — Maximum joint representative dry diameter ratio for a newly mapped or merged row.
+- `subgroups_per_row` (default: `8`) — Compact subgroup limit in a newly formed row.
+
+**Returns**
+
+- Independent session owning a copy of each source calibration.
+
+**Raises**
+
+- `ValueError` — Invalid source, material binding or layout control.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L166-L257)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.get_distributions
+
+*method*
+
+```python
+def get_distributions(parcel, diameter, fraction)
+```
+
+Integrate original conditional shapes at the current multiplicities.
+
+**Parameters**
+
+- `parcel` — Session-local parcel index.
+- `diameter` — Ordered nonnegative dry diameter thresholds (m).
+- `fraction` — Ordered dry species mass-fraction thresholds in [0, 1].
+
+**Returns**
+
+- Cumulative number and dry kg by diameter, and kg of each dry
+- species by diameter and by its own mass fraction. Keys number and
+- dry_mass have one value per diameter. Keys species_by_size and
+- species_by_fraction have one row per material in session order.
+- All cutoffs are inclusive. Values are extensive.
+
+**Raises**
+
+- `ValueError` — The parcel index or cutoff grids are invalid.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L447-L526)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.get_inventory
+
+*method*
+
+```python
+def get_inventory(parcel)
+```
+
+Get the physical inventory of every core and buffered subgroup once.
+
+**Parameters**
+
+- `parcel` — Session-local parcel index.
+
+**Returns**
+
+- Represented number, dry species masses (kg), water (kg), net charge
+- in elementary charges and number density (m⁻³).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L365-L384)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_inventories
+
+*method*
+
+```python
+def get_row_inventories(parcel)
+```
+
+Read extensive counts, masses and charges for the current live rows.
+
+**Parameters**
+
+- `parcel` — Session-local parcel index.
+
+**Returns**
+
+- Arrays in get_row_members order. Number and charge (elementary
+- charges) have one entry per row, water is in kg, and species_mass
+- has shape (rows, dry species) in session material order. Role codes
+- follow StatisticalParticleBox. Directly rebuilt overflow rows have
+- incoming role 3.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L406-L445)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_members
+
+*method*
+
+```python
+def get_row_members(parcel)
+```
+
+Inspect stable source subgroup IDs in each live statistical row.
+
+**Parameters**
+
+- `parcel` — Session-local parcel index.
+
+**Returns**
+
+- Detached arrays of catalog indices in core then overflow row order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L386-L404)
+
+### particula.particles.statistical_transport.StatisticalParticleTransport.regroup
+
+*method*
+
+```python
+def regroup(parcel, *, threshold=40.0, target=None)
+```
+
+Check the allocation gap and move feasible boundaries directly.
+
+**Parameters**
+
+- `parcel` — Session-local parcel index.
+- `threshold` (default: `40.0`) — Trigger in points, 40 times the absolute allocation fraction change. Zero disables this check.
+- `target` (default: `None`) — Optional explicit allocation in [0, 1]. By default use the cubic smoothstep of the wet cloud number fraction / 0.08.
+
+**Returns**
+
+- Allocation gaps in points and requested and actual move counts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L634-L683)
+
+## particula.particles.statistical_transport._get_allocation_update
+
+*function*
+
+```python
+def _get_allocation_update(applied, target, threshold, core)
+```
+
+Move one quarter of the remaining allocation gap at each trigger.
+
+**Parameters**
+
+- `applied` — Current allocation fraction.
+- `target` — Requested allocation fraction.
+- `threshold` — Finite nonnegative trigger in allocation points.
+- `core` — Statistical core row budget.
+
+**Returns**
+
+- Updated allocation and the requested number of direct moves.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L66-L95)
+
+## particula.particles.statistical_transport._get_material_map
+
+*function*
+
+```python
+def _get_material_map(populations, boxes)
+```
+
+Align dry material IDs, names and densities between two sources.
+
+**Parameters**
+
+- `populations` — Two native CPU statistical populations.
+- `boxes` — Their selected fitted box states.
+
+**Returns**
+
+- Ordered material names and one local-to-common column map per source.
+
+**Raises**
+
+- `ValueError` — A shared ID or name has conflicting physical metadata.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L98-L135)
+
+## particula.particles.statistical_transport._get_shape_inventory
+
+*function*
+
+```python
+def _get_shape_inventory(packet)
+```
+
+Decode extensive fields once, without drawing physical members.
+
+**Parameters**
+
+- `packet` — An M01 packet with exact singletons or fitted subgroups.
+
+**Returns**
+
+- Dry species kg and liquid kg per subgroup at unit source weight.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L138-L153)
+
+## particula.particles.statistical_transport._get_unit_interval
+
+*function*
+
+```python
+def _get_unit_interval(value, name)
+```
+
+Validate a scalar fraction for exchange or allocation.
+
+**Parameters**
+
+- `value` — Candidate unitless real scalar.
+- `name` — Quantity named in a validation error.
+
+**Returns**
+
+- Finite float in the closed unit interval.
+
+**Raises**
+
+- `ValueError` — The input lies outside its scalar domain.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L44-L63)
+
+---
+
+# particula.particles.statistical_transport_archive
+
+*module*
+
+Versioned checkpoints for statistical subgroup transport and continuation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L1-L1)
+
+## particula.particles.statistical_transport_archive._validate_restored_rows
+
+*function*
+
+```python
+def _validate_restored_rows(transport)
+```
+
+Check capacity and physical compatibility after restoring boundaries.
+
+**Parameters**
+
+- `transport` — Restored CPU session with validated source-weight ledgers.
+
+**Raises**
+
+- `ValueError` — A row violates a storage or physical mapping constraint.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L141-L164)
+
+## particula.particles.statistical_transport_archive.load_statistical_transport
+
+*function*
+
+```python
+def load_statistical_transport(path)
+```
+
+Restore the immutable source fits and each parcel's current layout.
+
+**Parameters**
+
+- `path` — CPU transport checkpoint made by save_statistical_transport.
+
+**Returns**
+
+- Detached single- or two-parcel transport session suitable for CPU or
+- Warp continuation.
+
+**Raises**
+
+- `ValueError` — The checkpoint schema, layout or ledger is invalid.
+- `KeyError` — The archive is missing a required field.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L62-L138)
+
+## particula.particles.statistical_transport_archive.save_statistical_transport
+
+*function*
+
+```python
+def save_statistical_transport(path, transport)
+```
+
+Save fitted source calibrations and the current direct transport state.
+
+**Parameters**
+
+- `path` — Destination NPZ checkpoint.
+- `transport` — Native CPU transport session, including current boundaries.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport_archive.py#L20-L59)
 
 ---
 

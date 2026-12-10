@@ -27,6 +27,8 @@ Import all the particle classes and functions, so they can be accessed from
 - `particula.particles.statistical_archive`
 - `particula.particles.statistical_particle_data`
 - `particula.particles.statistical_particle_data_builder`
+- `particula.particles.statistical_transport`
+- `particula.particles.statistical_transport_archive`
 - `particula.particles.surface_builders`
 - `particula.particles.surface_factories`
 - `particula.particles.surface_strategies`

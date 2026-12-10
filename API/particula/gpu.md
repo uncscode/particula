@@ -70,4 +70,5 @@ Resolve a public GPU symbol on first access and cache it in this module.
 - `particula.gpu.properties`
 - `particula.gpu.species_mapping`
 - `particula.gpu.statistical_particles`
+- `particula.gpu.statistical_transport`
 - `particula.gpu.warp_types`

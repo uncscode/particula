@@ -79,6 +79,24 @@ state are invalid.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L51-L101)
 
+## particula.particles.statistical_archive._write_statistical_archive
+
+*function*
+
+```python
+def _write_statistical_archive(path, header, arrays)
+```
+
+Write numeric fields and JSON metadata by atomic destination replacement.
+
+**Parameters**
+
+- `path` — Destination on the same filesystem as the temporary archive.
+- `header` — JSON-serializable schema and physical metadata.
+- `arrays` — Named numeric arrays for the archive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L128-L150)
+
 ## particula.particles.statistical_archive.load_statistical_particles
 
 *function*
@@ -105,7 +123,7 @@ requested from an analysis snapshot.
 - `KeyError` — A required archive field is missing.
 - `OSError` — The archive cannot be opened.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L142-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L153-L185)
 
 ## particula.particles.statistical_archive.save_statistical_particles
 
@@ -129,4 +147,4 @@ Atomically replace a file with a statistical population archive.
 - `OSError` — The temporary file cannot be written or the destination
 replaced.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L109-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_archive.py#L109-L125)

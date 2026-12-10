@@ -16,3 +16,4 @@ Internal numerical routines for statistical-particle storage.
 - `particula.particles._statistical.partition`
 - `particula.particles._statistical.redraw`
 - `particula.particles._statistical.subgroups`
+- `particula.particles._statistical.transport_layout`

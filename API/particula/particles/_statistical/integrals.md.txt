@@ -27,7 +27,7 @@ Average absolute CDF errors within each of the four curve families.
 - Mean absolute errors for number, dry mass, species by diameter and dry
 - mass by species fraction, in percentage points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L297-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L312-L340)
 
 ## particula.particles._statistical.integrals._get_fitted_row_cdfs
 
@@ -51,7 +51,7 @@ Integrate count, dry mass and chemistry over the fitted rows.
 - diameter, then kg by species fraction. Multiply by source weights to
 - obtain physical inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L139-L227)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L139-L156)
 
 ## particula.particles._statistical.integrals._get_linear_threshold_moments
 
@@ -101,7 +101,29 @@ Accumulate the resolved counterpart of the four fitted curve families.
 - Row-by-cutoff matrix of counts, dry and species masses by diameter, and
 - dry mass (kg) by species fraction, in fitted-curve order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L230-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L245-L309)
+
+## particula.particles._statistical.integrals._get_subgroup_cdfs
+
+*function*
+
+```python
+def _get_subgroup_cdfs(packet, grid, *, species_weighted)
+```
+
+Integrate each occupied subgroup before applying its parcel weight.
+
+**Parameters**
+
+- `packet` — Source fit containing the subgroup and chemistry rank data.
+- `grid` — Dry diameter (m) and per-species mass-fraction cutoffs.
+- `species_weighted` — Weight fraction curves by species kg when true.
+
+**Returns**
+
+- Per-subgroup counts and kg in the column order of the row integrals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/integrals.py#L159-L242)
 
 ## particula.particles._statistical.integrals._get_triangle_basis
 
