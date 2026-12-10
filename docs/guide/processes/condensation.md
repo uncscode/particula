@@ -19,53 +19,6 @@ shows where to prepare that mapping after transferring the containers and
 before the first transfer of vapor mass. For supported runnable configurations,
 see [prepared GPU simulations](../gpu/prepared.md).
 
-## Fixed steps with statistical particles
-
-A fitted statistical row can contain a range of dry masses and compositions.
-During condensation, each flank of a fitted triangle carries a linear
-profile of per-particle material masses, including liquid water. The native
-solver evaluates material transfer at the endpoints using their physical
-multiplicities. Initially the outside endpoint represents one third of the
-flank count and the mode represents two thirds. Growth can move the two
-ends by different amounts. Number and species CDF diagnostics integrate
-the resulting profile continuously.
-
-Given a [fitted population](../data-model/construction.md), a gas and an
-environment, an existing isothermal, staggered or latent-heat condensation
-strategy can advance the aggregate on CPU:
-
-```python
-from particula import Aerosol
-from particula.dynamics import MassCondensation
-
-aerosol = Aerosol(particles=fitted, gas=gas, environment=environment)
-process = MassCondensation(strategy, statistical_flank_intervals=1)
-process.execute(aerosol, time_step=0.01, sub_steps=4)
-```
-
-The solver's default material order is the fitted dry species followed by
-water. Set `statistical_water_index` to insert water at a different position.
-Use the same order in the activity, surface and gas-to-particle material
-mapping. For example, binary BAT uses water at index zero. With
-`update_gases=True`, the gas and particles share a finite inventory in
-each box. With prescribed gas, the external reservoir supplies the net
-transfer. A particle with liquid water and zero dry mass still contributes
-to particle number.
-
-When complete evaporation cuts through a broad group, the number surviving
-is particularly sensitive to resolution. Each depleted endpoint retires its
-associated multiplicity. Set `statistical_flank_intervals` to subdivide each
-original flank into equal-number intervals before evaluating transfer.
-Compare survivor counts at increasing resolutions for such cases. A finer
-setting costs more evaluations and storage. The number of distinct solver
-points also depends on the number of chemistry subgroups per row, so row
-count alone is a poor estimate of runtime.
-
-After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
-obtain an independently owned population for each parcel's forcing.
-[GPU support](../gpu/support.md#fixed-step-statistical-condensation) covers
-device binding, fixed-four stepping, and restart.
-
 ## Overview
 
 The condensation strategy system models mass transfer between gas and particle
@@ -910,6 +863,59 @@ particle, gas = selective.step(
     time_step=5.0,
 )
 ```
+
+## Fixed steps with statistical particles
+
+A fitted statistical row can contain a range of dry masses and compositions.
+During condensation, each flank of a fitted triangle carries a linear
+profile of per-particle material masses, including liquid water. The native
+solver evaluates material transfer at the endpoints using their physical
+multiplicities. Initially the outside endpoint represents one third of the
+flank count and the mode represents two thirds. Growth can move the two
+ends by different amounts. Number and species CDF diagnostics integrate
+the resulting profile continuously.
+
+The following recipe uses the `make_example` helper above to fit a dry
+organic material and liquid water. The gas-to-material map in that helper
+places organic vapor in lane zero and water vapor in lane one.
+
+```python
+statistical_box, physics = make_example([0.09, 0.018], resolved=True)
+statistical_box.particles = par.particles.StatisticalParticleData.from_resolved(
+    statistical_box.particles, species=("organic",), water_index=1
+)
+strategy = par.dynamics.CondensationIsothermal(
+    **physics,
+    molar_mass=[0.09, 0.018],
+    diffusion_coefficient=[1e-5, 2e-5],
+    accommodation_coefficient=[0.8, 1.0],
+)
+process = par.dynamics.MassCondensation(strategy, statistical_flank_intervals=1)
+process.execute(statistical_box, time_step=0.01, sub_steps=4)
+```
+
+The solver's default material order is the fitted dry species followed by
+water. Set `statistical_water_index` to insert water at a different position.
+Use the same order in the activity, surface and gas-to-particle material
+mapping. For example, binary BAT uses water at index zero. With
+`update_gases=True`, the gas and particles share a finite inventory in
+each box. With prescribed gas, the external reservoir supplies the net
+transfer. A particle with liquid water and zero dry mass still contributes
+to particle number.
+
+When complete evaporation cuts through a broad group, the number surviving
+is particularly sensitive to resolution. Each depleted endpoint retires its
+associated multiplicity. Set `statistical_flank_intervals` to subdivide each
+original flank into equal-number intervals before evaluating transfer.
+Compare survivor counts at increasing resolutions for such cases. A finer
+setting costs more evaluations and storage. The number of distinct solver
+points also depends on the number of chemistry subgroups per row, so row
+count alone is a poor estimate of runtime.
+
+After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
+obtain an independently owned population for each parcel's forcing.
+[GPU support](../gpu/support.md#fixed-step-statistical-condensation) covers
+device binding, fixed-four stepping, and restart.
 
 ## Configuration
 
