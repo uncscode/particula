@@ -168,13 +168,18 @@ def test_dilution_guide_decay_and_held_state():
     np.testing.assert_allclose(
         aerosol.particles.population, [[4 / np.e, 8 / np.e]], rtol=1e-12
     )
+    sample_volume_m3 = 2e-3  # The guide represents 2 L within a 30 L chamber.
+    assert namespace["residence_time"] == pytest.approx(600.0)
+    assert namespace["coefficient"] == pytest.approx(1 / 600)
     np.testing.assert_allclose(
-        aerosol.particles.number_density, [6 / np.e], rtol=1e-12
+        aerosol.particles.number_density,
+        [12 / (np.e * sample_volume_m3)],
+        rtol=1e-12,
     )
     np.testing.assert_allclose(
         aerosol.gas.concentration, [[3e-6 / np.e, 5e-6 / np.e]], rtol=1e-12
     )
-    np.testing.assert_array_equal(aerosol.particles.volume, [2.0])
+    np.testing.assert_array_equal(aerosol.particles.volume, [sample_volume_m3])
     np.testing.assert_array_equal(
         aerosol.particles.masses, [[[1e-18], [2e-18]]]
     )
