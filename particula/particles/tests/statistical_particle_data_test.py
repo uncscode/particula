@@ -8,14 +8,24 @@ from particula.dynamics.dilution import DilutionStrategy
 from particula.gas import EnvironmentData, GasData
 from particula.particles import ParticleData, StatisticalParticleData
 from particula.particles.statistical_archive import (
+    _pack_statistical_state,
     load_statistical_particles,
-    pack,
     save_statistical_particles,
 )
 
 
-def resolved(masses, weights, charges, volumes):
-    """Build resolved SI inputs with two dry lanes and one water lane."""
+def _make_resolved_population(masses, weights, charges, volumes):
+    """Build a resolved fixture with two dry species and a liquid water column.
+
+    Args:
+        masses: Array (boxes, slots, three materials) in kg per member.
+        weights: Physical count per source slot.
+        charges: Signed elementary charges per member.
+        volumes: Represented air volume (m³) per box.
+
+    Returns:
+        Tagged CPU particle data for the supplied boxes.
+    """
     return ParticleData(
         masses=np.asarray(masses, dtype=float),
         population=np.asarray(weights, dtype=float),
@@ -26,7 +36,7 @@ def resolved(masses, weights, charges, volumes):
     )
 
 
-def identity():
+def _make_singleton_fixture():
     """Provide two occupied unequal-weight slots and a completely empty box."""
     m = (
         np.array(
@@ -37,20 +47,35 @@ def identity():
         )
         * 1.0e-18
     )
-    return resolved(
+    return _make_resolved_population(
         m, [[2.5, 1.25, 0], [0, 0, 0]], [[1, -2, 0], [0, 0, 0]], [0.5, 2.0]
     )
 
 
-def compress(p, **kwargs):
-    """Bind the fixture material names to their dry columns."""
+def _fit_test_population(p, **kwargs):
+    """Fit a fixture using carbon and sulfate as the dry material columns.
+
+    Args:
+        p: Resolved test population with water in column two.
+        **kwargs: Additional fit options forwarded to from_resolved.
+
+    Returns:
+        Native statistical population fitted from the supplied boxes.
+    """
     return StatisticalParticleData.from_resolved(
         p, species=("carbon", "sulfate"), water_index=2, **kwargs
     )
 
 
-def aerosol(data):
-    """Build the ordinary native aggregate through its public builder."""
+def _build_test_aerosol(data):
+    """Construct the native aggregate used in process admission checks.
+
+    Args:
+        data: CPU particle population defining the number of boxes.
+
+    Returns:
+        Aerosol holding the supplied population by identity.
+    """
     n = data.n_boxes
     gas = GasData(
         name=["vapor"],
@@ -74,13 +99,13 @@ def aerosol(data):
 
 def test_exact_ownership_bulk_cdfs_and_guards():
     """Check composition, extensive counts, empty boxes and process rejection."""
-    source = identity()
-    pop = compress(source, capacity=2, buffer_capacity=1)
+    source = _make_singleton_fixture()
+    pop = _fit_test_population(source, capacity=2, buffer_capacity=1)
     np.testing.assert_allclose(
         pop.water_mass_inventory, [2.5e-18, 0.0], rtol=1e-15, atol=0
     )
     np.testing.assert_array_equal(pop.charge_inventory, [0.0, 0.0])
-    agg = aerosol(pop)
+    agg = _build_test_aerosol(pop)
     assert agg.particles is pop
     np.testing.assert_array_equal(pop.population, [[2.5, 1.25, 0], [0, 0, 0]])
     np.testing.assert_array_equal(pop.number_density, [7.5, 0])
@@ -88,7 +113,7 @@ def test_exact_ownership_bulk_cdfs_and_guards():
     np.testing.assert_allclose(
         pop.species_mass_inventory, [expected, [0.0, 0.0]], rtol=1e-15, atol=0
     )
-    curves = pop.distributions(0, [0, 1], [0, 0.3, 1])
+    curves = pop.get_distributions(0, [0, 1], [0, 0.3, 1])
     np.testing.assert_array_equal(curves["number"], [0, 3.75])
     np.testing.assert_allclose(
         curves["species_by_fraction"],
@@ -96,7 +121,7 @@ def test_exact_ownership_bulk_cdfs_and_guards():
         rtol=1e-15,
         atol=0,
     )
-    assert np.isnan(pop.mass_weighted_diameter()[1])
+    assert np.isnan(pop.get_mass_weighted_diameter()[1])
     sample = pop.materialize(0, seed=2)
     np.testing.assert_array_equal(sample.masses, source.masses[:1, :2])
     assert pop.materialize(1, seed=2).n_particles == 0
@@ -114,7 +139,7 @@ def test_exact_ownership_bulk_cdfs_and_guards():
     )
 
 
-def mixture():
+def _make_mixture_fixture():
     """Build a continuous two-material population with known source masses."""
     rng = np.random.default_rng(2311)
     n = 96
@@ -124,13 +149,15 @@ def mixture():
         [dry * fraction, dry * (1 - fraction), rng.uniform(0, 2e-20, n)],
         axis=-1,
     )
-    return resolved(masses[None], np.ones((1, n)), np.zeros((1, n)), [0.8])
+    return _make_resolved_population(
+        masses[None], np.ones((1, n)), np.zeros((1, n)), [0.8]
+    )
 
 
 def test_compressed_inventory_draw_and_integrals():
     """Compare closed inventories, analytic CDF endpoints and seeded draws."""
-    original = mixture()
-    pop = compress(original, capacity=8, attempts=20)
+    original = _make_mixture_fixture()
+    pop = _fit_test_population(original, capacity=8, attempts=20)
     box = pop.boxes[0]
     assert len(box.weight) == 8
     np.testing.assert_array_equal(box.packet["free"].dtype, np.dtype("float32"))
@@ -157,7 +184,7 @@ def test_compressed_inventory_draw_and_integrals():
         rtol=2e-11,
         atol=0,
     )
-    curves = pop.distributions(0, [0, 1], np.linspace(0, 1, 81))
+    curves = pop.get_distributions(0, [0, 1], np.linspace(0, 1, 81))
     np.testing.assert_allclose(curves["number"], [0, 96])
     for name in ("species_by_fraction", "species_by_size"):
         np.testing.assert_allclose(
@@ -167,7 +194,7 @@ def test_compressed_inventory_draw_and_integrals():
             atol=0,
         )
         assert (np.diff(curves[name], axis=1) >= -1.0e-30).all()
-    assert pop.mass_weighted_diameter()[0] == pytest.approx(
+    assert pop.get_mass_weighted_diameter()[0] == pytest.approx(
         np.average(
             np.cbrt(
                 6 / np.pi * (original.masses[0, :, :2] @ (1 / pop.density))
@@ -181,25 +208,31 @@ def test_compressed_inventory_draw_and_integrals():
 
 def test_bad_fit_inputs():
     """Reject invalid weights, hard windows, free slots and registries."""
-    p = mixture()
+    p = _make_mixture_fixture()
     with pytest.raises(ValueError, match="feasible"):
-        compress(p, windows=[1.0], capacity=3)
+        _fit_test_population(p, windows=[1.0], capacity=3)
     p.population[0, 2] = 0.5
     with pytest.raises(ValueError, match="equal source weights"):
-        compress(p, capacity=3)
+        _fit_test_population(p, capacity=3)
     with pytest.raises(ValueError, match="unique"):
         StatisticalParticleData.from_resolved(
-            identity(), water_index=2, species=("x", "x")
+            _make_singleton_fixture(), water_index=2, species=("x", "x")
         )
-    p = identity()
+    p = _make_singleton_fixture()
     p.masses[1, 0, 0] = 1
     with pytest.raises(ValueError):
-        compress(p)
+        _fit_test_population(p)
 
 
 def test_archive_restart_and_analysis(tmp_path):
-    """Preserve mutable continuation and prevent resuming from an observation."""
-    pop = compress(identity(), capacity=2, buffer_capacity=2)
+    """Preserve mutable continuation and prevent resuming from an observation.
+
+    Args:
+        tmp_path: Temporary directory for checkpoint and snapshot files.
+    """
+    pop = _fit_test_population(
+        _make_singleton_fixture(), capacity=2, buffer_capacity=2
+    )
     b = pop.boxes[0]
     b.role[1] = 1
     b.clock = 3600.0
@@ -208,8 +241,8 @@ def test_archive_restart_and_analysis(tmp_path):
     path = tmp_path / "checkpoint.npz"
     save_statistical_particles(path, pop)
     restored = load_statistical_particles(path)
-    h, a = pack(pop)
-    hh, aa = pack(restored)
+    h, a = _pack_statistical_state(pop)
+    hh, aa = _pack_statistical_state(restored)
     assert hh == h
     assert aa.keys() == a.keys()
     for key in a:
@@ -231,7 +264,11 @@ def test_archive_restart_and_analysis(tmp_path):
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
 def test_warp_transfer_empty_and_nonempty(device):
-    """Round-trip typed arrays, empty slots and independent storage."""
+    """Round-trip typed arrays, empty slots and independent storage.
+
+    Args:
+        device: Warp CPU or CUDA device selected by parametrization.
+    """
     import warp as wp
     from particula.gpu.statistical_particles import (
         from_warp_statistical_particles,
@@ -240,23 +277,29 @@ def test_warp_transfer_empty_and_nonempty(device):
 
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("requires physical CUDA")
-    pop = compress(identity(), capacity=2, buffer_capacity=1)
+    pop = _fit_test_population(
+        _make_singleton_fixture(), capacity=2, buffer_capacity=1
+    )
     owned = to_warp_statistical_particles(pop, device=device)
     restored = from_warp_statistical_particles(owned)
     assert owned.device == device
-    for k, v in pack(pop)[1].items():
-        np.testing.assert_array_equal(v, pack(restored)[1][k])
+    for k, v in _pack_statistical_state(pop)[1].items():
+        np.testing.assert_array_equal(
+            v, _pack_statistical_state(restored)[1][k]
+        )
     restored.volume[0] = 19
     assert pop.volume[0] == 0.5
 
 
 def test_single_material_and_symmetric_triangle_integrals():
     """Integrate a symmetric triangular PDF with an independent exact moment."""
-    from particula.particles._statistical.integrals import partial
+    from particula.particles._statistical.integrals import (
+        _get_truncated_triangle_moments,
+    )
 
     # X has endpoints 0.5, 1.5 and mode 1. Lower half has probability
     # 1/2 and conditional mean (0.5+1+1)/3. The full distribution has mean 1.
-    prob, moment = partial(
+    prob, moment = _get_truncated_triangle_moments(
         np.array([0.5, 1.0, 1.5]),
         np.array([0.5]),
         np.array([0.5]),
@@ -282,7 +325,7 @@ def test_single_material_and_symmetric_triangle_integrals():
         atol=0,
     )
     np.testing.assert_allclose(
-        a.distributions(0, [0, 1], [0, 0.5, 1])["species_by_fraction"],
+        a.get_distributions(0, [0, 1], [0, 0.5, 1])["species_by_fraction"],
         [[0.0, 0.0, source.masses.sum()]],
         rtol=2e-13,
         atol=0,
@@ -290,8 +333,14 @@ def test_single_material_and_symmetric_triangle_integrals():
 
 
 def test_continuation_sequence_and_corrupt_packet(tmp_path):
-    """Continuations resume at the next draw with buffered population included."""
-    a = compress(identity(), capacity=2, buffer_capacity=1)
+    """Continuations resume at the next draw with buffered population included.
+
+    Args:
+        tmp_path: Temporary directory for the restart and failed-save check.
+    """
+    a = _fit_test_population(
+        _make_singleton_fixture(), capacity=2, buffer_capacity=1
+    )
     a.boxes[0].role[1] = 3
     a.boxes[0].row_ids[1] = 157
     a.box_ids = (200, 915)
@@ -314,18 +363,19 @@ def test_continuation_sequence_and_corrupt_packet(tmp_path):
 
 def test_independent_refit_and_absent_species():
     """Window selection is reproducible and a zero species stays absent."""
-    p = mixture()
+    p = _make_mixture_fixture()
     p.masses[:, :, 1] = 0.0
     p.masses[:, :, 0] = np.linspace(1.0, 1.02, p.n_particles) * 1e-18
-    a = compress(p, capacity=6, windows=(1.06, 1.10), attempts=2)
-    b = compress(p, capacity=6, windows=(1.10, 1.06), attempts=2)
+    a = _fit_test_population(p, capacity=6, windows=(1.06, 1.10), attempts=2)
+    b = _fit_test_population(p, capacity=6, windows=(1.10, 1.06), attempts=2)
     assert a.boxes[0].window == b.boxes[0].window
     for name in a.boxes[0].packet:
         np.testing.assert_array_equal(
             a.boxes[0].packet[name], b.boxes[0].packet[name]
         )
     np.testing.assert_array_equal(
-        a.distributions(0, [0, 1], [0, 0.01, 1])["species_by_fraction"][1], 0
+        a.get_distributions(0, [0, 1], [0, 0.01, 1])["species_by_fraction"][1],
+        0,
     )
 
 
@@ -333,7 +383,9 @@ def test_builder_preserves_boxes_and_converts_volume():
     """Construct a two-box carrier from fitted archives and volumes in litres."""
     from particula.particles import StatisticalParticleDataBuilder
 
-    original = compress(identity(), capacity=2, buffer_capacity=1)
+    original = _fit_test_population(
+        _make_singleton_fixture(), capacity=2, buffer_capacity=1
+    )
     rebuilt = (
         StatisticalParticleDataBuilder()
         .set_boxes(original.boxes)
@@ -348,23 +400,26 @@ def test_builder_preserves_boxes_and_converts_volume():
 
 def test_rejected_preparation_preserves_box_and_rng():
     """Reject unsupported processes before creating a CUDA session."""
-    pop = compress(identity(), capacity=2)
-    aggregate = aerosol(pop)
-    before = {name: value.copy() for name, value in pack(pop)[1].items()}
+    pop = _fit_test_population(_make_singleton_fixture(), capacity=2)
+    aggregate = _build_test_aerosol(pop)
+    before = {
+        name: value.copy()
+        for name, value in _pack_statistical_state(pop)[1].items()
+    }
     process = Dilution(DilutionStrategy(0.001))
     with pytest.raises(NotImplementedError, match="statistical particles"):
         process.prepare(aggregate, device="cpu", time_step=1)
-    for k, v in pack(pop)[1].items():
+    for k, v in _pack_statistical_state(pop)[1].items():
         np.testing.assert_array_equal(v, before[k])
 
 
 def test_source_layout_does_not_change_fit():
     """Column slicing and transposed source storage must produce the same fit."""
-    source = mixture()
+    source = _make_mixture_fixture()
     clone = source.copy()
     clone.masses = np.asfortranarray(source.masses)
-    a = compress(source, capacity=8, windows=(1.05**3,), attempts=2)
-    b = compress(clone, capacity=8, windows=(1.05**3,), attempts=2)
+    a = _fit_test_population(source, capacity=8, windows=(1.05**3,), attempts=2)
+    b = _fit_test_population(clone, capacity=8, windows=(1.05**3,), attempts=2)
     for name in a.boxes[0].packet:
         np.testing.assert_array_equal(
             a.boxes[0].packet[name], b.boxes[0].packet[name]

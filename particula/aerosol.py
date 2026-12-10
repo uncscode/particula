@@ -39,9 +39,10 @@ class Aerosol(Generic[_ParticleT]):
         """Validate the complete triple before retaining supplied identities.
 
         Args:
-            particles: Explicitly tagged CPU particle storage.
+            particles: Tagged ordinary or statistical CPU particle storage.
             gas: Full ordered CPU gas storage, including inert species.
             environment: CPU environment with one ratio lane per gas species.
+            fields: Optional registered extension fields for this layout.
 
         Raises:
             TypeError: If a container has the wrong type.
@@ -63,12 +64,16 @@ class Aerosol(Generic[_ParticleT]):
 
     @property
     def particles(self) -> _ParticleT:
-        """Return the held particle container by identity."""
+        """Return the ordinary or statistical CPU population by identity."""
         return self._particles
 
     @particles.setter
     def particles(self, particles: _ParticleT) -> None:
-        """Validate and replace particles, retaining the other two objects."""
+        """Validate the new population against the current gas and environment.
+
+        Args:
+            particles: Ordinary or statistical CPU population to retain.
+        """
         self._replace_data(
             particles=particles, gas=self.gas, environment=self.environment
         )
@@ -107,7 +112,7 @@ class Aerosol(Generic[_ParticleT]):
         """Publish a complete candidate triple only after read-only admission.
 
         Args:
-            particles: Tagged CPU particle data, retained by identity.
+            particles: Ordinary or statistical CPU population, held by identity.
             gas: Full ordered gas data, retained by identity.
             environment: Matching per-box environment, retained by identity.
 
@@ -131,7 +136,20 @@ class Aerosol(Generic[_ParticleT]):
         gas: GasData,
         environment: EnvironmentData,
     ) -> None:
-        """Validate candidates before publishing their references."""
+        """Publish candidate containers after all representation and field
+        checks.
+
+        Args:
+            particles: Tagged ordinary or statistical CPU population, retained
+                by identity.
+            gas: Ordered gas container to retain.
+            environment: Environment matching the box and gas dimensions.
+
+        Raises:
+            TypeError: An input is not a supported CPU container.
+            ValueError: The particle representation, shared dimensions or
+                registered fields are incompatible.
+        """
         validate_aerosol_structure(particles, gas, environment)
         particles.validate_representation()
         dimensions = field_dimensions(particles, gas)

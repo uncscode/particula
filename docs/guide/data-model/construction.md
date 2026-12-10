@@ -199,7 +199,7 @@ particles = StatisticalParticleData.from_resolved(
     capacity=512,
     attempts=20,
 )
-curves = particles.distributions(
+curves = particles.get_distributions(
     box=0, diameter=[50e-9, 100e-9, 1e-6], fraction=[0.001, 0.01, 0.5, 1.0]
 )
 ```

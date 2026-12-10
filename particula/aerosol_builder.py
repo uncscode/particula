@@ -33,7 +33,16 @@ class AerosolBuilder(BuilderABC):
         particles: ParticleData | StatisticalParticleData,
         particles_units: str | None = None,
     ) -> "AerosolBuilder":
-        """Retain particles; optional builder-protocol units are ignored."""
+        """Retain an ordinary or statistical CPU population for construction.
+
+        Args:
+            particles: Native particle container to retain by identity.
+            particles_units: Optional builder-protocol units; the population
+                already stores SI data.
+
+        Returns:
+            This aerosol builder for chaining.
+        """
         if particles_units is not None:
             logger.warning("Ignoring units for particles parameter.")
         self.particles = particles

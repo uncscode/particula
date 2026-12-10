@@ -39,22 +39,54 @@ _SCHEMA = {
 }
 
 
-def _dims(rows, groups, species):
+def _get_packet_dimensions(rows, groups, species):
+    """Resolve the named dimensions of a statistical particle packet.
+
+    Args:
+        rows: Number of occupied statistical rows.
+        groups: Number of occupied subgroups.
+        species: Number of ordered dry species.
+
+    Returns:
+        Dimension sizes for rows, subgroups, dry species, independent fractions
+        and the dry-plus-water axis.
+    """
     return dict(R=rows, G=groups, S=species, F=species - 1, S1=species + 1)
 
 
-def _shape(dimensions, axes):
+def _get_field_shape(dimensions, axes):
+    """Resolve a field’s schema axes to its concrete array shape.
+
+    Args:
+        dimensions: Mapping from schema dimension names to lengths.
+        axes: Schema axes containing dimension names or fixed integer sizes.
+
+    Returns:
+        Tuple of axis lengths; scalar fields have an empty tuple.
+    """
     return tuple(dimensions.get(x, x) for x in axes)
 
 
-def _identity(mass, water, charge, density, registry):
-    """Encode zero-width rows. Keep original species masses for lossless
-    reads.
+def _get_singleton_packet(mass, water, charge, density, registry):
+    """Encode one zero-width statistical row for every resolved member.
+
+    Args:
+        mass: Dry mass (kg) by member and species, with positive member totals.
+        water: Liquid water mass (kg) per member.
+        charge: Signed charge per member in elementary-charge units.
+        density: Dry material densities (kg/m³) in species-column order.
+        registry: Stable integer material IDs in dry-species order.
+
+    Returns:
+        Packet with detached exact masses (kg), one subgroup per member and no
+        within-row spread. Empty inputs produce zero rows.
     """
     rows, species = mass.shape
-    dims = _dims(rows, rows, species)
+    dims = _get_packet_dimensions(rows, rows, species)
     packet = {
-        key: np.zeros(_shape(dims, axes), dtype="i8" if kind == "i" else kind)
+        key: np.zeros(
+            _get_field_shape(dims, axes), dtype="i8" if kind == "i" else kind
+        )
         for key, (kind, axes) in _SCHEMA.items()
     }
     total = mass.sum(1)
@@ -93,6 +125,17 @@ class StatisticalParticleBox:
     mass/composition parameters. Each row's source weight converts its stored
     inventories to physical extensive inventories. Role 0 is core, 1 is a
     buffered daughter, 2 a source and 3 an incoming transfer.
+
+    Attributes:
+        packet: Row and subgroup arrays for the fitted mass and composition.
+        weight: Physical multiplicity of each source member in a row.
+        role: Core or buffer role of each live row.
+        row_ids: Distinct nonnegative identifiers within the box.
+        window: Maximum dry-mass ratio allowed during initial grouping.
+        diameter_gain: Fraction of the diameter correction used in redraws.
+        allocation: Two floating-point values retained for regrouping.
+        clock: Nonnegative simulation clock retained for restart.
+        rng: Unsigned root seed and consumed physics draw count.
     """
 
     packet: dict[str, np.ndarray]
@@ -107,7 +150,21 @@ class StatisticalParticleBox:
 
     @classmethod
     def from_packet(cls, packet, *, weight=None, window=1.0, diameter_gain=1.0):
-        """Own a version-3 fitted archive and initialize clean continuation."""
+        """Copy the fitted arrays and initialize a box at the start of its run.
+
+        Args:
+            packet: Fitted box packet with row and subgroup arrays.
+            weight: Physical multiplicity per source member for each row.
+                Defaults to one.
+            window: Upper bound on the ratio of member masses within one
+                grouping window.
+            diameter_gain: Fraction of the diameter correction applied to a
+                diagnostic draw, in [0, 1].
+
+        Returns:
+            Owned box with core row IDs in input order and zeroed allocation,
+            clock and RNG state.
+        """
         p = {k: np.array(v, copy=True) for k, v in packet.items()}
         n = len(p["total"])
         return cls(
@@ -125,17 +182,27 @@ class StatisticalParticleBox:
         )
 
     def validate(self, species, capacity, buffer):
-        """Check packet dimensions, numeric domains, occupancy and closure."""
+        """Verify the packet schema, occupied subgroups and continuation state.
+
+        Args:
+            species: Number of ordered dry species.
+            capacity: Maximum number of core rows per box.
+            buffer: Maximum number of buffered rows per box.
+
+        Raises:
+            ValueError: A field, mass share, exact mass, row role or
+                continuation value is inconsistent with the layout.
+        """
         p = self.packet
         if not set(_SCHEMA) <= p.keys() or p.keys() - _SCHEMA.keys() - {
             "exact_mass"
         }:
             raise ValueError("unrecognized statistical packet fields")
         r, g = len(p["total"]), len(p["count"])
-        dimensions = _dims(r, g, species)
+        dimensions = _get_packet_dimensions(r, g, species)
         for key, (kind, axes) in _SCHEMA.items():
             a = p[key]
-            if not isinstance(a, np.ndarray) or a.shape != _shape(
+            if not isinstance(a, np.ndarray) or a.shape != _get_field_shape(
                 dimensions, axes
             ):
                 raise ValueError(f"invalid statistical shape for {key}")
@@ -193,6 +260,17 @@ class StatisticalParticleBox:
         self._validate_live_state(r, capacity, buffer)
 
     def _validate_live_state(self, r, capacity, buffer):
+        """Validate row ownership, capacity and checkpoint continuation fields.
+
+        Args:
+            r: Number of occupied rows, including buffered rows.
+            capacity: Maximum number of core rows per box.
+            buffer: Maximum number of buffered rows per box.
+
+        Raises:
+            ValueError: Row identifiers, weights, roles, counters, allocation
+                or calibration fields violate their storage constraints.
+        """
         if (
             self.row_ids.shape != (r,)
             or self.row_ids.dtype != np.int64
@@ -226,16 +304,24 @@ class StatisticalParticleBox:
         ):
             raise ValueError("invalid statistical fit or continuation state")
 
-    def row_inventory(self):
-        """Return weighted dry species inventories (kg) by row."""
-        from particula.particles._statistical.mass_triangle import expand
+    def get_row_inventory(self):
+        """Recover represented dry species mass for each occupied row.
+
+        Returns:
+            Array (live rows, dry species) in kg, including row multiplicities.
+        """
+        from particula.particles._statistical.mass_triangle import (
+            _get_closed_species_columns,
+        )
 
         p = self.packet
         if "exact_mass" in p:
             return p["exact_mass"] * self.weight[:, None]
-        return (p["total"] * self.weight)[:, None] * expand(
-            p["free"], p["dom"], 1.0
-        )
+        return (p["total"] * self.weight)[
+            :, None
+        ] * _get_closed_species_columns(p["free"], p["dom"], 1.0)
+
+    row_inventory = get_row_inventory
 
 
 @dataclass
@@ -244,6 +330,15 @@ class StatisticalParticleData:
 
     Core and buffer capacities count statistical rows per box. Empty boxes
     contain zero live rows. The population read pads unused capacity with zero.
+
+    Attributes:
+        boxes: Fitted populations and continuation state in physical box order.
+        species: Dry material names in the common registry order.
+        volume: Represented air volume (m³) per box.
+        capacity: Maximum core rows per box.
+        buffer_capacity: Additional rows reserved for incoming material,
+            particle sources and coagulation daughters.
+        box_ids: Stable physical box identifiers used by the RNG streams.
     """
 
     boxes: tuple[StatisticalParticleBox, ...]
@@ -255,13 +350,24 @@ class StatisticalParticleData:
     distribution_type: ClassVar[str] = "statistical_particle"
 
     def __post_init__(self):
-        """Validate storage before exposing the carrier."""
+        """Assign positional box IDs when omitted and validate the population.
+
+        Raises:
+            ValueError: The supplied population fails representation
+                validation.
+        """
         if self.box_ids is None:
             self.box_ids = tuple(range(len(self.boxes)))
         self.validate_representation()
 
     def validate_representation(self):
-        """Validate the complete box layout without changing any state."""
+        """Check the common material registry, represented volumes and per-box
+        state.
+
+        Raises:
+            ValueError: Box IDs, materials, capacities, volumes or any packet
+                field violate the statistical storage contract.
+        """
         if (
             not self.boxes
             or not self.species
@@ -343,17 +449,17 @@ class StatisticalParticleData:
 
     @property
     def number_density(self):
-        """Physical particle number density (m⁻³) by box."""
+        """Total represented particle count per cubic metre of air, by box."""
         return self.population.sum(1) / self.volume
 
     @property
     def species_mass_inventory(self):
-        """Extensive dry species mass (kg) per box."""
-        return np.stack([box.row_inventory().sum(0) for box in self.boxes])
+        """Represented mass (kg), indexed by box and dry species."""
+        return np.stack([box.get_row_inventory().sum(0) for box in self.boxes])
 
     @property
     def species_mass_density(self):
-        """Dry species mass per unit air volume (kg/m³)."""
+        """Dry mass (kg/m³ of air), indexed by box and dry species."""
         return self.species_mass_inventory / self.volume[:, None]
 
     @property
@@ -363,7 +469,7 @@ class StatisticalParticleData:
 
     @property
     def charge_inventory(self):
-        """Net elementary charges per box across all charge classes."""
+        """Net elementary charges per box, including buffered particles."""
         return np.asarray(
             [
                 np.sum(
@@ -376,7 +482,11 @@ class StatisticalParticleData:
         )
 
     def copy(self):
-        """Deep-copy all numeric and continuation state."""
+        """Copy all packet arrays and box-local continuation state.
+
+        Returns:
+            Independent statistical population with the same box and row IDs.
+        """
         from copy import deepcopy
 
         return deepcopy(self)
@@ -419,10 +529,13 @@ class StatisticalParticleData:
             draws. Ties favor the narrower window.
 
         Raises:
-            ValueError: For malformed inputs, unsupported fractional-weight
-                compression, or a row budget that cannot satisfy any window.
+            ValueError: For malformed inputs, unequal active weights in
+                a compressed fit, or an infeasible row budget.
         """
-        from particula.particles._statistical.fit import WINDOWS, fit_box
+        from particula.particles._statistical.fit import (
+            WINDOWS,
+            _fit_statistical_box,
+        )
 
         if (
             not isinstance(particles, ParticleData)
@@ -432,7 +545,7 @@ class StatisticalParticleData:
                 "statistical fitting requires tagged particle_resolved input"
             )
         particles.validate_representation()
-        dry, species, reg = _materials(
+        dry, species, reg = _get_material_columns(
             particles, species, water_index, registry
         )
         if (
@@ -464,18 +577,18 @@ class StatisticalParticleData:
             particles.charge,
             strict=True,
         ):
-            mass, water, q, weight = _active_members(
+            mass, water, q, weight = _get_active_members(
                 masses, pop, charge, dry, water_index
             )
             if len(mass) <= capacity:
-                packet = _identity(mass, water, q, density, reg)
+                packet = _get_singleton_packet(mass, water, q, density, reg)
                 window = gain = 1.0
             else:
                 if np.any(weight != weight[0]):
                     raise ValueError(
                         "compressed fits require equal source weights"
                     )
-                packet, window, gain = fit_box(
+                packet, window, gain = _fit_statistical_box(
                     (mass, water, q), density, reg, capacity, windows, attempts
                 )
                 weight = np.full(len(packet["total"]), weight[0])
@@ -495,8 +608,15 @@ class StatisticalParticleData:
     def next_physics_seed(self, box):
         """Advance one box-local RNG counter and return its next physics seed.
 
-        The stream is identified by its root seed and stable physical box ID.
-        Checkpoints persist both the root seed and the consumed draw counter.
+        Args:
+            box: Positional index of the physical box.
+
+        Returns:
+            Unsigned 64-bit seed as a Python integer, derived from root seed,
+            stable box ID and counter before increment.
+
+        Raises:
+            OverflowError: The unsigned 64-bit draw counter is exhausted.
         """
         state = self.boxes[box].rng
         counter = int(state[1])
@@ -510,13 +630,25 @@ class StatisticalParticleData:
         return value
 
     def materialize(self, box, *, seed):
-        """Draw one resolved box for diagnostics, returning water in the
-        last lane.
+        """Reconstruct a detached resolved population for a single diagnostic
+        draw.
 
-        The result's multiplicities are the fitted source weights. A caller
-        supplied seed is independent of every physics RNG counter.
+        Args:
+            box: Positional index of the physical box.
+            seed: Nonnegative seed for this diagnostic draw, independent of
+                physics counters.
+
+        Returns:
+            One resolved CPU box with dry species in registry order, water in
+            the final column and row source weights as multiplicities. Exact
+            rows retain their source masses.
+
+        Raises:
+            ValueError: The diagnostic seed is negative or is not an integer.
         """
-        from particula.particles._statistical.redraw import draw
+        from particula.particles._statistical.redraw import (
+            _draw_statistical_members,
+        )
 
         if isinstance(seed, bool) or not isinstance(seed, Integral) or seed < 0:
             raise ValueError("diagnostic seed must be a nonnegative integer")
@@ -525,7 +657,9 @@ class StatisticalParticleData:
         if "exact_mass" in p:
             mass, water, charge = p["exact_mass"], p["water"], p["charge"]
         else:
-            mass, water, charge = draw(p, seed, b.diameter_gain)
+            mass, water, charge = _draw_statistical_members(
+                p, seed, b.diameter_gain
+            )
         rows = np.repeat(p["row"].astype(int), p["count"].astype(int))
         return ParticleData(
             masses=np.column_stack((mass, water))[None, :, :],
@@ -536,15 +670,30 @@ class StatisticalParticleData:
             distribution_type="particle_resolved",
         )
 
-    def distributions(self, box, diameter, fraction):
-        """Integrate number, dry mass and species CDFs at supplied cutoffs.
+    def get_distributions(self, box, diameter, fraction):
+        """Integrate the fitted population at dry diameter and mass-fraction
+        cutoffs.
 
-        Diameter cutoffs are dry diameters in m. Fractions are dimensionless.
-        Returns cumulative extensive counts and kg; normalize by the relevant
-        inventory when a relative CDF is needed. The composition CDF weights
-        each species by its own mass. A missing species returns zero kg.
+        Args:
+            box: Positional index of the physical box.
+            diameter: Nondecreasing dry diameter cutoffs (m), including any
+                zero cutoff.
+            fraction: Nondecreasing dry species mass fractions in [0, 1].
+
+        Returns:
+            Cumulative extensive arrays. The number and dry_mass vectors give
+            counts and kg by diameter. The species_by_size and
+            species_by_fraction matrices give kg of each species by diameter
+            and by its own fraction, respectively. An absent species
+            contributes zero kg.
+
+        Raises:
+            ValueError: Cutoffs are nonfinite, unordered, outside their domains
+                or not one-dimensional.
         """
-        from particula.particles._statistical.integrals import direct
+        from particula.particles._statistical.integrals import (
+            _get_fitted_row_cdfs,
+        )
 
         b = self.boxes[box]
         p = b.packet
@@ -580,7 +729,9 @@ class StatisticalParticleData:
                 chem[:, k] = weights @ (m * (m / p["total"][:, None] <= cut))
         else:
             grid = (d, np.tile(f, (s, 1)))
-            values = b.weight @ direct(p, grid, species_weighted=True)
+            values = b.weight @ _get_fitted_row_cdfs(
+                p, grid, species_weighted=True
+            )
             first = len(d)
             last = (2 + s) * first
             number = values[:first]
@@ -594,23 +745,49 @@ class StatisticalParticleData:
             species_by_fraction=chem,
         )
 
-    def mass_weighted_diameter(self):
-        """Return fitted dry-mass-weighted mean diameter in m for each box."""
-        from particula.particles._statistical.composition import unpack
+    def get_mass_weighted_diameter(self):
+        """Average stored subgroup dry diameters by represented dry mass.
+
+        Returns:
+            One diameter (m) per box, or NaN for an empty box.
+        """
+        from particula.particles._statistical.composition import (
+            _get_subgroup_inventories,
+        )
 
         out = np.full(self.n_boxes, np.nan)
         for i, b in enumerate(self.boxes):
             p = b.packet
             if len(b.weight):
-                z = p if "exact_mass" in p else unpack(p)
+                z = p if "exact_mass" in p else _get_subgroup_inventories(p)
                 out[i] = np.average(
                     z["target"], weights=z["total"] * b.weight[z["row"]]
                 )
         return out
 
+    # Original diagnostic spellings remain usable by early callers.
+    distributions = get_distributions
+    mass_weighted_diameter = get_mass_weighted_diameter
 
-def _active_members(masses, pop, charge, dry, water_index):
-    """Extract occupied resolved slots and verify structural zeros."""
+
+def _get_active_members(masses, pop, charge, dry, water_index):
+    """Extract active resolved members in contiguous dry-species order.
+
+    Args:
+        masses: Resolved slot masses (kg), including the optional water column.
+        pop: Physical count represented by each source slot.
+        charge: Signed charge per member in elementary-charge units.
+        dry: Boolean material-column mask selecting dry species.
+        water_index: Source water column index, or None for a dry population.
+
+    Returns:
+        Dry masses (members, species) in kg, water masses (kg), signed
+        elementary charges and positive multiplicities.
+
+    Raises:
+        ValueError: A slot has invalid charge, mass or weight, an inactive slot
+            retains material or charge, or an active slot lacks dry mass.
+    """
     active = pop > 0
     if (
         not np.isfinite(pop).all()
@@ -644,7 +821,18 @@ def _active_members(masses, pop, charge, dry, water_index):
 
 
 def _check_singletons(p, r, species, by_row):
-    """Require lossless identity rows to describe the same inventories."""
+    """Verify exact singleton masses against the fitted row inventories.
+
+    Args:
+        p: Fitted box packet with row and subgroup arrays.
+        r: Occupied row count.
+        species: Number of ordered dry species.
+        by_row: Occupied subgroup count per statistical row.
+
+    Raises:
+        ValueError: Exact masses have invalid shape, dtype or inventory, or a
+            row represents multiple members.
+    """
     if "exact_mass" in p:
         a = p["exact_mass"]
         if (
@@ -659,8 +847,26 @@ def _check_singletons(p, r, species, by_row):
             raise ValueError("invalid exact singleton masses")
 
 
-def _materials(particles, species, water_index, registry):
-    """Bind ordered dry material lanes and the optional water lane."""
+def _get_material_columns(particles, species, water_index, registry):
+    """Bind the dry material columns, stable registry and optional liquid
+    water.
+
+    Args:
+        particles: Native CPU particle population.
+        species: Names of the dry materials in source column order.
+        water_index: Optional source water column; its density must be 1000
+            kg/m³.
+        registry: Optional distinct nonnegative dry material IDs representable
+            as int32.
+
+    Returns:
+        Boolean dry-column mask, tuple of dry species names and ordered integer
+        registry.
+
+    Raises:
+        ValueError: The water index or density, dry species count or registry
+            IDs are invalid.
+    """
     dry = np.ones(particles.n_species, dtype=bool)
     if water_index is not None:
         if (
@@ -692,11 +898,25 @@ def _materials(particles, species, water_index, registry):
 
 
 def _check_shares(p, subgroups):
-    """Reject inventory assigned to unoccupied subgroups or empty subgroups."""
-    from particula.particles._statistical.mass_triangle import expand
+    """Validate encoded dry and water shares against subgroup occupancy.
+
+    Args:
+        p: Fitted box packet with row and subgroup arrays.
+        subgroups: Number of occupied subgroups per row.
+
+    Raises:
+        ValueError: An empty subgroup or absent species receives mass, or an
+            occupied subgroup contains no dry mass.
+    """
+    from particula.particles._statistical.mass_triangle import (
+        _get_closed_species_columns,
+    )
 
     present = np.column_stack(
-        (expand(p["free"], p["dom"], 1) > 0, p["water"] > 0)
+        (
+            _get_closed_species_columns(p["free"], p["dom"], 1) > 0,
+            p["water"] > 0,
+        )
     )
     if "exact_mass" in p:
         present[:, :-1] = p["exact_mass"] > 0
@@ -714,8 +934,18 @@ def _check_shares(p, subgroups):
         )
 
 
-def require_existing_dynamics(particles, process):
-    """Reject statistical storage before a legacy process inspects its lanes."""
+def _reject_statistical_dynamics(particles, process):
+    """Reject statistical storage before a process reads ordinary particle
+    arrays.
+
+    Args:
+        particles: Native CPU particle population.
+        process: Process name for the diagnostic message.
+
+    Raises:
+        NotImplementedError: The supplied process has no statistical particle
+            implementation.
+    """
     if isinstance(particles, StatisticalParticleData):
         raise NotImplementedError(
             f"{process} does not yet accept statistical particles"

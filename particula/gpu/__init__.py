@@ -88,7 +88,19 @@ __all__ = [
 
 
 def __getattr__(name: str) -> Any:
-    """Lazily resolve optional Warp-backed support and transfer symbols."""
+    """Resolve a public GPU symbol on first access and cache it in this module.
+
+    Args:
+        name: Requested device type, availability flag or transfer helper.
+
+    Returns:
+        The availability flag, requested type or callable.
+
+    Raises:
+        AttributeError: The module does not export the requested name.
+        RuntimeError: A requested device type requires an unavailable Warp.
+        ImportError: The statistical transfer module cannot import Warp.
+    """
     if name == "WARP_AVAILABLE":
         value = _check_warp_available()
         globals()[name] = value

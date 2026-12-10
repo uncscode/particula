@@ -38,11 +38,25 @@ def _preflight_native_dilution(
     *,
     writable: bool = True,
 ) -> dict[str, Any]:
-    """Stage native concentration updates without changing caller storage.
+    """Stage single-box dilution for represented particle counts or PDF density
+    and gas concentrations.
 
-    Every gas lane is treated equally. Raw resolved counts and PMF/PDF density
-    storage receive the same decay; volume normalization is only for rates.
-    Protected-field aliases reject even for zero-work calls.
+    Args:
+        aerosol: CPU aerosol containing the single box to dilute.
+        coefficient: Nonnegative first-order dilution rate (s⁻¹).
+        time_step: Duration of the step (s).
+        writable: Require writable targets when staging a step that will be
+            committed.
+
+    Returns:
+        Targets, staged concentrations and copies of the original arrays for
+        rollback.
+
+    Raises:
+        TypeError: The aggregate is not a native Aerosol.
+        ValueError: A concentration, coefficient, storage layout or destination
+            is invalid.
+        NotImplementedError: Dilution on statistical storage is unsupported.
     """
     if not isinstance(aerosol, Aerosol):
         raise TypeError("dilution requires a native Aerosol")
@@ -52,10 +66,10 @@ def _preflight_native_dilution(
         aerosol.environment,
     )
     from particula.particles.statistical_particle_data import (
-        require_existing_dynamics,
+        _reject_statistical_dynamics,
     )
 
-    require_existing_dynamics(particles, "dilution")
+    _reject_statistical_dynamics(particles, "dilution")
     validate_aerosol_structure(particles, gas, environment)
     particles.validate_representation()
     if particles.n_boxes != 1:
