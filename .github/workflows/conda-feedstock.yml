@@ -25,10 +25,12 @@ on:
       - website/public/study-data/reach-droplets/figure-data.zip
       - website/public/study-data/pi-chamber-lidar/source-data.zip
       - website/public/study-data/wagner-cirrus/figure-data.zip
+      - website/public/study-data/walser-saharan-sulfate/analysis.zip
       - website/public/study-data/williams-flats-smoke/replay.zip
       - website/public/study-data/xiong-coated-salt/plot-data.zip
       - studies/aiomfac-mixing-state/*.py
       - studies/wagner-cirrus/**
+      - studies/walser-saharan-sulfate/**
       - studies/braun-contrail-water/**
       - studies/hyytiala-ice-burst/**
       - studies/experimental_design/**
