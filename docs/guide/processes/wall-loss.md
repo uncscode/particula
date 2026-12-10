@@ -315,11 +315,17 @@ replay, mandatory CUDA support, and performance claims remain deferred.
 - Works with single-box native `ParticleData` whose declared kind matches the strategy.
 - Computes size-dependent loss rates and updates particle concentration over time.
 
-Typical initialization:
+The near-wall mixing parameter has units of inverse time. For example,
+0.06 min⁻¹ divided by 60 s/min gives 0.001 s⁻¹. Pass that SI value to the
+strategy below, or give the builder the original value and `"1/min"`.
+A measured particle diffusion coefficient in m²/s describes Brownian
+transport and cannot be converted to this parameter by a unit change.
+The resulting wall-loss coefficient depends on particle size as well
+as mixing and chamber geometry.
 
 ```python
 wall_loss = par.dynamics.SphericalWallLossStrategy(
-    wall_eddy_diffusivity=1e-3,  # m^2/s
+    wall_eddy_diffusivity=1e-3,  # 1/s
     chamber_radius=0.5,          # m
     distribution_type="discrete",
 )
@@ -502,7 +508,7 @@ This pattern matches how other dynamics strategies are combined in chamber simul
 
 | Option                   | Description                                              | Default        |
 |--------------------------|----------------------------------------------------------|----------------|
-| `wall_eddy_diffusivity` | Wall eddy diffusivity controlling wall mixing [m^2/s].  | Required       |
+| `wall_eddy_diffusivity` | Near-wall mixing parameter in s⁻¹.  | Required       |
 | `chamber_radius`        | Radius of the spherical chamber [m] (spherical builder). | Required       |
 | `chamber_dimensions`    | Length, width, height of rectangular chamber [m].        | Required (rectangular) |
 | `distribution_type`     | `"discrete"`, `"continuous_pdf"`, or `"particle_resolved"`. | `"discrete"` |

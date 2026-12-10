@@ -27,8 +27,7 @@ preflight and is a write-free, no-update-kernel no-op; preflight validation
 scans may still allocate or launch. The contract does not promise rollback
 after a launched-kernel failure.
 
-CPU dilution supplies the upstream CPU finite-step oracle; direct-process integration is the planned
-integrated direct-call consumer. Independent NumPy comparisons of particle and
+The [complete direct-process example](../../../studies/tutorials/working-with-gpu/direct-kernels/gpu_complete_process_sequence.py) shows how to combine dilution with other steps on the same device. The CPU dilution implementation provides a finite-step reference. Independent NumPy comparisons of particle and
 gas concentrations run on Warp CPU with float64 `rtol=1e-12, atol=0`; CUDA is
 optional and skips cleanly when unavailable. This tolerance-based evidence is
 not bitwise parity.
@@ -37,19 +36,25 @@ not bitwise parity.
 
 The bounded direct wall-loss path is particle-resolved. It supports neutral and
 charged execution. Import the step and its concrete-module-only configuration
-separately; the configuration is not
-re-exported by `particula.gpu.kernels` or `particula.gpu`:
+separately. This example makes a one-box population with two resolved slots
+and transfers it to Warp's CPU device. Use the same device for the population
+and the random-number state.
 
 ```python
+import warp as wp
+from particula.gpu import to_warp_particle_data
+from particula.particles import create_resolved_particle_data
 from particula.gpu.kernels import wall_loss_step_gpu
 from particula.gpu.kernels.wall_loss import NeutralWallLossConfig
 
-# Use the native container construction immediately above; no hidden transfer.
+particle_data = create_resolved_particle_data(
+    masses=[1e-18, 8e-18], density=1000.0, population=[1.0, 1.0], volume=1e-8,
+)
 particles = to_warp_particle_data(particle_data, device="cpu")
 rng_states = wp.zeros(1, dtype=wp.uint32, device="cpu")
 config = NeutralWallLossConfig(
     geometry="spherical",
-    wall_eddy_diffusivity=1.0e-4,  # m^2/s
+    wall_eddy_diffusivity=1.0e-4,  # s^-1
     chamber_radius=0.5,  # m
 )
 wall_loss_step_gpu(
@@ -63,14 +68,13 @@ wall_loss_step_gpu(
 )
 ```
 
-The snippet is illustrative: `particles` and `rng_states` are caller-owned
-same-device Warp state. Later calls reuse `rng_states` and omit
+Later calls reuse `rng_states` and omit
 `initialize_rng=True`. Direct `temperature` and `pressure` each accept a scalar
 or same-device `(n_boxes,)` Warp array. Alternatively, pass
 `environment=...` and set both `temperature=None` and `pressure=None`; direct
 values and `environment=` are mutually exclusive.
 
-Wall eddy diffusivity is in m²/s, dimensions are in m, temperature is in K,
+The near-wall eddy diffusion parameter is in s⁻¹, chamber dimensions are in m, temperature is in K,
 pressure is in Pa, and time is in s. Spherical configurations require a
 positive radius and no dimensions; rectangular configurations require no radius
 and exactly three positive dimensions. The neutral coefficients use the

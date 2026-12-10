@@ -350,10 +350,13 @@ plt.show()
 # %% [markdown]
 # ## Turn a rate decomposition into a causal comparison
 #
-# This run demonstrates a finite, nonnegative combined trajectory and exposes
-# its three rate contributions. It does not compare with experimental observations
-# or establish that one mechanism is required by data. No isolated-process
-# simulation is performed here.
+# Over the hour, total number falls from 5.50 × 10¹⁰ to 4.51 × 10¹⁰ m⁻³.
+# To reconstruct the decrease, sum each rate matrix over bins and update rows
+# (`matrix[1:].sum() * dt`). On this trajectory coagulation accounts for
+# a net decrease of 5.67 × 10⁹ m⁻³, wall deposition for 3.84 × 10⁹ m⁻³,
+# and dilution for 0.358 × 10⁹ m⁻³. Their sum matches the endpoint decrease
+# to rounding. Removing any one process would also change the concentrations
+# used to compute the other rates at later steps.
 #
 # To test which mechanism controls a measured chamber decay, repeat from the same
 # initial spectrum with one process disabled at a time. Track number, airborne
