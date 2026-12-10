@@ -4,17 +4,19 @@ and parcel balance.
 
 import numpy as np
 
-from particula.particles._statistical import mass_triangle as mc
+from particula.particles._statistical import mass_triangle
 
-QMAX = 65535
+SHARE_DENOMINATOR = 65535
 
 
-def _pack_row_inventories(p, m):
+def _pack_row_inventories(packet, species_masses):
     """Encode row inventories and apportion each species among its subgroups.
 
     Args:
-        p: Mutable subgroup packet containing the source ordering in _order.
-        m: Dry mass (kg) by member and species, with positive member totals.
+        packet: Mutable subgroup packet containing the source ordering in
+            _order.
+        species_masses: Dry mass (kg) by member and species, with positive
+            member totals.
 
     Returns:
         Subgroup-to-row indices and the original fit ordering. The packet is
@@ -24,128 +26,166 @@ def _pack_row_inventories(p, m):
         ArithmeticError: Integer shares lose mass or alter species occupancy.
         ValueError: A positive independent mass fraction underflows float32.
     """
-    row = p["row"].astype(int)
-    nrow = int(row[-1]) + 1
-    s = len(p["registry"])
+    row = packet["row"].astype(int)
+    row_count = int(row[-1]) + 1
+    species_count = len(packet["registry"])
     # Reconstruct the original unrounded stratum inventory using the fit
     # ordering.
-    volume = m @ (1 / p["rho"])
+    volume = species_masses @ (1 / packet["rho"])
     # The caller supplies the same physical class labels used by the initial
     # fit.
-    order = p.pop("_order")
-    start = np.r_[0, p["count"].cumsum()[:-1]]
-    anchor = mc._get_group_totals(m[order], start)
-    by = np.column_stack((anchor, p.pop("water")))
-    starts = np.r_[0, np.flatnonzero(np.diff(row)) + 1]
+    order = packet.pop("_order")
+    subgroup_starts = np.r_[0, packet["count"].cumsum()[:-1]]
+    subgroup_dry_inventory = mass_triangle._get_group_totals(
+        species_masses[order], subgroup_starts
+    )
+    subgroup_inventory = np.column_stack(
+        (subgroup_dry_inventory, packet.pop("water"))
+    )
+    row_starts = np.r_[0, np.flatnonzero(np.diff(row)) + 1]
     # Omitted empty strata are placed after the last occupied stratum per row.
-    offset = np.arange(len(row)) - starts[row]
-    slots = np.zeros((nrow, 4, s + 1))
-    slots[row, offset] = by
-    tot = slots.sum(1)
-    row_total = tot[:, :s].sum(1)
-    frac = tot[:, :s] / row_total[:, None]
-    dom = frac.argmax(1)
-    props = np.divide(
+    offset = np.arange(len(row)) - row_starts[row]
+    slots = np.zeros((row_count, 4, species_count + 1))
+    slots[row, offset] = subgroup_inventory
+    row_inventory = slots.sum(1)
+    row_total = row_inventory[:, :species_count].sum(1)
+    row_fractions = row_inventory[:, :species_count] / row_total[:, None]
+    dominant_species = row_fractions.argmax(1)
+    inventory_shares = np.divide(
         slots,
-        tot[:, None, :],
+        row_inventory[:, None, :],
         out=np.zeros_like(slots),
-        where=tot[:, None, :] > 0,
+        where=row_inventory[:, None, :] > 0,
     )
     occupied = slots > 0
-    scaled = props * (QMAX - occupied.sum(1)[:, None, :])
+    scaled = inventory_shares * (
+        SHARE_DENOMINATOR - occupied.sum(1)[:, None, :]
+    )
     parts = np.floor(scaled).astype("i4") + occupied
-    remaining = np.where(tot > 0, QMAX - parts.sum(1), 0)
+    remaining = np.where(row_inventory > 0, SHARE_DENOMINATOR - parts.sum(1), 0)
     ranks = np.argsort(
         np.argsort(-(scaled - np.floor(scaled)), axis=1, kind="stable"), axis=1
     )
     parts += ranks < remaining[:, None, :]
     if not np.array_equal(
-        parts.sum(1), np.where(tot > 0, QMAX, 0)
+        parts.sum(1), np.where(row_inventory > 0, SHARE_DENOMINATOR, 0)
     ) or not np.array_equal(parts > 0, occupied):
         raise ArithmeticError(
             "could not conservatively apportion subgroup shares"
         )
-    encoded = mc._get_independent_columns(frac, dom).astype("f4")
-    if np.any((encoded == 0) & (mc._get_independent_columns(frac, dom) > 0)):
+    encoded = mass_triangle._get_independent_columns(
+        row_fractions, dominant_species
+    ).astype("f4")
+    if np.any(
+        (encoded == 0)
+        & (
+            mass_triangle._get_independent_columns(
+                row_fractions, dominant_species
+            )
+            > 0
+        )
+    ):
         raise ValueError("a nonzero dry species fraction underflows float32")
-    p.update(
+    packet.update(
         total=row_total,
         free=encoded,
-        dom=dom.astype("u1"),
-        water=tot[:, -1],
+        dom=dominant_species.astype("u1"),
+        water=row_inventory[:, -1],
         shares=parts[:, :3, :].astype("u2"),
-        slope_dom=p["dom"].copy(),
+        slope_dom=packet["dom"].copy(),
     )
-    p["version"] = np.uint8(3)
-    p["parcel_d"] = np.average(np.cbrt(6 / np.pi * volume), weights=m.sum(1))
+    packet["version"] = np.uint8(3)
+    packet["parcel_d"] = np.average(
+        np.cbrt(6 / np.pi * volume), weights=species_masses.sum(1)
+    )
     return row, order
 
 
-def _get_subgroup_inventories(p):
+def _get_subgroup_inventories(packet):
     """Recover subgroup inventories from row totals and integer mass shares.
 
     Args:
-        p: Fitted box packet with row and subgroup arrays.
+        packet: Fitted box packet with row and subgroup arrays.
 
     Returns:
         Packet view with subgroup dry totals (kg), free species fractions,
         slope reference indices and water masses (kg). Other fields are shared.
     """
-    s = len(p["rho"])
-    inv = np.column_stack(
+    species_count = len(packet["rho"])
+    row_inventory = np.column_stack(
         (
-            p["total"][:, None]
-            * mc._get_closed_species_columns(p["free"], p["dom"], 1.0),
-            p["water"],
+            packet["total"][:, None]
+            * mass_triangle._get_closed_species_columns(
+                packet["free"], packet["dom"], 1.0
+            ),
+            packet["water"],
         )
     )
-    parts = p["shares"].astype("i4")
-    last = np.where(inv > 0, QMAX - parts.sum(1), 0)
+    parts = packet["shares"].astype("i4")
+    last = np.where(row_inventory > 0, SHARE_DENOMINATOR - parts.sum(1), 0)
     parts = np.concatenate((parts, last[:, None, :]), axis=1)
-    row = p["row"].astype(int)
+    row = packet["row"].astype(int)
     starts = np.r_[0, np.flatnonzero(np.diff(row)) + 1]
-    vals = inv[row] * parts[row, np.arange(len(row)) - starts[row]] / QMAX
-    t = vals[:, :s].sum(1)
-    f = vals[:, :s] / t[:, None]
+    subgroup_inventory = (
+        row_inventory[row]
+        * parts[row, np.arange(len(row)) - starts[row]]
+        / SHARE_DENOMINATOR
+    )
+    subgroup_dry_mass = subgroup_inventory[:, :species_count].sum(1)
+    subgroup_fractions = (
+        subgroup_inventory[:, :species_count] / subgroup_dry_mass[:, None]
+    )
     # The dominant slope coordinate is independent of quantized row and stratum
     # fractions.
-    dom = p["slope_dom"]
+    dependent_species = packet["slope_dom"]
     return dict(
-        p,
-        total=t,
-        free=mc._get_independent_columns(f, dom),
-        dom=dom,
-        water=vals[:, -1],
+        packet,
+        total=subgroup_dry_mass,
+        free=mass_triangle._get_independent_columns(
+            subgroup_fractions, dependent_species
+        ),
+        dom=dependent_species,
+        water=subgroup_inventory[:, -1],
     )
 
 
-def _get_mass_weighted_quantiles(x, mass):
+def _get_mass_weighted_quantiles(fractions, member_dry_mass):
     """Interpolate fraction quantiles at mass-weighted cumulative midpoints.
 
     Args:
-        x: Dimensionless values by member and species.
-        mass: Total dry mass (kg) per member.
+        fractions: Dimensionless values by member and species.
+        member_dry_mass: Total dry mass (kg) per member.
 
     Returns:
         Array of 65 quantiles per species, with shape (65, species).
     """
-    out = np.empty((65, x.shape[1]))
-    for j in range(x.shape[1]):
-        ix = np.argsort(x[:, j], kind="stable")
-        w = mass[ix]
-        u = (np.cumsum(w) - 0.5 * w) / w.sum()
-        out[:, j] = np.interp(mc.PROBS, u, x[ix, j])
-    return out
+    quantiles = np.empty((65, fractions.shape[1]))
+    for species_index in range(fractions.shape[1]):
+        sort_order = np.argsort(fractions[:, species_index], kind="stable")
+        sorted_mass = member_dry_mass[sort_order]
+        mass_probabilities = (
+            np.cumsum(sorted_mass) - 0.5 * sorted_mass
+        ) / sorted_mass.sum()
+        quantiles[:, species_index] = np.interp(
+            mass_triangle.QUANTILE_PROBABILITIES,
+            mass_probabilities,
+            fractions[sort_order, species_index],
+        )
+    return quantiles
 
 
-def _calibrate_composition(m, reg, p, order, rank_delta=None):
+def _calibrate_composition(
+    species_masses, registry, packet, order, rank_delta=None
+):
     """Encode composition ranks and fit the remaining covariance and quantile
     error.
 
     Args:
-        m: Dry mass (kg) by member and species, with positive member totals.
-        reg: Stable integer material IDs in dry-species order.
-        p: Mutable subgroup fit containing nine chemistry residuals per row.
+        species_masses: Dry mass (kg) by member and species, with positive
+            member totals.
+        registry: Stable integer material IDs in dry-species order.
+        packet: Mutable subgroup fit containing nine chemistry residuals per
+            row.
         order: Source member indices in fitted row and subgroup order.
         rank_delta: Optional previously calibrated fraction-quantile
             corrections (65, species).
@@ -154,93 +194,127 @@ def _calibrate_composition(m, reg, p, order, rank_delta=None):
         The same packet, updated with row inventories, quantized chemistry
         ranks, covariance and parcel fraction-quantile corrections.
     """
-    p["_order"] = order
-    row, order = _pack_row_inventories(p, m)
+    packet["_order"] = order
+    row, order = _pack_row_inventories(packet, species_masses)
     # A shared covariance for the S-1 independent mass-fraction residuals.
     # Estimate unexplained covariance after the nine joint local chemistry
     # ranks.
-    n = p["count"]
-    g = mc._get_subgroup_indices(n)
-    r = row[g]
-    st = np.r_[0, n.cumsum()[:-1]]
-    fd = mc._get_dry_mass_fractions(m[order])
-    avg = mc._get_group_totals(fd, st) / n[:, None]
-    dev = fd - avg[g]
-    axis = np.cos((np.argsort(np.argsort(reg)) + 1) * 2.39996323)
-    ix = np.lexsort((dev @ axis, r))
-    cnt = np.bincount(r)
-    beg = np.r_[0, cnt.cumsum()[:-1]]
-    ranks = (np.arange(len(r)) - beg[r] + 0.5) / cnt[r]
-    slot = np.minimum((ranks * 9).astype(int), 8)
-    err = np.empty_like(dev)
-    err[ix] = dev[ix] - p["residual"][r, slot]
-    spread = np.sqrt(mc._get_group_totals(err[:, :-1] ** 2, beg) / cnt[:, None])
-    z = np.divide(
-        err[:, :-1],
-        spread[r],
-        out=np.zeros_like(err[:, :-1]),
-        where=spread[r] > 0,
+    subgroup_counts = packet["count"]
+    member_subgroup = mass_triangle._get_subgroup_indices(subgroup_counts)
+    member_row = row[member_subgroup]
+    subgroup_starts = np.r_[0, subgroup_counts.cumsum()[:-1]]
+    member_fractions = mass_triangle._get_dry_mass_fractions(
+        species_masses[order]
     )
-    cov = z.T @ z / len(z)
-    vals, vecs = np.linalg.eigh(cov)
-    p["cov_factor"] = (vecs * np.sqrt(np.maximum(vals, 0))).astype("f4")
-    p["row_sd"] = spread.astype("f4")
+    mean_fractions = (
+        mass_triangle._get_group_totals(member_fractions, subgroup_starts)
+        / subgroup_counts[:, None]
+    )
+    fraction_deviations = member_fractions - mean_fractions[member_subgroup]
+    axis = np.cos((np.argsort(np.argsort(registry)) + 1) * 2.39996323)
+    rank_order = np.lexsort((fraction_deviations @ axis, member_row))
+    row_counts = np.bincount(member_row)
+    row_starts = np.r_[0, row_counts.cumsum()[:-1]]
+    ranks = (
+        np.arange(len(member_row)) - row_starts[member_row] + 0.5
+    ) / row_counts[member_row]
+    slot = np.minimum((ranks * 9).astype(int), 8)
+    rank_residuals = np.empty_like(fraction_deviations)
+    rank_residuals[rank_order] = (
+        fraction_deviations[rank_order] - packet["residual"][member_row, slot]
+    )
+    spread = np.sqrt(
+        mass_triangle._get_group_totals(rank_residuals[:, :-1] ** 2, row_starts)
+        / row_counts[:, None]
+    )
+    standardized_residuals = np.divide(
+        rank_residuals[:, :-1],
+        spread[member_row],
+        out=np.zeros_like(rank_residuals[:, :-1]),
+        where=spread[member_row] > 0,
+    )
+    covariance = (
+        standardized_residuals.T
+        @ standardized_residuals
+        / len(standardized_residuals)
+    )
+    eigenvalues, eigenvectors = np.linalg.eigh(covariance)
+    packet["cov_factor"] = (
+        eigenvectors * np.sqrt(np.maximum(eigenvalues, 0))
+    ).astype("f4")
+    packet["row_sd"] = spread.astype("f4")
     # Scale the nine jointly sampled residual vectors to signed byte codes.
-    knots = p.pop("residual")[:, :, :-1]
+    knots = packet.pop("residual")[:, :, :-1]
     scale = np.maximum(abs(knots).max(1), 1e-32) / 127
-    p["rank_scale"] = scale.astype("f4")
-    p["rank_codes"] = (
+    packet["rank_scale"] = scale.astype("f4")
+    packet["rank_codes"] = (
         np.rint(knots / scale[:, None, :]).clip(-127, 127).astype("i1")
     )
     if rank_delta is not None:
-        p["rank_delta"] = rank_delta.copy()
-        return p
-    local = _get_decoded_composition(p)
-    y, ww, qq = _draw_conditional_composition(local, 7101)
-    y, _, _ = mc._regroup_for_rank_calibration(y, ww, qq, local)
-    p["rank_delta"] = (
-        _get_mass_weighted_quantiles(mc._get_dry_mass_fractions(m), m.sum(1))
-        - _get_mass_weighted_quantiles(mc._get_dry_mass_fractions(y), y.sum(1))
+        packet["rank_delta"] = rank_delta.copy()
+        return packet
+    local = _get_decoded_composition(packet)
+    drawn_species_masses, drawn_water_mass, drawn_charge = (
+        _draw_conditional_composition(local, 7101)
+    )
+    drawn_species_masses, _, _ = mass_triangle._regroup_for_rank_calibration(
+        drawn_species_masses, drawn_water_mass, drawn_charge, local
+    )
+    packet["rank_delta"] = (
+        _get_mass_weighted_quantiles(
+            mass_triangle._get_dry_mass_fractions(species_masses),
+            species_masses.sum(1),
+        )
+        - _get_mass_weighted_quantiles(
+            mass_triangle._get_dry_mass_fractions(drawn_species_masses),
+            drawn_species_masses.sum(1),
+        )
     ).astype("f4")
-    return p
+    return packet
 
 
-def _get_decoded_composition(p):
+def _get_decoded_composition(packet):
     """Recover subgroup masses and decode the nine joint composition ranks.
 
     Args:
-        p: Fitted box packet with row and subgroup arrays.
+        packet: Fitted box packet with row and subgroup arrays.
 
     Returns:
         Subgroup packet with a full zero-sum species residual vector at each
         row and rank.
     """
-    local = _get_subgroup_inventories(p)
-    residual = p["rank_codes"] * p["rank_scale"][:, None, :]
-    local["residual"] = np.concatenate(
+    decoded_packet = _get_subgroup_inventories(packet)
+    residual = packet["rank_codes"] * packet["rank_scale"][:, None, :]
+    decoded_packet["residual"] = np.concatenate(
         (residual, -residual.sum(2, keepdims=True)), axis=2
     )
-    return local
+    return decoded_packet
 
 
-def _repair_member_masses(y, inventory, g, starts, count):
+def _repair_member_masses(
+    species_masses, inventory, member_subgroup, starts, count
+):
     """Repair invalid members and restore affected subgroup inventories.
 
     Args:
-        y: Writable member-by-species dry mass array (kg), repaired in place.
+        species_masses: Writable member-by-species dry mass array (kg),
+            repaired in place.
         inventory: Target dry species masses (kg) by subgroup.
-        g: Subgroup index for each member.
+        member_subgroup: Subgroup index for each member.
         starts: Indices of the first members in consecutive nonempty groups.
         count: Member counts for consecutive nonempty subgroups.
 
     Returns:
         The updated member-by-species array in kg.
     """
-    bad = (y.sum(1) <= 0) | (y.min(1) < 0)
-    if bad.any():
-        affected = np.unique(g[bad])
-        y[bad] = inventory[g[bad]] / count[g[bad], None]
-        summed = mc._get_group_totals(y, starts)
+    invalid_members = (species_masses.sum(1) <= 0) | (species_masses.min(1) < 0)
+    if invalid_members.any():
+        affected = np.unique(member_subgroup[invalid_members])
+        species_masses[invalid_members] = (
+            inventory[member_subgroup[invalid_members]]
+            / count[member_subgroup[invalid_members], None]
+        )
+        summed = mass_triangle._get_group_totals(species_masses, starts)
         factors = np.ones_like(inventory)
         factors[affected] = np.divide(
             inventory[affected],
@@ -248,16 +322,16 @@ def _repair_member_masses(y, inventory, g, starts, count):
             out=np.zeros_like(summed[affected]),
             where=summed[affected] > 0,
         )
-        y *= factors[g]
-    return y
+        species_masses *= factors[member_subgroup]
+    return species_masses
 
 
-def _draw_conditional_composition(p, seed):
+def _draw_conditional_composition(decoded_packet, seed):
     """Draw conditional composition noise and restore dry species inventories.
 
     Args:
-        p: Decoded packet with subgroup inventories, covariance factor and row
-            spread.
+        decoded_packet: Decoded packet with subgroup inventories, covariance
+            factor and row spread.
         seed: Nonnegative seed for this diagnostic draw, independent of physics
             counters.
 
@@ -265,43 +339,75 @@ def _draw_conditional_composition(p, seed):
         Dry species masses (members, species) in kg, water (kg) and signed
         elementary charges per member.
     """
-    m, w, q = mc._draw_mass_triangles(p, seed)
-    g = mc._get_subgroup_indices(p["count"])
-    row = p["row"][g]
-    starts = np.r_[0, p["count"].cumsum()[:-1]]
-    inventory = mc._get_group_totals(m, starts)
-    m = _repair_member_masses(m, inventory, g, starts, p["count"])
+    triangle_masses, water_mass, member_charge = (
+        mass_triangle._draw_mass_triangles(decoded_packet, seed)
+    )
+    member_subgroup = mass_triangle._get_subgroup_indices(
+        decoded_packet["count"]
+    )
+    row = decoded_packet["row"][member_subgroup]
+    starts = np.r_[0, decoded_packet["count"].cumsum()[:-1]]
+    inventory = mass_triangle._get_group_totals(triangle_masses, starts)
+    triangle_masses = _repair_member_masses(
+        triangle_masses,
+        inventory,
+        member_subgroup,
+        starts,
+        decoded_packet["count"],
+    )
     rng = np.random.default_rng([seed, 9141])
     noise = (
-        rng.standard_normal((len(m), m.shape[1] - 1)) @ p["cov_factor"].T
-    ) * p["row_sd"][row]
+        rng.standard_normal(
+            (len(triangle_masses), triangle_masses.shape[1] - 1)
+        )
+        @ decoded_packet["cov_factor"].T
+    ) * decoded_packet["row_sd"][row]
     noise = np.column_stack((noise, -noise.sum(1)))
-    f = mc._get_dry_mass_fractions(m)
+    mass_fractions = mass_triangle._get_dry_mass_fractions(triangle_masses)
     # Contract a proposed residual at the simplex boundary, preserving
     # structural zeros.
-    noise = np.where((f > 0) | (noise >= 0), noise, 0)
-    cap = (
-        np.divide(f, -noise, out=np.ones_like(f), where=noise < 0)
+    noise = np.where((mass_fractions > 0) | (noise >= 0), noise, 0)
+    noise_limit = (
+        np.divide(
+            mass_fractions,
+            -noise,
+            out=np.ones_like(mass_fractions),
+            where=noise < 0,
+        )
         .min(1)
         .clip(0, 1)
     )
-    y = m.sum(1)[:, None] * np.maximum(f + noise * cap[:, None], 0)
-    total = mc._get_group_totals(y, starts)
-    y += np.where(((total == 0) & (inventory > 0))[g], m, 0)
-    y *= np.divide(
+    perturbed_masses = triangle_masses.sum(1)[:, None] * np.maximum(
+        mass_fractions + noise * noise_limit[:, None], 0
+    )
+    total = mass_triangle._get_group_totals(perturbed_masses, starts)
+    perturbed_masses += np.where(
+        ((total == 0) & (inventory > 0))[member_subgroup], triangle_masses, 0
+    )
+    perturbed_masses *= np.divide(
         inventory,
-        mc._get_group_totals(y, starts),
+        mass_triangle._get_group_totals(perturbed_masses, starts),
         out=np.zeros_like(inventory),
         where=inventory > 0,
-    )[g]
-    return _repair_member_masses(y, inventory, g, starts, p["count"]), w, q
+    )[member_subgroup]
+    return (
+        _repair_member_masses(
+            perturbed_masses,
+            inventory,
+            member_subgroup,
+            starts,
+            decoded_packet["count"],
+        ),
+        water_mass,
+        member_charge,
+    )
 
 
-def _draw_balanced_composition(p, seed, observe=None):
+def _draw_balanced_composition(packet, seed, observe=None):
     """Correct composition quantiles and balance the parcel mean dry diameter.
 
     Args:
-        p: Fitted box packet with row and subgroup arrays.
+        packet: Fitted box packet with row and subgroup arrays.
         seed: Nonnegative seed for this diagnostic draw, independent of physics
             counters.
         observe: Optional callback receiving stage name, dry masses and water
@@ -311,90 +417,143 @@ def _draw_balanced_composition(p, seed, observe=None):
         Member dry species masses (kg), liquid water masses (kg) and signed
         elementary charges.
     """
-    local = _get_decoded_composition(p)
-    y, w, q = _draw_conditional_composition(local, seed)
+    local = _get_decoded_composition(packet)
+    drawn_masses, water_mass, member_charge = _draw_conditional_composition(
+        local, seed
+    )
     if observe is not None:
-        observe("raw", y, w)
-    g = mc._get_subgroup_indices(p["count"])
-    starts = np.r_[0, p["count"].cumsum()[:-1]]
-    inv = mc._get_group_totals(y, starts)
-    m = y.sum(1)
-    f = mc._get_dry_mass_fractions(y)
-    for j in range(f.shape[1]):
-        ix = np.argsort(f[:, j], kind="stable")
-        val, first, cnt = np.unique(
-            f[ix, j], return_index=True, return_counts=True
+        observe("raw", drawn_masses, water_mass)
+    member_subgroup = mass_triangle._get_subgroup_indices(packet["count"])
+    starts = np.r_[0, packet["count"].cumsum()[:-1]]
+    subgroup_inventory = mass_triangle._get_group_totals(drawn_masses, starts)
+    member_dry_mass = drawn_masses.sum(1)
+    mass_fractions = mass_triangle._get_dry_mass_fractions(drawn_masses)
+    for species_index in range(mass_fractions.shape[1]):
+        sort_order = np.argsort(mass_fractions[:, species_index], kind="stable")
+        unique_fractions, first, fraction_counts = np.unique(
+            mass_fractions[sort_order, species_index],
+            return_index=True,
+            return_counts=True,
         )
-        wt = np.add.reduceat(m[ix], first)
-        prob = (wt.cumsum() - 0.5 * wt) / wt.sum()
-        delta = np.interp(prob, mc.PROBS, p["rank_delta"][:, j])
-        delta[val == 0] = 0.0
-        f[ix, j] = np.repeat(np.maximum(0, val + delta), cnt)
-    z = m[:, None] * f
-    missing = (mc._get_group_totals(z, starts) == 0) & (inv > 0)
-    z += np.where(missing[g], y, 0.0)
-    z[z.sum(1) == 0] = y[z.sum(1) == 0]
-    z *= np.divide(
-        inv,
-        mc._get_group_totals(z, starts),
-        out=np.zeros_like(inv),
-        where=inv > 0,
-    )[g]
+        fraction_weights = np.add.reduceat(member_dry_mass[sort_order], first)
+        mass_probabilities = (
+            fraction_weights.cumsum() - 0.5 * fraction_weights
+        ) / fraction_weights.sum()
+        fraction_adjustment = np.interp(
+            mass_probabilities,
+            mass_triangle.QUANTILE_PROBABILITIES,
+            packet["rank_delta"][:, species_index],
+        )
+        fraction_adjustment[unique_fractions == 0] = 0.0
+        mass_fractions[sort_order, species_index] = np.repeat(
+            np.maximum(0, unique_fractions + fraction_adjustment),
+            fraction_counts,
+        )
+    corrected_masses = member_dry_mass[:, None] * mass_fractions
+    missing = (
+        mass_triangle._get_group_totals(corrected_masses, starts) == 0
+    ) & (subgroup_inventory > 0)
+    corrected_masses += np.where(missing[member_subgroup], drawn_masses, 0.0)
+    corrected_masses[corrected_masses.sum(1) == 0] = drawn_masses[
+        corrected_masses.sum(1) == 0
+    ]
+    corrected_masses *= np.divide(
+        subgroup_inventory,
+        mass_triangle._get_group_totals(corrected_masses, starts),
+        out=np.zeros_like(subgroup_inventory),
+        where=subgroup_inventory > 0,
+    )[member_subgroup]
     if observe is not None:
-        observe("rank_corrected", z, w)
+        observe("rank_corrected", corrected_masses, water_mass)
     # Parcel diameter balance interpolates between inventory-closed
     # perturbations.
     # The zero-width anchor is a lower-spread endpoint. Stretch around this mean
     # until hitting the first species positivity boundary within each stratum.
-    avg = inv / p["count"][:, None]
-    diff = z - avg[g]
+    mean_masses = subgroup_inventory / packet["count"][:, None]
+    mass_deviations = corrected_masses - mean_masses[member_subgroup]
     stretch = np.minimum.reduceat(
         np.divide(
-            avg[g], -diff, out=np.full_like(diff, 4.0), where=diff < 0
+            mean_masses[member_subgroup],
+            -mass_deviations,
+            out=np.full_like(mass_deviations, 4.0),
+            where=mass_deviations < 0,
         ).min(1),
         starts,
     )
     high = np.maximum(1.0, np.minimum(stretch, 4.0))
     # Retain calibrated chemistry wherever the base redraw already balances, or
     # move only along its feasible direction toward the target.
-    target = float(p["parcel_d"])
+    target = float(packet["parcel_d"])
 
-    def _get_diameter_residual(v):
+    def _get_diameter_residual(trial_masses):
         """Measure the signed error in parcel mean dry diameter.
 
         Args:
-            v: Trial dry species masses (kg) by member.
+            trial_masses: Trial dry species masses (kg) by member.
 
         Returns:
             Dry-mass-weighted mean diameter minus the stored target, in metres.
         """
         return (
             np.average(
-                np.cbrt(6 / np.pi * (v @ (1 / p["rho"]))), weights=v.sum(1)
+                np.cbrt(6 / np.pi * (trial_masses @ (1 / packet["rho"]))),
+                weights=trial_masses.sum(1),
             )
             - target
         )
 
-    e = _get_diameter_residual(z)
-    other = avg[g] if e > 0 else np.maximum(0, avg[g] + diff * high[g, None])
-    e1 = _get_diameter_residual(other)
-    if e * e1 <= 0 and e != 0:
-        lo, hi = 0.0, 1.0
-        delta = other - z
-        for _ in range(7):
-            mid = (lo + hi) * 0.5
-            if _get_diameter_residual(z + mid * delta) * e > 0:
-                lo = mid
-            else:
-                hi = mid
-        el, eh = (
-            _get_diameter_residual(z + lo * delta),
-            _get_diameter_residual(z + hi * delta),
+    diameter_error = _get_diameter_residual(corrected_masses)
+    alternative_masses = (
+        mean_masses[member_subgroup]
+        if diameter_error > 0
+        else np.maximum(
+            0,
+            mean_masses[member_subgroup]
+            + mass_deviations * high[member_subgroup, None],
         )
-        prob = np.clip(el / (el - eh), 0, 1) if el != eh else 0.0
-        a = hi if np.random.default_rng([seed, 79213]).random() < prob else lo
-        z += a * delta
-    elif abs(e1) < abs(e):
-        z = other
-    z = _repair_member_masses(z, inv, g, starts, p["count"])
-    return z, w, q
+    )
+    alternative_error = _get_diameter_residual(alternative_masses)
+    if diameter_error * alternative_error <= 0 and diameter_error != 0:
+        lower_blend, upper_blend = 0.0, 1.0
+        mass_adjustment = alternative_masses - corrected_masses
+        for _ in range(7):
+            trial_blend = (lower_blend + upper_blend) * 0.5
+            if (
+                _get_diameter_residual(
+                    corrected_masses + trial_blend * mass_adjustment
+                )
+                * diameter_error
+                > 0
+            ):
+                lower_blend = trial_blend
+            else:
+                upper_blend = trial_blend
+        lower_error, upper_error = (
+            _get_diameter_residual(
+                corrected_masses + lower_blend * mass_adjustment
+            ),
+            _get_diameter_residual(
+                corrected_masses + upper_blend * mass_adjustment
+            ),
+        )
+        upper_probability = (
+            np.clip(lower_error / (lower_error - upper_error), 0, 1)
+            if lower_error != upper_error
+            else 0.0
+        )
+        blend = (
+            upper_blend
+            if np.random.default_rng([seed, 79213]).random() < upper_probability
+            else lower_blend
+        )
+        corrected_masses += blend * mass_adjustment
+    elif abs(alternative_error) < abs(diameter_error):
+        corrected_masses = alternative_masses
+    corrected_masses = _repair_member_masses(
+        corrected_masses,
+        subgroup_inventory,
+        member_subgroup,
+        starts,
+        packet["count"],
+    )
+    return corrected_masses, water_mass, member_charge

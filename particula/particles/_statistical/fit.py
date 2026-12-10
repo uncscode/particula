@@ -61,7 +61,7 @@ def _fit_member_groups(data, density, registry, groups, split, rank_delta=None):
     """
     mass, water, charge = data
     counts = np.asarray([len(group) for group in groups])
-    order, ns, rows = _get_chemistry_subgroups(
+    order, subgroup_counts, subgroup_rows = _get_chemistry_subgroups(
         mass_triangle._get_group_totals,
         mass,
         density,
@@ -70,7 +70,15 @@ def _fit_member_groups(data, density, registry, groups, split, rank_delta=None):
         split,
     )
     packet = _fit_subgroup_triangles(
-        mass, water, charge, density, registry, order, counts, ns, rows
+        mass,
+        water,
+        charge,
+        density,
+        registry,
+        order,
+        counts,
+        subgroup_counts,
+        subgroup_rows,
     )
     composition._calibrate_composition(
         mass, registry, packet, order, rank_delta
@@ -118,11 +126,11 @@ def _adjust_member_groups(
     """
     score = _DirectFitObjective(data, packet, ranks, labels, ratio)
     metrics, error, observed, _ = score._get_curve_residuals(packet, groups)
-    nd = len(score.grid[0])
+    diameter_count = len(score.grid[0])
     sections = [
-        slice(0, nd),
-        slice(nd, 2 * nd),
-        slice(2 * nd, (2 + len(density)) * nd),
+        slice(0, diameter_count),
+        slice(diameter_count, 2 * diameter_count),
+        slice(2 * diameter_count, (2 + len(density)) * diameter_count),
     ]
 
     def _get_diameter_curve_gaps(curves):
@@ -140,7 +148,7 @@ def _adjust_member_groups(
             [np.max(abs(curves.sum(0)[section])) for section in sections]
         )
 
-    guard = _get_diameter_curve_gaps(error) + 0.5
+    diameter_error_limits = _get_diameter_curve_gaps(error) + 0.5
     stalls = 0
     for _ in range(attempts):
         options = []
@@ -157,17 +165,27 @@ def _adjust_member_groups(
                     split,
                     packet["rank_delta"],
                 )
-                trial_metrics, e, o, _ = score._get_curve_residuals(
-                    trial, proposed
+                trial_metrics, trial_errors, trial_observations, _ = (
+                    score._get_curve_residuals(trial, proposed)
                 )
                 loss = score._get_selection_score(trial_metrics)
                 if loss < score._get_selection_score(metrics) - 1e-8 and np.all(
-                    _get_diameter_curve_gaps(e) <= guard
+                    _get_diameter_curve_gaps(trial_errors)
+                    <= diameter_error_limits
                 ):
-                    options.append((loss, proposed, trial, trial_metrics, e, o))
+                    options.append(
+                        (
+                            loss,
+                            proposed,
+                            trial,
+                            trial_metrics,
+                            trial_errors,
+                            trial_observations,
+                        )
+                    )
         if options:
             _, groups, packet, metrics, error, observed = min(
-                options, key=lambda x: x[0]
+                options, key=lambda candidate: candidate[0]
             )
             stalls = 0
         else:
@@ -229,12 +247,12 @@ def _fit_statistical_box(data, density, registry, budget, windows, attempts):
         ValueError: No candidate mass window fits the available rows.
     """
     mass, water, _ = data
-    wet = np.cbrt(6 / np.pi * (mass @ (1 / density) + water / 1000))
-    fraction = min(np.mean((wet >= 2e-6) & (water > 0)) / 0.08, 1.0)
+    wet_diameter = np.cbrt(6 / np.pi * (mass @ (1 / density) + water / 1000))
+    fraction = min(np.mean((wet_diameter >= 2e-6) & (water > 0)) / 0.08, 1.0)
     blend = fraction**2 * (3 - 2 * fraction)
     ranks = rankdata(mass, method="average", axis=0) / len(mass)
-    coarse = _get_dry_mass_fraction_cdfs(mass, LEVELS)
-    truth = _get_dry_mass_fraction_cdfs(mass, FINE_LEVELS)
+    coarse_reference = _get_dry_mass_fraction_cdfs(mass, LEVELS)
+    fine_reference = _get_dry_mass_fraction_cdfs(mass, FINE_LEVELS)
     candidates = []
     for ratio in windows:
         try:
@@ -254,14 +272,15 @@ def _fit_statistical_box(data, density, registry, budget, windows, attempts):
             errors = [
                 np.abs(
                     _get_dry_mass_fraction_cdfs(
-                        _draw_statistical_members(candidate, k)[0], LEVELS
+                        _draw_statistical_members(candidate, draw_seed)[0],
+                        LEVELS,
                     )
-                    - coarse
+                    - coarse_reference
                 ).mean()
-                for k in (27811, 58687)
+                for draw_seed in (27811, 58687)
             ]
             variants.append((np.mean(errors), split, candidate))
-        _, split, packet = min(variants, key=lambda x: x[0])
+        _, split, packet = min(variants, key=lambda candidate: candidate[0])
         packet = _adjust_member_groups(
             data,
             density,
@@ -279,18 +298,26 @@ def _fit_statistical_box(data, density, registry, budget, windows, attempts):
             min(
                 (
                     _get_calibration_loss(
-                        packet, truth, g, (29473, 37241), False
+                        packet,
+                        fine_reference,
+                        trial_gain,
+                        (29473, 37241),
+                        False,
                     ),
-                    -g,
+                    -trial_gain,
                 )
-                for g in (0, 0.25, 0.5, 0.75, 1)
+                for trial_gain in (0, 0.25, 0.5, 0.75, 1)
             )[1]
             * -1
         )
         candidates.append(
             (
                 _get_calibration_loss(
-                    packet, truth, gain, (801011, 801017, 801019, 801029), True
+                    packet,
+                    fine_reference,
+                    gain,
+                    (801011, 801017, 801019, 801029),
+                    True,
                 ),
                 ratio,
                 packet,
@@ -299,5 +326,7 @@ def _fit_statistical_box(data, density, registry, budget, windows, attempts):
         )
     if not candidates:
         raise ValueError("No feasible mass window for the requested row budget")
-    _, ratio, packet, gain = min(candidates, key=lambda x: x[:2])
+    _, ratio, packet, gain = min(
+        candidates, key=lambda candidate: candidate[:2]
+    )
     return packet, ratio, gain

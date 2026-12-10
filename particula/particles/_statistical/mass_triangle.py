@@ -4,13 +4,13 @@ material quantities are kg.
 
 import numpy as np
 
-MODES = np.linspace(1, 0, 1001)
-SKEWS = (
+TRIANGLE_MODES = np.linspace(1, 0, 1001)
+TRIANGLE_SKEWNESS = (
     np.sqrt(2)
-    * (1 - 2 * MODES)
-    * (1 + MODES)
-    * (2 - MODES)
-    / (5 * (1 - MODES + MODES**2) ** 1.5)
+    * (1 - 2 * TRIANGLE_MODES)
+    * (1 + TRIANGLE_MODES)
+    * (2 - TRIANGLE_MODES)
+    / (5 * (1 - TRIANGLE_MODES + TRIANGLE_MODES**2) ** 1.5)
 )
 
 
@@ -39,53 +39,65 @@ def _get_group_totals(values, starts):
     return np.add.reduceat(values, starts, axis=0)
 
 
-def _get_dry_mass_fractions(m):
+def _get_dry_mass_fractions(species_masses):
     """Normalize each member by its own dry mass.
 
     Args:
-        m: Dry mass (kg) by member and species, with positive member totals.
+        species_masses: Dry mass (kg) by member and species, with positive
+            member totals.
 
     Returns:
         Dimensionless (members, species) array whose rows sum to one.
     """
-    return m / m.sum(axis=1, keepdims=True)
+    return species_masses / species_masses.sum(axis=1, keepdims=True)
 
 
-def _get_independent_columns(full, dom):
+def _get_independent_columns(species_columns, dependent_species):
     """Omit one dependent species coordinate from each row.
 
     Args:
-        full: Dense row-by-species fractions or slopes.
-        dom: Index of the omitted species in each row.
+        species_columns: Dense row-by-species fractions or slopes.
+        dependent_species: Index of the omitted species in each row.
 
     Returns:
         Independent coordinates with shape (rows, species minus one).
     """
-    return full[np.arange(full.shape[1]) != dom[:, None]].reshape(len(full), -1)
+    return species_columns[
+        np.arange(species_columns.shape[1]) != dependent_species[:, None]
+    ].reshape(len(species_columns), -1)
 
 
-def _get_closed_species_columns(free, dom, total):
-    """Restore the omitted species coordinate by closure.
+def _get_closed_species_columns(
+    independent_columns, dependent_species, row_sum
+):
+    """Restore the dependent species coordinate by closure.
 
     Args:
-        free: Independent species coordinates in original column order.
-        dom: Index of the omitted species in each row.
-        total: Required row sum, one for fractions or zero for slopes.
+        independent_columns: Independent species coordinates in original column
+            order.
+        dependent_species: Index of the omitted species in each row.
+        row_sum: Required row sum, one for fractions or zero for slopes.
 
     Returns:
         Dense row-by-species coordinates with the requested row sum.
     """
-    a = np.zeros((len(dom), free.shape[1] + 1))
-    a[np.arange(a.shape[1]) != dom[:, None]] = free.ravel()
-    a[np.arange(len(a)), dom] = total - a.sum(1)
-    return a
+    species_columns = np.zeros(
+        (len(dependent_species), independent_columns.shape[1] + 1)
+    )
+    species_columns[
+        np.arange(species_columns.shape[1]) != dependent_species[:, None]
+    ] = independent_columns.ravel()
+    species_columns[np.arange(len(species_columns)), dependent_species] = (
+        row_sum - species_columns.sum(1)
+    )
+    return species_columns
 
 
-def _draw_mass_triangles(p, seed):
+def _draw_mass_triangles(packet, seed):
     """Draw stratified mass triangles and restore each subgroup inventory.
 
     Args:
-        p: Decoded subgroup packet with means, nine chemistry ranks,
+        packet: Decoded subgroup packet with means, nine chemistry ranks,
             composition slopes and dry diameter targets.
         seed: Nonnegative seed for this diagnostic draw, independent of physics
             counters.
@@ -94,47 +106,73 @@ def _draw_mass_triangles(p, seed):
         Dry species masses (members, species) in kg, water mass (kg) and signed
         elementary charges per member.
     """
-    ns = p["count"].astype(int)
-    g = _get_subgroup_indices(ns)
-    starts = np.r_[0, ns.cumsum()[:-1]]
-    i = np.arange(len(g)) - starts[g]
+    subgroup_counts = packet["count"].astype(int)
+    member_subgroup = _get_subgroup_indices(subgroup_counts)
+    starts = np.r_[0, subgroup_counts.cumsum()[:-1]]
+    index_in_subgroup = (
+        np.arange(len(member_subgroup)) - starts[member_subgroup]
+    )
     rng = np.random.default_rng(seed)
     # Stratified triangular quantiles, independently rotated within every
     # stratum.
-    u = (i + rng.random(len(ns))[g]) / ns[g]
-    mode = p["mode"].astype(float)
-    q = np.where(
-        u < mode[g], np.sqrt(u * mode[g]), 1 - np.sqrt((1 - u) * (1 - mode[g]))
+    cumulative_probability = (
+        index_in_subgroup + rng.random(len(subgroup_counts))[member_subgroup]
+    ) / subgroup_counts[member_subgroup]
+    mode = packet["mode"].astype(float)
+    mass_quantile = np.where(
+        cumulative_probability < mode[member_subgroup],
+        np.sqrt(cumulative_probability * mode[member_subgroup]),
+        1 - np.sqrt((1 - cumulative_probability) * (1 - mode[member_subgroup])),
     )
-    q -= (_get_group_totals(q, starts) / ns)[g]
-    q /= np.maximum(np.sqrt(_get_group_totals(q * q, starts) / ns), 1e-12)[g]
-    mean = p["total"] / ns
-    f = _get_closed_species_columns(p["free"], p["dom"], 1.0)
-    slopes = _get_closed_species_columns(p["slopes"], p["dom"], 0.0)
-    row = p["row"][g]
+    mass_quantile -= (
+        _get_group_totals(mass_quantile, starts) / subgroup_counts
+    )[member_subgroup]
+    mass_quantile /= np.maximum(
+        np.sqrt(
+            _get_group_totals(mass_quantile * mass_quantile, starts)
+            / subgroup_counts
+        ),
+        1e-12,
+    )[member_subgroup]
+    mean_dry_mass = packet["total"] / subgroup_counts
+    subgroup_fractions = _get_closed_species_columns(
+        packet["free"], packet["dom"], 1.0
+    )
+    slopes = _get_closed_species_columns(packet["slopes"], packet["dom"], 0.0)
+    row = packet["row"][member_subgroup]
     # Shuffle stratified chemistry ranks independently of the size coordinate.
-    perm = np.lexsort((rng.random(len(g)), row))
-    rc = np.bincount(row)
-    rank = (
-        np.arange(len(g)) - np.repeat(np.r_[0, rc.cumsum()[:-1]], rc) + 0.5
-    ) / rc[row]
-    slots = np.empty(len(g), int)
-    slots[perm] = np.minimum((9 * rank).astype(int), 8)
-    base = f[g] + p["residual"][row, slots]
-    base = np.maximum(base, 0.0)
-    static = base.sum(1) < 1e-30
-    base[static] = f[g[static]]
-    base /= base.sum(1)[:, None]
+    rank_order = np.lexsort((rng.random(len(member_subgroup)), row))
+    row_counts = np.bincount(row)
+    chemistry_rank = (
+        np.arange(len(member_subgroup))
+        - np.repeat(np.r_[0, row_counts.cumsum()[:-1]], row_counts)
+        + 0.5
+    ) / row_counts[row]
+    rank_bins = np.empty(len(member_subgroup), int)
+    rank_bins[rank_order] = np.minimum((9 * chemistry_rank).astype(int), 8)
+    member_fractions = (
+        subgroup_fractions[member_subgroup] + packet["residual"][row, rank_bins]
+    )
+    member_fractions = np.maximum(member_fractions, 0.0)
+    empty_fractions = member_fractions.sum(1) < 1e-30
+    member_fractions[empty_fractions] = subgroup_fractions[
+        member_subgroup[empty_fractions]
+    ]
+    member_fractions /= member_fractions.sum(1)[:, None]
     # Match the mass-weighted dry diameter on a positive mass triangle. Account
     # for chemistry-dependent density in the width solve before inventory
     # closure.
-    invrho = 1 / p["rho"]
-    v0, vs = base @ invrho, slopes @ invrho
-    lo = np.zeros(len(ns))
-    cap = np.minimum(
-        3 * p["cv"], 0.98 / np.maximum(-np.minimum.reduceat(q, starts), 1e-8)
+    inverse_density = 1 / packet["rho"]
+    base_specific_volume, slope_specific_volume = (
+        member_fractions @ inverse_density,
+        slopes @ inverse_density,
     )
-    hi = cap.copy()
+    lower_width = np.zeros(len(subgroup_counts))
+    maximum_width = np.minimum(
+        3 * packet["cv"],
+        0.98 / np.maximum(-np.minimum.reduceat(mass_quantile, starts), 1e-8),
+    )
+    upper_width = maximum_width.copy()
 
     def _get_diameter_centroid(width):
         """Evaluate the dry-mass-weighted diameter for a trial triangle width.
@@ -145,128 +183,215 @@ def _draw_mass_triangles(p, seed):
         Returns:
             Dry-mass-weighted mean diameter (m) for each subgroup.
         """
-        x = width[g] * q
-        volume = np.maximum((1 + x) * v0 + vs[g] * x, 1e-30)
+        relative_mass_offset = width[member_subgroup] * mass_quantile
+        volume = np.maximum(
+            (1 + relative_mass_offset) * base_specific_volume
+            + slope_specific_volume[member_subgroup] * relative_mass_offset,
+            1e-30,
+        )
         return (
             _get_group_totals(
-                (1 + x) * np.cbrt((6 / np.pi) * mean[g] * volume), starts
+                (1 + relative_mass_offset)
+                * np.cbrt(
+                    (6 / np.pi) * mean_dry_mass[member_subgroup] * volume
+                ),
+                starts,
             )
-            / ns
+            / subgroup_counts
         )
 
     # Choose the closest endpoint for unbracketed targets.
-    start, end = _get_diameter_centroid(lo), _get_diameter_centroid(hi)
-    increasing = end >= start
-    for _ in range(10):
-        mid = (lo + hi) * 0.5
-        lower = (_get_diameter_centroid(mid) < p["target"]) == increasing
-        lo = np.where(lower, mid, lo)
-        hi = np.where(lower, hi, mid)
-    width = np.where(
-        (start - p["target"]) * (end - p["target"]) <= 0,
-        (lo + hi) * 0.5,
-        np.where(abs(start - p["target"]) < abs(end - p["target"]), 0.0, cap),
+    lower_centroid, upper_centroid = (
+        _get_diameter_centroid(lower_width),
+        _get_diameter_centroid(upper_width),
     )
-    x = width[g] * q
-    result = np.maximum((1 + x[:, None]) * base + slopes[g] * x[:, None], 0.0)
-    predicted = _get_group_totals(result, starts)
+    increasing = upper_centroid >= lower_centroid
+    for _ in range(10):
+        trial_width = (lower_width + upper_width) * 0.5
+        raise_lower_bound = (
+            _get_diameter_centroid(trial_width) < packet["target"]
+        ) == increasing
+        lower_width = np.where(raise_lower_bound, trial_width, lower_width)
+        upper_width = np.where(raise_lower_bound, upper_width, trial_width)
+    width = np.where(
+        (lower_centroid - packet["target"])
+        * (upper_centroid - packet["target"])
+        <= 0,
+        (lower_width + upper_width) * 0.5,
+        np.where(
+            abs(lower_centroid - packet["target"])
+            < abs(upper_centroid - packet["target"]),
+            0.0,
+            maximum_width,
+        ),
+    )
+    relative_mass_offset = width[member_subgroup] * mass_quantile
+    species_masses = np.maximum(
+        (1 + relative_mass_offset[:, None]) * member_fractions
+        + slopes[member_subgroup] * relative_mass_offset[:, None],
+        0.0,
+    )
+    subgroup_totals = _get_group_totals(species_masses, starts)
     # Populate any species clipped to zero throughout a stratum at its fitted
     # mean.
-    missing = (predicted == 0) & (f > 0)
+    missing = (subgroup_totals == 0) & (subgroup_fractions > 0)
     if np.any(missing):
-        result += missing[g] * f[g]
-        predicted = _get_group_totals(result, starts)
-    inventory = p["total"][:, None] * f
-    result *= np.divide(
-        inventory, predicted, out=np.zeros_like(f), where=predicted > 0
-    )[g]
-    dry = result.sum(1)
-    product = p["water"][g] * dry
-    water = product / p["total"][g]
+        species_masses += (
+            missing[member_subgroup] * subgroup_fractions[member_subgroup]
+        )
+        subgroup_totals = _get_group_totals(species_masses, starts)
+    inventory = packet["total"][:, None] * subgroup_fractions
+    species_masses *= np.divide(
+        inventory,
+        subgroup_totals,
+        out=np.zeros_like(subgroup_fractions),
+        where=subgroup_totals > 0,
+    )[member_subgroup]
+    member_dry_mass = species_masses.sum(1)
+    water_mass_product = packet["water"][member_subgroup] * member_dry_mass
+    water = water_mass_product / packet["total"][member_subgroup]
     # Evaporated slots can have representable water but an underflowing kg-
     # squared product.
-    risky = (product < np.finfo(float).tiny) & (p["water"][g] > 0) & (dry > 0)
-    if np.any(risky):
-        water[risky] = p["water"][g[risky]] * (
-            dry[risky] / p["total"][g[risky]]
+    underflow_risk = (
+        (water_mass_product < np.finfo(float).tiny)
+        & (packet["water"][member_subgroup] > 0)
+        & (member_dry_mass > 0)
+    )
+    if np.any(underflow_risk):
+        water[underflow_risk] = packet["water"][
+            member_subgroup[underflow_risk]
+        ] * (
+            member_dry_mass[underflow_risk]
+            / packet["total"][member_subgroup[underflow_risk]]
         )
         # At the last binary64 quanta, independently rounded member shares may
         # no longer add up. Apportion the available integer quanta by largest
         # remainder.
-        total_water = p["water"]
-        tiny = (total_water > 0) & (total_water < np.finfo(float).tiny)
-        if np.any(tiny):
-            units = np.zeros(len(ns))
-            units[tiny] = np.ldexp(total_water[tiny], 1074)
-            ideal = units[g] * (dry / p["total"][g])
-            whole = np.floor(ideal)
-            remainder = units - _get_group_totals(whole, starts)
-            order = np.lexsort((-(ideal - whole), g))
-            rank = np.empty_like(g)
-            rank[order] = np.arange(len(g)) - starts[g]
-            add = rank < remainder[g]
-            water[tiny[g]] = np.ldexp((whole + add)[tiny[g]], -1074)
+        subgroup_water_mass = packet["water"]
+        subnormal_water = (subgroup_water_mass > 0) & (
+            subgroup_water_mass < np.finfo(float).tiny
+        )
+        if np.any(subnormal_water):
+            water_quanta = np.zeros(len(subgroup_counts))
+            water_quanta[subnormal_water] = np.ldexp(
+                subgroup_water_mass[subnormal_water], 1074
+            )
+            ideal_quanta = water_quanta[member_subgroup] * (
+                member_dry_mass / packet["total"][member_subgroup]
+            )
+            whole_quanta = np.floor(ideal_quanta)
+            remainder = water_quanta - _get_group_totals(whole_quanta, starts)
+            order = np.lexsort(
+                (-(ideal_quanta - whole_quanta), member_subgroup)
+            )
+            remainder_rank = np.empty_like(member_subgroup)
+            remainder_rank[order] = (
+                np.arange(len(member_subgroup)) - starts[member_subgroup]
+            )
+            receives_extra_quantum = remainder_rank < remainder[member_subgroup]
+            water[subnormal_water[member_subgroup]] = np.ldexp(
+                (whole_quanta + receives_extra_quantum)[
+                    subnormal_water[member_subgroup]
+                ],
+                -1074,
+            )
 
-    return result, water, p["charge"][g]
+    return species_masses, water, packet["charge"][member_subgroup]
 
 
-def _regroup_for_rank_calibration(m, w, q, p):
+def _regroup_for_rank_calibration(
+    species_masses, water_mass, member_charge, packet
+):
     """Average nearby compositions within each subgroup for rank calibration.
 
     Args:
-        m: Dry mass (kg) by member and species, with positive member totals.
-        w: Liquid water mass (kg) per member.
-        q: Signed charge per member in elementary-charge units.
-        p: Fitted box packet with row and subgroup arrays.
+        species_masses: Dry mass (kg) by member and species, with positive
+            member totals.
+        water_mass: Liquid water mass (kg) per member.
+        member_charge: Signed charge per member in elementary-charge units.
+        packet: Fitted box packet with row and subgroup arrays.
 
     Returns:
         Dry species masses (kg), water (kg) and charge with the original member
         count. Merged states are repeated according to their counts.
     """
-    ns = p["count"].astype(int)
-    g = _get_subgroup_indices(ns)
-    nmass = m.sum(1)
-    d = np.cbrt(m @ (1 / p["rho"]))
-    frac = m / nmass[:, None]
-    xyz = np.column_stack((2 * np.log(d), np.sqrt(frac)))
-    ordered = np.lexsort(
-        (frac @ np.cos((p["registry"].astype(int) + 1) * 2.39996323), g)
+    subgroup_counts = packet["count"].astype(int)
+    member_subgroup = _get_subgroup_indices(subgroup_counts)
+    member_dry_mass = species_masses.sum(1)
+    volume_length_scale = np.cbrt(species_masses @ (1 / packet["rho"]))
+    mass_fractions = species_masses / member_dry_mass[:, None]
+    merge_coordinates = np.column_stack(
+        (2 * np.log(volume_length_scale), np.sqrt(mass_fractions))
     )
-    starts = np.r_[0, ns.cumsum()[:-1]]
-    k = np.arange(len(g)) - starts[g]
-    ix = np.flatnonzero((k % 2 == 0) & (k + 1 < ns[g]))
-    a, b = ordered[ix], ordered[ix + 1]
-    needed = max(0, len(m) - 8 * np.minimum(2, ns).sum())
-    if needed > len(a):
+    ordered = np.lexsort(
+        (
+            mass_fractions
+            @ np.cos((packet["registry"].astype(int) + 1) * 2.39996323),
+            member_subgroup,
+        )
+    )
+    starts = np.r_[0, subgroup_counts.cumsum()[:-1]]
+    index_in_subgroup = (
+        np.arange(len(member_subgroup)) - starts[member_subgroup]
+    )
+    pair_starts = np.flatnonzero(
+        (index_in_subgroup % 2 == 0)
+        & (index_in_subgroup + 1 < subgroup_counts[member_subgroup])
+    )
+    first_member, second_member = ordered[pair_starts], ordered[pair_starts + 1]
+    needed = max(
+        0, len(species_masses) - 8 * np.minimum(2, subgroup_counts).sum()
+    )
+    if needed > len(first_member):
         # At lower row budgets one disjoint-pair pass cannot reach the target.
         # Split each ordered stratum into equal-count weighted clusters.
-        k = np.minimum(ns, 8 * np.minimum(2, ns))
+        clusters_per_subgroup = np.minimum(
+            subgroup_counts, 8 * np.minimum(2, subgroup_counts)
+        )
         sizes = np.concatenate(
             [
-                np.diff(np.arange(target + 1) * int(n) // target)
-                for n, target in zip(ns, k, strict=True)
+                np.diff(
+                    np.arange(cluster_count + 1)
+                    * int(member_count)
+                    // cluster_count
+                )
+                for member_count, cluster_count in zip(
+                    subgroup_counts, clusters_per_subgroup, strict=True
+                )
             ]
         )
         begin = np.r_[0, sizes.cumsum()[:-1]]
         return (
             np.repeat(
-                _get_group_totals(m[ordered], begin) / sizes[:, None],
+                _get_group_totals(species_masses[ordered], begin)
+                / sizes[:, None],
                 sizes,
                 axis=0,
             ),
-            np.repeat(_get_group_totals(w[ordered], begin) / sizes, sizes),
-            np.repeat(q[ordered[begin]], sizes),
+            np.repeat(
+                _get_group_totals(water_mass[ordered], begin) / sizes, sizes
+            ),
+            np.repeat(member_charge[ordered[begin]], sizes),
         )
-    costs = (nmass[a] * nmass[b] / (nmass[a] + nmass[b])) * (
-        (xyz[a] - xyz[b]) ** 2
+    costs = (
+        member_dry_mass[first_member]
+        * member_dry_mass[second_member]
+        / (member_dry_mass[first_member] + member_dry_mass[second_member])
+    ) * (
+        (merge_coordinates[first_member] - merge_coordinates[second_member])
+        ** 2
     ).sum(1)
     select = np.argsort(costs, kind="stable")[:needed]
-    a, b = a[select], b[select]
-    v = m.copy()
-    z = w.copy()
-    v[a] = v[b] = (m[a] + m[b]) * 0.5
-    z[a] = z[b] = (w[a] + w[b]) * 0.5
-    return v, z, q.copy()
+    first_member, second_member = first_member[select], second_member[select]
+    regrouped_species_masses = species_masses.copy()
+    regrouped_water_mass = water_mass.copy()
+    regrouped_species_masses[first_member] = regrouped_species_masses[
+        second_member
+    ] = (species_masses[first_member] + species_masses[second_member]) * 0.5
+    regrouped_water_mass[first_member] = regrouped_water_mass[second_member] = (
+        water_mass[first_member] + water_mass[second_member]
+    ) * 0.5
+    return regrouped_species_masses, regrouped_water_mass, member_charge.copy()
 
 
-PROBS = np.linspace(0, 1, 65)
+QUANTILE_PROBABILITIES = np.linspace(0, 1, 65)

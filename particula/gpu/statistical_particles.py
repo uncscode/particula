@@ -47,12 +47,17 @@ def to_warp_statistical_particles(data, *, device):
     _validate_device(wp, device)
     header, arrays = _pack_statistical_state(data)
     # Flatten to support scalar fields, empty boxes and arbitrary rank in Warp.
-    shapes = {k: v.shape for k, v in arrays.items()}
+    shapes = {
+        field_name: host_array.shape
+        for field_name, host_array in arrays.items()
+    }
     device_arrays = {
-        k: wp.array(
-            np.ascontiguousarray(v).reshape(-1), device=device, copy=True
+        field_name: wp.array(
+            np.ascontiguousarray(host_array).reshape(-1),
+            device=device,
+            copy=True,
         )
-        for k, v in arrays.items()
+        for field_name, host_array in arrays.items()
     }
     return WarpStatisticalParticleData(
         header, device_arrays, shapes, str(wp.get_device(device))
@@ -75,6 +80,7 @@ def from_warp_statistical_particles(data):
             representation contract.
     """
     arrays = {
-        k: v.numpy().reshape(data.shapes[k]) for k, v in data.arrays.items()
+        field_name: device_array.numpy().reshape(data.shapes[field_name])
+        for field_name, device_array in data.arrays.items()
     }
     return _unpack_statistical_state(data.header, arrays)
