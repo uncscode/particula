@@ -10,49 +10,62 @@ from particula.particles._statistical.integrals import (
 from particula.particles._statistical.partition import LEVELS
 
 
-def _get_dry_coordinates(data, rho):
+def _get_dry_coordinates(data, species_density):
     """Compute the dry coordinates used to score candidate partitions.
 
     Args:
         data: Resolved member arrays: dry masses (members, species) in kg,
             water masses (kg), and signed elementary charges.
-        rho: Dry material densities (kg/m³) in species-column order.
+        species_density: Dry material densities (kg/m³) in species-column order.
 
     Returns:
         Member dry masses (kg), dimensionless species fractions and
         volume-equivalent dry diameters (m).
     """
-    m = data[0]
-    mass = m.sum(1)
-    return mass, m / mass[:, None], np.cbrt((6 / np.pi) * (m @ (1 / rho)))
+    species_masses = data[0]
+    mass = species_masses.sum(1)
+    return (
+        mass,
+        species_masses / mass[:, None],
+        np.cbrt((6 / np.pi) * (species_masses @ (1 / species_density))),
+    )
 
 
-def _get_weighted_quantiles(x, weight, levels):
+def _get_weighted_quantiles(values, weight, levels):
     """Select empirical quantiles by cumulative weight in stable sorted order.
 
     Args:
-        x: One-dimensional member values.
+        values: One-dimensional member values.
         weight: Nonnegative weights with positive finite sum.
         levels: Cumulative probabilities in [0, 1].
 
     Returns:
-        Observed values at the requested probabilities, in the units of x.
+        Observed values at the requested probabilities, in the input units.
     """
-    ix = np.argsort(x, kind="stable")
-    cum = weight[ix].cumsum()
-    return x[ix[np.minimum(np.searchsorted(cum, levels * cum[-1]), len(x) - 1)]]
+    sort_order = np.argsort(values, kind="stable")
+    cumulative_weight = weight[sort_order].cumsum()
+    return values[
+        sort_order[
+            np.minimum(
+                np.searchsorted(
+                    cumulative_weight, levels * cumulative_weight[-1]
+                ),
+                len(values) - 1,
+            )
+        ]
+    ]
 
 
 class _DirectFitObjective:
     """Score direct group moves against the original resolved distribution."""
 
-    def __init__(self, data, p, ranks, classes, ratio):
+    def __init__(self, data, packet, ranks, classes, ratio):
         """Build comparison grids and normalization from one resolved box.
 
         Args:
             data: Resolved member arrays: dry masses (members, species) in kg,
                 water masses (kg), and signed elementary charges.
-            p: Fitted box packet with row and subgroup arrays.
+            packet: Fitted box packet with row and subgroup arrays.
             ranks: Per-species empirical mass ranks, shaped (members, species).
             classes: Partition label per source member, retained as a hard
                 merge boundary.
@@ -60,47 +73,55 @@ class _DirectFitObjective:
                 within a row.
         """
         self.data = data
-        mass, self.f, self.d = _get_dry_coordinates(data, p["rho"])
-        self.rho = p["rho"]
+        mass, self.mass_fractions, self.dry_diameters = _get_dry_coordinates(
+            data, packet["rho"]
+        )
+        self.species_density = packet["rho"]
         self.grid = (
             np.unique(
                 np.r_[
                     *[
                         _get_weighted_quantiles(
-                            self.d, w, np.arange(1, 40) / 40
+                            self.dry_diameters,
+                            quantile_weights,
+                            np.arange(1, 40) / 40,
                         )
-                        for w in (mass, np.ones(len(mass)))
+                        for quantile_weights in (mass, np.ones(len(mass)))
                     ],
-                    self.d.max() * 1.01,
+                    self.dry_diameters.max() * 1.01,
                 ]
             ),
             np.array(
                 [
-                    _get_weighted_quantiles(col, mass, np.arange(1, 20) / 20)
-                    for col in self.f.T
+                    _get_weighted_quantiles(
+                        species_fractions, mass, np.arange(1, 20) / 20
+                    )
+                    for species_fractions in self.mass_fractions.T
                 ]
             ),
         )
-        d, cuts = self.grid
+        diameter_cutoffs, cuts = self.grid
         cuts = np.sort(
             np.column_stack((cuts, np.tile(LEVELS, (len(cuts), 1)))), axis=1
         )
-        self.grid = (d, cuts)
-        self.norm = np.r_[
-            np.full(len(d), len(mass)),
-            np.full(len(d), mass.sum()),
-            np.repeat(data[0].sum(0), len(d)),
+        self.grid = (diameter_cutoffs, cuts)
+        self.curve_normalization = np.r_[
+            np.full(len(diameter_cutoffs), len(mass)),
+            np.full(len(diameter_cutoffs), mass.sum()),
+            np.repeat(data[0].sum(0), len(diameter_cutoffs)),
             np.full(cuts.size, mass.sum()),
         ]
-        self.norm[self.norm == 0] = 1
-        wet = np.cbrt(self.d**3 + 6 / np.pi * data[1] / 1000)
+        self.curve_normalization[self.curve_normalization == 0] = 1
+        wet_diameter = np.cbrt(
+            self.dry_diameters**3 + 6 / np.pi * data[1] / 1000
+        )
         mask = data[0] > 0
         self.label = np.unique(
             np.column_stack(
                 (
                     data[2],
                     data[0].argmax(1),
-                    np.digitize(wet, [2e-6, 1e-4]) * (data[1] > 0),
+                    np.digitize(wet_diameter, [2e-6, 1e-4]) * (data[1] > 0),
                     mask,
                 )
             ),
@@ -112,12 +133,12 @@ class _DirectFitObjective:
         self.classes = classes
         self.ratio = ratio
 
-    def _get_curve_residuals(self, p, groups):
+    def _get_curve_residuals(self, packet, groups):
         """Compare the analytic packet and resolved population on the same
         cutoffs.
 
         Args:
-            p: Fitted box packet with row and subgroup arrays.
+            packet: Fitted box packet with row and subgroup arrays.
             groups: Ordered sequence of arrays of source member indices, one
                 per fitted row.
 
@@ -125,17 +146,19 @@ class _DirectFitObjective:
             Four family losses (pp), signed row-by-cutoff residuals (pp), and
             the resolved and fitted extensive matrices (counts or kg).
         """
-        obs = _get_resolved_row_cdfs(
+        resolved_curves = _get_resolved_row_cdfs(
             self.data,
             np.concatenate(groups),
-            [len(g) for g in groups],
+            [len(group) for group in groups],
             self.grid,
-            self.rho,
+            self.species_density,
         )
-        pred = _get_fitted_row_cdfs(p, self.grid)
-        err = (pred - obs) * (100 / self.norm)
-        metrics = _get_curve_family_errors(err.sum(0), self.grid)
-        return metrics, err, obs, pred
+        fitted_curves = _get_fitted_row_cdfs(packet, self.grid)
+        curve_errors = (fitted_curves - resolved_curves) * (
+            100 / self.curve_normalization
+        )
+        metrics = _get_curve_family_errors(curve_errors.sum(0), self.grid)
+        return metrics, curve_errors, resolved_curves, fitted_curves
 
     def _get_threshold_weights(self):
         """Allocate comparison weight across diameter and species thresholds.
@@ -144,12 +167,15 @@ class _DirectFitObjective:
             One weight per concatenated cutoff. Fraction-spectrum thresholds
             receive twice the weight of each other curve family.
         """
-        nd = len(self.grid[0])
-        nsp, nf = self.grid[1].shape
+        diameter_count = len(self.grid[0])
+        species_count, fraction_count = self.grid[1].shape
         return np.r_[
-            np.ones(2 * nd) / nd,
-            np.ones(nsp * nd) / (nsp * nd),
-            2 * np.ones(nsp * nf) / (nsp * nf),
+            np.ones(2 * diameter_count) / diameter_count,
+            np.ones(species_count * diameter_count)
+            / (species_count * diameter_count),
+            2
+            * np.ones(species_count * fraction_count)
+            / (species_count * fraction_count),
         ]
 
     def _get_selection_score(self, metrics):
@@ -164,15 +190,19 @@ class _DirectFitObjective:
         """
         return (metrics.sum() + metrics[-1]) / 5
 
-    def _propose_group_moves(self, groups, err, obs, budget, rank_offset=0):
+    def _propose_group_moves(
+        self, groups, curve_errors, resolved_curves, budget, rank_offset=0
+    ):
         """Pair a low-cost adjacent merge with a split that targets signed
         error.
 
         Args:
             groups: Ordered sequence of arrays of source member indices, one
                 per fitted row.
-            err: Signed fitted-minus-resolved error (pp) by row and cutoff.
-            obs: Resolved cumulative counts and kg by row and cutoff.
+            curve_errors: Signed fitted-minus-resolved error (pp) by row and
+                cutoff.
+            resolved_curves: Resolved cumulative counts and kg by row and
+                cutoff.
             budget: Maximum number of paired moves in this proposal.
             rank_offset: Number of eligible donors and recipients to rotate
                 past after stalls.
@@ -183,36 +213,52 @@ class _DirectFitObjective:
         """
         # Identify which local errors reinforce each signed parcel-wide
         # discrepancy.
-        nd = len(self.grid[0])
-        nsp = len(self.grid[1])
-        nf = self.grid[1].shape[1]
+        diameter_count = len(self.grid[0])
+        species_count = len(self.grid[1])
+        fraction_count = self.grid[1].shape[1]
         weights = self._get_threshold_weights()
-        aligned = err * np.sign(err.sum(0)) * weights
+        aligned = curve_errors * np.sign(curve_errors.sum(0)) * weights
         benefit = aligned.sum(1)
         candidates = []
-        for i, (a, b) in enumerate(zip(groups[:-1], groups[1:], strict=True)):
-            ix = np.r_[a, b]
+        for donor_row, (left_members, right_members) in enumerate(
+            zip(groups[:-1], groups[1:], strict=True)
+        ):
+            combined_members = np.r_[left_members, right_members]
             if (
-                np.ptp(self.label[ix])
-                or self.mass[ix].max() > self.ratio * self.mass[ix].min()
-                or np.ptp(self.classes[ix])
+                np.ptp(self.label[combined_members])
+                or self.mass[combined_members].max()
+                > self.ratio * self.mass[combined_members].min()
+                or np.ptp(self.classes[combined_members])
             ):
                 continue
             # Marginal merge cost proxy: conserved inventory times the distance
             # between the two normalized curves. Suppress noisy divisions for
             # absent species.
-            mass_a = obs[i, nd * 2 - 1]
-            mass_b = obs[i + 1, nd * 2 - 1]
+            mass_a = resolved_curves[donor_row, diameter_count * 2 - 1]
+            mass_b = resolved_curves[donor_row + 1, diameter_count * 2 - 1]
             scales = np.repeat(
-                [len(a) / len(b), mass_a / mass_b], [nd, len(weights) - nd]
+                [len(left_members) / len(right_members), mass_a / mass_b],
+                [diameter_count, len(weights) - diameter_count],
             )
             cost = (
-                (abs(obs[i] - obs[i + 1] * scales) / self.norm * weights).sum()
+                (
+                    abs(
+                        resolved_curves[donor_row]
+                        - resolved_curves[donor_row + 1] * scales
+                    )
+                    / self.curve_normalization
+                    * weights
+                ).sum()
                 * 100
                 / (1 + mass_a / mass_b)
             )
             candidates.append(
-                (max(benefit[i], 0) + max(benefit[i + 1], 0) + cost, i)
+                (
+                    max(benefit[donor_row], 0)
+                    + max(benefit[donor_row + 1], 0)
+                    + cost,
+                    donor_row,
+                )
             )
         busy = set()
         merges = {}
@@ -224,41 +270,64 @@ class _DirectFitObjective:
             # Preserve the priority order but try the next eligible donors and
             # recipients.
             eligible = [
-                i for i in order if len(groups[i]) >= 8 and benefit[i] > 0
+                donor_row
+                for donor_row in order
+                if len(groups[donor_row]) >= 8 and benefit[donor_row] > 0
             ]
             order = eligible[rank_offset:] + eligible[:rank_offset]
             candidates = candidates[rank_offset:] + candidates[:rank_offset]
-        for j in order:
-            ix = groups[j]
-            if len(ix) < 8 or j in busy or benefit[j] <= 0:
+        for recipient_row in order:
+            member_indices = groups[recipient_row]
+            if (
+                len(member_indices) < 8
+                or recipient_row in busy
+                or benefit[recipient_row] <= 0
+            ):
                 continue
-            dnr = None
-            for _, i in candidates:
+            selected_donor = None
+            for _, donor_row in candidates:
                 if (
-                    i not in busy
-                    and i + 1 not in busy
-                    and i != j
-                    and i + 1 != j
+                    donor_row not in busy
+                    and donor_row + 1 not in busy
+                    and donor_row != recipient_row
+                    and donor_row + 1 != recipient_row
                 ):
-                    dnr = i
+                    selected_donor = donor_row
                     break
-            if dnr is None:
+            if selected_donor is None:
                 break
-            axis = aligned[j, (2 + nsp) * nd :].reshape(nsp, nf).sum(1).argmax()
-            use_chem = (
-                aligned[j, (2 + nsp) * nd :].sum()
-                > max(0, aligned[j, : (2 + nsp) * nd].sum())
-                and np.ptp(self.f[ix, axis]) > 0
+            axis = (
+                aligned[recipient_row, (2 + species_count) * diameter_count :]
+                .reshape(species_count, fraction_count)
+                .sum(1)
+                .argmax()
+            )
+            split_by_fraction = (
+                aligned[
+                    recipient_row, (2 + species_count) * diameter_count :
+                ].sum()
+                > max(
+                    0,
+                    aligned[
+                        recipient_row, : (2 + species_count) * diameter_count
+                    ].sum(),
+                )
+                and np.ptp(self.mass_fractions[member_indices, axis]) > 0
             )
             key = (
-                self.f[ix, axis]
-                if use_chem
-                else self.ranks[ix, np.argmax(np.var(self.ranks[ix], axis=0))]
+                self.mass_fractions[member_indices, axis]
+                if split_by_fraction
+                else self.ranks[
+                    member_indices,
+                    np.argmax(np.var(self.ranks[member_indices], axis=0)),
+                ]
             )
-            perm = ix[np.argsort(key, kind="stable")]
-            splits[j] = np.array_split(perm, 2)
-            merges[dnr] = np.r_[groups[dnr], groups[dnr + 1]]
-            busy.update((j, dnr, dnr + 1))
+            ordered_members = member_indices[np.argsort(key, kind="stable")]
+            splits[recipient_row] = np.array_split(ordered_members, 2)
+            merges[selected_donor] = np.r_[
+                groups[selected_donor], groups[selected_donor + 1]
+            ]
+            busy.update((recipient_row, selected_donor, selected_donor + 1))
             moves += 1
             if moves == budget:
                 break
@@ -278,12 +347,12 @@ def _apply_moves(groups, merges, splits):
     Returns:
         New ordered list of source member groups.
     """
-    new = []
-    for i, ix in enumerate(groups):
-        if i in merges:
-            new.append(merges[i])
-        elif i in splits:
-            new.extend(splits[i])
-        elif i - 1 not in merges:
-            new.append(ix)
-    return new
+    updated_groups = []
+    for row_index, members in enumerate(groups):
+        if row_index in merges:
+            updated_groups.append(merges[row_index])
+        elif row_index in splits:
+            updated_groups.extend(splits[row_index])
+        elif row_index - 1 not in merges:
+            updated_groups.append(members)
+    return updated_groups

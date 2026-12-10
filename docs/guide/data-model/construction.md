@@ -217,9 +217,9 @@ curves = particles.get_distributions(
 ```
 
 `curves["number"]` contains extensive counts below each dry diameter in metres.
-`curves["species_by_fraction"][s]` contains kilograms of dry material *s* in
-members whose fraction of *s* is at or below each threshold. Divide that row
-by `particles.species_mass_inventory[0, s]` to obtain a normalized CDF for
+`curves["species_by_fraction"][species_index]` gives the cumulative kilograms
+of that dry species in members whose fraction is at or below each threshold.
+Divide that row by `particles.species_mass_inventory[0, species_index]` to obtain a normalized CDF for
 a present species. These integrals use the fitted mass triangles and chemistry
 ranks. A seeded `particles.materialize(0, seed=42)` additionally applies the
 calibrated redraw corrections and returns a detached resolved box with water

@@ -37,12 +37,14 @@ def _pack_statistical_state(data):
         box_ids=list(data.box_ids),
     )
     arrays = {"volume": data.volume}
-    for i, b in enumerate(data.boxes):
-        for key, value in b.packet.items():
-            arrays[f"{i}.packet.{key}"] = value
-        for field in fields(b):
+    for box_index, box in enumerate(data.boxes):
+        for key, value in box.packet.items():
+            arrays[f"{box_index}.packet.{key}"] = value
+        for field in fields(box):
             if field.name != "packet":
-                arrays[f"{i}.{field.name}"] = np.asarray(getattr(b, field.name))
+                arrays[f"{box_index}.{field.name}"] = np.asarray(
+                    getattr(box, field.name)
+                )
     return header, arrays
 
 
@@ -70,17 +72,17 @@ def _unpack_statistical_state(header, arrays):
     volume = remaining.pop("volume").copy()
     if header["boxes"] != len(volume):
         raise ValueError("invalid box count")
-    for i in range(len(volume)):
-        prefix = f"{i}.packet."
+    for box_index in range(len(volume)):
+        prefix = f"{box_index}.packet."
         packet = {
-            k[len(prefix) :]: remaining.pop(k).copy()
-            for k in list(remaining)
-            if k.startswith(prefix)
+            field_name[len(prefix) :]: remaining.pop(field_name).copy()
+            for field_name in list(remaining)
+            if field_name.startswith(prefix)
         }
         state = {
-            f.name: remaining.pop(f"{i}.{f.name}").copy()
-            for f in fields(StatisticalParticleBox)
-            if f.name != "packet"
+            field.name: remaining.pop(f"{box_index}.{field.name}").copy()
+            for field in fields(StatisticalParticleBox)
+            if field.name != "packet"
         }
         for key in ("clock", "window", "diameter_gain"):
             if state[key].shape != ():
@@ -120,17 +122,19 @@ def save_statistical_particles(path, data, *, checkpoint=True):
     """
     header, arrays = _pack_statistical_state(data)
     header["kind"] = "checkpoint" if checkpoint else "analysis"
-    dest = Path(path)
-    with NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
-        name = Path(tmp.name)
+    destination = Path(path)
+    with NamedTemporaryFile(
+        dir=destination.parent, delete=False
+    ) as temporary_file:
+        name = Path(temporary_file.name)
         try:
-            np.savez(tmp, header=json.dumps(header), **arrays)
-            tmp.flush()
+            np.savez(temporary_file, header=json.dumps(header), **arrays)
+            temporary_file.flush()
         except BaseException:
             name.unlink(missing_ok=True)
             raise
     try:
-        os.replace(name, dest)
+        os.replace(name, destination)
     finally:
         name.unlink(missing_ok=True)
 
@@ -161,5 +165,10 @@ def load_statistical_particles(path, *, checkpoint=True):
                 "a statistical checkpoint is required for continuation"
             )
         return _unpack_statistical_state(
-            header, {k: archive[k] for k in archive.files if k != "header"}
+            header,
+            {
+                field_name: archive[field_name]
+                for field_name in archive.files
+                if field_name != "header"
+            },
         )

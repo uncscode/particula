@@ -5,42 +5,47 @@ import numpy as np
 from particula.particles._statistical import composition
 
 
-def _get_member_rows(p):
+def _get_member_rows(packet):
     """Locate statistical row boundaries in the expanded member ordering.
 
     Args:
-        p: Fitted box packet with row and subgroup arrays.
+        packet: Fitted box packet with row and subgroup arrays.
 
     Returns:
         Member-to-row indices and the index of the first member of each row.
     """
-    row = np.repeat(p["row"].astype(int), p["count"])
+    row = np.repeat(packet["row"].astype(int), packet["count"])
     start = np.r_[0, 1 + np.flatnonzero(np.diff(row))]
     return row, start
 
 
-def _get_row_mixing_entropy(m, start):
+def _get_row_mixing_entropy(species_masses, start):
     """Average member mixing entropies within rows, weighted by dry mass.
 
     Args:
-        m: Dry mass (kg) by member and species, with positive member totals.
+        species_masses: Dry mass (kg) by member and species, with positive
+            member totals.
         start: First expanded member index of each row.
 
     Returns:
         Dimensionless entropy per row using natural logarithms of dry species
         fractions.
     """
-    mass = m.sum(1)
-    f = m / mass[:, None]
-    h = -(f * np.log(np.maximum(f, 1.0e-300))).sum(1)
-    return np.add.reduceat(h * mass, start) / np.add.reduceat(mass, start)
+    mass = species_masses.sum(1)
+    mass_fractions = species_masses / mass[:, None]
+    member_entropy = -(
+        mass_fractions * np.log(np.maximum(mass_fractions, 1.0e-300))
+    ).sum(1)
+    return np.add.reduceat(member_entropy * mass, start) / np.add.reduceat(
+        mass, start
+    )
 
 
-def _select_draws_by_entropy(p, seed, draws):
+def _select_draws_by_entropy(packet, seed, draws):
     """Select a candidate draw per row using its fitted mixing entropy.
 
     Args:
-        p: Fitted box packet with row and subgroup arrays.
+        packet: Fitted box packet with row and subgroup arrays.
         seed: Nonnegative seed for this diagnostic draw, independent of physics
             counters.
         draws: Candidate (dry masses, water, charge) tuples sharing member
@@ -50,37 +55,47 @@ def _select_draws_by_entropy(p, seed, draws):
         Member dry masses (kg), water (kg) and signed charges assembled from
         the selected rows. Bracketed entropies are sampled by interpolation.
     """
-    row, start = _get_member_rows(p)
-    h = np.stack([_get_row_mixing_entropy(y[0], start) for y in draws])
-    goal = p["row_entropy"].astype(float)
-    residual = h - goal
+    row, start = _get_member_rows(packet)
+    draw_entropies = np.stack(
+        [_get_row_mixing_entropy(draw[0], start) for draw in draws]
+    )
+    goal = packet["row_entropy"].astype(float)
+    residual = draw_entropies - goal
     lower = np.where(residual <= 0, residual, -np.inf).argmax(axis=0)
     upper = np.where(residual >= 0, residual, np.inf).argmin(axis=0)
-    j = np.arange(len(start))
-    a, b = h[lower, j], h[upper, j]
-    inside = (h.min(0) <= goal) & (goal <= h.max(0))
-    prob = np.divide(
-        goal - a, b - a, out=np.zeros_like(goal), where=(b > a) & inside
+    row_indices = np.arange(len(start))
+    lower_entropy, upper_entropy = (
+        draw_entropies[lower, row_indices],
+        draw_entropies[upper, row_indices],
+    )
+    inside = (draw_entropies.min(0) <= goal) & (goal <= draw_entropies.max(0))
+    upper_probability = np.divide(
+        goal - lower_entropy,
+        upper_entropy - lower_entropy,
+        out=np.zeros_like(goal),
+        where=(upper_entropy > lower_entropy) & inside,
     )
     rng = np.random.default_rng([seed, 31845])
-    u = rng.random(len(j))
+    uniform_draw = rng.random(len(row_indices))
     choice = np.where(
-        inside, np.where(u < prob, upper, lower), np.abs(residual).argmin(0)
+        inside,
+        np.where(uniform_draw < upper_probability, upper, lower),
+        np.abs(residual).argmin(0),
     )
     pick = choice[row]
-    result = tuple(np.empty_like(x) for x in draws[0])
-    for k, values in enumerate(draws):
-        mask = pick == k
-        for out, value in zip(result, values, strict=True):
-            out[mask] = value[mask]
+    result = tuple(np.empty_like(field) for field in draws[0])
+    for draw_index, values in enumerate(draws):
+        mask = pick == draw_index
+        for output_field, value in zip(result, values, strict=True):
+            output_field[mask] = value[mask]
     return result
 
 
-def _draw_statistical_members(p, seed, gain=1.0):
+def _draw_statistical_members(packet, seed, gain=1.0):
     """Blend diameter-corrected draws and select rows by mixing entropy.
 
     Args:
-        p: Fitted box packet with row and subgroup arrays.
+        packet: Fitted box packet with row and subgroup arrays.
         seed: Nonnegative seed for this diagnostic draw, independent of physics
             counters.
         gain: Interpolation weight in [0, 1] from the rank-corrected masses to
@@ -91,7 +106,7 @@ def _draw_statistical_members(p, seed, gain=1.0):
         elementary charges per member.
     """
     samples = []
-    for clock in (
+    for draw_seed in (
         seed,
         *np.random.SeedSequence([seed, 10247]).generate_state(3),
     ):
@@ -115,7 +130,7 @@ def _draw_statistical_members(p, seed, gain=1.0):
                 observed[stage] = mass.copy()
 
         mass, water, charge = composition._draw_balanced_composition(
-            p, int(clock), _capture_rank_corrected_masses
+            packet, int(draw_seed), _capture_rank_corrected_masses
         )
         samples.append(
             (
@@ -124,4 +139,4 @@ def _draw_statistical_members(p, seed, gain=1.0):
                 charge,
             )
         )
-    return _select_draws_by_entropy(p, seed, samples)
+    return _select_draws_by_entropy(packet, seed, samples)

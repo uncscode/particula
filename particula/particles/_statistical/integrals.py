@@ -7,57 +7,69 @@ import numpy as np
 from particula.particles._statistical import composition, mass_triangle
 
 
-def _get_truncated_triangle_moments(t, mode, low, span):
+def _get_truncated_triangle_moments(mass_cutoff, mode, low, span):
     """Integrate a unit-mean mass triangle through a cutoff.
 
     Args:
-        t: Upper threshold in units of mean member mass.
+        mass_cutoff: Upper threshold in units of mean member mass.
         mode: Triangle peak as a fraction of its support width, in [0, 1].
         low: Lower support bound in units of the mean member mass.
         span: Support width in units of mean member mass; zero denotes a point.
 
     Returns:
-        Cumulative probability and truncated first moment E[X 1(X ≤ t)], both
-        dimensionless, broadcast over subgroups and thresholds.
+        Cumulative probability and truncated first moment E[X 1(X ≤
+        mass_cutoff)], both dimensionless, broadcast over subgroups and
+        thresholds.
     """
     point = span == 0
-    y = np.clip((t - low) / np.where(point, 1.0, span), 0.0, 1.0)
-    left = y < mode
-    lower = y * y / np.maximum(mode, 1e-100)
-    upper = (1 - y) ** 2 / np.maximum(1 - mode, 1e-100)
-    prob = np.where(left, lower, 1 - upper)
+    support_fraction = np.clip(
+        (mass_cutoff - low) / np.where(point, 1.0, span), 0.0, 1.0
+    )
+    left = support_fraction < mode
+    lower = support_fraction * support_fraction / np.maximum(mode, 1e-100)
+    upper = (1 - support_fraction) ** 2 / np.maximum(1 - mode, 1e-100)
+    probability = np.where(left, lower, 1 - upper)
     # The truncated triangle on each outer tail has centroid 2/3 into that tail.
     moment = np.where(
         left,
-        lower * (low + span * (2 * y / 3)),
-        1 - upper * (low + span * (1 - 2 * (1 - y) / 3)),
+        lower * (low + span * (2 * support_fraction / 3)),
+        1 - upper * (low + span * (1 - 2 * (1 - support_fraction) / 3)),
     )
-    return np.where(point, t >= 1.0, prob), np.where(point, t >= 1.0, moment)
+    return np.where(point, mass_cutoff >= 1.0, probability), np.where(
+        point, mass_cutoff >= 1.0, moment
+    )
 
 
-def _get_linear_threshold_moments(a, b, mode, low, span):
+def _get_linear_threshold_moments(coefficient, bound, mode, low, span):
     """Integrate a linear threshold over a unit-mean mass triangle.
 
     Args:
-        a: Broadcastable coefficient multiplying dimensionless relative mass X.
-        b: Right-hand bound, in the same units as a.
+        coefficient: Broadcastable coefficient multiplying dimensionless
+            relative mass X.
+        bound: Right-hand bound, in the same units as the coefficient.
         mode: Triangle peak as a fraction of its support width, in [0, 1].
         low: Lower support bound in units of the mean member mass.
         span: Support width in units of mean member mass; zero denotes a point.
 
     Returns:
-        Probability and first moment on the region aX ≤ b, including point
-        masses and either sign of the slope.
+        Probability and first moment on the region coefficient × X ≤ bound,
+        including point masses and either sign of the slope.
     """
-    t = b / np.where(a != 0, a, 1.0)
-    p, m = _get_truncated_triangle_moments(t, mode, low, span)
+    mass_cutoff = bound / np.where(coefficient != 0, coefficient, 1.0)
+    probability, first_moment = _get_truncated_triangle_moments(
+        mass_cutoff, mode, low, span
+    )
     return tuple(
         np.where(
             span == 0,
-            a <= b,
-            np.where(a == 0, b >= 0, np.where(a > 0, z, 1 - z)),
+            coefficient <= bound,
+            np.where(
+                coefficient == 0,
+                bound >= 0,
+                np.where(coefficient > 0, integral, 1 - integral),
+            ),
         )
-        for z in (p, m)
+        for integral in (probability, first_moment)
     )
 
 
@@ -71,41 +83,57 @@ def _get_triangle_basis(packet):
         Decoded packet, relative mode, lower bound, width, rank centers and
         slopes. Centers and slopes have axes (subgroup, rank, species).
     """
-    p = composition._get_decoded_composition(packet)
-    f = mass_triangle._get_closed_species_columns(p["free"], p["dom"], 1.0)
-    slope = mass_triangle._get_closed_species_columns(
-        p["slopes"], p["dom"], 0.0
+    decoded_packet = composition._get_decoded_composition(packet)
+    subgroup_fractions = mass_triangle._get_closed_species_columns(
+        decoded_packet["free"], decoded_packet["dom"], 1.0
     )
-    mode = p["mode"].astype(float)[:, None]
-    span = p["cv"].astype(float)[:, None] / np.sqrt((1 - mode + mode**2) / 18)
+    slope = mass_triangle._get_closed_species_columns(
+        decoded_packet["slopes"], decoded_packet["dom"], 0.0
+    )
+    mode = decoded_packet["mode"].astype(float)[:, None]
+    span = decoded_packet["cv"].astype(float)[:, None] / np.sqrt(
+        (1 - mode + mode**2) / 18
+    )
     span = np.minimum(span, 0.98 * 3 / (1 + mode))
     low = 1 - span * (1 + mode) / 3
     high = low + span
     # Nine equally likely local ranks. Center the clipped offsets so their
     # expectation is the slot inventory and their individual fractions sum to
     # one.
-    raw = np.maximum(f[:, None, :] + p["residual"][p["row"]], 0)
-    raw = np.where(f[:, None, :] > 0, raw, 0)
+    raw = np.maximum(
+        subgroup_fractions[:, None, :]
+        + decoded_packet["residual"][decoded_packet["row"]],
+        0,
+    )
+    raw = np.where(subgroup_fractions[:, None, :] > 0, raw, 0)
     raw /= np.maximum(raw.sum(axis=2, keepdims=True), 1e-200)
     delta = raw - raw.mean(axis=1, keepdims=True)
     floor = delta.min(axis=1)
     scale = np.min(
-        np.divide(f, -floor, out=np.ones_like(f), where=floor < 0), axis=1
+        np.divide(
+            subgroup_fractions,
+            -floor,
+            out=np.ones_like(subgroup_fractions),
+            where=floor < 0,
+        ),
+        axis=1,
     ).clip(0, 1)
-    centers = f[:, None, :] + delta * scale[:, None, None]
-    minstep = np.minimum(slope * (1 - 1 / low), slope * (1 - 1 / high))
+    centers = subgroup_fractions[:, None, :] + delta * scale[:, None, None]
+    minimum_fraction_change = np.minimum(
+        slope * (1 - 1 / low), slope * (1 - 1 / high)
+    )
     scale = (
         np.divide(
             centers,
-            -minstep[:, None, :],
+            -minimum_fraction_change[:, None, :],
             out=np.ones_like(centers),
-            where=minstep[:, None, :] < 0,
+            where=minimum_fraction_change[:, None, :] < 0,
         )
         .min(axis=2)
         .clip(0, 1)
     )
     slopes = slope[:, None, :] * scale[:, :, None]
-    return p, mode, low, span, centers, slopes
+    return decoded_packet, mode, low, span, centers, slopes
 
 
 def _get_fitted_row_cdfs(packet, grid, *, species_weighted=False):
@@ -123,44 +151,83 @@ def _get_fitted_row_cdfs(packet, grid, *, species_weighted=False):
         diameter, then kg by species fraction. Multiply by source weights to
         obtain physical inventories.
     """
-    p, mode, low, span, centers, slopes = _get_triangle_basis(packet)
-    cnt = p["count"][:, None]
-    mass = p["total"][:, None]
-    mean = mass / cnt
-    diameter, fc = grid
-    vol = (np.pi / 6) * diameter**3 / mean
-    nd = len(diameter)
-    nf = fc.shape[1]
-    ns = fc.shape[0]
-    slots = len(cnt)
-    out = np.zeros((slots, 2 * nd + ns * nd + ns * nf))
-    size = out[:, 2 * nd : (2 + ns) * nd].reshape(slots, ns, nd)
-    comp = out[:, (2 + ns) * nd :].reshape(slots, ns, nf)
+    decoded_packet, mode, low, span, centers, slopes = _get_triangle_basis(
+        packet
+    )
+    subgroup_counts = decoded_packet["count"][:, None]
+    mass = decoded_packet["total"][:, None]
+    mean_dry_mass = mass / subgroup_counts
+    diameter, fraction_cutoffs = grid
+    specific_volume_cutoff = (np.pi / 6) * diameter**3 / mean_dry_mass
+    diameter_count = len(diameter)
+    fraction_count = fraction_cutoffs.shape[1]
+    species_count = fraction_cutoffs.shape[0]
+    subgroup_count = len(subgroup_counts)
+    curves = np.zeros(
+        (
+            subgroup_count,
+            2 * diameter_count
+            + species_count * diameter_count
+            + species_count * fraction_count,
+        )
+    )
+    species_by_size = curves[
+        :, 2 * diameter_count : (2 + species_count) * diameter_count
+    ].reshape(subgroup_count, species_count, diameter_count)
+    species_by_fraction = curves[
+        :, (2 + species_count) * diameter_count :
+    ].reshape(subgroup_count, species_count, fraction_count)
     for center, slope in zip(
         centers.transpose(1, 0, 2), slopes.transpose(1, 0, 2), strict=True
     ):
         # Species mass / slot mean mass = (center+slope)*X - slope.
-        h = center + slope
-        a = (h @ (1 / p["rho"]))[:, None]
-        b = (slope @ (1 / p["rho"]))[:, None]
-        prob, mom = _get_linear_threshold_moments(a, vol + b, mode, low, span)
-        out[:, :nd] += cnt * prob / 9
-        out[:, nd : 2 * nd] += mass * mom / 9
-        for j, cuts in enumerate(fc):
-            size[:, j, :] += (
-                mass * (h[:, j, None] * mom - slope[:, j, None] * prob) / 9
+        species_mass_coefficient = center + slope
+        volume_coefficient = (
+            species_mass_coefficient @ (1 / decoded_packet["rho"])
+        )[:, None]
+        volume_offset = (slope @ (1 / decoded_packet["rho"]))[:, None]
+        probability, mass_moment = _get_linear_threshold_moments(
+            volume_coefficient,
+            specific_volume_cutoff + volume_offset,
+            mode,
+            low,
+            span,
+        )
+        curves[:, :diameter_count] += subgroup_counts * probability / 9
+        curves[:, diameter_count : 2 * diameter_count] += mass * mass_moment / 9
+        for species_index, cuts in enumerate(fraction_cutoffs):
+            species_by_size[:, species_index, :] += (
+                mass
+                * (
+                    species_mass_coefficient[:, species_index, None]
+                    * mass_moment
+                    - slope[:, species_index, None] * probability
+                )
+                / 9
             )
-            fraction_prob, chem = _get_linear_threshold_moments(
-                h[:, j, None] - cuts, slope[:, j, None], mode, low, span
+            fraction_probability, fraction_moment = (
+                _get_linear_threshold_moments(
+                    species_mass_coefficient[:, species_index, None] - cuts,
+                    slope[:, species_index, None],
+                    mode,
+                    low,
+                    span,
+                )
             )
             if species_weighted:
-                chem = h[:, j, None] * chem - slope[:, j, None] * fraction_prob
-            comp[:, j, :] += mass * chem / 9
-    start = np.r_[0, np.flatnonzero(np.diff(p["row"])) + 1]
-    return np.add.reduceat(out, start, axis=0)
+                fraction_moment = (
+                    species_mass_coefficient[:, species_index, None]
+                    * fraction_moment
+                    - slope[:, species_index, None] * fraction_probability
+                )
+            species_by_fraction[:, species_index, :] += (
+                mass * fraction_moment / 9
+            )
+    start = np.r_[0, np.flatnonzero(np.diff(decoded_packet["row"])) + 1]
+    return np.add.reduceat(curves, start, axis=0)
 
 
-def _get_resolved_row_cdfs(data, order, counts, grid, rho):
+def _get_resolved_row_cdfs(data, order, counts, grid, species_density):
     """Accumulate the resolved counterpart of the four fitted curve families.
 
     Args:
@@ -170,47 +237,58 @@ def _get_resolved_row_cdfs(data, order, counts, grid, rho):
         counts: Member counts for consecutive nonempty rows.
         grid: Dry diameter thresholds (m) and a matrix of fraction thresholds,
             one row per species.
-        rho: Dry material densities (kg/m³) in species-column order.
+        species_density: Dry material densities (kg/m³) in species-column order.
 
     Returns:
         Row-by-cutoff matrix of counts, dry and species masses by diameter, and
         dry mass (kg) by species fraction, in fitted-curve order.
     """
-    m = data[0][order]
-    mass = m.sum(1)
-    f = m / mass[:, None]
-    diam = np.cbrt(6 / np.pi * (m @ (1 / rho)))
-    ids = np.repeat(np.arange(len(counts)), counts)
+    species_masses = data[0][order]
+    mass = species_masses.sum(1)
+    mass_fractions = species_masses / mass[:, None]
+    dry_diameter = np.cbrt(6 / np.pi * (species_masses @ (1 / species_density)))
+    member_row = np.repeat(np.arange(len(counts)), counts)
 
-    def _get_cumulative_row_sums(x, w, cuts):
+    def _get_cumulative_row_sums(values, weights, cuts):
         """Accumulate all members at or below each cutoff within each row.
 
         Args:
-            x: Per-member diameter (m) or dry mass fraction.
-            w: Optional per-member mass (kg); None counts members.
-            cuts: Ordered thresholds in the units of x.
+            values: Per-member diameter (m) or dry mass fraction.
+            weights: Optional per-member mass (kg); None counts members.
+            cuts: Ordered thresholds in the same units as the member values.
 
         Returns:
             Row-by-cutoff cumulative counts or sums in the units of the
             weights.
         """
-        b = np.searchsorted(cuts, x, side="left")
-        n = len(cuts) + 1
+        bin_indices = np.searchsorted(cuts, values, side="left")
+        bin_count = len(cuts) + 1
         return (
-            np.bincount(ids * n + b, weights=w, minlength=len(counts) * n)
-            .reshape(len(counts), n)
+            np.bincount(
+                member_row * bin_count + bin_indices,
+                weights=weights,
+                minlength=len(counts) * bin_count,
+            )
+            .reshape(len(counts), bin_count)
             .cumsum(1)[:, :-1]
         )
 
-    d, fc = grid
+    diameter_cutoffs, fraction_cutoffs = grid
     return np.column_stack(
         [
-            _get_cumulative_row_sums(diam, None, d),
-            _get_cumulative_row_sums(diam, mass, d),
-            *[_get_cumulative_row_sums(diam, mj, d) for mj in m.T],
+            _get_cumulative_row_sums(dry_diameter, None, diameter_cutoffs),
+            _get_cumulative_row_sums(dry_diameter, mass, diameter_cutoffs),
             *[
-                _get_cumulative_row_sums(f[:, j], mass, cuts)
-                for j, cuts in enumerate(fc)
+                _get_cumulative_row_sums(
+                    dry_diameter, species_mass, diameter_cutoffs
+                )
+                for species_mass in species_masses.T
+            ],
+            *[
+                _get_cumulative_row_sums(
+                    mass_fractions[:, species_index], mass, cuts
+                )
+                for species_index, cuts in enumerate(fraction_cutoffs)
             ],
         ]
     )
@@ -228,12 +306,20 @@ def _get_curve_family_errors(error, grid):
         Mean absolute errors for number, dry mass, species by diameter and dry
         mass by species fraction, in percentage points.
     """
-    n = len(grid[0])
-    s = len(grid[1])
+    diameter_count = len(grid[0])
+    species_count = len(grid[1])
     return np.stack(
         [
-            np.abs(t).mean(axis=-1)
-            for t in np.split(error, [n, 2 * n, (2 + s) * n], axis=-1)
+            np.abs(family_errors).mean(axis=-1)
+            for family_errors in np.split(
+                error,
+                [
+                    diameter_count,
+                    2 * diameter_count,
+                    (2 + species_count) * diameter_count,
+                ],
+                axis=-1,
+            )
         ],
         axis=-1,
     )
