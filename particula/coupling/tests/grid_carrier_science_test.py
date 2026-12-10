@@ -1,0 +1,307 @@
+"""Analytical checks of cell transport, exchange and physical inventories."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+import warp as wp
+from particula.coupling import grid_warp
+from particula.coupling.flow_replay import (
+    LiveGrid,
+    _dry_mass,
+    validated_interval,
+)
+from particula.coupling.flows import GridInterval
+from particula.coupling.grid import FlowGrid
+from particula.coupling.grid_inventory import InventoryLayout, Uptake
+from particula.coupling.grid_run import GridRun, HostTransport, Release
+from particula.dynamics.parcel_motion import Particle
+from particula.gpu.tests.cuda_availability import cuda_available
+
+# Float64 roundoff for the few signed contributions in each exact budget.
+ROUNDOFF = 4e-15
+GASES = InventoryLayout(("tracer-a", "tracer-b"))
+
+
+def _two_cells(*, open_ends=False):
+    ends = ("open", "open") if open_ends else ("closed", "closed")
+    return FlowGrid((2, 1, 1), ((0, 4), (0, 1), (0, 1)), ends + ("closed",) * 4)
+
+
+def _still_interval(grid):
+    cells = len(grid.volume)
+    return GridInterval(
+        start=0.0,
+        end=1.0,
+        air=np.tile([0.0, 0.0, 0.0, 290.0, 101325.0, 0.005], (cells, 1)),
+        transfer=np.zeros((cells, 6)),
+        mixing=np.zeros((cells, 6)),
+        speed=np.zeros((cells, 3)),
+        diffusivity=np.zeros((cells, 3)),
+    )
+
+
+def test_fixed_dry_air_mass_requires_cellwise_flux_balance():
+    """Equal and opposite kg fluxes can close globally while cells gain or lose."""
+    transfer = np.zeros((2, 6))
+    transfer[0, 1] = 0.5
+    transfer[1, 0] = -0.5
+
+    with pytest.raises(ValueError, match="balanced face fluxes"):
+        _dry_mass([2.0, 3.0], transfer)
+
+
+def test_validated_interval_rejects_nonreciprocal_turbulent_exchange():
+    """A common face exchanges the same carrier volume in either direction."""
+    grid = _two_cells()
+    frame = _still_interval(grid)
+    frame.mixing[0, 1] = frame.mixing[1, 0] = 0.25
+    accepted = validated_interval(grid, frame)
+    np.testing.assert_array_equal(
+        accepted.mixing[:, :2], [[0, 0.25], [0.25, 0]]
+    )
+
+    frame.mixing[1, 0] = 0.5
+    with pytest.raises(ValueError, match="shared face transfers"):
+        validated_interval(grid, frame)
+
+
+def test_prepare_inlet_preserves_cell_specific_mixing_ratios():
+    """An inlet can prescribe distinct kg of tracer per kg of dry air by cell."""
+    ratios = np.array([[[2, 5]], [[7, 11]]]) * 1e-6
+    measure, table = GridRun._prepare_inlet(None, ratios, GASES, 2)
+
+    assert measure == "mass"
+    np.testing.assert_array_equal(
+        table, np.array([[[2, 5]] * 6, [[7, 11]] * 6]) * 1e-6
+    )
+
+
+def test_step_schedule_accounts_for_settling_in_compressed_layers():
+    """The physical layer thickness sets the vertical slip contribution to CFL."""
+    grid = FlowGrid((1, 1, 2), ((0, 1), (0, 1), (0, 1)), bed=(0.5, 0.5))
+    particle = Particle(
+        "grain", "0", (0.5, 0.5, 0.625), 20e-6, 1500.0, 1.0, (5e-11,), 0.0
+    )
+    run = GridRun(
+        LiveGrid(grid, 0, "compressed layer"),
+        GASES,
+        np.zeros((2, 2)),
+        releases=[Release(particle, slip=0.25)],
+    )
+    frame = _still_interval(grid)
+    frame.speed[:, 2] = -0.125
+
+    # The 0.5 m reference layers are 0.25 m thick. In 1 s slip crosses
+    # one physical layer and the prescribed wind crosses 0.25 reference layers.
+    steps, _, _ = run._step_schedule(frame, dt=1.0, cfl=0.125)
+
+    assert steps == 2  # ceil(1.25 / 0.8)
+
+
+def test_grid_uptake_resolves_weak_first_order_transfer():
+    """The first-order sink retains relative accuracy at rate × time = 1e-11."""
+    layout = InventoryLayout(("gas",), ("fine",), ("product", "seed"))
+    run = GridRun(
+        LiveGrid(_two_cells(), 0, "weak sink"),
+        layout,
+        [[8e-6, 6, 0, 6e-17], [9e-6, 0, 0, 0]],
+        uptake=Uptake("gas", "fine", "product", rate=1e-9),
+    )
+    run._apply_uptake(0.01)
+
+    # The linear limit differs from the exact integrated amount by 5e-12
+    # relatively. The product starts at zero, so the tiny increment is resolved.
+    state = run.snapshot()["state"]
+    assert state[0, 2] == pytest.approx(8e-17, rel=6e-12, abs=0)
+    np.testing.assert_array_equal(state[1], [9e-6, 0, 0, 0])
+
+
+def test_host_boundary_budget_closes_for_each_species_before_publication():
+    """Opposite mass errors cancel in the aggregate but misroute two tracers."""
+    grid = _two_cells(open_ends=True)
+    frame = _still_interval(grid)
+    initial = np.array([[5, 2], [3, 4]]) * 1e-6
+    run = GridRun(
+        LiveGrid(grid, 0, "externally transported fields"),
+        GASES,
+        initial,
+        owner="host",
+    )
+    # Imports add 1 mg of A and exports remove 2 mg of B. The final totals
+    # therefore must be [9, 4] mg, even though the forged [8, 5] sums to 13 mg.
+    imported = np.array([[1, 0], [0, 0]]) * 1e-6
+    exported = np.array([[0, 0], [0, 2]]) * 1e-6
+    final = np.array([[4, 3], [4, 2]]) * 1e-6
+
+    with pytest.raises(ValueError, match="inventories disagree"):
+        run.advance_interval(
+            frame, HostTransport(0, 1, final, imported, exported)
+        )
+    assert run.index == 0
+    np.testing.assert_array_equal(run.snapshot()["state"], initial)
+
+
+def test_host_grid_transport_balances_advection_mixing_and_open_boundaries():
+    """One substep uses each donor's fixed dry-air mass and separate ledgers."""
+    grid = _two_cells(open_ends=True)
+    frame = replace(_still_interval(grid), dry_air_mass=np.array([1.0, 2.0]))
+    frame.transfer[:, :2] = [-0.5, 0.5]
+    frame.mixing[0, 1] = frame.mixing[1, 0] = 0.25
+    inlet = np.zeros((2, 6, 2))
+    inlet[0, 0] = np.array([2, 4]) * 1e-6
+    run = GridRun(
+        LiveGrid(grid, 0, "dry-air transport"),
+        GASES,
+        np.array([[4, 10], [12, 8]]) * 1e-6,
+        inlet_mixing_ratio=inlet,
+    )
+
+    run.advance_interval(frame)
+    state = run.snapshot()
+    # Left keeps 1/4 of its mass, gains 1/8 of right, plus the exterior inflow.
+    # Right keeps 5/8 of its mass, gains 3/4 of left.
+    np.testing.assert_allclose(
+        state["state"],
+        np.array([[3.5, 5.5], [10.5, 12.5]]) * 1e-6,
+        rtol=ROUNDOFF,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        state["imports"],
+        np.array([[1, 2], [0, 0]]) * 1e-6,
+        rtol=ROUNDOFF,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        state["exports"],
+        np.array([[0, 0], [3, 2]]) * 1e-6,
+        rtol=ROUNDOFF,
+        atol=0,
+    )
+
+
+def test_frame_limits_total_outgoing_fraction_across_two_faces():
+    """Simultaneous exchange on two periodic faces needs two substeps."""
+    grid = FlowGrid(
+        (3, 1, 1), ((0, 3), (0, 1), (0, 1)), ("periodic",) * 2 + ("closed",) * 4
+    )
+    frame = _still_interval(grid)
+    frame.mixing[:, :2] = 0.75
+    run = GridRun(
+        LiveGrid(grid, 0, "closed mixing ring"),
+        InventoryLayout(("tracer",)),
+        np.array([[8], [0], [0]]) * 1e-6,
+    )
+
+    run.advance_interval(frame)
+
+    # Each substep retains 1/4 and exchanges 3/8 with either neighbor.
+    # The pulse [8, 0, 0] mg becomes [2, 3, 3] and then [2.75, 2.625, 2.625].
+    np.testing.assert_allclose(
+        run.snapshot()["state"].ravel(),
+        np.array([2.75, 2.625, 2.625]) * 1e-6,
+        rtol=ROUNDOFF,
+        atol=0,
+    )
+
+
+@pytest.fixture(params=["cpu", "cuda:0"], name="device")
+def grid_device(request):
+    """Run the Warp kernels on CPU and optionally native CUDA."""
+    if request.param == "cuda:0" and not cuda_available(wp):
+        pytest.skip("native CUDA unavailable")
+    return request.param
+
+
+def _array(values, device, *, dtype=wp.float64):
+    return wp.array(values, dtype=dtype, device=device)
+
+
+def test_warp_transport_diffuses_with_donor_concentrations(device):
+    """Equal m³ of exchange between unequal cells have unequal mass fluxes."""
+    neighbors = _array(
+        [[-1, 1, -1, -1, -1, -1], [0, -1, -1, -1, -1, -1]],
+        device,
+        dtype=wp.int32,
+    )
+    with_exchange = _array([[0, 0.5, 0, 0, 0, 0], [0.5, 0, 0, 0, 0, 0]], device)
+    volume = _array([2, 5], device)
+    old = _array(np.array([[10, 8], [5, 35]]) * 1e-6, device)
+    inlet = wp.zeros((2, 6, 2), dtype=wp.float64, device=device)
+    state, imports, exports = [wp.zeros_like(old) for _ in range(3)]
+    wp.launch(
+        grid_warp.transport,
+        (2, 2),
+        [
+            neighbors,
+            with_exchange,
+            with_exchange,
+            volume,
+            inlet,
+            old,
+            state,
+            imports,
+            exports,
+        ],
+        device=device,
+    )
+
+    # Exchanging 0.5 m³ moves 2 mg of A left to right and 1.5 mg of B in reverse.
+    np.testing.assert_allclose(
+        state.numpy(),
+        np.array([[8, 9.5], [7, 33.5]]) * 1e-6,
+        rtol=ROUNDOFF,
+        atol=0,
+    )
+    np.testing.assert_array_equal(imports.numpy(), np.zeros((2, 2)))
+    np.testing.assert_array_equal(exports.numpy(), np.zeros((2, 2)))
+
+
+def test_warp_uptake_moves_mass_only_to_occupied_bins(device):
+    """A fixed fraction is deposited once regardless of represented count."""
+    initial = np.array(
+        [[4, 5, 9, 2], [8, 0, 0, 1], [8, 13, 14, 4]], dtype=float
+    )
+    initial[:, [0, 2, 3]] *= 1e-6
+    state = _array(initial, device)
+    wp.launch(grid_warp.uptake, 3, [state, 0, 1, 2, 0.25], device=device)
+
+    expected = initial.copy()
+    expected[:, 0] = np.array([3, 8, 6]) * 1e-6
+    expected[:, 2] = np.array([10, 0, 16]) * 1e-6
+    np.testing.assert_allclose(state.numpy(), expected, rtol=ROUNDOFF, atol=0)
+
+
+def test_warp_particle_totals_keep_signed_charge_and_mass_by_fate(device):
+    """Deposited charges cancel partially while other fates stay separate."""
+    fate = _array([2, 1, 0, 3, 2], device, dtype=wp.int32)
+    payloads = np.array(
+        [
+            [3, -6, 9, 4],
+            [2, 2, 4, 8],
+            [5, 15, 5, 15],
+            [4, -16, 16, 12],
+            [7, 7, 14, 7],
+        ],
+        dtype=float,
+    )
+    payloads[:, 2:] *= 1e-15
+    totals = wp.zeros((4, 4), dtype=wp.float64, device=device)
+    wp.launch(
+        grid_warp.particle_totals,
+        payloads.shape,
+        [fate, _array(payloads, device), totals],
+        device=device,
+    )
+
+    total = totals.numpy()
+    np.testing.assert_array_equal(
+        total[:, :2], [[5, 15], [2, 2], [10, 1], [4, -16]]
+    )
+    np.testing.assert_allclose(
+        total[:, 2:],
+        np.array([[5, 15], [4, 8], [23, 11], [16, 12]]) * 1e-15,
+        rtol=ROUNDOFF,
+        atol=0,
+    )
