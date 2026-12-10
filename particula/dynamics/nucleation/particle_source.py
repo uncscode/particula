@@ -428,37 +428,8 @@ def finalize_particle_source(  # noqa: C901
 
 
 @dataclass(frozen=True)
-class ParticleSourceCommitConfig:
-    """Own controls and representative-volume inputs for a source transaction
-        transaction.
-
-    The configuration owns read-only float64 public construction sidecars. Their
-    length is
-    checked against the demand planning box count by ``commit_particle_source``.
-    The four
-    resampling bounds intentionally require exact Python ``float`` values to
-    match the exhaustion-policy boundary.
-
-    Attributes:
-        maximum_slot_weight: Positive maximum represented events per activated
-            slot: counts for native resolved storage, #/m³ for legacy.
-        source_charge: Finite charge assigned to each activated source slot
-            [elementary-charge counts].
-        exhaustion_controls: Immutable controls selecting exhaustion policies.
-        requested_scale: Requested representative-volume scale per box,
-            shape ``(n_boxes,)``. This record owns a read-only float64 copy.
-        minimum_scale: Minimum permitted representative-volume scale per box,
-            shape ``(n_boxes,)``. This record owns a read-only float64 copy.
-        minimum_volume: Minimum particle representative volume per box [m³],
-            shape ``(n_boxes,)``. This record owns a read-only float64 copy.
-        radius_cubed_relative_error: Permitted resampling relative error for
-            radius cubed.
-        mean_radius_relative_error: Permitted resampling relative error for
-            mean radius.
-        surface_relative_error: Permitted resampling relative error for surface
-            area.
-        diversity_absolute_error: Permitted resampling absolute diversity error.
-    """
+class _SourceCommitControls:
+    """Validate and own the controls shared by native particle sources."""
 
     maximum_slot_weight: float
     source_charge: float
@@ -470,12 +441,9 @@ class ParticleSourceCommitConfig:
     mean_radius_relative_error: float = 1.0
     surface_relative_error: float = 1.0
     diversity_absolute_error: float = 1.0
-    species_map: NucleationSpeciesMap | None = None
 
     def __post_init__(self) -> None:
-        """Validate scalar controls and defensively own public construction
-        inputs.
-        """
+        """Validate commit controls and copy per-box arrays."""
         for name, positive in (
             ("maximum_slot_weight", True),
             ("source_charge", False),
@@ -507,6 +475,40 @@ class ParticleSourceCommitConfig:
                 name,
                 _readonly_vector(getattr(self, name), np.float64, name),
             )
+
+
+@dataclass(frozen=True)
+class ParticleSourceCommitConfig(_SourceCommitControls):
+    """Own commit controls and species mapping for a source transaction.
+
+    The configuration owns read-only float64 public construction sidecars. Their
+    length is checked against the box count by ``commit_particle_source``.
+    The four resampling bounds require exact Python ``float`` values to
+    match the exhaustion-policy boundary.
+
+    Attributes:
+        maximum_slot_weight: Positive maximum represented events per activated
+            slot: counts for native resolved storage, #/m³ for legacy.
+        source_charge: Finite charge assigned to each activated source slot
+            [elementary-charge counts].
+        exhaustion_controls: Immutable controls selecting exhaustion policies.
+        requested_scale: Requested representative-volume scale per box,
+            shape ``(n_boxes,)``. This record owns a read-only float64 copy.
+        minimum_scale: Minimum permitted representative-volume scale per box,
+            shape ``(n_boxes,)``. This record owns a read-only float64 copy.
+        minimum_volume: Minimum particle representative volume per box [m³],
+            shape ``(n_boxes,)``. This record owns a read-only float64 copy.
+        radius_cubed_relative_error: Permitted resampling relative error for
+            radius cubed.
+        mean_radius_relative_error: Permitted resampling relative error for
+            mean radius.
+        surface_relative_error: Permitted resampling relative error for surface
+            area.
+        diversity_absolute_error: Permitted resampling absolute diversity error.
+        species_map: Gas and particle lane mapping for the source.
+    """
+
+    species_map: NucleationSpeciesMap | None = None
 
 
 @dataclass(frozen=True)

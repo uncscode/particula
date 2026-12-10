@@ -6,7 +6,7 @@ the CPU-only nucleation process.
 
 from copy import copy, deepcopy
 from dataclasses import dataclass, fields, replace
-from numbers import Integral, Real
+from numbers import Integral
 from typing import Any, Protocol, cast
 
 import numpy as np
@@ -32,6 +32,9 @@ from particula.dynamics.nucleation.particle_source import (
     PotentialEventData as _PotentialEventData,
 )
 from particula.dynamics.nucleation.particle_source import (
+    _SourceCommitControls,
+)
+from particula.dynamics.nucleation.particle_source import (
     commit_particle_source as _commit_particle_source,
 )
 from particula.dynamics.nucleation.particle_source import (
@@ -43,7 +46,6 @@ from particula.dynamics.nucleation.species_mapping import (
 )
 from particula.gas.environment_data import EnvironmentData
 from particula.gas.gas_data import GasData
-from particula.particles.exhaustion import ExhaustionControls
 from particula.particles.particle_data import ParticleData
 
 # Particula imports
@@ -109,59 +111,13 @@ class DilutionStrategyProtocol(Protocol):
         """Apply one dilution step to an aerosol."""
 
 
-def _readonly_float64_vector(
-    values: object,
-    name: str,
-) -> NDArray[np.float64]:
-    """Return an owned, read-only, rank-one float64 array.
-
-    Args:
-        values: Array-compatible sidecar values.
-        name: Field name used in validation errors.
-
-    Returns:
-        Fresh immutable float64 vector.
-
-    Raises:
-        TypeError: If the values cannot be converted to float64.
-        ValueError: If the converted values are not rank one.
-    """
-    try:
-        raw = np.asarray(values)
-    except (TypeError, ValueError) as error:
-        raise TypeError(f"{name} must be float64-compatible") from error
-    if raw.dtype.kind in "bOSUc":
-        raise TypeError(f"{name} must be float64-compatible")
-    try:
-        result = np.array(values, dtype=np.float64, copy=True)
-    except (TypeError, ValueError, OverflowError) as error:
-        raise TypeError(f"{name} must be float64-compatible") from error
-    if result.ndim != 1:
-        raise ValueError(f"{name} must be rank 1")
-    result.setflags(write=False)
-    return result
-
-
-def _is_real_scalar(value: object) -> bool:
-    """Return whether ``value`` is a non-Boolean real scalar."""
-    return (
-        isinstance(value, (Real, np.integer, np.floating))
-        and not isinstance(value, (bool, np.bool_))
-        and not isinstance(value, np.ndarray)
-    )
-
-
 @dataclass(frozen=True)
-class NucleationCommitConfig:
+class NucleationCommitConfig(_SourceCommitControls):
     """Immutable per-box controls for CPU nucleation source commits.
 
-    The record mirrors the source transaction transaction controls while
-    retaining public runnable execution
-    ownership. Its rank-one sidecars are copied into read-only float64 arrays;
-    their required batch length is checked immediately before every nonzero
-    substep commit. The configuration is not a source transaction configuration
-    and does not
-    create a transaction spanning a complete ``Nucleation.execute`` call.
+    The record owns read-only float64 copies of its rank-one sidecars.
+    The runnable checks their batch length and commits each substep
+    through the particle-source transaction.
 
     Args:
         maximum_slot_weight: Positive maximum represented events per slot:
@@ -183,51 +139,6 @@ class NucleationCommitConfig:
         ValueError: If a scalar or tolerance is outside its allowed domain, or
             a sidecar is not rank one.
     """
-
-    maximum_slot_weight: float
-    source_charge: float
-    exhaustion_controls: ExhaustionControls
-    requested_scale: NDArray[np.float64]
-    minimum_scale: NDArray[np.float64]
-    minimum_volume: NDArray[np.float64]
-    radius_cubed_relative_error: float = 1.0
-    mean_radius_relative_error: float = 1.0
-    surface_relative_error: float = 1.0
-    diversity_absolute_error: float = 1.0
-
-    def __post_init__(self) -> None:
-        """Validate scalar controls and defensively own sidecars."""
-        for name, positive in (
-            ("maximum_slot_weight", True),
-            ("source_charge", False),
-        ):
-            value = getattr(self, name)
-            if not _is_real_scalar(value):
-                raise TypeError(f"{name} must be a real scalar")
-            normalized = float(value)
-            if not np.isfinite(normalized) or (positive and normalized <= 0.0):
-                qualifier = "positive" if positive else "finite"
-                raise ValueError(f"{name} must be finite and {qualifier}")
-            object.__setattr__(self, name, normalized)
-        if not isinstance(self.exhaustion_controls, ExhaustionControls):
-            raise TypeError("exhaustion_controls must be ExhaustionControls")
-        for name in (
-            "radius_cubed_relative_error",
-            "mean_radius_relative_error",
-            "surface_relative_error",
-            "diversity_absolute_error",
-        ):
-            value = getattr(self, name)
-            if type(value) is not float:
-                raise TypeError(f"{name} must be an exact Python float")
-            if not np.isfinite(value) or value < 0.0:
-                raise ValueError(f"{name} must be finite and nonnegative")
-        for name in ("requested_scale", "minimum_scale", "minimum_volume"):
-            object.__setattr__(
-                self,
-                name,
-                _readonly_float64_vector(getattr(self, name), name),
-            )
 
 
 class _NativeBatchRunnable(RunnableABC):
