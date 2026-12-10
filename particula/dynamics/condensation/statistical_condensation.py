@@ -390,6 +390,37 @@ def _validate_gas_writer(aerosol):
     validate_writable_arrays(fields, ("gas.concentration",))
 
 
+def _staggered_nodes_coincide(process, layout, particles):
+    """Check for newly identical solver nodes before another staggered stage.
+
+    Args:
+        process: Native condensation runnable.
+        layout: Subgroup identities of the initially distinct nodes.
+        particles: Current native node masses in kg per member.
+
+    Returns:
+        Whether rebinding is needed to preserve batch order and RNG draws.
+    """
+    from particula.dynamics.condensation.condensation_strategies import (
+        CondensationIsothermalStaggered,
+    )
+
+    if not isinstance(
+        process.condensation_strategy, CondensationIsothermalStaggered
+    ):
+        return False
+    for box, (packet, indices) in enumerate(
+        zip(layout.packets, layout.indices, strict=True)
+    ):
+        group = packet["edge_group"][indices // 2]
+        identities = np.column_stack(
+            (group, particles.masses[box, : len(indices)].view(np.int64))
+        )
+        if len(np.unique(identities, axis=0)) != len(indices):
+            return True
+    return False
+
+
 def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
     """Advance a batch transactionally with the existing native CPU box loop.
 
@@ -411,14 +442,38 @@ def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
     validate_time(time)
     if process.condensation_strategy.update_gases:
         _validate_gas_writer(aerosol)
+    layout, physical = _get_node_aerosol(process, aerosol)
+    active_nodes = np.count_nonzero(physical.particles.population)
+    accepted = 0
+
+    def publish():
+        """Publish the successful stages since the most recent binding."""
+        state = layout.restore(physical.particles, accepted * step)
+        if process.condensation_strategy.update_gases:
+            np.copyto(aerosol.gas.concentration, physical.gas.concentration)
+        aerosol.particles.boxes = state.boxes
+
     for substep in range(sub_steps):
-        layout, physical = _get_node_aerosol(process, aerosol)
-        process.execute(
-            physical, step, context=context, time=time + substep * step
-        )
-        if step:
-            state = layout.restore(physical.particles, step)
-            if process.condensation_strategy.update_gases:
-                np.copyto(aerosol.gas.concentration, physical.gas.concentration)
-            aerosol.particles.boxes = state.boxes
+        try:
+            process.execute(
+                physical, step, context=context, time=time + substep * step
+            )
+        except Exception:
+            # A native substep is atomic. Earlier stages still belong to the
+            # caller, including gas, particle clocks and advanced RNG streams.
+            if step and accepted:
+                publish()
+            raise
+        accepted += 1
+        if step and substep + 1 < sub_steps:
+            count = np.count_nonzero(physical.particles.population)
+            if count != active_nodes or _staggered_nodes_coincide(
+                process, layout, physical.particles
+            ):
+                publish()
+                layout, physical = _get_node_aerosol(process, aerosol)
+                active_nodes = np.count_nonzero(physical.particles.population)
+                accepted = 0
+    if step:
+        publish()
     return aerosol

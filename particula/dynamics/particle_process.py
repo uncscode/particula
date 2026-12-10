@@ -516,6 +516,7 @@ class MassCondensation(_NativeBatchRunnable):
         *,
         statistical_water_index=None,
         statistical_flank_intervals=1,
+        statistical_gpu_rate_mode="full",
     ):
         """Initialize the MassCondensation process.
 
@@ -528,11 +529,19 @@ class MassCondensation(_NativeBatchRunnable):
             statistical_flank_intervals: Positive number of integration
                 intervals per fitted triangle flank. Refinement increases
                 spatial resolution at a partial evaporation front.
+            statistical_gpu_rate_mode: GPU proposal evaluation for statistical
+                particles. Use "full" (default) or "interpolated" for guarded
+                single-vapor isothermal evaluation. CPU rates are always full.
 
         Returns:
             result (None): No return value.
         """
         self.condensation_strategy = condensation_strategy
+        if statistical_gpu_rate_mode not in ("full", "interpolated"):
+            raise ValueError(
+                "statistical_gpu_rate_mode must be full or interpolated"
+            )
+        self.statistical_gpu_rate_mode = statistical_gpu_rate_mode
         self.statistical_water_index = statistical_water_index
         self.statistical_flank_intervals = statistical_flank_intervals
 

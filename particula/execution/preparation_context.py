@@ -13,6 +13,9 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
+    from particula.dynamics.condensation.statistical_condensation import (
+        StatisticalCondensationLayout,
+    )
     from particula.execution import Device
     from particula.execution.field_buffers import FieldBuffers
     from particula.execution.gpu_resources import GPUResourceRegistry
@@ -49,6 +52,7 @@ class BuiltinPreparationContext:
     observers: list[Callable[[], object]]
     refresh: Callable[[], None] | None = None
     crossings: PreparedCrossings | None = None
+    statistical_layout: StatisticalCondensationLayout | None = None
 
     @property
     def particles(self) -> WarpParticleData:

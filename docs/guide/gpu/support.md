@@ -125,3 +125,18 @@ the statistical binding. It calls the native four-stage solver. Call `to_cpu()` 
 The number of resident evaluation points depends on the fit and requested
 flank resolution. Time complete synchronized steps and measure snapshot
 cost separately when comparing against resolved storage.
+
+Full rate evaluation is the default. For single-vapor isothermal transfer
+with ideal activity and static surface tension, set
+`MassCondensation(..., statistical_gpu_rate_mode="interpolated")` or pass
+`rate_mode="interpolated"` to the direct statistical carrier. The selector
+applies to fixed-step GPU execution. CPU always uses the native rate.
+
+Interpolated mode evaluates the native law at selected nodes of each
+chemistry subgroup and interpolates the proposed transfer between them.
+Each substep checks the current mass and composition, local vapor-pressure
+direction, and proximity to equilibrium. Large evaporative losses and
+particles without a nonvolatile core receive full evaluation. Every node
+retains the native inventory limiter and gas coupling. Use the same rate
+mode on restart. For applications sensitive to mass placement, compare the
+species CDFs with full evaluation under the intended forcing.
