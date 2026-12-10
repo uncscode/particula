@@ -90,6 +90,17 @@ precision. The report preserves their small numerical differences.
 | Near depletion | 1e-5 | 3.06e-6 | 7.36e-6 |
 | Near depletion | 1e-7 | 3.96e-8 | 9.03e-8 |
 
+### Read the errors in physical units
+
+Suppose the equilibrium trajectory must agree with the reference to within
+1 nm in radius and 1 µg/m³ in vapor concentration. Multiply each column by its
+own initial scale (1,000 nm and 10,000 µg/m³). At `rtol=1e-3`, the maximum
+radius difference is 0.661 nm, within the requested accuracy, while the vapor
+difference reaches 16.7 µg/m³. At `rtol=1e-5`, the maxima are 0.00360 nm and
+0.0834 µg/m³, so both observables meet those requirements at the sampled
+trajectory points. For another initial state, use its radius and concentration
+to translate your physical requirements into relative targets.
+
 The loose equilibrium and depletion settings fail the corresponding 1e-3
 global vapor target. The sampled true local weighted error reaches about 4.65
 and 22.7 respectively even though the embedded estimate admitted the steps.

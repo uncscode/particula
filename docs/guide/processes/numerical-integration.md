@@ -285,6 +285,50 @@ Existing runnable `rate()` methods are not automatically continuous derivatives.
 Stochastic updates and equilibrium projections need their own supported
 scheduling contracts and are rejected as flow kinds here.
 
+### Check the split interval against the accuracy you need
+
+To choose an outer interval, compare the same observable at the same physical
+time while holding component tolerances fixed. Run this CPU example from the
+repository root. It adds dilution at 0.1 s⁻¹ to the
+[finite-reservoir condensation case](../../studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py)
+and starts from fresh aerosol state for each comparison.
+
+```python
+from runpy import run_path
+from particula.execution.splitting import (
+    SplitGroup, SplitSimulation, condensation_flow, dilution_flow,
+)
+
+build_case = run_path(
+    "docs/studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py"
+)["build_case"]
+
+def final_radius_nm(outer_step, tolerance_scale=1.0):
+    aerosol, strategy = build_case()
+    growth = condensation_flow(
+        "growth", strategy, rtol=1e-8 * tolerance_scale,
+        particle_atol=1e-28 * tolerance_scale, gas_atol=1e-17 * tolerance_scale,
+    )
+    flows = SplitGroup((growth, dilution_flow("flush", 0.1)), method="strang")
+    owner = SplitSimulation(aerosol, flows, time_step=outer_step)
+    while owner.time < 2.0:
+        owner.step(2.0)
+    return owner.snapshot().particles.radii[0, 0] * 1e9
+
+for h in (0.5, 0.25, 0.125):
+    print(h, final_radius_nm(h))
+print("Tighter condensation solve:", final_radius_nm(0.125, tolerance_scale=0.1))
+```
+
+At 2 s, the final radii are 129.132644, 129.130486 and 129.129946 nm.
+Halving the outer step reduces the difference between successive predictions
+from 0.002158 to 0.000540 nm, close to the factor of four expected for Strang
+splitting in this smooth case. At the finest outer step, tightening the
+condensation tolerances tenfold changes the radius by only 0.00000023 nm.
+For a convergence check based on successive radii agreeing within 0.001 nm,
+the last pair passes. Repeat the comparison for any other observable you
+rely on, such as gas concentration or a peak earlier in the trajectory.
+
 ## Fixed GPU events with adaptive condensation
 
 `GPUCoupledSimulation` from `particula.execution.gpu_coupled` composes a fixed

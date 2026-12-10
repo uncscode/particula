@@ -44,6 +44,13 @@ def run_cuda():
 # The corresponding initial-vapor-normalized errors are 6.74×10⁻⁵ and 9.15×10⁻⁸;
 # relative mass residuals remain below 2×10⁻¹⁵. These checks support the stated
 # accuracy for this case, without claiming GPU performance from a tiny population.
+#
+# To choose a tolerance for a vapor measurement, express the error in
+# concentration units. Multiplying the normalized maxima by the initial
+# 1,000 µg/m³ gives about 0.0674 µg/m³ for the looser CUDA run and
+# 0.0000915 µg/m³ for the tighter one. For an illustrative error allowance
+# of 0.01 µg/m³, only the tighter run meets it at every saved time. Apply
+# this check to the times and concentrations that your instrument samples.
 
 # %%
 if __name__ == "__main__":

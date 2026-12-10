@@ -335,6 +335,13 @@ def plot_results(report):
 # order reduces numerical work in this case; neither order nor conservation
 # guarantees that result in another regime. These are errors for this prescribed
 # case, not universal error bounds for other compositions or cloud histories.
+#
+# Read the first two samples after drying. At 0.205 s the fixed update
+# reaches the 100 nm dry core while the reference still gives a 446 nm wet
+# radius. At 0.210 s the fixed radius rebounds to 727 nm, even as the
+# reference shrinks to 155 nm. This reversal explains how the fixed
+# calculation can conserve total water while moving it into the wrong phase.
+#
 # For a chamber study, next vary dry composition and outer wall-loss timing while
 # retaining separate source/loss ledgers and convergence checks.
 

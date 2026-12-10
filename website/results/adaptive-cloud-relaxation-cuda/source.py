@@ -159,6 +159,14 @@ def run_cuda():
 # from 330 to 1,247, with zero and two rejected trials. Closed-phase mass
 # residuals stay below 6×10⁻¹⁵; the humidity reset is an external exchange.
 #
+# To locate the most demanding output time, compare each saved radius with
+# the reference at the same time. Both CUDA profiles have their largest
+# relative error at 0.205 s, the first observation after the reset. There
+# the looser profile is about 0.00182 nm below the 446.06 nm reference;
+# the tighter profile is about 0.0000152 nm above it. At 0.4 s both are
+# within 0.000001 nm of the reference. An endpoint check alone would miss
+# most of the dry-down error sampled here.
+#
 # To extend this experiment, vary dry size and composition while retaining an
 # independent reference, or resolve a heterogeneous population and record the
 # fastest box's effect on the shared controller. Those extensions are not run
