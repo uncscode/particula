@@ -105,3 +105,23 @@ Direct and prepared CUDA also support the complete dispersion and dielectric
 thermal mechanism, alone or with settling and shear. The tested range and
 strong opposite-charge boundary are recorded in the
 [dielectric capture validation](../../studies/validation/coagulation/dispersion/index.md).
+
+## Fixed-step statistical condensation
+
+Prepare a statistical aerosol through `MassCondensation.prepare` with
+`device="cuda:0"` and a fixed time step. The native prepared strategy
+restrictions still apply. Equal-step isothermal and supported latent-heat
+configurations use four device substeps. The prepared owner keeps the evolving
+material masses, gas and working arrays resident between steps. A snapshot
+reconstructs the statistical rows and their continuous flanks. Diagnostics
+report occupied statistical rows and physical inventories. A prepared
+checkpoint retains the shape mapping needed for continuation with the same
+water lane and flank resolution.
+
+For a direct call, construct `WarpStatisticalCondensation` from
+`particula.gpu.statistical_condensation`, bind the ordinary condensation
+species map and sidecars to its `nodes`, then pass the wrapper to
+`condensation_step_gpu`. Call `to_cpu()` to recover statistical particles.
+The number of resident evaluation points depends on the fit and requested
+flank resolution. Time complete synchronized steps and measure snapshot
+cost separately when comparing against resolved storage.

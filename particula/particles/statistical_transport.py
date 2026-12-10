@@ -9,6 +9,10 @@ import numpy as np
 from particula.particles._statistical.composition import (
     _get_subgroup_inventories,
 )
+from particula.particles._statistical.condensation_shape import (
+    _get_node_inventory,
+    _get_shape_cdfs,
+)
 from particula.particles._statistical.integrals import _get_subgroup_cdfs
 from particula.particles._statistical.mass_triangle import (
     _get_closed_species_columns,
@@ -144,6 +148,9 @@ def _get_shape_inventory(packet):
     Returns:
         Dry species kg and liquid kg per subgroup at unit source weight.
     """
+    if "node_mass" in packet:
+        inventory = _get_node_inventory(packet)
+        return inventory[:, :-1], inventory[:, -1]
     if "exact_mass" in packet:
         return packet["exact_mass"], packet["water"]
     decoded = _get_subgroup_inventories(packet)
@@ -250,7 +257,11 @@ class StatisticalParticleTransport:
         session._initialize_catalog()
         session._applied = np.array(
             [
-                session._get_cloud_target(parcel)
+                (
+                    session._sources[parcel].allocation[0]
+                    if session._sources[parcel].packet.get("controller", False)
+                    else session._get_cloud_target(parcel)
+                )
                 for parcel in range(len(populations))
             ]
         )
@@ -403,6 +414,98 @@ class StatisticalParticleTransport:
             )
         ]
 
+    def to_statistical_particles(self, parcel):
+        """Detach one live parcel for native condensation and future transport.
+
+        Args:
+            parcel: Session-local index in construction order.
+
+        Returns:
+            Single-box StatisticalParticleData. The live rows, source shapes,
+            incoming multiplicities and current allocation are independently
+            owned. Material columns use the common stable registry order.
+        """
+        from particula.particles._statistical.condensation_shape import (
+            _get_condensation_shape,
+            _get_shape_packet,
+        )
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleBox,
+        )
+
+        rows = self.get_row_members(parcel)
+        member = np.concatenate(rows) if rows else np.empty(0, dtype=int)
+        group_index = np.full(len(self._order), -1, dtype=int)
+        group_index[self._order[member]] = np.arange(len(member))
+        row = np.repeat(
+            np.arange(len(rows)), [len(group) for group in rows]
+        ).astype(int)
+        species_count = len(self.species)
+        density = np.empty(species_count)
+        registry = np.empty(species_count, dtype=np.int64)
+        groups, masses, counts, draws, resolutions = [], [], [], [], []
+        offset = 0
+        for source, columns in zip(self._sources, self._columns, strict=True):
+            packet = _get_condensation_shape(source.packet)
+            density[columns], registry[columns] = (
+                packet["rho"],
+                packet["registry"],
+            )
+            selected = group_index[offset + packet["edge_group"]]
+            offset += len(packet["row"])
+            keep = selected >= 0
+            groups.append(selected[keep])
+            values = np.zeros((keep.sum(), 2, species_count + 1))
+            values[:, :, columns] = packet["node_mass"][keep, :, :-1]
+            values[:, :, -1] = packet["node_mass"][keep, :, -1]
+            masses.append(values)
+            counts.append(
+                packet["node_count"][keep]
+                * self._weights[parcel, member[selected[keep]], None]
+            )
+            draws.append(packet["draws"][keep])
+            resolutions.append(packet["resolution"][keep])
+        packet = _get_shape_packet(
+            registry,
+            density,
+            row,
+            self._charge[member].copy(),
+            np.concatenate(groups),
+            np.concatenate(masses),
+            np.concatenate(counts),
+            np.concatenate(draws),
+            resolution=np.concatenate(resolutions),
+            controller=True,
+        )
+        box = StatisticalParticleBox.from_packet(packet)
+        box.role = self.get_row_inventories(parcel)["role"]
+        source_box = self._sources[parcel]
+        if not self._relabeled[parcel] and len(member):
+            offset = sum(
+                len(source.packet["count"]) for source in self._sources[:parcel]
+            )
+            original_group = (
+                self._order[[members[0] for members in rows]] - offset
+            )
+            box.row_ids = source_box.row_ids[
+                source_box.packet["row"][original_group]
+            ].copy()
+        box.window, box.diameter_gain = (
+            source_box.window,
+            source_box.diameter_gain,
+        )
+        box.rng, box.clock = source_box.rng.copy(), source_box.clock
+        box.allocation = source_box.allocation.copy()
+        box.allocation[0] = self._applied[parcel]
+        return StatisticalParticleData(
+            (box,),
+            self.species,
+            self.volume[[parcel]],
+            self._core[parcel],
+            self._capacity[parcel] - self._core[parcel],
+            (self._box_ids[parcel],),
+        )
+
     def get_row_inventories(self, parcel):
         """Read extensive counts, masses and charges for the current live rows.
 
@@ -490,6 +593,13 @@ class StatisticalParticleTransport:
             weights = original_weights[offset : offset + length]
             offset += length
             if not weights.any():
+                continue
+            if "node_mass" in packet:
+                curves = _get_shape_cdfs(packet, diameter, fraction, weights)
+                number += curves["number"]
+                dry_mass += curves["dry_mass"]
+                size[columns] += curves["species_by_size"]
+                composition[columns] += curves["species_by_fraction"]
                 continue
             if "exact_mass" in packet:
                 masses = weights[:, None] * packet["exact_mass"]

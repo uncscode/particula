@@ -125,6 +125,22 @@ def _compute_priorities(
         value += dry_weight * (
             dry / dry_total + chemistry / wp.float64(present)
         )
+    elif totals[0] > 0.0:
+        water_weight = wp.float64(0.0)
+        if totals[1] > 0.0:
+            water_weight = wp.float64(0.05) * blend
+            value = (
+                water_weight
+                * weights[parcel, member]
+                * inventory[member, 1]
+                / totals[1]
+            )
+        value += (
+            (wp.float64(1.0) - water_weight)
+            * weights[parcel, member]
+            * inventory[member, 0]
+            / totals[0]
+        )
     priorities[member] = value
 
 

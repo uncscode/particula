@@ -260,6 +260,13 @@ def load_checkpoint(path, *, max_bytes=512 * 1024 * 1024):
 
 def _record_class(value, records):
     cls = records[value["record"]]
-    if set(value["fields"]) != {f.name for f in fields(cls) if f.init}:
+    expected = {field.name for field in fields(cls) if field.init}
+    if (
+        cls is SimulationCheckpoint
+        and value["fields"].get("schema_version") in (1, 2)
+        and "statistical_template" not in value["fields"]
+    ):
+        expected.remove("statistical_template")
+    if set(value["fields"]) != expected:
         raise ValueError("checkpoint fields do not match the installed schema")
     return cls

@@ -248,3 +248,23 @@ def test_cpu_transfer_disk_restart_preserves_host_rng(tmp_path, device):
             assert expected.host_rng == actual.host_rng
             assert expected.field_payloads == actual.field_payloads
             assert original.current_time == restored.current_time == 6.5
+
+
+def test_legacy_disk_checkpoint_without_statistical_template(tmp_path):
+    """Resume an ordinary v2 file that predates the statistical shape field."""
+    from particula.execution.archive import read_archive, write_archive
+
+    initial, process, duration = scenario("dilution")
+    path = tmp_path / "legacy.pcr"
+    with process.prepare(initial, time_step=duration, device="cpu") as owner:
+        owner.step()
+        save_checkpoint(owner.checkpoint(), path)
+        metadata, arrays, blobs = read_archive(path, kind="restart")
+        del metadata["checkpoint"]["fields"]["statistical_template"]
+        write_archive(
+            path, kind="restart", metadata=metadata, arrays=arrays, blobs=blobs
+        )
+        with process.resume(load_checkpoint(path), device="cpu") as restored:
+            restored.step()
+            owner.step()
+            canonical_equal(restored.checkpoint(), owner.checkpoint())

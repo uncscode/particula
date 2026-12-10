@@ -65,14 +65,20 @@ def save_extensions(owner):
 
 
 def validate_envelope(saved):
-    """Explicitly admit legacy built-in-only v1 or the extension-aware v2."""
+    """Validate legacy, extension-aware and statistical checkpoint envelopes."""
     from particula.box_process import validate_time
 
     if type(saved.schema_version) is not int or saved.schema_version not in (
         1,
         2,
+        3,
     ):
         raise ValueError("unsupported prepared checkpoint schema")
+    if (
+        saved.schema_version == 3
+        and type(saved.statistical_template) is not bytes
+    ) or (saved.schema_version < 3 and saved.statistical_template is not None):
+        raise ValueError("invalid statistical checkpoint schema")
     validate_time(saved.initial_time)
     validate_time(saved.initial_time + float(saved.resident.simulated_time))
     if saved.execution_mode not in ("resident", "cpu_transfer"):

@@ -19,6 +19,14 @@ def _get_priorities(counts, masses, water, blend):
         return counts.copy()
     dry_inventory = masses.sum(axis=0)
     present = dry_inventory > 0
+    if not present.any():
+        water_weight = 0.05 * blend if water.sum() else 0.0
+        priority = (1 - water_weight) * counts / counts.sum()
+        return (
+            priority + water_weight * water / water.sum()
+            if water_weight
+            else priority
+        )
     chemistry = (masses[:, present] / dry_inventory[present]).mean(axis=1)
     dry_weight = 0.25 - 0.20 * blend
     water_total = water.sum()

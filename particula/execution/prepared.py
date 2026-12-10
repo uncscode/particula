@@ -30,6 +30,7 @@ class PreparedSimulation:
     automatic download. Instances serialize their own operations.
     """
 
+    _statistical_layout: Any
     _wp: Any
     _device: Device
     _time_step: float
@@ -161,6 +162,7 @@ class PreparedSimulation:
         result._extension_fields = None
         result._extension_state = {}
         result._host_context = None
+        result._statistical_layout = None
         result._stream = wp.Stream(target) if target.is_cuda else None
         return result
 
@@ -238,6 +240,12 @@ class PreparedSimulation:
 
                 self._operations += (clock_operation(self),)
             self._diagnostics = setup_diagnostics(self)
+            if self._statistical_layout is not None:
+                from particula.gpu.statistical_condensation import (
+                    _bind_shape_diagnostics,
+                )
+
+                self._diagnostics = _bind_shape_diagnostics(self)
             self._plans = plans
 
             if coag is not None and coag.adaptive is not None:
@@ -460,15 +468,23 @@ class PreparedSimulation:
         with self._lock:
             self.synchronize()
             with self._scope():
-                return Aerosol(
-                    fields=(
+                particles = from_warp_particle_data(
+                    self._session.particles, sync=False
+                ).copy()
+                if self._statistical_layout is not None:
+                    particles = self._statistical_layout.restore(
+                        particles, self.simulated_time
+                    )
+                    fields = None
+                else:
+                    fields = (
                         self._extension_fields.download()
                         if self._extension_fields is not None
                         else None
-                    ),
-                    particles=from_warp_particle_data(
-                        self._session.particles, sync=False
-                    ).copy(),
+                    )
+                return Aerosol(
+                    fields=fields,
+                    particles=particles,
                     gas=from_warp_gas_data(
                         self._session.gas,
                         name=list(self._session.metadata.gas_names),
@@ -763,6 +779,7 @@ class PreparedSimulation:
                     self._observers = []
                     self._rollback = None
                     self._diagnostics = None
+                    self._statistical_layout = None
                     self._refresh = None
                     self._device_failure = None
                     self._clock = None
@@ -816,6 +833,26 @@ def prepare_simulation(
     validate_time(initial_time + dt)
     if type(aerosol) is not Aerosol:
         raise TypeError("prepared execution requires a native Aerosol")
+    from particula.particles.statistical_particle_data import (
+        StatisticalParticleData,
+    )
+
+    statistical_layout = None
+    if isinstance(aerosol.particles, StatisticalParticleData):
+        from particula.dynamics import MassCondensation
+        from particula.dynamics.condensation.statistical_condensation import (
+            _get_node_aerosol,
+        )
+
+        if (
+            len(processes) != 1
+            or type(processes[0]) is not MassCondensation
+            or process_registry is not None
+        ):
+            raise NotImplementedError(
+                "statistical particles support one native condensation process"
+            )
+        statistical_layout, aerosol = _get_node_aerosol(processes[0], aerosol)
     _preflight_cpu_session(
         aerosol.particles, aerosol.gas, aerosol.environment, target
     )
@@ -893,6 +930,7 @@ def prepare_simulation(
         logical_box_ids=logical_box_ids,
     )
     try:
+        owner._statistical_layout = statistical_layout
         owner._initial_time = initial_time
         owner._bind(plans)
     except BaseException:
