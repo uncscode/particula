@@ -1,5 +1,7 @@
 """Independent fixed-step statistical condensation and transport checks."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from particula import Aerosol
@@ -114,6 +116,51 @@ def _wet_inventory(aerosol):
             aerosol.particles.species_mass_inventory,
             aerosol.particles.water_mass_inventory,
         )
+    )
+
+
+def test_shared_initial_box_evolves_independently_in_each_parcel():
+    """Opposing organic forcing must conserve each parcel's own inventory."""
+    process, source, _ = _make_case(pairs=((2, 0),))
+    initial_box = source.particles.boxes[0]
+    particles = replace(
+        source.particles,
+        boxes=(initial_box, initial_box),
+        box_ids=(0, 1),
+        volume=np.repeat(source.particles.volume, 2),
+    )
+    gas = replace(
+        source.gas, concentration=np.repeat(source.gas.concentration, 2, axis=0)
+    )
+    gas.concentration[:, 2] = [4e-5, 0.0]
+    batch = Aerosol(
+        particles=particles,
+        gas=gas,
+        environment=EnvironmentData(
+            temperature=np.repeat(source.environment.temperature, 2),
+            pressure=np.repeat(source.environment.pressure, 2),
+            saturation_ratio=np.repeat(
+                source.environment.saturation_ratio, 2, axis=0
+            ),
+        ),
+    )
+    initial_dry_mass = particles.species_mass_inventory[:, 0].copy()
+    initial_vapor = gas.concentration[:, 2].copy()
+    duration = 2e-4
+    process.execute(batch, duration, sub_steps=2)
+
+    assert initial_box.clock == 0
+    assert particles.boxes[0] is not particles.boxes[1]
+    np.testing.assert_array_equal(
+        [box.clock for box in particles.boxes], [duration, duration]
+    )
+    dry_mass_change = particles.species_mass_inventory[:, 0] - initial_dry_mass
+    assert dry_mass_change[0] > 0 > dry_mass_change[1]
+    np.testing.assert_allclose(
+        dry_mass_change,
+        (initial_vapor - gas.concentration[:, 2]) * particles.volume,
+        rtol=1e-8,
+        atol=0,
     )
 
 
