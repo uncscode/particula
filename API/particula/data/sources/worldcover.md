@@ -14,7 +14,7 @@ Discover and replay original ESA WorldCover 2021 v200 Map tiles.
 _BUCKET = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L13-L13)
 
 ## particula.data.sources.worldcover._CITATION
 
@@ -24,7 +24,7 @@ _BUCKET = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com'
 _CITATION = 'Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L16-L16)
 
 ## particula.data.sources.worldcover._DOI
 
@@ -34,17 +34,7 @@ _CITATION = 'Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200'
 _DOI = 'https://doi.org/10.5281/zenodo.7254221'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L20-L20)
-
-## particula.data.sources.worldcover._NS
-
-*attribute* · *module attribute*
-
-```python
-_NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L17-L17)
 
 ## particula.data.sources.worldcover._PREFIX
 
@@ -54,7 +44,7 @@ _NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
 _PREFIX = 'v200/2021/map/ESA_WorldCover_10m_2021_v200_'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L14-L14)
 
 ## particula.data.sources.worldcover._TILE_ID
 
@@ -64,7 +54,7 @@ _PREFIX = 'v200/2021/map/ESA_WorldCover_10m_2021_v200_'
 _TILE_ID = re.compile('([NS])([0-9]{2})([EW])([0-9]{3})')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L15-L15)
 
 ## particula.data.sources.worldcover.WorldCoverTile
 
@@ -84,7 +74,7 @@ Identify an original Map GeoTIFF for replay.
 - `size_bytes` (`int`) — Exact size in the ESA public bucket, in bytes.
 - `etag` (`str`) — Unquoted S3 entity tag identifying the listed object.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L46-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L43-L86)
 
 ### particula.data.sources.worldcover.WorldCoverTile.etag
 
@@ -94,7 +84,7 @@ Identify an original Map GeoTIFF for replay.
 etag: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L59-L59)
 
 ### particula.data.sources.worldcover.WorldCoverTile.size_bytes
 
@@ -104,7 +94,7 @@ etag: str
 size_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L58-L58)
 
 ### particula.data.sources.worldcover.WorldCoverTile.tile_id
 
@@ -114,7 +104,7 @@ size_bytes: int
 tile_id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L55-L55)
 
 ### particula.data.sources.worldcover.WorldCoverTile.version
 
@@ -124,7 +114,7 @@ tile_id: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L57-L57)
 
 ### particula.data.sources.worldcover.WorldCoverTile.year
 
@@ -134,7 +124,7 @@ version: str
 year: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L56-L56)
 
 ### particula.data.sources.worldcover.WorldCoverTile.bounds
 
@@ -146,7 +136,7 @@ bounds: tuple[int, int, int, int]
 
 Return west, south, east and north tile edges in WGS84 degrees.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L74-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L71-L73)
 
 ### particula.data.sources.worldcover.WorldCoverTile.filename
 
@@ -158,7 +148,7 @@ filename: str
 
 Return the original Map GeoTIFF filename.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L79-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L76-L81)
 
 ### particula.data.sources.worldcover.WorldCoverTile.url
 
@@ -170,7 +160,7 @@ url: str
 
 Return the public HTTPS address for this edition and layer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L87-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L84-L86)
 
 ### particula.data.sources.worldcover.WorldCoverTile.__init__
 
@@ -192,7 +182,7 @@ def __post_init__() -> None
 
 Check edition and object identity, including saved selections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L64-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L61-L68)
 
 ## particula.data.sources.worldcover._edition
 
@@ -202,17 +192,7 @@ Check edition and object identity, including saved selections.
 def _edition(year: int, version: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L23-L25)
-
-## particula.data.sources.worldcover._list_objects
-
-*function*
-
-```python
-def _list_objects(prefix: str)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L92-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L20-L22)
 
 ## particula.data.sources.worldcover._raster_metadata
 
@@ -222,7 +202,7 @@ def _list_objects(prefix: str)
 def _raster_metadata(dataset, tile: WorldCoverTile) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L171-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L141-L196)
 
 ## particula.data.sources.worldcover._tile_bounds
 
@@ -232,7 +212,7 @@ def _raster_metadata(dataset, tile: WorldCoverTile) -> dict
 def _tile_bounds(tile_id: str) -> tuple[int, int, int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L28-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L25-L40)
 
 ## particula.data.sources.worldcover.download_worldcover
 
@@ -260,7 +240,7 @@ Download an original classification GeoTIFF with its provenance receipt.
 - `ValueError` — Invalid digest, unexpected grid or edition metadata.
 - `DownloadError` — The selected object changed or the transfer failed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L229-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L199-L252)
 
 ## particula.data.sources.worldcover.search_worldcover
 
@@ -288,4 +268,4 @@ List published Map tiles overlapping a WGS84 rectangle.
 - `ValueError` — Invalid box, edition or object metadata.
 - `DownloadError` — The public S3 listing is unavailable or incomplete.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L119-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L89-L138)

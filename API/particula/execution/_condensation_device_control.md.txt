@@ -11,6 +11,46 @@ are accepted, rejected, domain_rejected, failure_code, consecutive_rejections.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L1-L1)
 
+## particula.execution._condensation_device_control._GAS_SCALE_FLOOR
+
+*attribute* · *module attribute*
+
+```python
+_GAS_SCALE_FLOOR = wp.constant(wp.float64(1e-12))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L24-L24)
+
+## particula.execution._condensation_device_control._MIN_REJECTED_STEP_FACTOR
+
+*attribute* · *module attribute*
+
+```python
+_MIN_REJECTED_STEP_FACTOR = wp.constant(wp.float64(0.1))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L22-L22)
+
+## particula.execution._condensation_device_control._PARTICLE_SCALE_FLOOR
+
+*attribute* · *module attribute*
+
+```python
+_PARTICLE_SCALE_FLOOR = wp.constant(wp.float64(1e-30))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L23-L23)
+
+## particula.execution._condensation_device_control._STEP_SAFETY
+
+*attribute* · *module attribute*
+
+```python
+_STEP_SAFETY = wp.constant(wp.float64(0.9))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L21-L21)
+
 ## particula.execution._condensation_device_control.accumulate_invalid
 
 *function*
@@ -19,7 +59,7 @@ are accepted, rejected, domain_rejected, failure_code, consecutive_rejections.
 def accumulate_invalid(current: IntVector, sticky: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L44-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L51-L54)
 
 ## particula.execution._condensation_device_control.begin_trial
 
@@ -29,7 +69,7 @@ def accumulate_invalid(current: IntVector, sticky: IntVector)
 def begin_trial(control: FloatVector, invalid: IntVector, norm: FloatVector, accepted: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L31-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L38-L48)
 
 ## particula.execution._condensation_device_control.commit_candidate
 
@@ -39,7 +79,7 @@ def begin_trial(control: FloatVector, invalid: IntVector, norm: FloatVector, acc
 def commit_candidate(state: FloatVector, candidate: FloatVector, accepted: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L108-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L115-L121)
 
 ## particula.execution._condensation_device_control.decide
 
@@ -49,7 +89,7 @@ def commit_candidate(state: FloatVector, candidate: FloatVector, accepted: IntVe
 def decide(control: FloatVector, norm: FloatVector, invalid: IntVector, accepted: IntVector, condition: IntVector, counters: IntVector, max_trials: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L50-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L57-L112)
 
 ## particula.execution._condensation_device_control.import_physical
 
@@ -61,7 +101,7 @@ def import_physical(masses: FloatTensor, gas: FloatMatrix, physical_atol: FloatV
 
 Reset scaled coordinates at a split boundary without leaving device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L133-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L140-L172)
 
 ## particula.execution._condensation_device_control.reset_clock
 
@@ -71,7 +111,7 @@ Reset scaled coordinates at a split boundary without leaving device.
 def reset_clock(control: FloatVector, counters: IntVector, time: wp.float64, first_step: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L117-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L124-L137)
 
 ## particula.execution._condensation_device_control.rk_error
 
@@ -81,7 +121,7 @@ def reset_clock(control: FloatVector, counters: IntVector, time: wp.float64, fir
 def rk_error(state: FloatVector, candidate: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, k4: FloatVector, atol: FloatVector, rtol: FloatVector, control: FloatVector, norm: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L191-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L198-L218)
 
 ## particula.execution._condensation_device_control.rk_stage
 
@@ -91,7 +131,7 @@ def rk_error(state: FloatVector, candidate: FloatVector, k1: FloatVector, k2: Fl
 def rk_stage(state: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, control: FloatVector, a: wp.float64, b: wp.float64, c: wp.float64, output: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L168-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L175-L195)
 
 ## particula.execution._condensation_device_control.ros_rhs
 
@@ -103,7 +143,7 @@ def ros_rhs(rate: FloatVector, first: FloatVector, second: FloatVector, control:
 
 Autonomous ROS3 stage RHS; environment is fixed inside each segment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L219-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L221-L237)
 
 ## particula.execution._condensation_device_control.set_bound
 
@@ -113,4 +153,4 @@ Autonomous ROS3 stage RHS; environment is fixed inside each segment.
 def set_bound(control: FloatVector, condition: IntVector, counters: IntVector, bound: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L20-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L27-L35)

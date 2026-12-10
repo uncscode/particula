@@ -20734,6 +20734,114 @@ def __init__(url: str, granule_id: str, collection_id: str, title: str, start: s
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L0-L0)
 
+## particula.data.sources.NexradVolume
+
+*class* · *dataclass*
+
+```python
+class NexradVolume
+```
+
+Re-exported from: `particula.data.sources.nexrad`
+
+Identify one archived Level II object for replay.
+
+**Attributes**
+
+- `key` (`str`) — Original NOAA archive key with UTC date, radar and filename.
+- `size_bytes` (`int`) — Advertised object length in bytes.
+- `etag` (`str`) — Unquoted S3 entity tag identifying the selected object.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L39-L74)
+
+### particula.data.sources.NexradVolume.etag
+
+*attribute* · *instance attribute*
+
+```python
+etag: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L51-L51)
+
+### particula.data.sources.NexradVolume.key
+
+*attribute* · *instance attribute*
+
+```python
+key: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L49-L49)
+
+### particula.data.sources.NexradVolume.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L50-L50)
+
+### particula.data.sources.NexradVolume.filename
+
+*property*
+
+```python
+filename: str
+```
+
+Return the original archive basename, including any gzip suffix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L72-L74)
+
+### particula.data.sources.NexradVolume.scan_time
+
+*property*
+
+```python
+scan_time: datetime
+```
+
+Return the UTC volume start in the key, at one-second resolution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L67-L69)
+
+### particula.data.sources.NexradVolume.station
+
+*property*
+
+```python
+station: str
+```
+
+Return the four-character archive station ID.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L62-L64)
+
+### particula.data.sources.NexradVolume.__init__
+
+*method*
+
+```python
+def __init__(key: str, size_bytes: int, etag: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L0-L0)
+
+### particula.data.sources.NexradVolume.__post_init__
+
+*method*
+
+```python
+def __post_init__() -> None
+```
+
+Validate catalog records and saved selections before download.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L53-L59)
+
 ## particula.data.sources.PangaeaAsset
 
 *class* · *dataclass*
@@ -21134,7 +21242,7 @@ Identify an original Map GeoTIFF for replay.
 - `size_bytes` (`int`) — Exact size in the ESA public bucket, in bytes.
 - `etag` (`str`) — Unquoted S3 entity tag identifying the listed object.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L46-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L43-L86)
 
 ### particula.data.sources.WorldCoverTile.etag
 
@@ -21144,7 +21252,7 @@ Identify an original Map GeoTIFF for replay.
 etag: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L59-L59)
 
 ### particula.data.sources.WorldCoverTile.size_bytes
 
@@ -21154,7 +21262,7 @@ etag: str
 size_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L58-L58)
 
 ### particula.data.sources.WorldCoverTile.tile_id
 
@@ -21164,7 +21272,7 @@ size_bytes: int
 tile_id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L55-L55)
 
 ### particula.data.sources.WorldCoverTile.version
 
@@ -21174,7 +21282,7 @@ tile_id: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L57-L57)
 
 ### particula.data.sources.WorldCoverTile.year
 
@@ -21184,7 +21292,7 @@ version: str
 year: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L56-L56)
 
 ### particula.data.sources.WorldCoverTile.bounds
 
@@ -21196,7 +21304,7 @@ bounds: tuple[int, int, int, int]
 
 Return west, south, east and north tile edges in WGS84 degrees.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L74-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L71-L73)
 
 ### particula.data.sources.WorldCoverTile.filename
 
@@ -21208,7 +21316,7 @@ filename: str
 
 Return the original Map GeoTIFF filename.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L79-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L76-L81)
 
 ### particula.data.sources.WorldCoverTile.url
 
@@ -21220,7 +21328,7 @@ url: str
 
 Return the public HTTPS address for this edition and layer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L87-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L84-L86)
 
 ### particula.data.sources.WorldCoverTile.__init__
 
@@ -21242,7 +21350,7 @@ def __post_init__() -> None
 
 Check edition and object identity, including saved selections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L64-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L61-L68)
 
 ## particula.data.sources.ZenodoFile
 
@@ -21545,6 +21653,38 @@ Download by NASA URL, CMR search asset or single-asset granule ID.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L67-L106)
 
+## particula.data.sources.download_nexrad
+
+*function*
+
+```python
+def download_nexrad(volume: NexradVolume, directory: str | Path, *, expected_sha256: str | None = None) -> Path
+```
+
+Re-exported from: `particula.data.sources.nexrad`
+
+Fetch a selected original and verify its checksum and Archive II header.
+
+**Parameters**
+
+- `volume` (`NexradVolume`) — Entry from discovery or a saved selection.
+- `directory` (`str | Path`) — Destination for the original archive filename.
+- `expected_sha256` (`str | None`) (default: `None`) — Optional local SHA-256 recorded on a previous run.
+
+**Returns**
+
+- (`Path`) — Original file path. Its receipt includes key and header timestamps,
+- (`Path`) — station, object identity and SHA-256. Older ARCHIVE2 files may lack
+- (`Path`) — a header station and use a header time distinct from the key.
+
+**Raises**
+
+- `ValueError` — The digest or radar header is invalid or inconsistent.
+- `DownloadError` — The object changed, the transfer failed, or the bytes
+did not match the selected size or checksum.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L189-L250)
+
 ## particula.data.sources.download_pangaea
 
 *function*
@@ -21635,7 +21775,7 @@ Download an original classification GeoTIFF with its provenance receipt.
 - `ValueError` — Invalid digest, unexpected grid or edition metadata.
 - `DownloadError` — The selected object changed or the transfer failed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L229-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L199-L252)
 
 ## particula.data.sources.download_zenodo_files
 
@@ -21871,6 +22011,37 @@ east, north in degrees. Pagination continues as results are consumed.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L80-L117)
 
+## particula.data.sources.search_nexrad
+
+*function*
+
+```python
+def search_nexrad(station: str, start: str | datetime, end: str | datetime) -> list[NexradVolume]
+```
+
+Re-exported from: `particula.data.sources.nexrad`
+
+List archived volume starts in a half-open UTC interval.
+
+**Parameters**
+
+- `station` (`str`) — Four-character radar identifier, such as KIWA.
+- `start` (`str | datetime`) — Inclusive timezone-aware start, as a datetime or ISO string.
+- `end` (`str | datetime`) — Exclusive timezone-aware end. The interval may cross midnight.
+
+**Returns**
+
+- (`list[NexradVolume]`) — Volumes sorted by archive start and key. An empty list means the
+- (`list[NexradVolume]`) — archive has no volume starts in the interval. A volume can contain
+- (`list[NexradVolume]`) — rays acquired after the interval ends.
+
+**Raises**
+
+- `ValueError` — Malformed station, time interval or archive record.
+- `DownloadError` — The archive listing failed or was incomplete.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L84-L131)
+
 ## particula.data.sources.search_usgs_3dep
 
 *function*
@@ -21916,7 +22087,7 @@ List published Map tiles overlapping a WGS84 rectangle.
 - `ValueError` — Invalid box, edition or object metadata.
 - `DownloadError` — The public S3 listing is unavailable or incomplete.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L119-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L89-L138)
 
 ## particula.data.sources.submit_copernicus
 
@@ -21980,6 +22151,7 @@ Rehash the complete cache against the packaged manifest offline.
 
 - `particula.data.sources.__main__`
 - `particula.data.sources._http`
+- `particula.data.sources._s3`
 - `particula.data.sources._usgs_collection`
 - `particula.data.sources._usgs_transfer`
 - `particula.data.sources.aeronet`
@@ -21988,6 +22160,7 @@ Rehash the complete cache against the packaged manifest offline.
 - `particula.data.sources.e3sm`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
+- `particula.data.sources.nexrad`
 - `particula.data.sources.pangaea`
 - `particula.data.sources.provenance`
 - `particula.data.sources.providers`
@@ -22014,7 +22187,7 @@ Manage archive credentials and download science files.
 def _aeronet(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L199-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L214-L232)
 
 ## particula.data.sources.__main__._e3sm
 
@@ -22024,7 +22197,7 @@ def _aeronet(args)
 def _e3sm(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L220-L230)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L235-L245)
 
 ## particula.data.sources.__main__._manage_credential
 
@@ -22034,7 +22207,17 @@ def _e3sm(args)
 def _manage_credential(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L175-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L190-L199)
+
+## particula.data.sources.__main__._nexrad
+
+*function*
+
+```python
+def _nexrad(args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L277-L292)
 
 ## particula.data.sources.__main__._pangaea
 
@@ -22044,7 +22227,7 @@ def _manage_credential(args: argparse.Namespace) -> None
 def _pangaea(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L233-L245)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L248-L260)
 
 ## particula.data.sources.__main__._parser
 
@@ -22054,7 +22237,7 @@ def _pangaea(args)
 def _parser() -> argparse.ArgumentParser
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L12-L180)
 
 ## particula.data.sources.__main__._print_search
 
@@ -22064,7 +22247,7 @@ def _parser() -> argparse.ArgumentParser
 def _print_search(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L187-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L202-L211)
 
 ## particula.data.sources.__main__._run
 
@@ -22074,7 +22257,7 @@ def _print_search(args: argparse.Namespace) -> None
 def _run(args: argparse.Namespace) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L313-L336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L346-L369)
 
 ## particula.data.sources.__main__._submit
 
@@ -22084,7 +22267,7 @@ def _run(args: argparse.Namespace) -> None
 def _submit(collection: str, path: Path) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L168-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L183-L187)
 
 ## particula.data.sources.__main__._usgs
 
@@ -22094,7 +22277,7 @@ def _submit(collection: str, path: Path) -> str
 def _usgs(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L280-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L313-L343)
 
 ## particula.data.sources.__main__._worldcover
 
@@ -22104,7 +22287,7 @@ def _usgs(args)
 def _worldcover(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L262-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L295-L310)
 
 ## particula.data.sources.__main__._zenodo
 
@@ -22114,7 +22297,7 @@ def _worldcover(args)
 def _zenodo(args)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L248-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L263-L274)
 
 ## particula.data.sources.__main__.main
 
@@ -22126,7 +22309,7 @@ def main(argv: list[str] | None = None) -> None
 
 Run the Particula data-source CLI.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L339-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/__main__.py#L372-L385)
 
 ---
 
@@ -22223,6 +22406,38 @@ def response(url: str, *, headers=None, payload=None, method=None)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L60-L85)
+
+---
+
+# particula.data.sources._s3
+
+*module*
+
+Anonymous ListObjectsV2 discovery for public science archives.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_s3.py#L1-L1)
+
+## particula.data.sources._s3.NS
+
+*attribute* · *module attribute*
+
+```python
+NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_s3.py#L8-L8)
+
+## particula.data.sources._s3.list_objects
+
+*function*
+
+```python
+def list_objects(bucket: str, prefix: str)
+```
+
+Yield the Contents entries from every page of a public S3 prefix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_s3.py#L11-L34)
 
 ---
 
@@ -23444,6 +23659,293 @@ List the version-pinned aerosol collections bundled with Particula.
 
 ---
 
+# particula.data.sources.nexrad
+
+*module*
+
+Retrieve NOAA NEXRAD Level II volumes for a station and UTC window.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L1-L1)
+
+## particula.data.sources.nexrad._BUCKET
+
+*attribute* · *module attribute*
+
+```python
+_BUCKET = 'https://unidata-nexrad-level2.s3.amazonaws.com'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L14-L14)
+
+## particula.data.sources.nexrad._CITATION
+
+*attribute* · *module attribute*
+
+```python
+_CITATION = 'NOAA National Weather Service Radar Operations Center (1991), NOAA Next Generation Radar (NEXRAD) Level 2 Base Data. NOAA NCEI.'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L15-L18)
+
+## particula.data.sources.nexrad._DOI
+
+*attribute* · *module attribute*
+
+```python
+_DOI = 'https://doi.org/10.7289/V5W9574V'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L19-L19)
+
+## particula.data.sources.nexrad._EPOCH
+
+*attribute* · *module attribute*
+
+```python
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L26-L26)
+
+## particula.data.sources.nexrad._HEADER
+
+*attribute* · *module attribute*
+
+```python
+_HEADER = struct.Struct('>12sII4s')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L25-L25)
+
+## particula.data.sources.nexrad._KEY
+
+*attribute* · *module attribute*
+
+```python
+_KEY = re.compile('(?P<year>[0-9]{4})/(?P<month>[0-9]{2})/(?P<day>[0-9]{2})/(?P<station>[A-Z][A-Z0-9]{3})/(?P=station)(?P=year)(?P=month)(?P=day)_(?P<clock>[0-9]{6})(?:_V[0-9]{2})?(?:\\.gz)?')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L20-L24)
+
+## particula.data.sources.nexrad.NexradVolume
+
+*class* · *dataclass*
+
+```python
+class NexradVolume
+```
+
+Identify one archived Level II object for replay.
+
+**Attributes**
+
+- `key` (`str`) — Original NOAA archive key with UTC date, radar and filename.
+- `size_bytes` (`int`) — Advertised object length in bytes.
+- `etag` (`str`) — Unquoted S3 entity tag identifying the selected object.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L39-L74)
+
+### particula.data.sources.nexrad.NexradVolume.etag
+
+*attribute* · *instance attribute*
+
+```python
+etag: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L51-L51)
+
+### particula.data.sources.nexrad.NexradVolume.key
+
+*attribute* · *instance attribute*
+
+```python
+key: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L49-L49)
+
+### particula.data.sources.nexrad.NexradVolume.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L50-L50)
+
+### particula.data.sources.nexrad.NexradVolume.filename
+
+*property*
+
+```python
+filename: str
+```
+
+Return the original archive basename, including any gzip suffix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L72-L74)
+
+### particula.data.sources.nexrad.NexradVolume.scan_time
+
+*property*
+
+```python
+scan_time: datetime
+```
+
+Return the UTC volume start in the key, at one-second resolution.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L67-L69)
+
+### particula.data.sources.nexrad.NexradVolume.station
+
+*property*
+
+```python
+station: str
+```
+
+Return the four-character archive station ID.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L62-L64)
+
+### particula.data.sources.nexrad.NexradVolume.__init__
+
+*method*
+
+```python
+def __init__(key: str, size_bytes: int, etag: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L0-L0)
+
+### particula.data.sources.nexrad.NexradVolume.__post_init__
+
+*method*
+
+```python
+def __post_init__() -> None
+```
+
+Validate catalog records and saved selections before download.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L53-L59)
+
+## particula.data.sources.nexrad._crc64_table
+
+*function* · *cached*
+
+```python
+def _crc64_table() -> tuple[int, ...]
+```
+
+Build the reflected CRC-64/NVME byte table used by Amazon S3.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L166-L175)
+
+## particula.data.sources.nexrad._crc64nvme
+
+*function*
+
+```python
+def _crc64nvme(path: Path) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L178-L186)
+
+## particula.data.sources.nexrad._header
+
+*function*
+
+```python
+def _header(path: Path, volume: NexradVolume) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L134-L163)
+
+## particula.data.sources.nexrad._key_time
+
+*function*
+
+```python
+def _key_time(key: str) -> datetime
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L29-L36)
+
+## particula.data.sources.nexrad._utc
+
+*function*
+
+```python
+def _utc(value: str | datetime) -> datetime
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L77-L81)
+
+## particula.data.sources.nexrad.download_nexrad
+
+*function*
+
+```python
+def download_nexrad(volume: NexradVolume, directory: str | Path, *, expected_sha256: str | None = None) -> Path
+```
+
+Fetch a selected original and verify its checksum and Archive II header.
+
+**Parameters**
+
+- `volume` (`NexradVolume`) — Entry from discovery or a saved selection.
+- `directory` (`str | Path`) — Destination for the original archive filename.
+- `expected_sha256` (`str | None`) (default: `None`) — Optional local SHA-256 recorded on a previous run.
+
+**Returns**
+
+- (`Path`) — Original file path. Its receipt includes key and header timestamps,
+- (`Path`) — station, object identity and SHA-256. Older ARCHIVE2 files may lack
+- (`Path`) — a header station and use a header time distinct from the key.
+
+**Raises**
+
+- `ValueError` — The digest or radar header is invalid or inconsistent.
+- `DownloadError` — The object changed, the transfer failed, or the bytes
+did not match the selected size or checksum.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L189-L250)
+
+## particula.data.sources.nexrad.search_nexrad
+
+*function*
+
+```python
+def search_nexrad(station: str, start: str | datetime, end: str | datetime) -> list[NexradVolume]
+```
+
+List archived volume starts in a half-open UTC interval.
+
+**Parameters**
+
+- `station` (`str`) — Four-character radar identifier, such as KIWA.
+- `start` (`str | datetime`) — Inclusive timezone-aware start, as a datetime or ISO string.
+- `end` (`str | datetime`) — Exclusive timezone-aware end. The interval may cross midnight.
+
+**Returns**
+
+- (`list[NexradVolume]`) — Volumes sorted by archive start and key. An empty list means the
+- (`list[NexradVolume]`) — archive has no volume starts in the interval. A volume can contain
+- (`list[NexradVolume]`) — rays acquired after the interval ends.
+
+**Raises**
+
+- `ValueError` — Malformed station, time interval or archive record.
+- `DownloadError` — The archive listing failed or was incomplete.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/nexrad.py#L84-L131)
+
+---
+
 # particula.data.sources.pangaea
 
 *module*
@@ -24475,7 +24977,7 @@ Discover and replay original ESA WorldCover 2021 v200 Map tiles.
 _BUCKET = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L15-L15)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L13-L13)
 
 ## particula.data.sources.worldcover._CITATION
 
@@ -24485,7 +24987,7 @@ _BUCKET = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com'
 _CITATION = 'Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L16-L16)
 
 ## particula.data.sources.worldcover._DOI
 
@@ -24495,17 +24997,7 @@ _CITATION = 'Zanaga et al. (2022), ESA WorldCover 10 m 2021 v200'
 _DOI = 'https://doi.org/10.5281/zenodo.7254221'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L20-L20)
-
-## particula.data.sources.worldcover._NS
-
-*attribute* · *module attribute*
-
-```python
-_NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L17-L17)
 
 ## particula.data.sources.worldcover._PREFIX
 
@@ -24515,7 +25007,7 @@ _NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
 _PREFIX = 'v200/2021/map/ESA_WorldCover_10m_2021_v200_'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L16-L16)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L14-L14)
 
 ## particula.data.sources.worldcover._TILE_ID
 
@@ -24525,7 +25017,7 @@ _PREFIX = 'v200/2021/map/ESA_WorldCover_10m_2021_v200_'
 _TILE_ID = re.compile('([NS])([0-9]{2})([EW])([0-9]{3})')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L17-L17)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L15-L15)
 
 ## particula.data.sources.worldcover.WorldCoverTile
 
@@ -24545,7 +25037,7 @@ Identify an original Map GeoTIFF for replay.
 - `size_bytes` (`int`) — Exact size in the ESA public bucket, in bytes.
 - `etag` (`str`) — Unquoted S3 entity tag identifying the listed object.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L46-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L43-L86)
 
 ### particula.data.sources.worldcover.WorldCoverTile.etag
 
@@ -24555,7 +25047,7 @@ Identify an original Map GeoTIFF for replay.
 etag: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L59-L59)
 
 ### particula.data.sources.worldcover.WorldCoverTile.size_bytes
 
@@ -24565,7 +25057,7 @@ etag: str
 size_bytes: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L58-L58)
 
 ### particula.data.sources.worldcover.WorldCoverTile.tile_id
 
@@ -24575,7 +25067,7 @@ size_bytes: int
 tile_id: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L55-L55)
 
 ### particula.data.sources.worldcover.WorldCoverTile.version
 
@@ -24585,7 +25077,7 @@ tile_id: str
 version: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L57-L57)
 
 ### particula.data.sources.worldcover.WorldCoverTile.year
 
@@ -24595,7 +25087,7 @@ version: str
 year: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L56-L56)
 
 ### particula.data.sources.worldcover.WorldCoverTile.bounds
 
@@ -24607,7 +25099,7 @@ bounds: tuple[int, int, int, int]
 
 Return west, south, east and north tile edges in WGS84 degrees.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L74-L76)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L71-L73)
 
 ### particula.data.sources.worldcover.WorldCoverTile.filename
 
@@ -24619,7 +25111,7 @@ filename: str
 
 Return the original Map GeoTIFF filename.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L79-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L76-L81)
 
 ### particula.data.sources.worldcover.WorldCoverTile.url
 
@@ -24631,7 +25123,7 @@ url: str
 
 Return the public HTTPS address for this edition and layer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L87-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L84-L86)
 
 ### particula.data.sources.worldcover.WorldCoverTile.__init__
 
@@ -24653,7 +25145,7 @@ def __post_init__() -> None
 
 Check edition and object identity, including saved selections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L64-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L61-L68)
 
 ## particula.data.sources.worldcover._edition
 
@@ -24663,17 +25155,7 @@ Check edition and object identity, including saved selections.
 def _edition(year: int, version: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L23-L25)
-
-## particula.data.sources.worldcover._list_objects
-
-*function*
-
-```python
-def _list_objects(prefix: str)
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L92-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L20-L22)
 
 ## particula.data.sources.worldcover._raster_metadata
 
@@ -24683,7 +25165,7 @@ def _list_objects(prefix: str)
 def _raster_metadata(dataset, tile: WorldCoverTile) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L171-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L141-L196)
 
 ## particula.data.sources.worldcover._tile_bounds
 
@@ -24693,7 +25175,7 @@ def _raster_metadata(dataset, tile: WorldCoverTile) -> dict
 def _tile_bounds(tile_id: str) -> tuple[int, int, int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L28-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L25-L40)
 
 ## particula.data.sources.worldcover.download_worldcover
 
@@ -24721,7 +25203,7 @@ Download an original classification GeoTIFF with its provenance receipt.
 - `ValueError` — Invalid digest, unexpected grid or edition metadata.
 - `DownloadError` — The selected object changed or the transfer failed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L229-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L199-L252)
 
 ## particula.data.sources.worldcover.search_worldcover
 
@@ -24749,7 +25231,7 @@ List published Map tiles overlapping a WGS84 rectangle.
 - `ValueError` — Invalid box, edition or object metadata.
 - `DownloadError` — The public S3 listing is unavailable or incomplete.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L119-L168)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/worldcover.py#L89-L138)
 
 ---
 
@@ -82337,6 +82819,46 @@ are accepted, rejected, domain_rejected, failure_code, consecutive_rejections.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L1-L1)
 
+## particula.execution._condensation_device_control._GAS_SCALE_FLOOR
+
+*attribute* · *module attribute*
+
+```python
+_GAS_SCALE_FLOOR = wp.constant(wp.float64(1e-12))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L24-L24)
+
+## particula.execution._condensation_device_control._MIN_REJECTED_STEP_FACTOR
+
+*attribute* · *module attribute*
+
+```python
+_MIN_REJECTED_STEP_FACTOR = wp.constant(wp.float64(0.1))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L22-L22)
+
+## particula.execution._condensation_device_control._PARTICLE_SCALE_FLOOR
+
+*attribute* · *module attribute*
+
+```python
+_PARTICLE_SCALE_FLOOR = wp.constant(wp.float64(1e-30))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L23-L23)
+
+## particula.execution._condensation_device_control._STEP_SAFETY
+
+*attribute* · *module attribute*
+
+```python
+_STEP_SAFETY = wp.constant(wp.float64(0.9))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L21-L21)
+
 ## particula.execution._condensation_device_control.accumulate_invalid
 
 *function*
@@ -82345,7 +82867,7 @@ are accepted, rejected, domain_rejected, failure_code, consecutive_rejections.
 def accumulate_invalid(current: IntVector, sticky: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L44-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L51-L54)
 
 ## particula.execution._condensation_device_control.begin_trial
 
@@ -82355,7 +82877,7 @@ def accumulate_invalid(current: IntVector, sticky: IntVector)
 def begin_trial(control: FloatVector, invalid: IntVector, norm: FloatVector, accepted: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L31-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L38-L48)
 
 ## particula.execution._condensation_device_control.commit_candidate
 
@@ -82365,7 +82887,7 @@ def begin_trial(control: FloatVector, invalid: IntVector, norm: FloatVector, acc
 def commit_candidate(state: FloatVector, candidate: FloatVector, accepted: IntVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L108-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L115-L121)
 
 ## particula.execution._condensation_device_control.decide
 
@@ -82375,7 +82897,7 @@ def commit_candidate(state: FloatVector, candidate: FloatVector, accepted: IntVe
 def decide(control: FloatVector, norm: FloatVector, invalid: IntVector, accepted: IntVector, condition: IntVector, counters: IntVector, max_trials: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L50-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L57-L112)
 
 ## particula.execution._condensation_device_control.import_physical
 
@@ -82387,7 +82909,7 @@ def import_physical(masses: FloatTensor, gas: FloatMatrix, physical_atol: FloatV
 
 Reset scaled coordinates at a split boundary without leaving device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L133-L165)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L140-L172)
 
 ## particula.execution._condensation_device_control.reset_clock
 
@@ -82397,7 +82919,7 @@ Reset scaled coordinates at a split boundary without leaving device.
 def reset_clock(control: FloatVector, counters: IntVector, time: wp.float64, first_step: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L117-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L124-L137)
 
 ## particula.execution._condensation_device_control.rk_error
 
@@ -82407,7 +82929,7 @@ def reset_clock(control: FloatVector, counters: IntVector, time: wp.float64, fir
 def rk_error(state: FloatVector, candidate: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, k4: FloatVector, atol: FloatVector, rtol: FloatVector, control: FloatVector, norm: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L191-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L198-L218)
 
 ## particula.execution._condensation_device_control.rk_stage
 
@@ -82417,7 +82939,7 @@ def rk_error(state: FloatVector, candidate: FloatVector, k1: FloatVector, k2: Fl
 def rk_stage(state: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, control: FloatVector, a: wp.float64, b: wp.float64, c: wp.float64, output: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L168-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L175-L195)
 
 ## particula.execution._condensation_device_control.ros_rhs
 
@@ -82429,7 +82951,7 @@ def ros_rhs(rate: FloatVector, first: FloatVector, second: FloatVector, control:
 
 Autonomous ROS3 stage RHS; environment is fixed inside each segment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L219-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L221-L237)
 
 ## particula.execution._condensation_device_control.set_bound
 
@@ -82439,7 +82961,7 @@ Autonomous ROS3 stage RHS; environment is fixed inside each segment.
 def set_bound(control: FloatVector, condition: IntVector, counters: IntVector, bound: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L20-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_device_control.py#L27-L35)
 
 ---
 
@@ -82553,6 +83075,36 @@ IntVector = Any
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L16-L16)
 
+## particula.execution._condensation_ode_kernels._RK23_ERROR_FIRST
+
+*attribute* · *module attribute*
+
+```python
+_RK23_ERROR_FIRST = wp.constant(wp.float64(-5.0 / 72.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L133-L133)
+
+## particula.execution._condensation_ode_kernels._RK23_ERROR_SECOND
+
+*attribute* · *module attribute*
+
+```python
+_RK23_ERROR_SECOND = wp.constant(wp.float64(1.0 / 12.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L134-L134)
+
+## particula.execution._condensation_ode_kernels._RK23_ERROR_THIRD
+
+*attribute* · *module attribute*
+
+```python
+_RK23_ERROR_THIRD = wp.constant(wp.float64(1.0 / 9.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L135-L135)
+
 ## particula.execution._condensation_ode_kernels.check_slots
 
 *function*
@@ -82575,7 +83127,7 @@ def error_norm(old: FloatVector, candidate: FloatVector, k1: FloatVector, k2: Fl
 
 Reduce the shared Bogacki-Shampine local estimate across every lane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L132-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L155-L177)
 
 ## particula.execution._condensation_ode_kernels.pack_rate
 
@@ -82588,6 +83140,18 @@ def pack_rate(rate: FloatTensor, counts: FloatMatrix, volume: FloatVector, gas_t
 Couple gas to particle flux with native population weights.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L71-L105)
+
+## particula.execution._condensation_ode_kernels.rk23_defect
+
+*function*
+
+```python
+def rk23_defect(h: wp.float64, first: wp.float64, second: wp.float64, third: wp.float64, fourth: wp.float64)
+```
+
+Return the signed Bogacki–Shampine third minus second order increment.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L138-L152)
 
 ## particula.execution._condensation_ode_kernels.stage
 

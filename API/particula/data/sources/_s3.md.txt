@@ -1,0 +1,29 @@
+# particula.data.sources._s3
+
+*module*
+
+Anonymous ListObjectsV2 discovery for public science archives.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_s3.py#L1-L1)
+
+## particula.data.sources._s3.NS
+
+*attribute* · *module attribute*
+
+```python
+NS = '{http://s3.amazonaws.com/doc/2006-03-01/}'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_s3.py#L8-L8)
+
+## particula.data.sources._s3.list_objects
+
+*function*
+
+```python
+def list_objects(bucket: str, prefix: str)
+```
+
+Yield the Contents entries from every page of a public S3 prefix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_s3.py#L11-L34)

@@ -50,6 +50,36 @@ IntVector = Any
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L16-L16)
 
+## particula.execution._condensation_ode_kernels._RK23_ERROR_FIRST
+
+*attribute* · *module attribute*
+
+```python
+_RK23_ERROR_FIRST = wp.constant(wp.float64(-5.0 / 72.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L133-L133)
+
+## particula.execution._condensation_ode_kernels._RK23_ERROR_SECOND
+
+*attribute* · *module attribute*
+
+```python
+_RK23_ERROR_SECOND = wp.constant(wp.float64(1.0 / 12.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L134-L134)
+
+## particula.execution._condensation_ode_kernels._RK23_ERROR_THIRD
+
+*attribute* · *module attribute*
+
+```python
+_RK23_ERROR_THIRD = wp.constant(wp.float64(1.0 / 9.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L135-L135)
+
 ## particula.execution._condensation_ode_kernels.check_slots
 
 *function*
@@ -72,7 +102,7 @@ def error_norm(old: FloatVector, candidate: FloatVector, k1: FloatVector, k2: Fl
 
 Reduce the shared Bogacki-Shampine local estimate across every lane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L132-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L155-L177)
 
 ## particula.execution._condensation_ode_kernels.pack_rate
 
@@ -85,6 +115,18 @@ def pack_rate(rate: FloatTensor, counts: FloatMatrix, volume: FloatVector, gas_t
 Couple gas to particle flux with native population weights.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L71-L105)
+
+## particula.execution._condensation_ode_kernels.rk23_defect
+
+*function*
+
+```python
+def rk23_defect(h: wp.float64, first: wp.float64, second: wp.float64, third: wp.float64, fourth: wp.float64)
+```
+
+Return the signed Bogacki–Shampine third minus second order increment.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_condensation_ode_kernels.py#L138-L152)
 
 ## particula.execution._condensation_ode_kernels.stage
 
