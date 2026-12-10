@@ -286,7 +286,8 @@ def test_device_partition_adjoint_preserves_number_and_resolves_band(device):
     )
 
 
-@wp.kernel
+# A kernel-based cache name avoids pytest's padded conda import path.
+@wp.kernel(module="unique")
 def _evaluate_water(
     kappa: wp.array(dtype=wp.float64),  # type: ignore[valid-type]
     humidity: wp.array(dtype=wp.float64),  # type: ignore[valid-type]
