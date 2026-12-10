@@ -209,6 +209,15 @@ if __name__ == "__main__":
 # The modeled inventory decreases because this is an open system; a closed-system
 # mass-conservation assertion would be the wrong test.
 #
+# ## Estimate the flush rate from two readings
+#
+# The first particle class falls from 2 to about 0.73576 m⁻³ in 4 s. For two
+# positive readings of the same tracer, the inferred first-order loss rate is
+# k = ln(C_initial / C_final) / Δt. Here ln(2 / 0.73576) / 4 gives 0.25 s⁻¹.
+# The other particle class starts at twice the density and gives the same rate
+# because both classes lose the same fraction. A zero or below-detection final
+# reading cannot supply a finite point estimate by this calculation.
+#
 # To interpret a chamber experiment, propose k from flow divided by chamber volume
 # under a well-mixed assumption, then compare size-resolved fractional losses.
 # Size-dependent departures suggest additional processes such as

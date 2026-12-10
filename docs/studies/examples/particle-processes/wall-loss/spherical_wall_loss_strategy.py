@@ -185,6 +185,13 @@ plt.show()
 # %% [markdown]
 # ## Locate the sizes that were preferentially removed
 #
+# To read the survival of a size class, divide the final height by the
+# initial height at the same radius. After 100 minutes, the bin nearest
+# 100 nm radius (101.9 nm) retains 97.7% of its initial number, while
+# the bin nearest 1 µm radius (981.7 nm) retains 32.7%. The summed
+# concentration still retains about 92% because the more numerous small
+# particles carry more weight in the total.
+#
 # The second figure retains concentrations in m⁻³ per bin rather than normalizing
 # each spectrum. A change in relative mode heights reflects selective removal;
 # it is not evidence that particles moved between bins. The initial distribution

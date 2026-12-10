@@ -8,7 +8,13 @@ configurations. [Explicit-transfer sequence](../../studies/tutorials/working-wit
 
 ## Public API and equation
 
-Construct the public strategy and runnable through `particula.dynamics`:
+### Convert a chamber flow reading to a dilution coefficient
+
+Suppose a well-mixed 30 L chamber receives 3 L/min of clean air and exhausts
+the same flow at chamber conditions. One chamber volume passes through in
+10 minutes, so the residence time is 600 s. Use the physical chamber volume
+to calculate the coefficient. The 2 L represented by the particle sample
+below determines its number density.
 
 ```python
 import numpy as np
@@ -16,7 +22,7 @@ import particula as par
 
 particles = par.particles.create_resolved_particle_data(
     masses=[1e-18, 2e-18], density=1000.0,
-    population=[4.0, 8.0], volume=2.0,
+    population=[4.0, 8.0], volume=0.002,
 )
 gas = par.gas.GasData(
     name=["vapor", "inert"], molar_mass=np.array([0.1, 0.04]),
@@ -28,11 +34,15 @@ environment = par.gas.EnvironmentData(
 )
 aerosol = par.Aerosol(particles=particles, gas=gas, environment=environment)
 
-strategy = par.dynamics.DilutionStrategy(coefficient=0.1)
+flow_m3_s = 3.0 * 1e-3 / 60
+chamber_m3 = 30.0 * 1e-3
+coefficient = flow_m3_s / chamber_m3  # 1/600 s⁻¹
+residence_time = chamber_m3 / flow_m3_s
+strategy = par.dynamics.DilutionStrategy(coefficient=coefficient)
 dilution = par.dynamics.Dilution(strategy)
-result = dilution.execute(aerosol, time_step=10.0, sub_steps=2)
+result = dilution.execute(aerosol, time_step=residence_time, sub_steps=2)
 assert result is aerosol
-remaining = np.exp(-1.0)  # coefficient × duration = 0.1/s × 10 s
+remaining = np.exp(-1.0)  # one residence time
 np.testing.assert_allclose(result.particles.population, [[4 * remaining, 8 * remaining]])
 np.testing.assert_allclose(result.gas.concentration, [[3e-6 * remaining, 5e-6 * remaining]], atol=0)
 ```
@@ -45,10 +55,10 @@ the exact exponential update
 
 `c_new = c * exp(-alpha * time_step)`.
 
-For the ten-second flush above, about 36.8% of each initial population and
-each gas concentration remains. The two five-second updates each retain
+After 600 s, about 36.8% of each initial population and
+each gas concentration remains. The two 300-second updates each retain
 `exp(-0.5)` of the amount present at the start of that substep. Multiplying
-those two fractions gives the same result as one ten-second update.
+those two fractions gives the same result as one 600-second update.
 
 Here `time_step` is in s. Dilution multiplies the stored population in each
 slot by the decay factor at fixed represented air volume. This scales counts
