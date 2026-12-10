@@ -202,3 +202,6 @@ from particula.particles.statistical_particle_data import (
 from particula.particles.statistical_particle_data_builder import (
     StatisticalParticleDataBuilder,
 )
+from particula.particles.statistical_transport import (
+    StatisticalParticleTransport,
+)

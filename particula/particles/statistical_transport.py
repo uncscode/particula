@@ -1,0 +1,683 @@
+"""Direct, deterministic transport of two fitted statistical populations."""
+
+from copy import deepcopy
+from dataclasses import dataclass
+from numbers import Integral, Real
+
+import numpy as np
+
+from particula.particles._statistical.composition import (
+    _get_subgroup_inventories,
+)
+from particula.particles._statistical.integrals import _get_subgroup_cdfs
+from particula.particles._statistical.mass_triangle import (
+    _get_closed_species_columns,
+)
+from particula.particles._statistical.transport_layout import (
+    _get_mandatory_starts,
+    _get_priorities,
+    _get_rows,
+    _move_boundary,
+)
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
+
+
+@dataclass(frozen=True)
+class RegroupResult:
+    """Outcome of an allocation check in one box.
+
+    Attributes:
+        gap: Allocation gap before the check, in points.
+        remaining_gap: Gap after updating the applied allocation, in points.
+        requested: Row moves requested by the controller.
+        moved: Feasible row moves performed.
+    """
+
+    gap: float
+    remaining_gap: float
+    requested: int
+    moved: int
+
+
+def _get_unit_interval(value, name):
+    """Validate a scalar fraction for exchange or allocation.
+
+    Args:
+        value: Candidate unitless real scalar.
+        name: Quantity named in a validation error.
+
+    Returns:
+        Finite float in the closed unit interval.
+
+    Raises:
+        ValueError: The input lies outside its scalar domain.
+    """
+    if (
+        isinstance(value, (bool, np.bool_))
+        or not isinstance(value, Real)
+        or not 0 <= value <= 1
+    ):
+        raise ValueError(f"{name} must be a finite fraction in [0, 1]")
+    return float(value)
+
+
+def _get_allocation_update(applied, target, threshold, core):
+    """Move one quarter of the remaining allocation gap at each trigger.
+
+    Args:
+        applied: Current allocation fraction.
+        target: Requested allocation fraction.
+        threshold: Finite nonnegative trigger in allocation points.
+        core: Statistical core row budget.
+
+    Returns:
+        Updated allocation and the requested number of direct moves.
+    """
+    if (
+        isinstance(threshold, (bool, np.bool_))
+        or not isinstance(threshold, Real)
+        or not np.isfinite(threshold)
+        or threshold < 0
+    ):
+        raise ValueError("threshold must be nonnegative and finite")
+    updated = applied
+    if threshold > 0:
+        tolerance = min(1e-12, 0.5 * threshold)
+        while (
+            40 * abs(target - updated) >= threshold - tolerance
+            and updated != target
+        ):
+            next_value = updated + 0.25 * (target - updated)
+            updated = target if updated == next_value else next_value
+    moves = int(np.ceil(core * 0.40 * abs(applied - updated)))
+    return updated, moves
+
+
+def _get_material_map(populations, boxes):
+    """Align dry material IDs, names and densities between two sources.
+
+    Args:
+        populations: Two native CPU statistical populations.
+        boxes: Their selected fitted box states.
+
+    Returns:
+        Ordered material names and one local-to-common column map per source.
+
+    Raises:
+        ValueError: A shared ID or name has conflicting physical metadata.
+    """
+    materials = {}
+    names = {}
+    for population, box in zip(populations, boxes, strict=True):
+        for identifier, name, density in zip(
+            box.packet["registry"],
+            population.species,
+            box.packet["rho"],
+            strict=True,
+        ):
+            binding = (name, float(density))
+            if (
+                materials.setdefault(int(identifier), binding) != binding
+                or names.setdefault(name, int(identifier)) != identifier
+            ):
+                raise ValueError(
+                    "conflicting material registry, name or density"
+                )
+    identifiers = sorted(materials)
+    return (
+        tuple(materials[key][0] for key in identifiers),
+        tuple(
+            np.searchsorted(identifiers, box.packet["registry"])
+            for box in boxes
+        ),
+    )
+
+
+def _get_shape_inventory(packet):
+    """Decode extensive fields once, without drawing physical members.
+
+    Args:
+        packet: An M01 packet with exact singletons or fitted subgroups.
+
+    Returns:
+        Dry species kg and liquid kg per subgroup at unit source weight.
+    """
+    if "exact_mass" in packet:
+        return packet["exact_mass"], packet["water"]
+    decoded = _get_subgroup_inventories(packet)
+    fractions = _get_closed_species_columns(
+        decoded["free"], decoded["dom"], 1.0
+    )
+    return decoded["total"][:, None] * fractions, decoded["water"]
+
+
+class StatisticalParticleTransport:
+    """Direct CPU transport over one or two owned statistical populations.
+
+    Construct through from_populations. Stable catalog indices identify source
+    subgroups. Only their parcel multiplicities and statistical row boundaries
+    change. A core or buffer slot holds a bounded mixture of these subgroups.
+    Input populations remain independently usable. Session species order is
+    ascending stable material ID. Volume is the original air volume in m³.
+    """
+
+    @classmethod
+    def from_populations(
+        cls,
+        first,
+        second=None,
+        *,
+        boxes=None,
+        diameter_ratio=1.10,
+        subgroups_per_row=8,
+    ):
+        """Start a transport session from one or two independent CPU fits.
+
+        Args:
+            first: Native statistical population supplying parcel zero.
+            second: Optional second population for parcel exchange.
+            boxes: Source box indices in parcel order. Defaults to zero.
+            diameter_ratio: Maximum joint representative dry diameter ratio
+                for a newly mapped or merged row.
+            subgroups_per_row: Compact subgroup limit in a newly formed row.
+
+        Returns:
+            Independent session owning a copy of each source calibration.
+
+        Raises:
+            ValueError: Invalid source, material binding or layout control.
+        """
+        if (
+            isinstance(diameter_ratio, (bool, np.bool_))
+            or not isinstance(diameter_ratio, Real)
+            or not np.isfinite(diameter_ratio)
+            or diameter_ratio < 1
+            or isinstance(subgroups_per_row, bool)
+            or not isinstance(subgroups_per_row, Integral)
+            or subgroups_per_row < 4
+        ):
+            raise ValueError(
+                "require diameter ratio >= 1 and at least four subgroups"
+            )
+        populations = (first,) if second is None else (first, second)
+        boxes = (0,) * len(populations) if boxes is None else boxes
+        if len(boxes) != len(populations) or any(
+            not isinstance(population, StatisticalParticleData)
+            for population in populations
+        ):
+            raise ValueError(
+                "supply one valid box index per fitted CPU population"
+            )
+        for population, index in zip(populations, boxes, strict=True):
+            population.validate_representation()
+            if type(index) is not int or not 0 <= index < population.n_boxes:
+                raise ValueError("invalid source box index")
+        if (
+            second is not None
+            and first.boxes[boxes[0]] is second.boxes[boxes[1]]
+        ):
+            raise ValueError("a physical box cannot exchange with itself")
+        session = cls()
+        session._sources = tuple(
+            deepcopy(population.boxes[index])
+            for population, index in zip(populations, boxes, strict=True)
+        )
+        session.species, session._columns = _get_material_map(
+            populations, session._sources
+        )
+        session.volume = np.array(
+            [
+                population.volume[index]
+                for population, index in zip(populations, boxes, strict=True)
+            ]
+        )
+        session._core = tuple(population.capacity for population in populations)
+        session._capacity = tuple(
+            population.capacity + population.buffer_capacity
+            for population in populations
+        )
+        session._ratio = float(diameter_ratio)
+        session._limit = int(subgroups_per_row)
+        session._source_species = tuple(
+            population.species for population in populations
+        )
+        session._box_ids = tuple(
+            population.box_ids[index]
+            for population, index in zip(populations, boxes, strict=True)
+        )
+        session._initialize_catalog()
+        session._applied = np.array(
+            [
+                session._get_cloud_target(parcel)
+                for parcel in range(len(populations))
+            ]
+        )
+        return session
+
+    def _initialize_catalog(self):
+        """Index the owned source subgroups and initialize parcel ledgers."""
+        counts, chemistry, liquids, charges, diameters = [], [], [], [], []
+        origins, source_rows, source_weights, row_sizes = [], [], [], []
+        roles, dry_volumes = [], []
+        for parcel, (box, columns) in enumerate(
+            zip(self._sources, self._columns, strict=True)
+        ):
+            packet = box.packet
+            masses, water = _get_shape_inventory(packet)
+            dry_volumes.append(masses @ (1 / packet["rho"]))
+            aligned = np.zeros((len(masses), len(self.species)))
+            aligned[:, columns] = masses
+            chemistry.append(aligned)
+            liquids.append(water)
+            count = packet["count"].astype(float)
+            counts.append(count)
+            charges.append(packet["charge"].astype(np.int64))
+            diameters.append(packet["target"])
+            row = packet["row"].astype(np.intp)
+            origins.append(np.full(len(row), parcel))
+            source_rows.append(row)
+            roles.append(box.role[row])
+            source_weights.append(box.weight[row])
+            row_sizes.append(
+                np.divide(
+                    np.bincount(row, weights=count * packet["target"]),
+                    np.bincount(row, weights=count),
+                )[row]
+            )
+        origin, row = np.concatenate(origins), np.concatenate(source_rows)
+        # Source rows stay contiguous. Sources with identical sort keys use
+        # parcel position, row index and original subgroup order as tie breaks.
+        self._order = np.lexsort(
+            (
+                np.arange(len(row)),
+                row,
+                origin,
+                np.concatenate(row_sizes),
+                np.concatenate(roles) != 0,
+            )
+        )
+        self._original_roles = np.concatenate(roles)[self._order]
+        self._relabeled = [False] * len(self._sources)
+        origin, row = origin[self._order], row[self._order]
+        self._counts = np.concatenate(counts)[self._order]
+        self._masses = np.concatenate(chemistry)[self._order]
+        self._water = np.concatenate(liquids)[self._order]
+        self._charge = np.concatenate(charges)[self._order]
+        self._diameter = np.concatenate(diameters)[self._order]
+        wet_volume = (
+            np.concatenate(dry_volumes)[self._order] + self._water / 1000
+        ) / self._counts
+        wet_tier = np.digitize(
+            wet_volume, np.pi / 6 * np.array([2e-6, 1e-4]) ** 3
+        ) * (self._water > 0)
+        self._cloud = wet_tier > 0
+        self._classes = np.unique(
+            np.column_stack(
+                (self._charge, wet_tier, self._masses.argmax(axis=1))
+            ),
+            axis=0,
+            return_inverse=True,
+        )[1].astype(np.int32)
+        self._initial_order = np.arange(len(row), dtype=np.int32)
+        self._receive_order = np.lexsort(
+            (self._initial_order, self._diameter, self._classes)
+        ).astype(np.int32)
+        self._mapped = [False] * len(self._sources)
+        self._weights = np.zeros((len(self._sources), len(row)))
+        self._starts = np.zeros_like(self._weights, dtype=bool)
+        for parcel in range(len(self._sources)):
+            indices = np.flatnonzero(origin == parcel)
+            self._weights[parcel, indices] = np.concatenate(source_weights)[
+                self._order
+            ][indices]
+            if len(indices):
+                self._starts[parcel, indices] = np.r_[
+                    True, np.diff(row[indices]) != 0
+                ]
+
+    def _check_parcel(self, parcel):
+        """Validate a session-local parcel index before staging a transaction.
+
+        Args:
+            parcel: Zero or one, in construction order.
+
+        Raises:
+            ValueError: The index does not identify either parcel.
+        """
+        if type(parcel) is not int or not 0 <= parcel < len(self._sources):
+            raise ValueError("parcel index is outside the transport session")
+
+    def _check_exchange(self, donor):
+        """Validate the donor and require two distinct physical parcels.
+
+        Args:
+            donor: Session-local index of the sending parcel.
+
+        Raises:
+            ValueError: The donor or the pair configuration is invalid.
+        """
+        self._check_parcel(donor)
+        if len(self._sources) != 2:
+            raise ValueError("exchange requires two parcels")
+
+    def get_inventory(self, parcel):
+        """Get the physical inventory of every core and buffered subgroup once.
+
+        Args:
+            parcel: Session-local parcel index.
+
+        Returns:
+            Represented number, dry species masses (kg), water (kg), net charge
+            in elementary charges and number density (m⁻³).
+        """
+        self._check_parcel(parcel)
+        weight = self._weights[parcel]
+        number = weight @ self._counts
+        return dict(
+            number=number,
+            species_mass=weight @ self._masses,
+            water=weight @ self._water,
+            charge=weight @ (self._counts * self._charge),
+            number_density=number / self.volume[parcel],
+        )
+
+    def get_row_members(self, parcel):
+        """Inspect stable source subgroup IDs in each live statistical row.
+
+        Args:
+            parcel: Session-local parcel index.
+
+        Returns:
+            Detached arrays of catalog indices in core then overflow row order.
+        """
+        self._check_parcel(parcel)
+        order = (
+            self._receive_order if self._mapped[parcel] else self._initial_order
+        )
+        return [
+            order[row]
+            for row in _get_rows(
+                self._weights[parcel, order] > 0, self._starts[parcel, order]
+            )
+        ]
+
+    def get_row_inventories(self, parcel):
+        """Read extensive counts, masses and charges for the current live rows.
+
+        Args:
+            parcel: Session-local parcel index.
+
+        Returns:
+            Arrays in get_row_members order. Number and charge (elementary
+            charges) have one entry per row, water is in kg, and species_mass
+            has shape (rows, dry species) in session material order. Role codes
+            follow StatisticalParticleBox. Directly rebuilt overflow rows have
+            incoming role 3.
+        """
+        members = self.get_row_members(parcel)
+        weights = self._weights[parcel]
+        row_count = len(members)
+        roles = np.array(
+            [self._original_roles[row[0]] for row in members], dtype=np.uint8
+        )
+        if self._relabeled[parcel]:
+            roles[:] = 0
+            roles[self._core[parcel] :] = 3
+        return dict(
+            role=roles,
+            number=np.array(
+                [weights[row] @ self._counts[row] for row in members]
+            ),
+            charge=np.array(
+                [
+                    weights[row] @ (self._counts[row] * self._charge[row])
+                    for row in members
+                ]
+            ),
+            water=np.array(
+                [weights[row] @ self._water[row] for row in members]
+            ),
+            species_mass=np.array(
+                [weights[row] @ self._masses[row] for row in members]
+            ).reshape(row_count, len(self.species)),
+        )
+
+    def get_distributions(self, parcel, diameter, fraction):
+        """Integrate original conditional shapes at the current multiplicities.
+
+        Args:
+            parcel: Session-local parcel index.
+            diameter: Ordered nonnegative dry diameter thresholds (m).
+            fraction: Ordered dry species mass-fraction thresholds in [0, 1].
+
+        Returns:
+            Cumulative number and dry kg by diameter, and kg of each dry
+            species by diameter and by its own mass fraction. Keys number and
+            dry_mass have one value per diameter. Keys species_by_size and
+            species_by_fraction have one row per material in session order.
+            All cutoffs are inclusive. Values are extensive.
+
+        Raises:
+            ValueError: The parcel index or cutoff grids are invalid.
+        """
+        self._check_parcel(parcel)
+        diameter, fraction = (
+            np.asarray(grid, dtype=float) for grid in (diameter, fraction)
+        )
+        if (
+            any(
+                grid.ndim != 1
+                or not np.isfinite(grid).all()
+                or np.any(np.diff(grid) < 0)
+                for grid in (diameter, fraction)
+            )
+            or np.any(diameter < 0)
+            or np.any((fraction < 0) | (fraction > 1))
+        ):
+            raise ValueError("invalid diameter or fraction grid")
+        number = np.zeros(len(diameter))
+        dry_mass = np.zeros(len(diameter))
+        size = np.zeros((len(self.species), len(diameter)))
+        composition = np.zeros((len(self.species), len(fraction)))
+        original_weights = np.empty_like(self._weights[parcel])
+        original_weights[self._order] = self._weights[parcel]
+        offset = 0
+        for box, columns in zip(self._sources, self._columns, strict=True):
+            packet = box.packet
+            length = len(packet["count"])
+            weights = original_weights[offset : offset + length]
+            offset += length
+            if not weights.any():
+                continue
+            if "exact_mass" in packet:
+                masses = weights[:, None] * packet["exact_mass"]
+                below = packet["target"][:, None] <= diameter
+                number += weights @ below
+                dry_mass += masses.sum(axis=1) @ below
+                size[columns] += masses.T @ below
+                fractions = packet["exact_mass"] / packet["total"][:, None]
+                for local, species in enumerate(columns):
+                    composition[species] += masses[:, local] @ (
+                        fractions[:, local, None] <= fraction
+                    )
+            else:
+                values = weights @ _get_subgroup_cdfs(
+                    packet,
+                    (diameter, np.tile(fraction, (len(columns), 1))),
+                    species_weighted=True,
+                )
+                count = len(diameter)
+                end = (2 + len(columns)) * count
+                number += values[:count]
+                dry_mass += values[count : 2 * count]
+                size[columns] += values[2 * count : end].reshape(
+                    len(columns), count
+                )
+                composition[columns] += values[end:].reshape(
+                    len(columns), len(fraction)
+                )
+        return dict(
+            number=number,
+            dry_mass=dry_mass,
+            species_by_size=size,
+            species_by_fraction=composition,
+        )
+
+    def _get_priority(self, weights, applied):
+        """Calculate allocation priority at candidate subgroup weights.
+
+        Args:
+            weights: Physical source weight per catalog subgroup.
+            applied: Allocation fraction in [0, 1].
+
+        Returns:
+            One normalized priority per catalog subgroup.
+        """
+        return _get_priorities(
+            weights * self._counts,
+            weights[:, None] * self._masses,
+            weights * self._water,
+            applied,
+        )
+
+    def exchange(self, donor, fraction):
+        """Transfer an extensive fraction of each donor subgroup atomically.
+
+        Args:
+            donor: Sending parcel index; the other parcel receives the transfer.
+            fraction: Fraction of physical multiplicity in [0, 1].
+
+        Raises:
+            ValueError: Invalid parcel or fraction.
+            OverflowError: The receiving capacity or float64 range is exhausted.
+        """
+        self._check_exchange(donor)
+        fraction = _get_unit_interval(fraction, "transfer fraction")
+        if fraction == 0 or not self._weights[donor].any():
+            return
+        receiver = 1 - donor
+        original = self._weights[donor]
+        transfer = original * fraction
+        remaining = original - transfer
+        with np.errstate(over="ignore"):
+            arriving = self._weights[receiver] + transfer
+        if (
+            not np.isfinite(arriving).all()
+            or np.any(
+                (original > 0)
+                & (
+                    (remaining == original)
+                    | (arriving == self._weights[receiver])
+                )
+            )
+            or (fraction < 1 and np.any((original > 0) & (remaining == 0)))
+        ):
+            raise OverflowError(
+                "transfer exceeds float64 multiplicity resolution"
+            )
+        if np.any((transfer > 0) & (self._weights[receiver] == 0)):
+            order = self._receive_order
+            active = arriving[order] > 0
+            starts = _get_mandatory_starts(
+                active,
+                self._classes[order],
+                self._diameter[order],
+                self._ratio,
+                self._limit,
+            )
+            occupied = int(starts.sum())
+            if occupied > self._capacity[receiver]:
+                raise OverflowError(
+                    "receiving statistical row capacity exhausted"
+                )
+            priority = self._get_priority(arriving, self._applied[receiver])[
+                order
+            ]
+            for _ in range(self._core[receiver] - occupied):
+                if not _move_boundary(
+                    _get_rows(active, starts),
+                    starts,
+                    priority,
+                    self._classes[order],
+                    self._diameter[order],
+                    self._ratio,
+                    self._limit,
+                    self._core[receiver],
+                ):
+                    break
+            self._starts[receiver, order] = starts
+            self._mapped[receiver] = True
+            self._relabeled[receiver] = True
+        self._weights[donor] = remaining
+        self._weights[receiver] = arriving
+        if fraction == 1:
+            self._starts[donor] = False
+
+    def _get_cloud_target(self, parcel):
+        """Get the cloud allocation from wet subgroup counts.
+
+        Args:
+            parcel: Validated session-local parcel index.
+
+        Returns:
+            Cloud allocation in [0, 1] from the wet representative diameter.
+        """
+        counts = self._weights[parcel] * self._counts
+        cloud_fraction = (
+            counts[self._cloud].sum() / counts.sum() if counts.any() else 0.0
+        )
+        scaled = min(1.0, cloud_fraction / 0.08)
+        return scaled**2 * (3 - 2 * scaled)
+
+    def regroup(self, parcel, *, threshold=40.0, target=None):
+        """Check the allocation gap and move feasible boundaries directly.
+
+        Args:
+            parcel: Session-local parcel index.
+            threshold: Trigger in points, 40 times the absolute allocation
+                fraction change. Zero disables this check.
+            target: Optional explicit allocation in [0, 1]. By default use
+                the cubic smoothstep of the wet cloud number fraction / 0.08.
+
+        Returns:
+            Allocation gaps in points and requested and actual move counts.
+        """
+        self._check_parcel(parcel)
+        weights = self._weights[parcel]
+        if target is None:
+            target = self._get_cloud_target(parcel)
+        target = _get_unit_interval(target, "allocation target")
+        applied = self._applied[parcel]
+        updated, requested = _get_allocation_update(
+            applied, target, threshold, self._core[parcel]
+        )
+        priority = self._get_priority(weights, updated) if requested else None
+        moved = 0
+        order = (
+            self._receive_order if self._mapped[parcel] else self._initial_order
+        )
+        starts = self._starts[parcel, order].copy()
+        for _ in range(requested):
+            if not _move_boundary(
+                _get_rows(weights[order] > 0, starts),
+                starts,
+                priority[order],
+                self._classes[order],
+                self._diameter[order],
+                self._ratio,
+                self._limit,
+                self._core[parcel],
+            ):
+                break
+            moved += 1
+        self._applied[parcel] = updated
+        self._starts[parcel, order] = starts
+        self._relabeled[parcel] |= bool(moved)
+        return RegroupResult(
+            40 * abs(target - applied),
+            40 * abs(target - updated),
+            requested,
+            moved,
+        )

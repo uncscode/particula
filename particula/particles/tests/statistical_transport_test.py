@@ -1,0 +1,388 @@
+"""Conservation and distribution oracles for direct subgroup transport."""
+
+import numpy as np
+import pytest
+from particula.particles import (
+    ParticleData,
+    StatisticalParticleData,
+    StatisticalParticleTransport,
+)
+from particula.particles.statistical_transport_archive import (
+    load_statistical_transport,
+    save_statistical_transport,
+)
+
+
+def _fit_parcel(
+    names, ids, masses, charges, volume, core, buffer, *, weights=None
+):
+    """Fit a source parcel with liquid water after the dry material columns.
+
+    Args:
+        names: Local dry species names.
+        ids: Stable registry IDs in local order.
+        masses: Per-member material masses in kg, including water.
+        charges: Signed elementary charges per member.
+        volume: Air volume in cubic metres.
+        core: Available core rows.
+        buffer: Additional receiving row capacity.
+        weights: Optional physical multiplicity by input member.
+
+    Returns:
+        Single-box native statistical population.
+    """
+    masses = np.asarray(masses, dtype=float)
+    number = np.ones(len(masses)) if weights is None else weights
+    particles = ParticleData(
+        masses=masses[None],
+        population=np.asarray(number, dtype=float)[None],
+        charge=np.asarray(charges, dtype=float)[None],
+        density=np.array(
+            [1400.0 + 10 * material for material in ids] + [1000.0]
+        ),
+        volume=np.array([volume], dtype=float),
+        distribution_type="particle_resolved",
+    )
+    return StatisticalParticleData.from_resolved(
+        particles,
+        species=names,
+        registry=ids,
+        water_index=len(ids),
+        capacity=core,
+        buffer_capacity=buffer,
+        attempts=0,
+    )
+
+
+def _on_backend(session, backend):
+    """Choose the implementation exercised by a parameterized test.
+
+    Args:
+        session: Native CPU transport session.
+        backend: NumPy, Warp CPU or CUDA selection.
+
+    Returns:
+        Session on the selected backend.
+    """
+    if backend == "numpy":
+        return session
+    warp = pytest.importorskip("warp")
+    if backend == "cuda:0" and not warp.is_cuda_available():
+        pytest.skip("physical CUDA device unavailable")
+    from particula.gpu.statistical_transport import (
+        WarpStatisticalParticleTransport,
+    )
+
+    return WarpStatisticalParticleTransport(session, device=backend)
+
+
+def _read_session(session):
+    """Get a CPU state for inspecting the backend under test.
+
+    Args:
+        session: NumPy or Warp transport session.
+
+    Returns:
+        Native session with the current weight ledgers and row boundaries.
+    """
+    return (
+        session
+        if isinstance(session, StatisticalParticleTransport)
+        else session.to_cpu()
+    )
+
+
+def _make_plumes():
+    """Fit sulfate-rich and carbon-rich plumes with one distinct species each."""
+    generator = np.random.default_rng(82)
+    populations = []
+    for names, registry, volume in [
+        (("sulfate", "carbon"), (4, 2), 0.7),
+        (("organic", "sulfate"), (7, 4), 2.1),
+    ]:
+        fraction = generator.uniform(0.05, 0.3, 96)
+        dry = generator.uniform(0.99, 1.01, 96) * 1e-18
+        masses = np.column_stack(
+            (dry * (1 - fraction), dry * fraction, dry * 0.05)
+        )
+        populations.append(
+            _fit_parcel(names, registry, masses, np.zeros(96), volume, 8, 12)
+        )
+    return populations
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_alternating_exchange_keeps_both_plume_spectra(backend):
+    """Compare 48 half-hourly transfers with independent source-mixture CDFs."""
+    plumes = _make_plumes()
+    cpu = StatisticalParticleTransport.from_populations(*plumes)
+    session = _on_backend(cpu, backend)
+    diameter = np.geomspace(85e-9, 135e-9, 15)
+    fraction = np.r_[0, np.geomspace(0.001, 1, 20)]
+    originals = []
+    for plume in plumes:
+        curves = plume.get_distributions(0, diameter, fraction)
+        for name in ("species_by_size", "species_by_fraction"):
+            local = curves[name]
+            curves[name] = np.zeros((3, local.shape[1]))
+            for column, species in enumerate(plume.species):
+                curves[name][cpu.species.index(species)] = local[column]
+        originals.append(curves)
+    proportions = np.eye(2)
+    for step in range(48):
+        donor = step % 2
+        exchanged = proportions[donor] * 0.125
+        proportions[1 - donor] += exchanged
+        proportions[donor] -= exchanged
+        session.exchange(donor, 0.125)
+        if step in (0, 1, 23, 47):
+            current = _read_session(session)
+            for parcel in (0, 1):
+                curves = current.get_distributions(parcel, diameter, fraction)
+                for key, actual in curves.items():
+                    expected = sum(
+                        weight * original[key]
+                        for weight, original in zip(
+                            proportions[parcel], originals, strict=True
+                        )
+                    )
+                    np.testing.assert_allclose(
+                        actual,
+                        expected,
+                        rtol=1e-13,
+                        atol=1e-30 if key != "number" else 1e-13,
+                    )
+                inventory = current.get_inventory(parcel)
+                np.testing.assert_allclose(
+                    inventory["species_mass"],
+                    curves["species_by_fraction"][:, -1],
+                    rtol=2e-7,
+                    atol=0,
+                )
+                assert inventory["number_density"] == pytest.approx(
+                    inventory["number"] / plumes[parcel].volume[0]
+                )
+                assert inventory["water"] == pytest.approx(
+                    sum(
+                        weight * plume.water_mass_inventory[0]
+                        for weight, plume in zip(
+                            proportions[parcel], plumes, strict=True
+                        )
+                    ),
+                    abs=1e-31,
+                )
+    assert (
+        max(
+            len(_read_session(session).get_row_members(parcel))
+            for parcel in (0, 1)
+        )
+        <= 20
+    )
+
+
+def _make_charged_pair(charges, buffer=0):
+    """Create narrow interleaved charged modes at unequal parcel volumes.
+
+    Args:
+        charges: Two lists of elementary charges, one list per source.
+        buffer: Additional receiving slots per parcel.
+
+    Returns:
+        Session with two independently fitted parcels.
+    """
+    return StatisticalParticleTransport.from_populations(
+        *[
+            _fit_parcel(
+                ("carbon",),
+                (1,),
+                np.array([[1 + 0.02 * parcel, 0], [1.01 + 0.02 * parcel, 0]])
+                * 1e-18,
+                local,
+                1 + parcel,
+                2,
+                buffer,
+                weights=[2.0, 3.0],
+            )
+            for parcel, local in enumerate(charges)
+        ]
+    )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_charged_admission_overflow_and_complete_transfer(backend):
+    """Compatible modes fill the receiver exactly and incompatible modes roll back."""
+    for charges, admissible in [
+        (([1, -1], [-1, 1]), True),
+        (([1, -1], [0, 2]), False),
+    ]:
+        original = _make_charged_pair(charges)
+        session = _on_backend(original, backend)
+        before = _read_session(session)
+        expected_charge = before.get_inventory(0)["charge"]
+        if admissible:
+            original_receiver_charge = before.get_inventory(1)["charge"]
+            for fraction in (0.5, 1.0):
+                session.exchange(0, fraction)
+            after = _read_session(session)
+            assert len(after.get_row_members(1)) == 2
+            assert not after.get_row_members(0)
+            assert (
+                after.get_inventory(1)["charge"]
+                == expected_charge + original_receiver_charge
+            )
+        else:
+            weights = before._weights.copy()
+            starts = before._starts.copy()
+            with pytest.raises(OverflowError, match="capacity"):
+                session.exchange(0, 0.5)
+            after = _read_session(session)
+            np.testing.assert_array_equal(after._weights, weights)
+            np.testing.assert_array_equal(after._starts, starts)
+            np.testing.assert_array_equal(after._applied, before._applied)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_regroup_threshold_and_cloud_initialization(backend):
+    """Exercise equality, quarter-gap blending and disabled checks on a wet parcel."""
+    wet = _fit_parcel(("carbon",), (3,), [[1e-18, 1e-11]], [0], 1, 1, 0)
+    session = _on_backend(
+        StatisticalParticleTransport.from_populations(wet), backend
+    )
+    assert session.regroup(0).gap == 0
+    assert session.regroup(0, target=0, threshold=0).requested == 0
+    assert session.regroup(0, target=0.001).requested == 0
+    result = session.regroup(0, target=0)
+    assert (result.gap, result.remaining_gap, result.requested) == (40, 30, 1)
+    with pytest.raises(ValueError, match="two parcels"):
+        session.exchange(0, 0.5)
+
+
+def test_archive_restores_layout_and_allocation(tmp_path):
+    """Checkpoint a mixed pair, then compare subsequent transfer and regroup."""
+    session = StatisticalParticleTransport.from_populations(*_make_plumes())
+    session.exchange(0, 0.25)
+    session.regroup(1, target=1)
+    path = tmp_path / "mixed.npz"
+    save_statistical_transport(path, session)
+    restored = load_statistical_transport(path)
+    for state in (session, restored):
+        state.exchange(1, 0.37)
+        state.regroup(0, target=0.5, threshold=5)
+    for field in ("_weights", "_starts", "_applied", "_mapped"):
+        np.testing.assert_array_equal(
+            getattr(session, field), getattr(restored, field)
+        )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_repeated_direct_moves_preserve_conditional_shapes(backend):
+    """A high-count fitted row splits while cheap neighbours merge at fixed capacity."""
+    fit, _ = _make_plumes()
+    fit.boxes[0].weight[3] *= 50
+    session = StatisticalParticleTransport.from_populations(fit)
+    initial = [tuple(row) for row in session.get_row_members(0)]
+    driver = _on_backend(session, backend)
+    diameter = np.geomspace(90e-9, 140e-9, 12)
+    fraction = np.linspace(0, 1, 17)
+    expected = fit.get_distributions(0, diameter, fraction)
+    for field in ("species_by_size", "species_by_fraction"):
+        expected[field] = expected[field][
+            [fit.species.index(name) for name in session.species]
+        ]
+    moves = 0
+    for step in range(12):
+        result = driver.regroup(0, target=1 - step % 2, threshold=2)
+        moves += result.moved
+        assert result.remaining_gap < 2
+    current = _read_session(driver)
+    assert moves > 0
+    assert [tuple(row) for row in current.get_row_members(0)] != initial
+    assert len(current.get_row_members(0)) == fit.capacity
+    for key, curve in current.get_distributions(0, diameter, fraction).items():
+        np.testing.assert_allclose(curve, expected[key], rtol=1e-13, atol=1e-30)
+    np.testing.assert_array_equal(fit.boxes[0].rng, [0, 0])
+
+
+@pytest.mark.parametrize("backend", ["cpu", "cuda:0"])
+def test_independent_schedule_matches_cpu_layout(backend):
+    """Reverse independent box checks around transfers and compare every boundary."""
+    source = _make_charged_pair(([1, -1], [-1, 1]), buffer=1)
+    expected = _make_charged_pair(([1, -1], [-1, 1]), buffer=1)
+    device = _on_backend(source, backend)
+    for step in range(6):
+        for session, order in [(expected, (0, 1)), (device, (1, 0))]:
+            session.exchange(step % 2, 0.25)
+            for parcel in order:
+                session.regroup(parcel, target=(step + parcel) % 2, threshold=5)
+        current = _read_session(device)
+        np.testing.assert_array_equal(current._starts, expected._starts)
+        np.testing.assert_array_equal(current._weights, expected._weights)
+        np.testing.assert_array_equal(current._applied, expected._applied)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_diameter_cap_admits_into_last_buffer_slot(backend):
+    """A third size class occupies the final incoming row, including disjoint IDs."""
+    first = _fit_parcel(
+        ("carbon",), (2,), [[1e-18, 0], [1.5e-18, 0]], [0, 0], 1, 2, 0
+    )
+    second = _fit_parcel(("sulfate",), (7,), [[1e-18, 0]], [0], 2, 1, 2)
+    driver = _on_backend(
+        StatisticalParticleTransport.from_populations(first, second), backend
+    )
+    driver.exchange(0, 0.5)
+    current = _read_session(driver)
+    rows = current.get_row_inventories(1)
+    np.testing.assert_array_equal(rows["role"], [0, 3, 3])
+    np.testing.assert_allclose(
+        rows["species_mass"].sum(axis=0), [1.25e-18, 1e-18], rtol=1e-15, atol=0
+    )
+    for members in current.get_row_members(1):
+        diameter = current._diameter[members]
+        assert diameter.max() <= 1.10 * diameter.min()
+    weights = current._weights.copy()
+    with pytest.raises(OverflowError, match="resolution"):
+        driver.exchange(0, 1e-30)
+    np.testing.assert_array_equal(_read_session(driver)._weights, weights)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_empty_transport(backend):
+    """Empty sources keep zero inventories and zero rows on every device."""
+    empty = _fit_parcel(
+        ("carbon",), (2,), [[0, 0]], [0], 1, 1, 1, weights=[0.0]
+    )
+    source = StatisticalParticleTransport.from_populations(empty, empty.copy())
+    driver = _on_backend(source, backend)
+    driver.exchange(0, 1)
+    assert driver.regroup(1).requested == 0
+    assert _read_session(driver).get_row_inventories(1)[
+        "species_mass"
+    ].shape == (0, 1)
+
+
+@pytest.mark.parametrize("corruption", ["weight", "charge", "diameter"])
+def test_checkpoint_rejects_changed_inventory_or_incompatible_rows(
+    tmp_path, corruption
+):
+    """Reject mass creation and a class or width violation introduced on disk."""
+    diameter_case = corruption == "diameter"
+    if diameter_case:
+        first = _fit_parcel(("carbon",), (1,), [[1e-18, 0]], [0], 1, 1, 1)
+        second = _fit_parcel(("carbon",), (1,), [[1e-17, 0]], [0], 1, 1, 1)
+        session = StatisticalParticleTransport.from_populations(first, second)
+    else:
+        session = _make_charged_pair(([1, -1], [-1, 1]))
+    session.exchange(0, 0.25)
+    path = tmp_path / "checkpoint.npz"
+    save_statistical_transport(path, session)
+    with np.load(path, allow_pickle=False) as archive:
+        fields = dict(archive)
+    if corruption == "weight":
+        fields["weights"] *= 2
+    else:
+        last_row = session.get_row_members(1)[-1]
+        fields["starts"][1, last_row[0]] = False
+    np.savez(path, **fields)
+    with pytest.raises(ValueError, match="multiplicities|incompatible"):
+        load_statistical_transport(path)
