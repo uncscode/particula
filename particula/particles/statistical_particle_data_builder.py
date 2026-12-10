@@ -61,10 +61,14 @@ class StatisticalParticleDataBuilder:
         Returns:
             This builder for chaining. Scalar volume is broadcast when
             building.
+
+        Raises:
+            ImportError: A unit other than ``m^3`` requires optional Pint.
         """
-        self._volume = np.asarray(volume, dtype=float) * get_unit_conversion(
-            units, "m^3"
-        )
+        values = np.array(volume, dtype=float, copy=True)
+        if units != "m^3":
+            values *= get_unit_conversion(units, "m^3")
+        self._volume = values
         return self
 
     def set_capacity(self, core: int, buffer: int = 384) -> Self:
