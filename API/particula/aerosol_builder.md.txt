@@ -14,7 +14,7 @@ Fluent assembly of an identity-preserving native Aerosol.
 logger = logging.getLogger('particula')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L11-L11)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L14-L14)
 
 ## particula.aerosol_builder.AerosolBuilder
 
@@ -31,7 +31,7 @@ Retain three supplied CPU containers and validate them at build time.
 No default containers, copies, species filtering, or physics configuration
 are created. Repeated builds share the supplied data by identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L14-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L17-L88)
 
 ### particula.aerosol_builder.AerosolBuilder.environment
 
@@ -41,7 +41,7 @@ are created. Repeated builds share the supplied data by identity.
 environment: EnvironmentData | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L29-L29)
 
 ### particula.aerosol_builder.AerosolBuilder.gas
 
@@ -51,17 +51,17 @@ environment: EnvironmentData | None = None
 gas: GasData | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L28-L28)
 
 ### particula.aerosol_builder.AerosolBuilder.particles
 
 *attribute* · *instance attribute*
 
 ```python
-particles: ParticleData | None = None
+particles: ParticleData | StatisticalParticleData | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L27-L27)
 
 ### particula.aerosol_builder.AerosolBuilder.required_parameters
 
@@ -85,28 +85,28 @@ def __init__() -> None
 
 Require particles, gas, and environment for every build.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L21-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L24-L29)
 
 ### particula.aerosol_builder.AerosolBuilder.build
 
 *method*
 
 ```python
-def build() -> Aerosol
+def build() -> Aerosol[ParticleData | StatisticalParticleData]
 ```
 
 Construct a fresh aggregate holding the exact supplied containers.
 
 **Returns**
 
-- (`Aerosol`) — Native Aerosol after structural and representation admission.
+- (`Aerosol[ParticleData | StatisticalParticleData]`) — Native Aerosol after structural and representation admission.
 
 **Raises**
 
 - `ValueError` — If any component is missing or invalid.
 - `TypeError` — If a supplied component has the wrong container type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L57-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L71-L88)
 
 ### particula.aerosol_builder.AerosolBuilder.set_environment
 
@@ -118,7 +118,7 @@ def set_environment(environment: EnvironmentData, environment_units: str | None 
 
 Retain environment; optional builder-protocol units are ignored.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L46-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L60-L69)
 
 ### particula.aerosol_builder.AerosolBuilder.set_gas
 
@@ -130,19 +130,28 @@ def set_gas(gas: GasData, gas_units: str | None = None) -> AerosolBuilder
 
 Retain full gas data; optional builder-protocol units are ignored.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L37-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L51-L58)
 
 ### particula.aerosol_builder.AerosolBuilder.set_particles
 
 *method*
 
 ```python
-def set_particles(particles: ParticleData, particles_units: str | None = None) -> AerosolBuilder
+def set_particles(particles: ParticleData | StatisticalParticleData, particles_units: str | None = None) -> AerosolBuilder
 ```
 
-Retain particles; optional builder-protocol units are ignored.
+Retain an ordinary or statistical CPU population for construction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L28-L35)
+**Parameters**
+
+- `particles` (`ParticleData | StatisticalParticleData`) — Native particle container to retain by identity.
+- `particles_units` (`str | None`) (default: `None`) — Optional builder-protocol units; the population already stores SI data.
+
+**Returns**
+
+- (`AerosolBuilder`) — This aerosol builder for chaining.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_builder.py#L31-L49)
 
 ### particula.aerosol_builder.AerosolBuilder.check_keys
 

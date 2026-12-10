@@ -20,7 +20,7 @@ def _finalize_species(masses: NDArray[np.float64], weights: NDArray[np.float64],
 
 Limit evaporation first, then uptake against gas plus actual release.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L96-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L113-L150)
 
 ## particula.dynamics.condensation._native_step._weighted_sum
 
@@ -32,7 +32,7 @@ def _weighted_sum(values: NDArray[np.float64], weights: NDArray[np.float64]) -> 
 
 Sum species inventory independently of cancellation/reduction order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L77-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L94-L110)
 
 ## particula.dynamics.condensation._native_step.finalize_native_transfer
 
@@ -70,7 +70,7 @@ request to evaporate more mass than a particle owns.
 - `ValueError` — If proposals have invalid shape/values or a transfer cannot
 be represented conservatively with finite floating-point storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L136-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L153-L203)
 
 ## particula.dynamics.condensation._native_step.retire_evaporated_slots
 
@@ -86,7 +86,7 @@ The particle no longer exists: clear its count and charge, preserving
 fixed storage and every surviving particle. No gas-phase charge model is
 implied. Density-grid populations retain their prescribed bin semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L64-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L81-L91)
 
 ## particula.dynamics.condensation._native_step.validate_native_step_storage
 
@@ -96,9 +96,21 @@ implied. Density-grid populations retain their prescribed bin semantics.
 def validate_native_step_storage(particle: ParticleData, gas: GasData, update_gases: bool) -> None
 ```
 
-Reject read-only destinations and aliases with any protected field.
+Check the storage touched by a native condensation step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L29-L61)
+**Parameters**
+
+- `particle` (`ParticleData`) — CPU particle state whose mass array will be updated.
+- `gas` (`GasData`) — CPU gas state providing concentration and protected material fields.
+- `update_gases` (`bool`) — Whether gas concentration is also a write destination.
+
+**Raises**
+
+- `ValueError` — A write destination is read-only or aliases another field.
+- `NotImplementedError` — Condensation on statistical storage is
+unsupported.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/_native_step.py#L29-L78)
 
 ## particula.dynamics.condensation._native_step.validate_native_time_step
 

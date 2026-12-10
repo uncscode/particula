@@ -28,7 +28,7 @@ def box_view(aerosol, box)
 
 Expose one staged box through existing native container types.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L87-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L105-L133)
 
 ## particula._cpu_batch.detached
 
@@ -40,7 +40,7 @@ def detached(aerosol)
 
 Stage independent containers preserving population metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L77-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L95-L102)
 
 ## particula._cpu_batch.duration
 
@@ -64,7 +64,7 @@ def publish(aerosol, candidate, writers)
 
 Publish selected fields by identity with rollback on write failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L118-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L136-L148)
 
 ## particula._cpu_batch.validate
 
@@ -74,6 +74,19 @@ Publish selected fields by identity with rollback on write failure.
 def validate(aerosol, writers=())
 ```
 
-Validate original storage before detached copies can hide defects.
+Validate CPU batch storage before staging a process update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L58-L74)
+**Parameters**
+
+- `aerosol` — Native CPU aerosol whose owned arrays may receive updates.
+- `writers` (default: `()`) — Names of destination arrays that must be writable and independent.
+
+**Raises**
+
+- `TypeError` — The aggregate is not a native Aerosol.
+- `ValueError` — A population, environment, extension layout or write target
+is invalid.
+- `NotImplementedError` — Statistical storage has no CPU batch dynamics
+implementation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L58-L92)

@@ -139,7 +139,7 @@ checkpointing, analysis, or continuing with CPU-based operations.
 > >>> wp.synchronize()
 > >>> result = from_warp_environment_data(gpu_environment, sync=False)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L611-L653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L616-L658)
 
 ## particula.gpu.conversion.from_warp_gas_data
 
@@ -204,7 +204,7 @@ two-dimensional ``(n_boxes, n_species)`` mask, or differs by box.
 > >>> result = from_warp_gas_data(gpu_data)
 > >>> print(result.name)  # ["species_0", "species_1"]
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L489-L608)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L494-L613)
 
 ## particula.gpu.conversion.from_warp_particle_data
 
@@ -243,7 +243,7 @@ synchronization or readback.
 > >>> data1 = from_warp_particle_data(gpu_data1, sync=False)
 > >>> data2 = from_warp_particle_data(gpu_data2, sync=False)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L436-L486)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L441-L491)
 
 ## particula.gpu.conversion.gpu_context
 
@@ -287,7 +287,7 @@ directly.
 > ...         gpu_data = physics_step(gpu_data, dt)
 > >>> result = from_warp_particle_data(gpu_data)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L656-L693)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L661-L698)
 
 ## particula.gpu.conversion.to_per_box_partitioning
 
@@ -318,7 +318,7 @@ for callers that previously kept a one-dimensional shared mask.
 
 - `ValueError` — If shape or binary values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L394-L433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L399-L438)
 
 ## particula.gpu.conversion.to_warp_environment_data
 
@@ -357,7 +357,7 @@ simulations.
 > >>> gpu_environment.temperature.shape
 > (1,)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L202-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L207-L267)
 
 ## particula.gpu.conversion.to_warp_gas_data
 
@@ -428,7 +428,7 @@ Use this for long GPU-resident simulations where you want to:
 > >>> vp = np.array([[1000.0, 500.0, 200.0], [1000.0, 500.0, 200.0]])
 > >>> gpu_gas = to_warp_gas_data(gas_data, vapor_pressure=vp)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L265-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L270-L396)
 
 ## particula.gpu.conversion.to_warp_particle_data
 
@@ -448,6 +448,7 @@ Use this for long GPU-resident simulations where you want to:
 Explicit discrete and resolved distributions retain their kind. Tagged
 PDFs reject before Warp availability checks or uploads because no GPU
 radius-grid algorithm is supported. Untagged storage is not transferable.
+Use to_warp_statistical_particles for fitted statistical populations.
 
 **Parameters**
 
@@ -461,7 +462,7 @@ radius-grid algorithm is supported. Untagged storage is not transferable.
 
 **Raises**
 
-- `ValueError` — If tagged data is malformed or uses continuous_pdf.
+- `ValueError` — Data is untagged, malformed, continuous PDF or statistical.
 - `RuntimeError` — If Warp is not available or device not found.
 
 > **Example**
@@ -471,4 +472,4 @@ radius-grid algorithm is supported. Untagged storage is not transferable.
 > >>> len(gpu_data.masses.shape)
 > 3
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L120-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/conversion.py#L120-L204)

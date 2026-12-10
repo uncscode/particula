@@ -30,7 +30,7 @@ Count the nonempty, unique gas names without changing their order.
 
 - `ValueError` — If names are missing, blank, or duplicated.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L30-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L33-L54)
 
 ## particula.aerosol_validation._require_containers
 
@@ -44,7 +44,7 @@ Check all top-level types before inspecting any stored fields.
 
 **Parameters**
 
-- `particles` (`object`) — Candidate particle container.
+- `particles` (`object`) — Ordinary or statistical CPU particle container.
 - `gas` (`object`) — Candidate gas container.
 - `environment` (`object`) — Candidate environment container.
 
@@ -52,7 +52,7 @@ Check all top-level types before inspecting any stored fields.
 
 - `TypeError` — If an input is not its required CPU container.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L54-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L57-L77)
 
 ## particula.aerosol_validation._require_shape
 
@@ -74,14 +74,14 @@ Require a raw NumPy array with the indicated rank and exact shape.
 
 - `ValueError` — If the field is not an array of the required shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L13-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L16-L30)
 
 ## particula.aerosol_validation.validate_aerosol_structure
 
 *function*
 
 ```python
-def validate_aerosol_structure(particles: ParticleData, gas: GasData, environment: EnvironmentData) -> None
+def validate_aerosol_structure(particles: ParticleData | StatisticalParticleData, gas: GasData, environment: EnvironmentData) -> None
 ```
 
 Check raw CPU container dimensions and full ordered gas-name metadata.
@@ -92,7 +92,7 @@ ratio and gas widths do not prove that their species order agrees.
 
 **Parameters**
 
-- `particles` (`ParticleData`) — Particle storage with nonempty box axis.
+- `particles` (`ParticleData | StatisticalParticleData`) — Ordinary particle arrays or statistical boxes. Statistical packets undergo separate representation validation.
 - `gas` (`GasData`) — Ordered gas storage, including nonpartitioning species.
 - `environment` (`EnvironmentData`) — Per-box state with ratio lanes for every gas species.
 
@@ -105,4 +105,4 @@ ratio and gas widths do not prove that their species order agrees.
 - `TypeError` — If any top-level input is not its required CPU container.
 - `ValueError` — If stored fields or cross-container shapes are malformed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L75-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol_validation.py#L80-L157)

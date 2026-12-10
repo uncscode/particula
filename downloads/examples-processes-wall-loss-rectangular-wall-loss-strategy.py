@@ -81,6 +81,16 @@ T = 298.15  # K
 P = 101325.0  # Pa
 
 # %% [markdown]
+# ### Which side is vertical?
+#
+# Set the last entry of `chamber_dimensions` to the vertical height.
+# Rotating this box to make its 1.0 m side vertical preserves its volume
+# but changes deposition. For the bin at 981.7 nm radius, the coefficient
+# falls from 1.55 × 10⁻⁴ s⁻¹ with dimensions (1.0, 1.2, 0.8) to
+# 1.24 × 10⁻⁴ s⁻¹ with (0.8, 1.2, 1.0). At the greater height the
+# floor area per unit air volume is smaller. To check your chamber setup,
+# compare the same size bin in `loss_coefficient` for both orientations.
+#
 # ## Distinguish coefficient from rate
 #
 # `loss_coefficient` returns kᵢ in s⁻¹. `rate` combines that coefficient with

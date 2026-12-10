@@ -10,6 +10,7 @@ Import all the particle classes and functions, so they can be accessed from
 **Modules**
 
 - `particula.particles._population`
+- `particula.particles._statistical`
 - `particula.particles.activity_builders`
 - `particula.particles.activity_factories`
 - `particula.particles.activity_strategies`
@@ -23,6 +24,9 @@ Import all the particle classes and functions, so they can be accessed from
 - `particula.particles.prepared_activity`
 - `particula.particles.properties`
 - `particula.particles.slot_management`
+- `particula.particles.statistical_archive`
+- `particula.particles.statistical_particle_data`
+- `particula.particles.statistical_particle_data_builder`
 - `particula.particles.surface_builders`
 - `particula.particles.surface_factories`
 - `particula.particles.surface_strategies`

@@ -42,9 +42,23 @@ The GPU module enables:
 def __getattr__(name: str) -> Any
 ```
 
-Lazily resolve optional Warp-backed support and transfer symbols.
+Resolve a public GPU symbol on first access and cache it in this module.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/__init__.py#L88-L122)
+**Parameters**
+
+- `name` (`str`) — Requested device type, availability flag or transfer helper.
+
+**Returns**
+
+- (`Any`) — The availability flag, requested type or callable.
+
+**Raises**
+
+- `AttributeError` — The module does not export the requested name.
+- `RuntimeError` — A requested device type requires an unavailable Warp.
+- `ImportError` — The statistical transfer module cannot import Warp.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/__init__.py#L90-L144)
 
 **Modules**
 
@@ -55,4 +69,5 @@ Lazily resolve optional Warp-backed support and transfer symbols.
 - `particula.gpu.population_metadata`
 - `particula.gpu.properties`
 - `particula.gpu.species_mapping`
+- `particula.gpu.statistical_particles`
 - `particula.gpu.warp_types`
