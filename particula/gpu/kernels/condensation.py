@@ -3443,9 +3443,7 @@ def condensation_step_gpu(
     API.
 
     Args:
-        particles: GPU-resident particle data or a
-            WarpStatisticalCondensation binding. For a statistical binding,
-            prepare sidecars and species maps against its physical nodes.
+        particles: GPU-resident particle data container.
         gas: GPU-resident gas data container.
         temperature: Direct scalar or per-box Warp temperature [K], or ``None``
             when ``environment`` supplies it.
@@ -3480,17 +3478,8 @@ def condensation_step_gpu(
         ValueError: If preflight rejects the containers, inputs, sidecars, or
             output ownership, or if a post-launch runtime validation fails.
     """
-    from particula.gpu.statistical_condensation import (
-        WarpStatisticalCondensation,
-    )
-
-    shape = (
-        particles
-        if isinstance(particles, WarpStatisticalCondensation)
-        else None
-    )
     call = _prepare_condensation_step_gpu(
-        shape.nodes if shape is not None else particles,
+        particles,
         gas,
         temperature,
         pressure,
@@ -3511,7 +3500,4 @@ def condensation_step_gpu(
     result = _enqueue_prepared_condensation_call(call)
     if call.provider is not None and int(call.failure.numpy()[0]):
         raise ValueError(call.provider.failure_message())
-    if shape is not None:
-        shape._elapsed += time_step
-        return shape, result[1]
     return result

@@ -120,8 +120,8 @@ water lane and flank resolution.
 
 For a direct call, construct `WarpStatisticalCondensation` from
 `particula.gpu.statistical_condensation`, bind the ordinary condensation
-species map and sidecars to its `nodes`, then pass the wrapper to
-`condensation_step_gpu`. Call `to_cpu()` to recover statistical particles.
+species map and sidecars to its `nodes`, then call `step(gas, temperature, pressure, time_step, **options)` on
+the statistical binding. It calls the native four-stage solver. Call `to_cpu()` to recover statistical particles.
 The number of resident evaluation points depends on the fit and requested
 flank resolution. Time complete synchronized steps and measure snapshot
 cost separately when comparing against resolved storage.

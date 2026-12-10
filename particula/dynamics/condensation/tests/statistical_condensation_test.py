@@ -362,7 +362,7 @@ def test_direct_shape_binding_matches_native_multivapor(device):
     )
     options = dict(config.kwargs, species_binding=binding)
     del options["scratch_buffers"]
-    result, _ = condensation_step_gpu(shape, config.g, **options)
+    result, _ = shape.step(config.g, **options)
     condensation_step_gpu(reference.p, reference.g, **reference.kwargs)
     assert result is shape
     restored = shape.to_cpu()
