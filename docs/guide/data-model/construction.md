@@ -189,14 +189,26 @@ liquid water, identify its column explicitly. The fitter preserves water and
 signed charge separately. Each box chooses its own hard dry-mass window.
 
 ```python
-from particula.particles import StatisticalParticleData
+import numpy as np
+from particula.particles import StatisticalParticleData, create_resolved_particle_data
 
-# resolved has three material columns: sulfate, organic material, liquid water.
+# Compress 32 equal-count members into four statistical rows.
+dry_mass = np.linspace(0.9e-18, 1.1e-18, 32)  # kg per member
+organic_fraction = np.linspace(0.1, 0.4, 32)
+resolved = create_resolved_particle_data(
+    masses=np.column_stack((
+        dry_mass * (1 - organic_fraction),  # sulfate
+        dry_mass * organic_fraction,
+        dry_mass * 0.2,                     # liquid water
+    )),
+    density=[1770.0, 1400.0, 1000.0],  # kg/m³, in column order
+    volume=1.0,  # m³ of air
+)
 particles = StatisticalParticleData.from_resolved(
     resolved,
     species=("sulfate", "organic"),
     water_index=2,
-    capacity=512,
+    capacity=4,
     attempts=20,
 )
 curves = particles.get_distributions(
