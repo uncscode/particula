@@ -8,6 +8,12 @@ from typing import ClassVar
 
 import numpy as np
 
+from particula.particles._statistical.condensation_shape import (
+    _draw_shape_members,
+    _get_node_inventory,
+    _get_shape_cdfs,
+    _validate_shape,
+)
 from particula.particles.particle_data import ParticleData
 
 # Dimension symbols: R live rows, G occupied subgroups, S dry materials,
@@ -198,6 +204,10 @@ class StatisticalParticleBox:
                 continuation value is inconsistent with the layout.
         """
         packet = self.packet
+        if "node_mass" in packet:
+            _validate_shape(packet, species)
+            self._validate_live_state(len(packet["total"]), capacity, buffer)
+            return
         if not set(
             _SCHEMA
         ) <= packet.keys() or packet.keys() - _SCHEMA.keys() - {"exact_mass"}:
@@ -321,6 +331,17 @@ class StatisticalParticleBox:
         )
 
         packet = self.packet
+        if "node_mass" in packet:
+            from particula.particles._statistical.condensation_shape import (
+                _get_node_inventory,
+                _sum_by_group,
+            )
+
+            return self.weight[:, None] * _sum_by_group(
+                packet["row"],
+                _get_node_inventory(packet)[:, :-1],
+                len(self.weight),
+            )
         if "exact_mass" in packet:
             return packet["exact_mass"] * self.weight[:, None]
         return (packet["total"] * self.weight)[
@@ -665,7 +686,9 @@ class StatisticalParticleData:
         Returns:
             One resolved CPU box with dry species in registry order, water in
             the final column and row source weights as multiplicities. Exact
-            rows retain their source masses.
+            rows retain their source masses. Evolved rows stratify draws along
+            each flank and balance their mean coordinate to preserve the
+            represented number and each material inventory.
 
         Raises:
             ValueError: The diagnostic seed is negative or is not an integer.
@@ -678,6 +701,18 @@ class StatisticalParticleData:
             raise ValueError("diagnostic seed must be a nonnegative integer")
         box_state = self.boxes[box]
         packet = box_state.packet
+        if "node_mass" in packet:
+            values, weights, charges = _draw_shape_members(
+                packet, box_state.weight, seed
+            )
+            return ParticleData(
+                masses=values[None],
+                population=weights[None],
+                charge=charges[None],
+                density=np.r_[packet["rho"], 1000.0],
+                volume=self.volume[[box]],
+                distribution_type="particle_resolved",
+            )
         if "exact_mass" in packet:
             mass, water, charge = (
                 packet["exact_mass"],
@@ -740,6 +775,13 @@ class StatisticalParticleData:
             raise ValueError(
                 "expected ordered nonnegative diameters and fractions in [0,1]"
             )
+        if "node_mass" in packet:
+            return _get_shape_cdfs(
+                packet,
+                diameter_cutoffs,
+                fraction_cutoffs,
+                box_state.weight[packet["row"]],
+            )
         species_count = self.n_species
         number = np.zeros(len(diameter_cutoffs))
         mass = np.zeros(len(diameter_cutoffs))
@@ -798,6 +840,16 @@ class StatisticalParticleData:
         mean_diameters = np.full(self.n_boxes, np.nan)
         for box_index, box in enumerate(self.boxes):
             packet = box.packet
+            if "node_mass" in packet:
+                weights = (
+                    _get_node_inventory(packet)[:, :-1].sum(1)
+                    * box.weight[packet["row"]]
+                )
+                if weights.any():
+                    mean_diameters[box_index] = np.average(
+                        packet["target"], weights=weights
+                    )
+                continue
             if len(box.weight):
                 subgroup_packet = (
                     packet

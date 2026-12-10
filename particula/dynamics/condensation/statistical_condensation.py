@@ -1,0 +1,424 @@
+"""Bind fitted statistical shapes to the native fixed-step condensation law."""
+
+import json
+from dataclasses import dataclass
+from io import BytesIO
+from numbers import Integral
+from zipfile import ZIP_STORED, ZipFile
+
+import numpy as np
+
+from particula.aerosol import Aerosol
+from particula.particles._statistical.condensation_shape import (
+    _get_condensation_shape,
+    _get_shape_packet,
+    _refine_flanks,
+)
+from particula.particles.particle_data import ParticleData
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
+
+
+def _get_initial_cloud_allocation(packet, row_weights):
+    """Calculate the cloud allocation preceding the first physical change.
+
+    Args:
+        packet: Triangle shape before condensation.
+        row_weights: Source multiplicity for each fitted row.
+
+    Returns:
+        Cloud allocation fraction using the transport controller's wet
+        diameter and represented-number definition.
+    """
+    from particula.particles._statistical.condensation_shape import (
+        _get_node_inventory,
+    )
+
+    inventory = _get_node_inventory(packet)
+    wet_volume = (
+        inventory[:, :-1] @ (1 / packet["rho"]) + inventory[:, -1] / 1000.0
+    ) / packet["count"]
+    weighted = packet["count"] * row_weights[packet["row"]]
+    cloudy = (wet_volume >= np.pi / 6 * (2e-6) ** 3) & (inventory[:, -1] > 0)
+    scaled = min(1.0, weighted[cloudy].sum() / weighted.sum() / 0.08)
+    return scaled**2 * (3 - 2 * scaled)
+
+
+def _get_distinct_nodes(packet):
+    """Map active endpoints to distinct physical states within a subgroup.
+
+    Args:
+        packet: Material masses (kg) and multiplicities of triangle endpoints.
+
+    Returns:
+        First endpoint of each distinct state in stable encounter order, and
+        the corresponding physical-node index for every positive endpoint.
+    """
+    active = np.flatnonzero(packet["node_count"].ravel() > 0)
+    values = packet["node_mass"].reshape(-1, len(packet["rho"]) + 1)[active]
+    identities = np.column_stack(
+        (packet["edge_group"][active // 2], values.view(np.int64))
+    )
+    _, first, inverse = np.unique(
+        identities, axis=0, return_index=True, return_inverse=True
+    )
+    order = np.argsort(first)
+    return active[first[order]], np.argsort(order)[inverse]
+
+
+@dataclass
+class StatisticalCondensationLayout:
+    """Index of the positive shape-function nodes used by the physical solver.
+
+    The gas solver receives physical counts, air volume, elementary charges
+    and member masses in dry material order with a final liquid-water column.
+    Node count depends on occupied ranks and flanks, never resolved sample size.
+    """
+
+    template: StatisticalParticleData
+    packets: tuple
+    indices: tuple
+    node_index: tuple
+    water_index: int
+    flank_intervals: int
+
+    @classmethod
+    def from_particles(cls, particles, *, water_index=None, flank_intervals=1):
+        """Pack independent, positive-weight shape nodes in fixed box storage.
+
+        Args:
+            particles: Native statistical population (including buffer rows).
+            water_index: Solver material lane for liquid water, default last.
+            flank_intervals: Minimum integration intervals per fitted flank.
+
+        Returns:
+            Detached layout and a native weighted-node ParticleData. Idle slots
+            pad unequal boxes; all physical node arrays have float64 precision.
+        """
+        particles.validate_representation()
+        if water_index is None:
+            water_index = particles.n_species
+        if (
+            isinstance(water_index, bool)
+            or not isinstance(water_index, Integral)
+            or not 0 <= water_index <= particles.n_species
+        ):
+            raise ValueError(
+                "statistical water index is outside the material order"
+            )
+        material_order = np.insert(
+            np.arange(particles.n_species), water_index, particles.n_species
+        )
+        template = particles.copy()
+        packets = tuple(
+            _refine_flanks(_get_condensation_shape(box.packet), flank_intervals)
+            for box in template.boxes
+        )
+        indices, node_index = zip(
+            *(_get_distinct_nodes(packet) for packet in packets), strict=True
+        )
+        slots = max(1, max(map(len, indices)))
+        masses = np.zeros((particles.n_boxes, slots, particles.n_species + 1))
+        population = np.zeros((particles.n_boxes, slots))
+        charge = np.zeros_like(population)
+        for index, (box, packet, active) in enumerate(
+            zip(template.boxes, packets, indices, strict=True)
+        ):
+            size = len(active)
+            group = packet["edge_group"][active // 2]
+            masses[index, :size] = packet["node_mass"].reshape(
+                -1, particles.n_species + 1
+            )[active]
+            population[index, :size] = (
+                np.bincount(
+                    node_index[index],
+                    weights=packet["node_count"][packet["node_count"] > 0],
+                    minlength=size,
+                )
+                * box.weight[packet["row"][group]]
+            )
+            charge[index, :size] = packet["charge"][group]
+        nodes = ParticleData(
+            masses=masses[:, :, material_order],
+            population=population,
+            charge=charge,
+            density=np.r_[particles.density, 1000.0][material_order],
+            volume=particles.volume.copy(),
+            distribution_type="particle_resolved",
+        )
+        return cls(
+            template,
+            packets,
+            indices,
+            node_index,
+            int(water_index),
+            int(flank_intervals),
+        ), nodes
+
+    def to_bytes(self):
+        """Serialize the immutable statistical template for prepared restart.
+
+        Returns:
+            NPZ bytes with the original source layout and continuation state.
+        """
+        from particula.particles.statistical_archive import (
+            _pack_statistical_state,
+        )
+
+        header, arrays = _pack_statistical_state(self.template)
+        stream = BytesIO()
+        header["water_index"] = self.water_index
+        header["flank_intervals"] = self.flank_intervals
+        np.savez(stream, header=json.dumps(header), **arrays)
+        return stream.getvalue()
+
+    @classmethod
+    def from_bytes(cls, payload, current):
+        """Restore and cross-check shape ownership against resident node state.
+
+        Args:
+            payload: Immutable template archive bytes.
+            current: Native nodes restored from the resident checkpoint.
+
+        Returns:
+            Verified layout for continued fixed-step execution.
+        """
+        from particula.particles.statistical_archive import (
+            _unpack_statistical_state,
+        )
+
+        with ZipFile(BytesIO(payload)) as container:
+            entries = container.infolist()
+            if any(
+                entry.compress_type != ZIP_STORED for entry in entries
+            ) or sum(entry.file_size for entry in entries) > len(payload):
+                raise ValueError("invalid statistical template storage")
+        with np.load(BytesIO(payload), allow_pickle=False) as archive:
+            header = json.loads(archive["header"].item())
+            source = _unpack_statistical_state(
+                header,
+                {key: archive[key] for key in archive.files if key != "header"},
+            )
+        layout, initial = cls.from_particles(
+            source,
+            water_index=header["water_index"],
+            flank_intervals=header["flank_intervals"],
+        )
+        if (
+            current.masses.shape != initial.masses.shape
+            or not np.array_equal(current.volume, initial.volume)
+            or not np.array_equal(current.density, initial.density)
+        ):
+            raise ValueError("statistical checkpoint node layout differs")
+        live = current.population > 0
+        if not np.array_equal(
+            current.population[live], initial.population[live]
+        ) or not np.array_equal(current.charge[live], initial.charge[live]):
+            raise ValueError("statistical checkpoint node ownership differs")
+        return layout
+
+    def restore(self, nodes, elapsed):
+        """Assemble an owned statistical snapshot from the advanced nodes.
+
+        Args:
+            nodes: Updated native node fields with retirement already applied.
+            elapsed: Physical seconds advanced since the layout was bound.
+
+        Returns:
+            Native statistical particles with parcel-local deformed flanks.
+            Empty flanks, subgroups and rows retire. Surviving row identities,
+            roles and multiplicities retain their original meaning.
+        """
+        particles = self.template.copy()
+        for index, (box, packet, active) in enumerate(
+            zip(particles.boxes, self.packets, self.indices, strict=True)
+        ):
+            box.clock += elapsed
+            size = len(active)
+            values = packet["node_mass"].copy()
+            counts = packet["node_count"].copy()
+            dry_lanes = np.delete(np.arange(nodes.n_species), self.water_index)
+            canonical = np.r_[dry_lanes, self.water_index]
+            endpoints = np.flatnonzero(counts.ravel() > 0)
+            node_index = self.node_index[index]
+            values.reshape(-1, nodes.n_species)[endpoints] = nodes.masses[
+                index, :size
+            ][node_index][:, canonical]
+            alive = nodes.population[index, :size][node_index] > 0
+            counts.ravel()[endpoints[~alive]] = 0
+            # A zero tendency preserves the exact fitted packet and decoder.
+            if np.array_equal(values, packet["node_mass"]) and alive.all():
+                continue
+            edges = counts.sum(1) > 0
+            groups, edge_group = np.unique(
+                packet["edge_group"][edges], return_inverse=True
+            )
+            kept_rows, row = np.unique(
+                packet["row"][groups], return_inverse=True
+            )
+            if not packet["controller"]:
+                box.allocation[0] = _get_initial_cloud_allocation(
+                    packet, box.weight
+                )
+            box.packet = _get_shape_packet(
+                packet["registry"],
+                packet["rho"],
+                row,
+                packet["charge"][groups],
+                edge_group,
+                values[edges],
+                counts[edges],
+                packet["draws"][edges],
+                resolution=packet["resolution"][edges],
+                controller=True,
+            )
+            box.weight = box.weight[kept_rows]
+            box.role = box.role[kept_rows]
+            box.row_ids = box.row_ids[kept_rows]
+        particles.validate_representation()
+        return particles
+
+    def get_row_rates(self, rates):
+        """Sum node contributions to kg m⁻³ s⁻¹ by box, row and material.
+
+        Args:
+            rates: Native node rates already weighted per air volume.
+
+        Returns:
+            Occupied row contributions, zero padded through buffer capacity.
+        """
+        answer = np.zeros(
+            (self.template.n_boxes, self.template.n_particles, rates.shape[-1])
+        )
+        for index, (packet, active) in enumerate(
+            zip(self.packets, self.indices, strict=True)
+        ):
+            row = packet["row"][packet["edge_group"][active // 2]]
+            np.add.at(answer[index], row, rates[index, : len(active)])
+        return answer
+
+
+def _get_node_aerosol(process, aerosol):
+    """Construct the solver's statistical-node view with detached gas forcing.
+
+    Args:
+        process: Fixed-step solver with material order and flank resolution.
+        aerosol: Native aggregate containing fitted statistical particles.
+
+    Returns:
+        Shape layout and native aerosol for fixed-step condensation.
+    """
+    from particula.aerosol_validation import validate_aerosol_structure
+    from particula.particles.activity_strategies import (
+        ActivityKappaParameter,
+        ActivityNonIdealBinary,
+    )
+
+    validate_aerosol_structure(
+        aerosol.particles, aerosol.gas, aerosol.environment
+    )
+    process._validate_gas_schema(aerosol.gas)
+    strategy = process.condensation_strategy
+    _check_fixed_strategy(strategy)
+    water_index = process.statistical_water_index
+    if water_index is None:
+        water_index = aerosol.particles.n_species
+    activity = strategy.activity_strategy
+    required_water_index = water_index
+    if isinstance(activity, ActivityNonIdealBinary):
+        required_water_index = 0
+    elif isinstance(activity, ActivityKappaParameter):
+        required_water_index = activity.water_index
+    if required_water_index != water_index:
+        raise ValueError("statistical water index disagrees with activity")
+    if aerosol.fields.specs:
+        raise NotImplementedError(
+            "statistical condensation has no extension-field projection"
+        )
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        aerosol.particles,
+        water_index=water_index,
+        flank_intervals=process.statistical_flank_intervals,
+    )
+    return layout, Aerosol(
+        particles=nodes,
+        gas=aerosol.gas.copy(),
+        environment=aerosol.environment.copy(),
+    )
+
+
+def _check_fixed_strategy(strategy):
+    """Require a native fixed-step condensation law before binding its nodes."""
+    from particula.dynamics.condensation.condensation_strategies import (
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    )
+
+    if type(strategy) not in (
+        CondensationIsothermal,
+        CondensationIsothermalStaggered,
+        CondensationLatentHeat,
+    ):
+        raise NotImplementedError(
+            "statistical particles require native fixed-step condensation"
+        )
+
+
+def _validate_gas_writer(aerosol):
+    """Check original gas write ownership before detaching solver inputs.
+
+    Args:
+        aerosol: Caller-owned statistical boxes, gas and environment.
+
+    Raises:
+        ValueError: The gas writer overlaps itself or other state, or is
+            read-only.
+    """
+    from particula._array_validation import validate_writable_arrays
+
+    fields = {"particles.volume": aerosol.particles.volume}
+    for name in ("gas", "environment"):
+        for key, value in vars(getattr(aerosol, name)).items():
+            if isinstance(value, np.ndarray):
+                fields[f"{name}.{key}"] = value
+    for index, box in enumerate(aerosol.particles.boxes):
+        for key, value in (*vars(box).items(), *box.packet.items()):
+            if isinstance(value, np.ndarray):
+                fields[f"box.{index}.{key}"] = value
+    validate_writable_arrays(fields, ("gas.concentration",))
+
+
+def _execute_statistical(process, aerosol, time_step, sub_steps, context, time):
+    """Advance a batch transactionally with the existing native CPU box loop.
+
+    Args:
+        process: Configured native mass condensation runnable.
+        aerosol: Caller-owned statistical particle, gas and environment state.
+        time_step: Total physical duration (s).
+        sub_steps: Number of equal CPU steps.
+        context: Optional CPU box RNG context.
+        time: Starting physical time (s).
+
+    Returns:
+        The original aerosol with accepted substeps committed.
+    """
+    from particula._cpu_batch import duration
+    from particula.box_process import validate_time
+
+    step = duration(time_step, sub_steps)
+    validate_time(time)
+    if process.condensation_strategy.update_gases:
+        _validate_gas_writer(aerosol)
+    for substep in range(sub_steps):
+        layout, physical = _get_node_aerosol(process, aerosol)
+        process.execute(
+            physical, step, context=context, time=time + substep * step
+        )
+        if step:
+            state = layout.restore(physical.particles, step)
+            if process.condensation_strategy.update_gases:
+                np.copyto(aerosol.gas.concentration, physical.gas.concentration)
+            aerosol.particles.boxes = state.boxes
+    return aerosol

@@ -237,9 +237,8 @@ fitted boxes to explicit materials and volumes. The concrete
 population checkpoint, including buffered rows and RNG counters. Analysis
 snapshots can be reopened with `checkpoint=False`. Explicit device copies use
 `particula.gpu.to_warp_statistical_particles` and
-`particula.gpu.from_warp_statistical_particles`. This milestone supports CPU
-fitting, diagnostics, and storage transfers on Warp CPU and CUDA. Native
-condensation, coagulation and other dynamics require subsequent milestones.
+`particula.gpu.from_warp_statistical_particles`. The fit also supports
+[fixed-step condensation and evaporation](../processes/condensation.md#fixed-steps-with-statistical-particles).
 
 ### Regroup a fitted parcel or exchange particles between parcels
 

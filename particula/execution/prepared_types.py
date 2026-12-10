@@ -45,6 +45,7 @@ class SimulationCheckpoint:
     clock: CheckpointPayload | None = None
     execution_mode: str = "resident"
     host_rng: bytes | None = None
+    statistical_template: bytes | None = None
 
 
 @dataclass(frozen=True)

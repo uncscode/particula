@@ -46,11 +46,14 @@ def checkpoint(owner: Any) -> SimulationCheckpoint:
 
         extensions = save_extensions(owner)
     return SimulationCheckpoint(
-        2,
+        3 if owner._statistical_layout is not None else 2,
         resident,
         configurations(owner._plans),
         owner.time_step,
         auxiliary,
+        statistical_template=owner._statistical_layout.to_bytes()
+        if owner._statistical_layout is not None
+        else None,
         **extensions,
     )
 
@@ -402,6 +405,38 @@ def _restore_after_binding(owner, saved):
     owner._wait()
 
 
+def _restore_statistical_layout(saved, processes, host, process_registry):
+    """Verify the saved shape binding and requested solver material order."""
+    if saved.statistical_template is None:
+        return None
+    from particula.dynamics import MassCondensation
+    from particula.dynamics.condensation.statistical_condensation import (
+        StatisticalCondensationLayout,
+    )
+
+    if (
+        len(processes) != 1
+        or type(processes[0]) is not MassCondensation
+        or process_registry is not None
+    ):
+        raise ValueError("statistical checkpoint requires native condensation")
+    statistical_layout = StatisticalCondensationLayout.from_bytes(
+        saved.statistical_template, host.particles
+    )
+    water_index = processes[0].statistical_water_index
+    if water_index is None:
+        water_index = statistical_layout.template.n_species
+    if (
+        water_index != statistical_layout.water_index
+        or processes[0].statistical_flank_intervals
+        != statistical_layout.flank_intervals
+    ):
+        raise ValueError(
+            "statistical checkpoint material order or quadrature differs"
+        )
+    return statistical_layout
+
+
 def resume_simulation(
     processes: tuple[Any, ...],
     saved: SimulationCheckpoint,
@@ -456,12 +491,16 @@ def resume_simulation(
         from particula.execution.prepared_subcycling import reserve_prepared
 
         reserve_prepared(host, plans)
+    statistical_layout = _restore_statistical_layout(
+        saved, processes, host, process_registry
+    )
     owner = PreparedSimulation._empty(target, dt)
     if retry_subcycling is not None:
         owner._policy_change = {
             "previous": (minimum, passes, ceiling),
             "current": values["subcycling"][1:],
         }
+    owner._statistical_layout = statistical_layout
     owner._initial_time = saved.initial_time
     try:
         with owner._scope():

@@ -510,17 +510,91 @@ class MassCondensation(_NativeBatchRunnable):
     _strategy_attribute = "condensation_strategy"
     _namespace = "condensation"
 
-    def __init__(self, condensation_strategy: CondensationStrategy):
+    def __init__(
+        self,
+        condensation_strategy: CondensationStrategy,
+        *,
+        statistical_water_index=None,
+        statistical_flank_intervals=1,
+    ):
         """Initialize the MassCondensation process.
 
         Args:
             condensation_strategy: The condensation strategy to use,
                 responsible for calculating mass transfer.
+            statistical_water_index: Optional material lane for liquid water
+                in statistical condensation. By default water follows the dry
+                species. All solver material parameters use this order.
+            statistical_flank_intervals: Positive number of integration
+                intervals per fitted triangle flank. Refinement increases
+                spatial resolution at a partial evaporation front.
 
         Returns:
             result (None): No return value.
         """
         self.condensation_strategy = condensation_strategy
+        self.statistical_water_index = statistical_water_index
+        self.statistical_flank_intervals = statistical_flank_intervals
+
+    def execute(
+        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+    ):
+        """Advance fixed-step condensation on ordinary or statistical storage.
+
+        Args:
+            aerosol: Native aggregate, held by identity.
+            time_step: Total duration (s).
+            sub_steps: Number of equal subdivisions.
+            context: Optional CPU execution context for logical box streams.
+            time: Start time (s).
+
+        Returns:
+            The original aggregate after the successful substeps.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.condensation import (
+                statistical_condensation,
+            )
+
+            return statistical_condensation._execute_statistical(
+                self, aerosol, time_step, sub_steps, context, time
+            )
+        return super().execute(
+            aerosol, time_step, sub_steps, context=context, time=time
+        )
+
+    def rate(self, aerosol):
+        """Get material mass-rate contributions by box and particle row.
+
+        Args:
+            aerosol: Native aggregate holding the current gas and particles.
+
+        Returns:
+            Condensation rates (kg m⁻³ s⁻¹). Statistical columns follow
+            the solver material order. Empty rows contribute zero.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.condensation import (
+                statistical_condensation,
+            )
+
+            layout, physical = statistical_condensation._get_node_aerosol(
+                self, aerosol
+            )
+            return layout.get_row_rates(super().rate(physical))
+        return super().rate(aerosol)
 
     def _execute_box(
         self,
