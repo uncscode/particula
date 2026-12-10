@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="866" viewBox="0 0 1000 866" role="img" aria-labelledby="title desc">
+<title id="title">How a Barbados flight became a sulfate-removal experiment in Particula</title>
+<desc id="desc">Saharan air carried dust and sulfate west across the Atlantic. On 10 July 2013 at 3,560 metres near Barbados, a cloud condensation nucleus counter measured 160.1 plus or minus 12.3 particles per cubic centimetre that formed droplets at 0.2 percent supersaturation. Dry sizes, heated optical counts and microscopy constrained a model population with 152.8 active particles per cubic centimetre. Taking away the same 62 percent of sulfate mass left 146.6 active if the fossil share increased with size and 79.3 if it decreased.</desc>
+<defs>
+ <pattern id="dust" width="53" height="20" patternUnits="userSpaceOnUse"><circle cx="3" cy="7" r="1.8" fill="#bc844e"/><circle cx="32" cy="16" r="1.2" fill="#a47140"/><circle cx="19" cy="3" r="1.1" fill="#ba8552"/></pattern>
+ <pattern id="missing" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#fff7f1"/><path d="M-2 2L2 -2M0 7L7 0M5 9L9 5" stroke="#ae6654" stroke-width="1.2"/></pattern>
+ <path id="layer" d="M27 196 Q105 173 222 179 T437 177 Q596 152 706 158 T946 149 L946 184 Q869 194 770 194 T536 203 Q419 218 310 205 T27 216Z"/>
+ <style>
+ text{font-family:'DejaVu Sans',sans-serif;fill:#1d3440}.heading{font-family:'DejaVu Serif',serif;font-weight:bold}.kicker{font-size:14px;font-weight:bold;letter-spacing:1.4px;fill:#375d67}.body{font-size:17px}.sub{font-size:15px;fill:#415c65}.bold{font-weight:bold}
+ </style>
+</defs>
+<rect width="1000" height="866" fill="#fffdf8"/>
+<text x="32" y="34" class="kicker">SALTRACE  /  BARBADOS  /  JULY 2013</text>
+<text x="30" y="78" font-size="37" class="heading">What the Barbados flight measured</text>
+<text x="32" y="107" font-size="18">Cloud condensation nuclei (CCN) are particles that can seed droplets at a given humidity.</text>
+
+<!-- Atlantic cross-section: west is left. The ribbon denotes air transport. -->
+<rect x="30" y="126" width="940" height="132" rx="9" fill="#eef5f3"/>
+<use href="#layer" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#layer" fill="#f2d9af"/>
+<use href="#layer" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#layer" fill="url(#dust)"/>
+<path d="M31 239 Q130 237 227 239 T470 239 T707 238 T969 239 V257 H31Z" fill="#c6e2e4"/>
+<path d="M47 239 Q67 232 89 229 Q105 224 126 234 L148 239Z M808 239Q829 230 842 228T869 210Q880 204 898 205Q917 194 932 188L969 181V239Z" fill="#c5ae88"/>
+<path d="M695 180 Q549 170 365 191" fill="none" stroke="#85582f" stroke-width="2.5"/><path d="M362 191l13 -8 -2 6 4 5z" fill="#85582f"/>
+<text x="392" y="151" class="sub">Saharan air carried dust and sulfate westward</text>
+<!-- Aircraft silhouette and the position of the selected leg -->
+<g transform="translate(111 185) scale(0.83)" fill="#254957">
+ <path d="M-41 0 Q-35 -5 -25 -5 L-7 -5 -21 -24 -15 -25 9 -5 23 -4 32 -13 36 -12 32 -1 37 4 29 5 23 3 8 4 -15 23 -21 22 -7 4 -30 4 Q-38 4 -41 0Z"/>
+</g>
+<path d="M111 208v16" stroke="#48636b" stroke-dasharray="3 3"/>
+<text x="156" y="164" class="body bold">10 July · 3,560 m</text>
+<text x="62" y="253" font-size="14" class="bold">Barbados</text><text x="448" y="253" font-size="14">Atlantic Ocean</text><text x="850" y="253" font-size="14" class="bold">North Africa</text>
+
+<text x="32" y="295" class="kicker">FLIGHT MEASUREMENTS</text>
+<text x="32" y="328" class="heading" font-size="26">What was in the air, and what could form a droplet?</text>
+<path d="M339 351v164 M654 351v164" stroke="#ccd5d1" stroke-width="1.5"/>
+<!-- Dry spectrum glyph -->
+<g transform="translate(34 350)" stroke="#307876" fill="none" stroke-width="2"><path d="M0 21h65"/><circle cx="7" cy="17" r="4"/><circle cx="26" cy="13" r="8"/><circle cx="53" cy="9" r="12"/></g>
+<text x="34" y="399" font-size="20" class="bold">Dry particle sizes</text>
+<text x="34" y="430" class="body"><tspan x="34">Particle counters supplied the</tspan><tspan x="34" dy="24">number in each size range.</tspan><tspan x="34" dy="28">These counts set the model’s</tspan><tspan x="34" dy="24">starting size distribution.</tspan></text>
+<!-- Single drop and nucleus -->
+<path d="M372 346Q369 353 364 359C355 372 376 378 381 367Q383 362 372 346Z" fill="#8fcfd0" stroke="#256c75" stroke-width="2"/><circle cx="371.6" cy="365.5" r="2.6" fill="#385d67"/>
+<text x="361" y="399" font-size="20" class="bold">Droplets in a CCN counter</text>
+<text x="361" y="430" class="body"><tspan x="361">Air was held 0.2% above water</tspan><tspan x="361" dy="24">saturation. Particles that grew</tspan><tspan x="361" dy="24">into droplets were counted.</tspan></text>
+<text x="361" y="508" font-size="19.5" class="bold" fill="#006a64">160.1 ± 12.3 CCN/cm³</text>
+<!-- Heating and optical inspection -->
+<g stroke="#986039" fill="none" stroke-width="2"><path d="M678 371h47 M683 365q-5 -4 0 -9t0 -9 M697 365q-5 -4 0 -9t0 -9 M711 365q-5 -4 0 -9t0 -9"/></g>
+<text x="675" y="399" font-size="20" class="bold">Heat and microscopy</text>
+<text x="675" y="430" class="body"><tspan x="675">Heating to 250 °C shrank grains,</tspan><tspan x="675" dy="24">changing optical counts by size.</tspan><tspan x="675" dy="28">Microscopy of collected grains</tspan><tspan x="675" dy="24">revealed sulfate and solid cores.</tspan></text>
+
+<rect x="30" y="536" width="940" height="282" rx="10" fill="#eaf1ef"/>
+<text x="51" y="565" class="kicker">IN PARTICULA</text>
+<text x="51" y="599" class="heading" font-size="26">Remove the same sulfate mass, then recount at 0.2%</text>
+<text x="51" y="629" class="body">The published emissions model attributed 62% of sulfate mass to fossil fuels on average.</text>
+<text x="51" y="653" class="body">We applied that share to this flight and varied which grains carried it.</text>
+<text x="490" y="689" class="sub bold">Modeled CCN per cm³</text><text x="898" y="689" text-anchor="middle" class="sub bold">Loss</text>
+<text x="51" y="719" class="body bold">Before sulfate removal</text>
+<text x="51" y="757" class="body">Fossil share higher on larger grains</text>
+<text x="51" y="795" class="body">Fossil share higher on smaller grains</text>
+<!-- All bars start at zero and use two drawing units per CCN/cm³ -->
+<g fill="#59747c"><rect x="490" y="702" width="305.6" height="21"/></g>
+<g fill="#21746f"><rect x="490" y="740" width="293.2" height="21"/><rect x="490" y="778" width="158.6" height="21"/></g>
+<g fill="url(#missing)"><rect x="783.2" y="740" width="12.4" height="21"/><rect x="648.6" y="778" width="147" height="21"/></g>
+<g font-size="15" font-weight="bold" text-anchor="end" style="fill:white"><text x="785" y="718" style="fill:white">152.8</text><text x="773" y="756" style="fill:white">146.6</text><text x="639" y="794" style="fill:white">79.3</text></g>
+<text x="898" y="757" font-size="21" text-anchor="middle" class="bold">6.2</text><text x="898" y="795" font-size="21" text-anchor="middle" class="bold">73.5</text>
+<text x="32" y="846" class="sub">Concentrations use standard air volume. Sources include Walser (2017), Tables B.5.4 and B.5.7, and Walser et al. (2026).</text>
+</svg>
