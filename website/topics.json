@@ -8710,6 +8710,42 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/walser-saharan-sulfate/index.md",
+      "title": "In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre",
+      "topic": "activity-kappa",
+      "also": [
+        "atmosphere",
+        "statistical-power"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "walser-saharan-sulfate",
+        "runs": [
+          "walser-saharan-sulfate"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/experimental-design.md",
+            "label": "Design a source measurement with a calibrated probability of detection"
+          }
+        ]
+      },
+      "tocFigure": "walser-saharan-sulfate/toc.svg",
+      "tocSource": "docs/studies/literature/walser-saharan-sulfate/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/walser-saharan-sulfate/check_source.py",
+      "title": "Check the sulfate inventory and the size-specific source test",
+      "topic": "activity-kappa",
+      "also": [
+        "statistical-power"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [

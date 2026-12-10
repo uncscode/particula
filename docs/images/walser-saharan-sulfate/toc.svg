@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in"
+     viewBox="0 0 300 300" role="img" aria-labelledby="title description">
+  <title id="title">The same sulfate loss can remove 6 or 74 cloud nuclei per cubic centimetre</title>
+  <desc id="description">A research aircraft samples the Saharan dust layer above the ocean near Barbados at 3,560 metres. In two reconstructions of the same flight interval, removing 62% of the sulfate costs 6 cloud condensation nuclei per cubic centimetre when the fossil share is higher on larger particles and 74 when the share is higher on smaller ones. Both calculations begin with 153 nuclei per cubic centimetre at 0.2% supersaturation.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g transform="translate(263 12)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+  <g font-family="DejaVu Sans, sans-serif" fill="#243E43">
+    <text x="16" y="27" font-size="15" font-weight="bold">Barbados · 3,560 m</text>
+  </g>
+
+  <!-- A schematic aircraft transect through the lofted dust, above the trade cumulus. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M0 53Q26 43 64 49T135 51Q174 43 212 46T300 45V82Q267 88 229 82T151 84Q108 89 69 83T0 87Z" fill="#EFD1A5"/>
+    <g fill="#A44D21" opacity=".72">
+      <circle cx="23" cy="72" r="1.3"/><circle cx="40" cy="59" r="1"/><circle cx="54" cy="77" r="1.5"/>
+      <circle cx="76" cy="67" r="1.1"/><circle cx="94" cy="53" r="1.4"/><circle cx="104" cy="79" r="1"/>
+      <circle cx="192" cy="78" r="1.3"/><circle cx="213" cy="56" r="1"/><circle cx="232" cy="73" r="1.3"/>
+      <circle cx="254" cy="62" r="1.4"/><circle cx="268" cy="78" r="1"/><circle cx="285" cy="52" r="1.2"/>
+    </g>
+    <!-- Right-facing research jet, shown in shallow three-quarter view. -->
+    <g transform="translate(102 41)" stroke="#243E43" stroke-width="1.6">
+      <path d="M13 26 3 6 8 5 26 23 45 23 31 8 35 7 62 22 74 22Q87 20 91 24L101 28Q104 30 96 31L56 33 36 46 29 46 42 32 21 31 9 34 5 33 13 28Z" fill="#FBF2E3"/>
+      <path d="m49 28-20 18h8l23-16Z" fill="#CAD9D2"/>
+      <path d="M22 25h13q4 0 3 2t-4 2H22q-3-1 0-4Z" fill="#617679"/>
+      <path d="M82 23q6-1 9 3h-8Z" fill="#243E43" stroke="none"/>
+      <g fill="#243E43" stroke="none"><circle cx="71" cy="26" r="1.3"/><circle cx="65" cy="26.5" r="1.3"/><circle cx="59" cy="27" r="1.3"/></g>
+    </g>
+    <g fill="#FBF2E3" stroke="#617679" stroke-width="1.1">
+      <path d="M9 110q2-6 8-5 2-8 11-6 4-6 10-4 6 1 7 8 6-1 9 5Z"/>
+      <path d="M236 111q3-7 10-6 1-8 10-8 5-6 12-2 4 2 4 8 8 0 11 7Z"/>
+    </g>
+    <path d="M0 116q42-3 79 0t73 0 71 1 77-1v13H0Z" fill="#CAD9D2"/>
+    <path d="M0 117q40-3 79 0m12 5 25-1m67-4 36 1m18 5 28-1" fill="none" stroke="#617679" stroke-width="1.1"/>
+  </g>
+
+  <g font-family="DejaVu Sans, sans-serif" fill="#243E43">
+    <text x="16" y="153" font-size="17" font-weight="bold">After 62% sulfate removal</text>
+    <text x="16" y="172" font-size="13.2">Modeled cloud nuclei lost per cm³</text>
+
+    <text x="16" y="199" font-size="13.8">Fossil share higher on larger particles</text>
+    <rect x="16" y="207" width="18" height="15" fill="#135963"/>
+    <text x="41" y="220" font-size="18" font-weight="bold">6</text>
+
+    <text x="16" y="250" font-size="13.8">Fossil share higher on smaller particles</text>
+    <rect x="16" y="258" width="222" height="15" fill="#A44D21"/>
+    <text x="245" y="271" font-size="18" font-weight="bold">74</text>
+  </g>
+</svg>

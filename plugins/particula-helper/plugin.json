@@ -25,7 +25,7 @@
       },
       "requires_local_executor": true,
       "publication": {
-        "release_notes": "Literature studies now lead with the findings in section headings and give readers the paper’s result, Particula’s contribution, key figures or tables, limits and next test on one page. A first-time reader check helps authors decide which details belong on supporting pages."
+        "release_notes": "Literature drafts now introduce each results figure with the comparison, its finding and why it matters. A worked Barbados example and a pre-figure editorial check show how to apply the guidance."
       }
     }
   },
@@ -37,7 +37,7 @@
     "scientific-computing"
   ],
   "name": "particula-helper",
-  "version": "0.3.20",
+  "version": "0.3.21",
   "license": "MIT",
   "homepage": "https://uncscode.github.io/particula/guide/agent-plugins/",
   "repository": "https://github.com/uncscode/particula"

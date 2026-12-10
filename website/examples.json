@@ -3074,5 +3074,42 @@
       "packages/particula-aiomfac/src/particula_aiomfac/data/parameters.npz"
     ],
     "invoke": "run_humidity_cycle(step=0.5, output=\"humidity-cycle.csv\")"
+  },
+  "walser-saharan-sulfate": {
+    "title": "Check the sulfate inventory and the size-specific source test",
+    "source": "docs/studies/literature/walser-saharan-sulfate/check_source.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/walser-saharan-sulfate/analysis.zip",
+      "studies/walser-saharan-sulfate/bounds.py",
+      "studies/walser-saharan-sulfate/campaign.py",
+      "studies/walser-saharan-sulfate/cloud.py",
+      "studies/walser-saharan-sulfate/constraints.py",
+      "studies/walser-saharan-sulfate/feedback.py",
+      "studies/walser-saharan-sulfate/integrate.py",
+      "studies/walser-saharan-sulfate/optical.py",
+      "studies/walser-saharan-sulfate/replay.py",
+      "studies/walser-saharan-sulfate/source_power.py",
+      "studies/walser-saharan-sulfate/study.py",
+      "studies/walser-saharan-sulfate/uncertainty.py",
+      "studies/walser-saharan-sulfate/README.md"
+    ],
+    "input_destinations": {
+      "website/public/study-data/walser-saharan-sulfate/analysis.zip": "analysis.zip",
+      "studies/walser-saharan-sulfate/bounds.py": "simulation/bounds.py",
+      "studies/walser-saharan-sulfate/campaign.py": "simulation/campaign.py",
+      "studies/walser-saharan-sulfate/cloud.py": "simulation/cloud.py",
+      "studies/walser-saharan-sulfate/constraints.py": "simulation/constraints.py",
+      "studies/walser-saharan-sulfate/feedback.py": "simulation/feedback.py",
+      "studies/walser-saharan-sulfate/integrate.py": "simulation/integrate.py",
+      "studies/walser-saharan-sulfate/optical.py": "simulation/optical.py",
+      "studies/walser-saharan-sulfate/replay.py": "simulation/replay.py",
+      "studies/walser-saharan-sulfate/source_power.py": "simulation/source_power.py",
+      "studies/walser-saharan-sulfate/study.py": "simulation/study.py",
+      "studies/walser-saharan-sulfate/uncertainty.py": "simulation/uncertainty.py",
+      "studies/walser-saharan-sulfate/README.md": "simulation/README.md"
+    }
   }
 }

@@ -116,6 +116,9 @@ How do particle size, mixing state and surface composition change which particle
 
 <div class="study-figures">
 
+[![Removing 62% of sulfate costs 6 or 74 modeled cloud nuclei per cubic centimetre depending on which sizes carried fossil sulfate in the Barbados plume.](../../images/walser-saharan-sulfate/toc.svg)\
+In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
+
 [![Pallas fits place 9.8% salt at 50 nm and 49.6% at 120 nm.](../../images/pallas-activation/salt-toc.svg)\
 Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
 
@@ -238,6 +241,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
   - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
 - **Cloud droplet activation in aerosol populations**
+  - [In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
   - [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
   - [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
   - [How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
