@@ -894,6 +894,14 @@ process = par.dynamics.MassCondensation(strategy, statistical_flank_intervals=1)
 process.execute(statistical_box, time_step=0.01, sub_steps=4)
 ```
 
+CPU execution evaluates the native rate at every distinct shape node. With
+multiple substeps it binds the node mapping once per call and reuses it as
+the masses change. Retirement triggers a fresh binding before the next
+substep. Staggered transfer also rebinds if nodes in a subgroup become
+identical, so batch order and random draws follow the live population. Each
+new call reads the current parcel, including changes from regrouping and
+exchange. If a later substep fails, the completed substeps remain visible.
+
 The solver's default material order is the fitted dry species followed by
 water. Set `statistical_water_index` to insert water at a different position.
 Use the same order in the activity, surface and gas-to-particle material

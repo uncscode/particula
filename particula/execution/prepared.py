@@ -198,6 +198,7 @@ class PreparedSimulation:
                 bindings=self._bindings,
                 auxiliary=self._auxiliary,
                 observers=self._observers,
+                statistical_layout=self._statistical_layout,
             )
             crossing = next((p for p in plans if p.family == "crossings"), None)
             if crossing is not None:

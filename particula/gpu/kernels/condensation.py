@@ -312,6 +312,7 @@ class _PreparedCondensationCall:
     staged_arrays: tuple = ()
     committed_transfer: Any = None
     after_substep: Any = None
+    statistical_proposal: Any = None
 
 
 def _read_float64_array(array: Any) -> np.ndarray:
@@ -3134,38 +3135,52 @@ def _enqueue_prepared_condensation_call(p):
     return p.particles, p.committed_transfer
 
 
+def _get_mapped_proposal_inputs(p, activities, dest):
+    """Collect native material inputs and the output buffer for a proposal.
+
+    Args:
+        p: Prepared condensation call with current device arrays.
+        activities: Material activity configuration or evaluated activity.
+        dest: Raw per-node mass-transfer output (kg per member).
+
+    Returns:
+        Ordered kernel arguments shared by full and indexed evaluation.
+    """
+    return [
+        p.particle_masses,
+        p.particle_concentration,
+        p.particle_density,
+        p.gas_concentration,
+        p.gas_vapor_pressure,
+        p.gas_molar_mass,
+        p.surface_tension,
+        activities,
+        p.molar_mass_reference,
+        p.effective_surface_tension,
+        p.activity_enabled,
+        p.activity_mode,
+        p.surface_tension_mode,
+        p.water_species_index,
+        p.mass_accommodation,
+        p.diffusion_coefficient_vapor,
+        p.latent_heat_values,
+        p.latent_heat_enabled,
+        p.dynamic_viscosity,
+        p.mean_free_path,
+        wp.float64(constants.GAS_CONSTANT),
+        wp.float64(constants.BOLTZMANN_CONSTANT),
+        p.refresh_temperature,
+        p.substep_time_step,
+        dest,
+    ] + [p.particle_to_gas, wp.float64(p.kelvin_density)]
+
+
 def _mapped_proposal(p, activities, dest):
+    """Evaluate the native proposal at every physical node."""
     wp.launch(
         _mapped_condensation_mass_transfer_kernel,
         dim=p.particle_concentration.shape,
-        inputs=[
-            p.particle_masses,
-            p.particle_concentration,
-            p.particle_density,
-            p.gas_concentration,
-            p.gas_vapor_pressure,
-            p.gas_molar_mass,
-            p.surface_tension,
-            activities,
-            p.molar_mass_reference,
-            p.effective_surface_tension,
-            p.activity_enabled,
-            p.activity_mode,
-            p.surface_tension_mode,
-            p.water_species_index,
-            p.mass_accommodation,
-            p.diffusion_coefficient_vapor,
-            p.latent_heat_values,
-            p.latent_heat_enabled,
-            p.dynamic_viscosity,
-            p.mean_free_path,
-            wp.float64(constants.GAS_CONSTANT),
-            wp.float64(constants.BOLTZMANN_CONSTANT),
-            p.refresh_temperature,
-            p.substep_time_step,
-            dest,
-        ]
-        + [p.particle_to_gas, wp.float64(p.kelvin_density)],
+        inputs=_get_mapped_proposal_inputs(p, activities, dest),
         device=p.device,
     )
 
@@ -3279,7 +3294,8 @@ def _advance_fixed_substeps(  # noqa: C901
                 p.failure,
                 substep,
             )
-        _mapped_proposal(p, p.kappas, p.work_mass_transfer)
+        proposal = p.statistical_proposal or _mapped_proposal
+        proposal(p, p.kappas, p.work_mass_transfer)
         wp.launch(
             native_kernels.gate_transfer,
             dim=(n_boxes, n_particles),
