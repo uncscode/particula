@@ -90,6 +90,23 @@ def _parser() -> argparse.ArgumentParser:
     zenodo.add_argument("directory", type=Path)
     zenodo.add_argument("filenames", nargs="+")
     zenodo.set_defaults(handler=_zenodo)
+    weather = commands.add_parser(
+        "hrrr-preview", help="select an hourly HRRR field"
+    )
+    weather.add_argument("cycle")
+    weather.add_argument("lead", type=int)
+    weather.add_argument("variable")
+    weather.add_argument("level")
+    weather.add_argument("--domain", default="conus")
+    weather.add_argument("--product", default="wrfsfc")
+    weather.set_defaults(handler=_hrrr)
+    weather_fetch = commands.add_parser(
+        "hrrr-download", help="fetch a saved HRRR field"
+    )
+    weather_fetch.add_argument("selection", type=Path)
+    weather_fetch.add_argument("directory", type=Path)
+    weather_fetch.add_argument("--sha256")
+    weather_fetch.set_defaults(handler=_hrrr)
     radar = commands.add_parser(
         "nexrad-search", help="list Level II volume starts"
     )
@@ -272,6 +289,30 @@ def _zenodo(args):
             args.identifier, args.filenames, args.directory
         ):
             print(path)
+
+
+def _hrrr(args):
+    if args.command == "hrrr-preview":
+        result = sources.preview_hrrr(
+            args.cycle,
+            args.lead,
+            args.variable,
+            args.level,
+            domain=args.domain,
+            product=args.product,
+        )
+        print(json.dumps(asdict(result), indent=2))
+        return
+    selection = json.loads(args.selection.read_text(encoding="utf-8"))
+    try:
+        field = sources.HrrrMessage(**selection)
+    except TypeError as exc:
+        raise ValueError("Invalid saved HRRR selection.") from exc
+    print(
+        sources.download_hrrr(
+            field, args.directory, expected_sha256=args.sha256
+        )
+    )
 
 
 def _nexrad(args):

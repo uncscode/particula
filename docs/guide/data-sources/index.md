@@ -31,6 +31,7 @@ A sun photometer, a satellite and a reanalysis can all report dimensionless aero
 
 | Source and Particula walkthrough | Data available | Search or browse | Retrieve files |
 | --- | --- | --- | --- |
+| [NOAA HRRR](hrrr.md) | Gridded wind and temperature for U.S. transport studies | Preview a field by domain, cycle, lead, product, variable and level | Public archive. Fetch original GRIB2 messages by byte range. [NOAA HRRR](https://rapidrefresh.noaa.gov/hrrr/) |
 | [NOAA NEXRAD Level II](nexrad.md) | Radar sweeps with reflectivity, radial velocity and polarimetric measurements | List volume starts for one station and UTC interval | Public archive, no account. [NOAA NEXRAD](https://www.ncei.noaa.gov/products/radar/next-generation-weather-radar) |
 | [ESA WorldCover](worldcover.md) | Categorical land cover for screening possible dust-source surfaces | Find 2021 v200 classification tiles intersecting a bounding box | Public download of original GeoTIFFs. [WorldCover access](https://esa-worldcover.org/en/data-access) |
 | [E3SM reference inputs](e3sm.md) | CASS forcing, prescribed-aerosol climatology, initial state, terrain, cloud microphysics and radiation tables | List the 16 pinned inputs offline by path and role | Public HTTPS archive. Verify the complete input tree offline. [E3SM atmosphere inputs](https://web.lcrc.anl.gov/public/e3sm/inputdata/atm/) |
