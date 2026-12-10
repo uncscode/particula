@@ -520,14 +520,16 @@ class StatisticalParticleData:
         )
 
     def copy(self):
-        """Copy all packet arrays and box-local continuation state.
+        """Copy each physical box independently, even with a shared source box.
 
         Returns:
             Independent statistical population with the same box and row IDs.
         """
         from copy import deepcopy
 
-        return deepcopy(self)
+        # A separate deepcopy per parcel isolates its mutable packet and clock.
+        owned_boxes = tuple(deepcopy(box) for box in self.boxes)
+        return deepcopy(self, memo={id(self.boxes): owned_boxes})
 
     @classmethod
     def from_resolved(
