@@ -59,6 +59,11 @@ def validate(aerosol, writers=()):
     """Validate original storage before detached copies can hide defects."""
     if not isinstance(aerosol, Aerosol):
         raise TypeError("CPU runnables require a native Aerosol")
+    from particula.particles.statistical_particle_data import (
+        require_existing_dynamics,
+    )
+
+    require_existing_dynamics(aerosol.particles, "CPU dynamics")
     validate_aerosol_structure(
         aerosol.particles, aerosol.gas, aerosol.environment
     )

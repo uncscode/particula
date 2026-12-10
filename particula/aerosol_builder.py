@@ -7,6 +7,9 @@ from particula.abc_builder import BuilderABC
 from particula.aerosol import Aerosol
 from particula.gas import EnvironmentData, GasData
 from particula.particles.particle_data import ParticleData
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
 
 logger = logging.getLogger("particula")
 
@@ -21,12 +24,14 @@ class AerosolBuilder(BuilderABC):
     def __init__(self) -> None:
         """Require particles, gas, and environment for every build."""
         super().__init__(["particles", "gas", "environment"])
-        self.particles: ParticleData | None = None
+        self.particles: ParticleData | StatisticalParticleData | None = None
         self.gas: GasData | None = None
         self.environment: EnvironmentData | None = None
 
     def set_particles(
-        self, particles: ParticleData, particles_units: str | None = None
+        self,
+        particles: ParticleData | StatisticalParticleData,
+        particles_units: str | None = None,
     ) -> "AerosolBuilder":
         """Retain particles; optional builder-protocol units are ignored."""
         if particles_units is not None:
@@ -54,7 +59,7 @@ class AerosolBuilder(BuilderABC):
         self.environment = environment
         return self
 
-    def build(self) -> Aerosol:
+    def build(self) -> Aerosol[ParticleData | StatisticalParticleData]:
         """Construct a fresh aggregate holding the exact supplied containers.
 
         Returns:
@@ -66,7 +71,9 @@ class AerosolBuilder(BuilderABC):
         """
         self.pre_build_check()
         return Aerosol(
-            particles=cast(ParticleData, self.particles),
+            particles=cast(
+                ParticleData | StatisticalParticleData, self.particles
+            ),
             gas=cast(GasData, self.gas),
             environment=cast(EnvironmentData, self.environment),
         )

@@ -51,6 +51,11 @@ def _preflight_native_dilution(
         aerosol.gas,
         aerosol.environment,
     )
+    from particula.particles.statistical_particle_data import (
+        require_existing_dynamics,
+    )
+
+    require_existing_dynamics(particles, "dilution")
     validate_aerosol_structure(particles, gas, environment)
     particles.validate_representation()
     if particles.n_boxes != 1:

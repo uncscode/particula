@@ -71,6 +71,8 @@ def _check_warp_available() -> bool:
 
 __all__ = [
     "WARP_AVAILABLE",
+    "to_warp_statistical_particles",
+    "from_warp_statistical_particles",
     "to_warp_particle_data",
     "to_warp_gas_data",
     "to_warp_environment_data",
@@ -89,6 +91,14 @@ def __getattr__(name: str) -> Any:
     """Lazily resolve optional Warp-backed support and transfer symbols."""
     if name == "WARP_AVAILABLE":
         value = _check_warp_available()
+        globals()[name] = value
+        return value
+    if name in {
+        "to_warp_statistical_particles",
+        "from_warp_statistical_particles",
+    }:
+        module = import_module("particula.gpu.statistical_particles")
+        value = getattr(module, name)
         globals()[name] = value
         return value
     conversion_names = {
