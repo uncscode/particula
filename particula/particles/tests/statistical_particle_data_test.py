@@ -379,9 +379,16 @@ def test_independent_refit_and_absent_species():
     )
 
 
-def test_builder_preserves_boxes_and_converts_volume():
-    """Construct a two-box carrier from fitted archives and volumes in litres."""
+def test_builder_preserves_boxes_without_pint(monkeypatch):
+    """Build from cubic metres when the optional unit registry is unavailable.
+
+    Args:
+        monkeypatch: Temporarily disable the Pint registry for this test.
+    """
     from particula.particles import StatisticalParticleDataBuilder
+    from particula.util import convert_units
+
+    monkeypatch.setattr(convert_units, "unit_registry", None)
 
     original = _fit_test_population(
         _make_singleton_fixture(), capacity=2, buffer_capacity=1
@@ -390,12 +397,31 @@ def test_builder_preserves_boxes_and_converts_volume():
         StatisticalParticleDataBuilder()
         .set_boxes(original.boxes)
         .set_species(original.species)
-        .set_volume([500.0, 2000.0], "liter")
+        .set_volume([0.5, 2.0])
         .set_capacity(2, 1)
         .build()
     )
     assert rebuilt.boxes[0] is original.boxes[0]
     np.testing.assert_allclose(rebuilt.number_density, original.number_density)
+
+    with pytest.raises(ImportError, match="pint"):
+        StatisticalParticleDataBuilder().set_volume(500, "liter")
+
+
+def test_builder_converts_volume_from_litres():
+    """Convert per-box litres to cubic metres when Pint is installed."""
+    pytest.importorskip("pint")
+    from particula.particles import StatisticalParticleDataBuilder
+
+    original = _fit_test_population(_make_singleton_fixture())
+    rebuilt = (
+        StatisticalParticleDataBuilder()
+        .set_boxes(original.boxes)
+        .set_species(original.species)
+        .set_volume([500.0, 2000.0], "liter")
+        .build()
+    )
+    np.testing.assert_allclose(rebuilt.volume, [0.5, 2.0])
 
 
 def test_rejected_preparation_preserves_box_and_rng():
