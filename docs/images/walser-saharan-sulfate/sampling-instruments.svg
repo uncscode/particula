@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="824" viewBox="0 0 1100 824" role="img" aria-labelledby="title desc">
+<title id="title">Where the Falcon heated the aerosol</title>
+<desc id="desc">A shared inlet splits into four selected paths. The dry optical counter samples directly. The thermodenuder heats one stream to 250 degrees Celsius and then cools it before optical and total particle counting. The cloud counter samples separately through a constant-pressure section. An impactor collects particles for later electron-beam analysis. Fossil sulfate mass is inferred separately from atmospheric simulations.</desc>
+<defs>
+<style>
+text{font-family:"DejaVu Sans",sans-serif;fill:#193744}
+.title{font-weight:700;font-size:39px;letter-spacing:-1.3px}.sub{font-size:19px}.k{font-size:14px;font-weight:700;letter-spacing:1.5px;fill:#426373}
+.h{font-size:20px;font-weight:700}.b{font-size:17px}.s{font-size:15px}.hot{fill:#963f1c}.pipe{fill:none;stroke:#496b7a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.arrow{marker-end:url(#a)}
+</style>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5 0 10z" fill="#496b7a"/></marker>
+</defs>
+<rect width="1100" height="824" fill="#fcfbf7"/>
+<text x="35" y="43" class="k">SALTRACE  /  FALCON AIRCRAFT  /  BARBADOS</text>
+<text x="33" y="96" class="title">Where the Falcon heated the aerosol</text>
+<text x="35" y="130" class="sub">One forward-facing inlet fed parallel instruments inside the cabin.</text>
+<path d="M35 153H1065" stroke="#b9c6c6"/>
+<text x="35" y="183" class="k">SAMPLE INLET</text><text x="263" y="183" class="k">SAMPLE PATH</text><text x="721" y="183" class="k">WHAT WAS MEASURED</text>
+<!-- Common inlet and manifold. -->
+<g fill="#bd8b58"><circle cx="39" cy="315" r="5"/><circle cx="54" cy="332" r="3"/><circle cx="67" cy="308" r="3"/><circle cx="62" cy="322" r="5"/></g>
+<path d="M80 302L114 311H169V332H114L80 340" fill="#e2eaeb" stroke="#496b7a" stroke-width="2.6"/>
+<path class="pipe arrow" d="M88 321H154"/><path class="pipe" d="M169 321H210 M210 234V504"/>
+<text x="34" y="373" class="h">Ambient air</text><text x="34" y="399" class="s">Dust and sulfate</text>
+<g fill="#496b7a"><circle cx="210" cy="321" r="4.5"/><circle cx="210" cy="416" r="4.5"/></g>
+<!-- Optical and thermal branches -->
+<path class="pipe arrow" d="M210 234H254"/><rect x="263" y="202" width="405" height="64" rx="7" fill="#eaf0f0"/>
+<text x="277" y="229" class="h">Direct optical counter</text><text x="277" y="252" class="s">SkyOPC samples the unheated stream.</text>
+<path class="pipe arrow" d="M668 234H707"/>
+<text x="721" y="226" class="h">Particles by optical size</text><text x="721" y="250" class="s">Helps reconstruct the dry size distribution.</text>
+<path class="pipe arrow" d="M210 321H254"/>
+<rect x="263" y="279" width="405" height="85" rx="7" fill="#fff0df" stroke="#d29764" stroke-width="1.6"/>
+<text x="278" y="301" class="k hot">THERMODENUDER</text>
+<text x="277" y="327" class="h hot">Heat to 250 °C</text><text x="277" y="350" class="s">Volatile material evaporates.</text>
+<path class="pipe arrow" d="M455 322h35"/>
+<text x="506" y="327" class="h">Cool the air</text><text x="506" y="350" class="s">Walls take up vapor.</text>
+<path class="pipe arrow" d="M668 321H707"/>
+<text x="721" y="306" class="h">Remaining particles</text><text x="721" y="332" class="s">SkyOPC-TD counts by optical size.</text><text x="721" y="354" class="s">CPC-TD counts the total in parallel.</text>
+<!-- Activation and microscopy paths -->
+<path class="pipe arrow" d="M210 416H254"/><rect x="263" y="381" width="405" height="68" rx="7" fill="#e6efef"/>
+<text x="277" y="408" class="h">Cloud nuclei counter</text><text x="277" y="433" class="s">Pressure-controlled inlet → humid chamber</text>
+<path class="pipe arrow" d="M668 416H707"/>
+<text x="721" y="408" class="h">Droplets at 0.2% supersaturation</text><text x="721" y="432" class="s">Particles activate without passing the heater.</text>
+<path class="pipe arrow" d="M210 504H254"/><rect x="263" y="471" width="405" height="67" rx="7" fill="#eaf0f0"/>
+<text x="277" y="499" class="h">MINI impactor</text><text x="277" y="524" class="s">Collects particles on substrates during flight.</text>
+<path class="pipe arrow" stroke-dasharray="4 5" d="M668 504H707"/>
+<text x="721" y="486" class="h">Later, under a microscope</text><text x="721" y="511" class="s">Electron-beam heating of small particles</text><text x="721" y="533" class="s">shows whether a solid inclusion remains.</text>
+<path d="M35 563H1065" stroke="#b9c6c6"/>
+<text x="35" y="591" class="k">10 JULY 2013  /  SELECTED FLIGHT RECORDS IN UTC</text>
+<text x="35" y="626" class="h">18:12:33–18:17:30</text><text x="35" y="653" class="b">Dry sizes and cloud nuclei · 3,560 m</text>
+<text x="508" y="628" class="s" text-anchor="middle">30 s gap</text><path class="pipe arrow" d="M460 643H554"/>
+<text x="612" y="626" class="h hot">18:18:00–18:21:51</text><text x="612" y="653" class="b">Heated optical record · 3,559 m</text>
+<rect x="0" y="686" width="1100" height="138" fill="#e6ecdf"/>
+<text x="35" y="715" class="k">SULFATE MASS  /  SEPARATE MODEL COMPARISON</text>
+<text x="35" y="752" class="h">62 ± 13% came from paired atmospheric simulations.</text>
+<text x="35" y="780" class="b">Walser et al. compared sulfate mass with and without fossil-fuel emissions. The aircraft heater</text>
+<text x="35" y="804" class="b">evaporated volatile material from all sources. Its downstream counters measured particle number.</text>
+</svg>

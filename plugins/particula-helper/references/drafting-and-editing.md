@@ -63,6 +63,30 @@ comparison means or where it still leaves doubt. If a paragraph also answers a
 different question, such as how much extra storage the improvement costs, give
 that comparison its own paragraph or table.
 
+### Guide the reader into a figure
+
+When drafting a literature results section, give the reader the conclusion
+in the opening sentences and explain why this comparison belongs here. A
+baseline check establishes a starting point. A second measurement can test
+what the baseline leaves uncertain. Before the graph or table, name the
+comparison to look for and what it tells the reader. Use the caption for
+details needed to read the marks, such as the units, symbols and error bars.
+
+For example, the Barbados section originally opened with “On 10 July 2013,
+the aircraft sampled the dust layer at 3,560 m near Barbados for just under
+five minutes.” The revision opens with the reason for reconstructing the plume.
+
+> Before removing any sulfate, we checked whether our simulated plume
+> produced as many cloud condensation nuclei as the aircraft observed.
+> At 0.2% supersaturation, Particula predicted 153 CCN/cm³, within the
+> aircraft measurement of 160 ± 12. Those 153 modeled nuclei are the
+> starting point for every loss reported below.
+
+The 82 nm cutoff now has a purpose. Counting particles above that dry
+diameter recovered the observed total. A separate heated-count figure
+then tests which particle mixtures could give that total. Introduce the
+change of question before showing the second figure.
+
 ### Worked edit of a number-heavy result
 
 #### Before
@@ -158,6 +182,12 @@ suggestions once, so a later wording change cannot silently undo an earlier
 scientific correction.
 
 ### Read the literature overview as a newcomer
+
+On the first pass, stop just before each results figure or table. Can you
+say why this comparison was needed, what it showed and what evidence
+to look for in the display? If the answer first appears in the caption or
+the paragraph below it, move the interpretation into the lead-in. Then read
+the display and check whether its values and uncertainty support that lead.
 
 Give the editor only the main page for a first read. Ask them to explain in their own words what the original authors established, what we used Particula to do with that evidence, and how the comparison led to the conclusion. Wherever they have to guess how we got from one step to the next, add the missing explanation at that point. Have them name the limitation that matters most and the next test that could change the answer. For each core scientific section, ask them to point to the plotted comparison or table entries on that page that support their reading. If they need a link or prior knowledge for any of those answers, repair the passage with the missing context, evidence or interpretation, then read it again.
 
