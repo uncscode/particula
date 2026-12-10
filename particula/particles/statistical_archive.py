@@ -122,6 +122,17 @@ def save_statistical_particles(path, data, *, checkpoint=True):
     """
     header, arrays = _pack_statistical_state(data)
     header["kind"] = "checkpoint" if checkpoint else "analysis"
+    _write_statistical_archive(path, header, arrays)
+
+
+def _write_statistical_archive(path, header, arrays):
+    """Write numeric fields and JSON metadata by atomic destination replacement.
+
+    Args:
+        path: Destination on the same filesystem as the temporary archive.
+        header: JSON-serializable schema and physical metadata.
+        arrays: Named numeric arrays for the archive.
+    """
     destination = Path(path)
     with NamedTemporaryFile(
         dir=destination.parent, delete=False

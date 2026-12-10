@@ -240,3 +240,76 @@ snapshots can be reopened with `checkpoint=False`. Explicit device copies use
 `particula.gpu.from_warp_statistical_particles`. This milestone supports CPU
 fitting, diagnostics, and storage transfers on Warp CPU and CUDA. Native
 condensation, coagulation and other dynamics require subsequent milestones.
+
+### Regroup a fitted parcel or exchange particles between parcels
+
+Use `StatisticalParticleTransport.from_populations(particles)` to regroup one
+parcel directly. Supply a second independent fit to exchange material. Give
+each material a common integer `registry` ID at fit time if the parcels have
+different species or store them in different orders. The session orders its
+dry species by ID. Shared IDs must agree on name and density.
+
+This example uses the fit above as the donor and starts the receiver empty.
+
+```python
+from particula.particles import StatisticalParticleTransport
+
+empty_resolved = create_resolved_particle_data(
+    masses=[[0.0, 0.0, 0.0]], density=[1770.0, 1400.0, 1000.0],
+    population=[0.0], volume=2.0,
+)
+empty_fit = StatisticalParticleData.from_resolved(
+    empty_resolved, species=("sulfate", "organic"), water_index=2, capacity=4,
+)
+pair = StatisticalParticleTransport.from_populations(particles, empty_fit)
+pair.exchange(donor=0, fraction=0.125)
+check = pair.regroup(parcel=1)
+inventory = pair.get_inventory(1)
+rows = pair.get_row_inventories(1)
+assert np.isclose(inventory["number"], 4.0)
+assert np.isclose(inventory["number_density"], 2.0)  # particles per m³
+```
+
+A transfer moves the specified fraction of **each donor subgroup's physical
+multiplicity**. Each parcel keeps its air volume. Subgroups retain the fitted
+mass triangle and the source calibration for conditional chemistry. A
+subsequent transfer of an existing subgroup updates its multiplicity. The
+session therefore stores at most the original set of compact subgroup shapes
+across the pair. A parcel can hold contributions from both fits. Direct
+regrouping changes which subgroups share a row, so their integrated
+distributions survive repeated regrouping to floating-point precision. Error
+introduced by the initial fit is still present.
+
+When new subgroups arrive, the receiver packs them by charge, wet size class,
+dominant dry material and dry representative diameter. Two wet size boundaries
+are 2 and 100 µm for water-bearing subgroups. Each mapped row admits at most
+eight compact subgroups by default. Its largest representative dry diameter
+can be at most 1.10 times its smallest. This bound applies to the
+mass-weighted subgroup representatives. Individual draws from their triangles
+can extend beyond it. Configure these limits with `subgroups_per_row` and
+`diameter_ratio`. Overflow rows consume the receiver's existing buffer budget.
+If the incoming mixture exceeds capacity, `exchange` raises `OverflowError`
+and both parcels retain their pre-transfer state.
+
+The adaptive controller starts at the initial cloud allocation. It counts the
+fraction of represented particles in water-bearing subgroups with mean wet
+diameter at least 2 µm. Divide that fraction by 0.08, cap at one, and apply
+the smoothstep function `x*x*(3-2*x)` to obtain the target. A check triggers
+when `40 * abs(target - applied)` reaches the threshold (default 40 points).
+Each update covers a quarter of the remaining distance until the gap falls
+below the threshold. Passing `threshold=0` disables adaptive moves. The
+controller requests up to `ceil(core_rows * 0.40 * abs(change_in_applied))`
+moves. It can report fewer completed moves when the current rows have no
+compatible merge or beneficial split. Incoming material still undergoes a
+capacity check on every admission.
+
+For GPU execution, construct `WarpStatisticalParticleTransport(pair,
+device="cuda:0")` from `particula.gpu.statistical_transport`. The same
+`exchange` and `regroup` methods run the numerical transfers and row planning
+on the selected device. A session advances sequentially. Independent sessions
+can advance on separate schedules. Call `to_cpu()` for row inventories,
+distribution diagnostics or restart. The concrete
+`particula.particles.statistical_transport_archive` module provides
+`save_statistical_transport` and `load_statistical_transport` for both the
+original source calibrations and the current multiplicities, boundaries and
+controller state. Use the restored transport session to continue exchange.

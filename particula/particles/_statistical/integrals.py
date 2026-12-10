@@ -151,6 +151,22 @@ def _get_fitted_row_cdfs(packet, grid, *, species_weighted=False):
         diameter, then kg by species fraction. Multiply by source weights to
         obtain physical inventories.
     """
+    curves = _get_subgroup_cdfs(packet, grid, species_weighted=species_weighted)
+    starts = np.r_[0, np.flatnonzero(np.diff(packet["row"])) + 1]
+    return np.add.reduceat(curves, starts, axis=0)
+
+
+def _get_subgroup_cdfs(packet, grid, *, species_weighted):
+    """Integrate each occupied subgroup before applying its parcel weight.
+
+    Args:
+        packet: Source fit containing the subgroup and chemistry rank data.
+        grid: Dry diameter (m) and per-species mass-fraction cutoffs.
+        species_weighted: Weight fraction curves by species kg when true.
+
+    Returns:
+        Per-subgroup counts and kg in the column order of the row integrals.
+    """
     decoded_packet, mode, low, span, centers, slopes = _get_triangle_basis(
         packet
     )
@@ -223,8 +239,7 @@ def _get_fitted_row_cdfs(packet, grid, *, species_weighted=False):
             species_by_fraction[:, species_index, :] += (
                 mass * fraction_moment / 9
             )
-    start = np.r_[0, np.flatnonzero(np.diff(decoded_packet["row"])) + 1]
-    return np.add.reduceat(curves, start, axis=0)
+    return curves
 
 
 def _get_resolved_row_cdfs(data, order, counts, grid, species_density):
