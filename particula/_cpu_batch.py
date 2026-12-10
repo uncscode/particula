@@ -56,14 +56,27 @@ def arrays(aerosol):
 
 
 def validate(aerosol, writers=()):
-    """Validate original storage before detached copies can hide defects."""
+    """Validate CPU batch storage before staging a process update.
+
+    Args:
+        aerosol: Native CPU aerosol whose owned arrays may receive updates.
+        writers: Names of destination arrays that must be writable and
+            independent.
+
+    Raises:
+        TypeError: The aggregate is not a native Aerosol.
+        ValueError: A population, environment, extension layout or write target
+            is invalid.
+        NotImplementedError: Statistical storage has no CPU batch dynamics
+            implementation.
+    """
     if not isinstance(aerosol, Aerosol):
         raise TypeError("CPU runnables require a native Aerosol")
     from particula.particles.statistical_particle_data import (
-        require_existing_dynamics,
+        _reject_statistical_dynamics,
     )
 
-    require_existing_dynamics(aerosol.particles, "CPU dynamics")
+    _reject_statistical_dynamics(aerosol.particles, "CPU dynamics")
     validate_aerosol_structure(
         aerosol.particles, aerosol.gas, aerosol.environment
     )

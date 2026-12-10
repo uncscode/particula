@@ -14,8 +14,19 @@ from particula.particles.statistical_particle_data import (
 )
 
 
-def pack(data):
-    """Flatten the complete CPU representation into named numeric arrays."""
+def _pack_statistical_state(data):
+    """Flatten a validated population for disk storage or device transfer.
+
+    Args:
+        data: Native statistical population on CPU.
+
+    Returns:
+        Schema header and named numeric arrays, including buffer and RNG state.
+        Array entries may share storage with the input.
+
+    Raises:
+        ValueError: The statistical population fails validation.
+    """
     data.validate_representation()
     header = dict(
         version=1,
@@ -35,8 +46,23 @@ def pack(data):
     return header, arrays
 
 
-def unpack(header, arrays):
-    """Restore owned arrays after verifying their version and layout."""
+def _unpack_statistical_state(header, arrays):
+    """Rebuild a validated CPU population from the versioned array layout.
+
+    Args:
+        header: Archive metadata with version, ordered dry species, box IDs and
+            capacities.
+        arrays: Named numeric fields produced by packing the population.
+
+    Returns:
+        Statistical particle population with detached packet and continuation
+        arrays.
+
+    Raises:
+        KeyError: A required header field or numeric array is missing.
+        ValueError: The schema version, dimensions, array names or restored
+            state are invalid.
+    """
     if header.get("version") != 1:
         raise ValueError("unsupported statistical particle schema")
     boxes = []
@@ -73,9 +99,26 @@ def unpack(header, arrays):
     )
 
 
+# Original concrete-module entry points for in-memory archive consumers.
+pack = _pack_statistical_state
+unpack = _unpack_statistical_state
+
+
 def save_statistical_particles(path, data, *, checkpoint=True):
-    """Atomically save an NPZ CPU continuation or detached analysis snapshot."""
-    header, arrays = pack(data)
+    """Atomically replace a file with a statistical population archive.
+
+    Args:
+        path: Filesystem path to the statistical NPZ archive.
+        data: Native statistical population to serialize.
+        checkpoint: True for a resumable CPU checkpoint, False for an analysis
+            snapshot.
+
+    Raises:
+        ValueError: The CPU population fails storage validation.
+        OSError: The temporary file cannot be written or the destination
+            replaced.
+    """
+    header, arrays = _pack_statistical_state(data)
     header["kind"] = "checkpoint" if checkpoint else "analysis"
     dest = Path(path)
     with NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
@@ -93,7 +136,22 @@ def save_statistical_particles(path, data, *, checkpoint=True):
 
 
 def load_statistical_particles(path, *, checkpoint=True):
-    """Read one statistical population; resume only from an exact checkpoint."""
+    """Read statistical particles from an analysis snapshot or CPU checkpoint.
+
+    Args:
+        path: Filesystem path to the statistical NPZ archive.
+        checkpoint: True requires a resumable checkpoint. False accepts either
+            archive kind.
+
+    Returns:
+        Owned CPU population with box and row identities restored.
+
+    Raises:
+        ValueError: The schema or data are invalid, or continuation was
+            requested from an analysis snapshot.
+        KeyError: A required archive field is missing.
+        OSError: The archive cannot be opened.
+    """
     with np.load(path, allow_pickle=False) as archive:
         header = json.loads(archive["header"].item())
         if header.get("kind") not in ("checkpoint", "analysis") or (
@@ -102,6 +160,6 @@ def load_statistical_particles(path, *, checkpoint=True):
             raise ValueError(
                 "a statistical checkpoint is required for continuation"
             )
-        return unpack(
+        return _unpack_statistical_state(
             header, {k: archive[k] for k in archive.files if k != "header"}
         )

@@ -7,9 +7,18 @@ import numpy as np
 from particula.particles._statistical import composition, mass_triangle
 
 
-def partial(t, mode, low, span):
-    """Return P(X <= t) and E[X 1(X <= t)] for a unit-mean triangular
-    variate.
+def _get_truncated_triangle_moments(t, mode, low, span):
+    """Integrate a unit-mean mass triangle through a cutoff.
+
+    Args:
+        t: Upper threshold in units of mean member mass.
+        mode: Triangle peak as a fraction of its support width, in [0, 1].
+        low: Lower support bound in units of the mean member mass.
+        span: Support width in units of mean member mass; zero denotes a point.
+
+    Returns:
+        Cumulative probability and truncated first moment E[X 1(X ≤ t)], both
+        dimensionless, broadcast over subgroups and thresholds.
     """
     point = span == 0
     y = np.clip((t - low) / np.where(point, 1.0, span), 0.0, 1.0)
@@ -26,10 +35,22 @@ def partial(t, mode, low, span):
     return np.where(point, t >= 1.0, prob), np.where(point, t >= 1.0, moment)
 
 
-def below(a, b, mode, low, span):
-    """Integrate over a*X <= b; handle decreasing, constant and point cases."""
+def _get_linear_threshold_moments(a, b, mode, low, span):
+    """Integrate a linear threshold over a unit-mean mass triangle.
+
+    Args:
+        a: Broadcastable coefficient multiplying dimensionless relative mass X.
+        b: Right-hand bound, in the same units as a.
+        mode: Triangle peak as a fraction of its support width, in [0, 1].
+        low: Lower support bound in units of the mean member mass.
+        span: Support width in units of mean member mass; zero denotes a point.
+
+    Returns:
+        Probability and first moment on the region aX ≤ b, including point
+        masses and either sign of the slope.
+    """
     t = b / np.where(a != 0, a, 1.0)
-    p, m = partial(t, mode, low, span)
+    p, m = _get_truncated_triangle_moments(t, mode, low, span)
     return tuple(
         np.where(
             span == 0,
@@ -40,10 +61,21 @@ def below(a, b, mode, low, span):
     )
 
 
-def basis(packet):
-    p = composition.adapt(packet)
-    f = mass_triangle.expand(p["free"], p["dom"], 1.0)
-    slope = mass_triangle.expand(p["slopes"], p["dom"], 0.0)
+def _get_triangle_basis(packet):
+    """Decode a positive mass triangle and its conditional chemistry ranks.
+
+    Args:
+        packet: Fitted box packet with row and subgroup arrays.
+
+    Returns:
+        Decoded packet, relative mode, lower bound, width, rank centers and
+        slopes. Centers and slopes have axes (subgroup, rank, species).
+    """
+    p = composition._get_decoded_composition(packet)
+    f = mass_triangle._get_closed_species_columns(p["free"], p["dom"], 1.0)
+    slope = mass_triangle._get_closed_species_columns(
+        p["slopes"], p["dom"], 0.0
+    )
     mode = p["mode"].astype(float)[:, None]
     span = p["cv"].astype(float)[:, None] / np.sqrt((1 - mode + mode**2) / 18)
     span = np.minimum(span, 0.98 * 3 / (1 + mode))
@@ -76,13 +108,22 @@ def basis(packet):
     return p, mode, low, span, centers, slopes
 
 
-def direct(packet, grid, *, species_weighted=False):
-    """Return cumulative extensive contributions for each statistical row.
+def _get_fitted_row_cdfs(packet, grid, *, species_weighted=False):
+    """Integrate count, dry mass and chemistry over the fitted rows.
 
-    Chemistry thresholds use dry-mass weights for fit calibration. When
-    species_weighted is true they instead integrate the selected species' kg.
+    Args:
+        packet: Fitted box packet with row and subgroup arrays.
+        grid: Dry diameter thresholds (m) and a matrix of fraction thresholds,
+            one row per species.
+        species_weighted: Use species mass for fraction cutoffs. The default
+            weights each fraction cutoff by total dry mass for fit calibration.
+
+    Returns:
+        Matrix (rows, cutoffs) concatenating counts, dry kg, species kg by
+        diameter, then kg by species fraction. Multiply by source weights to
+        obtain physical inventories.
     """
-    p, mode, low, span, centers, slopes = basis(packet)
+    p, mode, low, span, centers, slopes = _get_triangle_basis(packet)
     cnt = p["count"][:, None]
     mass = p["total"][:, None]
     mean = mass / cnt
@@ -102,14 +143,14 @@ def direct(packet, grid, *, species_weighted=False):
         h = center + slope
         a = (h @ (1 / p["rho"]))[:, None]
         b = (slope @ (1 / p["rho"]))[:, None]
-        prob, mom = below(a, vol + b, mode, low, span)
+        prob, mom = _get_linear_threshold_moments(a, vol + b, mode, low, span)
         out[:, :nd] += cnt * prob / 9
         out[:, nd : 2 * nd] += mass * mom / 9
         for j, cuts in enumerate(fc):
             size[:, j, :] += (
                 mass * (h[:, j, None] * mom - slope[:, j, None] * prob) / 9
             )
-            fraction_prob, chem = below(
+            fraction_prob, chem = _get_linear_threshold_moments(
                 h[:, j, None] - cuts, slope[:, j, None], mode, low, span
             )
             if species_weighted:
@@ -119,14 +160,40 @@ def direct(packet, grid, *, species_weighted=False):
     return np.add.reduceat(out, start, axis=0)
 
 
-def reference(data, order, counts, grid, rho):
+def _get_resolved_row_cdfs(data, order, counts, grid, rho):
+    """Accumulate the resolved counterpart of the four fitted curve families.
+
+    Args:
+        data: Resolved member arrays: dry masses (members, species) in kg,
+            water masses (kg), and signed elementary charges.
+        order: Source member indices in fitted row and subgroup order.
+        counts: Member counts for consecutive nonempty rows.
+        grid: Dry diameter thresholds (m) and a matrix of fraction thresholds,
+            one row per species.
+        rho: Dry material densities (kg/m³) in species-column order.
+
+    Returns:
+        Row-by-cutoff matrix of counts, dry and species masses by diameter, and
+        dry mass (kg) by species fraction, in fitted-curve order.
+    """
     m = data[0][order]
     mass = m.sum(1)
     f = m / mass[:, None]
     diam = np.cbrt(6 / np.pi * (m @ (1 / rho)))
     ids = np.repeat(np.arange(len(counts)), counts)
 
-    def summed(x, w, cuts):
+    def _get_cumulative_row_sums(x, w, cuts):
+        """Accumulate all members at or below each cutoff within each row.
+
+        Args:
+            x: Per-member diameter (m) or dry mass fraction.
+            w: Optional per-member mass (kg); None counts members.
+            cuts: Ordered thresholds in the units of x.
+
+        Returns:
+            Row-by-cutoff cumulative counts or sums in the units of the
+            weights.
+        """
         b = np.searchsorted(cuts, x, side="left")
         n = len(cuts) + 1
         return (
@@ -138,17 +205,28 @@ def reference(data, order, counts, grid, rho):
     d, fc = grid
     return np.column_stack(
         [
-            summed(diam, None, d),
-            summed(diam, mass, d),
-            *[summed(diam, mj, d) for mj in m.T],
-            *[summed(f[:, j], mass, cuts) for j, cuts in enumerate(fc)],
+            _get_cumulative_row_sums(diam, None, d),
+            _get_cumulative_row_sums(diam, mass, d),
+            *[_get_cumulative_row_sums(diam, mj, d) for mj in m.T],
+            *[
+                _get_cumulative_row_sums(f[:, j], mass, cuts)
+                for j, cuts in enumerate(fc)
+            ],
         ]
     )
 
 
-def objective(error, grid):
-    """Equal weight for each of four curve families; species averaged
-    within family.
+def _get_curve_family_errors(error, grid):
+    """Average absolute CDF errors within each of the four curve families.
+
+    Args:
+        error: Signed percentage-point residuals along the final cutoff axis.
+        grid: Dry diameter thresholds (m) and a matrix of fraction thresholds,
+            one row per species.
+
+    Returns:
+        Mean absolute errors for number, dry mass, species by diameter and dry
+        mass by species fraction, in percentage points.
     """
     n = len(grid[0])
     s = len(grid[1])

@@ -29,12 +29,24 @@ def validate_native_time_step(time_step: float) -> None:
 def validate_native_step_storage(
     particle: ParticleData, gas: GasData, update_gases: bool
 ) -> None:
-    """Reject read-only destinations and aliases with any protected field."""
+    """Check the storage touched by a native condensation step.
+
+    Args:
+        particle: CPU particle state whose mass array will be updated.
+        gas: CPU gas state providing concentration and protected material
+            fields.
+        update_gases: Whether gas concentration is also a write destination.
+
+    Raises:
+        ValueError: A write destination is read-only or aliases another field.
+        NotImplementedError: Condensation on statistical storage is
+            unsupported.
+    """
     from particula.particles.statistical_particle_data import (
-        require_existing_dynamics,
+        _reject_statistical_dynamics,
     )
 
-    require_existing_dynamics(particle, "condensation")
+    _reject_statistical_dynamics(particle, "condensation")
     fields = [
         particle.masses,
         particle.population,

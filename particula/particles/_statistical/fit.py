@@ -4,21 +4,33 @@ import numpy as np
 from scipy.stats import rankdata
 
 from particula.particles._statistical import composition, mass_triangle
-from particula.particles._statistical.optimize import DirectFitObjective
+from particula.particles._statistical.optimize import _DirectFitObjective
 from particula.particles._statistical.partition import (
     LEVELS,
-    chemistry_slots,
-    partition,
+    _get_chemistry_subgroups,
+    _partition_members,
 )
-from particula.particles._statistical.redraw import draw, entropy
-from particula.particles._statistical.subgroups import fit_layout
+from particula.particles._statistical.redraw import (
+    _draw_statistical_members,
+    _get_row_mixing_entropy,
+)
+from particula.particles._statistical.subgroups import _fit_subgroup_triangles
 
 WINDOWS = (1.05**3, 1.10**3, 1.20**3)
 FINE_LEVELS = np.r_[0, np.geomspace(1e-10, 1, 121)]
 
 
-def spectrum(mass, levels):
-    """Calculate dry-mass-weighted fraction CDFs in percentage points."""
+def _get_dry_mass_fraction_cdfs(mass, levels):
+    """Compute dry-mass-weighted CDFs of each dry species fraction.
+
+    Args:
+        mass: Dry mass (kg) by member and species, with positive member totals.
+        levels: Ordered dimensionless thresholds from zero to one.
+
+    Returns:
+        Array (species, thresholds) of percentages of total dry mass carried by
+        members at or below each fraction threshold.
+    """
     total = mass.sum(1)
     curves = []
     for species in mass.T:
@@ -28,31 +40,48 @@ def spectrum(mass, levels):
     return np.asarray(curves)
 
 
-def fit_groups(data, density, registry, groups, split, rank_delta=None):
-    """Fit an ordered list of member groups and their chemistry subgroups."""
+def _fit_member_groups(data, density, registry, groups, split, rank_delta=None):
+    """Fit subgroup mass triangles and calibrate composition within each row.
+
+    Args:
+        data: Resolved member arrays: dry masses (members, species) in kg,
+            water masses (kg), and signed elementary charges.
+        density: Dry material densities (kg/m³) in species-column order.
+        registry: Stable integer material IDs in dry-species order.
+        groups: Ordered sequence of arrays of source member indices, one per
+            fitted row.
+        split: Whether to consider dividing a row into two chemistry
+            populations.
+        rank_delta: Optional previously calibrated fraction-quantile
+            corrections (65, species).
+
+    Returns:
+        Calibrated row packet with subgroup membership, composition ranks,
+        mixing entropies and dry-diameter targets.
+    """
     mass, water, charge = data
     counts = np.asarray([len(group) for group in groups])
-    order, ns, rows = chemistry_slots(
-        mass_triangle.totals,
+    order, ns, rows = _get_chemistry_subgroups(
+        mass_triangle._get_group_totals,
         mass,
         density,
         np.concatenate(groups),
         counts,
         split,
     )
-    packet = fit_layout(
+    packet = _fit_subgroup_triangles(
         mass, water, charge, density, registry, order, counts, ns, rows
     )
-    composition.calibrate_layout(
-        mass, water, registry, packet, order, rank_delta
+    composition._calibrate_composition(
+        mass, registry, packet, order, rank_delta
     )
-    packet["row_entropy"] = entropy(
+    packet["row_entropy"] = _get_row_mixing_entropy(
         mass[order], np.r_[0, counts.cumsum()[:-1]]
     ).astype("f4")
     return packet
 
 
-def adjust(
+def _adjust_member_groups(
     data,
     density,
     registry,
@@ -64,11 +93,31 @@ def adjust(
     ratio,
     attempts,
 ):
-    """Accept direct split/merge proposals that reduce integrated
-    distribution error.
+    """Refit accepted split/merge proposals while guarding the diameter CDFs.
+
+    Args:
+        data: Resolved member arrays: dry masses (members, species) in kg,
+            water masses (kg), and signed elementary charges.
+        density: Dry material densities (kg/m³) in species-column order.
+        registry: Stable integer material IDs in dry-species order.
+        groups: Ordered sequence of arrays of source member indices, one per
+            fitted row.
+        split: Whether to consider dividing a row into two chemistry
+            populations.
+        packet: Fitted box packet with row and subgroup arrays.
+        ranks: Per-species empirical mass ranks, shaped (members, species).
+        labels: Source member class labels that merges must preserve.
+        ratio: Maximum allowed ratio of largest to smallest dry member mass
+            within a row.
+        attempts: Maximum number of direct split/merge attempts per feasible
+            candidate.
+
+    Returns:
+        The accepted packet after the attempt budget, or the input packet when
+        no proposal improves the score.
     """
-    score = DirectFitObjective(data, packet, ranks, labels, ratio)
-    metrics, error, observed, _ = score.curves(packet, groups)
+    score = _DirectFitObjective(data, packet, ranks, labels, ratio)
+    metrics, error, observed, _ = score._get_curve_residuals(packet, groups)
     nd = len(score.grid[0])
     sections = [
         slice(0, nd),
@@ -76,21 +125,31 @@ def adjust(
         slice(2 * nd, (2 + len(density)) * nd),
     ]
 
-    def gaps(curves):
+    def _get_diameter_curve_gaps(curves):
+        """Measure the worst parcel discrepancy in each diameter curve family.
+
+        Args:
+            curves: Signed fitted-minus-resolved residuals by row and cutoff
+                (pp).
+
+        Returns:
+            Three maximum absolute errors (pp) for number, dry mass and species
+            by diameter.
+        """
         return np.array(
             [np.max(abs(curves.sum(0)[section])) for section in sections]
         )
 
-    guard = gaps(error) + 0.5
+    guard = _get_diameter_curve_gaps(error) + 0.5
     stalls = 0
     for _ in range(attempts):
         options = []
         for budget in (4, 16):
-            proposed, moves = score.propose(
+            proposed, moves = score._propose_group_moves(
                 groups, error, observed, budget, rank_offset=stalls
             )
             if moves:
-                trial = fit_groups(
+                trial = _fit_member_groups(
                     data,
                     density,
                     registry,
@@ -98,11 +157,13 @@ def adjust(
                     split,
                     packet["rank_delta"],
                 )
-                trial_metrics, e, o, _ = score.curves(trial, proposed)
-                loss = score.selection_score(trial_metrics, e)
-                if loss < score.selection_score(
-                    metrics, error
-                ) - 1e-8 and np.all(gaps(e) <= guard):
+                trial_metrics, e, o, _ = score._get_curve_residuals(
+                    trial, proposed
+                )
+                loss = score._get_selection_score(trial_metrics)
+                if loss < score._get_selection_score(metrics) - 1e-8 and np.all(
+                    _get_diameter_curve_gaps(e) <= guard
+                ):
                     options.append((loss, proposed, trial, trial_metrics, e, o))
         if options:
             _, groups, packet, metrics, error, observed = min(
@@ -114,10 +175,29 @@ def adjust(
     return packet
 
 
-def calibration_loss(packet, truth, gain, seeds, select_window):
+def _get_calibration_loss(packet, truth, gain, seeds, select_window):
+    """Score seeded reconstructions against resolved fraction spectra.
+
+    Args:
+        packet: Fitted box packet with row and subgroup arrays.
+        truth: Resolved dry-mass-weighted fraction CDFs (%) on the fine grid.
+        gain: Diameter correction strength from zero to one.
+        seeds: Independent integer seeds for the diagnostic draws.
+        select_window: True to use the window score, False to score the
+            diameter gain.
+
+    Returns:
+        Mean loss over seeds in percentage points. Window selection uses mean
+        absolute error; diameter calibration sums RMS and peak absolute errors.
+    """
     errors = []
     for seed in seeds:
-        delta = spectrum(draw(packet, seed, gain)[0], FINE_LEVELS) - truth
+        delta = (
+            _get_dry_mass_fraction_cdfs(
+                _draw_statistical_members(packet, seed, gain)[0], FINE_LEVELS
+            )
+            - truth
+        )
         errors.append(
             abs(delta).mean()
             if select_window
@@ -126,21 +206,39 @@ def calibration_loss(packet, truth, gain, seeds, select_window):
     return np.mean(errors)
 
 
-def fit_box(data, density, registry, budget, windows, attempts):
-    """Return the best feasible packet, hard window and diameter-balance
-    gain.
+def _fit_statistical_box(data, density, registry, budget, windows, attempts):
+    """Select the mass window and diameter correction for one resolved box.
+
+    Args:
+        data: Resolved member arrays: dry masses (members, species) in kg,
+            water masses (kg), and signed elementary charges.
+        density: Dry material densities (kg/m³) in species-column order.
+        registry: Stable integer material IDs in dry-species order.
+        budget: Number of available statistical rows.
+        windows: Candidate hard upper ratios of largest to smallest grouping
+            mass.
+        attempts: Maximum number of direct split/merge attempts per feasible
+            candidate.
+
+    Returns:
+        Fitted packet, selected maximum mass ratio and diameter correction
+        gain. Independent redraws score candidate windows, with narrower
+        windows winning ties.
+
+    Raises:
+        ValueError: No candidate mass window fits the available rows.
     """
     mass, water, _ = data
     wet = np.cbrt(6 / np.pi * (mass @ (1 / density) + water / 1000))
     fraction = min(np.mean((wet >= 2e-6) & (water > 0)) / 0.08, 1.0)
     blend = fraction**2 * (3 - 2 * fraction)
     ranks = rankdata(mass, method="average", axis=0) / len(mass)
-    coarse = spectrum(mass, LEVELS)
-    truth = spectrum(mass, FINE_LEVELS)
+    coarse = _get_dry_mass_fraction_cdfs(mass, LEVELS)
+    truth = _get_dry_mass_fraction_cdfs(mass, FINE_LEVELS)
     candidates = []
     for ratio in windows:
         try:
-            order, counts, labels = partition(
+            order, counts, labels = _partition_members(
                 data, density, blend, ratio, ranks, budget
             )
         except ValueError as error:
@@ -150,14 +248,21 @@ def fit_box(data, density, registry, budget, windows, attempts):
         groups = np.split(order, counts.cumsum()[:-1])
         variants = []
         for split in (False, True):
-            candidate = fit_groups(data, density, registry, groups, split)
+            candidate = _fit_member_groups(
+                data, density, registry, groups, split
+            )
             errors = [
-                np.abs(spectrum(draw(candidate, k)[0], LEVELS) - coarse).mean()
+                np.abs(
+                    _get_dry_mass_fraction_cdfs(
+                        _draw_statistical_members(candidate, k)[0], LEVELS
+                    )
+                    - coarse
+                ).mean()
                 for k in (27811, 58687)
             ]
             variants.append((np.mean(errors), split, candidate))
         _, split, packet = min(variants, key=lambda x: x[0])
-        packet = adjust(
+        packet = _adjust_member_groups(
             data,
             density,
             registry,
@@ -172,14 +277,19 @@ def fit_box(data, density, registry, budget, windows, attempts):
 
         gain = (
             min(
-                (calibration_loss(packet, truth, g, (29473, 37241), False), -g)
+                (
+                    _get_calibration_loss(
+                        packet, truth, g, (29473, 37241), False
+                    ),
+                    -g,
+                )
                 for g in (0, 0.25, 0.5, 0.75, 1)
             )[1]
             * -1
         )
         candidates.append(
             (
-                calibration_loss(
+                _get_calibration_loss(
                     packet, truth, gain, (801011, 801017, 801019, 801029), True
                 ),
                 ratio,

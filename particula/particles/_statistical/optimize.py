@@ -3,37 +3,72 @@
 import numpy as np
 
 from particula.particles._statistical.integrals import (
-    direct,
-    objective,
-    reference,
+    _get_curve_family_errors,
+    _get_fitted_row_cdfs,
+    _get_resolved_row_cdfs,
 )
 from particula.particles._statistical.partition import LEVELS
 
 
-def coordinates(data, rho):
+def _get_dry_coordinates(data, rho):
+    """Compute the dry coordinates used to score candidate partitions.
+
+    Args:
+        data: Resolved member arrays: dry masses (members, species) in kg,
+            water masses (kg), and signed elementary charges.
+        rho: Dry material densities (kg/m³) in species-column order.
+
+    Returns:
+        Member dry masses (kg), dimensionless species fractions and
+        volume-equivalent dry diameters (m).
+    """
     m = data[0]
     mass = m.sum(1)
     return mass, m / mass[:, None], np.cbrt((6 / np.pi) * (m @ (1 / rho)))
 
 
-def quantiles(x, weight, levels):
+def _get_weighted_quantiles(x, weight, levels):
+    """Select empirical quantiles by cumulative weight in stable sorted order.
+
+    Args:
+        x: One-dimensional member values.
+        weight: Nonnegative weights with positive finite sum.
+        levels: Cumulative probabilities in [0, 1].
+
+    Returns:
+        Observed values at the requested probabilities, in the units of x.
+    """
     ix = np.argsort(x, kind="stable")
     cum = weight[ix].cumsum()
     return x[ix[np.minimum(np.searchsorted(cum, levels * cum[-1]), len(x) - 1)]]
 
 
-class DirectFitObjective:
+class _DirectFitObjective:
     """Score direct group moves against the original resolved distribution."""
 
     def __init__(self, data, p, ranks, classes, ratio):
+        """Build comparison grids and normalization from one resolved box.
+
+        Args:
+            data: Resolved member arrays: dry masses (members, species) in kg,
+                water masses (kg), and signed elementary charges.
+            p: Fitted box packet with row and subgroup arrays.
+            ranks: Per-species empirical mass ranks, shaped (members, species).
+            classes: Partition label per source member, retained as a hard
+                merge boundary.
+            ratio: Maximum allowed ratio of largest to smallest dry member mass
+                within a row.
+        """
         self.data = data
-        mass, self.f, self.d = coordinates(data, p["rho"])
+        mass, self.f, self.d = _get_dry_coordinates(data, p["rho"])
         self.rho = p["rho"]
         self.grid = (
             np.unique(
                 np.r_[
                     *[
-                        quantiles(self.d, w, np.arange(1, 40) / 40)
+                        _get_weighted_quantiles(
+                            self.d, w, np.arange(1, 40) / 40
+                        )
                         for w in (mass, np.ones(len(mass)))
                     ],
                     self.d.max() * 1.01,
@@ -41,7 +76,7 @@ class DirectFitObjective:
             ),
             np.array(
                 [
-                    quantiles(col, mass, np.arange(1, 20) / 20)
+                    _get_weighted_quantiles(col, mass, np.arange(1, 20) / 20)
                     for col in self.f.T
                 ]
             ),
@@ -77,20 +112,38 @@ class DirectFitObjective:
         self.classes = classes
         self.ratio = ratio
 
-    def curves(self, p, groups):
-        obs = reference(
+    def _get_curve_residuals(self, p, groups):
+        """Compare the analytic packet and resolved population on the same
+        cutoffs.
+
+        Args:
+            p: Fitted box packet with row and subgroup arrays.
+            groups: Ordered sequence of arrays of source member indices, one
+                per fitted row.
+
+        Returns:
+            Four family losses (pp), signed row-by-cutoff residuals (pp), and
+            the resolved and fitted extensive matrices (counts or kg).
+        """
+        obs = _get_resolved_row_cdfs(
             self.data,
             np.concatenate(groups),
             [len(g) for g in groups],
             self.grid,
             self.rho,
         )
-        pred = direct(p, self.grid)
+        pred = _get_fitted_row_cdfs(p, self.grid)
         err = (pred - obs) * (100 / self.norm)
-        metrics = objective(err.sum(0), self.grid)
+        metrics = _get_curve_family_errors(err.sum(0), self.grid)
         return metrics, err, obs, pred
 
-    def threshold_weights(self, err):
+    def _get_threshold_weights(self):
+        """Allocate comparison weight across diameter and species thresholds.
+
+        Returns:
+            One weight per concatenated cutoff. Fraction-spectrum thresholds
+            receive twice the weight of each other curve family.
+        """
         nd = len(self.grid[0])
         nsp, nf = self.grid[1].shape
         return np.r_[
@@ -99,16 +152,41 @@ class DirectFitObjective:
             2 * np.ones(nsp * nf) / (nsp * nf),
         ]
 
-    def selection_score(self, metrics, err):
+    def _get_selection_score(self, metrics):
+        """Combine the four CDF losses with double weight on chemistry
+        fractions.
+
+        Args:
+            metrics: Four family mean absolute errors in percentage points.
+
+        Returns:
+            Scalar weighted mean loss in percentage points.
+        """
         return (metrics.sum() + metrics[-1]) / 5
 
-    def propose(self, groups, err, obs, budget, rank_offset=0):
+    def _propose_group_moves(self, groups, err, obs, budget, rank_offset=0):
+        """Pair a low-cost adjacent merge with a split that targets signed
+        error.
+
+        Args:
+            groups: Ordered sequence of arrays of source member indices, one
+                per fitted row.
+            err: Signed fitted-minus-resolved error (pp) by row and cutoff.
+            obs: Resolved cumulative counts and kg by row and cutoff.
+            budget: Maximum number of paired moves in this proposal.
+            rank_offset: Number of eligible donors and recipients to rotate
+                past after stalls.
+
+        Returns:
+            Updated groups and number of disjoint split/merge moves. The total
+            row count stays fixed.
+        """
         # Identify which local errors reinforce each signed parcel-wide
         # discrepancy.
         nd = len(self.grid[0])
         nsp = len(self.grid[1])
         nf = self.grid[1].shape[1]
-        weights = self.threshold_weights(err)
+        weights = self._get_threshold_weights()
         aligned = err * np.sign(err.sum(0)) * weights
         benefit = aligned.sum(1)
         candidates = []
@@ -188,7 +266,18 @@ class DirectFitObjective:
 
 
 def _apply_moves(groups, merges, splits):
-    """Apply disjoint donors and recipients with the original row order."""
+    """Apply disjoint donor merges and recipient splits in row order.
+
+    Args:
+        groups: Ordered sequence of arrays of source member indices, one per
+            fitted row.
+        merges: Map from the first donor row to the combined members of two
+            rows.
+        splits: Map from a recipient row to its two replacement member groups.
+
+    Returns:
+        New ordered list of source member groups.
+    """
     new = []
     for i, ix in enumerate(groups):
         if i in merges:

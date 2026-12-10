@@ -133,12 +133,23 @@ def _preflight_cpu_session(
     "ResidentDimensions",
     tuple[str, ...],
 ]:
-    """Validate local CPU session inputs before importing conversion helpers.
+    """Validate the CPU state before binding it to a Warp session.
 
-    This function intentionally does not probe native-device availability. That
-    policy is an upstream execution capability policy responsibility and the
-    selected device is
-    assumed to have been capability-approved before this boundary.
+    Args:
+        particles: Candidate CPU particle population.
+        gas: CPU gas state with ordered material names.
+        environment: CPU per-box environment.
+        device: Previously capability-checked Warp device descriptor.
+
+    Returns:
+        Validated particles, gas, environment, resident dimensions and ordered
+        gas names.
+
+    Raises:
+        TypeError: A supplied device or CPU container has the wrong type.
+        ValueError: The backend, population metadata or array layout is
+            unsupported.
+        NotImplementedError: The particle population uses statistical storage.
     """
     if type(device) is not Device:
         raise TypeError("device must be an exact Device.")
@@ -148,10 +159,10 @@ def _preflight_cpu_session(
     from particula.gas import EnvironmentData, GasData
     from particula.particles import ParticleData
     from particula.particles.statistical_particle_data import (
-        require_existing_dynamics,
+        _reject_statistical_dynamics,
     )
 
-    require_existing_dynamics(particles, "prepared dynamics")
+    _reject_statistical_dynamics(particles, "prepared dynamics")
     if not isinstance(particles, ParticleData):
         raise TypeError("particles must be a ParticleData.")
     _require_native_population_kind(particles)

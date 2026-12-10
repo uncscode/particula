@@ -60,7 +60,7 @@ def _require_containers(
     """Check all top-level types before inspecting any stored fields.
 
     Args:
-        particles: Candidate particle container.
+        particles: Ordinary or statistical CPU particle container.
         gas: Candidate gas container.
         environment: Candidate environment container.
 
@@ -89,7 +89,8 @@ def validate_aerosol_structure(
     ratio and gas widths do not prove that their species order agrees.
 
     Args:
-        particles: Particle storage with nonempty box axis.
+        particles: Ordinary particle arrays or statistical boxes. Statistical
+            packets undergo separate representation validation.
         gas: Ordered gas storage, including nonpartitioning species.
         environment: Per-box state with ratio lanes for every gas species.
 

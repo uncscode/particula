@@ -132,6 +132,7 @@ def to_warp_particle_data(
     Explicit discrete and resolved distributions retain their kind. Tagged
     PDFs reject before Warp availability checks or uploads because no GPU
     radius-grid algorithm is supported. Untagged storage is not transferable.
+    Use to_warp_statistical_particles for fitted statistical populations.
 
     Args:
         data: CPU-side ParticleData container.
@@ -144,7 +145,7 @@ def to_warp_particle_data(
         WarpParticleData with Warp arrays on specified device.
 
     Raises:
-        ValueError: If tagged data is malformed or uses continuous_pdf.
+        ValueError: Data is untagged, malformed, continuous PDF or statistical.
         RuntimeError: If Warp is not available or device not found.
 
     Example:
