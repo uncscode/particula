@@ -41,6 +41,41 @@ _MIN_POSITIVE_COUNT = float(np.finfo(np.float64).tiny)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L19-L19)
 
+## particula.particles._statistical.condensation_shape._build_flank_arrays
+
+*function*
+
+```python
+def _build_flank_arrays(vertices, mode, number, rank_weights, max_ranks)
+```
+
+Expand rank vertices into oriented flank group, mass and count arrays.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L308-L369)
+
+## particula.particles._statistical.condensation_shape._coarsen_ranks
+
+*function*
+
+```python
+def _coarsen_ranks(centers, slopes, max_ranks)
+```
+
+Coarsen nine fitted chemistry ranks into at most ``max_ranks`` groups.
+
+**Parameters**
+
+- `centers` — Per-rank dry species mass fractions of shape ``(G, 9, S)``.
+- `slopes` — Per-rank conditional chemistry slopes of shape ``(G, 9, S)``.
+- `max_ranks` — Target rank count in ``1..9``, or ``None`` for all ranks.
+
+**Returns**
+
+- Coarsened ``(centers, slopes, weights)`` preserving exact subgroup mean
+- composition and conditional chemistry slope.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L264-L305)
+
 ## particula.particles._statistical.condensation_shape._draw_shape_members
 
 *function*
@@ -61,28 +96,34 @@ Draw stratified diagnostic members from each positive triangle flank.
 
 - Per-member material masses including water, multiplicities and charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L434-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L684-L730)
 
 ## particula.particles._statistical.condensation_shape._get_condensation_shape
 
 *function*
 
 ```python
-def _get_condensation_shape(packet)
+def _get_condensation_shape(packet, *, max_ranks=1)
 ```
 
-Decode exact members or fitted ranks into positive triangle flanks.
+Decode exact members or fitted subgroups into positive triangle flanks.
+
+By default (``max_ranks=1``), each subgroup's nine chemistry ranks are
+combined into its exact mean composition while preserving its conditional
+chemistry slope along both mass-triangle flanks (at most 3 evaluation nodes
+per subgroup). Pass ``max_ranks=9`` or ``max_ranks=None`` to retain all
+distinct chemistry ranks.
 
 **Parameters**
 
 - `packet` — Immutable fitted packet or an already advected packet.
+- `max_ranks` (default: `1`) — Maximum chemistry ranks per subgroup (default ``1``).
 
 **Returns**
 
 - Version-four shape. A previously advected packet is reused read-only.
-- Identical chemistry ranks coincide and use a single weighted shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L264-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L372-L436)
 
 ## particula.particles._statistical.condensation_shape._get_cut_moments
 
@@ -105,7 +146,7 @@ Integrate the portion of each segment below a threshold.
 
 - Probability and first coordinate moment where the difference is ≤ 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L350-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L600-L633)
 
 ## particula.particles._statistical.condensation_shape._get_edge_geometry
 
@@ -125,7 +166,7 @@ Get affine geometry, collapsing any retired end.
 
 - Starting material masses (kg), mass differences and interval counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L335-L347)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L585-L597)
 
 ## particula.particles._statistical.condensation_shape._get_initial_cloud_allocation
 
@@ -232,7 +273,7 @@ Integrate continuously along deformed flanks at inclusive thresholds.
 
 - Extensive number and species mass (kg) CDFs in native diagnostic order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L386-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L636-L681)
 
 ## particula.particles._statistical.condensation_shape._get_shape_packet
 
@@ -314,18 +355,44 @@ Sum trailing inventory axes into each group.
 *function*
 
 ```python
-def _validate_shape(packet, species)
+def _validate_shape(packet, species, *, verify_cache=True)
 ```
 
-Validate a version-four packet and recompute its cached inventory.
+Validate a version-four packet and optionally recompute cached inventory.
 
 **Parameters**
 
 - `packet` — Statistical packet read from memory or an archive.
 - `species` — Number of dry material columns.
+- `verify_cache` (default: `True`) — Recompute derived count, total, water and target fields to verify consistency with endpoint arrays.
 
 **Raises**
 
 - `ValueError` — A material binding, segment, physical value or cache fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L483-L570)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L733-L823)
+
+## particula.particles._statistical.condensation_shape.compress_shape_packet
+
+*function*
+
+```python
+def compress_shape_packet(packet, *, mode='flank')
+```
+
+Project an evolved or refined v4 shape to bounded quadrature nodes.
+
+Conserves exact represented particle count, every dry species mass, liquid
+water mass and signed charge per subgroup (or per ``(row, charge)`` class
+in ``row`` mode).
+
+**Parameters**
+
+- `packet` — Validated v3 or v4 statistical packet.
+- `mode` (default: `'flank'`) — Target compression level: - ``"flank"``: at most two flanks (<=3 nodes) per subgroup;   subgroups with >2 flanks are projected to a single mass-ordered   two-endpoint segment preserving exact subgroup inventory. - ``"subgroup"``: one integral-mean point per subgroup (<=G nodes). - ``"row"``: one integral-mean point per ``(row, charge)`` class   (<=R nodes for uniform-charge rows).
+
+**Returns**
+
+- Bounded version-four packet with exact conserved inventories.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L439-L582)

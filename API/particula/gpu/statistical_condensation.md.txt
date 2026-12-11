@@ -19,7 +19,7 @@ Own weighted shape nodes on one device for direct condensation calls.
 Bind material and gas arrays against nodes using the usual direct kernel
 contract. The original CPU population and source fits remain detached.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L19-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L22-L111)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation._elapsed
 
@@ -29,7 +29,7 @@ contract. The original CPU population and source fits remain detached.
 _elapsed = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L55-L55)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation._rate_mode
 
@@ -39,7 +39,7 @@ _elapsed = 0.0
 _rate_mode = rate_mode
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L49-L49)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.nodes
 
@@ -47,6 +47,16 @@ _rate_mode = rate_mode
 
 ```python
 nodes = to_warp_particle_data(nodes, device=device)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L54-L54)
+
+### particula.gpu.statistical_condensation.WarpStatisticalCondensation.resident
+
+*attribute* · *instance attribute*
+
+```python
+resident = to_warp_statistical_particles(particles, device=device)
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L50-L50)
@@ -69,7 +79,7 @@ Upload statistically weighted triangle endpoints once.
 - `flank_intervals` (default: `1`) — Minimum intervals per original triangle flank.
 - `rate_mode` (default: `'full'`) — "full" (default) or guarded "interpolated" proposals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L26-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L29-L55)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.step
 
@@ -94,7 +104,7 @@ Advance the resident shape through four native condensation stages.
 - This carrier and the native per-node, per-material transfer (kg).
 - Caller-supplied transfer storage retains its identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L53-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L57-L101)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.to_cpu
 
@@ -110,7 +120,7 @@ Synchronize and restore statistical rows, live flanks and clocks.
 
 - Detached statistical population with CPU distribution diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L99-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L103-L111)
 
 ## particula.gpu.statistical_condensation._bind_shape_diagnostics
 
@@ -130,7 +140,7 @@ Bind a compact occupied-row reduction to native inventory diagnostics.
 
 - Callable producing physical inventories and the occupied row count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L132-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L136-L179)
 
 ## particula.gpu.statistical_condensation._count_occupied_rows
 
@@ -149,4 +159,4 @@ Count rows containing a surviving endpoint, once per statistical row.
 - `offsets` (`wp.array2d(dtype=wp.int32)`) — Start and end offsets into slots for each statistical row.
 - `result` (`wp.array(dtype=wp.int32)`) — Initially zero occupied row count per parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L110-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L114-L133)

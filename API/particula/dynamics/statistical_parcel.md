@@ -25,7 +25,7 @@ The parcel integrator owns the pressure, temperature and vapor feedback.
 
 - `initial` — Wet multi-vapor initial state with finite gas reservoirs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L25-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L65-L242)
 
 ### particula.dynamics.statistical_parcel.StatisticalParcelHandoff.initial
 
@@ -35,14 +35,14 @@ The parcel integrator owns the pressure, temperature and vapor feedback.
 initial = MultiVaporParcelInitialState(masses=self._nodes.masses[0], number=self._nodes.population[0], vapor=gas.concentration[0] * volume / dry_air_mass, material_names=tuple(materials), density=self._nodes.density, vapors=vapors, activity_strategy=activity_strategy, pressure=pressure, temperature=temperature, dry_air_mass=dry_air_mass, height=height, surface_tension=surface_tension)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L121-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L158-L171)
 
 ### particula.dynamics.statistical_parcel.StatisticalParcelHandoff.__init__
 
 *method*
 
 ```python
-def __init__(aerosol: Aerosol[StatisticalParticleData], *, vapors: tuple[ParcelVapor, ...], activity_strategy: ActivityStrategy, flank_intervals: int = 1, height: float = 0.0, surface_tension: float = 0.072)
+def __init__(aerosol: Aerosol[StatisticalParticleData], *, vapors: tuple[ParcelVapor, ...], activity_strategy: ActivityStrategy, flank_intervals: int = 1, quadrature: str = 'auto', height: float = 0.0, surface_tension: float = 0.072)
 ```
 
 Bind the parcel and infer dry-air mass from its initial gas law.
@@ -61,7 +61,7 @@ Bind the parcel and infer dry-air mass from its initial gas law.
 - `ValueError` — The layout, gas bindings or gas law is incompatible.
 - `TypeError` — The supplied population is not statistical.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L37-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L77-L177)
 
 ### particula.dynamics.statistical_parcel.StatisticalParcelHandoff.aerosol_at
 
@@ -89,4 +89,16 @@ Restore an accepted sample with parcel-local volume and humidity.
 
 - `ValueError` — The trajectory belongs to another initial state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L142-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L179-L242)
+
+## particula.dynamics.statistical_parcel._bind_parcel_layout
+
+*function*
+
+```python
+def _bind_parcel_layout(particles, vapors, water_index, flank_intervals, quadrature)
+```
+
+Select and bind parcel quadrature within the 32 MiB dense ROS3 cap.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/statistical_parcel.py#L25-L62)
