@@ -10,7 +10,7 @@ hardware/runtime requirement; requesting CUDA never selects Warp CPU silently.
 
 Start with the population you need to represent. A native radius PDF stores
 number per metre of radius and uses CPU dynamics. With a discrete binned
-population, you can prepare supported condensation, while prepared coagulation
+population, you can prepare supported condensation, while ordinary prepared coagulation
 requires resolved slots with equal positive counts among occupied slots in
 each box. Changing a representation tag alone would change how Particula
 interprets the stored values.
@@ -93,7 +93,8 @@ the names automatically, while checkpoints preserve continuation helper state.
 Direct validation may synchronize status flags or scans. Prepared steps retain
 validated resources and defer observation to explicit boundaries. Neither path
 adds hidden backend fallback, general adaptive stepping, dynamic storage resizing,
-a new PDF algorithm, unequal-multiplicity coagulation or multi-GPU execution.
+a new PDF algorithm or multi-GPU execution. The weighted statistical sampler
+has a separate population and work contract.
 
 Explicit ions also support the opt-in `attachment_model="mobility"` transport
 approximation at variable temperature and pressure. LF2013 remains the default
@@ -105,6 +106,53 @@ Direct and prepared CUDA also support the complete dispersion and dielectric
 thermal mechanism, alone or with settling and shear. The tested range and
 strong opposite-charge boundary are recorded in the
 [dielectric capture validation](../../studies/validation/coagulation/dispersion/index.md).
+
+## Statistical coagulation
+
+A single `Coagulation` runnable can prepare a fitted statistical aerosol on
+Warp CPU or CUDA. Wet member masses, multiplicities, signed charge and the
+random stream stay on the selected device between committed steps. Each
+collision uses the weighted pair law and updates the rates before the next
+draw. The host reads control scalars to advance the event loop. This owner
+supports Brownian, charged, sedimentation, turbulent shear and supported van
+der Waals mechanisms. Turbulent DNS is available on native CPU.
+
+```python
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+from particula.gpu.kernels.coagulation import CoagulationSubcyclingConfig
+
+policy = CoagulationSubcyclingConfig(
+    min_substep=0.0001, max_subcycles=64, max_device_bytes=256 * 1024**2,
+)
+with coagulation.prepare(
+    aerosol, device="cuda:0", time_step=1.0, root_seed=42,
+    coagulation_subcycling=policy,
+) as simulation:
+    simulation.run(3)
+    work = simulation.coagulation_diagnostics()
+    fitted = simulation.snapshot().particles
+    save_checkpoint(simulation.checkpoint(), "coagulation.npz")
+
+with coagulation.resume(load_checkpoint("coagulation.npz")) as simulation:
+    simulation.step()
+```
+
+Set the flank resolution, per-race pair limit and per-box event limit on
+`Coagulation`. With subcycling enabled, the owner reads the current maximum
+event propensity across boxes and halves the remaining interval until its
+expected count fits half the event limit. A realized overflow, minimum
+interval failure or exhausted pass budget discards the entire candidate outer
+step, including its random counters. The last successful step reports per-box
+event counts and accepted substep durations in seconds.
+
+Fresh preparation starts independent streams from the root seed and box IDs.
+Use a matching runnable and exact-device checkpoint to continue the existing
+streams, buffered daughter state and clock. Environment and gas can be updated
+between steps. The concrete direct API is `WarpStatisticalCoagulation` in
+`particula.gpu.statistical_coagulation`; its `total_propensity` returns event
+frequencies in s⁻¹ for each box. See the [weighted number-rate
+definition](../processes/coagulation.md#coagulation-with-statistical-particles)
+for the distinction with fractional parents.
 
 ## Fixed-step statistical condensation
 

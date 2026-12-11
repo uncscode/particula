@@ -37,7 +37,13 @@ from particula.aerosol import Aerosol
 if TYPE_CHECKING:
     from particula.execution import Backend
     from particula.execution.prepared import PreparedSimulation
-    from particula.execution.prepared_types import SimulationCheckpoint
+    from particula.execution.prepared_statistical_coagulation import (
+        PreparedStatisticalCoagulation,
+    )
+    from particula.execution.prepared_types import (
+        SimulationCheckpoint,
+        StatisticalCoagulationCheckpoint,
+    )
 
 
 class RunnableABC:
@@ -190,7 +196,7 @@ class RunnableABC:
         coagulation_work_config=None,
         coagulation_subcycling=None,
         time: float = 0.0,
-    ) -> "PreparedSimulation":
+    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
         """Upload native state once and prepare supported resident GPU physics.
 
         Args:
@@ -208,7 +214,7 @@ class RunnableABC:
             time: Absolute initial simulation time [s].
 
         Returns:
-            An owned PreparedSimulation. Use its context manager or close().
+            An owned prepared simulation. Use its context manager or close().
             snapshot() returns detached CPU state for analysis and plotting.
 
         Raises:
@@ -235,17 +241,17 @@ class RunnableABC:
 
     def resume(
         self,
-        checkpoint: "SimulationCheckpoint",
+        checkpoint: "SimulationCheckpoint | StatisticalCoagulationCheckpoint",
         *,
         backend: "Backend | None" = None,
         device: str | None = None,
         process_registry=None,
         retry_subcycling=None,
-    ) -> "PreparedSimulation":
+    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
         """Resume exact saved state using the same process configuration.
 
         Args:
-            checkpoint: SimulationCheckpoint from a prepared owner.
+            checkpoint: Exact continuation returned by a prepared owner.
             backend: Backend.WARP by default.
             device: Exact checkpoint device by default; migration rejects.
             process_registry: Compatible caller-supplied GPU implementations.
@@ -435,7 +441,7 @@ class RunnableSequence:
         coagulation_work_config=None,
         coagulation_subcycling=None,
         time: float = 0.0,
-    ) -> "PreparedSimulation":
+    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
         """Upload native state once and prepare supported resident GPU physics.
 
         Args:
@@ -453,7 +459,7 @@ class RunnableSequence:
             time: Absolute initial simulation time [s].
 
         Returns:
-            An owned PreparedSimulation. Use its context manager or close().
+            An owned prepared simulation. Use its context manager or close().
             snapshot() returns detached CPU state for analysis and plotting.
 
         Raises:
@@ -480,17 +486,17 @@ class RunnableSequence:
 
     def resume(
         self,
-        checkpoint: "SimulationCheckpoint",
+        checkpoint: "SimulationCheckpoint | StatisticalCoagulationCheckpoint",
         *,
         backend: "Backend | None" = None,
         device: str | None = None,
         process_registry=None,
         retry_subcycling=None,
-    ) -> "PreparedSimulation":
+    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
         """Resume exact saved state using the same process configuration.
 
         Args:
-            checkpoint: SimulationCheckpoint from a prepared owner.
+            checkpoint: Exact continuation returned by a prepared owner.
             backend: Backend.WARP by default.
             device: Exact checkpoint device by default; migration rejects.
             process_registry: Compatible caller-supplied GPU implementations.

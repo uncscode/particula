@@ -27,7 +27,7 @@ This feature is built around user-facing APIs exposed via `particula.dynamics`:
 - `CoagulationFactory` – factory for selecting a coagulation strategy by name with builder defaults.
 - `Coagulation` runnable – delegates to a coagulation strategy, splits `time_step` across `sub_steps`, and composes with other runnables using the `|` operator.
 
-The `Coagulation` runnable requires a native `Aerosol` holding `ParticleData`,
+For ordinary populations, the `Coagulation` runnable requires a native `Aerosol` holding `ParticleData`,
 `GasData` and `EnvironmentData`. Each equal substep reads the current held
 population and environment. Strategies must return the same particle container;
 the runnable rejects replacement results. Gas state remains held independently.
@@ -38,6 +38,68 @@ See the [Brownian kernel and distinct-pair derivation](../../theory/dynamics/bro
 for the Fuchs matching distance and the same-bin pair count. The
 [validation study](../../studies/validation/coagulation/brownian-kernel/index.md)
 compares the alternative kernel conventions and replays the CPU sampler.
+
+## Coagulation with statistical particles
+
+A fitted statistical population carries physical multiplicities and distributions
+within its rows. Configure the material collision law with
+`distribution_type="particle_resolved"` and pass the statistical aerosol to
+the `Coagulation` runnable. The fitter and process use the same dry-species
+order, a separate liquid-water inventory, and signed charge per member.
+
+```python
+from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+
+coagulation = Coagulation(
+    BrownianCoagulationStrategy("particle_resolved"),
+    statistical_flank_intervals=1,
+    statistical_max_events=4096,
+    statistical_max_pair_evaluations=1_048_576,
+)
+initial_number_rate = coagulation.rate(aerosol)  # per box, m⁻³ s⁻¹
+coagulation.execute(aerosol, time_step=0.1)     # seconds
+```
+
+Each oriented flank supplies a quadrature member with its integrated mean wet
+component masses. Extra flank intervals refine these masses and increase the
+number of pairs. The process evaluates each unordered pair's kernel, in m³/s,
+at the two wet sizes, compositions and charges. For different subgroups of
+counts $n_i$ and $n_j$, the physical collision rate is $K_{ij} n_i n_j / V$.
+Within a subgroup of total count $N$, the sampler applies the distinct-member
+factor $\max(1-1/N,0)$ across all its flanks and halves the diagonal. A
+one-member subgroup therefore contributes zero internal collisions at every
+flank resolution. A box containing at most one represented member has zero
+collision propensity.
+
+A sampled event transfers one physical member from each parent when available.
+Fractional parents transfer the smaller available count, capped at one; a
+diagonal pair can transfer at most half the cohort. Dividing the physical
+collision rate by this transfer sets the event frequency. This choice preserves
+the expected number loss with fractional counts. The signed bulk number
+rate returned by `rate` includes the transfer amount. Exponential waiting
+times and pair selection use separate random draws.
+
+Each daughter carries the sum of the parents' dry species, water and signed
+charge. It can collide again in the same step. Surviving flanks retain their
+shape with reduced multiplicity. Daughters enter the buffer; when the row
+budget is full, the reconstruction retains each additional daughter's
+composition and charge as a subgroup in a nearby core row. Row capacity bounds
+the number of rows. Distinct daughter cohorts can still increase both storage
+and pair work. Inspect the number decrease alongside each species inventory,
+water and charge when choosing a timestep and work limits.
+
+The pair limit applies to one evaluation of the live upper triangle. The
+event limit applies per box and substep. Shorter intervals reduce expected
+events; the instantaneous pair count depends on the population and flank
+resolution. With $C$ live cohorts the bound is $C(C+1)/2$. The default admits
+at most 1,447 cohorts, which can be fewer than the flanks in a 512-row fit.
+Increasing the limit raises the cost of each event. The native CPU reference
+builds a dense live-cohort kernel, while Warp evaluates the pairs on demand.
+Each event consumes at most one physical collision, so a high-concentration
+box can exhaust the event budget even with few stored rows. CPU strategies include Brownian, charged, settling, turbulent
+shear, turbulent DNS, van der Waals and supported combinations. See the
+[device execution and restart contract](../gpu/support.md#statistical-coagulation)
+for Warp mechanisms and adaptive work limits.
 
 <span id="native-kernel-and-rate-contract-v030"></span>
 

@@ -8,7 +8,10 @@ import numpy as np
 
 from particula.aerosol import Aerosol
 from particula.execution import Backend, Device
-from particula.execution.prepared_types import SimulationCheckpoint
+from particula.execution.prepared_types import (
+    SimulationCheckpoint,
+    StatisticalCoagulationCheckpoint,
+)
 
 
 def checkpoint(owner: Any) -> SimulationCheckpoint:
@@ -439,7 +442,7 @@ def _restore_statistical_layout(saved, processes, host, process_registry):
 
 def resume_simulation(
     processes: tuple[Any, ...],
-    saved: SimulationCheckpoint,
+    saved: SimulationCheckpoint | StatisticalCoagulationCheckpoint,
     *,
     backend: Backend = Backend.WARP,
     device: str | None = None,
@@ -449,6 +452,20 @@ def resume_simulation(
     """Restore owned arrays and counters on the exact checkpoint device."""
     from particula.execution.checkpoint import restart_resident_session
     from particula.execution.prepared import PreparedSimulation
+
+    if isinstance(saved, StatisticalCoagulationCheckpoint):
+        from particula.execution.prepared_statistical_coagulation import (
+            resume_statistical_coagulation,
+        )
+
+        return resume_statistical_coagulation(
+            processes,
+            saved,
+            backend,
+            device,
+            process_registry,
+            retry_subcycling,
+        )
 
     target, dt, plans, host = _preflight(
         processes, saved, backend, device, process_registry

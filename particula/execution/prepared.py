@@ -10,7 +10,12 @@ from __future__ import annotations
 from contextlib import contextmanager
 from numbers import Integral
 from threading import RLock
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
+
+if TYPE_CHECKING:
+    from particula.execution.prepared_statistical_coagulation import (
+        PreparedStatisticalCoagulation,
+    )
 
 from particula.aerosol import Aerosol
 from particula.execution import Backend, Device
@@ -801,6 +806,22 @@ class PreparedSimulation:
         self.close()
 
 
+def _get_statistical_process(processes, registry):
+    """Validate the process families available for a statistical population."""
+    from particula.dynamics import Coagulation, MassCondensation
+
+    if (
+        len(processes) != 1
+        or registry is not None
+        or type(processes[0]) not in (Coagulation, MassCondensation)
+    ):
+        raise NotImplementedError(
+            "statistical particles support one native condensation "
+            "or coagulation process"
+        )
+    return processes[0]
+
+
 def prepare_simulation(
     processes: tuple[Any, ...],
     aerosol: Aerosol,
@@ -815,7 +836,7 @@ def prepare_simulation(
     coagulation_work_config=None,
     coagulation_subcycling=None,
     time: float = 0.0,
-) -> PreparedSimulation:
+) -> PreparedSimulation | PreparedStatisticalCoagulation:
     """Validate the ordered process plan before uploading native state."""
     from particula._cpu_batch import duration
     from particula.execution.gpu_session import _preflight_cpu_session
@@ -840,18 +861,28 @@ def prepare_simulation(
 
     statistical_layout = None
     if isinstance(aerosol.particles, StatisticalParticleData):
-        from particula.dynamics import MassCondensation
+        from particula.dynamics import Coagulation
         from particula.dynamics.condensation.statistical_condensation import (
             _get_node_aerosol,
         )
 
-        if (
-            len(processes) != 1
-            or type(processes[0]) is not MassCondensation
-            or process_registry is not None
-        ):
-            raise NotImplementedError(
-                "statistical particles support one native condensation process"
+        process = _get_statistical_process(processes, process_registry)
+        if type(process) is Coagulation:
+            from particula.execution.prepared_statistical_coagulation import (
+                PreparedStatisticalCoagulation,
+            )
+
+            return PreparedStatisticalCoagulation.prepare(
+                process,
+                aerosol,
+                target,
+                dt,
+                initial_time,
+                root_seed,
+                logical_box_ids,
+                coagulation_subcycling,
+                coagulation_work_config,
+                condensation_reduction,
             )
         statistical_layout, aerosol = _get_node_aerosol(processes[0], aerosol)
     _preflight_cpu_session(

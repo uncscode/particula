@@ -14,7 +14,10 @@ import numpy as np
 
 from particula import __version__
 from particula.execution.archive import read_archive, write_archive
-from particula.execution.prepared_types import SimulationCheckpoint
+from particula.execution.prepared_types import (
+    SimulationCheckpoint,
+    StatisticalCoagulationCheckpoint,
+)
 
 
 def _types():
@@ -64,6 +67,7 @@ def _types():
         StepStatistics,
         FieldSpec,
         SimulationCheckpoint,
+        StatisticalCoagulationCheckpoint,
         ResidentCheckpoint,
         CheckpointPayload,
         CommunicationCheckpointMetadata,
@@ -167,6 +171,13 @@ def _validate(checkpoint):
     from particula.execution.checkpoint import _preflight_restart
     from particula.execution.checkpoint_extensions import validate_envelope
 
+    if type(checkpoint) is StatisticalCoagulationCheckpoint:
+        from particula.execution.prepared_statistical_coagulation import (
+            validate_checkpoint,
+        )
+
+        validate_checkpoint(checkpoint)
+        return
     if type(checkpoint) is not SimulationCheckpoint:
         raise TypeError("disk restart requires an exact SimulationCheckpoint")
     validate_envelope(checkpoint)
@@ -188,19 +199,21 @@ def save_checkpoint(checkpoint, path, *, compressed=True):
     from particula.execution.checkpoint import _preflight_restart
     from particula.execution.prepared_checkpoint import _host_state
 
-    restart = _preflight_restart(
-        checkpoint.resident, checkpoint.resident.device
-    )
-    host = _host_state(checkpoint.resident, restart.primary)
-    canonical = replace(
-        checkpoint,
-        resident=replace(
-            checkpoint.resident,
-            particles=host.particles,
-            gas=host.gas,
-            environment=host.environment,
-        ),
-    )
+    canonical = checkpoint
+    if type(checkpoint) is SimulationCheckpoint:
+        restart = _preflight_restart(
+            checkpoint.resident, checkpoint.resident.device
+        )
+        host = _host_state(checkpoint.resident, restart.primary)
+        canonical = replace(
+            checkpoint,
+            resident=replace(
+                checkpoint.resident,
+                particles=host.particles,
+                gas=host.gas,
+                environment=host.environment,
+            ),
+        )
     tree = encoder.encode(canonical)
     metadata = {
         "schema": "particula-prepared-restart",
