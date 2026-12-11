@@ -1620,7 +1620,7 @@ def _float64_predecessor(value: wp.float64) -> wp.float64:
 @wp.func
 def _demand_event_mass(
     source_mass: wp.array(dtype=wp.float64),
-    species: wp.int32,
+    species: int,
     molecules: wp.int32,
     molar_mass: wp.float64,
 ):
