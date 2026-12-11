@@ -252,16 +252,21 @@ resampling control does not regroup nearby statistical rows during admission.
 Use a separate direct regrouping step when reserving space for future pulses.
 
 An external pulse has a supplied mass and leaves the gas inventory untouched.
-In this example a carbon–sulfate parcel receives 100.5 physical members, each
-carrying two dry species and liquid water. The last mass column is always water.
+The example fits the resolved parcel created above, then adds 100.5 physical
+members carrying dry material and liquid water. The last mass column is water.
 
 ```python
 from particula.dynamics.nucleation.statistical_source import emit_statistical_particles
+from particula.particles import StatisticalParticleData
 
+fitted = StatisticalParticleData.from_resolved(
+    particles, species=("precursor",), capacity=4, buffer_capacity=2,
+)
 ledger = emit_statistical_particles(
-    aerosol.particles, number=100.5, member_mass=[2e-20, 1e-20, 5e-21],
+    fitted, number=100.5, member_mass=[2e-20, 5e-21],
     charge=-1, maximum_slot_weight=200,
 )
+assert ledger.number[0] == 100.5
 ```
 
 The returned ledger records physical number, dry mass by species [kg], liquid
