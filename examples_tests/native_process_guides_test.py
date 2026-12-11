@@ -262,7 +262,6 @@ def test_backend_selection_guide_does_not_execute():
 def _foundations_namespace():
     """Execute portable foundation snippets without changing their devices."""
     wp = pytest.importorskip("warp")
-    page = FEATURES.parent / "data-model/index.md"
     pages = [
         FEATURES.parent / name
         for name in [
@@ -270,18 +269,17 @@ def _foundations_namespace():
             "data-model/index.md",
             "gpu/execution.md",
             "gpu/direct/coagulation-configuration.md",
-            "gpu/direct/condensation-configuration.md",
         ]
     ]
     blocks = [
-        block
+        (source, block)
         for source in pages
         for block in re.findall(
             r"```python\n(.*?)\n```", source.read_text(), re.DOTALL
         )
     ]
     namespace = {}
-    for block in blocks:
+    for page, block in blocks:
         exec(compile(block, str(page), "exec"), namespace)  # noqa: S102
         if "activate_slots_gpu(" in block:
             wp.synchronize()
@@ -322,11 +320,16 @@ def test_foundations_complete_snippet_sequence():
     if not wp.is_cuda_available():
         pytest.skip("Published transfer snippets require CUDA")
     namespace = _foundations_namespace()
-    page = FEATURES.parent / "gpu/transfers.md"
-    for block in re.findall(
-        r"```python\n(.*?)\n```", page.read_text(), re.DOTALL
+    # The thermodynamics example continues from the uploaded two-species gas.
+    for name in (
+        "gpu/transfers.md",
+        "gpu/direct/condensation-configuration.md",
     ):
-        exec(compile(block, str(page), "exec"), namespace)  # noqa: S102
+        page = FEATURES.parent / name
+        for block in re.findall(
+            r"```python\n(.*?)\n```", page.read_text(), re.DOTALL
+        ):
+            exec(compile(block, str(page), "exec"), namespace)  # noqa: S102
     assert namespace["gpu_particle"].masses.device.is_cuda
     restored = namespace["restored_particle"]
     assert restored.distribution_type == "particle_resolved"
@@ -334,9 +337,9 @@ def test_foundations_complete_snippet_sequence():
     np.testing.assert_allclose(
         restored.species_mass_inventory, [[1e-18, 2e-18]], rtol=1e-12
     )
-    assert namespace["restored_gas"].name == ["Water", "H2SO4"]
+    assert namespace["restored_gas"].name == ["tracer", "water"]
     np.testing.assert_array_equal(
-        namespace["restored_gas"].concentration, [[1e-6, 2e-10]]
+        namespace["restored_gas"].concentration, [[2e-8, 3e-6]]
     )
     assert namespace["gpu_gas"].partitioning.shape == (1, 2)
     np.testing.assert_array_equal(
