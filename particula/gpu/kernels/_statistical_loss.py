@@ -302,11 +302,17 @@ def reduce_sink(
     box, field = wp.tid()
     if status[box] != 0:
         return
+    smallest = wp.float64(0.0)
     removed = wp.float64(0.0)
     for slot in range(count.shape[1]):
         weight = count[box, slot] - survivors[box, slot]
         if field == 0:
             removed += weight
+            value = survivors[box, slot]
+            if value > wp.float64(0.0) and (
+                smallest == wp.float64(0.0) or value < smallest
+            ):
+                smallest = value
         elif field == mass.shape[2] + 1:
             removed += weight * wp.float64(charge[box, slot])
         else:
@@ -314,6 +320,8 @@ def reduce_sink(
     if not wp.isfinite(removed):
         wp.atomic_min(status, box, -5)
     sink[box, field] = removed
+    if field == 0:
+        sink[box, mass.shape[2] + 2] = smallest
 
 
 @no_type_check

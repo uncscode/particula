@@ -183,7 +183,9 @@ With `StatisticalParticleData`, the default `Dilution(strategy)` applies the
 same exponential survival factor to every physical multiplicity and every gas
 concentration. Dry and wet member masses stay attached to their surviving
 members. The box volume stays fixed. For example, one half-life removes half
-of every dry species inventory as well as half of each gas inventory.
+of every dry species inventory as well as half of each gas inventory. Particle
+endpoints follow the minimum positive count described under wall deposition.
+Gas concentrations follow float64 exponential decay through the subnormal range.
 
 Use `Dilution(strategy, statistical_survival="binomial")` to sample individual
 member survival when each participating flank has an integral count. Gas still

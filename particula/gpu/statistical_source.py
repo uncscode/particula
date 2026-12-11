@@ -26,7 +26,10 @@ from particula.dynamics.nucleation.statistical_source import (
     validate_statistical_source,
 )
 from particula.gpu.kernels.nucleation import _plan_demand_work
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_archive import pack, unpack
+
+_MIN_COUNT = wp.constant(wp.float64(MIN_POSITIVE_COUNT))
 
 
 @no_type_check
@@ -92,7 +95,8 @@ def _admit_source(  # noqa: C901
                 continue
             total = old + added
             if (
-                wp.abs((total - old) - added) > wp.float64(1e-10) * added
+                total < _MIN_COUNT
+                or wp.abs((total - old) - added) > wp.float64(1e-10) * added
                 or demand - added == demand
             ):
                 continue

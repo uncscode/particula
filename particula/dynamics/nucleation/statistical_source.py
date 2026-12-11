@@ -20,6 +20,7 @@ from particula.particles._statistical.condensation_shape import (
     _get_initial_cloud_allocation,
     _get_shape_packet,
 )
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
@@ -212,18 +213,18 @@ class StatisticalSourceLayout:
                     if old
                     else 0.0
                 )
-            if len(changed):
-                # One independent point per existing mutable row.
-                represented = np.bincount(
-                    packet["row"], weights=packet["count"]
-                )
-                box.weight[changed] = (
-                    count[index, changed] / represented[changed]
-                )
             occupied = np.flatnonzero(count[index, old:] > 0) + old
             extra = len(occupied)
             source_mass = mass[index, occupied]
             source_count = np.tile([0.0, 1.0], (extra, 1))
+            node_count = np.concatenate((packet["node_count"], source_count))
+            if changed.size:
+                # A refillable point has one occupied endpoint. Carry its exact
+                # admitted population in the weight, even after fractional loss.
+                edge_rows = packet["row"][packet["edge_group"]]
+                changed_edges = np.flatnonzero(np.isin(edge_rows, changed))
+                node_count[changed_edges] = node_count[changed_edges] > 0
+                box.weight[changed] = count[index, changed]
             row = np.r_[packet["row"], np.arange(old, old + extra)]
             group = np.r_[
                 packet["edge_group"], len(packet["row"]) + np.arange(extra)
@@ -242,7 +243,7 @@ class StatisticalSourceLayout:
                         ),
                     )
                 ),
-                np.concatenate((packet["node_count"], source_count)),
+                node_count,
                 np.r_[packet["draws"], np.ones(extra, dtype=int)],
                 resolution=np.r_[
                     packet["resolution"], np.ones(extra, dtype=int)
@@ -301,7 +302,8 @@ def _admit_points(layout, number, member_mass, charge, limit):
                 continue
             total = count[box, slot] + added
             if (
-                abs((total - count[box, slot]) - added) > 1e-10 * added
+                total < MIN_POSITIVE_COUNT
+                or abs((total - count[box, slot]) - added) > 1e-10 * added
                 or demand - added == demand
             ):
                 continue

@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from particula import Aerosol
-from particula.dynamics import Nucleation
+from particula.dynamics import Dilution, DilutionStrategy, Nucleation
 from particula.dynamics.nucleation.nucleation_strategies import (
     ActivationNucleationStrategy,
     InjectionComposition,
@@ -125,6 +125,37 @@ def test_emission_refills_exact_points_and_preserves_a_broad_existing_flank():
     with pytest.raises(OverflowError, match="capacity"):
         emit_statistical_particles(fit, 0.1, mass * 2, charge=3)
     assert fit.boxes is stored
+
+
+def _diluted_point_source():
+    """Return one charged, wet point with nonunit endpoint count after dilution."""
+    _, aerosol, _ = _scarce_case(capacity=1, buffer=0)
+    member_mass = np.array([2.0**-60, 2.0**-61, 2.0**-62])
+    emit_statistical_particles(aerosol.particles, 1e16, member_mass, charge=1)
+    Dilution(DilutionStrategy(0.25)).execute(aerosol, 1.0)
+    return aerosol.particles, member_mass
+
+
+def _assert_one_member_added(before, after, ledger):
+    """Compare extensive inventory increments against the admitted member."""
+    np.testing.assert_array_equal(ledger.number, [1.0])
+    np.testing.assert_array_equal(after.population - before.population, [[1.0]])
+    for inventory, admitted in (
+        ("species_mass_inventory", ledger.species_mass),
+        ("water_mass_inventory", ledger.water_mass),
+        ("charge_inventory", ledger.charge),
+    ):
+        np.testing.assert_array_equal(
+            getattr(after, inventory) - getattr(before, inventory), admitted
+        )
+
+
+def test_refill_after_expected_dilution_preserves_exact_admitted_number():
+    """Adding one member to a large diluted point must match its source ledger."""
+    particles, member_mass = _diluted_point_source()
+    before = particles.copy()
+    ledger = emit_statistical_particles(particles, 1, member_mass, charge=1)
+    _assert_one_member_added(before, particles, ledger)
 
 
 def test_full_source_rolls_back_other_box_gas_and_multiplicity():

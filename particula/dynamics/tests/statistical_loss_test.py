@@ -204,7 +204,7 @@ def test_integral_survival_stays_integral_after_repeated_refits():
     assert counts.sum() < 80
 
 
-@pytest.mark.parametrize("count,depth", [(1e100, 750), (1e100, 740), (1, 745)])
+@pytest.mark.parametrize("count,depth", [(1e100, 750), (1e100, 740), (1, 706)])
 def test_tiny_representable_survivors_retain_their_flank(count, depth):
     """Retain the shape when absolute survival fits but its fraction underflows."""
     from particula.particles.tests.statistical_condensation_shape_test import (
@@ -239,4 +239,22 @@ def test_binomial_cost_limit_is_atomic():
     with pytest.raises(ValueError, match="work limit"):
         process.execute(aerosol, 0.7)
     assert before is population.boxes
+    np.testing.assert_array_equal(aerosol.gas.concentration, 1)
+
+
+@pytest.mark.parametrize("depth", [708.0, 744.0, 745.0])
+def test_expected_loss_rejects_subnormal_particles_before_mutation(depth):
+    """A positive unrepresentable endpoint aborts the particle and gas step."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    aerosol = _build_test_aerosol(_one_flank())
+    aerosol.gas.concentration[:] = 1
+    before = aerosol.particles.boxes
+    process = Dilution(DilutionStrategy(1.0))
+    with pytest.raises(ValueError, match="MIN_POSITIVE_COUNT"):
+        process.execute(aerosol, depth)
+    assert aerosol.particles.boxes is before
+    assert process.last_statistical_sink is None
     np.testing.assert_array_equal(aerosol.gas.concentration, 1)

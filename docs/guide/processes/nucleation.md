@@ -249,7 +249,10 @@ raises before that substep debits any box. Allow room for new products when
 growth or coagulation moves previously injected members away from the source
 mass. Each statistical parcel retains its physical volume. The resolved
 resampling control does not regroup nearby statistical rows during admission.
-Use a separate direct regrouping step when reserving space for future pulses.
+Each occupied source row needs at least the smallest positive normal float64
+count. If the remaining demand cannot fit a representable row, the whole
+admission fails before any gas debit. Use a separate direct regrouping step
+when reserving space for future pulses.
 
 An external pulse has a supplied mass and leaves the gas inventory untouched.
 The example fits the resolved parcel created above, then adds 100.5 physical

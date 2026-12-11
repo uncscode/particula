@@ -201,7 +201,7 @@ process adapters):
 | `StatisticalParcelHandoff` (`ParcelRK23`, `ParcelROS3`) | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
 | `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
 | `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
-| `Nucleation`, `WallLoss`, `Dilution` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
 | Coupled `MassCondensation \| Coagulation` (prepared) | qualified (sequential) | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 
 ## Adaptive statistical condensation

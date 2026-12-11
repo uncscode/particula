@@ -14,6 +14,7 @@ from particula.dynamics.statistical_loss import (
     validate_process,
 )
 from particula.gpu.kernels import _statistical_loss as kernels
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 from particula.particles.statistical_archive import pack, unpack
 
 
@@ -124,6 +125,15 @@ def _read_state(state):
             )
         ):
             raise ValueError("invalid statistical loss survivor ledger")
+        mass, _, charge, _ = layout.box_arrays(index)
+        _restore_loss_box(
+            layout,
+            index,
+            mass,
+            count[index, : len(original)],
+            charge,
+            float(elapsed),
+        )
     gas_sink = state["sink.gas_mass"]
     if gas_sink.ndim != 2 or gas_sink.shape[0] != template.n_boxes:
         raise ValueError("invalid statistical gas sink shape")
@@ -165,7 +175,20 @@ class WarpStatisticalLoss:
         effective = np.zeros(self._shape)
         charge = np.zeros(self._shape, dtype=np.int64)
         density = np.r_[particles.density, 1000.0]
+        self._survivor_check_floor = np.zeros(self.n_boxes)
         for box, (wet, members, charges, _) in enumerate(arrays):
+            if members.size:
+                # Bound both the physical endpoint and its packet count after
+                # binary row scaling. Loss can only reduce the largest row.
+                endpoints = self._layout.packets[box]["node_count"]
+                shares = endpoints / endpoints.sum(1, keepdims=True)
+                with np.errstate(over="ignore", divide="ignore"):
+                    self._survivor_check_floor[box] = (
+                        2
+                        * MIN_POSITIVE_COUNT
+                        * max(1.0, members.max())
+                        / shares[endpoints > 0].min()
+                    )
             live = slice(0, len(members))
             volumes = (wet / density).sum(axis=1)
             mass[box, live] = wet
@@ -316,13 +339,13 @@ class WarpStatisticalLoss:
             device=self.device,
         )
         totals = wp.empty(
-            (self.n_boxes, self._mass.shape[2] + 2),
+            (self.n_boxes, self._mass.shape[2] + 3),
             dtype=wp.float64,
             device=self.device,
         )
         wp.launch(
             kernels.reduce_sink,
-            totals.shape,
+            (self.n_boxes, self._mass.shape[2] + 2),
             inputs=[
                 self._count,
                 result,
@@ -352,11 +375,26 @@ class WarpStatisticalLoss:
             )
         _check_status(status.numpy())
         values = totals.numpy()
+        smallest = values[:, -1]
+        at_risk = np.flatnonzero(
+            (smallest > 0) & (smallest <= self._survivor_check_floor)
+        )
+        for box in at_risk:
+            # Only extreme counts need the full packet check before committing.
+            mass, initial, charges, _ = self._layout.box_arrays(box)
+            _restore_loss_box(
+                self._layout,
+                box,
+                mass,
+                result[int(box)].numpy()[: len(initial)],
+                charges,
+                elapsed,
+            )
         sink.update(
             number=values[:, 0].copy(),
-            dry_species_mass=values[:, 1:-2].copy(),
-            water_mass=values[:, -2].copy(),
-            charge=values[:, -1].copy(),
+            dry_species_mass=values[:, 1:-3].copy(),
+            water_mass=values[:, -3].copy(),
+            charge=values[:, -2].copy(),
         )
         if gas.size:
             sink["gas_mass"] = gas_removed.numpy().copy()

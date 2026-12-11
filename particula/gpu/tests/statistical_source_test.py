@@ -8,6 +8,8 @@ from particula.dynamics.nucleation.nucleation_strategies import (
     KineticNucleationStrategy,
 )
 from particula.dynamics.nucleation.tests.statistical_source_test import (
+    _assert_one_member_added,
+    _diluted_point_source,
     _scarce_case,
 )
 
@@ -159,3 +161,37 @@ def test_source_checkpoint_does_not_alias_live_or_restored_state(device):
         observed = owner.checkpoint_state()
         for name, values in expected.items():
             np.testing.assert_array_equal(observed[name], values)
+
+
+def test_download_preserves_exact_refill_after_expected_dilution(device):
+    """A native handoff retains the member admitted to a diluted device point."""
+    before, member_mass = _diluted_point_source()
+    owner = WarpStatisticalSource(before, device=device)
+    ledger = owner.emit(1, member_mass, charge=1)
+    from particula.gpu.statistical_particles import (
+        from_warp_statistical_particles,
+        to_warp_statistical_particles,
+    )
+
+    resident = to_warp_statistical_particles(owner.to_cpu(), device=device)
+    assert (
+        resident.reduce_inventory()["number"][0] - before.population[0, 0] == 1
+    )
+    _assert_one_member_added(
+        before, from_warp_statistical_particles(resident), ledger
+    )
+
+
+def test_device_source_never_publishes_subnormal_slot(device):
+    """A subnormal source row fails before a device checkpoint can contain it."""
+    _, aerosol, _ = _scarce_case(capacity=1, buffer=0)
+    owner = WarpStatisticalSource(aerosol.particles, device=device)
+    saved = owner.checkpoint_state()
+    with pytest.raises(OverflowError, match="capacity"):
+        owner.emit(np.finfo(float).tiny / 2, [1.0, 0.0, 0.0])
+    for name, value in saved.items():
+        np.testing.assert_array_equal(owner.checkpoint_state()[name], value)
+    owner.emit(np.finfo(float).tiny, [1.0, 0.0, 0.0])
+    np.testing.assert_array_equal(
+        owner.to_cpu().population, [[np.finfo(float).tiny]]
+    )

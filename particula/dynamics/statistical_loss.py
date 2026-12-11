@@ -13,6 +13,7 @@ from particula.dynamics.coagulation.statistical_coagulation import (
 )
 from particula.dynamics.dilution import DilutionStrategy
 from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy
+from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
 
 MAX_BINOMIAL_GAPS = 65536
 
@@ -285,17 +286,32 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
             packet, initial.weight
         )
     live = count > 0
+    if np.any(count[live] < MIN_POSITIVE_COUNT):
+        raise ValueError("statistical survivor count below MIN_POSITIVE_COUNT")
     groups, edges = np.unique(packet["edge_group"][live], return_inverse=True)
     rows, group_rows = np.unique(packet["row"][groups], return_inverse=True)
     edge_rows = group_rows[edges]
     largest = np.zeros(len(rows))
     np.maximum.at(largest, edge_rows, count[live])
-    # An exact power-of-two row scale avoids losing subnormal survivors and
-    # lets integral physical counts rebind exactly on successive draws.
+    # A binary row scale preserves integral counts on successive draws.
     weights = np.ldexp(np.ones_like(largest), np.frexp(largest)[1] - 1)
     relative = count[live] / weights[edge_rows]
     fraction = packet["node_count"][live]
-    left = relative * (fraction[:, 0] / fraction.sum(1))
+    # Compute the smaller endpoint directly to preserve an asymmetric flank.
+    smaller = fraction.argmin(axis=1)
+    flank = np.arange(len(relative))
+    endpoints = np.empty_like(fraction)
+    endpoints[flank, smaller] = relative * (
+        fraction[flank, smaller] / fraction.sum(1)
+    )
+    endpoints[flank, 1 - smaller] = relative - endpoints[flank, smaller]
+    active = fraction > 0
+    if np.any(endpoints[active] < MIN_POSITIVE_COUNT) or np.any(
+        (endpoints * weights[edge_rows, None])[active] < MIN_POSITIVE_COUNT
+    ):
+        raise ValueError(
+            "statistical survivor endpoint below MIN_POSITIVE_COUNT"
+        )
     restored.packet = _get_shape_packet(
         packet["registry"],
         packet["rho"],
@@ -303,7 +319,7 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         packet["charge"][groups],
         edges,
         packet["node_mass"][live],
-        np.column_stack((left, relative - left)),
+        endpoints,
         packet["draws"][live],
         resolution=packet["resolution"][live],
         controller=True,

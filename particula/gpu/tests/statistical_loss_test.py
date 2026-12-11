@@ -198,19 +198,61 @@ def test_physical_member_binomial_ensemble(device):
     )
 
 
-@pytest.mark.parametrize("depth", [744.0, 745.0, 746.0])
+@pytest.mark.parametrize("depth", [706.0, 708.0, 744.0, 745.0, 746.0])
 def test_subnormal_expected_survival_rounding(device, depth):
-    """Round both a physical number and gas density at the fp64 boundary."""
+    """Accept normal endpoints and complete extinction, reject subnormal packets."""
     from particula.particles.tests.statistical_condensation_shape_test import (
         _one_flank,
     )
 
     owner = WarpStatisticalLoss(_one_flank(), device=device)
     gas = wp.array(np.ones((1, 1)), device=device)
+    expected = float(np.exp(-np.longdouble(depth)))
+    if expected and expected / 3 < np.finfo(float).tiny:
+        checkpoint = owner.checkpoint_state()
+        with pytest.raises(ValueError, match="MIN_POSITIVE_COUNT"):
+            owner.step(
+                Dilution(DilutionStrategy(1)),
+                290,
+                1e5,
+                depth,
+                gas_concentration=gas,
+            )
+        for key, value in owner.checkpoint_state().items():
+            np.testing.assert_array_equal(value, checkpoint[key])
+        np.testing.assert_array_equal(gas.numpy(), [[1.0]])
+        return
     owner.step(
         Dilution(DilutionStrategy(1)), 290, 1e5, depth, gas_concentration=gas
     )
-    expected = float(np.exp(-np.longdouble(depth)))
-    np.testing.assert_array_equal(owner.checkpoint_state()["count"], expected)
-    np.testing.assert_array_equal(owner.to_cpu().population.sum(), expected)
-    np.testing.assert_array_equal(gas.numpy(), expected)
+    np.testing.assert_allclose(
+        owner.checkpoint_state()["count"], expected, atol=0, rtol=1e-13
+    )
+    np.testing.assert_allclose(
+        owner.to_cpu().population.sum(), expected, atol=0, rtol=1e-13
+    )
+    np.testing.assert_allclose(gas.numpy(), expected, atol=0, rtol=1e-13)
+
+
+@pytest.mark.parametrize("depth", [744.0, 745.0, 746.0])
+def test_diluted_gas_keeps_subnormal_precision(device, depth):
+    """Gas can reach the float64 floor while particle counts remain normal."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    fit = _one_flank()
+    fit.boxes[0].weight[:] = 1e100
+    owner = WarpStatisticalLoss(fit, device=device)
+    gas = wp.array(np.ones((1, 1)), device=device)
+    owner.step(
+        Dilution(DilutionStrategy(1)), 290, 1e5, depth, gas_concentration=gas
+    )
+    expected = np.exp(-np.longdouble(depth))
+    np.testing.assert_array_equal(gas.numpy(), float(expected))
+    np.testing.assert_allclose(
+        owner.to_cpu().population.sum(),
+        float(1e100 * expected),
+        rtol=1e-13,
+        atol=0,
+    )
