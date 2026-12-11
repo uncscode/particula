@@ -19,6 +19,18 @@ def example_function(radius, concentration):
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L1-L1)
 
+## particula.util.validate_inputs._reduce_mask
+
+*function*
+
+```python
+def _reduce_mask(mask, reduction)
+```
+
+A single comparison already determines the reduction of a singleton.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L22-L26)
+
 ## particula.util.validate_inputs.validate_finite
 
 *function*
@@ -38,7 +50,7 @@ Validate that a numeric array or scalar has no infinities or NaNs.
 
 - `ValueError` — If any element is inf or NaN.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L92-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L99-L110)
 
 ## particula.util.validate_inputs.validate_inputs
 
@@ -74,7 +86,7 @@ def some_function(mass, temperature):
     return mass * temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L106-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L113-L188)
 
 ## particula.util.validate_inputs.validate_negative
 
@@ -95,7 +107,7 @@ Validate that a numeric array or scalar is strictly negative.
 
 - `ValueError` — If any element is >= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L36-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L43-L54)
 
 ## particula.util.validate_inputs.validate_nonnegative
 
@@ -116,7 +128,7 @@ Validate that a numeric array or scalar is nonnegative (>= 0).
 
 - `ValueError` — If any element is < 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L64-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L71-L82)
 
 ## particula.util.validate_inputs.validate_nonpositive
 
@@ -137,7 +149,7 @@ Validate that a numeric array or scalar is nonpositive (<= 0).
 
 - `ValueError` — If any element is > 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L50-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L57-L68)
 
 ## particula.util.validate_inputs.validate_nonzero
 
@@ -158,7 +170,7 @@ Validate that a numeric array or scalar is nonzero.
 
 - `ValueError` — If any element is 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L78-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L85-L96)
 
 ## particula.util.validate_inputs.validate_positive
 
@@ -179,4 +191,4 @@ Validate that a numeric array or scalar is strictly positive.
 
 - `ValueError` — If any element is <= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L22-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L29-L40)

@@ -8,6 +8,7 @@ Internal numerical routines for statistical-particle storage.
 
 **Modules**
 
+- `particula.particles._statistical.capabilities`
 - `particula.particles._statistical.composition`
 - `particula.particles._statistical.condensation_shape`
 - `particula.particles._statistical.fit`
@@ -16,7 +17,6 @@ Internal numerical routines for statistical-particle storage.
 - `particula.particles._statistical.optimize`
 - `particula.particles._statistical.packet_ops`
 - `particula.particles._statistical.partition`
-- `particula.particles._statistical.rate_interpolation`
 - `particula.particles._statistical.redraw`
 - `particula.particles._statistical.subgroups`
 - `particula.particles._statistical.transport_layout`

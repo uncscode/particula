@@ -32,7 +32,7 @@ Methods:
 - kelvin_radius : Calculate the Kelvin radius for curvature effects.
 - kelvin_term : Calculate the exponential Kelvin term for vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L169-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L181-L317)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.surface_tension
 
@@ -42,7 +42,7 @@ Methods:
 surface_tension = np.asarray(surface_tension, dtype=np.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.surface_tension_table
 
@@ -52,7 +52,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if surface_tension_table is not None else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.temperature_table
 
@@ -62,7 +62,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperature_table is not None else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.__init__
 
@@ -74,7 +74,7 @@ def __init__(surface_tension: Union[float, NDArray[np.float64]] = 0.072, surface
 
 Initialize the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L183-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L195-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.effective_surface_tension
 
@@ -95,7 +95,7 @@ Calculate the effective surface tension of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L214-L228)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.get_density
 
@@ -111,7 +111,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L218-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L236)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.get_name
 
@@ -123,7 +123,7 @@ def get_name() -> str
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.kelvin_radius
 
@@ -151,7 +151,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.kelvin_term
 
@@ -179,7 +179,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.update_surface_tension
 
@@ -199,7 +199,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies.SurfaceStrategyMass
 
@@ -222,7 +222,7 @@ Surface tension and density based on mass-fraction weighting.
 References:
 - [Mass Fraction](https://en.wikipedia.org/wiki/Mass_fraction_(chemistry))
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L388-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L400-L466)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.density
 
@@ -232,7 +232,7 @@ References:
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L421-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L433-L433)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.phase_index
 
@@ -242,7 +242,7 @@ density = density
 phase_index = None if phase_index is None else np.array(phase_index, dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L422-L424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L434-L436)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.surface_tension
 
@@ -254,7 +254,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.surface_tension_table
 
@@ -266,7 +266,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.temperature_table
 
@@ -278,7 +278,7 @@ temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperatu
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.__init__
 
@@ -294,7 +294,7 @@ Sets up the mass-fraction-based surface strategy with surface
 tension and density parameters for calculating effective surface
 properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L402-L424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L414-L436)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.effective_surface_tension
 
@@ -310,7 +310,7 @@ Calculate effective surface tension using mass-fraction weighting.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L426-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L438-L458)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.get_density
 
@@ -326,7 +326,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L448-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L460-L466)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.get_name
 
@@ -340,7 +340,7 @@ Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.kelvin_radius
 
@@ -370,7 +370,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.kelvin_term
 
@@ -400,7 +400,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.update_surface_tension
 
@@ -422,7 +422,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies.SurfaceStrategyMolar
 
@@ -449,7 +449,7 @@ Surface tension and density based on mole-fraction weighting.
 >
 > - [Mole Fraction](https://en.wikipedia.org/wiki/Mole_fraction)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L309-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L321-L397)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.density
 
@@ -459,7 +459,7 @@ Surface tension and density based on mole-fraction weighting.
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L348-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L360-L360)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.molar_mass
 
@@ -469,7 +469,7 @@ density = density
 molar_mass = molar_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L349-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L361-L361)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.phase_index
 
@@ -479,7 +479,7 @@ molar_mass = molar_mass
 phase_index = None if phase_index is None else np.array(phase_index, dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L350-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L362-L364)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.surface_tension
 
@@ -491,7 +491,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.surface_tension_table
 
@@ -503,7 +503,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.temperature_table
 
@@ -515,7 +515,7 @@ temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperatu
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.__init__
 
@@ -531,7 +531,7 @@ Sets up the molar-fraction-based surface strategy with surface
 tension, density, and molar mass parameters for calculating
 effective surface properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L328-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L340-L364)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.effective_surface_tension
 
@@ -547,7 +547,7 @@ Calculate effective surface tension using mole-fraction weighting.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L354-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L366-L389)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.get_density
 
@@ -563,7 +563,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L379-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L391-L397)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.get_name
 
@@ -577,7 +577,7 @@ Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.kelvin_radius
 
@@ -607,7 +607,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.kelvin_term
 
@@ -637,7 +637,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.update_surface_tension
 
@@ -659,7 +659,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies.SurfaceStrategyVolume
 
@@ -683,7 +683,7 @@ Surface tension and density based on volume-fraction weighting.
 >
 > - [Volume Fraction](https://en.wikipedia.org/wiki/Volume_fraction)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L457-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L469-L538)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.density
 
@@ -693,7 +693,7 @@ Surface tension and density based on volume-fraction weighting.
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L490-L490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L502-L502)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.phase_index
 
@@ -703,7 +703,7 @@ density = density
 phase_index = None if phase_index is None else np.array(phase_index, dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L491-L493)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L503-L505)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.surface_tension
 
@@ -715,7 +715,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.surface_tension_table
 
@@ -727,7 +727,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.temperature_table
 
@@ -739,7 +739,7 @@ temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperatu
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.__init__
 
@@ -755,7 +755,7 @@ Sets up the volume-fraction-based surface strategy with surface
 tension and density parameters for calculating effective surface
 properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L471-L493)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L483-L505)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.effective_surface_tension
 
@@ -771,7 +771,7 @@ Calculate effective surface tension using volume-fraction weighting.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L495-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L507-L530)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.get_density
 
@@ -787,7 +787,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L520-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L532-L538)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.get_name
 
@@ -801,7 +801,7 @@ Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.kelvin_radius
 
@@ -831,7 +831,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.kelvin_term
 
@@ -861,7 +861,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.update_surface_tension
 
@@ -883,7 +883,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies._as_2d
 
@@ -954,4 +954,4 @@ computed and broadcast back onto all members of that phase.
 
 - `averaged` (`NDArray[np.float64]`) — Array of averaged values, same shape as *values* input. If the weight sum for a bin/phase is zero, the arithmetic mean is used.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L108-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L108-L178)

@@ -10,15 +10,15 @@ index when that package is unavailable.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L1-L1)
 
-## particula.util.chemical.chemical_search._pubchem_db
+## particula.util.chemical.chemical_search._db_lock
 
 *attribute* · *module attribute*
 
 ```python
-_pubchem_db = None
+_db_lock = Lock()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L19-L19)
 
 ## particula.util.chemical.chemical_search.get_chemical_search
 
@@ -63,4 +63,4 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L24-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L22-L86)

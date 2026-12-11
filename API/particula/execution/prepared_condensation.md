@@ -22,27 +22,6 @@ Translate material activities to the direct solver configuration.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L125-L220)
 
-## particula.execution.prepared_condensation._get_statistical_rate_options
-
-*function*
-
-```python
-def _get_statistical_rate_options(process)
-```
-
-Freeze optional rate evaluation and the declared volatile material.
-
-**Parameters**
-
-- `process` — Condensation runnable with the gas-to-material map.
-
-**Returns**
-
-- Optional parameters for the prepared plan and its checkpoint.
-- Full evaluation preserves the existing native plan.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L259)
-
 ## particula.execution.prepared_condensation._surface_plan
 
 *function*
@@ -89,7 +68,7 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L385-L542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L344-L491)
 
 ## particula.execution.prepared_condensation.configure_reduction
 
@@ -101,7 +80,7 @@ def configure_reduction(plans, mode, shape, device)
 
 Freeze the summation order in built-in condensation checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L362-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L341)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -113,4 +92,4 @@ def plan_condensation(process, aerosol, *, allow_zero_vapor=False) -> _ProcessPl
 
 Freeze representable physical parameters before any upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L262-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L318)

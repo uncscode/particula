@@ -455,7 +455,7 @@ after a writer launches.
 - `device` (`Any`) — Active Warp device for all retained arrays.
 - `substep_time_step` (`Any`) — Equal duration of each of four substeps [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L233-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L233-L314)
 
 ### particula.gpu.kernels.condensation._PreparedCondensationCall.activity_enabled
 
@@ -937,16 +937,6 @@ staged_arrays: tuple = ()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L312-L312)
 
-### particula.gpu.kernels.condensation._PreparedCondensationCall.statistical_proposal
-
-*attribute* · *class attribute* · *instance attribute*
-
-```python
-statistical_proposal: Any = None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L315-L315)
-
 ### particula.gpu.kernels.condensation._PreparedCondensationCall.substep_time_step
 
 *attribute* · *instance attribute*
@@ -1042,7 +1032,7 @@ work_mass_transfer: Any
 *method*
 
 ```python
-def __init__(particles: Any, gas: Any, thermodynamics: Any, surface_tension: Any, mass_accommodation: Any, diffusion_coefficient_vapor: Any, total_mass_transfer: Any, work_mass_transfer: Any, demand: Any, release: Any, scale: Any, candidate: Any, finalized: Any, gas_delta: Any, dynamic_viscosity: Any, mean_free_path: Any, kappas: Any, molar_mass_reference: Any, activity_enabled: Any, activity_mode: Any, surface_tension_mode: Any, water_species_index: Any, effective_surface_tension: Any, refresh_temperature: Any, kernel_pressure: Any, latent_heat: Any, latent_heat_values: Any, latent_heat_enabled: Any, energy_transfer: Any, dimensions: tuple[int, int, int], device: Any, substep_time_step: Any, particle_masses: Any, particle_concentration: Any, particle_density: Any, gas_concentration: Any, gas_vapor_pressure: Any, gas_molar_mass: Any, gas_partitioning: Any, thermodynamics_modes: Any, thermodynamics_parameters: Any, species_binding: CondensationSpeciesBinding, particle_to_gas: Any, gas_to_particle: Any, particle_volume: Any, particle_charge: Any, distribution_kind: int, gas_species_count: int, failure: Any = None, parallel_reductions: Any = None, ion_material_indices: tuple[int, int] | None = None, kelvin_density: float = 0.0, provider: Any = None, flux_guard: Any = None, staged_arrays: tuple = (), committed_transfer: Any = None, after_substep: Any = None, statistical_proposal: Any = None) -> None
+def __init__(particles: Any, gas: Any, thermodynamics: Any, surface_tension: Any, mass_accommodation: Any, diffusion_coefficient_vapor: Any, total_mass_transfer: Any, work_mass_transfer: Any, demand: Any, release: Any, scale: Any, candidate: Any, finalized: Any, gas_delta: Any, dynamic_viscosity: Any, mean_free_path: Any, kappas: Any, molar_mass_reference: Any, activity_enabled: Any, activity_mode: Any, surface_tension_mode: Any, water_species_index: Any, effective_surface_tension: Any, refresh_temperature: Any, kernel_pressure: Any, latent_heat: Any, latent_heat_values: Any, latent_heat_enabled: Any, energy_transfer: Any, dimensions: tuple[int, int, int], device: Any, substep_time_step: Any, particle_masses: Any, particle_concentration: Any, particle_density: Any, gas_concentration: Any, gas_vapor_pressure: Any, gas_molar_mass: Any, gas_partitioning: Any, thermodynamics_modes: Any, thermodynamics_parameters: Any, species_binding: CondensationSpeciesBinding, particle_to_gas: Any, gas_to_particle: Any, particle_volume: Any, particle_charge: Any, distribution_kind: int, gas_species_count: int, failure: Any = None, parallel_reductions: Any = None, ion_material_indices: tuple[int, int] | None = None, kelvin_density: float = 0.0, provider: Any = None, flux_guard: Any = None, staged_arrays: tuple = (), committed_transfer: Any = None, after_substep: Any = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L0-L0)
@@ -1057,7 +1047,7 @@ def _accumulate_finalized_mass_transfer_kernel(finalized: Any, total_mass_transf
 
 Add one inventory-limited transfer to the whole-call total.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1214-L1225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1213-L1224)
 
 ## particula.gpu.kernels.condensation._advance_fixed_substeps
 
@@ -1088,7 +1078,7 @@ coupling, and diagnostic sequence four times.
 - (`Any`) — A tuple containing the resident particle container and the accumulated
 - (`Any`) — finalized mass-transfer buffer, both retained by the prepared record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3188-L3430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3187-L3428)
 
 ## particula.gpu.kernels.condensation._bound_evaporation_candidate_kernel
 
@@ -1106,7 +1096,7 @@ Copy a gated proposal while bounding evaporation by owned mass.
 - `gated_transfer` (`Any`) — Already partitioning-gated transfer proposal matching ``masses`` [kg].
 - `candidate` (`Any`) — Output bounded proposal matching ``masses`` [kg].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1281-L1303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1280-L1302)
 
 ## particula.gpu.kernels.condensation._clear_energy_transfer_kernel
 
@@ -1118,7 +1108,7 @@ def _clear_energy_transfer_kernel(energy_transfer: Any) -> None
 
 Clear caller-owned whole-call energy diagnostic storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1203-L1211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1202-L1210)
 
 ## particula.gpu.kernels.condensation._clear_mass_transfer_kernel
 
@@ -1130,7 +1120,7 @@ def _clear_mass_transfer_kernel(total_mass_transfer: Any) -> None
 
 Clear the fixed-shape accumulator before the four-substep update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1190-L1200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1189-L1199)
 
 ## particula.gpu.kernels.condensation._commit_provider_step
 
@@ -1140,7 +1130,7 @@ Clear the fixed-shape accumulator before the four-substep update.
 def _commit_provider_step(staged: wp.array(dtype=Any), live: wp.array(dtype=Any), failure: wp.array(dtype=int))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3102-L3111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3101-L3110)
 
 ## particula.gpu.kernels.condensation._condensation_mass_transfer_impl
 
@@ -1152,7 +1142,7 @@ def _condensation_mass_transfer_impl(masses: Any, concentration: Any, density: A
 
 Shared raw proposal with explicit gas lookup only for native calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L563-L876)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L562-L875)
 
 ## particula.gpu.kernels.condensation._copy_pressure_to_float64_kernel
 
@@ -1169,7 +1159,7 @@ Copy normalized pressures into a float64 device buffer.
 - `pressure` (`Any`) — Normalized per-box pressure array ``(n_boxes,)`` [Pa].
 - `output` (`Any`) — Float64 per-box output array ``(n_boxes,)`` [Pa].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1083-L1096)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1082-L1095)
 
 ## particula.gpu.kernels.condensation._copy_temperature_to_float64_kernel
 
@@ -1189,7 +1179,7 @@ thermodynamic vapor-pressure refresh without changing the input buffer.
 - `temperature` (`Any`) — Normalized per-box temperature array ``(n_boxes,)`` [K].
 - `output` (`Any`) — Float64 per-box output array ``(n_boxes,)`` [K].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1064-L1080)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1063-L1079)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel
 
@@ -1201,7 +1191,7 @@ def _couple_finalized_transfer_to_gas_kernel(gas_delta: Any, gas_concentration: 
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1252-L1262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1251-L1261)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel_body
 
@@ -1217,7 +1207,7 @@ Each box-species lane subtracts a finite, concentration-weighted particle
 transfer delta from gas. Negative finalized transfer therefore adds
 evaporated inventory to gas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1228-L1249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1227-L1248)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel_guarded
 
@@ -1229,7 +1219,7 @@ def _couple_finalized_transfer_to_gas_kernel_guarded(gas_delta: Any, gas_concent
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1265-L1278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1264-L1277)
 
 ## particula.gpu.kernels.condensation._effective_surface_tension_kernel
 
@@ -1245,7 +1235,7 @@ The output is recalculated from the current mass in each substep and reused
 for every condensing species of that particle, avoiding a full composition
 reduction per species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1045-L1061)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1044-L1060)
 
 ## particula.gpu.kernels.condensation._enqueue_prepared_condensation_call
 
@@ -1257,7 +1247,7 @@ def _enqueue_prepared_condensation_call(p)
 
 Commit a provider step once every refreshed composition passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3114-L3135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3113-L3134)
 
 ## particula.gpu.kernels.condensation._finalize_and_apply_inventory_transfer_kernel
 
@@ -1280,7 +1270,7 @@ therefore does not perform gas coupling.
 - `scale` (`Any`) — Positive-transfer fractions by box and species.
 - `finalized` (`Any`) — Output applied transfer matching ``masses`` [kg].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1381-L1406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1380-L1405)
 
 ## particula.gpu.kernels.condensation._finalize_inventory_limited_mass_transfer
 
@@ -1329,7 +1319,7 @@ peer storage.
 > failures leave caller-owned state unchanged; this does not promise
 > rollback after a post-launch device-runtime failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2080-L2229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2079-L2228)
 
 ## particula.gpu.kernels.condensation._get_mapped_proposal_inputs
 
@@ -1351,7 +1341,7 @@ Collect native material inputs and the output buffer for a proposal.
 
 - Ordered kernel arguments shared by full and indexed evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3138-L3175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3137-L3174)
 
 ## particula.gpu.kernels.condensation._mapped_condensation_mass_transfer_kernel
 
@@ -1363,7 +1353,7 @@ def _mapped_condensation_mass_transfer_kernel(masses: Any, concentration: Any, d
 
 Compute particle-ordered proposals from full-gas mapped sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L979-L1042)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L978-L1041)
 
 ## particula.gpu.kernels.condensation._mapped_proposal
 
@@ -1375,7 +1365,7 @@ def _mapped_proposal(p, activities, dest)
 
 Evaluate the native proposal at every physical node.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3178-L3185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3177-L3184)
 
 ## particula.gpu.kernels.condensation._prepare_condensation_step_gpu
 
@@ -1516,7 +1506,7 @@ before launch to prevent non-isothermal arithmetic overflow.
 > only writes it. This write-only contract permits stale finite values and
 > NaN/Inf before a call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2324-L3099)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3098)
 
 ## particula.gpu.kernels.condensation._prepare_environment_properties_kernel
 
@@ -1535,7 +1525,7 @@ Precompute box-level gas properties for one condensation substep.
 - `dynamic_viscosity` (`Any`) — Output dynamic viscosity array ``(n_boxes,)`` [Pa·s].
 - `mean_free_path` (`Any`) — Output mean free path array ``(n_boxes,)`` [m].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1099-L1132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1098-L1131)
 
 ## particula.gpu.kernels.condensation._read_float64_array
 
@@ -1547,7 +1537,7 @@ def _read_float64_array(array: Any) -> np.ndarray
 
 Return a Warp array's values as a float64 NumPy array for validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L318-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L317-L319)
 
 ## particula.gpu.kernels.condensation._reduce_inventory_candidates_kernel
 
@@ -1570,7 +1560,7 @@ negative candidates contribute their magnitude to release.
 - `demand` (`Any`) — Output positive transfer demand ``(n_boxes, n_species)`` [kg/m^3].
 - `release` (`Any`) — Output evaporation release ``(n_boxes, n_species)`` [kg/m^3].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1306-L1342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1305-L1341)
 
 ## particula.gpu.kernels.condensation._scale_inventory_uptake_kernel
 
@@ -1593,7 +1583,7 @@ and otherwise the available-to-demand ratio clamped to ``[0, 1]``.
 - `release` (`Any`) — Evaporation release ``(n_boxes, n_species)`` [kg/m^3].
 - `scale` (`Any`) — Output positive-transfer fractions ``(n_boxes, n_species)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1345-L1378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1344-L1377)
 
 ## particula.gpu.kernels.condensation._validate_binary_activity_table
 
@@ -1605,7 +1595,7 @@ def _validate_binary_activity_table(table, n_species, water_index, device, calle
 
 Check both columns before any state update or device launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L401-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L400-L422)
 
 ## particula.gpu.kernels.condensation._validate_device_arrays
 
@@ -1627,7 +1617,7 @@ Validate particle and gas arrays share the same Warp device.
 
 - `ValueError` — If any particle or gas array is on a different device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2059-L2077)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2058-L2076)
 
 ## particula.gpu.kernels.condensation._validate_device_match
 
@@ -1649,7 +1639,7 @@ Validate that a Warp array is on the expected device.
 
 - `ValueError` — If the array is not on the expected device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2043-L2056)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2042-L2055)
 
 ## particula.gpu.kernels.condensation._validate_energy_transfer_buffer
 
@@ -1661,7 +1651,7 @@ def _validate_energy_transfer_buffer(energy_transfer: Any, expected_shape: tuple
 
 Validate metadata for caller-owned write-only energy output storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1534-L1554)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1533-L1553)
 
 ## particula.gpu.kernels.condensation._validate_energy_transfer_ownership
 
@@ -1673,7 +1663,7 @@ def _validate_energy_transfer_ownership(energy_transfer: Any, mutable_arrays: tu
 
 Reject energy output storage overlapping condensation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1610-L1629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1609-L1628)
 
 ## particula.gpu.kernels.condensation._validate_finite_gas_delta
 
@@ -1685,7 +1675,7 @@ def _validate_finite_gas_delta(gas_delta: Any, device: Any) -> None
 
 Reject non-finite finalized-transfer reductions before gas mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1804-L1818)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1803-L1817)
 
 ## particula.gpu.kernels.condensation._validate_float64_species_array
 
@@ -1701,7 +1691,7 @@ Numeric-domain validation runs before the step can clear or mutate any
 caller-owned output. CUDA values are checked by a device-side preflight
 kernel; only its one-element validation result is read back.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1438-L1481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1437-L1480)
 
 ## particula.gpu.kernels.condensation._validate_gas_arrays
 
@@ -1723,7 +1713,7 @@ Validate gas array shapes and lengths.
 
 - `ValueError` — If gas array shapes do not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1960-L1986)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1959-L1985)
 
 ## particula.gpu.kernels.condensation._validate_gas_delta_values_kernel
 
@@ -1735,7 +1725,7 @@ def _validate_gas_delta_values_kernel(gas_delta: Any, invalid: Any) -> None
 
 Record a non-finite finalized-transfer gas reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1690-L1696)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1689-L1695)
 
 ## particula.gpu.kernels.condensation._validate_int32_selector
 
@@ -1747,7 +1737,7 @@ def _validate_int32_selector(name: str, value: Any, allowed: tuple[int, ...]) ->
 
 Validate a non-boolean integer selector before Warp int32 conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L383-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L382-L397)
 
 ## particula.gpu.kernels.condensation._validate_mass_transfer_buffer
 
@@ -1769,7 +1759,7 @@ Validate mass transfer buffer shape and device.
 
 - `ValueError` — If the shape or device does not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1503-L1531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1502-L1530)
 
 ## particula.gpu.kernels.condensation._validate_mass_transfer_ownership
 
@@ -1781,7 +1771,7 @@ def _validate_mass_transfer_ownership(mass_transfer: Any, state_arrays: tuple[An
 
 Reject a total-transfer output that aliases condensation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1632-L1653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1631-L1652)
 
 ## particula.gpu.kernels.condensation._validate_native_ownership
 
@@ -1796,7 +1786,7 @@ Reject overlaps involving any native writer before normalization.
 Primary arrays, outputs and supplied scratch must not overwrite any peer
 or configuration array. Read-only configuration may share storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2232-L2321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2231-L2320)
 
 ## particula.gpu.kernels.condensation._validate_no_overlap
 
@@ -1808,7 +1798,7 @@ def _validate_no_overlap(read_only_arrays: tuple[Any | None, ...], writable_arra
 
 Reject thermal sidecars that alias writable scratch property storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1588-L1607)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1587-L1606)
 
 ## particula.gpu.kernels.condensation._validate_p2_commit_values
 
@@ -1821,7 +1811,7 @@ def _validate_p2_commit_values(particles: Any, finalized: Any, total_mass_transf
 Validate every prospective inventory finalization state value before its
 first commit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1821-L1865)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1820-L1864)
 
 ## particula.gpu.kernels.condensation._validate_p2_commit_values_kernel
 
@@ -1834,7 +1824,7 @@ def _validate_p2_commit_values_kernel(masses: Any, finalized: Any, total_mass_tr
 Record invalid prospective inventory finalization values before mutating
 public state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1699-L1734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1698-L1733)
 
 ## particula.gpu.kernels.condensation._validate_p2_primary_state
 
@@ -1847,7 +1837,7 @@ def _validate_p2_primary_state(particles: Any, gas: Any, dimensions: tuple[int, 
 Validate finite, non-negative primary inventory finalization state before
 launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1737-L1780)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1736-L1779)
 
 ## particula.gpu.kernels.condensation._validate_p2_primary_values_kernel
 
@@ -1860,7 +1850,7 @@ def _validate_p2_primary_values_kernel(masses: Any, concentration: Any, gas_conc
 Record invalid primary inventory finalization state without changing
 caller data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1656-L1677)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1655-L1676)
 
 ## particula.gpu.kernels.condensation._validate_p2_proposal_finiteness
 
@@ -1873,7 +1863,7 @@ def _validate_p2_proposal_finiteness(proposal: Any, dimensions: tuple[int, int, 
 Validate a freshly written proposal gating proposal immediately before
 inventory finalization mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1783-L1801)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1782-L1800)
 
 ## particula.gpu.kernels.condensation._validate_p2_proposal_values_kernel
 
@@ -1885,7 +1875,7 @@ def _validate_p2_proposal_values_kernel(proposal: Any, invalid: Any) -> None
 
 Record a non-finite freshly generated proposal gating proposal.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1680-L1687)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1679-L1686)
 
 ## particula.gpu.kernels.condensation._validate_p2_sidecar_ownership
 
@@ -1898,7 +1888,7 @@ def _validate_p2_sidecar_ownership(demand: Any | None, release: Any | None, scal
 Reject inventory finalization reduction sidecars overlapping protected or
 peer storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1868-L1895)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1867-L1894)
 
 ## particula.gpu.kernels.condensation._validate_particle_arrays
 
@@ -1921,7 +1911,7 @@ Validate particle array shapes and lengths.
 
 - `ValueError` — If particle array shapes do not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1935-L1957)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1934-L1956)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_metadata
 
@@ -1933,7 +1923,7 @@ def _validate_partitioning_metadata(partitioning: Any, n_boxes: int, n_species: 
 
 Validate an active-device per-box partitioning mask's metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2001-L2017)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2000-L2016)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_values
 
@@ -1949,7 +1939,7 @@ The one-element status buffer is private disposable preflight state. Its
 readback is necessary to make arbitrary device-resident non-binary values
 observable before any caller-owned state is changed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2020-L2040)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2019-L2039)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_values_kernel
 
@@ -1961,7 +1951,7 @@ def _validate_partitioning_values_kernel(partitioning: Any, invalid: Any) -> Non
 
 Record non-binary entries in a per-box partitioning mask.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1989-L1998)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1988-L1997)
 
 ## particula.gpu.kernels.condensation._validate_scratch_ownership
 
@@ -1973,7 +1963,7 @@ def _validate_scratch_ownership(scratch_buffers: CondensationScratchBuffers, pro
 
 Reject all supplied scratch buffers overlapping peers or public state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1898-L1932)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1897-L1931)
 
 ## particula.gpu.kernels.condensation._validate_species_array
 
@@ -1996,7 +1986,7 @@ Validate per-species array length and device.
 
 - `ValueError` — If the array length or device mismatches expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1409-L1435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1408-L1434)
 
 ## particula.gpu.kernels.condensation._validate_species_values_kernel
 
@@ -2008,7 +1998,7 @@ def _validate_species_values_kernel(values: Any, require_nonnegative: wp.int32, 
 
 Record whether a species sidecar has an invalid numeric value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1484-L1500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1483-L1499)
 
 ## particula.gpu.kernels.condensation._warp_array_memory_range
 
@@ -2023,7 +2013,7 @@ Return a contiguous Warp array's byte range.
 Ownership checks reject strided views because a single address range cannot
 distinguish their gaps from overlapping storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1557-L1585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1556-L1584)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel
 
@@ -2035,7 +2025,7 @@ def apply_mass_transfer_kernel(masses: Any, mass_transfer: Any) -> None
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1161-L1171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1160-L1170)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel_body
 
@@ -2052,7 +2042,7 @@ Apply condensation mass transfer and clamp masses to non-negative.
 - `masses` (`Any`) — Particle masses array ``(n_boxes, n_particles, n_species)``.
 - `mass_transfer` (`Any`) — Mass transfer array matching ``masses`` shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1135-L1158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1134-L1157)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel_guarded
 
@@ -2064,7 +2054,7 @@ def apply_mass_transfer_kernel_guarded(masses: Any, mass_transfer: Any, failure:
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1174-L1187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1173-L1186)
 
 ## particula.gpu.kernels.condensation.binary_activity_wp
 
@@ -2076,7 +2066,7 @@ def binary_activity_wp(table: Any, organic_fraction: wp.float64, material: int)
 
 Interpolate one material on the uniform binary mole-fraction grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L549-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L548-L559)
 
 ## particula.gpu.kernels.condensation.condensation_mass_transfer_kernel
 
@@ -2124,7 +2114,7 @@ the original isothermal rate path.
 - `time_step` (`Any`) — Condensation substep duration [s].
 - `mass_transfer` (`Any`) — Output raw mass-transfer proposal array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L879-L976)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L878-L975)
 
 ## particula.gpu.kernels.condensation.condensation_step_gpu
 
@@ -2173,7 +2163,7 @@ API.
 - `ValueError` — If preflight rejects the containers, inputs, sidecars, or
 output ownership, or if a post-launch runtime validation fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3433-L3519)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3431-L3517)
 
 ## particula.gpu.kernels.condensation.validate_condensation_activity_surface_config
 
@@ -2209,7 +2199,7 @@ ordered molar-mass reference violates the contract.
 > sidecar therefore leaves particle, gas, environment, and supplied
 > output buffers unchanged; it never falls back to legacy physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L426-L546)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L425-L545)
 
 ## particula.gpu.kernels.condensation.validate_condensation_scratch_buffers
 
@@ -2244,4 +2234,4 @@ synchronizes.
 - `ValueError` — If ``candidate`` is not the exact sidecar type or a
 supplied field has incompatible shape, dtype, or device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L323-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L322-L379)

@@ -34,7 +34,7 @@ Statistical particles use physical number-weighted nodes on each mass
 flank. The controller measures mass error at each mapped node; snapshots
 reconstruct the deformed distribution from accepted node coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L387)
 
 ### particula.execution.condensation_ode.CondensationODE._base
 
@@ -226,7 +226,7 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L365-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L368-L370)
 
 ### particula.execution.condensation_ode.CondensationODE.__init__
 
@@ -273,7 +273,7 @@ def _admissible(values)
 def _jacobian(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L322-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L322-L352)
 
 ### particula.execution.condensation_ode.CondensationODE._pack
 
@@ -293,7 +293,7 @@ def _pack(state)
 def _partial_time(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L351-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L354-L365)
 
 ### particula.execution.condensation_ode.CondensationODE._rate
 
@@ -345,7 +345,7 @@ def snapshot()
 
 Return detached accepted native state, including forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L375-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L378-L387)
 
 ### particula.execution.condensation_ode.CondensationODE.step
 
@@ -357,4 +357,4 @@ def step(bound)
 
 Accept one physical step no later than bound [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L369-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L372-L376)

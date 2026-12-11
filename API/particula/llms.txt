@@ -69161,7 +69161,7 @@ updated_aerosol = coagulation.execute(aerosol, time_step=0.5)
 > - Seinfeld, J. H. and Pandis, S. N., "Atmospheric Chemistry and
 >   Physics: From Air Pollution to Climate Change," Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L683-L886)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L674-L877)
 
 ### particula.dynamics.particle_process.Coagulation._namespace
 
@@ -69171,7 +69171,7 @@ updated_aerosol = coagulation.execute(aerosol, time_step=0.5)
 _namespace = 'coagulation'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L715-L715)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L706-L706)
 
 ### particula.dynamics.particle_process.Coagulation._strategy_attribute
 
@@ -69181,7 +69181,7 @@ _namespace = 'coagulation'
 _strategy_attribute = 'coagulation_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L714-L714)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L705-L705)
 
 ### particula.dynamics.particle_process.Coagulation.coagulation_strategy
 
@@ -69191,7 +69191,7 @@ _strategy_attribute = 'coagulation_strategy'
 coagulation_strategy = coagulation_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L742-L742)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L733-L733)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_flank_intervals
 
@@ -69201,7 +69201,7 @@ coagulation_strategy = coagulation_strategy
 statistical_flank_intervals = statistical_flank_intervals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L743-L743)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L734-L734)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_max_events
 
@@ -69211,7 +69211,7 @@ statistical_flank_intervals = statistical_flank_intervals
 statistical_max_events = statistical_max_events
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L745-L745)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L736-L736)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_max_pair_evaluations
 
@@ -69221,7 +69221,7 @@ statistical_max_events = statistical_max_events
 statistical_max_pair_evaluations = statistical_max_pair_evaluations
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L746-L746)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L737-L737)
 
 ### particula.dynamics.particle_process.Coagulation.statistical_sampler
 
@@ -69231,7 +69231,7 @@ statistical_max_pair_evaluations = statistical_max_pair_evaluations
 statistical_sampler = statistical_sampler
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L744-L744)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L735-L735)
 
 ### particula.dynamics.particle_process.Coagulation.__init__
 
@@ -69251,7 +69251,7 @@ Bind the physical kernel and statistical collision work limits.
 - `statistical_max_events` (default: `DEFAULT_MAX_EVENTS`) — Maximum accepted collision events per box and substep, including daughter collisions.
 - `statistical_max_pair_evaluations` (default: `DEFAULT_MAX_PAIR_EVALUATIONS`) — Maximum number of unordered active cohort pairs in any full-pair calculation or exact rate diagnostic. For size_first execution, it bounds proposed collisions per box per substep, including rejections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L717-L746)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L708-L737)
 
 ### particula.dynamics.particle_process.Coagulation._execute_box
 
@@ -69282,7 +69282,7 @@ updated_aerosol = coagulation.execute(
 # The aerosol now reflects changes from particle collisions
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L807-L861)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L798-L852)
 
 ### particula.dynamics.particle_process.Coagulation._rate_box
 
@@ -69309,7 +69309,7 @@ rates = coagulation.rate(aerosol)
 # rates might look like array([0.1, 0.05, ...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L863-L886)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L854-L877)
 
 ### particula.dynamics.particle_process.Coagulation.execute
 
@@ -69333,7 +69333,7 @@ Advance coagulation on native or weighted statistical particles.
 
 - The input aerosol with completed substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L748-L780)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L739-L771)
 
 ### particula.dynamics.particle_process.Coagulation.rate
 
@@ -69355,7 +69355,7 @@ Evaluate the native net rate or the statistical population loss rate.
 - (m⁻³ s⁻¹), without consuming random tickets. Other representations
 - use their existing per-particle or sectional rate conventions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L782-L805)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L773-L796)
 
 ### particula.dynamics.particle_process.Coagulation._advance_box
 
@@ -69576,7 +69576,7 @@ validation and atomicity.
 
 - `dilution_strategy` (`DilutionStrategyProtocol`) — Public ``DilutionStrategy`` or a compatible custom strategy that reports particle-number rates and applies aerosol dilution steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L985-L1088)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L976-L1079)
 
 ### particula.dynamics.particle_process.Dilution._namespace
 
@@ -69586,7 +69586,7 @@ validation and atomicity.
 _namespace = 'dilution'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1003-L1003)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L994-L994)
 
 ### particula.dynamics.particle_process.Dilution._strategy_attribute
 
@@ -69596,7 +69596,7 @@ _namespace = 'dilution'
 _strategy_attribute = 'dilution_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1002-L1002)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L993-L993)
 
 ### particula.dynamics.particle_process.Dilution.dilution_strategy
 
@@ -69606,7 +69606,7 @@ _strategy_attribute = 'dilution_strategy'
 dilution_strategy = dilution_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1028-L1028)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1019-L1019)
 
 ### particula.dynamics.particle_process.Dilution.__init__
 
@@ -69621,7 +69621,7 @@ Initialize the dilution runnable.
 dilution_strategy: Public ``DilutionStrategy`` or compatible custom
     strategy that applies dilution to an aerosol.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1021-L1028)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1012-L1019)
 
 ### particula.dynamics.particle_process.Dilution._execute_box
 
@@ -69658,7 +69658,7 @@ supported concrete aerosol state is invalid.
 - `TypeError` — If ``time_step`` is not numeric or a required supported
 concrete aerosol value is not numeric.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1042-L1088)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1033-L1079)
 
 ### particula.dynamics.particle_process.Dilution._rate_box
 
@@ -69679,7 +69679,7 @@ Delegate particle-number dilution-rate evaluation to the strategy.
 - (`float | NDArray[np.float64]`) — Particle-number concentration rate [1/(m³ s)] with the scalar or
 - (`float | NDArray[np.float64]`) — array shape returned by the strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1030-L1040)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1021-L1031)
 
 ### particula.dynamics.particle_process.Dilution.execute
 
@@ -69691,7 +69691,7 @@ def execute(aerosol, time_step, sub_steps=1, *, context=None)
 
 Batch native dilution; retain legacy custom strategy delegation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1005-L1013)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L996-L1004)
 
 ### particula.dynamics.particle_process.Dilution.rate
 
@@ -69703,7 +69703,7 @@ def rate(aerosol)
 
 Return native batched rates or the custom strategy's own result.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1015-L1019)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L1006-L1010)
 
 ### particula.dynamics.particle_process.Dilution._advance_box
 
@@ -69979,7 +69979,7 @@ References:
 - Seinfeld, J. H. and Pandis, S. N., "Atmospheric Chemistry and Physics:
   From Air Pollution to Climate Change," Wiley, 2016.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L482-L680)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L482-L671)
 
 ### particula.dynamics.particle_process.MassCondensation._namespace
 
@@ -70009,7 +70009,7 @@ _strategy_attribute = 'condensation_strategy'
 condensation_strategy = condensation_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L543-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L539-L539)
 
 ### particula.dynamics.particle_process.MassCondensation.statistical_flank_intervals
 
@@ -70019,17 +70019,7 @@ condensation_strategy = condensation_strategy
 statistical_flank_intervals = statistical_flank_intervals
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L550-L550)
-
-### particula.dynamics.particle_process.MassCondensation.statistical_gpu_rate_mode
-
-*attribute* · *instance attribute*
-
-```python
-statistical_gpu_rate_mode = statistical_gpu_rate_mode
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L548-L548)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L541-L541)
 
 ### particula.dynamics.particle_process.MassCondensation.statistical_water_index
 
@@ -70039,14 +70029,14 @@ statistical_gpu_rate_mode = statistical_gpu_rate_mode
 statistical_water_index = statistical_water_index
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L549-L549)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L540-L540)
 
 ### particula.dynamics.particle_process.MassCondensation.__init__
 
 *method*
 
 ```python
-def __init__(condensation_strategy: CondensationStrategy, *, statistical_water_index=None, statistical_flank_intervals=1, statistical_gpu_rate_mode='full')
+def __init__(condensation_strategy: CondensationStrategy, *, statistical_water_index=None, statistical_flank_intervals=1)
 ```
 
 Initialize the MassCondensation process.
@@ -70056,13 +70046,12 @@ Initialize the MassCondensation process.
 - `condensation_strategy` (`CondensationStrategy`) — The condensation strategy to use, responsible for calculating mass transfer.
 - `statistical_water_index` (default: `None`) — Optional material lane for liquid water in statistical condensation. By default water follows the dry species. All solver material parameters use this order.
 - `statistical_flank_intervals` (default: `1`) — Positive number of integration intervals per fitted triangle flank. Refinement increases spatial resolution at a partial evaporation front.
-- `statistical_gpu_rate_mode` (default: `'full'`) — GPU proposal evaluation for statistical particles. Use "full" (default) or "interpolated" for guarded single-vapor isothermal evaluation. CPU rates are always full.
 
 **Returns**
 
 - `result` (`None`) — No return value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L517-L550)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L517-L541)
 
 ### particula.dynamics.particle_process.MassCondensation._execute_box
 
@@ -70093,7 +70082,7 @@ updated_aerosol = condensation.execute(
 # The aerosol now has reduced/increased particle/gas mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L612-L654)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L603-L645)
 
 ### particula.dynamics.particle_process.MassCondensation._rate_box
 
@@ -70120,7 +70109,7 @@ rates = condensation.rate(aerosol)
 # rates may look like array([1.2e-12, 4.5e-12, ...])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L656-L680)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L647-L671)
 
 ### particula.dynamics.particle_process.MassCondensation.execute
 
@@ -70144,7 +70133,7 @@ Advance fixed-step condensation on ordinary or statistical storage.
 
 - The original aggregate after the successful substeps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L552-L583)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L543-L574)
 
 ### particula.dynamics.particle_process.MassCondensation.rate
 
@@ -70165,7 +70154,7 @@ Get material mass-rate contributions by box and particle row.
 - Condensation rates (kg m⁻³ s⁻¹). Statistical columns follow
 - the solver material order. Empty rows contribute zero.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L585-L610)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L576-L601)
 
 ### particula.dynamics.particle_process.MassCondensation._advance_box
 
@@ -70931,7 +70920,7 @@ the runnable clamps concentrations after successful strategy delegation.
 > ... )
 > >>> _ = wall_loss.execute(aerosol, time_step=1.0, sub_steps=2)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L889-L982)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L880-L973)
 
 ### particula.dynamics.particle_process.WallLoss._namespace
 
@@ -70941,7 +70930,7 @@ the runnable clamps concentrations after successful strategy delegation.
 _namespace = 'wall_loss'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L911-L911)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L902-L902)
 
 ### particula.dynamics.particle_process.WallLoss._strategy_attribute
 
@@ -70951,7 +70940,7 @@ _namespace = 'wall_loss'
 _strategy_attribute = 'wall_loss_strategy'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L910-L910)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L901-L901)
 
 ### particula.dynamics.particle_process.WallLoss.wall_loss_strategy
 
@@ -70961,7 +70950,7 @@ _strategy_attribute = 'wall_loss_strategy'
 wall_loss_strategy = wall_loss_strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L921-L921)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L912-L912)
 
 ### particula.dynamics.particle_process.WallLoss.__init__
 
@@ -70977,7 +70966,7 @@ Create a wall loss runnable.
 
 - `wall_loss_strategy` (`WallLossStrategy`) — Strategy that provides wall loss rates and updates particle concentrations for the configured distribution type.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L913-L921)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L904-L912)
 
 ### particula.dynamics.particle_process.WallLoss._clamp_non_negative
 
@@ -70993,7 +70982,7 @@ Clamp particle concentrations to non-negative values.
 
 - `particle` (`ParticleData`) — Particle object whose concentration is clipped in place.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L923-L929)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L914-L920)
 
 ### particula.dynamics.particle_process.WallLoss._execute_box
 
@@ -71018,7 +71007,7 @@ sub-step.
 
 - (`Aerosol`) — Aerosol with updated particle concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L931-L964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L922-L955)
 
 ### particula.dynamics.particle_process.WallLoss._rate_box
 
@@ -71038,7 +71027,7 @@ Return the wall loss rate for the aerosol particles.
 
 - (`Any`) — Array of wall loss rates matching the particle representation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L966-L982)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/particle_process.py#L957-L973)
 
 ### particula.dynamics.particle_process.WallLoss._advance_box
 
@@ -93188,7 +93177,7 @@ Statistical particles use physical number-weighted nodes on each mass
 flank. The controller measures mass error at each mapped node; snapshots
 reconstruct the deformed distribution from accepted node coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L387)
 
 ### particula.execution.condensation_ode.CondensationODE._base
 
@@ -93380,7 +93369,7 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L365-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L368-L370)
 
 ### particula.execution.condensation_ode.CondensationODE.__init__
 
@@ -93427,7 +93416,7 @@ def _admissible(values)
 def _jacobian(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L322-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L322-L352)
 
 ### particula.execution.condensation_ode.CondensationODE._pack
 
@@ -93447,7 +93436,7 @@ def _pack(state)
 def _partial_time(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L351-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L354-L365)
 
 ### particula.execution.condensation_ode.CondensationODE._rate
 
@@ -93499,7 +93488,7 @@ def snapshot()
 
 Return detached accepted native state, including forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L375-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L378-L387)
 
 ### particula.execution.condensation_ode.CondensationODE.step
 
@@ -93511,7 +93500,7 @@ def step(bound)
 
 Accept one physical step no later than bound [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L369-L373)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L372-L376)
 
 ---
 
@@ -114099,27 +114088,6 @@ Translate material activities to the direct solver configuration.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L125-L220)
 
-## particula.execution.prepared_condensation._get_statistical_rate_options
-
-*function*
-
-```python
-def _get_statistical_rate_options(process)
-```
-
-Freeze optional rate evaluation and the declared volatile material.
-
-**Parameters**
-
-- `process` — Condensation runnable with the gas-to-material map.
-
-**Returns**
-
-- Optional parameters for the prepared plan and its checkpoint.
-- Full evaluation preserves the existing native plan.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L259)
-
 ## particula.execution.prepared_condensation._surface_plan
 
 *function*
@@ -114166,7 +114134,7 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L385-L542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L344-L491)
 
 ## particula.execution.prepared_condensation.configure_reduction
 
@@ -114178,7 +114146,7 @@ def configure_reduction(plans, mode, shape, device)
 
 Freeze the summation order in built-in condensation checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L362-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L321-L341)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -114190,7 +114158,7 @@ def plan_condensation(process, aerosol, *, allow_zero_vapor=False) -> _ProcessPl
 
 Freeze representable physical parameters before any upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L262-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L318)
 
 ---
 
@@ -145426,7 +145394,6 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels._population_validation`
 - `particula.gpu.kernels._statistical_coagulation`
 - `particula.gpu.kernels._statistical_coagulation_rate`
-- `particula.gpu.kernels._statistical_rate_interpolation`
 - `particula.gpu.kernels._statistical_size_first`
 - `particula.gpu.kernels._wall_loss_native`
 - `particula.gpu.kernels.activity_guard`
@@ -147850,70 +147817,6 @@ outside its domain. The event owner must reject that trial. Pair counts
 and air volume are applied by the event sampler.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L84-L184)
-
----
-
-# particula.gpu.kernels._statistical_rate_interpolation
-
-*module*
-
-Guarded interpolation of native proposals at statistical shape nodes.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_rate_interpolation.py#L1-L1)
-
-## particula.gpu.kernels._statistical_rate_interpolation._evaluate_proposals
-
-*function*
-
-```python
-def _evaluate_proposals(anchors: wp.array2d(dtype=wp.int32), left: wp.array2d(dtype=wp.int32), right: wp.array2d(dtype=wp.int32), weight: wp.array2d(dtype=wp.float64), anchor_pass: int, masses: Any, concentration: Any, density: Any, gas_concentration: Any, vapor_pressure: Any, molar_mass: Any, surface_tension: Any, kappas: Any, molar_mass_reference: Any, effective_surface_tension: Any, activity_enabled: wp.int32, activity_mode: wp.int32, surface_tension_mode: wp.int32, water_species_index: wp.int32, mass_accommodation: Any, diffusion_coefficient_vapor: Any, latent_heat: Any, latent_heat_enabled: wp.int32, dynamic_viscosity: Any, mean_free_path: Any, gas_constant: Any, boltzmann_constant: Any, temperature: Any, time_step: Any, mass_transfer: Any, particle_to_gas: Any, kelvin_density: wp.float64) -> None
-```
-
-Evaluate anchors first, then interpolate or reevaluate guarded nodes.
-
-The index arrays and weights are fixed at binding. Native arguments use
-the current gas and particle state. The output is kg per member per stage.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_rate_interpolation.py#L119-L242)
-
-## particula.gpu.kernels._statistical_rate_interpolation._requires_exact_proposal
-
-*function*
-
-```python
-def _requires_exact_proposal(box: int, slot: int, lower: int, upper: int, fraction: wp.float64, material: int, gas_lane: int, change: wp.float64, masses: Any, density: Any, gas_concentration: Any, vapor_pressure: Any, molar_mass: Any, references: Any, surface_tension: Any, temperature: Any, activity_enabled: wp.int32, water_index: wp.int32, gas_constant: wp.float64, kelvin_density: wp.float64)
-```
-
-Check live chord geometry and the native local condensation direction.
-
-Reevaluate at a displaced node, a changed chord, or within one percent
-of its local equilibrium vapor pressure. This also protects interiors
-near a maximum in the Köhler curve when both anchors grow.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_rate_interpolation.py#L28-L116)
-
-## particula.gpu.kernels._statistical_rate_interpolation.bind_interpolated_proposal
-
-*function*
-
-```python
-def bind_interpolated_proposal(prepared, layout, pairs)
-```
-
-Bind a guarded single-vapor proposal to one validated device call.
-
-**Parameters**
-
-- `prepared` — Native four-stage call with material and gas bindings.
-- `layout` — Immutable statistical shape mapping for these device nodes.
-- `pairs` — Active map entries in (gas, solver material) order.
-
-**Returns**
-
-- A call retaining its private interpolation indices on the same device.
-- When every point requires an exact evaluation the full call suffices.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_rate_interpolation.py#L245-L308)
 
 ---
 
@@ -151284,7 +151187,7 @@ after a writer launches.
 - `device` (`Any`) — Active Warp device for all retained arrays.
 - `substep_time_step` (`Any`) — Equal duration of each of four substeps [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L233-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L233-L314)
 
 ### particula.gpu.kernels.condensation._PreparedCondensationCall.activity_enabled
 
@@ -151766,16 +151669,6 @@ staged_arrays: tuple = ()
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L312-L312)
 
-### particula.gpu.kernels.condensation._PreparedCondensationCall.statistical_proposal
-
-*attribute* · *class attribute* · *instance attribute*
-
-```python
-statistical_proposal: Any = None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L315-L315)
-
 ### particula.gpu.kernels.condensation._PreparedCondensationCall.substep_time_step
 
 *attribute* · *instance attribute*
@@ -151871,7 +151764,7 @@ work_mass_transfer: Any
 *method*
 
 ```python
-def __init__(particles: Any, gas: Any, thermodynamics: Any, surface_tension: Any, mass_accommodation: Any, diffusion_coefficient_vapor: Any, total_mass_transfer: Any, work_mass_transfer: Any, demand: Any, release: Any, scale: Any, candidate: Any, finalized: Any, gas_delta: Any, dynamic_viscosity: Any, mean_free_path: Any, kappas: Any, molar_mass_reference: Any, activity_enabled: Any, activity_mode: Any, surface_tension_mode: Any, water_species_index: Any, effective_surface_tension: Any, refresh_temperature: Any, kernel_pressure: Any, latent_heat: Any, latent_heat_values: Any, latent_heat_enabled: Any, energy_transfer: Any, dimensions: tuple[int, int, int], device: Any, substep_time_step: Any, particle_masses: Any, particle_concentration: Any, particle_density: Any, gas_concentration: Any, gas_vapor_pressure: Any, gas_molar_mass: Any, gas_partitioning: Any, thermodynamics_modes: Any, thermodynamics_parameters: Any, species_binding: CondensationSpeciesBinding, particle_to_gas: Any, gas_to_particle: Any, particle_volume: Any, particle_charge: Any, distribution_kind: int, gas_species_count: int, failure: Any = None, parallel_reductions: Any = None, ion_material_indices: tuple[int, int] | None = None, kelvin_density: float = 0.0, provider: Any = None, flux_guard: Any = None, staged_arrays: tuple = (), committed_transfer: Any = None, after_substep: Any = None, statistical_proposal: Any = None) -> None
+def __init__(particles: Any, gas: Any, thermodynamics: Any, surface_tension: Any, mass_accommodation: Any, diffusion_coefficient_vapor: Any, total_mass_transfer: Any, work_mass_transfer: Any, demand: Any, release: Any, scale: Any, candidate: Any, finalized: Any, gas_delta: Any, dynamic_viscosity: Any, mean_free_path: Any, kappas: Any, molar_mass_reference: Any, activity_enabled: Any, activity_mode: Any, surface_tension_mode: Any, water_species_index: Any, effective_surface_tension: Any, refresh_temperature: Any, kernel_pressure: Any, latent_heat: Any, latent_heat_values: Any, latent_heat_enabled: Any, energy_transfer: Any, dimensions: tuple[int, int, int], device: Any, substep_time_step: Any, particle_masses: Any, particle_concentration: Any, particle_density: Any, gas_concentration: Any, gas_vapor_pressure: Any, gas_molar_mass: Any, gas_partitioning: Any, thermodynamics_modes: Any, thermodynamics_parameters: Any, species_binding: CondensationSpeciesBinding, particle_to_gas: Any, gas_to_particle: Any, particle_volume: Any, particle_charge: Any, distribution_kind: int, gas_species_count: int, failure: Any = None, parallel_reductions: Any = None, ion_material_indices: tuple[int, int] | None = None, kelvin_density: float = 0.0, provider: Any = None, flux_guard: Any = None, staged_arrays: tuple = (), committed_transfer: Any = None, after_substep: Any = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L0-L0)
@@ -151886,7 +151779,7 @@ def _accumulate_finalized_mass_transfer_kernel(finalized: Any, total_mass_transf
 
 Add one inventory-limited transfer to the whole-call total.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1214-L1225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1213-L1224)
 
 ## particula.gpu.kernels.condensation._advance_fixed_substeps
 
@@ -151917,7 +151810,7 @@ coupling, and diagnostic sequence four times.
 - (`Any`) — A tuple containing the resident particle container and the accumulated
 - (`Any`) — finalized mass-transfer buffer, both retained by the prepared record.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3188-L3430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3187-L3428)
 
 ## particula.gpu.kernels.condensation._bound_evaporation_candidate_kernel
 
@@ -151935,7 +151828,7 @@ Copy a gated proposal while bounding evaporation by owned mass.
 - `gated_transfer` (`Any`) — Already partitioning-gated transfer proposal matching ``masses`` [kg].
 - `candidate` (`Any`) — Output bounded proposal matching ``masses`` [kg].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1281-L1303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1280-L1302)
 
 ## particula.gpu.kernels.condensation._clear_energy_transfer_kernel
 
@@ -151947,7 +151840,7 @@ def _clear_energy_transfer_kernel(energy_transfer: Any) -> None
 
 Clear caller-owned whole-call energy diagnostic storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1203-L1211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1202-L1210)
 
 ## particula.gpu.kernels.condensation._clear_mass_transfer_kernel
 
@@ -151959,7 +151852,7 @@ def _clear_mass_transfer_kernel(total_mass_transfer: Any) -> None
 
 Clear the fixed-shape accumulator before the four-substep update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1190-L1200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1189-L1199)
 
 ## particula.gpu.kernels.condensation._commit_provider_step
 
@@ -151969,7 +151862,7 @@ Clear the fixed-shape accumulator before the four-substep update.
 def _commit_provider_step(staged: wp.array(dtype=Any), live: wp.array(dtype=Any), failure: wp.array(dtype=int))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3102-L3111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3101-L3110)
 
 ## particula.gpu.kernels.condensation._condensation_mass_transfer_impl
 
@@ -151981,7 +151874,7 @@ def _condensation_mass_transfer_impl(masses: Any, concentration: Any, density: A
 
 Shared raw proposal with explicit gas lookup only for native calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L563-L876)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L562-L875)
 
 ## particula.gpu.kernels.condensation._copy_pressure_to_float64_kernel
 
@@ -151998,7 +151891,7 @@ Copy normalized pressures into a float64 device buffer.
 - `pressure` (`Any`) — Normalized per-box pressure array ``(n_boxes,)`` [Pa].
 - `output` (`Any`) — Float64 per-box output array ``(n_boxes,)`` [Pa].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1083-L1096)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1082-L1095)
 
 ## particula.gpu.kernels.condensation._copy_temperature_to_float64_kernel
 
@@ -152018,7 +151911,7 @@ thermodynamic vapor-pressure refresh without changing the input buffer.
 - `temperature` (`Any`) — Normalized per-box temperature array ``(n_boxes,)`` [K].
 - `output` (`Any`) — Float64 per-box output array ``(n_boxes,)`` [K].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1064-L1080)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1063-L1079)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel
 
@@ -152030,7 +151923,7 @@ def _couple_finalized_transfer_to_gas_kernel(gas_delta: Any, gas_concentration: 
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1252-L1262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1251-L1261)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel_body
 
@@ -152046,7 +151939,7 @@ Each box-species lane subtracts a finite, concentration-weighted particle
 transfer delta from gas. Negative finalized transfer therefore adds
 evaporated inventory to gas.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1228-L1249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1227-L1248)
 
 ## particula.gpu.kernels.condensation._couple_finalized_transfer_to_gas_kernel_guarded
 
@@ -152058,7 +151951,7 @@ def _couple_finalized_transfer_to_gas_kernel_guarded(gas_delta: Any, gas_concent
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1265-L1278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1264-L1277)
 
 ## particula.gpu.kernels.condensation._effective_surface_tension_kernel
 
@@ -152074,7 +151967,7 @@ The output is recalculated from the current mass in each substep and reused
 for every condensing species of that particle, avoiding a full composition
 reduction per species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1045-L1061)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1044-L1060)
 
 ## particula.gpu.kernels.condensation._enqueue_prepared_condensation_call
 
@@ -152086,7 +151979,7 @@ def _enqueue_prepared_condensation_call(p)
 
 Commit a provider step once every refreshed composition passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3114-L3135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3113-L3134)
 
 ## particula.gpu.kernels.condensation._finalize_and_apply_inventory_transfer_kernel
 
@@ -152109,7 +152002,7 @@ therefore does not perform gas coupling.
 - `scale` (`Any`) — Positive-transfer fractions by box and species.
 - `finalized` (`Any`) — Output applied transfer matching ``masses`` [kg].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1381-L1406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1380-L1405)
 
 ## particula.gpu.kernels.condensation._finalize_inventory_limited_mass_transfer
 
@@ -152158,7 +152051,7 @@ peer storage.
 > failures leave caller-owned state unchanged; this does not promise
 > rollback after a post-launch device-runtime failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2080-L2229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2079-L2228)
 
 ## particula.gpu.kernels.condensation._get_mapped_proposal_inputs
 
@@ -152180,7 +152073,7 @@ Collect native material inputs and the output buffer for a proposal.
 
 - Ordered kernel arguments shared by full and indexed evaluation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3138-L3175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3137-L3174)
 
 ## particula.gpu.kernels.condensation._mapped_condensation_mass_transfer_kernel
 
@@ -152192,7 +152085,7 @@ def _mapped_condensation_mass_transfer_kernel(masses: Any, concentration: Any, d
 
 Compute particle-ordered proposals from full-gas mapped sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L979-L1042)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L978-L1041)
 
 ## particula.gpu.kernels.condensation._mapped_proposal
 
@@ -152204,7 +152097,7 @@ def _mapped_proposal(p, activities, dest)
 
 Evaluate the native proposal at every physical node.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3178-L3185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3177-L3184)
 
 ## particula.gpu.kernels.condensation._prepare_condensation_step_gpu
 
@@ -152345,7 +152238,7 @@ before launch to prevent non-isothermal arithmetic overflow.
 > only writes it. This write-only contract permits stale finite values and
 > NaN/Inf before a call.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2324-L3099)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2323-L3098)
 
 ## particula.gpu.kernels.condensation._prepare_environment_properties_kernel
 
@@ -152364,7 +152257,7 @@ Precompute box-level gas properties for one condensation substep.
 - `dynamic_viscosity` (`Any`) — Output dynamic viscosity array ``(n_boxes,)`` [Pa·s].
 - `mean_free_path` (`Any`) — Output mean free path array ``(n_boxes,)`` [m].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1099-L1132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1098-L1131)
 
 ## particula.gpu.kernels.condensation._read_float64_array
 
@@ -152376,7 +152269,7 @@ def _read_float64_array(array: Any) -> np.ndarray
 
 Return a Warp array's values as a float64 NumPy array for validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L318-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L317-L319)
 
 ## particula.gpu.kernels.condensation._reduce_inventory_candidates_kernel
 
@@ -152399,7 +152292,7 @@ negative candidates contribute their magnitude to release.
 - `demand` (`Any`) — Output positive transfer demand ``(n_boxes, n_species)`` [kg/m^3].
 - `release` (`Any`) — Output evaporation release ``(n_boxes, n_species)`` [kg/m^3].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1306-L1342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1305-L1341)
 
 ## particula.gpu.kernels.condensation._scale_inventory_uptake_kernel
 
@@ -152422,7 +152315,7 @@ and otherwise the available-to-demand ratio clamped to ``[0, 1]``.
 - `release` (`Any`) — Evaporation release ``(n_boxes, n_species)`` [kg/m^3].
 - `scale` (`Any`) — Output positive-transfer fractions ``(n_boxes, n_species)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1345-L1378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1344-L1377)
 
 ## particula.gpu.kernels.condensation._validate_binary_activity_table
 
@@ -152434,7 +152327,7 @@ def _validate_binary_activity_table(table, n_species, water_index, device, calle
 
 Check both columns before any state update or device launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L401-L423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L400-L422)
 
 ## particula.gpu.kernels.condensation._validate_device_arrays
 
@@ -152456,7 +152349,7 @@ Validate particle and gas arrays share the same Warp device.
 
 - `ValueError` — If any particle or gas array is on a different device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2059-L2077)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2058-L2076)
 
 ## particula.gpu.kernels.condensation._validate_device_match
 
@@ -152478,7 +152371,7 @@ Validate that a Warp array is on the expected device.
 
 - `ValueError` — If the array is not on the expected device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2043-L2056)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2042-L2055)
 
 ## particula.gpu.kernels.condensation._validate_energy_transfer_buffer
 
@@ -152490,7 +152383,7 @@ def _validate_energy_transfer_buffer(energy_transfer: Any, expected_shape: tuple
 
 Validate metadata for caller-owned write-only energy output storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1534-L1554)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1533-L1553)
 
 ## particula.gpu.kernels.condensation._validate_energy_transfer_ownership
 
@@ -152502,7 +152395,7 @@ def _validate_energy_transfer_ownership(energy_transfer: Any, mutable_arrays: tu
 
 Reject energy output storage overlapping condensation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1610-L1629)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1609-L1628)
 
 ## particula.gpu.kernels.condensation._validate_finite_gas_delta
 
@@ -152514,7 +152407,7 @@ def _validate_finite_gas_delta(gas_delta: Any, device: Any) -> None
 
 Reject non-finite finalized-transfer reductions before gas mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1804-L1818)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1803-L1817)
 
 ## particula.gpu.kernels.condensation._validate_float64_species_array
 
@@ -152530,7 +152423,7 @@ Numeric-domain validation runs before the step can clear or mutate any
 caller-owned output. CUDA values are checked by a device-side preflight
 kernel; only its one-element validation result is read back.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1438-L1481)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1437-L1480)
 
 ## particula.gpu.kernels.condensation._validate_gas_arrays
 
@@ -152552,7 +152445,7 @@ Validate gas array shapes and lengths.
 
 - `ValueError` — If gas array shapes do not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1960-L1986)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1959-L1985)
 
 ## particula.gpu.kernels.condensation._validate_gas_delta_values_kernel
 
@@ -152564,7 +152457,7 @@ def _validate_gas_delta_values_kernel(gas_delta: Any, invalid: Any) -> None
 
 Record a non-finite finalized-transfer gas reduction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1690-L1696)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1689-L1695)
 
 ## particula.gpu.kernels.condensation._validate_int32_selector
 
@@ -152576,7 +152469,7 @@ def _validate_int32_selector(name: str, value: Any, allowed: tuple[int, ...]) ->
 
 Validate a non-boolean integer selector before Warp int32 conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L383-L398)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L382-L397)
 
 ## particula.gpu.kernels.condensation._validate_mass_transfer_buffer
 
@@ -152598,7 +152491,7 @@ Validate mass transfer buffer shape and device.
 
 - `ValueError` — If the shape or device does not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1503-L1531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1502-L1530)
 
 ## particula.gpu.kernels.condensation._validate_mass_transfer_ownership
 
@@ -152610,7 +152503,7 @@ def _validate_mass_transfer_ownership(mass_transfer: Any, state_arrays: tuple[An
 
 Reject a total-transfer output that aliases condensation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1632-L1653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1631-L1652)
 
 ## particula.gpu.kernels.condensation._validate_native_ownership
 
@@ -152625,7 +152518,7 @@ Reject overlaps involving any native writer before normalization.
 Primary arrays, outputs and supplied scratch must not overwrite any peer
 or configuration array. Read-only configuration may share storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2232-L2321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2231-L2320)
 
 ## particula.gpu.kernels.condensation._validate_no_overlap
 
@@ -152637,7 +152530,7 @@ def _validate_no_overlap(read_only_arrays: tuple[Any | None, ...], writable_arra
 
 Reject thermal sidecars that alias writable scratch property storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1588-L1607)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1587-L1606)
 
 ## particula.gpu.kernels.condensation._validate_p2_commit_values
 
@@ -152650,7 +152543,7 @@ def _validate_p2_commit_values(particles: Any, finalized: Any, total_mass_transf
 Validate every prospective inventory finalization state value before its
 first commit.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1821-L1865)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1820-L1864)
 
 ## particula.gpu.kernels.condensation._validate_p2_commit_values_kernel
 
@@ -152663,7 +152556,7 @@ def _validate_p2_commit_values_kernel(masses: Any, finalized: Any, total_mass_tr
 Record invalid prospective inventory finalization values before mutating
 public state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1699-L1734)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1698-L1733)
 
 ## particula.gpu.kernels.condensation._validate_p2_primary_state
 
@@ -152676,7 +152569,7 @@ def _validate_p2_primary_state(particles: Any, gas: Any, dimensions: tuple[int, 
 Validate finite, non-negative primary inventory finalization state before
 launch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1737-L1780)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1736-L1779)
 
 ## particula.gpu.kernels.condensation._validate_p2_primary_values_kernel
 
@@ -152689,7 +152582,7 @@ def _validate_p2_primary_values_kernel(masses: Any, concentration: Any, gas_conc
 Record invalid primary inventory finalization state without changing
 caller data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1656-L1677)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1655-L1676)
 
 ## particula.gpu.kernels.condensation._validate_p2_proposal_finiteness
 
@@ -152702,7 +152595,7 @@ def _validate_p2_proposal_finiteness(proposal: Any, dimensions: tuple[int, int, 
 Validate a freshly written proposal gating proposal immediately before
 inventory finalization mutation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1783-L1801)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1782-L1800)
 
 ## particula.gpu.kernels.condensation._validate_p2_proposal_values_kernel
 
@@ -152714,7 +152607,7 @@ def _validate_p2_proposal_values_kernel(proposal: Any, invalid: Any) -> None
 
 Record a non-finite freshly generated proposal gating proposal.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1680-L1687)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1679-L1686)
 
 ## particula.gpu.kernels.condensation._validate_p2_sidecar_ownership
 
@@ -152727,7 +152620,7 @@ def _validate_p2_sidecar_ownership(demand: Any | None, release: Any | None, scal
 Reject inventory finalization reduction sidecars overlapping protected or
 peer storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1868-L1895)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1867-L1894)
 
 ## particula.gpu.kernels.condensation._validate_particle_arrays
 
@@ -152750,7 +152643,7 @@ Validate particle array shapes and lengths.
 
 - `ValueError` — If particle array shapes do not match expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1935-L1957)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1934-L1956)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_metadata
 
@@ -152762,7 +152655,7 @@ def _validate_partitioning_metadata(partitioning: Any, n_boxes: int, n_species: 
 
 Validate an active-device per-box partitioning mask's metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2001-L2017)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2000-L2016)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_values
 
@@ -152778,7 +152671,7 @@ The one-element status buffer is private disposable preflight state. Its
 readback is necessary to make arbitrary device-resident non-binary values
 observable before any caller-owned state is changed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2020-L2040)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L2019-L2039)
 
 ## particula.gpu.kernels.condensation._validate_partitioning_values_kernel
 
@@ -152790,7 +152683,7 @@ def _validate_partitioning_values_kernel(partitioning: Any, invalid: Any) -> Non
 
 Record non-binary entries in a per-box partitioning mask.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1989-L1998)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1988-L1997)
 
 ## particula.gpu.kernels.condensation._validate_scratch_ownership
 
@@ -152802,7 +152695,7 @@ def _validate_scratch_ownership(scratch_buffers: CondensationScratchBuffers, pro
 
 Reject all supplied scratch buffers overlapping peers or public state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1898-L1932)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1897-L1931)
 
 ## particula.gpu.kernels.condensation._validate_species_array
 
@@ -152825,7 +152718,7 @@ Validate per-species array length and device.
 
 - `ValueError` — If the array length or device mismatches expectations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1409-L1435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1408-L1434)
 
 ## particula.gpu.kernels.condensation._validate_species_values_kernel
 
@@ -152837,7 +152730,7 @@ def _validate_species_values_kernel(values: Any, require_nonnegative: wp.int32, 
 
 Record whether a species sidecar has an invalid numeric value.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1484-L1500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1483-L1499)
 
 ## particula.gpu.kernels.condensation._warp_array_memory_range
 
@@ -152852,7 +152745,7 @@ Return a contiguous Warp array's byte range.
 Ownership checks reject strided views because a single address range cannot
 distinguish their gaps from overlapping storage.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1557-L1585)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1556-L1584)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel
 
@@ -152864,7 +152757,7 @@ def apply_mass_transfer_kernel(masses: Any, mass_transfer: Any) -> None
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1161-L1171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1160-L1170)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel_body
 
@@ -152881,7 +152774,7 @@ Apply condensation mass transfer and clamp masses to non-negative.
 - `masses` (`Any`) — Particle masses array ``(n_boxes, n_particles, n_species)``.
 - `mass_transfer` (`Any`) — Mass transfer array matching ``masses`` shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1135-L1158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1134-L1157)
 
 ## particula.gpu.kernels.condensation.apply_mass_transfer_kernel_guarded
 
@@ -152893,7 +152786,7 @@ def apply_mass_transfer_kernel_guarded(masses: Any, mass_transfer: Any, failure:
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1174-L1187)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L1173-L1186)
 
 ## particula.gpu.kernels.condensation.binary_activity_wp
 
@@ -152905,7 +152798,7 @@ def binary_activity_wp(table: Any, organic_fraction: wp.float64, material: int)
 
 Interpolate one material on the uniform binary mole-fraction grid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L549-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L548-L559)
 
 ## particula.gpu.kernels.condensation.condensation_mass_transfer_kernel
 
@@ -152953,7 +152846,7 @@ the original isothermal rate path.
 - `time_step` (`Any`) — Condensation substep duration [s].
 - `mass_transfer` (`Any`) — Output raw mass-transfer proposal array.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L879-L976)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L878-L975)
 
 ## particula.gpu.kernels.condensation.condensation_step_gpu
 
@@ -153002,7 +152895,7 @@ API.
 - `ValueError` — If preflight rejects the containers, inputs, sidecars, or
 output ownership, or if a post-launch runtime validation fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3433-L3519)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L3431-L3517)
 
 ## particula.gpu.kernels.condensation.validate_condensation_activity_surface_config
 
@@ -153038,7 +152931,7 @@ ordered molar-mass reference violates the contract.
 > sidecar therefore leaves particle, gas, environment, and supplied
 > output buffers unchanged; it never falls back to legacy physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L426-L546)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L425-L545)
 
 ## particula.gpu.kernels.condensation.validate_condensation_scratch_buffers
 
@@ -153073,7 +152966,7 @@ synchronizes.
 - `ValueError` — If ``candidate`` is not the exact sidecar type or a
 supplied field has incompatible shape, dtype, or device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L323-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/condensation.py#L322-L379)
 
 ---
 
@@ -158684,7 +158577,7 @@ class _ParcelStepper
 
 Shared physical rates and accepted-step reverse replay.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L271-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L280-L354)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.device
 
@@ -158694,7 +158587,7 @@ Shared physical rates and accepted-step reverse replay.
 device = device
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L275-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.dry
 
@@ -158704,7 +158597,7 @@ device = device
 dry = self.array(initial.dry_radius)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.initial_state
 
@@ -158714,7 +158607,7 @@ dry = self.array(initial.dry_radius)
 initial_state = self.array(np.r_[1.0, water])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L292-L292)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.parcel
 
@@ -158724,7 +158617,7 @@ initial_state = self.array(np.r_[1.0, water])
 parcel = _Parcel()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.seed
 
@@ -158734,7 +158627,7 @@ parcel = _Parcel()
 seed = self.array(np.r_[0.0, weights]) if gradient else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.speed
 
@@ -158744,7 +158637,7 @@ seed = self.array(np.r_[0.0, weights]) if gradient else None
 speed = self.array([speed], grad=gradient)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L277-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.weights
 
@@ -158754,7 +158647,7 @@ speed = self.array([speed], grad=gradient)
 weights = self.array(weights)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L281-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L290-L290)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.width
 
@@ -158764,7 +158657,7 @@ weights = self.array(weights)
 width = len(wet) + 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L276-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.__init__
 
@@ -158774,7 +158667,7 @@ width = len(wet) + 1
 def __init__(initial, wet, speed, device, gradient, exchange)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L274-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L307)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.advance
 
@@ -158784,7 +158677,7 @@ def __init__(initial, wet, speed, device, gradient, exchange)
 def advance(state, t, h, out, work)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L320-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L329-L330)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.array
 
@@ -158794,7 +158687,7 @@ def advance(state, t, h, out, work)
 def array(values, grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L300-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L309-L310)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.empty
 
@@ -158804,7 +158697,7 @@ def array(values, grad=False)
 def empty(shape, grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L303-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L312-L313)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.launch
 
@@ -158814,7 +158707,7 @@ def empty(shape, grad=False)
 def launch(kernel, dim, args, out)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L306-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L315-L318)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.rate
 
@@ -158824,7 +158717,7 @@ def launch(kernel, dim, args, out)
 def rate(state, t, derivative, liquid)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L311-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L320-L327)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.record_step
 
@@ -158836,7 +158729,7 @@ def record_step(checkpoints, accepted, start, t, h)
 
 Keep one device checkpoint for each block of accepted intervals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L326-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L335-L340)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.reverse
 
@@ -158848,7 +158741,7 @@ def reverse(checkpoints)
 
 Bound tape storage by replaying at most 32 accepted steps at once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L333-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L354)
 
 ### particula.gpu.kernels.parcel_rk23._ParcelStepper.scratch
 
@@ -158858,7 +158751,7 @@ Bound tape storage by replaying at most 32 accepted steps at once.
 def scratch(grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L323-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L332-L333)
 
 ## particula.gpu.kernels.parcel_rk23._RK23Stepper
 
@@ -158870,7 +158763,7 @@ class _RK23Stepper(_ParcelStepper)
 
 Bases: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L348-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L357-L379)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.device
 
@@ -158882,7 +158775,7 @@ device = device
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L275-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.dry
 
@@ -158894,7 +158787,7 @@ dry = self.array(initial.dry_radius)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.initial_state
 
@@ -158906,7 +158799,7 @@ initial_state = self.array(np.r_[1.0, water])
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L292-L292)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.parcel
 
@@ -158918,7 +158811,7 @@ parcel = _Parcel()
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.seed
 
@@ -158930,7 +158823,7 @@ seed = self.array(np.r_[0.0, weights]) if gradient else None
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.speed
 
@@ -158942,7 +158835,7 @@ speed = self.array([speed], grad=gradient)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L277-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.weights
 
@@ -158954,7 +158847,7 @@ weights = self.array(weights)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L281-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L290-L290)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.width
 
@@ -158966,7 +158859,7 @@ width = len(wet) + 1
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L276-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.advance
 
@@ -158978,7 +158871,7 @@ def advance(state, t, h, out, work, *, reuse_first=False)
 
 Write third-order result, retaining distinct stage values for AD.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L349-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L358-L373)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.scratch
 
@@ -158988,7 +158881,7 @@ Write third-order result, retaining distinct stage values for AD.
 def scratch(grad=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L366-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L375-L379)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.__init__
 
@@ -159000,7 +158893,7 @@ def __init__(initial, wet, speed, device, gradient, exchange)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L274-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L307)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.array
 
@@ -159012,7 +158905,7 @@ def array(values, grad=False)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L300-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L309-L310)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.empty
 
@@ -159024,7 +158917,7 @@ def empty(shape, grad=False)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L303-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L312-L313)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.launch
 
@@ -159036,7 +158929,7 @@ def launch(kernel, dim, args, out)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L306-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L315-L318)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.rate
 
@@ -159048,7 +158941,7 @@ def rate(state, t, derivative, liquid)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L311-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L320-L327)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.record_step
 
@@ -159062,7 +158955,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
 Keep one device checkpoint for each block of accepted intervals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L326-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L335-L340)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Stepper.reverse
 
@@ -159076,7 +158969,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
 Bound tape storage by replaying at most 32 accepted steps at once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L333-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L354)
 
 ## particula.gpu.kernels.parcel_rk23._RK23Trials
 
@@ -159088,7 +158981,7 @@ class _RK23Trials(_TrialBatch)
 
 Bases: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L425-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L434-L480)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.atol
 
@@ -159098,7 +158991,7 @@ Bases: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 atol = solver.array(np.full(solver.width, tolerance * 1e-08))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L429-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L438-L438)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.k4
 
@@ -159108,7 +159001,7 @@ atol = solver.array(np.full(solver.width, tolerance * 1e-08))
 k4 = solver.empty(solver.width)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L431-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L440-L440)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.ql
 
@@ -159118,7 +159011,7 @@ k4 = solver.empty(solver.width)
 ql = solver.empty(1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L432-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L441-L441)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.rtol
 
@@ -159128,7 +159021,7 @@ ql = solver.empty(1)
 rtol = solver.array(np.full(solver.width, tolerance))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L428-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L437-L437)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.work
 
@@ -159138,7 +159031,7 @@ rtol = solver.array(np.full(solver.width, tolerance))
 work = solver.scratch()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L430-L430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L439-L439)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.capacity
 
@@ -159150,7 +159043,7 @@ capacity = _BATCH_CAPACITY
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L381-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L390-L390)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.errors
 
@@ -159162,7 +159055,7 @@ errors = solver.empty((self.capacity, 1))
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L383-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L392-L392)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.solver
 
@@ -159174,7 +159067,7 @@ solver = solver
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L377-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L386-L386)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.states
 
@@ -159186,7 +159079,7 @@ states = [solver.empty(solver.width) for _ in range(self.capacity)]
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L382-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L391-L391)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.tolerance
 
@@ -159198,7 +159091,7 @@ tolerance = tolerance
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L378-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L387-L387)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.__init__
 
@@ -159208,7 +159101,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 def __init__(solver, tolerance)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L426-L432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L435-L441)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.reuse_endpoint
 
@@ -159218,7 +159111,7 @@ def __init__(solver, tolerance)
 def reuse_endpoint()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L467-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L476-L480)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.start
 
@@ -159228,7 +159121,7 @@ def reuse_endpoint()
 def start(state, t)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L434-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L443-L444)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.trial
 
@@ -159238,7 +159131,7 @@ def start(state, t)
 def trial(state, t, h, out, error)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L437-L465)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L446-L474)
 
 ### particula.gpu.kernels.parcel_rk23._RK23Trials.evaluate
 
@@ -159250,7 +159143,7 @@ def evaluate(initial, start, target, proposed, count)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L385-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L394-L422)
 
 ## particula.gpu.kernels.parcel_rk23._Stages
 
@@ -159262,7 +159155,7 @@ class _Stages
 
 Three slope vectors, two stage states and their saved water sums.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L257-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L266-L277)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.k1
 
@@ -159272,7 +159165,7 @@ Three slope vectors, two stage states and their saved water sums.
 k1: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L261-L261)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L270-L270)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.k2
 
@@ -159282,7 +159175,7 @@ k1: FloatVector
 k2: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L262-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L271-L271)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.k3
 
@@ -159292,7 +159185,7 @@ k2: FloatVector
 k3: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L263-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L272-L272)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.q1
 
@@ -159302,7 +159195,7 @@ k3: FloatVector
 q1: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L266-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L275-L275)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.q2
 
@@ -159312,7 +159205,7 @@ q1: FloatVector
 q2: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L267-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L276-L276)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.q3
 
@@ -159322,7 +159215,7 @@ q2: FloatVector
 q3: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L268-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L277-L277)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.s2
 
@@ -159332,7 +159225,7 @@ q3: FloatVector
 s2: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L264-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L273-L273)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.s3
 
@@ -159342,7 +159235,7 @@ s2: FloatVector
 s3: FloatVector
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L265-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L274-L274)
 
 ### particula.gpu.kernels.parcel_rk23._Stages.__init__
 
@@ -159364,7 +159257,7 @@ class _TrialBatch
 
 Stage speculative candidates in disjoint rows until the next decision.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L373-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L382-L431)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.capacity
 
@@ -159374,7 +159267,7 @@ Stage speculative candidates in disjoint rows until the next decision.
 capacity = _BATCH_CAPACITY
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L381-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L390-L390)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.errors
 
@@ -159384,7 +159277,7 @@ capacity = _BATCH_CAPACITY
 errors = solver.empty((self.capacity, 1))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L383-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L392-L392)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.solver
 
@@ -159394,7 +159287,7 @@ errors = solver.empty((self.capacity, 1))
 solver = solver
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L377-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L386-L386)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.states
 
@@ -159404,7 +159297,7 @@ solver = solver
 states = [solver.empty(solver.width) for _ in range(self.capacity)]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L382-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L391-L391)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.tolerance
 
@@ -159414,7 +159307,7 @@ states = [solver.empty(solver.width) for _ in range(self.capacity)]
 tolerance = tolerance
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L378-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L387-L387)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.__init__
 
@@ -159424,7 +159317,7 @@ tolerance = tolerance
 def __init__(solver, tolerance)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L376-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L385-L392)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.evaluate
 
@@ -159434,7 +159327,7 @@ def __init__(solver, tolerance)
 def evaluate(initial, start, target, proposed, count)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L385-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L394-L422)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.reuse_endpoint
 
@@ -159446,7 +159339,7 @@ def reuse_endpoint()
 
 Carry endpoint derivatives into the next candidate if available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L421-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L430-L431)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.start
 
@@ -159458,7 +159351,7 @@ def start(state, t)
 
 Prepare any reusable first-stage derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L415-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L424-L425)
 
 ### particula.gpu.kernels.parcel_rk23._TrialBatch.trial
 
@@ -159468,7 +159361,7 @@ Prepare any reusable first-stage derivative.
 def trial(state, t, h, out, error)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L418-L419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L427-L428)
 
 ## particula.gpu.kernels.parcel_rk23._adaptive_method
 
@@ -159480,7 +159373,7 @@ def _adaptive_method(controls)
 
 Select the concrete Warp stepper and its error estimate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L474-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L483-L489)
 
 ## particula.gpu.kernels.parcel_rk23._rate
 
@@ -159490,7 +159383,7 @@ Select the concrete Warp stepper and its error estimate.
 def _rate(state: FloatVector, liquid: FloatVector, dry: FloatVector, speed: FloatVector, parcel: _Parcel, time: F, result: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L71-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L80-L133)
 
 ## particula.gpu.kernels.parcel_rk23._relaxation_rate
 
@@ -159500,7 +159393,7 @@ def _rate(state: FloatVector, liquid: FloatVector, dry: FloatVector, speed: Floa
 def _relaxation_rate(state: FloatVector, dry: FloatVector, weights: FloatVector, vapor: F, temp: F, pressure: F, kappa: F)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L127-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L136-L171)
 
 ## particula.gpu.kernels.parcel_rk23._reservoir_error
 
@@ -159510,7 +159403,7 @@ def _relaxation_rate(state: FloatVector, dry: FloatVector, weights: FloatVector,
 def _reservoir_error(state: FloatVector, dry: FloatVector, weights: FloatVector, k1: FloatVector, k2: FloatVector, k3: FloatVector, k4: FloatVector, old_liquid: FloatVector, new_liquid: FloatVector, speed: FloatVector, parcel: _Parcel, time: F, h: F, rtol: F, norm: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L165-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L174-L234)
 
 ## particula.gpu.kernels.parcel_rk23._sample
 
@@ -159520,7 +159413,19 @@ def _reservoir_error(state: FloatVector, dry: FloatVector, weights: FloatVector,
 def _sample(state: FloatVector, liquid: FloatVector, dry: FloatVector, speed: FloatVector, parcel: _Parcel, time: F, air: FloatVector, wet: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L228-L254)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L237-L263)
+
+## particula.gpu.kernels.parcel_rk23._single_slope_stage
+
+*function*
+
+```python
+def _single_slope_stage(state: FloatVector, slope: FloatVector, h: F, weight: F, result: FloatVector)
+```
+
+Advance an intermediate RK23 stage with its one nonzero coefficient.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L62-L68)
 
 ## particula.gpu.kernels.parcel_rk23._sum_water
 
@@ -159530,7 +159435,7 @@ def _sample(state: FloatVector, liquid: FloatVector, dry: FloatVector, speed: Fl
 def _sum_water(state: FloatVector, weights: FloatVector, liquid: FloatVector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L62-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L71-L77)
 
 ## particula.gpu.kernels.parcel_rk23._temperature
 
@@ -159552,7 +159457,7 @@ def run_adaptive_parcel(initial, wet, time, updraft, device, gradient, phase_exc
 
 Integrate to fixed observations with an embedded componentwise error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L483-L567)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L492-L576)
 
 ---
 
@@ -159733,7 +159638,7 @@ device = device
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L275-L275)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.dry
 
@@ -159745,7 +159650,7 @@ dry = self.array(initial.dry_radius)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L278-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L287-L287)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.initial_state
 
@@ -159757,7 +159662,7 @@ initial_state = self.array(np.r_[1.0, water])
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L292-L292)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.parcel
 
@@ -159769,7 +159674,7 @@ parcel = _Parcel()
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L294-L294)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.seed
 
@@ -159781,7 +159686,7 @@ seed = self.array(np.r_[0.0, weights]) if gradient else None
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L284-L284)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L293-L293)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.speed
 
@@ -159793,7 +159698,7 @@ speed = self.array([speed], grad=gradient)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L277-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L286-L286)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.weights
 
@@ -159805,7 +159710,7 @@ weights = self.array(weights)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L281-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L290-L290)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.width
 
@@ -159817,7 +159722,7 @@ width = len(wet) + 1
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L276-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L285-L285)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.advance
 
@@ -159849,7 +159754,7 @@ def __init__(initial, wet, speed, device, gradient, exchange)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L274-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L283-L307)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.array
 
@@ -159861,7 +159766,7 @@ def array(values, grad=False)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L300-L301)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L309-L310)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.empty
 
@@ -159873,7 +159778,7 @@ def empty(shape, grad=False)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L303-L304)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L312-L313)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.launch
 
@@ -159885,7 +159790,7 @@ def launch(kernel, dim, args, out)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L306-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L315-L318)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.rate
 
@@ -159897,7 +159802,7 @@ def rate(state, t, derivative, liquid)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L311-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L320-L327)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.record_step
 
@@ -159911,7 +159816,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
 Keep one device checkpoint for each block of accepted intervals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L326-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L335-L340)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Stepper.reverse
 
@@ -159925,7 +159830,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
 
 Bound tape storage by replaying at most 32 accepted steps at once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L333-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L342-L354)
 
 ## particula.gpu.kernels.parcel_ros3._ROS3Trials
 
@@ -159989,7 +159894,7 @@ capacity = _BATCH_CAPACITY
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L381-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L390-L390)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.errors
 
@@ -160001,7 +159906,7 @@ errors = solver.empty((self.capacity, 1))
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L383-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L392-L392)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.solver
 
@@ -160013,7 +159918,7 @@ solver = solver
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L377-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L386-L386)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.states
 
@@ -160025,7 +159930,7 @@ states = [solver.empty(solver.width) for _ in range(self.capacity)]
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L382-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L391-L391)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.tolerance
 
@@ -160037,7 +159942,7 @@ tolerance = tolerance
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L378-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L387-L387)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.__init__
 
@@ -160069,7 +159974,7 @@ def evaluate(initial, start, target, proposed, count)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L385-L413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L394-L422)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.reuse_endpoint
 
@@ -160083,7 +159988,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 Carry endpoint derivatives into the next candidate if available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L421-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L430-L431)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.start
 
@@ -160097,7 +160002,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 Prepare any reusable first-stage derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L415-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L424-L425)
 
 ## particula.gpu.kernels.parcel_ros3._back_substitute
 
@@ -164895,7 +164800,7 @@ Own weighted shape nodes on one device for direct condensation calls.
 Bind material and gas arrays against nodes using the usual direct kernel
 contract. The original CPU population and source fits remain detached.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L22-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L22-L85)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation._elapsed
 
@@ -164905,17 +164810,7 @@ contract. The original CPU population and source fits remain detached.
 _elapsed = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L55-L55)
-
-### particula.gpu.statistical_condensation.WarpStatisticalCondensation._rate_mode
-
-*attribute* · *instance attribute*
-
-```python
-_rate_mode = rate_mode
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L50-L50)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.nodes
 
@@ -164925,7 +164820,7 @@ _rate_mode = rate_mode
 nodes = to_warp_particle_data(nodes, device=device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L49-L49)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.resident
 
@@ -164935,14 +164830,14 @@ nodes = to_warp_particle_data(nodes, device=device)
 resident = to_warp_statistical_particles(particles, device=device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L45-L45)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.__init__
 
 *method*
 
 ```python
-def __init__(particles, *, device, water_index=None, flank_intervals=1, rate_mode='full')
+def __init__(particles, *, device, water_index=None, flank_intervals=1)
 ```
 
 Upload statistically weighted triangle endpoints once.
@@ -164953,9 +164848,8 @@ Upload statistically weighted triangle endpoints once.
 - `device` — Explicit Warp device identifier.
 - `water_index` (default: `None`) — Liquid water material lane, default last.
 - `flank_intervals` (default: `1`) — Minimum intervals per original triangle flank.
-- `rate_mode` (default: `'full'`) — "full" (default) or guarded "interpolated" proposals.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L29-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L29-L50)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.step
 
@@ -164980,7 +164874,7 @@ Advance the resident shape through four native condensation stages.
 - This carrier and the native per-node, per-material transfer (kg).
 - Caller-supplied transfer storage retains its identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L57-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L52-L75)
 
 ### particula.gpu.statistical_condensation.WarpStatisticalCondensation.to_cpu
 
@@ -164996,7 +164890,7 @@ Synchronize and restore statistical rows, live flanks and clocks.
 
 - Detached statistical population with CPU distribution diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L103-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L77-L85)
 
 ## particula.gpu.statistical_condensation._bind_shape_diagnostics
 
@@ -165016,7 +164910,7 @@ Bind a compact occupied-row reduction to native inventory diagnostics.
 
 - Callable producing physical inventories and the occupied row count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L136-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L110-L153)
 
 ## particula.gpu.statistical_condensation._count_occupied_rows
 
@@ -165035,7 +164929,7 @@ Count rows containing a surviving endpoint, once per statistical row.
 - `offsets` (`wp.array2d(dtype=wp.int32)`) — Start and end offsets into slots for each statistical row.
 - `result` (`wp.array(dtype=wp.int32)`) — Initially zero occupied row count per parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L114-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_condensation.py#L88-L107)
 
 ---
 
@@ -179509,6 +179403,7 @@ Internal numerical routines for statistical-particle storage.
 
 **Modules**
 
+- `particula.particles._statistical.capabilities`
 - `particula.particles._statistical.composition`
 - `particula.particles._statistical.condensation_shape`
 - `particula.particles._statistical.fit`
@@ -179517,10 +179412,196 @@ Internal numerical routines for statistical-particle storage.
 - `particula.particles._statistical.optimize`
 - `particula.particles._statistical.packet_ops`
 - `particula.particles._statistical.partition`
-- `particula.particles._statistical.rate_interpolation`
 - `particula.particles._statistical.redraw`
 - `particula.particles._statistical.subgroups`
 - `particula.particles._statistical.transport_layout`
+
+---
+
+# particula.particles._statistical.capabilities
+
+*module*
+
+Live capability matrix for native statistical particle support.
+
+Each row records process × strategy × backend qualification status synced with
+``_reject_statistical_dynamics`` and the owning process adapters.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L1-L1)
+
+## particula.particles._statistical.capabilities.CapabilityStatus
+
+*attribute* · *module attribute*
+
+```python
+CapabilityStatus = Literal['qualified', 'explicitly_rejected', 'pending', 'not_applicable']
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L12-L17)
+
+## particula.particles._statistical.capabilities.STATISTICAL_CAPABILITY_MATRIX
+
+*attribute* · *module attribute*
+
+```python
+STATISTICAL_CAPABILITY_MATRIX: tuple[StatisticalCapabilityEntry, ...] = (StatisticalCapabilityEntry(key='storage_transfer', process='storage', strategy='StatisticalParticleData / to_warp_statistical_particles', cpu='qualified', warp_cpu='qualified', cuda='qualified', prepared='not_applicable', adaptive='not_applicable', capture='pending', checkpoint='qualified'), StatisticalCapabilityEntry(key='transport', process='transport', strategy='StatisticalParticleTransport / WarpStatisticalParticleTransport', cpu='qualified', warp_cpu='qualified', cuda='qualified', prepared='not_applicable', adaptive='not_applicable', capture='pending', checkpoint='qualified'), StatisticalCapabilityEntry(key='condensation_isothermal', process='condensation', strategy='MassCondensation(CondensationIsothermal)', cpu='qualified', warp_cpu='qualified', cuda='qualified', prepared='qualified', adaptive='not_applicable', capture='qualified', checkpoint='qualified'), StatisticalCapabilityEntry(key='condensation_staggered', process='condensation', strategy='MassCondensation(CondensationIsothermalStaggered)', cpu='qualified', warp_cpu='explicitly_rejected', cuda='explicitly_rejected', prepared='explicitly_rejected', adaptive='not_applicable', capture='explicitly_rejected', checkpoint='explicitly_rejected', rejection_reason='GPU preparation supports equal-step condensation only (CondensationIsothermal or CondensationLatentHeat).'), StatisticalCapabilityEntry(key='condensation_latent_heat', process='condensation', strategy='MassCondensation(CondensationLatentHeat)', cpu='qualified', warp_cpu='qualified', cuda='qualified', prepared='qualified', adaptive='not_applicable', capture='qualified', checkpoint='qualified'), StatisticalCapabilityEntry(key='condensation_adaptive_ode', process='condensation', strategy='CondensationODE / GPUCondensationODE / GPUResidentCondensation', cpu='qualified', warp_cpu='qualified', cuda='qualified', prepared='not_applicable', adaptive='qualified', capture='qualified', checkpoint='qualified'), StatisticalCapabilityEntry(key='condensation_rising_parcel', process='condensation', strategy='StatisticalParcelHandoff(ParcelRK23 / ParcelROS3)', cpu='qualified', warp_cpu='explicitly_rejected', cuda='qualified', prepared='not_applicable', adaptive='qualified', capture='qualified', checkpoint='pending', rejection_reason='Resident multi-vapor parcel requires CUDA conditional graphs.'), StatisticalCapabilityEntry(key='coagulation_resolved_kernels', process='coagulation', strategy='Coagulation(particle_resolved kernels — full_pairs; Brownian size_first)', cpu='qualified', warp_cpu='qualified', cuda='qualified', prepared='qualified', adaptive='qualified', capture='explicitly_rejected', checkpoint='qualified', rejection_reason='Prepared statistical coagulation runs via explicit step() / subcycling without CUDA graph capture.'), StatisticalCapabilityEntry(key='coagulation_non_resolved_or_non_brownian_size_first', process='coagulation', strategy='Coagulation(discrete/continuous_pdf or non-Brownian size_first)', cpu='explicitly_rejected', warp_cpu='explicitly_rejected', cuda='explicitly_rejected', prepared='explicitly_rejected', adaptive='not_applicable', capture='explicitly_rejected', checkpoint='explicitly_rejected', rejection_reason='Statistical coagulation requires particle_resolved kernel strategies, and size_first sampling requires Brownian kernels.'), StatisticalCapabilityEntry(key='nucleation', process='nucleation', strategy='Nucleation', cpu='explicitly_rejected', warp_cpu='explicitly_rejected', cuda='explicitly_rejected', prepared='explicitly_rejected', adaptive='not_applicable', capture='explicitly_rejected', checkpoint='explicitly_rejected', rejection_reason='nucleation does not yet accept statistical particles'), StatisticalCapabilityEntry(key='wall_loss', process='wall_loss', strategy='WallLoss', cpu='explicitly_rejected', warp_cpu='explicitly_rejected', cuda='explicitly_rejected', prepared='explicitly_rejected', adaptive='not_applicable', capture='explicitly_rejected', checkpoint='explicitly_rejected', rejection_reason='wall loss does not yet accept statistical particles'), StatisticalCapabilityEntry(key='dilution', process='dilution', strategy='Dilution', cpu='explicitly_rejected', warp_cpu='explicitly_rejected', cuda='explicitly_rejected', prepared='explicitly_rejected', adaptive='not_applicable', capture='explicitly_rejected', checkpoint='explicitly_rejected', rejection_reason='dilution does not yet accept statistical particles'), StatisticalCapabilityEntry(key='prepared_coupled_pipeline', process='pipeline', strategy='MassCondensation | Coagulation (prepared)', cpu='qualified', warp_cpu='explicitly_rejected', cuda='explicitly_rejected', prepared='explicitly_rejected', adaptive='not_applicable', capture='explicitly_rejected', checkpoint='explicitly_rejected', rejection_reason='Prepared statistical simulations currently accept a single condensation or coagulation runnable.'))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L41-L229)
+
+## particula.particles._statistical.capabilities.VALID_STATUSES
+
+*attribute* · *module attribute*
+
+```python
+VALID_STATUSES: frozenset[str] = frozenset({'qualified', 'explicitly_rejected', 'pending', 'not_applicable'})
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L19-L21)
+
+## particula.particles._statistical.capabilities.StatisticalCapabilityEntry
+
+*class* · *dataclass*
+
+```python
+class StatisticalCapabilityEntry
+```
+
+One row of the tracked statistical-particle capability matrix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L24-L38)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.adaptive
+
+*attribute* · *instance attribute*
+
+```python
+adaptive: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L35-L35)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.capture
+
+*attribute* · *instance attribute*
+
+```python
+capture: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L36-L36)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.checkpoint
+
+*attribute* · *instance attribute*
+
+```python
+checkpoint: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L37-L37)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.cpu
+
+*attribute* · *instance attribute*
+
+```python
+cpu: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L31-L31)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.cuda
+
+*attribute* · *instance attribute*
+
+```python
+cuda: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L33-L33)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.key
+
+*attribute* · *instance attribute*
+
+```python
+key: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L28-L28)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.prepared
+
+*attribute* · *instance attribute*
+
+```python
+prepared: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L34-L34)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.process
+
+*attribute* · *instance attribute*
+
+```python
+process: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L29-L29)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.rejection_reason
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+rejection_reason: str = ''
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L38-L38)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.strategy
+
+*attribute* · *instance attribute*
+
+```python
+strategy: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L30-L30)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.warp_cpu
+
+*attribute* · *instance attribute*
+
+```python
+warp_cpu: CapabilityStatus
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L32-L32)
+
+### particula.particles._statistical.capabilities.StatisticalCapabilityEntry.__init__
+
+*method*
+
+```python
+def __init__(key: str, process: str, strategy: str, cpu: CapabilityStatus, warp_cpu: CapabilityStatus, cuda: CapabilityStatus, prepared: CapabilityStatus, adaptive: CapabilityStatus, capture: CapabilityStatus, checkpoint: CapabilityStatus, rejection_reason: str = '') -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L0-L0)
+
+## particula.particles._statistical.capabilities.get_capability_entry
+
+*function*
+
+```python
+def get_capability_entry(key: str) -> StatisticalCapabilityEntry
+```
+
+Look up a tracked capability row by its stable key.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/capabilities.py#L232-L237)
 
 ---
 
@@ -181561,101 +181642,6 @@ Partition a resolved box into species-aware rows bounded in dry mass.
 mass windows.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L468-L589)
-
----
-
-# particula.particles._statistical.rate_interpolation
-
-*module*
-
-Select local interpolation points for single-vapor condensation proposals.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L1-L1)
-
-## particula.particles._statistical.rate_interpolation.RateInterpolation
-
-*class* · *dataclass*
-
-```python
-class RateInterpolation
-```
-
-Exact node indices and a pair of weighted anchors for every live node.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L8-L15)
-
-### particula.particles._statistical.rate_interpolation.RateInterpolation.anchors
-
-*attribute* · *instance attribute*
-
-```python
-anchors: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L12-L12)
-
-### particula.particles._statistical.rate_interpolation.RateInterpolation.left
-
-*attribute* · *instance attribute*
-
-```python
-left: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L13-L13)
-
-### particula.particles._statistical.rate_interpolation.RateInterpolation.right
-
-*attribute* · *instance attribute*
-
-```python
-right: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L14-L14)
-
-### particula.particles._statistical.rate_interpolation.RateInterpolation.weight
-
-*attribute* · *instance attribute*
-
-```python
-weight: np.ndarray
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L15-L15)
-
-### particula.particles._statistical.rate_interpolation.RateInterpolation.__init__
-
-*method*
-
-```python
-def __init__(anchors: np.ndarray, left: np.ndarray, right: np.ndarray, weight: np.ndarray) -> None
-```
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L0-L0)
-
-## particula.particles._statistical.rate_interpolation.get_rate_interpolation
-
-*function*
-
-```python
-def get_rate_interpolation(mass, group, volatile)
-```
-
-Select short, nearly linear chords in wet mass and composition.
-
-**Parameters**
-
-- `mass` — Positive live-node material masses (kg/member) in packet order.
-- `group` — Source subgroup for each node, contiguous or interleaved.
-- `volatile` — The single mapped material column in the same order.
-
-**Returns**
-
-- Node indices and fixed interpolation weights. Pure-volatile nodes
-- remain exact because an evaporation front can retire their counts.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/rate_interpolation.py#L18-L78)
 
 ---
 
@@ -197086,7 +197072,7 @@ Methods:
 - kelvin_radius : Calculate the Kelvin radius for curvature effects.
 - kelvin_term : Calculate the exponential Kelvin term for vapor pressure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L169-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L181-L317)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.surface_tension
 
@@ -197096,7 +197082,7 @@ Methods:
 surface_tension = np.asarray(surface_tension, dtype=np.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.surface_tension_table
 
@@ -197106,7 +197092,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if surface_tension_table is not None else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.temperature_table
 
@@ -197116,7 +197102,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperature_table is not None else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.__init__
 
@@ -197128,7 +197114,7 @@ def __init__(surface_tension: Union[float, NDArray[np.float64]] = 0.072, surface
 
 Initialize the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L183-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L195-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.effective_surface_tension
 
@@ -197149,7 +197135,7 @@ Calculate the effective surface tension of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L214-L228)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.get_density
 
@@ -197165,7 +197151,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L218-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L236)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.get_name
 
@@ -197177,7 +197163,7 @@ def get_name() -> str
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.kelvin_radius
 
@@ -197205,7 +197191,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.kelvin_term
 
@@ -197233,7 +197219,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategy.update_surface_tension
 
@@ -197253,7 +197239,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies.SurfaceStrategyMass
 
@@ -197276,7 +197262,7 @@ Surface tension and density based on mass-fraction weighting.
 References:
 - [Mass Fraction](https://en.wikipedia.org/wiki/Mass_fraction_(chemistry))
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L388-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L400-L466)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.density
 
@@ -197286,7 +197272,7 @@ References:
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L421-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L433-L433)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.phase_index
 
@@ -197296,7 +197282,7 @@ density = density
 phase_index = None if phase_index is None else np.array(phase_index, dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L422-L424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L434-L436)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.surface_tension
 
@@ -197308,7 +197294,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.surface_tension_table
 
@@ -197320,7 +197306,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.temperature_table
 
@@ -197332,7 +197318,7 @@ temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperatu
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.__init__
 
@@ -197348,7 +197334,7 @@ Sets up the mass-fraction-based surface strategy with surface
 tension and density parameters for calculating effective surface
 properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L402-L424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L414-L436)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.effective_surface_tension
 
@@ -197364,7 +197350,7 @@ Calculate effective surface tension using mass-fraction weighting.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L426-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L438-L458)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.get_density
 
@@ -197380,7 +197366,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L448-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L460-L466)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.get_name
 
@@ -197394,7 +197380,7 @@ Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.kelvin_radius
 
@@ -197424,7 +197410,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.kelvin_term
 
@@ -197454,7 +197440,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMass.update_surface_tension
 
@@ -197476,7 +197462,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies.SurfaceStrategyMolar
 
@@ -197503,7 +197489,7 @@ Surface tension and density based on mole-fraction weighting.
 >
 > - [Mole Fraction](https://en.wikipedia.org/wiki/Mole_fraction)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L309-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L321-L397)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.density
 
@@ -197513,7 +197499,7 @@ Surface tension and density based on mole-fraction weighting.
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L348-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L360-L360)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.molar_mass
 
@@ -197523,7 +197509,7 @@ density = density
 molar_mass = molar_mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L349-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L361-L361)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.phase_index
 
@@ -197533,7 +197519,7 @@ molar_mass = molar_mass
 phase_index = None if phase_index is None else np.array(phase_index, dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L350-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L362-L364)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.surface_tension
 
@@ -197545,7 +197531,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.surface_tension_table
 
@@ -197557,7 +197543,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.temperature_table
 
@@ -197569,7 +197555,7 @@ temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperatu
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.__init__
 
@@ -197585,7 +197571,7 @@ Sets up the molar-fraction-based surface strategy with surface
 tension, density, and molar mass parameters for calculating
 effective surface properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L328-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L340-L364)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.effective_surface_tension
 
@@ -197601,7 +197587,7 @@ Calculate effective surface tension using mole-fraction weighting.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L354-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L366-L389)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.get_density
 
@@ -197617,7 +197603,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L379-L385)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L391-L397)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.get_name
 
@@ -197631,7 +197617,7 @@ Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.kelvin_radius
 
@@ -197661,7 +197647,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.kelvin_term
 
@@ -197691,7 +197677,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategyMolar.update_surface_tension
 
@@ -197713,7 +197699,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies.SurfaceStrategyVolume
 
@@ -197737,7 +197723,7 @@ Surface tension and density based on volume-fraction weighting.
 >
 > - [Volume Fraction](https://en.wikipedia.org/wiki/Volume_fraction)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L457-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L469-L538)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.density
 
@@ -197747,7 +197733,7 @@ Surface tension and density based on volume-fraction weighting.
 density = density
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L490-L490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L502-L502)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.phase_index
 
@@ -197757,7 +197743,7 @@ density = density
 phase_index = None if phase_index is None else np.array(phase_index, dtype=int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L491-L493)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L503-L505)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.surface_tension
 
@@ -197769,7 +197755,7 @@ surface_tension = np.asarray(surface_tension, dtype=np.float64)
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L190-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L202-L202)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.surface_tension_table
 
@@ -197781,7 +197767,7 @@ surface_tension_table = np.asarray(surface_tension_table, dtype=np.float64) if s
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L191-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L203-L207)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.temperature_table
 
@@ -197793,7 +197779,7 @@ temperature_table = np.asarray(temperature_table, dtype=np.float64) if temperatu
 
 Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L196-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L208-L212)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.__init__
 
@@ -197809,7 +197795,7 @@ Sets up the volume-fraction-based surface strategy with surface
 tension and density parameters for calculating effective surface
 properties.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L471-L493)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L483-L505)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.effective_surface_tension
 
@@ -197825,7 +197811,7 @@ Calculate effective surface tension using volume-fraction weighting.
 
 - (`Union[float, NDArray[np.float64]]`) — Effective surface tension in N/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L495-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L507-L530)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.get_density
 
@@ -197841,7 +197827,7 @@ Get density of the species mixture.
 
 - (`Union[float, NDArray[np.float64]]`) — Density in kg/m^3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L520-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L532-L538)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.get_name
 
@@ -197855,7 +197841,7 @@ Inherited from: `particula.particles.surface_strategies.SurfaceStrategy`
 
 Return the type of the surface strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L226-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L238-L240)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.kelvin_radius
 
@@ -197885,7 +197871,7 @@ pressure.
 > - r = 2 × surface_tension × molar_mass / (R × T × density)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L230-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L242-L268)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.kelvin_term
 
@@ -197915,7 +197901,7 @@ Calculate the exponential Kelvin term that adjusts vapor pressure.
 > - P_eff = P_sat × exp(kelvin_radius / particle_radius)
 >   [Kelvin Equation](https://en.wikipedia.org/wiki/Kelvin_equation)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L270-L295)
 
 ### particula.particles.surface_strategies.SurfaceStrategyVolume.update_surface_tension
 
@@ -197937,7 +197923,7 @@ temperature.
 
 - `temperature` (`float`) — Temperature in K to update the surface tension.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L285-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L297-L317)
 
 ## particula.particles.surface_strategies._as_2d
 
@@ -198008,7 +197994,7 @@ computed and broadcast back onto all members of that phase.
 
 - `averaged` (`NDArray[np.float64]`) — Array of averaged values, same shape as *values* input. If the weight sum for a bin/phase is zero, the arithmetic mean is used.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L108-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/surface_strategies.py#L108-L178)
 
 ---
 
@@ -198928,7 +198914,7 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L24-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L22-L86)
 
 ## particula.util.get_chemical_stp_properties
 
@@ -199696,7 +199682,7 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L24-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L22-L86)
 
 ## particula.util.chemical.get_chemical_stp_properties
 
@@ -199892,15 +199878,15 @@ index when that package is unavailable.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L1-L1)
 
-## particula.util.chemical.chemical_search._pubchem_db
+## particula.util.chemical.chemical_search._db_lock
 
 *attribute* · *module attribute*
 
 ```python
-_pubchem_db = None
+_db_lock = Lock()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L18-L18)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L19-L19)
 
 ## particula.util.chemical.chemical_search.get_chemical_search
 
@@ -199945,7 +199931,7 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L24-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L22-L86)
 
 ---
 
@@ -201033,6 +201019,18 @@ def example_function(radius, concentration):
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L1-L1)
 
+## particula.util.validate_inputs._reduce_mask
+
+*function*
+
+```python
+def _reduce_mask(mask, reduction)
+```
+
+A single comparison already determines the reduction of a singleton.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L22-L26)
+
 ## particula.util.validate_inputs.validate_finite
 
 *function*
@@ -201052,7 +201050,7 @@ Validate that a numeric array or scalar has no infinities or NaNs.
 
 - `ValueError` — If any element is inf or NaN.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L92-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L99-L110)
 
 ## particula.util.validate_inputs.validate_inputs
 
@@ -201088,7 +201086,7 @@ def some_function(mass, temperature):
     return mass * temperature
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L106-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L113-L188)
 
 ## particula.util.validate_inputs.validate_negative
 
@@ -201109,7 +201107,7 @@ Validate that a numeric array or scalar is strictly negative.
 
 - `ValueError` — If any element is >= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L36-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L43-L54)
 
 ## particula.util.validate_inputs.validate_nonnegative
 
@@ -201130,7 +201128,7 @@ Validate that a numeric array or scalar is nonnegative (>= 0).
 
 - `ValueError` — If any element is < 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L64-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L71-L82)
 
 ## particula.util.validate_inputs.validate_nonpositive
 
@@ -201151,7 +201149,7 @@ Validate that a numeric array or scalar is nonpositive (<= 0).
 
 - `ValueError` — If any element is > 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L50-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L57-L68)
 
 ## particula.util.validate_inputs.validate_nonzero
 
@@ -201172,7 +201170,7 @@ Validate that a numeric array or scalar is nonzero.
 
 - `ValueError` — If any element is 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L78-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L85-L96)
 
 ## particula.util.validate_inputs.validate_positive
 
@@ -201193,4 +201191,4 @@ Validate that a numeric array or scalar is strictly positive.
 
 - `ValueError` — If any element is <= 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L22-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/validate_inputs.py#L29-L40)

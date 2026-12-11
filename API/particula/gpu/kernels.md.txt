@@ -57,7 +57,6 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels._population_validation`
 - `particula.gpu.kernels._statistical_coagulation`
 - `particula.gpu.kernels._statistical_coagulation_rate`
-- `particula.gpu.kernels._statistical_rate_interpolation`
 - `particula.gpu.kernels._statistical_size_first`
 - `particula.gpu.kernels._wall_loss_native`
 - `particula.gpu.kernels.activity_guard`
