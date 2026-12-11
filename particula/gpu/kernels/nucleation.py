@@ -1621,7 +1621,7 @@ def _float64_predecessor(value: wp.float64) -> wp.float64:
 def _demand_event_mass(
     source_mass: wp.array(dtype=wp.float64),
     species: int,
-    molecules: wp.int32,
+    molecules: int,
     molar_mass: wp.float64,
 ):
     """Use the admitted point's exact kg/event or the resolved kernel's law."""
