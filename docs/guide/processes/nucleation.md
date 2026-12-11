@@ -247,7 +247,9 @@ Matching source points can share a row up to `maximum_slot_weight`. Other
 products need free slots in the configured particle table. A capacity failure
 raises before that substep debits any box. Allow room for new products when
 growth or coagulation moves previously injected members away from the source
-mass. Each statistical parcel retains its physical volume.
+mass. Each statistical parcel retains its physical volume. The resolved
+resampling control does not regroup nearby statistical rows during admission.
+Use a separate direct regrouping step when reserving space for future pulses.
 
 An external pulse has a supplied mass and leaves the gas inventory untouched.
 In this example a carbon–sulfate parcel receives 100.5 physical members, each

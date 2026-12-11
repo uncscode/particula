@@ -568,6 +568,13 @@ has mean `n*p` and variance `n*p*(1-p)`. Expected survival uses no random
 draws. Condensation, fractional coagulation and expected losses can all
 continue from fractional multiplicities.
 
+Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
+work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank
+and can draw at most 131,072 rare outcomes there. Exceeding either bound
+rejects the substep with its gas, counts and random counters intact. Shorten
+the time interval when the bound is reached, or use expected survival when
+only the mean trajectory is needed.
+
 After `process.execute(...)`, `process.last_statistical_sink` contains physical
 `number`, `dry_species_mass` [kg, box × species], `water_mass` [kg], and
 signed `charge` in elementary charges. `gas_mass` [kg, box × gas] is zero

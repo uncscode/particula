@@ -245,7 +245,11 @@ with flush.resume(load_checkpoint("flush.npz")) as continued:
 The source returns a `StatisticalSourceLedger`; the sink returns a mapping of
 particle and gas losses. A fresh or resumed owner has no local step history.
 Restart preserves the fitted geometry, multiplicities, gas, clock and random
-continuation. Use the same process configuration and device.
+continuation. A fresh binomial `prepare()` initializes new streams from
+`root_seed` and the logical box IDs. Reusing the same seed and IDs at each
+handoff repeats the initial random sequence. Keep the owner or resume its
+checkpoint for exact continuation. Use distinct seeds for independent
+segments. Use the same process configuration and device.
 
 For direct execution use `WarpStatisticalSource` in
 `particula.gpu.statistical_source` and `WarpStatisticalLoss` in
