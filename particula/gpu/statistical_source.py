@@ -8,6 +8,7 @@ import warp as wp
 
 from particula import _cpu_batch
 from particula.dynamics.nucleation.nucleation_strategies import (
+    ActivationNucleationStrategy,
     KineticNucleationStrategy,
 )
 from particula.dynamics.nucleation.particle_source import (
@@ -239,7 +240,7 @@ class WarpStatisticalSource:
                 strategy.coefficient,
                 strategy.survival_factor,
                 duration,
-                int(isinstance(strategy, KineticNucleationStrategy)),
+                int(type(strategy) is KineticNucleationStrategy),
                 number,
                 rate,
                 potential,
@@ -269,9 +270,20 @@ class WarpStatisticalSource:
         Returns:
             Admitted number, dry kg, water kg and charge per box.
             Host gas and device particles publish after capacity checks.
+
+        Raises:
+            ValueError: A custom source strategy has no device translation.
+            OverflowError: The admitted count exceeds available slot capacity.
         """
         duration = _cpu_batch.duration(time_step, 1)
         particles = self._layout.template
+        if type(process.source_config.strategy) not in (
+            ActivationNucleationStrategy,
+            KineticNucleationStrategy,
+        ):
+            raise ValueError(
+                "Warp nucleation requires a built-in activation or kinetic law"
+            )
         validate_statistical_source(
             process, particles, gas, environment, domain_only=True
         )

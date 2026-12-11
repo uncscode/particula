@@ -115,3 +115,27 @@ def test_source_handoff_refills_only_slot(device, native_first):
     np.testing.assert_array_equal(
         packet["node_mass"][0, 1, :2], event_mass[::-1]
     )
+
+
+def test_direct_statistical_source_rejects_custom_law_atomically(device):
+    """Custom CPU rates require an explicit translation before device use."""
+
+    class NoFormation(ActivationNucleationStrategy):
+        """An activation experiment that suppresses all formation."""
+
+        def potential_rate(self, **_forcing):
+            """Return zero formation even with a positive precursor."""
+            return 0.0
+
+    process, aerosol, _ = _scarce_case(NoFormation)
+    gas_before = aerosol.gas.concentration.copy()
+    process.execute(aerosol, 1)
+    np.testing.assert_array_equal(aerosol.particles.population, 0.0)
+    np.testing.assert_array_equal(aerosol.gas.concentration, gas_before)
+    owner = WarpStatisticalSource(aerosol.particles, device=device)
+    saved = owner.checkpoint_state()
+    with pytest.raises(ValueError, match="built-in activation or kinetic"):
+        owner.nucleate(process, aerosol.gas, aerosol.environment, 1)
+    np.testing.assert_array_equal(aerosol.gas.concentration, gas_before)
+    for field, actual in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(actual, saved[field])
