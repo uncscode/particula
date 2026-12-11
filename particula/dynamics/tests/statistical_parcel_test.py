@@ -26,7 +26,7 @@ def _make_cloud_parcel(*, two_vapors=False, wet_seed=False):
     water = ParcelVapor("water", 0, 0.01801528, 3169.0, 298.15, 2.5e6, 2.11e-5)
     organic = ParcelVapor("organic", 1, 0.09, 0.73, 298.15, 8.7e5, 7e-6)
     vapors = (organic, water) if two_vapors else (water,)
-    molar_mass = np.array([v.molar_mass for v in vapors])
+    molar_mass = np.array([vapor.molar_mass for vapor in vapors])
     partial_pressure = np.array(([0.4] if two_vapors else []) + [1.02 * 3169])
     pressure, temperature, volume = 101325.0, 298.15, 0.25
     dry_radius = np.array([45e-9, 80e-9, 200e-9])
@@ -58,7 +58,7 @@ def _make_cloud_parcel(*, two_vapors=False, wet_seed=False):
     aerosol = Aerosol(
         particles=fitted,
         gas=GasData(
-            [v.name for v in vapors],
+            [vapor.name for vapor in vapors],
             molar_mass,
             concentration[None, :],
             np.ones(len(vapors), dtype=bool),
@@ -66,7 +66,7 @@ def _make_cloud_parcel(*, two_vapors=False, wet_seed=False):
         environment=EnvironmentData(
             [temperature],
             [pressure],
-            [partial_pressure / [v.reference_pressure for v in vapors]],
+            [partial_pressure / [vapor.reference_pressure for vapor in vapors]],
         ),
     )
     reference = MultiVaporParcelInitialState(
