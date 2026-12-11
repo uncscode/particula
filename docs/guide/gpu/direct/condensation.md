@@ -58,6 +58,23 @@ metadata or mapping. The step reads current gas partitioning flags on each call.
 | Gas inventory coupling | kg/m³, transfer weighted by represented count divided by box volume for both resolved and discrete data |
 | Native energy output | Extensive J: applied transfer weighted by counts and mapped latent heat |
 
+#### Read the returned transfer as a box inventory
+
+The native step reports the applied change in kg per particle. To compare
+that output with a vapor measurement, multiply each slot’s transfer for the
+mapped material by its represented count at entry, then sum over slots.
+Use the entry counts even when a slot evaporates completely and its count
+is cleared. Divide the sum by that box’s air volume to obtain the particle
+gain in kg/m³. The corresponding gas change has the opposite sign.
+
+For example, if 100 particles each gain 2 × 10⁻¹⁸ kg of water and 50
+particles each lose 1 × 10⁻¹⁸ kg, the box gains 1.5 × 10⁻¹⁶ kg of
+particle water. In 0.25 m³, gas water should fall by 6 × 10⁻¹⁶ kg/m³.
+Compare that decrease in gas column 1 with transfer in material column 0
+for the example map above. Use the accumulated whole-call transfer for
+this check. A scratch proposal from the last substep omits earlier uptake
+and can include transfer that the available inventory did not permit.
+
 The direct and private prepared routes use the same four equal substeps. Each
 refreshes full-gas vapor pressure, evaluates full particle composition, gates
 mapped proposals, bounds evaporation and gas-limits uptake, then couples the
@@ -222,7 +239,7 @@ and its [GPU thermodynamics and condensation refresh record](condensation-config
 | CPU semantic catalogue | All 48 equal-step/staggered, latent, activity, and surface semantic combinations are declared, including `NONREPRESENTABLE` categories. This is catalogue support only. |
 | Selected CPU execution | The concrete adapter accepts declared catalogue metadata but does not bind it to the supplied runnable; it is isothermal only (`latent_heat=False`) and calls the caller-owned `MassCondensation` once. Equal-step or staggered semantics remain CPU-side. |
 | Selected Warp execution | Twelve declared profiles cover equal-step, latent heat enabled or disabled, ideal, κ or binary BAT activity, and static or composition-weighted surface tension. Profile preflight requires enabled latent-heat storage, checks activity/surface mode selectors, and validates their particle-width arrays. Native species bindings validate exact carrier ownership separately. |
-| Unavailable selected Warp mapping | Staggered/Gauss-Seidel and every `NONREPRESENTABLE`/BAT activity or surface mapping reject during capability-profile preflight before lazy kernel resolution, native dispatch, or adapter-driven writes; no conversion, approximation, or fallback occurs. |
+| Unavailable selected Warp mapping | Staggered/Gauss-Seidel and activity or surface mappings classified as `NONREPRESENTABLE` reject during capability-profile preflight before lazy kernel resolution, native dispatch, or adapter-driven writes; no conversion, approximation, or fallback occurs. |
 
 Warp delegation executes exactly four equal `time_step / 4.0` substeps. Each
 substep overwrites and refreshes temperature-driven vapor pressure, then applies
