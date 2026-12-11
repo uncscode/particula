@@ -204,7 +204,7 @@ class WarpStatisticalSource:
         )
         return ledger
 
-    def _gas_demand(self, process, gas, environment, duration):
+    def _gas_demand(self, process, gas, environment, duration, per_event_mass):
         """Run the native activation or kinetic demand kernel on the device."""
         source = process.source_config
         strategy = source.strategy
@@ -231,6 +231,7 @@ class WarpStatisticalSource:
                 self._upload(gas.molar_mass),
                 self._upload(environment.saturation_ratio),
                 self._upload(molecules.astype(np.int32)),
+                self._upload(per_event_mass),
                 gas.n_species,
                 source.precursor_index,
                 int(saturation is not None),
@@ -296,7 +297,7 @@ class WarpStatisticalSource:
             per_event,
         )
         admitted, removal = self._gas_demand(
-            process, gas, environment, duration
+            process, gas, environment, duration, per_event
         )
         number = admitted.numpy() * particles.volume
         limit = process.commit_config.maximum_slot_weight
