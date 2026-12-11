@@ -310,3 +310,28 @@ def test_restart_preserves_wide_shape_and_binding_time(device, tmp_path):
     native[0].masses *= 1.01
     with pytest.raises(ValueError, match="statistical"):
         resume_gpu_condensation(saved, strategy, device=device)
+
+
+def test_restart_checks_activity_water_lane_for_identical_node_masses(device):
+    """Numerically identical wet and dry columns still have different laws."""
+    initial, native, strategy = _multivapor_box()
+    native.particles.density[:] = 1000.0
+    native.particles.masses[..., 1] = native.particles.masses[..., 0]
+    initial.particles = StatisticalParticleData.from_resolved(
+        native.particles,
+        species=("organic", "sulfate"),
+        water_index=0,
+        capacity=6,
+        attempts=0,
+    )
+    owner = GPUCondensationODE(
+        initial, strategy, device=device, statistical_water_index=0
+    )
+    saved = checkpoint_gpu_condensation(owner)
+    native_base, _, initial_time = saved.base
+    swapped_template = replace(owner._statistical_layout, water_index=1)
+    swapped = replace(
+        saved, base=(native_base, swapped_template.to_bytes(), initial_time)
+    )
+    with pytest.raises(ValueError, match="water index disagrees with activity"):
+        resume_gpu_condensation(swapped, strategy, device=device)

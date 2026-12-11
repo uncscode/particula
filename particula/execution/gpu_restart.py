@@ -246,6 +246,14 @@ def resume_gpu_condensation(saved, strategy, *, device):
     base, absolute, layout, layout_time = _validate(saved)
     if adaptive_condensation_identity(strategy) != saved.configuration:
         raise ValueError("condensation physics differs from checkpoint")
+    if layout is not None:
+        from particula.dynamics.condensation.statistical_condensation import (
+            _validate_statistical_water_index,
+        )
+
+        _validate_statistical_water_index(
+            strategy.activity_strategy, layout.water_index
+        )
     target = wp.get_device(device)
     if _device_identity(target) != saved.device:
         raise ValueError("adaptive GPU restart requires the exact saved device")
