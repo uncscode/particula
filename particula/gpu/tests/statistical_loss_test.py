@@ -165,3 +165,34 @@ def test_representable_tiny_survivors_and_capped_binomial_work(device):
         owner.to_cpu().population.sum(), expected, rtol=1e-13, atol=0
     )
     np.testing.assert_allclose(gas.numpy(), expected, rtol=1e-13, atol=0)
+
+
+def test_physical_member_binomial_ensemble(device):
+    """Compare resident survivor moments with independent member statistics."""
+    from particula.gpu.kernels import _statistical_loss as kernels
+
+    size, population, survival = 1024, 40, 0.53
+    count = wp.array(np.full((size, 1), float(population)), device=device)
+    depth = wp.array(np.full((size, 1), -np.log(survival)), device=device)
+    keys = wp.array(
+        np.random.SeedSequence(821).generate_state(size, dtype=np.uint64),
+        device=device,
+    )
+    starts = wp.zeros((size, 1), dtype=wp.uint64, device=device)
+    status = wp.zeros(size, dtype=wp.int32, device=device)
+    result = wp.empty_like(count)
+    wp.launch(
+        kernels.apply_survival,
+        count.shape,
+        inputs=[count, depth, keys, starts, 1, status, result],
+        device=device,
+    )
+    assert not status.numpy().any()
+    samples = result.numpy()
+    variance = population * survival * (1 - survival)
+    assert abs(samples.mean() - population * survival) < 5 * np.sqrt(
+        variance / size
+    )
+    assert abs(samples.var(ddof=1) - variance) < 5 * variance * np.sqrt(
+        2 / (size - 1)
+    )

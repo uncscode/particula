@@ -242,7 +242,20 @@ def _validate_aerosol(aerosol, writes_gas):
 
 
 def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
-    """Retire empty flanks and retain surviving initial affine profiles."""
+    """Restore surviving affine geometry with well-conditioned row scales.
+
+    Args:
+        layout: Bound physical flanks and original row metadata.
+        box_index: Parcel index in the bound population.
+        mass: Integral mean wet material masses (kg/member) on each flank.
+        count: Physical survivor multiplicity per flank.
+        charge: Signed elementary charge per member on each flank.
+        elapsed: Simulated seconds since binding.
+
+    Returns:
+        An owned, validated box with active rows, stable IDs and surviving
+        dry-mass and composition profiles. Retired flanks contribute no mass.
+    """
     from particula.particles._statistical.condensation_shape import (
         _get_initial_cloud_allocation,
         _get_shape_packet,
