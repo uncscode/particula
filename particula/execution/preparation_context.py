@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from particula.execution.prepared_crossings import PreparedCrossings
     from particula.execution.prepared_processes import _ProcessPlan
     from particula.execution.process_extensions import _RegisteredPlan
+    from particula.gpu.statistical_particles import (
+        WarpStatisticalParticleData,
+    )
     from particula.gpu.warp_types import (
         WarpEnvironmentData,
         WarpGasData,
@@ -53,6 +56,12 @@ class BuiltinPreparationContext:
     refresh: Callable[[], None] | None = None
     crossings: PreparedCrossings | None = None
     statistical_layout: StatisticalCondensationLayout | None = None
+    statistical_particles: WarpStatisticalParticleData | None = None
+
+    @property
+    def has_resident_statistical_particles(self) -> bool:
+        """Return whether a fixed-capacity statistical carrier is bound."""
+        return self.statistical_particles is not None
 
     @property
     def particles(self) -> WarpParticleData:

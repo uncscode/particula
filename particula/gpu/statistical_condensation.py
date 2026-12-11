@@ -14,6 +14,9 @@ from particula.gpu.conversion import (
     from_warp_particle_data,
     to_warp_particle_data,
 )
+from particula.gpu.statistical_particles import (
+    to_warp_statistical_particles,
+)
 
 
 class WarpStatisticalCondensation:
@@ -44,6 +47,7 @@ class WarpStatisticalCondensation:
         if rate_mode not in ("full", "interpolated"):
             raise ValueError("rate_mode must be full or interpolated")
         self._rate_mode = rate_mode
+        self.resident = to_warp_statistical_particles(particles, device=device)
         self._layout, nodes = StatisticalCondensationLayout.from_particles(
             particles, water_index=water_index, flank_intervals=flank_intervals
         )
