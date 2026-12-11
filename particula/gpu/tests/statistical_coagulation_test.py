@@ -190,7 +190,7 @@ def test_unrepresentable_clock_counter_and_charge_preserve_state(device):
         ("charge", np.iinfo(np.int64).max, OverflowError),
     )
     for field, value, failure in tests:
-        particles = _population((2, 0))
+        particles = _population((2, 2))
         box = particles.boxes[0]
         if field == "clock":
             box.clock = value
@@ -208,3 +208,85 @@ def test_unrepresentable_clock_counter_and_charge_preserve_state(device):
             np.testing.assert_array_equal(
                 original, owner.checkpoint_state()[key]
             )
+
+
+def test_all_native_encounters_drive_the_weighted_race(device):
+    """Exercise every additive mask through staged weighted daughter creation."""
+    from particula.dynamics import VanDerWaalsCoagulationStrategy
+    from particula.dynamics.coagulation.statistical_coagulation import (
+        StatisticalCoagulationLayout,
+        _get_pair_race,
+    )
+    from particula.dynamics.coagulation.tests.statistical_kernel_test import (
+        AIR_DENSITY,
+        DISSIPATION,
+        _strategies,
+    )
+    from particula.gpu.kernels._coagulation_config import (
+        CoagulationMechanismConfig,
+    )
+
+    fit = _population((12, 8))
+    # Neutral sulfate keeps every daughter within the dispersion fit domain.
+    fit.boxes[0].packet["charge"][1] = 0
+    owner = WarpStatisticalCoagulation(
+        fit, device=device, max_pair_evaluations=210
+    )
+    layout = StatisticalCoagulationLayout.from_particles(fit)
+    names = (
+        "brownian",
+        "charged_hard_sphere",
+        "sedimentation_sp2016",
+        "turbulent_shear_st1956",
+        "van_der_waals",
+    )
+    components = [
+        *_strategies(),
+        VanDerWaalsCoagulationStrategy("particle_resolved", 7e-21, 1.0),
+    ]
+    expected = []
+    for strategy in components:
+        _, _, _, hazard = _get_pair_race(
+            strategy,
+            layout.box_arrays(0),
+            np.r_[fit.density, 1000.0],
+            290.0,
+            1e5,
+            fit.volume[0],
+            210,
+        )
+        expected.append(hazard.sum())
+    for mask in (*range(1, 16), 16, 20, 24, 28):
+        enabled = [index for index in range(len(names)) if mask & (1 << index)]
+        reference = sum(expected[index] for index in enabled)
+        options = dict(
+            mechanism_config=CoagulationMechanismConfig(
+                mechanisms=tuple(names[index] for index in enabled),
+                hamaker_constant=7e-21 if 4 in enabled else None,
+                relative_permittivity=1.0 if 4 in enabled else None,
+            ),
+            fluid_density=AIR_DENSITY,
+            turbulent_dissipation=DISSIPATION,
+            settling_density="mean",
+        )
+        fork = owner.copy()
+        rates = fork.total_propensity(290.0, 1e5, **options)
+        np.testing.assert_allclose(rates, [reference, 0.0], rtol=5e-10, atol=0)
+        fork.step(290.0, 1e5, 3.0 / reference, **options)
+        snapshot = fork.to_cpu()
+        assert fork.last_events[0] > 0
+        np.testing.assert_allclose(
+            snapshot.species_mass_inventory,
+            fit.species_mass_inventory,
+            rtol=1e-13,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            snapshot.water_mass_inventory,
+            fit.water_mass_inventory,
+            rtol=1e-13,
+            atol=0,
+        )
+        np.testing.assert_array_equal(
+            snapshot.charge_inventory, fit.charge_inventory
+        )
