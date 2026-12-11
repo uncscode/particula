@@ -134,6 +134,38 @@ def get_brownian_kernel_via_system_state(
           physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
           Coefficient K12.
     """
+    (
+        particle_diffusivity,
+        g_collection_term_particle,
+        mean_thermal_speed_particle,
+    ) = _get_brownian_transport(
+        particle_radius, particle_mass, temperature, pressure
+    )
+    # get the coagulation kernel
+    return get_brownian_kernel(
+        particle_radius=particle_radius,
+        diffusivity_particle=particle_diffusivity,
+        g_collection_term_particle=g_collection_term_particle,
+        mean_thermal_speed_particle=mean_thermal_speed_particle,
+        alpha_collision_efficiency=alpha_collision_efficiency,
+    )
+
+
+def _get_brownian_transport(
+    particle_radius, particle_mass, temperature, pressure
+):
+    """Calculate the Fuchs transport coefficients independently for each member.
+
+    Args:
+        particle_radius: Wet sphere-equivalent radii (m).
+        particle_mass: Wet masses (kg/member) in the same order.
+        temperature: Parcel air temperature (K).
+        pressure: Parcel air pressure (Pa).
+
+    Returns:
+        Brownian diffusivity (m²/s), collection length (m) and mean thermal
+        speed (m/s), each with the input member shape.
+    """
     # calculations to get particle diffusivity
     dynamic_viscosity = gas.get_dynamic_viscosity(temperature)
     air_mean_free_path = gas.get_molecule_mean_free_path(
@@ -168,13 +200,10 @@ def get_brownian_kernel_via_system_state(
     g_collection_term_particle = _g_collection_term(
         mean_free_path_particle, particle_radius
     )
-    # get the coagulation kernel
-    return get_brownian_kernel(
-        particle_radius=particle_radius,
-        diffusivity_particle=particle_diffusivity,
-        g_collection_term_particle=g_collection_term_particle,
-        mean_thermal_speed_particle=mean_thermal_speed_particle,
-        alpha_collision_efficiency=alpha_collision_efficiency,
+    return (
+        particle_diffusivity,
+        g_collection_term_particle,
+        mean_thermal_speed_particle,
     )
 
 

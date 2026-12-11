@@ -719,6 +719,7 @@ class Coagulation(_NativeBatchRunnable):
         coagulation_strategy: CoagulationStrategyABC,
         *,
         statistical_flank_intervals=1,
+        statistical_sampler="full_pairs",
         statistical_max_events=DEFAULT_MAX_EVENTS,
         statistical_max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
     ):
@@ -728,13 +729,19 @@ class Coagulation(_NativeBatchRunnable):
             coagulation_strategy: Native coagulation mechanism or combination.
             statistical_flank_intervals: Minimum equal-number subdivisions of
                 each original statistical mass flank.
+            statistical_sampler: "full_pairs" evaluates all active pairs.
+                "size_first" thins proposals using Brownian size bounds; it
+                supports the native Brownian strategy only.
             statistical_max_events: Maximum accepted collision events per box
                 and substep, including daughter collisions.
             statistical_max_pair_evaluations: Maximum number of unordered
-                active cohort pairs in any single collision-rate calculation.
+                active cohort pairs in any full-pair calculation or exact
+                rate diagnostic. For size_first execution, it bounds proposed
+                collisions per box per substep, including rejections.
         """
         self.coagulation_strategy = coagulation_strategy
         self.statistical_flank_intervals = statistical_flank_intervals
+        self.statistical_sampler = statistical_sampler
         self.statistical_max_events = statistical_max_events
         self.statistical_max_pair_evaluations = statistical_max_pair_evaluations
 
