@@ -172,6 +172,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "EBAS mobility-size spectra",
+            "slug": "guide/data-sources/ebas"
+          },
+          {
             "label": "HRRR wind and temperature",
             "slug": "guide/data-sources/hrrr"
           },
