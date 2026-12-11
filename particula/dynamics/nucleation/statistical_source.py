@@ -156,7 +156,8 @@ class StatisticalSourceLayout:
         charge = np.zeros(count.shape, dtype=np.int64)
         point = np.ones(count.shape, dtype=bool)
         packets = tuple(
-            _get_condensation_shape(box.packet) for box in template.boxes
+            _get_condensation_shape(box.packet, max_ranks=None)
+            for box in template.boxes
         )
         for index, packet in enumerate(packets):
             box = template.boxes[index]

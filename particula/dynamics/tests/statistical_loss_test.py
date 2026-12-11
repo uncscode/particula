@@ -258,3 +258,53 @@ def test_expected_loss_rejects_subnormal_particles_before_mutation(depth):
     assert aerosol.particles.boxes is before
     assert process.last_statistical_sink is None
     np.testing.assert_array_equal(aerosol.gas.concentration, 1)
+
+
+@pytest.mark.parametrize("process", ["emission", "dilution"])
+@pytest.mark.parametrize("backend", ["native", "cpu", "cuda:0"])
+def test_fitted_chemistry_spectrum_survives_source_and_uniform_loss(
+    process, backend
+):
+    """Adding pure water or applying uniform loss preserves the dry chemistry CDF."""
+    from particula.dynamics.nucleation.statistical_source import (
+        emit_statistical_particles,
+    )
+    from particula.particles.tests.statistical_shape_compression_test import (
+        _make_multispecies_plume,
+    )
+
+    _, particles = _make_multispecies_plume(n_members=600, capacity=24)
+    particles.buffer_capacity = 1
+    diameter = np.array([1e-6])
+    fraction = np.linspace(0, 1, 101)
+    before = particles.get_distributions(0, diameter, fraction)[
+        "species_by_fraction"
+    ]
+    water_source = [0, 0, 0, 1e-18]
+    dilution = Dilution(DilutionStrategy(0.25))
+    if backend == "native":
+        if process == "emission":
+            emit_statistical_particles(particles, 4, water_source)
+        else:
+            dilution.execute(_build_test_aerosol(particles), 1.0)
+    else:
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        from particula.gpu.statistical_loss import WarpStatisticalLoss
+        from particula.gpu.statistical_source import WarpStatisticalSource
+
+        if process == "emission":
+            source = WarpStatisticalSource(particles, device=backend)
+            source.emit(4, water_source)
+            particles = source.to_cpu()
+        else:
+            loss = WarpStatisticalLoss(particles, device=backend)
+            gas = wp.array(np.zeros((1, 1)), device=backend)
+            loss.step(dilution, 290, 1e5, 1, gas_concentration=gas)
+            particles = loss.to_cpu()
+    expected = before if process == "emission" else before * np.exp(-0.25)
+    observed = particles.get_distributions(0, diameter, fraction)[
+        "species_by_fraction"
+    ]
+    np.testing.assert_allclose(observed, expected, rtol=5e-12, atol=1e-28)

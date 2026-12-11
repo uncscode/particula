@@ -224,6 +224,11 @@ thermodynamic laws, see [Numerical integration](../processes/numerical-integrati
 
 ## Statistical sources and losses
 
+When a source or loss first receives a fitted parcel, it retains all distinct
+chemistry ranks in each subgroup. Emitting pure water therefore preserves the
+existing cumulative dry species mass at every composition threshold. Uniform
+expected dilution scales that spectrum by the survival factor.
+
 Prepare one `Nucleation`, `WallLoss` or `Dilution` runnable on a fitted
 statistical aerosol. A source owner keeps particle slots on the selected Warp
 device, evaluates native source configuration with host gas and environment,

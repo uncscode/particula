@@ -64,7 +64,7 @@ def validate_process(process):
 def get_loss_layout(particles):
     """Bind one physical wet member at the integral mean of every live flank."""
     return StatisticalCoagulationLayout.from_particles(
-        particles, max_cohorts=np.iinfo(np.int32).max
+        particles, max_cohorts=np.iinfo(np.int32).max, max_ranks=None
     )
 
 
