@@ -24,7 +24,12 @@ from particula.execution.ode import AdaptiveSolver, StepStatistics
 
 @dataclass(frozen=True)
 class GPUCondensationCheckpoint:
-    """Own accepted arrays, exact device identity and controller data."""
+    """Own accepted arrays, exact device identity and controller data.
+
+    Schema 6 stores the native initial condition in ``base``. Schema 7 adds
+    the statistical node layout and its binding time (s) to that base so
+    restored observations retain parcel shapes and clocks.
+    """
 
     schema_version: int
     runtime: tuple
@@ -67,11 +72,15 @@ def checkpoint_gpu_condensation(owner):
         raise TypeError("requires GPUCondensationODE")
     owner._check_ready()
     forcing = checkpoint_forcing(owner._forcing)
+    base = pack_native(owner._base)
+    layout = owner._statistical_layout
     return GPUCondensationCheckpoint(
-        6,
+        6 if layout is None else 7,
         _runtime(),
         _device_identity(owner.device),
-        pack_native(owner._base),
+        base
+        if layout is None
+        else (base, layout.to_bytes(), owner._layout_time),
         adaptive_condensation_identity(
             owner._strategy, owner._plan.values["bat_table"]
         ),
@@ -97,7 +106,7 @@ def _validate(saved):
     if (
         type(saved) is not GPUCondensationCheckpoint
         or type(saved.schema_version) is not int
-        or saved.schema_version != 6
+        or saved.schema_version not in (6, 7)
         or saved.runtime != _runtime()
     ):
         raise ValueError(
@@ -114,11 +123,31 @@ def _validate(saved):
         or (not saved.device[2] and saved.device[4] is not None)
     ):
         raise ValueError("invalid adaptive GPU device identity")
-    base = unpack_native(saved.base)
     checkpoint_forcing(saved.forcing)
-    _cpu_batch.validate(base)
     _validate_controls(saved)
-    return base, _validate_arrays(saved, base)
+    layout = None
+    layout_time = saved.time
+    if saved.schema_version == 7:
+        from particula.dynamics.condensation.statistical_condensation import (
+            StatisticalCondensationLayout,
+        )
+
+        if type(saved.base) is not tuple or len(saved.base) != 3:
+            raise ValueError("invalid adaptive statistical checkpoint base")
+        native, template, layout_time = saved.base
+        if (
+            type(layout_time) is not float
+            or not 0 <= layout_time <= saved.time
+            or type(template) is not bytes
+        ):
+            raise ValueError("invalid adaptive statistical layout or time")
+        base = unpack_native(native)
+        layout = StatisticalCondensationLayout.from_bytes(
+            template, base.particles, require_initial=True
+        )
+    else:
+        base = unpack_native(saved.base)
+    return base, _validate_arrays(saved, base), layout, layout_time
 
 
 def _validate_arrays(saved, base):
@@ -166,6 +195,21 @@ def _validate_arrays(saved, base):
         base.gas.concentration.shape
     )
     _cpu_batch.validate(accepted)
+    # Match the adaptive device trial domain, including complete evaporation.
+    with np.errstate(over="ignore"):
+        wet_mass = accepted.particles.masses.sum(axis=2)
+    occupied = accepted.particles.population > 0
+    if (
+        not np.isfinite(wet_mass).all()
+        or np.any(wet_mass[occupied] <= 0)
+        or (
+            accepted.particles.distribution_type == "particle_resolved"
+            and np.any(wet_mass[~occupied] != 0)
+        )
+    ):
+        raise ValueError(
+            "adaptive checkpoint is outside the particle mass domain"
+        )
     return absolute
 
 
@@ -199,7 +243,7 @@ def _validate_controls(saved):
 
 def resume_gpu_condensation(saved, strategy, *, device):
     """Restore exact coordinates and controller on the same explicit device."""
-    base, absolute = _validate(saved)
+    base, absolute, layout, layout_time = _validate(saved)
     if adaptive_condensation_identity(strategy) != saved.configuration:
         raise ValueError("condensation physics differs from checkpoint")
     target = wp.get_device(device)
@@ -225,6 +269,8 @@ def resume_gpu_condensation(saved, strategy, *, device):
     )
     # Constructor arithmetic is only preflight/setup. These exact saved values
     # remain the continuation authority, including the tolerance roundoff bits.
+    owner._statistical_layout = layout
+    owner._layout_time = layout_time
     owner._state.assign(saved.state.copy())
     owner._atol.assign(saved.atol.copy())
     owner._rtol.assign(saved.rtol.copy())

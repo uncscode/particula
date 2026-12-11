@@ -107,6 +107,32 @@ about 0.3151 µm in both runs. Positive `water_exchange` means water entered the
 droplets. Positive `water_restored` means the prescribed vapor reservoir
 supplied water to the parcel.
 
+## Start a rising parcel from statistical particles
+
+Use `StatisticalParcelHandoff` from `particula.dynamics.statistical_parcel`
+to carry the current water inventory of a fitted box into a parcel. Construct it with the aerosol,
+a tuple of `ParcelVapor` definitions in native gas order, and the activity
+strategy for the wet material order. The vapor named `water` selects the
+liquid-water material lane. The remaining materials follow the fitted dry
+species order. Each gas requires a matching molar mass and partitioning flag.
+
+Pass `handoff.initial` to `run_parcel`. It starts from the stored wet mass
+of every weighted node. Pressure, temperature, gas concentrations and the
+initial air volume determine the dry-air mass through the ideal gas law.
+The closed wet multi-vapor model then advances these classes with its
+existing CPU Radau or adaptive CUDA solver. Initially dry nodes can activate
+when the vapor supply allows growth. On CUDA, the wet multi-vapor path
+requires a device activity provider and a constant updraft. Parcel ROS3
+uses a dense Jacobian with a 32 MiB workspace limit. Check the number
+of active quadrature nodes when selecting a method for a large parcel.
+
+Use `handoff.aerosol_at(trajectory, sample)` to export a statistical snapshot
+at an output time. The number of physical particles stays attached to each
+class, while the air volume changes. For each exchanging vapor, check that
+the gas mass change `c(t) V(t) − c(0) V(0)` is equal and opposite to the
+change in its particle inventory. To initialize a new box from this
+snapshot, retain its updated temperature, pressure and volume.
+
 ## Move a named vapor between cells
 
 This two-cell control uses the trace above in both cells so transport and uptake

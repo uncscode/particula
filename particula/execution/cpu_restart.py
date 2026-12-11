@@ -21,7 +21,12 @@ from particula.execution.split_restart import SplitCheckpoint
 
 @dataclass(frozen=True)
 class CondensationCheckpoint:
-    """Keep scaled state, controller history and native configuration."""
+    """Keep scaled state, controller history and native configuration.
+
+    Schema 3 stores the detached native aerosol. In schema 4, the base also
+    contains the statistical template and its binding time in seconds, used
+    to restore the accepted node coordinates into independently owned boxes.
+    """
 
     schema_version: int
     base: tuple
@@ -49,9 +54,15 @@ def checkpoint_condensation(owner):
     forcing = checkpoint_forcing(owner._forcing)
     solver = owner.solver
     plan = condensation_identity(owner._strategy)
+    base = pack_native(owner._base)
+    version = 3
+    if owner._statistical_layout is not None:
+        # Keep the original scale and layout origin across repeated resumes.
+        base = (base, owner._statistical_layout.to_bytes(), owner._layout_time)
+        version = 4
     return CondensationCheckpoint(
-        3,
-        pack_native(owner._base),
+        version,
+        base,
         plan,
         solver.state,
         owner._scale.copy(),
@@ -75,19 +86,48 @@ def resume_condensation(saved, strategy):
     if (
         type(saved) is not CondensationCheckpoint
         or type(saved.schema_version) is not int
-        or saved.schema_version != 3
+        or saved.schema_version not in (3, 4)
     ):
         raise ValueError("unsupported adaptive condensation checkpoint")
-    base = unpack_native(saved.base)
     plan = condensation_identity(strategy)
     if plan != saved.configuration:
         raise ValueError("condensation physics differs from checkpoint")
+    initial_time = AdaptiveSolver._scalar(saved.time, "time", positive=False)
+    options = {}
+    if saved.schema_version == 4:
+        from particula.dynamics.condensation.statistical_condensation import (
+            StatisticalCondensationLayout,
+        )
+
+        if type(saved.base) is not tuple or len(saved.base) != 3:
+            raise ValueError("invalid adaptive statistical checkpoint base")
+        native_base, template, initial_time = saved.base
+        if (
+            type(initial_time) is not float
+            or not np.isfinite(initial_time)
+            or not 0 <= initial_time <= saved.time
+            or type(template) is not bytes
+        ):
+            raise ValueError("invalid statistical layout origin or template")
+        base = unpack_native(native_base)
+        layout = StatisticalCondensationLayout.from_bytes(
+            template, base.particles, require_initial=True
+        )
+        base.particles = layout.template
+        options = dict(
+            statistical_water_index=layout.water_index,
+            statistical_flank_intervals=layout.flank_intervals,
+        )
+    else:
+        base = unpack_native(saved.base)
     owner = CondensationODE(
         base,
         strategy,
         dynamic_viscosity=saved.viscosity,
         forcing=checkpoint_forcing(saved.forcing),
-        time=saved.time,
+        time=initial_time,
+        method=saved.method,
+        **options,
     )
     if not np.array_equal(saved.scale, owner._scale):
         raise ValueError("adaptive coordinates differ from checkpoint")

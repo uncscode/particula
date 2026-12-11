@@ -11,6 +11,7 @@ from copy import copy, deepcopy
 import numpy as np
 
 from particula import _cpu_batch
+from particula.aerosol import Aerosol
 from particula.dynamics.condensation.condensation_strategies import (
     CondensationIsothermal,
     CondensationIsothermalStaggered,
@@ -21,6 +22,7 @@ from particula.dynamics.condensation.species_mapping import (
 )
 from particula.execution.forcing import _EnvironmentSegment, forcing_interval
 from particula.execution.ode import AdaptiveSolver, ODEProblem, TrialDomainError
+from particula.particles import StatisticalParticleData
 
 
 class CondensationODE:
@@ -34,6 +36,10 @@ class CondensationODE:
     EnvironmentForcing tables impose knot boundaries; opaque discontinuous
     callbacks require explicit run boundaries. Full evaporation of an
     active slot is a domain boundary; unsupported crossings fail at min_step.
+
+    Statistical particles use physical number-weighted nodes on each mass
+    flank. The controller measures mass error at each mapped node; snapshots
+    reconstruct the deformed distribution from accepted node coordinates.
     """
 
     def __init__(
@@ -48,15 +54,53 @@ class CondensationODE:
         method="rk23",
         forcing=None,
         dynamic_viscosity=None,
+        statistical_water_index=None,
+        statistical_flank_intervals=1,
         **controls,
     ):
-        """Validate physics and construct scaled continuous coordinates."""
+        """Validate physics and construct scaled continuous coordinates.
+
+        Args:
+            aerosol: Native aerosol with resolved, sectional or statistical
+                particle storage.
+            strategy: Isothermal native condensation strategy. Staggered
+                strategies provide their continuous transfer rate.
+            particle_atol: Absolute error tolerance per member (kg), scalar
+                or the physical node mass array shape.
+            gas_atol: Absolute gas tolerance (kg/m³), scalar or gas array shape.
+            rtol: Dimensionless relative error tolerance.
+            time: Initial absolute integration time (s).
+            method: Adaptive RK23, ROS2 or ROS3 method, specified in lowercase.
+            forcing: Optional absolute-time temperature and pressure forcing.
+            dynamic_viscosity: Optional gas viscosity (Pa s), scalar or per box.
+            statistical_water_index: Material lane of liquid water in the
+                statistical solver. The default puts water after dry materials.
+            statistical_flank_intervals: Minimum number of integration
+                intervals per statistical mass-triangle flank.
+            **controls: AdaptiveSolver step sizes (s) and trial budget.
+        """
         if type(strategy) not in (
             CondensationIsothermal,
             CondensationIsothermalStaggered,
         ):
             raise TypeError(
                 "continuous condensation supports isothermal strategies only"
+            )
+        self._statistical_layout = None
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.condensation import (
+                statistical_condensation,
+            )
+
+            self._statistical_layout, aerosol = (
+                statistical_condensation.get_adaptive_node_aerosol(
+                    aerosol,
+                    strategy,
+                    water_index=statistical_water_index,
+                    flank_intervals=statistical_flank_intervals,
+                )
             )
         _cpu_batch.validate(aerosol)
         self._base = _cpu_batch.detached(aerosol)
@@ -163,6 +207,7 @@ class CondensationODE:
             rtol=rtol,
             **controls,
         )
+        self._layout_time = self.solver.time
         # Configuration errors surface at construction, not as rejected trials.
         self._rate(time, self.solver.state)
 
@@ -329,4 +374,9 @@ class CondensationODE:
 
     def snapshot(self):
         """Return detached accepted native state, including forcing."""
-        return self._unpack(self.time, self.solver.state)
+        state = self._unpack(self.time, self.solver.state)
+        if self._statistical_layout is not None:
+            state.particles = self._statistical_layout.restore(
+                state.particles, self.time - self._layout_time
+            )
+        return state

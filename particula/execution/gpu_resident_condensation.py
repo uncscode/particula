@@ -341,4 +341,4 @@ class GPUResidentCondensation(GPUCondensationODE):
         result.gas.concentration[:] = self._gas.numpy()
         result.environment.temperature[:] = self._temperature.numpy()
         result.environment.pressure[:] = self._pressure.numpy()
-        return result
+        return self._restore_snapshot(result)
