@@ -123,69 +123,56 @@ def test_stochastic_oracle_responds_to_pair_set_time_volume_and_sedimentation() 
 
 def test_stochastic_oracle_sums_each_enabled_component_for_every_mask() -> None:
     """Each enabled component has a three-sigma distinguishable contribution."""
+    flags = (1, 2, 4, 8)
     for case in STOCHASTIC_CASES:
         for box in range(case.fixture.radii.shape[0]):
-            explicit = sum(
-                sum(enabled_component_rates(case, box, first, second))
+            pair_rates = [
+                enabled_component_rates(case, box, first, second)
                 for first, second in active_unordered_pairs(case, box)
-            )
+            ]
+            explicit = sum(sum(rates) for rates in pair_rates)
             assert enabled_pair_rate_sum(case, box) == pytest.approx(explicit)
-            for flag, enabled in zip(
-                (1, 2, 4, 8), case.row.enabled, strict=True
-            ):
+            for lane, enabled in enumerate(case.row.enabled):
                 if enabled:
                     reduced = sum(
                         sum(
                             component
-                            for component_flag, component in zip(
-                                (1, 2, 4, 8),
-                                enabled_component_rates(
-                                    case, box, first, second
-                                ),
-                                strict=True,
-                            )
-                            if component_flag != flag
+                            for i, component in enumerate(rates)
+                            if i != lane
                         )
-                        for first, second in active_unordered_pairs(case, box)
+                        for rates in pair_rates
                     )
                     assert not np.isclose(
                         reduced, explicit, rtol=1e-12, atol=0.0
                     )
-                    one_trial = replace(case, sample_count=1)
-                    reduced_one_trial = replace(
-                        one_trial,
-                        row=replace(one_trial.row, mask=case.row.mask ^ flag),
-                    )
-                    difference = expected_mean(one_trial) - expected_mean(
-                        reduced_one_trial
-                    )
-                    required_samples = (
-                        int(
-                            np.ceil(
-                                9.0
-                                * (
-                                    expected_mean(one_trial)
-                                    + expected_mean(reduced_one_trial)
-                                )
-                                / difference**2
-                            )
+
+        # expected_mean already sums all boxes. Check its sample-count and
+        # component discrimination once per mask, independently of the box sums.
+        one_trial = replace(case, sample_count=1)
+        full_mean = expected_mean(one_trial)
+        for flag, enabled in zip(flags, case.row.enabled, strict=True):
+            if enabled:
+                reduced_one_trial = replace(
+                    one_trial,
+                    row=replace(one_trial.row, mask=case.row.mask ^ flag),
+                )
+                reduced_mean = expected_mean(reduced_one_trial)
+                difference = full_mean - reduced_mean
+                required_samples = (
+                    int(
+                        np.ceil(
+                            9.0 * (full_mean + reduced_mean) / difference**2
                         )
-                        + 1
                     )
-                    discriminating_case = replace(
-                        one_trial, sample_count=required_samples
-                    )
-                    reduced_case = replace(
-                        reduced_one_trial, sample_count=required_samples
-                    )
-                    difference = expected_mean(
-                        discriminating_case
-                    ) - expected_mean(reduced_case)
-                    uncertainty = 3.0 * np.sqrt(
-                        expected_mean(discriminating_case)
-                        + expected_mean(reduced_case)
-                    )
-                    assert difference > uncertainty
+                    + 1
+                )
+                full = expected_mean(
+                    replace(one_trial, sample_count=required_samples)
+                )
+                reduced = expected_mean(
+                    replace(reduced_one_trial, sample_count=required_samples)
+                )
+                assert full - reduced > 3.0 * np.sqrt(full + reduced)
 
 
 def test_seed_schedule_is_unique_and_uint32_compatible() -> None:

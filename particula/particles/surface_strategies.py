@@ -135,10 +135,22 @@ def _weighted_average_by_phase(
         np.asarray(weights, dtype=np.float64), values.shape
     )
 
+    phases = np.unique(phase_index)
+    if (
+        phase_index.shape == (values.shape[1],)
+        and phases.size == values.shape[1]
+    ):
+        # Each species forms its own phase. Apply the same weighted formula
+        # and zero-weight fallback to all bins and species in one operation.
+        weighted = values * weights
+        with np.errstate(divide="ignore", invalid="ignore"):
+            averaged = weighted / weights
+        np.copyto(averaged, values, where=(weights == 0) | np.isnan(averaged))
+        return averaged[0] if return_1d else averaged
+
     averaged = np.empty_like(values)
 
-    # --- do weight-averaging phase-by-phase -------------------------------
-    for phase in np.unique(phase_index):
+    for phase in phases:
         species_mask = phase_index == phase  # (n_species,)
         w_phase = weights[:, species_mask]  # (n_bins, n_sp_phase)
         w_sum = w_phase.sum(axis=1, keepdims=True)  # (n_bins, 1)
