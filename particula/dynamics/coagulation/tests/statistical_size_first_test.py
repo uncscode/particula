@@ -220,3 +220,55 @@ def test_exact_number_rate_includes_off_diagonal_tiles():
         state, density, 298.15, 101325.0, 0.5, budget
     )
     assert exact == pytest.approx(-(amount @ hazard) / 0.5, rel=2e-14, abs=0)
+
+
+@pytest.mark.parametrize(
+    "count,volume", [(1e160, 1e160), (1e210, 1e210), (1e160, 1.0)]
+)
+def test_number_rate_stays_intensive_for_large_parcels(count, volume):
+    """Hold concentration and material law explicit without squaring the count."""
+    from particula.dynamics.coagulation.brownian_kernel import (
+        get_brownian_kernel_via_system_state,
+    )
+    from particula.dynamics.coagulation.statistical_coagulation import (
+        StatisticalCoagulationLayout,
+    )
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    fit = _one_flank()
+    fit.boxes[0].weight[:] = count
+    fit.volume[:] = volume
+    aerosol = _build_test_aerosol(fit)
+    mass, weights, _, group = StatisticalCoagulationLayout.from_particles(
+        fit
+    ).box_arrays(0)
+    density = np.r_[fit.density, 1000.0]
+    radius = np.cbrt((mass / density).sum(axis=1) * (3 / (4 * np.pi)))
+    kernel = get_brownian_kernel_via_system_state(
+        radius, mass.sum(axis=1), 290.0, 1e5
+    )[0, 0]
+    concentration = count / volume
+    expected = -0.5 * kernel * concentration * concentration
+    assert _brownian().rate(aerosol)[0] == pytest.approx(
+        expected, rel=5e-15, abs=0
+    )
+    proposal = BrownianSizeProposal.from_cohorts(
+        mass, weights, group, density, 290, 1e5, volume
+    )
+    assert proposal.pair_prefix[-1] == pytest.approx(
+        kernel * concentration * count, rel=5e-15, abs=0
+    )
+
+
+def test_unrepresentable_number_rate_is_rejected():
+    """Surface out-of-range physical rates instead of returning infinity."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    fit = _one_flank()
+    fit.boxes[0].weight[:] = 1e210
+    with pytest.raises(ValueError, match="unrepresentable.*number rate"):
+        _brownian().rate(_build_test_aerosol(fit))

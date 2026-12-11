@@ -62,6 +62,28 @@ def _get_pair_kernel(properties, first, second):
     return 1 / (1 / diffusion_limit + 1 / ballistic_limit)
 
 
+def _get_weighted_rates(kernel, first_weight, second_weight):
+    """Multiply encounter rates by two nonnegative weights without squaring.
+
+    Args:
+        kernel: Pair encounter rates (m³/s), optionally finite-count corrected.
+        first_weight: Scaled weights of the first cohorts or bins.
+        second_weight: Scaled weights of the second cohorts or bins.
+
+    Returns:
+        Weighted pair rates. Multiplication starts with the factor that offsets
+        the kernel's scale when weights differ greatly in magnitude.
+    """
+    smaller = np.minimum(first_weight, second_weight)
+    larger = np.maximum(first_weight, second_weight)
+    small_kernel = kernel <= 1
+    return (
+        kernel
+        * np.where(small_kernel, larger, smaller)
+        * np.where(small_kernel, smaller, larger)
+    )
+
+
 def _select_prefix(cumulative, ticket):
     """Index a positive cumulative endpoint with an open-unit-interval ticket.
 
@@ -130,7 +152,13 @@ class BrownianSizeProposal:
         )
         indices = np.arange(len(members))
         kernels = _get_pair_kernel(maxima, indices[:, None], indices)
-        prefix = np.cumsum(kernels * totals[:, None] * totals / volume)
+        # Each ordered proposal is K * W_i * W_j / V. Share the volume
+        # scaling between the weights before multiplying either large count.
+        with np.errstate(over="ignore", invalid="ignore"):
+            scaled = totals / np.sqrt(volume)
+            prefix = np.cumsum(
+                _get_weighted_rates(kernels, scaled[:, None], scaled)
+            )
         if not np.isfinite(prefix[-1]) or prefix[-1] <= 0:
             raise ValueError(
                 "unrepresentable Brownian size-first proposal rate"
@@ -229,18 +257,29 @@ def get_brownian_size_number_rate(
     _, labels = np.unique(group, return_inverse=True)
     group_counts = np.bincount(labels, weights=count)
     correction = np.maximum(0, group_counts - 1) / group_counts
+    # Net number loss has two factors of 1/V. Keep both concentrations
+    # intensive throughout, even when the underlying parcel is very large.
+    with np.errstate(over="ignore"):
+        concentration = count / volume
     loss = 0.0
     for start in range(0, size, _RATE_TILE):
         first = np.arange(start, min(start + _RATE_TILE, size))[:, None]
         for offset in range(start, size, _RATE_TILE):
             second = np.arange(offset, min(offset + _RATE_TILE, size))
-            pairs = count[first] * count[second]
-            pairs *= np.where(
+            kernel = _get_pair_kernel(properties, first, second)
+            kernel *= np.where(
                 labels[first] == labels[second], correction[labels[first]], 1
             )
             if start == offset:
-                pairs *= np.where(
+                kernel *= np.where(
                     first < second, 1, np.where(first == second, 0.5, 0)
                 )
-            loss += np.sum(pairs * _get_pair_kernel(properties, first, second))
-    return -loss / volume**2
+            with np.errstate(over="ignore", invalid="ignore"):
+                loss += np.sum(
+                    _get_weighted_rates(
+                        kernel, concentration[first], concentration[second]
+                    )
+                )
+    if not np.isfinite(loss):
+        raise ValueError("unrepresentable statistical Brownian number rate")
+    return -loss
