@@ -15,6 +15,18 @@ The old package reference is `v0.3.6` (`3435f653ae`). The migration entered upst
 | Cavity | OpenFOAM fixture at `50d4230deb`, saved CUDA replay at `bac5acf6bb`. Fluxes connect physical cells. | Compare cell inventories, the final tracer field, centroid and local uptake. |
 | Sphere optics | Native state tests at `0fa70c4964`, with the independent measurement-array reference corpus at `240a07398a`. | Compare native extinction and absorption with cross sections weighted by integrated number per m³. |
 
+## Choose an independent count for your comparison
+
+Read the units and size coordinate in the saved output before selecting a reference. Three spectra with identical-looking curves can require different calculations to recover the number in a size range.
+
+| Saved quantity | Recover the count or concentration |
+|---|---|
+| Represented counts per bin or resolved slot | Sum the counts in the selected slots. Divide by the sampled air volume for number per m³. |
+| Radius nodes with represented population per metre of radius | Integrate the ordinates over radius in metres using trapezoidal weights. Divide the resulting count by the sampled air volume. |
+| Instrument concentration per decade of diameter | Multiply each reported channel height by the difference between its upper and lower log₁₀ diameter edges, then sum the channels. The result already has the instrument’s concentration units. |
+
+The irregular-grid example supplies a numerical check on the second row. At 1, 2 and 4 nm the number-density ordinates are (2, 4, 2) × 10⁹ m⁻⁴. The two intervals contribute 3 and 6 particles m⁻³, respectively. A 4 m³ sample therefore represents 36 particles. Recovering 9 m⁻³ from that sample checks both the radius weights and the volume conversion. [Irregular-grid example](../../tutorials/building-an-aerosol/particles/represented_population.py)
+
 ## Three representations reproduce their two-hour coagulation trajectories
 
 The CPU tutorial starts with a lognormal distribution at 10¹⁰ particles m⁻³. Each row below compares 13 unrounded samples, 600 s apart, against the same representation running on v0.3.6. The old radius-PDF calculation integrated its slot density over radius. The new calculation reads `number_density`. Both runs used seed 42 for the initial resolved radii and a separate NumPy generator seeded with 42 for Brownian pair selection. [Coagulation time evolution](../../tutorials/coagulation-populations/coagulation_5_time_evolution.py)

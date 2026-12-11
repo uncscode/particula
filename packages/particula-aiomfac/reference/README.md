@@ -91,9 +91,10 @@ MINPACK status 4. The GNU 13.3 Ubuntu build stops at a slightly different
 unsuccessful iterate from the canonical GNU 16.2 build. The largest observed
 difference in its residual vector was 3.324e-9. Both builds leave a carbon
 imbalance of about 7.26%. The [compiler observation](compiler-observations/coupled-trace-bound.json)
-records the four affected diagnostics, exact compiler identity and canonical
-fixture digest. Verification uses the same field tolerances and still checks
-the complete failure status, remaining species and balances. Converged reference
+records the four affected diagnostics, the verified compiler builds and the
+canonical fixture digest. Ubuntu 24.04 package revisions 1 and 2 both
+reproduced these diagnostics within the existing field tolerances. Verification
+also checks the complete failure status, remaining species and balances. Converged reference
 cases continue to use one fixture across compilers.
 [Original GNU 13 comparison](https://github.com/uncscode/particula/actions/runs/45093663412/job/137428595837)
 

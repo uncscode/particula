@@ -48,7 +48,29 @@ jobs:
         # Native examples exercise plotting, unit conversion, and chemistry.
         extras=extra,data,terrain
         if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr; fi
-        python -m pip install ".[$extras]"
+        # The source suites import the checkout. The scripts shard also
+        # exercises installed tools and keeps the regular packaged wheel.
+        install_args=()
+        if [[ "${{ matrix.suite }}" != examples-and-scripts ]]; then install_args+=(-e); fi
+        python -m pip install "${install_args[@]}" ".[$extras]"
+
+    # Warp validates individual modules by content hash. Keep native objects
+    # specific to the runner image, CPU features, Python and compiler version.
+    - name: Identify Warp CPU compiler and target
+      id: warp
+      run: |
+        cpu=$(sed -n '1,/^$/p' /proc/cpuinfo | grep -E '^(vendor_id|cpu family|model[[:space:]]*:|stepping|flags)' | sha256sum | cut -d' ' -f1)
+        version=$(python -c 'from importlib.metadata import version; print(version("warp-lang"))')
+        echo "WARP_CACHE_PATH=$RUNNER_TEMP/warp-cache" >> "$GITHUB_ENV"
+        echo "target=$ImageOS-$ImageVersion-$cpu-$version" >> "$GITHUB_OUTPUT"
+
+    - name: Cache compiled Warp CPU kernels
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/warp-cache
+        key: warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-${{ hashFiles('particula/**/*.py', 'docs/**/*.py', 'examples_tests/**/*.py') }}
+        restore-keys: |
+          warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-
 
     - name: Install coverage measurement
       if: matrix.python-version == '3.14'

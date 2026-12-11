@@ -6,17 +6,7 @@ from numbers import Integral, Real
 
 import numpy as np
 
-from particula.particles._statistical.composition import (
-    _get_subgroup_inventories,
-)
-from particula.particles._statistical.condensation_shape import (
-    _get_node_inventory,
-    _get_shape_cdfs,
-)
-from particula.particles._statistical.integrals import _get_subgroup_cdfs
-from particula.particles._statistical.mass_triangle import (
-    _get_closed_species_columns,
-)
+from particula.particles._statistical import packet_ops
 from particula.particles._statistical.transport_layout import (
     _get_mandatory_starts,
     _get_priorities,
@@ -143,21 +133,34 @@ def _get_shape_inventory(packet):
     """Decode extensive fields once, without drawing physical members.
 
     Args:
-        packet: An M01 packet with exact singletons or fitted subgroups.
+        packet: Validated v3 or v4 statistical packet.
 
     Returns:
         Dry species kg and liquid kg per subgroup at unit source weight.
     """
-    if "node_mass" in packet:
-        inventory = _get_node_inventory(packet)
-        return inventory[:, :-1], inventory[:, -1]
-    if "exact_mass" in packet:
-        return packet["exact_mass"], packet["water"]
-    decoded = _get_subgroup_inventories(packet)
-    fractions = _get_closed_species_columns(
-        decoded["free"], decoded["dom"], 1.0
-    )
-    return decoded["total"][:, None] * fractions, decoded["water"]
+    return packet_ops.get_subgroup_inventory(packet)
+
+
+def _inspect_source_subgroups(sources):
+    """Return max subgroups per row and whether any row holds mixed charges."""
+    max_source_subgroups = 0
+    mixed_charge_rows = False
+    for box in sources:
+        row_arr = box.packet["row"].astype(np.intp)
+        if not len(row_arr):
+            continue
+        max_source_subgroups = max(
+            max_source_subgroups, int(np.bincount(row_arr).max())
+        )
+        charge_arr = box.packet["charge"].astype(np.int64)
+        n_rows_box = len(box.weight)
+        c_min = np.full(n_rows_box, np.iinfo(np.int64).max, dtype=np.int64)
+        c_max = np.full(n_rows_box, np.iinfo(np.int64).min, dtype=np.int64)
+        np.minimum.at(c_min, row_arr, charge_arr)
+        np.maximum.at(c_max, row_arr, charge_arr)
+        if np.any(c_min != c_max):
+            mixed_charge_rows = True
+    return max_source_subgroups, mixed_charge_rows
 
 
 class StatisticalParticleTransport:
@@ -178,7 +181,7 @@ class StatisticalParticleTransport:
         *,
         boxes=None,
         diameter_ratio=1.10,
-        subgroups_per_row=8,
+        subgroups_per_row=None,
     ):
         """Start a transport session from one or two independent CPU fits.
 
@@ -189,6 +192,8 @@ class StatisticalParticleTransport:
             diameter_ratio: Maximum joint representative dry diameter ratio
                 for a newly mapped or merged row.
             subgroups_per_row: Compact subgroup limit in a newly formed row.
+                Defaults to ``max(8, max_source_subgroups_per_row)`` so
+                multi-charge rows are admitted without truncation.
 
         Returns:
             Independent session owning a copy of each source calibration.
@@ -201,9 +206,14 @@ class StatisticalParticleTransport:
             or not isinstance(diameter_ratio, Real)
             or not np.isfinite(diameter_ratio)
             or diameter_ratio < 1
-            or isinstance(subgroups_per_row, bool)
-            or not isinstance(subgroups_per_row, Integral)
-            or subgroups_per_row < 4
+            or (
+                subgroups_per_row is not None
+                and (
+                    isinstance(subgroups_per_row, bool)
+                    or not isinstance(subgroups_per_row, Integral)
+                    or subgroups_per_row < 4
+                )
+            )
         ):
             raise ValueError(
                 "require diameter ratio >= 1 and at least four subgroups"
@@ -231,6 +241,19 @@ class StatisticalParticleTransport:
             deepcopy(population.boxes[index])
             for population, index in zip(populations, boxes, strict=True)
         )
+        max_source_subgroups, mixed_charge_rows = _inspect_source_subgroups(
+            session._sources
+        )
+        if subgroups_per_row is None:
+            effective_limit = max(8, max_source_subgroups)
+        else:
+            effective_limit = int(subgroups_per_row)
+            if effective_limit < max_source_subgroups:
+                raise ValueError(
+                    f"subgroups_per_row ({effective_limit}) is below source "
+                    f"row occupancy ({max_source_subgroups})"
+                )
+        session._group_charges_in_rows = mixed_charge_rows
         session.species, session._columns = _get_material_map(
             populations, session._sources
         )
@@ -246,7 +269,7 @@ class StatisticalParticleTransport:
             for population in populations
         )
         session._ratio = float(diameter_ratio)
-        session._limit = int(subgroups_per_row)
+        session._limit = effective_limit
         session._source_species = tuple(
             population.species for population in populations
         )
@@ -271,7 +294,7 @@ class StatisticalParticleTransport:
         """Index the owned source subgroups and initialize parcel ledgers."""
         counts, chemistry, liquids, charges, diameters = [], [], [], [], []
         origins, source_rows, source_weights, row_sizes = [], [], [], []
-        roles, dry_volumes = [], []
+        roles, dry_volumes, min_unit_counts = [], [], []
         for parcel, (box, columns) in enumerate(
             zip(self._sources, self._columns, strict=True)
         ):
@@ -284,6 +307,9 @@ class StatisticalParticleTransport:
             liquids.append(water)
             count = packet["count"].astype(float)
             counts.append(count)
+            min_unit_counts.append(
+                packet_ops.get_min_subgroup_unit_counts(packet)
+            )
             charges.append(packet["charge"].astype(np.int64))
             diameters.append(packet["target"])
             row = packet["row"].astype(np.intp)
@@ -313,6 +339,7 @@ class StatisticalParticleTransport:
         self._relabeled = [False] * len(self._sources)
         origin, row = origin[self._order], row[self._order]
         self._counts = np.concatenate(counts)[self._order]
+        self._min_unit_counts = np.concatenate(min_unit_counts)[self._order]
         self._masses = np.concatenate(chemistry)[self._order]
         self._water = np.concatenate(liquids)[self._order]
         self._charge = np.concatenate(charges)[self._order]
@@ -324,10 +351,13 @@ class StatisticalParticleTransport:
             wet_volume, np.pi / 6 * np.array([2e-6, 1e-4]) ** 3
         ) * (self._water > 0)
         self._cloud = wet_tier > 0
+        class_columns = (
+            (wet_tier, self._masses.argmax(axis=1))
+            if self._group_charges_in_rows
+            else (self._charge, wet_tier, self._masses.argmax(axis=1))
+        )
         self._classes = np.unique(
-            np.column_stack(
-                (self._charge, wet_tier, self._masses.argmax(axis=1))
-            ),
+            np.column_stack(class_columns),
             axis=0,
             return_inverse=True,
         )[1].astype(np.int32)
@@ -594,40 +624,13 @@ class StatisticalParticleTransport:
             offset += length
             if not weights.any():
                 continue
-            if "node_mass" in packet:
-                curves = _get_shape_cdfs(packet, diameter, fraction, weights)
-                number += curves["number"]
-                dry_mass += curves["dry_mass"]
-                size[columns] += curves["species_by_size"]
-                composition[columns] += curves["species_by_fraction"]
-                continue
-            if "exact_mass" in packet:
-                masses = weights[:, None] * packet["exact_mass"]
-                below = packet["target"][:, None] <= diameter
-                number += weights @ below
-                dry_mass += masses.sum(axis=1) @ below
-                size[columns] += masses.T @ below
-                fractions = packet["exact_mass"] / packet["total"][:, None]
-                for local, species in enumerate(columns):
-                    composition[species] += masses[:, local] @ (
-                        fractions[:, local, None] <= fraction
-                    )
-            else:
-                values = weights @ _get_subgroup_cdfs(
-                    packet,
-                    (diameter, np.tile(fraction, (len(columns), 1))),
-                    species_weighted=True,
-                )
-                count = len(diameter)
-                end = (2 + len(columns)) * count
-                number += values[:count]
-                dry_mass += values[count : 2 * count]
-                size[columns] += values[2 * count : end].reshape(
-                    len(columns), count
-                )
-                composition[columns] += values[end:].reshape(
-                    len(columns), len(fraction)
-                )
+            curves = packet_ops.get_packet_distributions(
+                packet, diameter, fraction, subgroup_weights=weights
+            )
+            number += curves["number"]
+            dry_mass += curves["dry_mass"]
+            size[columns] += curves["species_by_size"]
+            composition[columns] += curves["species_by_fraction"]
         return dict(
             number=number,
             dry_mass=dry_mass,
@@ -671,18 +674,32 @@ class StatisticalParticleTransport:
         original = self._weights[donor]
         transfer = original * fraction
         remaining = original - transfer
-        with np.errstate(over="ignore"):
+        with np.errstate(over="ignore", under="ignore"):
             arriving = self._weights[receiver] + transfer
+            min_arriving = arriving * self._min_unit_counts
+            min_remaining = remaining * self._min_unit_counts
         if (
             not np.isfinite(arriving).all()
+            or not np.isfinite(min_arriving).all()
             or np.any(
                 (original > 0)
                 & (
                     (remaining == original)
                     | (arriving == self._weights[receiver])
+                    | (transfer < packet_ops.MIN_POSITIVE_COUNT)
+                    | (min_arriving < packet_ops.MIN_POSITIVE_COUNT)
                 )
             )
-            or (fraction < 1 and np.any((original > 0) & (remaining == 0)))
+            or (
+                fraction < 1
+                and np.any(
+                    (original > 0)
+                    & (
+                        (remaining < packet_ops.MIN_POSITIVE_COUNT)
+                        | (min_remaining < packet_ops.MIN_POSITIVE_COUNT)
+                    )
+                )
+            )
         ):
             raise OverflowError(
                 "transfer exceeds float64 multiplicity resolution"

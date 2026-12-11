@@ -220,45 +220,6 @@ def _activity_plan(activity, particles, gas, pairs, vapor):  # noqa: C901
     )
 
 
-def _get_statistical_rate_options(process):
-    """Freeze optional rate evaluation and the declared volatile material.
-
-    Args:
-        process: Condensation runnable with the gas-to-material map.
-
-    Returns:
-        Optional parameters for the prepared plan and its checkpoint.
-        Full evaluation preserves the existing native plan.
-    """
-    if process.statistical_gpu_rate_mode == "full":
-        return {}
-    if process.statistical_gpu_rate_mode != "interpolated":
-        raise ValueError("unknown statistical GPU rate mode")
-    from particula.dynamics.condensation.condensation_strategies import (
-        CondensationIsothermal,
-    )
-
-    strategy = process.condensation_strategy
-    if type(strategy) is not CondensationIsothermal:
-        raise ValueError(
-            "interpolated statistical rates require isothermal transfer"
-        )
-    skipped = strategy.skip_partitioning_indices
-    pairs = tuple(
-        pair
-        for pair in strategy.species_map.gas_to_particle
-        if skipped is None or pair[0] not in skipped
-    )
-    if len(pairs) != 1:
-        raise ValueError(
-            "interpolated statistical rates require one mapped vapor"
-        )
-    return {
-        "statistical_gpu_rate_mode": "interpolated",
-        "statistical_pair": pairs[0],
-    }
-
-
 def plan_condensation(
     process, aerosol, *, allow_zero_vapor=False
 ) -> _ProcessPlan:
@@ -292,7 +253,6 @@ def plan_condensation(
     pairs = tuple(
         (int(s), int(t)) for s, t in zip(sources, targets, strict=True)
     )
-    rate_options = _get_statistical_rate_options(process)
     prepared_activity = (
         getattr(strategy.activity_strategy, "prepared_provider_version", None)
         == 1
@@ -329,7 +289,6 @@ def plan_condensation(
         "condensation",
         tuple(
             dict(
-                **rate_options,
                 gas_names=tuple(aerosol.gas.name),
                 pairs=pairs,
                 molar_mass=tuple(float(x) for x in molar),
@@ -521,20 +480,10 @@ def compile_condensation(
             kelvin_density=config.get("kelvin_density", 0.0),
         ),
     )
-    if config.get("statistical_gpu_rate_mode", "full") == "interpolated":
-        from particula.gpu.kernels._statistical_rate_interpolation import (
-            bind_interpolated_proposal,
-        )
-
-        if context.statistical_layout is None:
-            raise ValueError("interpolated rates require statistical particles")
-        binding = replace(
-            binding,
-            prepared=bind_interpolated_proposal(
-                binding.prepared,
-                context.statistical_layout,
-                (config["statistical_pair"],),
-            ),
+    if config.get("statistical_gpu_rate_mode", "full") != "full":
+        raise ValueError(
+            "interpolated statistical GPU rate mode has been removed; "
+            "use full native GPU evaluation"
         )
     context.bindings[plan.family] = binding
     if state.energy_transfer is not None:

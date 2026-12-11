@@ -912,13 +912,18 @@ transfer. A particle with liquid water and zero dry mass still contributes
 to particle number.
 
 When complete evaporation cuts through a broad group, the number surviving
-is particularly sensitive to resolution. Each depleted endpoint retires its
-associated multiplicity. Set `statistical_flank_intervals` to subdivide each
-original flank into equal-number intervals before evaluating transfer.
-Compare survivor counts at increasing resolutions for such cases. A finer
-setting costs more evaluations and storage. The number of distinct solver
-points also depends on the number of chemistry subgroups per row, so row
-count alone is a poor estimate of runtime.
+is particularly sensitive to resolution. Fixed-step `MassCondensation` retires
+each completely depleted endpoint (zero dry and water mass) together with its
+associated multiplicity, while preserving dry-free water-only survivors with
+zero dry diameter. By contrast, adaptive ODE solvers (`CondensationODE` and
+`GPUCondensationODE`) keep the active node domain fixed and reject complete
+evaporation at `min_step` without retiring nodes. Set
+`statistical_flank_intervals` to subdivide each original flank into
+equal-number intervals before evaluating transfer at sharp dry evaporation
+fronts. Compare survivor counts at increasing resolutions for such cases. A
+finer setting costs more evaluations and storage. By default, fitted subgroups
+use rank-coarsened subgroup-level quadrature (at most 3 nodes per subgroup,
+preserving conditional chemistry slopes along both triangle flanks).
 
 After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
 obtain an independently owned population for each parcel's forcing.
@@ -996,9 +1001,21 @@ ordering with batches and theta control.
 
 ### How is mass conserved?
 
-Mass changes are limited by `get_mass_transfer` to available gas and particle
-inventory, batches update working gas each pass, radii are clamped, and Δp is
-sanitized before computing dm/dt.
+Check each gas–material pair across an isolated condensation step with
+`update_gases=True` and fixed box volume. For example, if the water vapor
+concentration falls by 2 µg/m³ in 0.25 m³, the water inventory in the
+particles should increase by 0.5 µg (5 × 10⁻¹⁰ kg). An equal decrease in a
+different vapor would give the same total mass change while assigning the
+uptake to the wrong material.
+
+Before stepping, copy `particle.species_mass_inventory` and
+`gas.concentration`, since the step changes the containers in place. For
+each pair in your species map, subtract the saved particle inventory from
+the new value for that material. Compare the gain in kg to the decrease in
+the mapped gas concentration times the box volume. The particle inventory
+already includes slot multiplicity or radius-PDF quadrature. Multiplying it
+by population again would count the same particles twice. If the workflow
+also removes particles by wall loss, perform this check before that removal.
 
 ## See Also
 

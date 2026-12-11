@@ -44,6 +44,23 @@ strategies require one box. The five dynamics runnables handle multiple boxes
 through the shared `RunnableABC` driver; strategy methods keep their existing
 single-box inputs and outputs.
 
+### Pool observations from unequal box volumes
+
+A counter drawing from two boxes weights the air that reaches the inlet.
+Suppose the model reports 400 and 100 particles m⁻³ in two well-mixed boxes.
+During one observation the inlet draws 0.25 L from the first and 0.75 L
+from the second. The expected counts are 0.10 and 0.075 particles, giving
+0.175 particles in 0.001 m³, or 175 m⁻³. A fractional expected count is
+meaningful even though an individual counter reading is an integer.
+
+For each observation window, multiply each modeled density by the air
+volume actually drawn from that box and divide the summed counts by the
+total volume drawn. When the flow is constant, the volume drawn is the
+inlet flow rate times the window duration. If concentration varies during
+the window, accumulate the products over shorter intervals first.
+To reconstruct each box's density from raw particle
+slots first, see [record raw particles with the sampled air volume](../getting-started/recording-restart.md#record-raw-particles-with-the-sampled-air-volume).
+
 ## Explicit calls and configuration
 
 Run this example from the repository root so Python can load the setup script.

@@ -646,6 +646,8 @@ class GPUCondensationODE:
         """
         if self._statistical_layout is not None:
             result.particles = self._statistical_layout.restore(
-                result.particles, self.time - self._layout_time
+                result.particles,
+                self.time - self._layout_time,
+                allow_retirement=False,
             )
         return result

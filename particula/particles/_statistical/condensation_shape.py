@@ -16,6 +16,7 @@ from particula.particles._statistical.integrals import _get_triangle_basis
 _diameter_abscissa, _diameter_weight = np.polynomial.legendre.leggauss(24)
 _DIAMETER_NODES = (_diameter_abscissa + 1) / 2
 _DIAMETER_WEIGHTS = _diameter_weight / 2
+_MIN_POSITIVE_COUNT = float(np.finfo(np.float64).tiny)
 
 
 def _get_number_density(count):
@@ -148,10 +149,14 @@ def _get_initial_cloud_allocation(packet, row_weights):
         diameter and represented-number definition.
     """
     inventory = _get_node_inventory(packet)
+    if len(packet["count"]) == 0:
+        return 0.0
     wet_volume = (
         inventory[:, :-1] @ (1 / packet["rho"]) + inventory[:, -1] / 1000.0
     ) / packet["count"]
     weighted = packet["count"] * row_weights[packet["row"]]
+    if not weighted.any():
+        return 0.0
     cloudy = (wet_volume >= np.pi / 6 * (2e-6) ** 3) & (inventory[:, -1] > 0)
     scaled = min(1.0, weighted[cloudy].sum() / weighted.sum() / 0.08)
     return scaled**2 * (3 - 2 * scaled)
@@ -256,15 +261,129 @@ def _get_shape_packet(
     return packet
 
 
-def _get_condensation_shape(packet):
-    """Decode exact members or fitted ranks into positive triangle flanks.
+def _coarsen_ranks(centers, slopes, max_ranks):
+    """Coarsen nine fitted chemistry ranks into at most ``max_ranks`` groups.
+
+    Args:
+        centers: Per-rank dry species mass fractions of shape ``(G, 9, S)``.
+        slopes: Per-rank conditional chemistry slopes of shape ``(G, 9, S)``.
+        max_ranks: Target rank count in ``1..9``, or ``None`` for all ranks.
+
+    Returns:
+        Coarsened ``(centers, slopes, weights)`` preserving exact subgroup mean
+        composition and conditional chemistry slope.
+    """
+    n_groups, n_ranks, n_species = centers.shape
+    if max_ranks is None or max_ranks >= n_ranks:
+        return centers, slopes, np.full(n_ranks, 1.0 / n_ranks)
+    if (
+        isinstance(max_ranks, bool)
+        or not isinstance(max_ranks, Integral)
+        or max_ranks < 1
+    ):
+        raise ValueError("max_ranks must be a positive integer or None")
+    if max_ranks == 1:
+        return (
+            centers.mean(axis=1, keepdims=True),
+            slopes.mean(axis=1, keepdims=True),
+            np.array([1.0], dtype=float),
+        )
+    diff = centers - centers.mean(axis=1, keepdims=True)
+    dominant = np.argmax((diff * diff).sum(axis=1), axis=1)
+    projection = diff[np.arange(n_groups), :, dominant]
+    order = np.argsort(projection, axis=1)
+    splits = np.array_split(np.arange(n_ranks), int(max_ranks))
+    g_index = np.arange(n_groups)[:, None]
+    coarsened_centers = np.empty((n_groups, len(splits), n_species))
+    coarsened_slopes = np.empty((n_groups, len(splits), n_species))
+    weights = np.empty(len(splits), dtype=float)
+    for idx, chunk in enumerate(splits):
+        selected = order[:, chunk]
+        coarsened_centers[:, idx] = centers[g_index, selected].mean(axis=1)
+        coarsened_slopes[:, idx] = slopes[g_index, selected].mean(axis=1)
+        weights[idx] = len(chunk) / n_ranks
+    return coarsened_centers, coarsened_slopes, weights
+
+
+def _build_flank_arrays(vertices, mode, number, rank_weights, max_ranks):
+    """Expand rank vertices into oriented flank group, mass and count arrays."""
+    if vertices.shape[1] == 1:
+        verts = vertices[:, 0, :, :]
+        mode_1d = mode[:, 0]
+        group_ids = np.arange(len(number), dtype=int)
+        all_groups, all_masses, all_counts = [], [], []
+        for mask, outer, share in (
+            (mode_1d > 0, 0, mode_1d),
+            ((1.0 - mode_1d) > 0, 2, 1.0 - mode_1d),
+        ):
+            if not mask.any():
+                continue
+            mult = number[mask] * share[mask]
+            endpoints = np.stack(
+                (verts[mask, outer, :], verts[mask, 1, :]), axis=1
+            )
+            counts = mult[:, None] * np.array([1.0 / 3.0, 2.0 / 3.0])
+            point = (endpoints[:, 0] == endpoints[:, 1]).all(axis=1)
+            if point.any():
+                counts[point, 1] = mult[point]
+                counts[point, 0] = 0.0
+                endpoints[point, 0] = 0.0
+            all_groups.append(group_ids[mask])
+            all_masses.append(endpoints)
+            all_counts.append(counts)
+        group = np.concatenate(all_groups)
+        mass = np.concatenate(all_masses)
+        count = np.concatenate(all_counts)
+        order = np.argsort(group, kind="stable")
+        return group[order], mass[order], count[order]
+
+    all_groups, all_masses, all_counts = [], [], []
+    use_unique = max_ranks is None or max_ranks >= 9
+    for subgroup, ranks in enumerate(vertices):
+        if use_unique:
+            unique, repeats = np.unique(ranks, axis=0, return_counts=True)
+            weights_r = repeats / len(ranks)
+        else:
+            unique = ranks
+            weights_r = rank_weights
+        for outer, share in (
+            (0, mode[subgroup, 0]),
+            (2, 1 - mode[subgroup, 0]),
+        ):
+            if share <= 0:
+                continue
+            multiplicity = number[subgroup] * share * weights_r
+            endpoints = unique[:, [outer, 1], :].copy()
+            counts = multiplicity[:, None] * np.array([1 / 3, 2 / 3])
+            point = (endpoints[:, 0] == endpoints[:, 1]).all(axis=1)
+            counts[point, 1] = multiplicity[point]
+            counts[point, 0] = 0
+            endpoints[point, 0] = 0
+            all_groups.append(np.full(len(unique), subgroup, dtype=int))
+            all_masses.append(endpoints)
+            all_counts.append(counts)
+    return (
+        np.concatenate(all_groups),
+        np.concatenate(all_masses),
+        np.concatenate(all_counts),
+    )
+
+
+def _get_condensation_shape(packet, *, max_ranks=1):
+    """Decode exact members or fitted subgroups into positive triangle flanks.
+
+    By default (``max_ranks=1``), each subgroup's nine chemistry ranks are
+    combined into its exact mean composition while preserving its conditional
+    chemistry slope along both mass-triangle flanks (at most 3 evaluation nodes
+    per subgroup). Pass ``max_ranks=9`` or ``max_ranks=None`` to retain all
+    distinct chemistry ranks.
 
     Args:
         packet: Immutable fitted packet or an already advected packet.
+        max_ranks: Maximum chemistry ranks per subgroup (default ``1``).
 
     Returns:
         Version-four shape. A previously advected packet is reused read-only.
-        Identical chemistry ranks coincide and use a single weighted shape.
     """
     if "node_mass" in packet:
         return packet
@@ -275,8 +394,17 @@ def _get_condensation_shape(packet):
         count = np.column_stack((np.zeros(len(values)), number))
         group = np.arange(len(values))
         draws = np.ones(len(values), dtype=int)
+    elif len(number) == 0:
+        species = len(packet["rho"])
+        group = np.empty(0, dtype=int)
+        mass = np.empty((0, 2, species + 1), dtype=float)
+        count = np.empty((0, 2), dtype=float)
+        draws = np.empty(0, dtype=np.int64)
     else:
         decoded, mode, low, span, centers, slopes = _get_triangle_basis(packet)
+        centers, slopes, rank_weights = _coarsen_ranks(
+            centers, slopes, max_ranks
+        )
         relative_mass = np.concatenate(
             (low, low + span * mode, low + span), axis=1
         )
@@ -292,28 +420,9 @@ def _get_condensation_shape(packet):
             (*dry.shape[:-1], 1),
         )
         vertices = np.concatenate((dry, water), axis=3)
-        all_groups, all_masses, all_counts = [], [], []
-        for subgroup, ranks in enumerate(vertices):
-            unique, repeats = np.unique(ranks, axis=0, return_counts=True)
-            for outer, share in (
-                (0, mode[subgroup, 0]),
-                (2, 1 - mode[subgroup, 0]),
-            ):
-                if share <= 0:
-                    continue
-                multiplicity = number[subgroup] * share * repeats / len(ranks)
-                endpoints = unique[:, [outer, 1], :].copy()
-                counts = multiplicity[:, None] * np.array([1 / 3, 2 / 3])
-                point = (endpoints[:, 0] == endpoints[:, 1]).all(axis=1)
-                counts[point, 1] = multiplicity[point]
-                counts[point, 0] = 0
-                endpoints[point, 0] = 0
-                all_groups.append(np.full(len(repeats), subgroup, dtype=int))
-                all_masses.append(endpoints)
-                all_counts.append(counts)
-        group = np.concatenate(all_groups)
-        mass = np.concatenate(all_masses)
-        count = np.concatenate(all_counts)
+        group, mass, count = _build_flank_arrays(
+            vertices, mode, number, rank_weights, max_ranks
+        )
         draws = np.maximum(1, np.rint(count.sum(1))).astype(np.int64)
     return _get_shape_packet(
         packet["registry"],
@@ -324,6 +433,152 @@ def _get_condensation_shape(packet):
         mass,
         count,
         draws,
+    )
+
+
+def compress_shape_packet(packet, *, mode="flank"):
+    """Project an evolved or refined v4 shape to bounded quadrature nodes.
+
+    Conserves exact represented particle count, every dry species mass, liquid
+    water mass and signed charge per subgroup (or per ``(row, charge)`` class
+    in ``row`` mode).
+
+    Args:
+        packet: Validated v3 or v4 statistical packet.
+        mode: Target compression level:
+            - ``"flank"``: at most two flanks (<=3 nodes) per subgroup;
+              subgroups with >2 flanks are projected to a single mass-ordered
+              two-endpoint segment preserving exact subgroup inventory.
+            - ``"subgroup"``: one integral-mean point per subgroup (<=G nodes).
+            - ``"row"``: one integral-mean point per ``(row, charge)`` class
+              (<=R nodes for uniform-charge rows).
+
+    Returns:
+        Bounded version-four packet with exact conserved inventories.
+    """
+    if mode not in ("flank", "subgroup", "row"):
+        raise ValueError("mode must be 'flank', 'subgroup', or 'row'")
+    shape = _get_condensation_shape(packet)
+    n_groups = len(shape["row"])
+    n_materials = len(shape["rho"]) + 1
+    if n_groups == 0:
+        return shape
+
+    if mode == "subgroup":
+        inv = _get_node_inventory(shape)
+        counts = shape["count"]
+        mean_mass = inv / counts[:, None]
+        mass = np.zeros((n_groups, 2, n_materials), dtype=float)
+        mass[:, 1, :] = mean_mass
+        node_count = np.zeros((n_groups, 2), dtype=float)
+        node_count[:, 1] = counts
+        draws = np.maximum(1, np.rint(counts)).astype(np.int64)
+        return _get_shape_packet(
+            shape["registry"],
+            shape["rho"],
+            shape["row"].copy(),
+            shape["charge"].copy(),
+            np.arange(n_groups, dtype=int),
+            mass,
+            node_count,
+            draws,
+            controller=bool(shape["controller"]),
+        )
+
+    if mode == "row":
+        inv = _get_node_inventory(shape)
+        counts = shape["count"]
+        keys = np.column_stack((shape["row"], shape["charge"]))
+        unique_keys, inverse = np.unique(keys, axis=0, return_inverse=True)
+        n_classes = len(unique_keys)
+        class_counts = np.bincount(inverse, weights=counts, minlength=n_classes)
+        class_inv = _sum_by_group(inverse, inv, n_classes)
+        mean_mass = class_inv / class_counts[:, None]
+        mass = np.zeros((n_classes, 2, n_materials), dtype=float)
+        mass[:, 1, :] = mean_mass
+        node_count = np.zeros((n_classes, 2), dtype=float)
+        node_count[:, 1] = class_counts
+        draws = np.maximum(1, np.rint(class_counts)).astype(np.int64)
+        return _get_shape_packet(
+            shape["registry"],
+            shape["rho"],
+            unique_keys[:, 0].astype(np.int64),
+            unique_keys[:, 1].astype(np.int64),
+            np.arange(n_classes, dtype=int),
+            mass,
+            node_count,
+            draws,
+            controller=bool(shape["controller"]),
+        )
+
+    # mode == "flank": keep subgroups with <= 2 flanks untouched, and project
+    # expanded subgroups (> 2 flanks) to one inventory-exact linear segment.
+    edge_group = shape["edge_group"]
+    flanks_per_group = np.bincount(edge_group, minlength=n_groups)
+    if np.all(flanks_per_group <= 2):
+        return shape
+    node_mass = shape["node_mass"]
+    node_count = shape["node_count"]
+    out_groups, out_masses, out_counts, out_draws = [], [], [], []
+    for g in range(n_groups):
+        sel = np.flatnonzero(edge_group == g)
+        if len(sel) <= 2:
+            out_groups.append(np.full(len(sel), g, dtype=int))
+            out_masses.append(node_mass[sel])
+            out_counts.append(node_count[sel])
+            out_draws.append(shape["draws"][sel])
+            continue
+        # Flatten active endpoints in this subgroup, sort by total mass, and
+        # split at the exact 50% count quantile into two halves.
+        g_mass = node_mass[sel].reshape(-1, n_materials)
+        g_count = node_count[sel].ravel()
+        pos = g_count > 0
+        g_mass = g_mass[pos]
+        g_count = g_count[pos]
+        order = np.argsort(g_mass.sum(axis=1), kind="stable")
+        g_mass = g_mass[order]
+        g_count = g_count[order]
+        total_count = float(g_count.sum())
+        half = 0.5 * total_count
+        cum = np.cumsum(g_count)
+        split_idx = int(np.searchsorted(cum, half, side="left"))
+        lo_count = g_count[:split_idx].copy()
+        lo_mass = g_mass[:split_idx]
+        rem_lo = half - float(lo_count.sum())
+        hi_count = g_count[split_idx + 1 :].copy()
+        hi_mass = g_mass[split_idx + 1 :]
+        rem_hi = g_count[split_idx] - rem_lo
+        lo_inv = (lo_count[:, None] * lo_mass).sum(axis=0) + rem_lo * g_mass[
+            split_idx
+        ]
+        hi_inv = rem_hi * g_mass[split_idx] + (hi_count[:, None] * hi_mass).sum(
+            axis=0
+        )
+        mu_lo = np.maximum(0.0, lo_inv / half)
+        mu_hi = np.maximum(0.0, hi_inv / half)
+        if np.array_equal(mu_lo, mu_hi):
+            ep_mass = np.zeros((1, 2, n_materials), dtype=float)
+            ep_mass[0, 1] = mu_hi
+            ep_count = np.array([[0.0, total_count]], dtype=float)
+        else:
+            ep_mass = np.stack((mu_lo, mu_hi), axis=0)[None, :, :]
+            ep_count = np.array([[half, half]], dtype=float)
+        out_groups.append(np.array([g], dtype=int))
+        out_masses.append(ep_mass)
+        out_counts.append(ep_count)
+        out_draws.append(
+            np.array([max(1, int(np.rint(total_count)))], dtype=np.int64)
+        )
+    return _get_shape_packet(
+        shape["registry"],
+        shape["rho"],
+        shape["row"].copy(),
+        shape["charge"].copy(),
+        np.concatenate(out_groups),
+        np.concatenate(out_masses),
+        np.concatenate(out_counts),
+        np.concatenate(out_draws),
+        controller=bool(shape["controller"]),
     )
 
 
@@ -475,12 +730,14 @@ def _draw_shape_members(packet, row_weight, seed):
     )
 
 
-def _validate_shape(packet, species):
-    """Validate a version-four packet and recompute its cached inventory.
+def _validate_shape(packet, species, *, verify_cache=True):
+    """Validate a version-four packet and optionally recompute cached inventory.
 
     Args:
         packet: Statistical packet read from memory or an archive.
         species: Number of dry material columns.
+        verify_cache: Recompute derived count, total, water and target fields
+            to verify consistency with endpoint arrays.
 
     Raises:
         ValueError: A material binding, segment, physical value or cache fails.
@@ -536,6 +793,7 @@ def _validate_shape(packet, species):
         or count.dtype != np.float64
         or np.any(mass < 0)
         or np.any(count < 0)
+        or np.any((count > 0) & (count < _MIN_POSITIVE_COUNT))
         or np.any((mass.sum(2) > 0) != (count > 0))
         or np.any(count.sum(1) <= 0)
         or not np.array_equal(np.unique(group), np.arange(len(row)))
@@ -547,18 +805,19 @@ def _validate_shape(packet, species):
     mean = count[both, 1] / count[both].sum(1)
     if np.any((mean < 1 / 3 - 1e-13) | (mean > 2 / 3 + 1e-13)):
         raise ValueError("invalid linear flank weights")
-    rebuilt = _get_shape_packet(
-        packet["registry"],
-        packet["rho"],
-        row,
-        packet["charge"],
-        group,
-        mass,
-        count,
-        packet["draws"],
-    )
-    if any(
-        not np.array_equal(packet[key], rebuilt[key])
-        for key in ("count", "total", "water", "target")
-    ):
-        raise ValueError("inconsistent statistical shape inventory")
+    if verify_cache:
+        rebuilt = _get_shape_packet(
+            packet["registry"],
+            packet["rho"],
+            row,
+            packet["charge"],
+            group,
+            mass,
+            count,
+            packet["draws"],
+        )
+        if any(
+            not np.array_equal(packet[key], rebuilt[key])
+            for key in ("count", "total", "water", "target")
+        ):
+            raise ValueError("inconsistent statistical shape inventory")

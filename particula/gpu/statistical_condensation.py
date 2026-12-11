@@ -14,6 +14,9 @@ from particula.gpu.conversion import (
     from_warp_particle_data,
     to_warp_particle_data,
 )
+from particula.gpu.statistical_particles import (
+    to_warp_statistical_particles,
+)
 
 
 class WarpStatisticalCondensation:
@@ -30,7 +33,6 @@ class WarpStatisticalCondensation:
         device,
         water_index=None,
         flank_intervals=1,
-        rate_mode="full",
     ):
         """Upload statistically weighted triangle endpoints once.
 
@@ -39,11 +41,8 @@ class WarpStatisticalCondensation:
             device: Explicit Warp device identifier.
             water_index: Liquid water material lane, default last.
             flank_intervals: Minimum intervals per original triangle flank.
-            rate_mode: "full" (default) or guarded "interpolated" proposals.
         """
-        if rate_mode not in ("full", "interpolated"):
-            raise ValueError("rate_mode must be full or interpolated")
-        self._rate_mode = rate_mode
+        self.resident = to_warp_statistical_particles(particles, device=device)
         self._layout, nodes = StatisticalCondensationLayout.from_particles(
             particles, water_index=water_index, flank_intervals=flank_intervals
         )
@@ -69,30 +68,9 @@ class WarpStatisticalCondensation:
         """
         from particula.gpu.kernels.condensation import condensation_step_gpu
 
-        if self._rate_mode == "interpolated":
-            from particula.gpu.kernels._statistical_rate_interpolation import (
-                bind_interpolated_proposal,
-            )
-            from particula.gpu.kernels.condensation import (
-                _enqueue_prepared_condensation_call,
-                _prepare_condensation_step_gpu,
-            )
-
-            call = _prepare_condensation_step_gpu(
-                self.nodes, gas, temperature, pressure, time_step, **options
-            )
-            mapping = options["species_binding"]
-            pairs = tuple(
-                pair
-                for pair in mapping.species_map.gas_to_particle
-                if pair[0] not in mapping.skipped_gas_indices
-            )
-            call = bind_interpolated_proposal(call, self._layout, pairs)
-            _, transferred = _enqueue_prepared_condensation_call(call)
-        else:
-            _, transferred = condensation_step_gpu(
-                self.nodes, gas, temperature, pressure, time_step, **options
-            )
+        _, transferred = condensation_step_gpu(
+            self.nodes, gas, temperature, pressure, time_step, **options
+        )
         self._elapsed += time_step
         return self, transferred
 

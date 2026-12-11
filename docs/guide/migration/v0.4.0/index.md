@@ -219,24 +219,35 @@ for kind, old_unit, new_unit, expected in (
     assert meta["package_version"] == "0.3.6"
     assert meta["source_analysis_version"] == 1 and meta["version"] == 2
     assert science["observables"]["volume"]["unit"] == "m^3"
-    if new_unit is None:
-        assert "particle_population" not in arrays
+    if "particle_population" not in arrays:
+        assert new_unit is None
         density = arrays["number_density"]
     else:
         assert meta["source_observables"]["particle_concentration"]["unit"] == old_unit
         assert science["observables"]["particle_population"]["unit"] == new_unit
         slots = arrays["particle_population"] / arrays["volume"][..., None]
-        if kind == "continuous_pdf":
+        representation = science["distribution_type"]
+        if representation == "continuous_pdf":
             radius = np.array(science["radius_grid_m"])
             density = np.sum((slots[..., 1:] + slots[..., :-1]) * np.diff(radius) / 2,
                              axis=-1)
-        else:
+        elif representation in ("discrete", "particle_resolved"):
             density = slots.sum(axis=-1)
+        else:
+            raise ValueError(f"Unsupported archived representation: {representation}")
     np.testing.assert_allclose(density, [[expected]], atol=0)
     if "number_density" in arrays:
         assert science["observables"]["number_density"]["unit"] == "m^-3"
         np.testing.assert_allclose(density, arrays["number_density"], atol=0)
 ```
+
+For your own archive, choose the reduction from its returned
+`science["distribution_type"]` and check which arrays are present.
+Filenames and slot counts cannot tell you how to reduce the rows. In the
+derived-only fixture the metadata identifies discrete bins, yet the file
+contains only their total number density and the volume. You can recover the
+represented number from those two fields, but reconstructing a size spectrum
+requires the original bin populations or an independent size measurement.
 
 The resolved file’s 100 particles in 0.5 m³ give 200 m⁻³. The derived-only
 file supplies its total of 12 m⁻³ directly.

@@ -175,25 +175,34 @@ water lane and flank resolution.
 For a direct call, construct `WarpStatisticalCondensation` from
 `particula.gpu.statistical_condensation`, bind the ordinary condensation
 species map and sidecars to its `nodes`, then call `step(gas, temperature, pressure, time_step, **options)` on
-the statistical binding. It calls the native four-stage solver. Call `to_cpu()` to recover statistical particles.
-The number of resident evaluation points depends on the fit and requested
-flank resolution. Time complete synchronized steps and measure snapshot
-cost separately when comparing against resolved storage.
+the statistical binding. It calls the native four-stage solver with full
+per-node rate evaluation and retains the fixed-capacity resident statistical
+carrier on `.resident`. Call `to_cpu()` to recover statistical particles.
+By default, fitted subgroups use rank-coarsened subgroup-level quadrature
+(preserving conditional chemistry slopes along both mass-triangle flanks) so
+512-row populations remain compact on both CPU and CUDA. Time complete
+synchronized steps and measure snapshot cost separately when comparing against
+resolved storage.
 
-Full rate evaluation is the default. For single-vapor isothermal transfer
-with ideal activity and static surface tension, set
-`MassCondensation(..., statistical_gpu_rate_mode="interpolated")` or pass
-`rate_mode="interpolated"` to the direct statistical carrier. The selector
-applies to fixed-step GPU execution. CPU always uses the native rate.
+## Statistical particle capability matrix
 
-Interpolated mode evaluates the native law at selected nodes of each
-chemistry subgroup and interpolates the proposed transfer between them.
-Each substep checks the current mass and composition, local vapor-pressure
-direction, and proximity to equilibrium. Large evaporative losses and
-particles without a nonvolatile core receive full evaluation. Every node
-retains the native inventory limiter and gas coupling. Use the same rate
-mode on restart. For applications sensitive to mass placement, compare the
-species CDFs with full evaluation under the intended forcing.
+The tracked capability matrix (`particula.particles._statistical.capabilities`)
+is kept synchronized with preflight guards (`_reject_statistical_dynamics` and
+process adapters):
+
+| Process & strategy | CPU | Warp CPU | CUDA | Prepared | Adaptive | Capture | Checkpoint |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `StatisticalParticleData` / `to_warp_statistical_particles` | qualified | qualified | qualified | — | — | pending | qualified |
+| `StatisticalParticleTransport` / `WarpStatisticalParticleTransport` | qualified | qualified | qualified | — | — | pending | qualified |
+| `MassCondensation(CondensationIsothermal)` | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
+| `MassCondensation(CondensationIsothermalStaggered)` | qualified | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| `MassCondensation(CondensationLatentHeat)` | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
+| `CondensationODE` / `GPUCondensationODE` / `GPUResidentCondensation` | qualified | qualified | qualified | — | qualified | qualified (resident) | qualified |
+| `StatisticalParcelHandoff` (`ParcelRK23`, `ParcelROS3`) | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
+| `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
+| `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| `Nucleation`, `WallLoss`, `Dilution` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| Coupled `MassCondensation \| Coagulation` (prepared) | qualified (sequential) | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 
 ## Adaptive statistical condensation
 

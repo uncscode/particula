@@ -37,6 +37,10 @@ class WarpStatisticalParticleTransport:
         self._starts: wp.array = wp.array(
             source._starts.astype(np.int32), device=self.device
         )
+        # Fixed staging buffers prevent allocations during exchange/regroup.
+        self._staged_weights: wp.array = wp.empty_like(self._weights)
+        self._staged_starts: wp.array = wp.empty_like(self._starts)
+        self._status: wp.array = wp.zeros(3, dtype=wp.int32, device=self.device)
         self._initial_order: wp.array = wp.array(
             source._initial_order, device=self.device
         )
@@ -174,20 +178,28 @@ class WarpStatisticalParticleTransport:
         if not fraction or not self._length:
             return
         receiver = 1 - donor
-        weights, starts = wp.clone(self._weights), wp.clone(self._starts)
-        status = wp.zeros(3, dtype=wp.int32, device=self.device)
+        wp.copy(self._staged_weights, self._weights)
+        wp.copy(self._staged_starts, self._starts)
+        self._status.zero_()
         wp.launch(
             kernels._stage_exchange,
             dim=self._length,
-            inputs=[self._weights, weights, starts, donor, fraction, status],
+            inputs=[
+                self._weights,
+                self._staged_weights,
+                self._staged_starts,
+                donor,
+                fraction,
+                self._status,
+            ],
             device=self.device,
         )
         wp.launch(
             kernels._pack_arrivals,
             dim=1,
             inputs=[
-                weights,
-                starts,
+                self._staged_weights,
+                self._staged_starts,
                 self._receive_order,
                 self._classes,
                 self._diameter,
@@ -195,20 +207,20 @@ class WarpStatisticalParticleTransport:
                 self._source._ratio,
                 self._source._limit,
                 self._source._capacity[receiver],
-                status,
+                self._status,
             ],
             device=self.device,
         )
         self._adjust(
-            weights,
-            starts,
+            self._staged_weights,
+            self._staged_starts,
             receiver,
             self._source._applied[receiver],
             self._source._core[receiver],
             True,
-            status,
+            self._status,
         )
-        error, changed, _ = status.numpy()
+        error, changed, _ = self._status.numpy()
         if error == 1:
             raise OverflowError(
                 "transfer exceeds float64 multiplicity resolution"
@@ -217,7 +229,11 @@ class WarpStatisticalParticleTransport:
             raise OverflowError("receiving statistical row capacity exhausted")
         self._source._mapped[receiver] |= bool(changed)
         self._source._relabeled[receiver] |= bool(changed)
-        self._weights, self._starts = weights, starts
+        self._weights, self._staged_weights = (
+            self._staged_weights,
+            self._weights,
+        )
+        self._starts, self._staged_starts = self._staged_starts, self._starts
 
     def regroup(self, parcel, *, threshold=40.0, target=None):
         """Check the allocation and move feasible boundaries on device.
@@ -243,13 +259,22 @@ class WarpStatisticalParticleTransport:
         )
         moved = 0
         if requested and self._length:
-            starts = wp.clone(self._starts)
-            status = wp.zeros(3, dtype=wp.int32, device=self.device)
+            wp.copy(self._staged_starts, self._starts)
+            self._status.zero_()
             self._adjust(
-                self._weights, starts, parcel, updated, requested, False, status
+                self._weights,
+                self._staged_starts,
+                parcel,
+                updated,
+                requested,
+                False,
+                self._status,
             )
-            moved = int(status.numpy()[2])
-            self._starts = starts
+            moved = int(self._status.numpy()[2])
+            self._starts, self._staged_starts = (
+                self._staged_starts,
+                self._starts,
+            )
         self._source._relabeled[parcel] |= bool(moved)
         self._source._applied[parcel] = updated
         return RegroupResult(
@@ -257,4 +282,22 @@ class WarpStatisticalParticleTransport:
             40 * abs(target - updated),
             requested,
             moved,
+        )
+
+    def to_resident_particles(self, parcel):
+        """Export one parcel into the unified fixed-capacity resident carrier.
+
+        Args:
+            parcel: Session-local parcel index.
+
+        Returns:
+            ``WarpStatisticalParticleData`` on ``self.device``.
+        """
+        from particula.gpu.statistical_particles import (
+            to_warp_statistical_particles,
+        )
+
+        return to_warp_statistical_particles(
+            self.to_cpu().to_statistical_particles(parcel),
+            device=self.device,
         )

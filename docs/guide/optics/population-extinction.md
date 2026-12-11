@@ -29,9 +29,33 @@ np.testing.assert_allclose(population_optics(sample, config).extinction[0, 0],
                            expected, atol=0)
 ```
 
-For a native radius PDF, each contribution also includes its trapezoidal
-radius-node width in metres. An optical path length enters only when
-converting bulk extinction to optical depth.
+### Check extinction on an uneven radius grid
+
+A continuous PDF gives number density per metre of radius. Integrate the
+product of that density and the cross section over radius to recover bulk
+extinction. Here the 80–150 nm interval spans more particles than the
+50–80 nm interval even though the density per metre is constant. Using the
+same 550 nm optical configuration as above, check both the total number
+density and the extinction coefficient:
+
+```python
+radius = np.array([50, 80, 150]) * 1e-9  # m
+dn_dr = np.full(3, 2e15)  # particles per m³ of air per m of radius
+pdf = create_particle_data_from_radii(
+    radii=radius, concentration=dn_dr, volume=0.25,
+    distribution_type="continuous_pdf",
+)
+_, cross = particle_optics(pdf, config)
+np.testing.assert_allclose(np.trapezoid(dn_dr, radius), 2e8)
+expected = np.trapezoid(cross.extinction[0, 0] * dn_dr, radius)
+np.testing.assert_allclose(population_optics(pdf, config).extinction[0, 0],
+                           expected, atol=0)
+```
+
+The two intervals contain 6 × 10⁷ and 1.4 × 10⁸ particles per m³ of air.
+Their optical contributions also depend on how the cross section varies
+across each interval. An optical path length enters only when converting
+bulk extinction to optical depth.
 [Particle units and quadrature](../migration/v0.4.0/index.md#check-integration-mass-and-diameter-spectra)
 
 For independent measurement arrays, `get_population_weights` retains its

@@ -15,6 +15,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tarfile
 import tempfile
 import venv
@@ -208,27 +209,42 @@ def environment_python(environment: Path) -> Path:
     )
 
 
-def install_and_check(wheel: Path, root: Path, expected: dict) -> dict:
-    """Install without dependencies; check discovery and search."""
-    environment = root / "venv"
-    venv.EnvBuilder(with_pip=True).create(environment)
+def install_isolated_wheel(wheel: Path, environment: Path) -> Path:
+    """Install a local wheel into a fresh venv and return its interpreter."""
+    venv.EnvBuilder().create(environment)
     python = environment_python(environment)
+    # A recent outer pip can install into a pip-free target. The standalone
+    # checker also works from build environments without that pip capability.
+    installer = [sys.executable, "-I", "-m", "pip", "--python", str(python)]
+    if subprocess.run(  # noqa: S603 -- probe the local installer
+        [*installer, "--version"], capture_output=True, check=False
+    ).returncode:
+        subprocess.run(  # noqa: S603 -- seed from the target's stdlib
+            [str(python), "-I", "-m", "ensurepip"],
+            check=True,
+            capture_output=True,
+        )
+        installer = [str(python), "-I", "-m", "pip"]
     subprocess.run(  # noqa: S603 -- local wheel in disposable environment
         [
-            str(python),
-            "-I",
-            "-m",
-            "pip",
+            *installer,
             "install",
             "--no-index",
             "--no-deps",
+            "--no-compile",
             str(wheel),
         ],
-        cwd=root,
         check=True,
+        cwd=environment.parent,
         capture_output=True,
-        text=True,
     )
+    return python
+
+
+def install_and_check(wheel: Path, root: Path, expected: dict) -> dict:
+    """Install without dependencies; check discovery and search."""
+    environment = root / "venv"
+    python = install_isolated_wheel(wheel, environment)
     command = environment / (
         "Scripts/particula-docs.exe"
         if os.name == "nt"

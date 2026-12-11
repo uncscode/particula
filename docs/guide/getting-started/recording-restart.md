@@ -119,11 +119,12 @@ one caller's control while recording or saving.
 
 ## Record raw particles with the sampled air volume
 
-For a short raw history, request both `particle_population` and `volume`.
-This independent example records two prescribed particle samples with the same density.
+For resolved particles, each slot carries a count. This example requests
+`particle_population` and the derived `number_density` so the sum can be
+checked after saving. The recorder also retains the sampled air volume.
 At the second time point, twice as much sampled air represents twice as many
-particles. Saving the time-dependent volume lets the reader recover the same
-400 m⁻³ for both observations.
+particles. Using the volume at each time recovers the same 400 m⁻³ for both
+observations.
 
 ```python
 from pathlib import Path
@@ -162,6 +163,59 @@ np.testing.assert_equal(densities[:, 0, 0], [400, 400])
 <span id="read-a-036-particle-history"></span>
 
 For older analysis files, see the [particle history migration example](../migration/v0.4.0/index.md#read-a-036-particle-history).
+
+## Recover number density from a saved radius PDF
+
+For a continuous radius distribution, each stored value represents particles
+per metre of radius in the sampled air. Recover number density by dividing
+each row by its own air volume and integrating across radius. The independent
+example below records one box on an uneven grid so you can check the two
+interval contributions by hand.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import particula as par
+from particula.execution.analysis_io import load_analysis, save_analysis
+from particula.execution.recording import Recorder
+
+radius = np.array([10., 20., 40.]) * 1e-9  # m
+dn_dr = np.array([2., 4., 6.]) * 1e9  # particles per m³ per m of radius
+volume = np.array([0.25])  # m³
+particles = par.particles.ParticleData(
+    population=volume[:, None] * dn_dr,
+    masses=(1000 * (4 * np.pi / 3) * radius**3)[None, :, None],
+    density=np.array([1000.]), charge=np.zeros((1, 3)), volume=volume,
+    radius_grid=radius, distribution_type="continuous_pdf",
+)
+state = par.Aerosol(
+    particles=particles,
+    gas=par.gas.GasData(name=["tracer"], molar_mass=np.array([0.1]),
+                        concentration=np.array([[0.0]]), partitioning=np.array([False])),
+    environment=par.gas.EnvironmentData([298.15], [101325.0], [[0.0]]),
+)
+history = Recorder(("particle_population", "number_density"))
+history.record(0.0, state)
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "radius-pdf.pca"
+    save_analysis(history, path, configuration={}, numerical_settings={},
+                  source_identity={"case": "uneven radius grid"})
+    saved = load_analysis(path)
+
+grid = np.asarray(saved.metadata["science"]["radius_grid_m"])
+rows = saved.arrays["particle_population"] / saved.arrays["volume"][..., None]
+interval_mean = (rows[..., :-1] + rows[..., 1:]) / 2
+density = np.sum(interval_mean * np.diff(grid), axis=-1)
+np.testing.assert_allclose(density, [[130.0]])
+np.testing.assert_allclose(density, saved.arrays["number_density"])
+```
+
+The 10–20 nm interval contributes 30 particles m⁻³, and the wider 20–40 nm
+interval contributes 100 particles m⁻³. Their sum reproduces the recorded
+130 particles m⁻³. When adapting the readback to more boxes or times, keep
+those axes and integrate only along the final radius axis.
 
 ## Apply a reproducible environmental history
 

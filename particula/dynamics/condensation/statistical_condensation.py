@@ -9,14 +9,18 @@ from zipfile import ZIP_STORED, ZipFile
 import numpy as np
 
 from particula.aerosol import Aerosol
+from particula.particles._statistical import packet_ops
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
     _get_initial_cloud_allocation,
     _get_shape_packet,
     _refine_flanks,
+    _validate_shape,
+    compress_shape_packet,
 )
 from particula.particles.particle_data import ParticleData
 from particula.particles.statistical_particle_data import (
+    StatisticalParticleBox,
     StatisticalParticleData,
 )
 
@@ -58,21 +62,34 @@ class StatisticalCondensationLayout:
     node_index: tuple
     water_index: int
     flank_intervals: int
+    quadrature: str = "flank"
 
     @classmethod
-    def from_particles(cls, particles, *, water_index=None, flank_intervals=1):
+    def from_particles(
+        cls,
+        particles,
+        *,
+        water_index=None,
+        flank_intervals=1,
+        quadrature="flank",
+    ):
         """Pack independent, positive-weight shape nodes in fixed box storage.
 
         Args:
             particles: Native statistical population (including buffer rows).
             water_index: Solver material lane for liquid water, default last.
             flank_intervals: Minimum integration intervals per fitted flank.
+            quadrature: Node-compression mode: ``"flank"`` (rank-coarsened
+                subgroup flanks, default), ``"subgroup"`` (one node per
+                subgroup), or ``"row"`` (one node per ``(row, charge)`` class).
 
         Returns:
             Detached layout and a native weighted-node ParticleData. Idle slots
             pad unequal boxes; all physical node arrays have float64 precision.
         """
         particles.validate_representation()
+        if quadrature not in ("flank", "subgroup", "row"):
+            raise ValueError("quadrature must be 'flank', 'subgroup', or 'row'")
         if water_index is None:
             water_index = particles.n_species
         if (
@@ -87,10 +104,14 @@ class StatisticalCondensationLayout:
             np.arange(particles.n_species), water_index, particles.n_species
         )
         template = particles.copy()
-        packets = tuple(
-            _refine_flanks(_get_condensation_shape(box.packet), flank_intervals)
-            for box in template.boxes
-        )
+
+        def _build_packet(raw_packet):
+            shape = _get_condensation_shape(raw_packet)
+            if quadrature != "flank":
+                shape = compress_shape_packet(shape, mode=quadrature)
+            return _refine_flanks(shape, flank_intervals)
+
+        packets = tuple(_build_packet(box.packet) for box in template.boxes)
         indices, node_index = zip(
             *(_get_distinct_nodes(packet) for packet in packets), strict=True
         )
@@ -130,6 +151,7 @@ class StatisticalCondensationLayout:
             node_index,
             int(water_index),
             int(flank_intervals),
+            quadrature,
         ), nodes
 
     def to_bytes(self):
@@ -146,6 +168,7 @@ class StatisticalCondensationLayout:
         stream = BytesIO()
         header["water_index"] = self.water_index
         header["flank_intervals"] = self.flank_intervals
+        header["quadrature"] = self.quadrature
         np.savez(stream, header=json.dumps(header), **arrays)
         return stream.getvalue()
 
@@ -183,6 +206,7 @@ class StatisticalCondensationLayout:
             source,
             water_index=header["water_index"],
             flank_intervals=header["flank_intervals"],
+            quadrature=header.get("quadrature", "flank"),
         )
         if (
             current.distribution_type != initial.distribution_type
@@ -204,65 +228,145 @@ class StatisticalCondensationLayout:
             raise ValueError("statistical checkpoint node ownership differs")
         return layout
 
-    def restore(self, nodes, elapsed):
+    def restore(self, nodes, elapsed, *, allow_retirement=True):
         """Assemble an owned statistical snapshot from the advanced nodes.
 
         Args:
             nodes: Updated native node fields with retirement already applied.
             elapsed: Physical seconds advanced since the layout was bound.
+            allow_retirement: Whether completely evaporated endpoints
+                (zero dry and water mass with zero count) may retire. Fixed-step
+                condensation allows retirement; adaptive ODE solvers preserve
+                their active coordinate domain and pass False.
 
         Returns:
             Native statistical particles with parcel-local deformed flanks.
-            Empty flanks, subgroups and rows retire. Surviving row identities,
-            roles and multiplicities retain their original meaning.
+            Empty flanks, subgroups and rows retire when allowed. Dry-free
+            water-only survivors remain active with zero dry diameter.
+            Surviving row identities, roles and multiplicities retain their
+            original meaning.
         """
-        particles = self.template.copy()
-        for index, (box, packet, active) in enumerate(
-            zip(particles.boxes, self.packets, self.indices, strict=True)
+        restored_boxes = []
+        dry_lanes = np.delete(np.arange(nodes.n_species), self.water_index)
+        canonical = np.r_[dry_lanes, self.water_index]
+        for index, (template_box, packet, active) in enumerate(
+            zip(self.template.boxes, self.packets, self.indices, strict=True)
         ):
-            box.clock += elapsed
             size = len(active)
+            # Validate padding slots are untouched and mapped slots obey the
+            # retirement / positive-mass contract before updating packet arrays.
+            if (
+                np.any(nodes.population[index, size:] != 0)
+                or np.any(nodes.masses[index, size:] != 0)
+                or np.any(nodes.charge[index, size:] != 0)
+            ):
+                raise ValueError("statistical padding slots must remain zeroed")
+            slot_alive = packet_ops.validate_node_slots(
+                nodes.masses[index, :size],
+                nodes.population[index, :size],
+                nodes.charge[index, :size],
+                allow_retirement=allow_retirement,
+            )
             values = packet["node_mass"].copy()
             counts = packet["node_count"].copy()
-            dry_lanes = np.delete(np.arange(nodes.n_species), self.water_index)
-            canonical = np.r_[dry_lanes, self.water_index]
             endpoints = np.flatnonzero(counts.ravel() > 0)
             node_index = self.node_index[index]
             values.reshape(-1, nodes.n_species)[endpoints] = nodes.masses[
                 index, :size
             ][node_index][:, canonical]
-            alive = nodes.population[index, :size][node_index] > 0
+            alive = slot_alive[node_index]
             counts.ravel()[endpoints[~alive]] = 0
             # A zero tendency preserves the exact fitted packet and decoder.
             if np.array_equal(values, packet["node_mass"]) and alive.all():
+                owned_packet = {
+                    k: v.copy() for k, v in template_box.packet.items()
+                }
+                box = StatisticalParticleBox(
+                    packet=owned_packet,
+                    weight=template_box.weight.copy(),
+                    role=template_box.role.copy(),
+                    row_ids=template_box.row_ids.copy(),
+                    window=template_box.window,
+                    diameter_gain=template_box.diameter_gain,
+                    allocation=template_box.allocation.copy(),
+                    clock=template_box.clock + elapsed,
+                    rng=template_box.rng.copy(),
+                )
+                box.validate(
+                    self.template.n_species,
+                    self.template.capacity,
+                    self.template.buffer_capacity,
+                )
+                restored_boxes.append(box)
                 continue
             edges = counts.sum(1) > 0
-            groups, edge_group = np.unique(
-                packet["edge_group"][edges], return_inverse=True
-            )
-            kept_rows, row = np.unique(
-                packet["row"][groups], return_inverse=True
-            )
-            if not packet["controller"]:
-                box.allocation[0] = _get_initial_cloud_allocation(
-                    packet, box.weight
+            if edges.all():
+                kept_rows = np.arange(len(template_box.weight), dtype=int)
+                row = packet["row"].copy()
+                groups = np.arange(len(packet["row"]), dtype=int)
+                edge_group = packet["edge_group"].copy()
+                edge_mass = values
+                edge_count = counts
+                edge_draws = packet["draws"].copy()
+                edge_resolution = packet["resolution"].copy()
+            else:
+                groups, edge_group = np.unique(
+                    packet["edge_group"][edges], return_inverse=True
                 )
-            box.packet = _get_shape_packet(
+                kept_rows, row = np.unique(
+                    packet["row"][groups], return_inverse=True
+                )
+                edge_mass = values[edges]
+                edge_count = counts[edges]
+                edge_draws = packet["draws"][edges].copy()
+                edge_resolution = packet["resolution"][edges].copy()
+            allocation = template_box.allocation.copy()
+            if not packet["controller"]:
+                allocation[0] = _get_initial_cloud_allocation(
+                    packet, template_box.weight
+                )
+            new_packet = _get_shape_packet(
                 packet["registry"],
                 packet["rho"],
                 row,
-                packet["charge"][groups],
+                packet["charge"][groups].copy(),
                 edge_group,
-                values[edges],
-                counts[edges],
-                packet["draws"][edges],
-                resolution=packet["resolution"][edges],
+                edge_mass,
+                edge_count,
+                edge_draws,
+                resolution=edge_resolution,
                 controller=True,
             )
-            box.weight = box.weight[kept_rows]
-            box.role = box.role[kept_rows]
-            box.row_ids = box.row_ids[kept_rows]
-        particles.validate_representation()
+            box = StatisticalParticleBox(
+                packet=new_packet,
+                weight=template_box.weight[kept_rows].copy(),
+                role=template_box.role[kept_rows].copy(),
+                row_ids=template_box.row_ids[kept_rows].copy(),
+                window=template_box.window,
+                diameter_gain=template_box.diameter_gain,
+                allocation=allocation,
+                clock=template_box.clock + elapsed,
+                rng=template_box.rng.copy(),
+            )
+            # _get_shape_packet built the derived cache; verify invariants
+            # directly without recomputing Gauss-Legendre moments twice.
+            _validate_shape(
+                new_packet, self.template.n_species, verify_cache=False
+            )
+            box._validate_live_state(
+                len(kept_rows),
+                self.template.capacity,
+                self.template.buffer_capacity,
+            )
+            packet_ops.validate_physical_multiplicities(new_packet, box.weight)
+            restored_boxes.append(box)
+        particles = StatisticalParticleData.__new__(StatisticalParticleData)
+        particles.boxes = tuple(restored_boxes)
+        particles.species = self.template.species
+        particles.volume = self.template.volume.copy()
+        particles.capacity = self.template.capacity
+        particles.buffer_capacity = self.template.buffer_capacity
+        particles.box_ids = self.template.box_ids
         return particles
 
     def get_row_rates(self, rates):

@@ -335,7 +335,8 @@ class CondensationODE:
         def rate(state):
             return self._strategy_rate(time, state, self._linear_strategy)
 
-        base = rate(values)
+        # Central differences do not use the unperturbed rate.
+        base = None
         jacobian = np.empty((values.size, values.size))
         for index in range(values.size):
             delta = differences[index]
@@ -345,6 +346,8 @@ class CondensationODE:
             if self._admissible(minus):
                 jacobian[:, index] = (rate(plus) - rate(minus)) / (2 * delta)
             else:
+                if base is None:
+                    base = rate(values)
                 jacobian[:, index] = (rate(plus) - base) / delta
         return jacobian
 
@@ -377,6 +380,8 @@ class CondensationODE:
         state = self._unpack(self.time, self.solver.state)
         if self._statistical_layout is not None:
             state.particles = self._statistical_layout.restore(
-                state.particles, self.time - self._layout_time
+                state.particles,
+                self.time - self._layout_time,
+                allow_retirement=False,
             )
         return state
