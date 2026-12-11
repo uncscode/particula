@@ -334,6 +334,7 @@ def _compact_masses(
     return True
 
 
+@no_type_check
 @wp.func
 def _charge_fits(first_charge: wp.int64, second_charge: wp.int64):
     """Check integer addition bounds before calculating the daughter charge."""
