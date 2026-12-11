@@ -310,3 +310,17 @@ def test_all_native_encounters_drive_the_weighted_race(device):
         np.testing.assert_array_equal(
             snapshot.charge_inventory, fit.charge_inventory
         )
+
+
+def test_exported_checkpoint_owns_every_array(device):
+    """Editing any exported field must preserve the resident ledger and RNG."""
+    owner = WarpStatisticalCoagulation(
+        _population((12, 8)), device=device, max_pair_evaluations=64
+    )
+    owner.step(290.0, 1e5, 0.1)
+    exported = owner.checkpoint_state()
+    expected = {name: array.copy() for name, array in exported.items()}
+    for array in exported.values():
+        array.fill(1)
+    for name, array in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(array, expected[name], err_msg=name)
