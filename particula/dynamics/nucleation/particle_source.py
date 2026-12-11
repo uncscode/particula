@@ -292,6 +292,22 @@ def _validate_gas(  # noqa: C901
     return molar_mass, concentration
 
 
+def get_nucleation_event_mass(molecule_counts, molar_mass):
+    """Return per-event species masses [kg] used as exact source-point keys.
+
+    Args:
+        molecule_counts: Molecules of each gas species in one event.
+        molar_mass: Species molar masses [kg/mol] in the same order.
+
+    Returns:
+        Float64 mass per species. Convert molecules to moles first to match
+        the operation order used for gas demand and slot admission on Warp.
+    """
+    return (
+        np.asarray(molecule_counts, dtype=np.float64) / AVOGADRO_NUMBER
+    ) * molar_mass
+
+
 def finalize_particle_source(  # noqa: C901
     potential_events: PotentialEventData,
     composition: InjectionComposition,
@@ -357,7 +373,7 @@ def finalize_particle_source(  # noqa: C901
 
     with np.errstate(over="raise", invalid="raise", under="ignore"):
         try:
-            per_event_mass = (counts / AVOGADRO_NUMBER) * molar_mass
+            per_event_mass = get_nucleation_event_mass(counts, molar_mass)
         except FloatingPointError as error:
             raise ValueError("per_event_mass must be finite") from error
     if not np.all(np.isfinite(per_event_mass)):

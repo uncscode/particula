@@ -90,3 +90,28 @@ def test_unrepresentable_point_never_commits(device):
         owner.emit(1e-100, [1e280, 0, 0])
     for key, value in owner.checkpoint_state().items():
         np.testing.assert_array_equal(value, previous[key])
+
+
+@pytest.mark.parametrize("native_first", [True, False])
+def test_source_handoff_refills_only_slot(device, native_first):
+    """Native and Warp must exactly match the same point mass and its gas debit."""
+    from particula.util.constants import AVOGADRO_NUMBER
+
+    process, aerosol, _ = _scarce_case(capacity=1, buffer=0)
+    aerosol.gas.molar_mass[:] = 0.1
+    event_mass = np.array([2.0, 1.0]) / AVOGADRO_NUMBER * 0.1
+    stock = np.array([[100.0, 0.75]]) * event_mass
+    for native in (native_first, not native_first):
+        aerosol.gas.concentration[:] = stock
+        if native:
+            process.execute(aerosol, 1)
+        else:
+            owner = WarpStatisticalSource(aerosol.particles, device=device)
+            owner.nucleate(process, aerosol.gas, aerosol.environment, 1)
+            aerosol.particles = owner.to_cpu()
+        assert aerosol.gas.concentration[0, 1] == 0.0
+    assert aerosol.particles.population[0, 0] == 0.75
+    packet = aerosol.particles.boxes[0].packet
+    np.testing.assert_array_equal(
+        packet["node_mass"][0, 1, :2], event_mass[::-1]
+    )

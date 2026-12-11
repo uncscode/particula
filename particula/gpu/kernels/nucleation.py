@@ -1587,6 +1587,12 @@ def _preflight_nucleation(  # noqa: C901
 
 
 @wp.func
+def _event_mass_wp(molecules: wp.int32, molar_mass: wp.float64):
+    """Mass [kg/event] in the exact operation order of native source points."""
+    return (wp.float64(molecules) / _AVOGADRO_NUMBER) * molar_mass
+
+
+@wp.func
 def _float64_predecessor(value: wp.float64) -> wp.float64:
     """Return the exact finite float64 predecessor of a positive value.
 
@@ -1718,10 +1724,8 @@ def _plan_demand_work(  # noqa: C901
         has_participant = wp.int32(0)
         for species in range(species_count):
             if molecule_counts[species] > 0:
-                event_mass = (
-                    wp.float64(molecule_counts[species])
-                    * molar_mass[species]
-                    / _AVOGADRO_NUMBER
+                event_mass = _event_mass_wp(
+                    molecule_counts[species], molar_mass[species]
                 )
                 if not wp.isfinite(event_mass) or event_mass <= 0.0:
                     wp.atomic_add(invalid, 0, 1)
@@ -1742,10 +1746,8 @@ def _plan_demand_work(  # noqa: C901
             safe = wp.int32(1)
             for species in range(species_count):
                 if molecule_counts[species] > 0:
-                    event_mass = (
-                        wp.float64(molecule_counts[species])
-                        * molar_mass[species]
-                        / _AVOGADRO_NUMBER
+                    event_mass = _event_mass_wp(
+                        molecule_counts[species], molar_mass[species]
                     )
                     if demand * event_mass > concentration[box, species]:
                         safe = wp.int32(0)
@@ -1754,10 +1756,8 @@ def _plan_demand_work(  # noqa: C901
                 code = wp.int32(_P2_GATE_GAS_LIMITED_OFFSET) + limiting_species
         for species in range(species_count):
             if molecule_counts[species] > 0:
-                event_mass = (
-                    wp.float64(molecule_counts[species])
-                    * molar_mass[species]
-                    / _AVOGADRO_NUMBER
+                event_mass = _event_mass_wp(
+                    molecule_counts[species], molar_mass[species]
                 )
                 removal[box, species] = demand * event_mass
                 if (
@@ -3011,10 +3011,8 @@ def _validate_p5_handoff(  # noqa: C901
             invalid = True
     for species in range(molecule_counts.shape[0]):
         if molecule_counts[species] > 0:
-            event_mass = (
-                wp.float64(molecule_counts[species])
-                * molar_mass[species]
-                / _AVOGADRO_NUMBER
+            event_mass = _event_mass_wp(
+                molecule_counts[species], molar_mass[species]
             )
             if (
                 partitioning[box, species] != 1
@@ -3699,20 +3697,14 @@ def _commit_native_nucleation(
             source = particle_to_gas[species]
             mass = wp.float64(0.0)
             if source >= 0:
-                mass = (
-                    wp.float64(molecules[source])
-                    * molar_mass[source]
-                    / _AVOGADRO_NUMBER
-                )
+                mass = _event_mass_wp(molecules[source], molar_mass[source])
             masses[box, slot, species] = mass
         counts[box, slot] = wp.float64(1.0)
         charge[box, slot] = wp.float64(0.0)
     for species in range(molecules.shape[0]):
         if molecules[species] > 0:
-            gas[box, species] -= final_demand[box] * (
-                wp.float64(molecules[species])
-                * molar_mass[species]
-                / _AVOGADRO_NUMBER
+            gas[box, species] -= final_demand[box] * _event_mass_wp(
+                molecules[species], molar_mass[species]
             )
 
 

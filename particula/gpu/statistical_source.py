@@ -10,6 +10,9 @@ from particula import _cpu_batch
 from particula.dynamics.nucleation.nucleation_strategies import (
     KineticNucleationStrategy,
 )
+from particula.dynamics.nucleation.particle_source import (
+    get_nucleation_event_mass,
+)
 from particula.dynamics.nucleation.species_mapping import (
     get_nucleation_source_mass,
 )
@@ -23,7 +26,6 @@ from particula.dynamics.nucleation.statistical_source import (
 )
 from particula.gpu.kernels.nucleation import _plan_demand_work
 from particula.particles.statistical_archive import pack, unpack
-from particula.util.constants import AVOGADRO_NUMBER
 
 
 @no_type_check
@@ -284,10 +286,8 @@ class WarpStatisticalSource:
         ):
             raise ValueError("statistical source clock cannot advance")
         composition = process.source_config.strategy.injection_composition
-        per_event = (
-            np.asarray(composition.molecule_counts, dtype=float)
-            * gas.molar_mass
-            / AVOGADRO_NUMBER
+        per_event = get_nucleation_event_mass(
+            composition.molecule_counts, gas.molar_mass
         )
         dry = get_nucleation_source_mass(
             particles.n_species,
