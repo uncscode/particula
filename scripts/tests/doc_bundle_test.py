@@ -9,7 +9,6 @@ import os
 import subprocess
 import sys
 import tarfile
-import venv
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -147,9 +146,7 @@ def test_editable_resolves_live_docs_without_simulation_imports(artifacts):
         "editable", root / "editable-wheel"
     )
     environment = root / "editable-env"
-    venv.EnvBuilder(with_pip=True).create(environment)
-    python = CHECK.environment_python(environment)
-    run([python, "-I", "-B", "-m", "pip", "install", "--no-deps", wheel], root)
+    python = CHECK.install_isolated_wheel(Path(wheel), environment)
     result = run([python, "-I", "-B", "-m", "particula_docs", "--json"], root)
     info = json.loads(result.stdout)
     assert info["mode"] == "editable"
