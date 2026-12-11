@@ -9,6 +9,7 @@ from zipfile import ZIP_STORED, ZipFile
 import numpy as np
 
 from particula.aerosol import Aerosol
+from particula.particles._statistical import packet_ops
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
     _get_initial_cloud_allocation,
@@ -204,17 +205,23 @@ class StatisticalCondensationLayout:
             raise ValueError("statistical checkpoint node ownership differs")
         return layout
 
-    def restore(self, nodes, elapsed):
+    def restore(self, nodes, elapsed, *, allow_retirement=True):
         """Assemble an owned statistical snapshot from the advanced nodes.
 
         Args:
             nodes: Updated native node fields with retirement already applied.
             elapsed: Physical seconds advanced since the layout was bound.
+            allow_retirement: Whether completely evaporated endpoints
+                (zero dry and water mass with zero count) may retire. Fixed-step
+                condensation allows retirement; adaptive ODE solvers preserve
+                their active coordinate domain and pass False.
 
         Returns:
             Native statistical particles with parcel-local deformed flanks.
-            Empty flanks, subgroups and rows retire. Surviving row identities,
-            roles and multiplicities retain their original meaning.
+            Empty flanks, subgroups and rows retire when allowed. Dry-free
+            water-only survivors remain active with zero dry diameter.
+            Surviving row identities, roles and multiplicities retain their
+            original meaning.
         """
         particles = self.template.copy()
         for index, (box, packet, active) in enumerate(
@@ -222,6 +229,20 @@ class StatisticalCondensationLayout:
         ):
             box.clock += elapsed
             size = len(active)
+            # Validate padding slots are untouched and mapped slots obey the
+            # retirement / positive-mass contract before updating packet arrays.
+            if (
+                np.any(nodes.population[index, size:] != 0)
+                or np.any(nodes.masses[index, size:] != 0)
+                or np.any(nodes.charge[index, size:] != 0)
+            ):
+                raise ValueError("statistical padding slots must remain zeroed")
+            slot_alive = packet_ops.validate_node_slots(
+                nodes.masses[index, :size],
+                nodes.population[index, :size],
+                nodes.charge[index, :size],
+                allow_retirement=allow_retirement,
+            )
             values = packet["node_mass"].copy()
             counts = packet["node_count"].copy()
             dry_lanes = np.delete(np.arange(nodes.n_species), self.water_index)
@@ -231,7 +252,7 @@ class StatisticalCondensationLayout:
             values.reshape(-1, nodes.n_species)[endpoints] = nodes.masses[
                 index, :size
             ][node_index][:, canonical]
-            alive = nodes.population[index, :size][node_index] > 0
+            alive = slot_alive[node_index]
             counts.ravel()[endpoints[~alive]] = 0
             # A zero tendency preserves the exact fitted packet and decoder.
             if np.array_equal(values, packet["node_mass"]) and alive.all():
