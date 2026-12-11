@@ -438,8 +438,16 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
         ):
             raise OverflowError("statistical daughter charge outside int64")
         for parent in (left, right):
-            updated_count = count[parent] - transferred
-            if updated_count == count[parent] or updated_count < 0:
+            old_count = count[parent]
+            updated_count = old_count - transferred
+            # Above 2**53, a unit collision may round to a two-member debit.
+            # Test each parent separately, including the two self-pair debits.
+            actual = old_count - updated_count
+            if (
+                actual <= 0
+                or (old_count >= 2**53 and actual != transferred)
+                or updated_count < 0
+            ):
                 raise ValueError(
                     "statistical multiplicity cannot represent parent debit"
                 )
