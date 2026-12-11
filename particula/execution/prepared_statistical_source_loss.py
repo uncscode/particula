@@ -198,7 +198,13 @@ class PreparedStatisticalSourceLoss(StatisticalSession):
             self._completed_steps += 1
 
     def process_diagnostics(self):
-        """Return the last detached ledger or None before the first step."""
+        """Return this session's last detached source or sink ledger.
+
+        A freshly prepared or resumed owner returns None until a step or
+        external emission commits. A rejected operation retains the previous
+        observation. Physical inventories and the random continuation belong
+        to the checkpoint.
+        """
         with self._lock:
             self._require_active()
             return deepcopy(self._last_ledger)

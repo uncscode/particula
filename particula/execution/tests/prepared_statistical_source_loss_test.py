@@ -85,6 +85,7 @@ def test_dilution_replay_and_absolute_sink_budget(device, tmp_path, mode):
         save_checkpoint(owner.checkpoint(), path)
         saved = load_checkpoint(path)
         with process.resume(saved, device=device) as copy:
+            assert copy.process_diagnostics() is None
             assert copy.current_time == 20
             copy.run(2)
             owner.run(2)
@@ -136,6 +137,7 @@ def test_start_empty_source_charge_pulse_and_exact_restart(device, tmp_path):
         path = tmp_path / "birth.npz"
         save_checkpoint(owner.checkpoint(), path)
         with process.resume(load_checkpoint(path)) as resumed:
+            assert resumed.process_diagnostics() is None
             resumed.step()
             owner.step()
             _assert_continuation_equal(owner.checkpoint(), resumed.checkpoint())
