@@ -136,6 +136,27 @@ def _sum_by_group(group, values, length):
     return result
 
 
+def _get_initial_cloud_allocation(packet, row_weights):
+    """Calculate the cloud allocation preceding the first physical change.
+
+    Args:
+        packet: Triangle shape before the first physical update.
+        row_weights: Source multiplicity for each fitted row.
+
+    Returns:
+        Cloud allocation fraction using the transport controller's wet
+        diameter and represented-number definition.
+    """
+    inventory = _get_node_inventory(packet)
+    wet_volume = (
+        inventory[:, :-1] @ (1 / packet["rho"]) + inventory[:, -1] / 1000.0
+    ) / packet["count"]
+    weighted = packet["count"] * row_weights[packet["row"]]
+    cloudy = (wet_volume >= np.pi / 6 * (2e-6) ** 3) & (inventory[:, -1] > 0)
+    scaled = min(1.0, weighted[cloudy].sum() / weighted.sum() / 0.08)
+    return scaled**2 * (3 - 2 * scaled)
+
+
 def _get_node_inventory(packet):
     """Get subgroup inventories before applying row multiplicity.
 

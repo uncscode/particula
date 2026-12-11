@@ -1,0 +1,277 @@
+"""Population, shape, conservation and continuation oracles for weighted collisions."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+from particula.dynamics.coagulation.statistical_coagulation import (
+    StatisticalCoagulationLayout,
+)
+from particula.particles.statistical_archive import (
+    load_statistical_particles,
+    save_statistical_particles,
+)
+from particula.particles.tests.statistical_condensation_shape_test import (
+    _one_flank,
+)
+from particula.particles.tests.statistical_particle_data_test import (
+    _build_test_aerosol,
+    _fit_test_population,
+    _make_singleton_fixture,
+)
+
+
+class _UnitKernel(BrownianCoagulationStrategy):
+    """Constant encounter law (1 m³/s) with an analytic number-loss rate."""
+
+    def kernel(self, particle, temperature, pressure):
+        """Return the unit encounter rate for each occupied pair."""
+        return np.ones((particle.n_particles, particle.n_particles))
+
+
+def _process(**options):
+    """Build a native process using the analytically soluble encounter law."""
+    return Coagulation(_UnitKernel("particle_resolved"), **options)
+
+
+def _two_modes(count, **fit_options):
+    """Build a carbon/water cohort, a sulfate-rich cohort, and an empty box."""
+    source = _make_singleton_fixture()
+    source.population[0, :2] = count
+    fit = _fit_test_population(source, capacity=2, **fit_options)
+    return _build_test_aerosol(fit)
+
+
+def _inventory(data):
+    """Read dry mass and water mass (kg), then signed elementary charge."""
+    return np.column_stack(
+        (
+            data.species_mass_inventory,
+            data.water_mass_inventory,
+            data.charge_inventory,
+        )
+    )
+
+
+@pytest.mark.parametrize("intervals", [1, 2, 9])
+@pytest.mark.parametrize("members", [1, 2, 7])
+def test_refinement_preserves_finite_pair_count(members, intervals):
+    """A single group represents exactly N(N-1)/2 possible encounters."""
+    fit = _one_flank()
+    fit.volume[:] = 2
+    fit.boxes[0].weight[:] = members
+    aerosol = _build_test_aerosol(fit)
+    process = _process(statistical_flank_intervals=intervals)
+    original = fit.boxes[0]
+    np.testing.assert_allclose(
+        process.rate(aerosol), [-members * (members - 1) / 8], atol=1e-15
+    )
+    assert fit.boxes[0] is original
+    if members == 1:
+        process.execute(aerosol, 200)
+        assert fit.boxes[0].clock == 200
+        np.testing.assert_array_equal(fit.boxes[0].rng, original.rng)
+        np.testing.assert_array_equal(
+            fit.boxes[0].packet["node_mass"], original.packet["node_mass"]
+        )
+
+
+def test_fractional_transfer_uses_available_parent_measure():
+    """One cross collision transfers 0.25 members, retaining 0.75 of a parent."""
+    aerosol = _two_modes([0.25, 1.0], buffer_capacity=1)
+    process = _process()
+    original = _inventory(aerosol.particles)
+    np.testing.assert_array_equal(process.rate(aerosol), [-0.25 / 0.5**2, 0])
+    process.execute(aerosol, 100)
+    data = aerosol.particles
+    np.testing.assert_array_equal(data.population.sum(1), [1.0, 0])
+    np.testing.assert_allclose(_inventory(data), original, rtol=3e-15, atol=0)
+    layout = StatisticalCoagulationLayout.from_particles(data)
+    mass, count, charge, _ = layout.box_arrays(0)
+    np.testing.assert_array_equal(count, [0.75, 0.25])
+    np.testing.assert_array_equal(charge, [-2, -1])
+    np.testing.assert_allclose(mass[1], np.array([3, 3, 1]) * 1e-18, atol=0)
+    assert data.boxes[0].role[-1] == 1
+    assert data.boxes[0].packet["controller"]
+    assert data.boxes[0].rng[1] == 2
+    assert data.boxes[1].rng[1] == 0
+
+
+def test_daughter_generations_close_all_material_and_charge_without_buffer():
+    """Four events reduce five original members to one mixed descendant."""
+    aerosol = _two_modes([3, 2], buffer_capacity=0)
+    process = _process()
+    original = _inventory(aerosol.particles)
+    process.execute(aerosol, 500)
+    fit = aerosol.particles
+    np.testing.assert_allclose(_inventory(fit), original, rtol=3e-15, atol=0)
+    np.testing.assert_array_equal(fit.population.sum(1), [1, 0])
+    np.testing.assert_array_equal(fit.charge_inventory, [-1, 0])
+    assert fit.boxes[0].rng[1] == 8
+    assert len(fit.boxes[0].row_ids) == 1
+    np.testing.assert_array_equal(fit.boxes[0].role, [0])
+    assert process.rate(aerosol)[0] == 0
+
+
+def test_overflow_preserves_daughter_subgroup_and_parent_flank():
+    """A full single-row parcel retains both parent shape and daughter point."""
+    fit = replace(_one_flank(), capacity=1, buffer_capacity=0)
+    fit.boxes[0].weight[:] = 6
+    layout = StatisticalCoagulationLayout.from_particles(fit)
+    mass, _, charge, _ = layout.box_arrays(0)
+    box = layout.restore_box(
+        0,
+        np.vstack((mass, 2 * mass)),
+        np.array([4.0, 1.0]),
+        np.r_[charge, 2 * charge],
+        np.array([0, -1]),
+        elapsed=1.0,
+    )
+    result = replace(fit, boxes=(box,))
+    np.testing.assert_array_equal(box.row_ids, fit.boxes[0].row_ids)
+    np.testing.assert_array_equal(box.packet["row"], [0, 0])
+    np.testing.assert_array_equal(
+        box.packet["node_mass"][0], fit.boxes[0].packet["node_mass"][0]
+    )
+    np.testing.assert_array_equal(box.packet["charge"], [1, 2])
+    np.testing.assert_array_equal(result.population.sum(1), [5])
+    np.testing.assert_allclose(_inventory(result), _inventory(fit), atol=0)
+
+
+def test_archive_restarts_a_seeded_collision_sequence(tmp_path):
+    """An archive taken mid-trajectory preserves the next physical collision."""
+    aerosol = _two_modes([10, 6], buffer_capacity=2)
+    process = _process()
+    process.execute(aerosol, 0.1)
+    assert 1 < aerosol.particles.population.sum() < 16
+    path = tmp_path / "collision.npz"
+    save_statistical_particles(path, aerosol.particles)
+    restored = _build_test_aerosol(load_statistical_particles(path))
+    for state in (aerosol, restored):
+        process.execute(state, 0.3, sub_steps=3)
+    for actual, expected in zip(
+        aerosol.particles.boxes, restored.particles.boxes, strict=True
+    ):
+        assert actual.clock == expected.clock
+        for field in ("role", "rng", "weight", "row_ids", "allocation"):
+            np.testing.assert_array_equal(
+                getattr(actual, field), getattr(expected, field)
+            )
+        for field in expected.packet:
+            np.testing.assert_array_equal(
+                actual.packet[field], expected.packet[field]
+            )
+
+
+def test_multi_box_budget_error_preserves_prior_state():
+    """A later parcel exceeding its event cap rolls back the whole substep."""
+    batch = _two_modes([2, 3], buffer_capacity=0)
+    first, _ = batch.particles.boxes
+    second = batch.particles.copy().boxes[0]
+    first.weight[:] = 1.0
+    batch.particles.boxes = (first, second)
+    before = batch.particles.population.copy()
+    with pytest.raises(RuntimeError, match="event budget"):
+        _process(statistical_max_events=1).execute(batch, 300)
+    assert batch.particles.boxes[0] is first
+    assert batch.particles.boxes[1] is second
+    np.testing.assert_array_equal(batch.particles.population, before)
+    for box in batch.particles.boxes:
+        assert box.clock == box.rng[1] == 0
+
+
+def test_work_limits_are_explicit_and_zero_duration_is_identity():
+    """Reject a too-large active pair matrix before changing clocks or RNG."""
+    aerosol = _two_modes([2, 3], buffer_capacity=0)
+    box = aerosol.particles.boxes[0]
+    process = _process(statistical_max_pair_evaluations=1)
+    assert process.execute(aerosol, 0) is aerosol
+    with pytest.raises(OverflowError, match="pair budget"):
+        process.execute(aerosol, 1)
+    assert aerosol.particles.boxes[0] is box
+    assert box.rng[1] == box.clock == 0
+    with pytest.raises(ValueError, match="positive integer"):
+        _process(statistical_max_events=True).execute(aerosol, 1)
+
+
+def test_flank_budget_is_checked_before_subdivision():
+    """An infeasible refinement must fail before constructing expanded geometry."""
+    aerosol = _build_test_aerosol(_one_flank())
+    process = _process(
+        statistical_flank_intervals=10**20, statistical_max_pair_evaluations=20
+    )
+    with pytest.raises(OverflowError, match="pair budget"):
+        process.rate(aerosol)
+
+
+def test_zero_event_clock_cannot_stagnate_silently():
+    """A time interval below the parcel clock precision fails atomically."""
+    aerosol = _build_test_aerosol(_one_flank())
+    initial = aerosol.particles.boxes[0]
+    initial.clock = 1e20
+    with pytest.raises(ValueError, match="clock cannot advance"):
+        _process().execute(aerosol, 1)
+    assert aerosol.particles.boxes[0] is initial
+
+
+def test_broad_flank_rate_converges_to_integrated_nonlinear_kernel():
+    """Equal-number subdivisions recover a continuous finite-cohort integral."""
+
+    class QuadraticDryMass(_UnitKernel):
+        """Size-sensitive oracle giving each member an analytic collision weight."""
+
+        def kernel(self, particle, temperature, pressure):
+            """Use dry mass in units of 10⁻¹⁸ kg to define a quadratic pair law."""
+            dry_squared = (particle.masses[0, :, 0] / 1e-18) ** 2
+            return dry_squared[:, None] + dry_squared[None, :]
+
+    fit = _one_flank()
+    fit.boxes[0].weight[:] = 12
+    aerosol = _build_test_aerosol(fit)
+    # The endpoint coordinate t has density 2t. E[(1+7t)^2] follows directly
+    # from E[t]=2/3 and E[t²]=1/2. All distinct-member pairs have this law.
+    exact = 12 * 11 * (1 + 14 * 2 / 3 + 49 / 2)
+    errors = []
+    for intervals in (1, 4, 16, 32):
+        process = Coagulation(
+            QuadraticDryMass("particle_resolved"),
+            statistical_flank_intervals=intervals,
+        )
+        errors.append(abs(process.rate(aerosol)[0] + exact) / exact)
+    assert np.all(np.diff(errors) < 0)
+    assert errors[0] > 0.05
+    assert errors[-1] < 2e-4
+
+
+@pytest.mark.parametrize("counts", [(0.25, 0.25), (0.25, 0.75)])
+def test_two_fractional_subgroups_cannot_collide_below_the_parcel_floor(counts):
+    """A combined measure of at most one member consumes no random tickets."""
+    aerosol = _two_modes(counts)
+    expected = aerosol.particles.copy()
+    process = _process()
+    np.testing.assert_array_equal(process.rate(aerosol), [0, 0])
+    process.execute(aerosol, 500)
+    np.testing.assert_array_equal(
+        aerosol.particles.population, expected.population
+    )
+    for initial, final in zip(
+        expected.boxes, aerosol.particles.boxes, strict=True
+    ):
+        np.testing.assert_array_equal(initial.rng, final.rng)
+        assert initial.clock + 500 == final.clock
+
+
+def test_asymmetric_custom_law_fails_before_sampling():
+    """An unordered physical encounter rate must be invariant to parent order."""
+
+    class Asymmetric(_UnitKernel):
+        def kernel(self, particle, temperature, pressure):
+            """Return a deliberately order-dependent pair matrix."""
+            return np.triu(super().kernel(particle, temperature, pressure))
+
+    process = Coagulation(Asymmetric("particle_resolved"))
+    aerosol = _two_modes([2, 2])
+    with pytest.raises(ValueError, match="symmetric"):
+        process.execute(aerosol, 500)
+    assert aerosol.particles.boxes[0].clock == 0

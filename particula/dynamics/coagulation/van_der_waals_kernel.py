@@ -150,6 +150,34 @@ def pair_enhancements(radius1, radius2, z1, z2, temperature, hamaker, epsilon):
     )
 
 
+def _get_excluded_pairs(excluded_groups, slot, distinct_states):
+    """Map forbidden intragroup encounters to deduplicated material states.
+
+    Args:
+        excluded_groups: Optional cohort labels. A shared nonnegative label
+            forbids an encounter within a physical singleton subgroup.
+        slot: Unique-state index for each requested material lane.
+        distinct_states: Number of unique material states.
+
+    Returns:
+        One label per unique state and indices to clear in the slot matrix.
+        A state mixing distinct labels can interact with every other state.
+    """
+    unrestricted = np.full(distinct_states, -1, dtype=np.int64)
+    if excluded_groups is None:
+        return unrestricted, (slice(0, 0), slice(0, 0))
+    groups = np.asarray(excluded_groups)
+    if groups.dtype.kind != "i" or groups.shape != slot.shape:
+        raise ValueError("excluded_groups requires one signed integer per slot")
+    low = np.full(distinct_states, np.iinfo(np.int64).max, dtype=np.int64)
+    high = unrestricted.copy()
+    np.minimum.at(low, slot, groups)
+    np.maximum.at(high, slot, groups)
+    return np.where(low == high, low, -1), (groups[:, None] >= 0) & (
+        groups[:, None] == groups
+    )
+
+
 def get_van_der_waals_kernel_via_system_state(
     particle_radius,
     particle_mass,
@@ -160,6 +188,7 @@ def get_van_der_waals_kernel_via_system_state(
     relative_permittivity,
     *,
     exclude_self_pairs=False,
+    excluded_groups=None,
 ):
     """Return the symmetric thermal encounter matrix in m³/s.
 
@@ -173,6 +202,10 @@ def get_van_der_waals_kernel_via_system_state(
         relative_permittivity: Relative static permittivity of both particles.
         exclude_self_pairs: For actual resolved slots, omit a slot paired
             with itself. Distinct slots with equal properties still interact.
+        excluded_groups: Optional integer label per input slot. Two slots in
+            the same nonnegative group cannot encounter one another. Negative
+            labels leave all its encounters eligible. This omits physically
+            absent pairs from both evaluation and the returned matrix.
 
     Returns:
         Square kernel array for compact polarizable spheres with unit sticking.
@@ -206,6 +239,9 @@ def get_van_der_waals_kernel_via_system_state(
         return_inverse=True,
         return_counts=True,
     )
+    shared_exclusion, excluded_pairs = _get_excluded_pairs(
+        excluded_groups, slot, len(states)
+    )
     radius, mass, charge = states.T
     viscosity = get_dynamic_viscosity(temperature)
     path = get_molecule_mean_free_path(
@@ -218,6 +254,11 @@ def get_van_der_waals_kernel_via_system_state(
         # A same-state pair exists only when two slots share that state.
         pair_count = i if exclude_self_pairs and counts[i] == 1 else i + 1
         for j in range(pair_count):
+            if (
+                shared_exclusion[i] >= 0
+                and shared_exclusion[i] == shared_exclusion[j]
+            ):
+                continue
             contact = radius[i] + radius[j]
             if (COULOMB_LENGTH_T / (contact * temperature)) * charge[
                 i
@@ -244,6 +285,7 @@ def get_van_der_waals_kernel_via_system_state(
                 drag * contact**3 / mu * (ef**2 / ec) * h
             )
     matrix = result[np.ix_(slot, slot)]
+    matrix[excluded_pairs] = 0.0
     if exclude_self_pairs:
         np.fill_diagonal(matrix, 0.0)
     return matrix
