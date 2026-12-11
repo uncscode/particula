@@ -97,3 +97,23 @@ class StatisticalCoagulationCheckpoint:
     time_step: float
     completed_steps: int
     subcycling: tuple[float, int, int] | None
+
+
+@dataclass(frozen=True)
+class StatisticalSourceLossCheckpoint:
+    """Exact source or sink continuation, including gas and RNG state.
+
+    Gas concentrations are kg/m³ and both clock fields are seconds. Device
+    arrays are detached at a committed boundary and preserve slot ordering.
+    """
+
+    schema_version: int
+    runtime: tuple
+    device: tuple
+    process: _ProcessPlan
+    state: tuple[tuple[str, np.ndarray], ...]
+    gas: GasData
+    environment: EnvironmentData
+    initial_time: float
+    time_step: float
+    completed_steps: int

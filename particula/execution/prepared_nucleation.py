@@ -20,6 +20,21 @@ _BOUND_NAMES = (
 def plan_nucleation(process, aerosol) -> _ProcessPlan:
     """Freeze full-gas provenance, source physics and exhaustion controls."""
     from particula._cpu_batch import box_view
+
+    commit = process.commit_config
+    if aerosol.particles.distribution_type != "particle_resolved":
+        raise ValueError("prepared nucleation requires particle_resolved")
+    if commit.maximum_slot_weight != 1 or commit.source_charge != 0:
+        raise ValueError(
+            "GPU nucleation requires maximum_slot_weight=1 and source_charge=0"
+        )
+    for box in range(aerosol.particles.n_boxes):
+        process._state(box_view(aerosol, box))
+    return source_plan(process, aerosol.gas.name, aerosol.particles.n_boxes)
+
+
+def source_plan(process, gas_names, n_boxes):
+    """Freeze the source physics, box controls and full-gas order."""
     from particula.dynamics.nucleation.nucleation_strategies import (
         ActivationNucleationStrategy,
         KineticNucleationStrategy,
@@ -33,14 +48,11 @@ def plan_nucleation(process, aerosol) -> _ProcessPlan:
         KineticNucleationStrategy,
     ):
         raise ValueError("prepared nucleation supports activation/kinetic only")
-    if aerosol.particles.distribution_type != "particle_resolved":
-        raise ValueError("prepared nucleation requires particle_resolved")
-    if commit.maximum_slot_weight != 1 or commit.source_charge != 0:
-        raise ValueError(
-            "GPU nucleation requires maximum_slot_weight=1 and source_charge=0"
-        )
-    for box in range(aerosol.particles.n_boxes):
-        process._state(box_view(aerosol, box))
+    if (
+        source.species_map is None
+        or tuple(gas_names) != source.species_map.gas_names
+    ):
+        raise ValueError("source gas species order disagrees with prepared gas")
     domain = strategy.validity_domain
     config = dict(
         rate_law="activation"
@@ -64,7 +76,7 @@ def plan_nucleation(process, aerosol) -> _ProcessPlan:
     controls = {}
     for name in ("requested_scale", "minimum_scale", "minimum_volume"):
         values = np.asarray(getattr(commit, name))
-        if values.shape != (aerosol.particles.n_boxes,):
+        if values.shape != (n_boxes,):
             raise ValueError(f"{name} must contain one value per box")
         controls[name] = tuple(float(x) for x in values)
     requested = np.asarray(controls["requested_scale"])
@@ -87,7 +99,7 @@ def plan_nucleation(process, aerosol) -> _ProcessPlan:
         tuple(
             dict(
                 config=tuple(config.items()),
-                gas_names=tuple(aerosol.gas.name),
+                gas_names=tuple(gas_names),
                 pairs=tuple(source.species_map.gas_to_particle),
                 resampling=commit.exhaustion_controls.resampling,
                 representative_volume_scaling=commit.exhaustion_controls.representative_volume_scaling,

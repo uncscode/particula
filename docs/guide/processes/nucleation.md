@@ -232,3 +232,37 @@ pytest particula/dynamics/nucleation/tests/ \
   particula/integration_tests/nucleation_process_test.py -q -Werror
 npm --prefix website run build
 ```
+
+## Birth and emission into statistical particles
+
+A statistical parcel can start empty. Activation and kinetic nucleation use
+the configured precursor and the full gas-to-particle species map. Each accepted
+event adds its injection mass and charge at a single mass point. The source
+converts formation density to physical count with the parcel volume and debits
+the mapped vapors for the admitted count. Fractional counts are supported.
+After native execution, `process.last_statistical_source` reports the number,
+dry species mass, water and charge admitted across the committed substeps.
+
+Matching source points can share a row up to `maximum_slot_weight`. Other
+products need free slots in the configured particle table. A capacity failure
+raises before that substep debits any box. Allow room for new products when
+growth or coagulation moves previously injected members away from the source
+mass. Each statistical parcel retains its physical volume.
+
+An external pulse has a supplied mass and leaves the gas inventory untouched.
+In this example a carbon–sulfate parcel receives 100.5 physical members, each
+carrying two dry species and liquid water. The last mass column is always water.
+
+```python
+from particula.dynamics.nucleation.statistical_source import emit_statistical_particles
+
+ledger = emit_statistical_particles(
+    aerosol.particles, number=100.5, member_mass=[2e-20, 1e-20, 5e-21],
+    charge=-1, maximum_slot_weight=200,
+)
+```
+
+The returned ledger records physical number, dry mass by species [kg], liquid
+water [kg], and signed charge in elementary charges for each box. The pulse
+has zero duration. A prepared nucleation owner exposes the same operation as
+`owner.emit(...)`. [Statistical sources and losses on Warp](../gpu/support.md#statistical-sources-and-losses)
