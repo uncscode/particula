@@ -91,7 +91,9 @@ collision propensity.
 A sampled event transfers one physical member from each parent when available.
 Fractional parents transfer the smaller available count, capped at one; a
 diagonal pair can transfer at most half the cohort. Dividing the physical
-collision rate by this transfer sets the event frequency. This choice preserves
+collision rate by this transfer sets the event frequency. Parent-count debits
+must represent the transfer to within a relative tolerance of 10⁻¹⁰; an
+unrepresentable debit rejects the substep before publication. This choice preserves
 the expected number loss with fractional counts. The signed bulk number
 rate returned by `rate` includes the transfer amount. Exponential waiting
 times and pair selection use separate random draws.
