@@ -338,13 +338,20 @@ class _NativeBatchRunnable(RunnableABC):
 
 
 class Nucleation(_NativeBatchRunnable):
-    """Apply mapped nucleation independently to native resolved boxes.
+    """Apply mapped nucleation to resolved or statistical parcels.
 
     Source rates and demand planning finalization use densities. The commit
     converts event
     density to represented counts using the current physical volume. Each
     attempted substep is atomic; earlier successful substeps remain applied.
     Gas and environment are read from the currently held aerosol every time.
+
+    Attributes:
+        last_statistical_source: Admitted physical number, dry species kg,
+            liquid water kg and elementary charge by box, summed over the
+            committed substeps of the latest statistical call. Zero-duration
+            calls record a zero ledger. A first-substep failure retains the
+            previous ledger; a later failure retains this call's committed sum.
     """
 
     _strategy_attribute = None
@@ -365,6 +372,7 @@ class Nucleation(_NativeBatchRunnable):
             raise TypeError("native nucleation requires NucleationSpeciesMap")
         self.source_config = source_config
         self.commit_config = commit_config
+        self.last_statistical_source = None
 
     def execute(
         self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0

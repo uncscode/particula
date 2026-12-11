@@ -555,9 +555,17 @@ def execute_statistical_nucleation(
             raise TypeError("context must be CPUExecutionContext")
         context._begin(aerosol.particles.n_boxes)
     particles, gas = aerosol.particles, aerosol.gas
+    boxes = particles.n_boxes
+    total = StatisticalSourceLedger(
+        np.zeros(boxes),
+        np.zeros((boxes, particles.n_species)),
+        np.zeros(boxes),
+        np.zeros(boxes),
+    )
     for _ in range(sub_steps):
         rate = get_statistical_nucleation_rate(process, aerosol)
         if duration == 0:
+            process.last_statistical_source = total
             return aerosol
         demand, diagnostic = finalize_particle_source(
             PotentialEventData(rate, duration),
@@ -580,7 +588,14 @@ def execute_statistical_nucleation(
         )
         if np.any((diagnostic.gas_admitted_event_count > 0) & (counts == 0)):
             raise ValueError("represented statistical birth count underflowed")
-        get_source_ledger(counts, mass, charges)
+        delta = get_source_ledger(counts, mass, charges)
+        with np.errstate(over="raise", invalid="raise"):
+            cumulative = StatisticalSourceLedger(
+                total.number + delta.number,
+                total.species_mass + delta.species_mass,
+                total.water_mass + delta.water_mass,
+                total.charge + delta.charge,
+            )
         remaining = get_depleted_source_gas(gas, demand.gas_mass_removed)
         layout = StatisticalSourceLayout.from_particles(particles)
         staged = _admit_points(
@@ -593,4 +608,6 @@ def execute_statistical_nucleation(
         result = layout.restore(*staged, elapsed=duration)
         gas.concentration[:] = remaining
         particles.boxes = result.boxes
+        total = cumulative
+        process.last_statistical_source = total
     return aerosol

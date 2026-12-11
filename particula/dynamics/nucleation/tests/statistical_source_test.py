@@ -179,3 +179,44 @@ def test_statistical_birth_rejects_invalid_charge_before_zero_step():
         emit_statistical_particles(
             aerosol.particles, 1, [1e-18, 0, 0], charge=2**63
         )
+
+
+@pytest.mark.parametrize("capacity", [1, 2])
+def test_nucleation_ledger_tracks_only_committed_substeps(capacity):
+    """Compare the per-call source ledger with both parcel gain and gas debit."""
+    base, aerosol, per_event = _scarce_case(capacity=capacity, buffer=0)
+    aerosol.gas.concentration[0, 1] = 100 * per_event[1]
+    initial = aerosol.gas.concentration.copy()
+    process = Nucleation(
+        base.source_config, replace(base.commit_config, maximum_slot_weight=6.0)
+    )
+    assert process.last_statistical_source is None
+    if capacity == 1:
+        with pytest.raises(OverflowError, match="capacity"):
+            process.execute(aerosol, 2.0, sub_steps=2)
+        expected = 5.0
+    else:
+        process.execute(aerosol, 2.0, sub_steps=2)
+        expected = 9.0
+    ledger = process.last_statistical_source
+    np.testing.assert_allclose(ledger.number, [expected])
+    np.testing.assert_allclose(
+        ledger.species_mass,
+        aerosol.particles.species_mass_inventory,
+        rtol=2e-15,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        (initial - aerosol.gas.concentration)
+        * aerosol.particles.volume[:, None],
+        ledger.species_mass[:, ::-1],
+        rtol=2e-14,
+        atol=0,
+    )
+    np.testing.assert_array_equal(ledger.water_mass, [0])
+    np.testing.assert_allclose(ledger.charge, [-2 * expected])
+    with pytest.raises(OverflowError, match="capacity"):
+        process.execute(aerosol, 100.0)
+    assert process.last_statistical_source is ledger
+    process.execute(aerosol, 0)
+    np.testing.assert_array_equal(process.last_statistical_source.number, [0])
