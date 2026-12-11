@@ -1,0 +1,237 @@
+"""Live capability matrix for native statistical particle support.
+
+Each row records process × strategy × backend qualification status synced with
+``_reject_statistical_dynamics`` and the owning process adapters.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+CapabilityStatus = Literal[
+    "qualified",
+    "explicitly_rejected",
+    "pending",
+    "not_applicable",
+]
+
+VALID_STATUSES: frozenset[str] = frozenset(
+    {"qualified", "explicitly_rejected", "pending", "not_applicable"}
+)
+
+
+@dataclass(frozen=True)
+class StatisticalCapabilityEntry:
+    """One row of the tracked statistical-particle capability matrix."""
+
+    key: str
+    process: str
+    strategy: str
+    cpu: CapabilityStatus
+    warp_cpu: CapabilityStatus
+    cuda: CapabilityStatus
+    prepared: CapabilityStatus
+    adaptive: CapabilityStatus
+    capture: CapabilityStatus
+    checkpoint: CapabilityStatus
+    rejection_reason: str = ""
+
+
+STATISTICAL_CAPABILITY_MATRIX: tuple[StatisticalCapabilityEntry, ...] = (
+    StatisticalCapabilityEntry(
+        key="storage_transfer",
+        process="storage",
+        strategy="StatisticalParticleData / to_warp_statistical_particles",
+        cpu="qualified",
+        warp_cpu="qualified",
+        cuda="qualified",
+        prepared="not_applicable",
+        adaptive="not_applicable",
+        capture="pending",
+        checkpoint="qualified",
+    ),
+    StatisticalCapabilityEntry(
+        key="transport",
+        process="transport",
+        strategy=(
+            "StatisticalParticleTransport / WarpStatisticalParticleTransport"
+        ),
+        cpu="qualified",
+        warp_cpu="qualified",
+        cuda="qualified",
+        prepared="not_applicable",
+        adaptive="not_applicable",
+        capture="pending",
+        checkpoint="qualified",
+    ),
+    StatisticalCapabilityEntry(
+        key="condensation_isothermal",
+        process="condensation",
+        strategy="MassCondensation(CondensationIsothermal)",
+        cpu="qualified",
+        warp_cpu="qualified",
+        cuda="qualified",
+        prepared="qualified",
+        adaptive="not_applicable",
+        capture="qualified",
+        checkpoint="qualified",
+    ),
+    StatisticalCapabilityEntry(
+        key="condensation_staggered",
+        process="condensation",
+        strategy="MassCondensation(CondensationIsothermalStaggered)",
+        cpu="qualified",
+        warp_cpu="explicitly_rejected",
+        cuda="explicitly_rejected",
+        prepared="explicitly_rejected",
+        adaptive="not_applicable",
+        capture="explicitly_rejected",
+        checkpoint="explicitly_rejected",
+        rejection_reason=(
+            "GPU preparation supports equal-step condensation only "
+            "(CondensationIsothermal or CondensationLatentHeat)."
+        ),
+    ),
+    StatisticalCapabilityEntry(
+        key="condensation_latent_heat",
+        process="condensation",
+        strategy="MassCondensation(CondensationLatentHeat)",
+        cpu="qualified",
+        warp_cpu="qualified",
+        cuda="qualified",
+        prepared="qualified",
+        adaptive="not_applicable",
+        capture="qualified",
+        checkpoint="qualified",
+    ),
+    StatisticalCapabilityEntry(
+        key="condensation_adaptive_ode",
+        process="condensation",
+        strategy=(
+            "CondensationODE / GPUCondensationODE / GPUResidentCondensation"
+        ),
+        cpu="qualified",
+        warp_cpu="qualified",
+        cuda="qualified",
+        prepared="not_applicable",
+        adaptive="qualified",
+        capture="qualified",
+        checkpoint="qualified",
+    ),
+    StatisticalCapabilityEntry(
+        key="condensation_rising_parcel",
+        process="condensation",
+        strategy="StatisticalParcelHandoff(ParcelRK23 / ParcelROS3)",
+        cpu="qualified",
+        warp_cpu="explicitly_rejected",
+        cuda="qualified",
+        prepared="not_applicable",
+        adaptive="qualified",
+        capture="qualified",
+        checkpoint="pending",
+        rejection_reason=(
+            "Resident multi-vapor parcel requires CUDA conditional graphs."
+        ),
+    ),
+    StatisticalCapabilityEntry(
+        key="coagulation_resolved_kernels",
+        process="coagulation",
+        strategy=(
+            "Coagulation(particle_resolved kernels — full_pairs; "
+            "Brownian size_first)"
+        ),
+        cpu="qualified",
+        warp_cpu="qualified",
+        cuda="qualified",
+        prepared="qualified",
+        adaptive="qualified",
+        capture="explicitly_rejected",
+        checkpoint="qualified",
+        rejection_reason=(
+            "Prepared statistical coagulation runs via explicit step() / "
+            "subcycling without CUDA graph capture."
+        ),
+    ),
+    StatisticalCapabilityEntry(
+        key="coagulation_non_resolved_or_non_brownian_size_first",
+        process="coagulation",
+        strategy=(
+            "Coagulation(discrete/continuous_pdf or non-Brownian size_first)"
+        ),
+        cpu="explicitly_rejected",
+        warp_cpu="explicitly_rejected",
+        cuda="explicitly_rejected",
+        prepared="explicitly_rejected",
+        adaptive="not_applicable",
+        capture="explicitly_rejected",
+        checkpoint="explicitly_rejected",
+        rejection_reason=(
+            "Statistical coagulation requires particle_resolved kernel "
+            "strategies, and size_first sampling requires Brownian kernels."
+        ),
+    ),
+    StatisticalCapabilityEntry(
+        key="nucleation",
+        process="nucleation",
+        strategy="Nucleation",
+        cpu="explicitly_rejected",
+        warp_cpu="explicitly_rejected",
+        cuda="explicitly_rejected",
+        prepared="explicitly_rejected",
+        adaptive="not_applicable",
+        capture="explicitly_rejected",
+        checkpoint="explicitly_rejected",
+        rejection_reason="nucleation does not yet accept statistical particles",
+    ),
+    StatisticalCapabilityEntry(
+        key="wall_loss",
+        process="wall_loss",
+        strategy="WallLoss",
+        cpu="explicitly_rejected",
+        warp_cpu="explicitly_rejected",
+        cuda="explicitly_rejected",
+        prepared="explicitly_rejected",
+        adaptive="not_applicable",
+        capture="explicitly_rejected",
+        checkpoint="explicitly_rejected",
+        rejection_reason="wall loss does not yet accept statistical particles",
+    ),
+    StatisticalCapabilityEntry(
+        key="dilution",
+        process="dilution",
+        strategy="Dilution",
+        cpu="explicitly_rejected",
+        warp_cpu="explicitly_rejected",
+        cuda="explicitly_rejected",
+        prepared="explicitly_rejected",
+        adaptive="not_applicable",
+        capture="explicitly_rejected",
+        checkpoint="explicitly_rejected",
+        rejection_reason="dilution does not yet accept statistical particles",
+    ),
+    StatisticalCapabilityEntry(
+        key="prepared_coupled_pipeline",
+        process="pipeline",
+        strategy="MassCondensation | Coagulation (prepared)",
+        cpu="qualified",
+        warp_cpu="explicitly_rejected",
+        cuda="explicitly_rejected",
+        prepared="explicitly_rejected",
+        adaptive="not_applicable",
+        capture="explicitly_rejected",
+        checkpoint="explicitly_rejected",
+        rejection_reason=(
+            "Prepared statistical simulations currently accept a single "
+            "condensation or coagulation runnable."
+        ),
+    ),
+)
+
+
+def get_capability_entry(key: str) -> StatisticalCapabilityEntry:
+    """Look up a tracked capability row by its stable key."""
+    for entry in STATISTICAL_CAPABILITY_MATRIX:
+        if entry.key == key:
+            return entry
+    raise KeyError(f"unknown statistical capability key: {key}")

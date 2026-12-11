@@ -912,13 +912,18 @@ transfer. A particle with liquid water and zero dry mass still contributes
 to particle number.
 
 When complete evaporation cuts through a broad group, the number surviving
-is particularly sensitive to resolution. Each depleted endpoint retires its
-associated multiplicity. Set `statistical_flank_intervals` to subdivide each
-original flank into equal-number intervals before evaluating transfer.
-Compare survivor counts at increasing resolutions for such cases. A finer
-setting costs more evaluations and storage. The number of distinct solver
-points also depends on the number of chemistry subgroups per row, so row
-count alone is a poor estimate of runtime.
+is particularly sensitive to resolution. Fixed-step `MassCondensation` retires
+each completely depleted endpoint (zero dry and water mass) together with its
+associated multiplicity, while preserving dry-free water-only survivors with
+zero dry diameter. By contrast, adaptive ODE solvers (`CondensationODE` and
+`GPUCondensationODE`) keep the active node domain fixed and reject complete
+evaporation at `min_step` without retiring nodes. Set
+`statistical_flank_intervals` to subdivide each original flank into
+equal-number intervals before evaluating transfer at sharp dry evaporation
+fronts. Compare survivor counts at increasing resolutions for such cases. A
+finer setting costs more evaluations and storage. By default, fitted subgroups
+use rank-coarsened subgroup-level quadrature (at most 3 nodes per subgroup,
+preserving conditional chemistry slopes along both triangle flanks).
 
 After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
 obtain an independently owned population for each parcel's forcing.
