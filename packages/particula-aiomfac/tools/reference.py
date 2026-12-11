@@ -98,7 +98,7 @@ def expected_state(name, compiler):
     if name != "coupled-trace-bound":
         return state
     observation = read(REFERENCE / "compiler-observations" / path.name)
-    if compiler != observation["compiler"]:
+    if compiler not in observation["compiler_runs"]:
         return state
     if builder.sha(path) != observation["canonical_sha256"]:
         raise ValueError("Trace fixture changed: review the compiler observation")
