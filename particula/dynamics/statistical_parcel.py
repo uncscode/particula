@@ -22,6 +22,46 @@ from particula.particles.statistical_particle_data import (
 from particula.util.constants import GAS_CONSTANT
 
 
+def _bind_parcel_layout(
+    particles, vapors, water_index, flank_intervals, quadrature
+):
+    """Select and bind parcel quadrature within the 32 MiB dense ROS3 cap."""
+    if quadrature not in ("auto", "flank", "subgroup", "row"):
+        raise ValueError(
+            "quadrature must be 'auto', 'flank', 'subgroup', or 'row'"
+        )
+    if quadrature == "auto":
+        if flank_intervals > 1:
+            quadrature = "flank"
+        else:
+            # Stay well below the 32 MiB dense parcel ROS3 Jacobian cap
+            # (n <= 2048 -> target n <= 1536, ~18 MiB). Resident ROS3 allocates
+            # coordinates for every declared vapor lane, including disabled.
+            total_vapors = max(1, len(vapors))
+            node_budget = (1536 - 2) // total_vapors
+            layout_try, nodes_try = (
+                StatisticalCondensationLayout.from_particles(
+                    particles,
+                    water_index=water_index,
+                    flank_intervals=flank_intervals,
+                    quadrature="flank",
+                )
+            )
+            if nodes_try.n_particles <= node_budget:
+                return layout_try, nodes_try
+            quadrature = (
+                "subgroup"
+                if len(particles.boxes[0].packet["count"]) <= node_budget
+                else "row"
+            )
+    return StatisticalCondensationLayout.from_particles(
+        particles,
+        water_index=water_index,
+        flank_intervals=flank_intervals,
+        quadrature=quadrature,
+    )
+
+
 class StatisticalParcelHandoff:
     """Bind statistical flanks to physical classes of one closed wet parcel.
 
@@ -41,6 +81,7 @@ class StatisticalParcelHandoff:
         vapors: tuple[ParcelVapor, ...],
         activity_strategy: ActivityStrategy,
         flank_intervals: int = 1,
+        quadrature: str = "auto",
         height: float = 0.0,
         surface_tension: float = 0.072,
     ):
@@ -109,12 +150,8 @@ class StatisticalParcelHandoff:
         dry_air_mass = dry_pressure * volume / (RD * temperature)
         water_index = vapors[names.index("water")].material_index
         _validate_statistical_water_index(activity_strategy, water_index)
-        self._layout, self._nodes = (
-            StatisticalCondensationLayout.from_particles(
-                particles,
-                water_index=water_index,
-                flank_intervals=flank_intervals,
-            )
+        self._layout, self._nodes = _bind_parcel_layout(
+            particles, vapors, water_index, flank_intervals, quadrature
         )
         materials = list(particles.species)
         materials.insert(water_index, "water")
