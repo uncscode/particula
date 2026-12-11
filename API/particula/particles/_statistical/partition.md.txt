@@ -42,7 +42,7 @@ Assign an integer row budget within per-window bounds.
 
 - `ValueError` — The total lies outside the combined minimum and capacity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L389-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L438-L465)
 
 ## particula.particles._statistical.partition._get_chemistry_split
 
@@ -68,17 +68,17 @@ Find a two-population split along each row’s most variable coordinate.
 - Boolean upper-population assignment per member and weighted variance
 - reduction per row. A negative score marks an ineligible split.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L185-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L194-L277)
 
 ## particula.particles._statistical.partition._get_chemistry_subgroups
 
 *function*
 
 ```python
-def _get_chemistry_subgroups(segment, species_masses, species_density, order, counts, split)
+def _get_chemistry_subgroups(segment, species_masses, species_density, order, counts, split, *, charge=None, max_subgroups_per_row=4)
 ```
 
-Allocate up to four diameter-ordered subgroups per statistical row.
+Allocate diameter-ordered and charge-pure subgroups per statistical row.
 
 **Parameters**
 
@@ -88,21 +88,22 @@ Allocate up to four diameter-ordered subgroups per statistical row.
 - `order` — Source member indices in fitted row and subgroup order.
 - `counts` — Member counts for consecutive nonempty rows.
 - `split` — Whether to consider dividing a row into two chemistry populations.
+- `charge` (default: `None`) — Optional signed elementary charges by source member. When a row contains multiple distinct charge states, subgroups are partitioned by exact charge state so net charge and charge-class counts are preserved without exhausting core rows.
+- `max_subgroups_per_row` (default: `4`) — Upper bound on subgroups per row (at least 4).
 
 **Returns**
 
 - Reordered source indices, member counts per occupied subgroup and
-- owning row indices. A chemistry split shares the four positions between
-- populations.
+- owning row indices.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L271-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L280-L435)
 
 ## particula.particles._statistical.partition._get_class_allocations
 
 *function*
 
 ```python
-def _get_class_allocations(species_masses, water_mass, member_charge, species_density, blend, row_budget)
+def _get_class_allocations(species_masses, water_mass, member_charge, species_density, blend, row_budget, *, include_charge=True)
 ```
 
 Allocate rows among charge, size and composition classes.
@@ -115,6 +116,7 @@ Allocate rows among charge, size and composition classes.
 - `species_density` — Dry material densities (kg/m³) in species-column order.
 - `blend` — Dimensionless cloud allocation blend from zero to one.
 - `row_budget` — Available statistical rows in this box.
+- `include_charge` (default: `True`) — Include exact member charge in row class labels. When False, distinct charge states share a size/composition row and are separated into charge-pure subgroups.
 
 **Returns**
 
@@ -126,7 +128,7 @@ Allocate rows among charge, size and composition classes.
 - `ValueError` — The row budget is below the class count or above the member
 count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L93-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L93-L191)
 
 ## particula.particles._statistical.partition._get_fraction_priority
 
@@ -200,7 +202,7 @@ Get reproducible coordinates for dry-mass and volume ordering.
 *function*
 
 ```python
-def _partition_members(data, species_density, blend, ratio, ranks, budget)
+def _partition_members(data, species_density, blend, ratio, ranks, budget, *, include_charge=True)
 ```
 
 Partition a resolved box into species-aware rows bounded in dry mass.
@@ -213,6 +215,7 @@ Partition a resolved box into species-aware rows bounded in dry mass.
 - `ratio` — Maximum allowed ratio of largest to smallest dry member mass within a row.
 - `ranks` — Per-species empirical mass ranks, shaped (members, species).
 - `budget` — Number of available statistical rows.
+- `include_charge` (default: `True`) — Include exact member charge in row class labels.
 
 **Returns**
 
@@ -224,4 +227,4 @@ Partition a resolved box into species-aware rows bounded in dry mass.
 - `ValueError` — The requested rows cannot accommodate the classes or hard
 mass windows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L419-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L468-L589)

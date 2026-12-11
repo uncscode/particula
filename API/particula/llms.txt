@@ -179567,7 +179567,7 @@ error.
 - The same packet, updated with row inventories, quantized chemistry
 - ranks, covariance and parcel fraction-quantile corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L177-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L178-L274)
 
 ## particula.particles._statistical.composition._draw_balanced_composition
 
@@ -179590,7 +179590,7 @@ Correct composition quantiles and balance the parcel mean dry diameter.
 - Member dry species masses (kg), liquid water masses (kg) and signed
 - elementary charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L406-L559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L407-L560)
 
 ## particula.particles._statistical.composition._draw_conditional_composition
 
@@ -179612,7 +179612,7 @@ Draw conditional composition noise and restore dry species inventories.
 - Dry species masses (members, species) in kg, water (kg) and signed
 - elementary charges per member.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L329-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L330-L404)
 
 ## particula.particles._statistical.composition._get_decoded_composition
 
@@ -179633,7 +179633,7 @@ Recover subgroup masses and decode the nine joint composition ranks.
 - Subgroup packet with a full zero-sum species residual vector at each
 - row and rank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L276-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L277-L292)
 
 ## particula.particles._statistical.composition._get_mass_weighted_quantiles
 
@@ -179654,7 +179654,7 @@ Interpolate fraction quantiles at mass-weighted cumulative midpoints.
 
 - Array of 65 quantiles per species, with shape (65, species).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L152-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L153-L175)
 
 ## particula.particles._statistical.composition._get_subgroup_inventories
 
@@ -179675,7 +179675,7 @@ Recover subgroup inventories from row totals and integer mass shares.
 - Packet view with subgroup dry totals (kg), free species fractions,
 - slope reference indices and water masses (kg). Other fields are shared.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L104-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L105-L150)
 
 ## particula.particles._statistical.composition._pack_row_inventories
 
@@ -179702,7 +179702,7 @@ Encode row inventories and apportion each species among its subgroups.
 - `ArithmeticError` — Integer shares lose mass or alter species occupancy.
 - `ValueError` — A positive independent mass fraction underflows float32.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L12-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L12-L102)
 
 ## particula.particles._statistical.composition._repair_member_masses
 
@@ -179726,7 +179726,7 @@ Repair invalid members and restore affected subgroup inventories.
 
 - The updated member-by-species array in kg.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L294-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L295-L327)
 
 ---
 
@@ -180164,7 +180164,7 @@ WINDOWS = (1.05 ** 3, 1.1 ** 3, 1.2 ** 3)
 *function*
 
 ```python
-def _adjust_member_groups(data, density, registry, groups, split, packet, ranks, labels, ratio, attempts)
+def _adjust_member_groups(data, density, registry, groups, split, packet, ranks, labels, ratio, attempts, *, include_charge=True, max_subgroups_per_row=4)
 ```
 
 Refit accepted split/merge proposals while guarding the diameter CDFs.
@@ -180181,20 +180181,22 @@ Refit accepted split/merge proposals while guarding the diameter CDFs.
 - `labels` — Source member class labels that merges must preserve.
 - `ratio` — Maximum allowed ratio of largest to smallest dry member mass within a row.
 - `attempts` — Maximum number of direct split/merge attempts per feasible candidate.
+- `include_charge` (default: `True`) — Whether rows are charge-pure boundaries.
+- `max_subgroups_per_row` (default: `4`) — Upper bound on subgroups per row.
 
 **Returns**
 
 - The accepted packet after the attempt budget, or the input packet when
 - no proposal improves the score.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L92-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L104-L218)
 
 ## particula.particles._statistical.fit._fit_member_groups
 
 *function*
 
 ```python
-def _fit_member_groups(data, density, registry, groups, split, rank_delta=None)
+def _fit_member_groups(data, density, registry, groups, split, rank_delta=None, *, max_subgroups_per_row=4)
 ```
 
 Fit subgroup mass triangles and calibrate composition within each row.
@@ -180207,20 +180209,21 @@ Fit subgroup mass triangles and calibrate composition within each row.
 - `groups` — Ordered sequence of arrays of source member indices, one per fitted row.
 - `split` — Whether to consider dividing a row into two chemistry populations.
 - `rank_delta` (default: `None`) — Optional previously calibrated fraction-quantile corrections (65, species).
+- `max_subgroups_per_row` (default: `4`) — Upper bound on subgroups per row (at least 4).
 
 **Returns**
 
 - Calibrated row packet with subgroup membership, composition ranks,
 - mixing entropies and dry-diameter targets.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L43-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L43-L101)
 
 ## particula.particles._statistical.fit._fit_statistical_box
 
 *function*
 
 ```python
-def _fit_statistical_box(data, density, registry, budget, windows, attempts)
+def _fit_statistical_box(data, density, registry, budget, windows, attempts, *, max_subgroups_per_row=None)
 ```
 
 Select the mass window and diameter correction for one resolved box.
@@ -180233,6 +180236,7 @@ Select the mass window and diameter correction for one resolved box.
 - `budget` — Number of available statistical rows.
 - `windows` — Candidate hard upper ratios of largest to smallest grouping mass.
 - `attempts` — Maximum number of direct split/merge attempts per feasible candidate.
+- `max_subgroups_per_row` (default: `None`) — Optional explicit upper bound on subgroups per row (in ``4..256``). Defaults to 4 for neutral/bipolar fits that separate charge by row, or expands automatically to keep multi-charge ladders within the row budget.
 
 **Returns**
 
@@ -180244,7 +180248,7 @@ Select the mass window and diameter correction for one resolved box.
 
 - `ValueError` — No candidate mass window fits the available rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L227-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L252-L414)
 
 ## particula.particles._statistical.fit._get_calibration_loss
 
@@ -180269,7 +180273,7 @@ Score seeded reconstructions against resolved fraction spectra.
 - Mean loss over seeds in percentage points. Window selection uses mean
 - absolute error; diameter calibration sums RMS and peak absolute errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L196-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L221-L249)
 
 ## particula.particles._statistical.fit._get_dry_mass_fraction_cdfs
 
@@ -180679,7 +180683,7 @@ class _DirectFitObjective
 
 Score direct group moves against the original resolved distribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L59-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L59-L344)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.classes
 
@@ -180689,7 +180693,7 @@ Score direct group moves against the original resolved distribution.
 classes = classes
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L143-L143)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.curve_normalization
 
@@ -180699,7 +180703,7 @@ classes = classes
 curve_normalization = np.r_[np.full(len(diameter_cutoffs), len(mass)), np.full(len(diameter_cutoffs), mass.sum()), np.repeat(data[0].sum(0), len(diameter_cutoffs)), np.full(cuts.size, mass.sum())]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L108-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L111-L116)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.data
 
@@ -180709,7 +180713,7 @@ curve_normalization = np.r_[np.full(len(diameter_cutoffs), len(mass)), np.full(l
 data = data
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L78-L78)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.grid
 
@@ -180719,17 +180723,17 @@ data = data
 grid = (diameter_cutoffs, cuts)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L110-L110)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.label
 
 *attribute* · *instance attribute*
 
 ```python
-label = np.unique(np.column_stack((data[2], data[0].argmax(1), np.digitize(wet_diameter, [2e-06, 0.0001]) * data[1] > 0, mask)), axis=0, return_inverse=True)[1]
+label = np.unique(np.column_stack(label_columns), axis=0, return_inverse=True)[1]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L119-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L136-L140)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.mass
 
@@ -180739,7 +180743,7 @@ label = np.unique(np.column_stack((data[2], data[0].argmax(1), np.digitize(wet_d
 mass = mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L131-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L141-L141)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.ranks
 
@@ -180749,7 +180753,7 @@ mass = mass
 ranks = ranks
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L142-L142)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.ratio
 
@@ -180759,7 +180763,7 @@ ranks = ranks
 ratio = ratio
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L144-L144)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.species_density
 
@@ -180769,14 +180773,14 @@ ratio = ratio
 species_density = packet['rho']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L82-L82)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.__init__
 
 *method*
 
 ```python
-def __init__(data, packet, ranks, classes, ratio)
+def __init__(data, packet, ranks, classes, ratio, *, include_charge=True)
 ```
 
 Build comparison grids and normalization from one resolved box.
@@ -180788,8 +180792,9 @@ Build comparison grids and normalization from one resolved box.
 - `ranks` — Per-species empirical mass ranks, shaped (members, species).
 - `classes` — Partition label per source member, retained as a hard merge boundary.
 - `ratio` — Maximum allowed ratio of largest to smallest dry member mass within a row.
+- `include_charge` (default: `True`) — Include exact member charge in row merge labels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L62-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L62-L144)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._get_curve_residuals
 
@@ -180812,7 +180817,7 @@ cutoffs.
 - Four family losses (pp), signed row-by-cutoff residuals (pp), and
 - the resolved and fitted extensive matrices (counts or kg).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L136-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L146-L171)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._get_selection_score
 
@@ -180833,7 +180838,7 @@ fractions.
 
 - Scalar weighted mean loss in percentage points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L181-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L191-L201)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._get_threshold_weights
 
@@ -180850,7 +180855,7 @@ Allocate comparison weight across diameter and species thresholds.
 - One weight per concatenated cutoff. Fraction-spectrum thresholds
 - receive twice the weight of each other curve family.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L163-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L173-L189)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._propose_group_moves
 
@@ -180876,7 +180881,7 @@ error.
 - Updated groups and number of disjoint split/merge moves. The total
 - row count stays fixed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L193-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L203-L344)
 
 ## particula.particles._statistical.optimize._apply_moves
 
@@ -180898,7 +180903,7 @@ Apply disjoint donor merges and recipient splits in row order.
 
 - New ordered list of source member groups.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L337-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L347-L368)
 
 ## particula.particles._statistical.optimize._get_dry_coordinates
 
@@ -181370,7 +181375,7 @@ Assign an integer row budget within per-window bounds.
 
 - `ValueError` — The total lies outside the combined minimum and capacity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L389-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L438-L465)
 
 ## particula.particles._statistical.partition._get_chemistry_split
 
@@ -181396,17 +181401,17 @@ Find a two-population split along each row’s most variable coordinate.
 - Boolean upper-population assignment per member and weighted variance
 - reduction per row. A negative score marks an ineligible split.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L185-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L194-L277)
 
 ## particula.particles._statistical.partition._get_chemistry_subgroups
 
 *function*
 
 ```python
-def _get_chemistry_subgroups(segment, species_masses, species_density, order, counts, split)
+def _get_chemistry_subgroups(segment, species_masses, species_density, order, counts, split, *, charge=None, max_subgroups_per_row=4)
 ```
 
-Allocate up to four diameter-ordered subgroups per statistical row.
+Allocate diameter-ordered and charge-pure subgroups per statistical row.
 
 **Parameters**
 
@@ -181416,21 +181421,22 @@ Allocate up to four diameter-ordered subgroups per statistical row.
 - `order` — Source member indices in fitted row and subgroup order.
 - `counts` — Member counts for consecutive nonempty rows.
 - `split` — Whether to consider dividing a row into two chemistry populations.
+- `charge` (default: `None`) — Optional signed elementary charges by source member. When a row contains multiple distinct charge states, subgroups are partitioned by exact charge state so net charge and charge-class counts are preserved without exhausting core rows.
+- `max_subgroups_per_row` (default: `4`) — Upper bound on subgroups per row (at least 4).
 
 **Returns**
 
 - Reordered source indices, member counts per occupied subgroup and
-- owning row indices. A chemistry split shares the four positions between
-- populations.
+- owning row indices.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L271-L386)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L280-L435)
 
 ## particula.particles._statistical.partition._get_class_allocations
 
 *function*
 
 ```python
-def _get_class_allocations(species_masses, water_mass, member_charge, species_density, blend, row_budget)
+def _get_class_allocations(species_masses, water_mass, member_charge, species_density, blend, row_budget, *, include_charge=True)
 ```
 
 Allocate rows among charge, size and composition classes.
@@ -181443,6 +181449,7 @@ Allocate rows among charge, size and composition classes.
 - `species_density` — Dry material densities (kg/m³) in species-column order.
 - `blend` — Dimensionless cloud allocation blend from zero to one.
 - `row_budget` — Available statistical rows in this box.
+- `include_charge` (default: `True`) — Include exact member charge in row class labels. When False, distinct charge states share a size/composition row and are separated into charge-pure subgroups.
 
 **Returns**
 
@@ -181454,7 +181461,7 @@ Allocate rows among charge, size and composition classes.
 - `ValueError` — The row budget is below the class count or above the member
 count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L93-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L93-L191)
 
 ## particula.particles._statistical.partition._get_fraction_priority
 
@@ -181528,7 +181535,7 @@ Get reproducible coordinates for dry-mass and volume ordering.
 *function*
 
 ```python
-def _partition_members(data, species_density, blend, ratio, ranks, budget)
+def _partition_members(data, species_density, blend, ratio, ranks, budget, *, include_charge=True)
 ```
 
 Partition a resolved box into species-aware rows bounded in dry mass.
@@ -181541,6 +181548,7 @@ Partition a resolved box into species-aware rows bounded in dry mass.
 - `ratio` — Maximum allowed ratio of largest to smallest dry member mass within a row.
 - `ranks` — Per-species empirical mass ranks, shaped (members, species).
 - `budget` — Number of available statistical rows.
+- `include_charge` (default: `True`) — Include exact member charge in row class labels.
 
 **Returns**
 
@@ -181552,7 +181560,7 @@ Partition a resolved box into species-aware rows bounded in dry mass.
 - `ValueError` — The requested rows cannot accommodate the classes or hard
 mass windows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L419-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/partition.py#L468-L589)
 
 ---
 
@@ -194499,7 +194507,7 @@ contain zero live rows. The population read pads unused capacity with zero.
 - `buffer_capacity` (`int`) — Additional rows reserved for incoming material, particle sources and coagulation daughters.
 - `box_ids` (`tuple[int, ...] | None`) — Stable physical box identifiers used by the RNG streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L346-L754)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L357-L775)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.box_ids
 
@@ -194509,7 +194517,7 @@ contain zero live rows. The population read pads unused capacity with zero.
 box_ids: tuple[int, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L368-L368)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L379-L379)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.boxes
 
@@ -194519,7 +194527,7 @@ box_ids: tuple[int, ...] | None = None
 boxes: tuple[StatisticalParticleBox, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L363-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L374-L374)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.buffer_capacity
 
@@ -194529,7 +194537,7 @@ boxes: tuple[StatisticalParticleBox, ...]
 buffer_capacity: int = 384
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L367-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L378-L378)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.capacity
 
@@ -194539,7 +194547,7 @@ buffer_capacity: int = 384
 capacity: int = 512
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L366-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L377-L377)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.distribution_type
 
@@ -194549,7 +194557,7 @@ capacity: int = 512
 distribution_type: str = 'statistical_particle'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L369-L369)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L380-L380)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.distributions
 
@@ -194559,7 +194567,7 @@ distribution_type: str = 'statistical_particle'
 distributions = get_distributions
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L753-L753)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L774-L774)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.mass_weighted_diameter
 
@@ -194569,7 +194577,7 @@ distributions = get_distributions
 mass_weighted_diameter = get_mass_weighted_diameter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L754-L754)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L775-L775)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species
 
@@ -194579,7 +194587,7 @@ mass_weighted_diameter = get_mass_weighted_diameter
 species: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L364-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L375-L375)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.volume
 
@@ -194589,7 +194597,7 @@ species: tuple[str, ...]
 volume: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L365-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L376-L376)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.charge_inventory
 
@@ -194601,7 +194609,7 @@ charge_inventory
 
 Net elementary charges per box, including buffered particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L494-L505)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L505-L516)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.density
 
@@ -194613,7 +194621,7 @@ density
 
 Dry material densities (kg/m³), returned detached.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L458-L460)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L469-L471)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.n_boxes
 
@@ -194625,7 +194633,7 @@ n_boxes
 
 Number of independent physical boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L443-L445)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L454-L456)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.n_particles
 
@@ -194637,7 +194645,7 @@ n_particles
 
 Allocated row capacity per box, including the buffer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L453-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L464-L466)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.n_species
 
@@ -194649,7 +194657,7 @@ n_species
 
 Number of dry particle materials.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L448-L450)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L459-L461)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.number_density
 
@@ -194661,7 +194669,7 @@ number_density
 
 Total represented particle count per cubic metre of air, by box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L472-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L483-L485)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.population
 
@@ -194673,7 +194681,7 @@ population
 
 Detached extensive physical counts by box and statistical row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L463-L469)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L474-L480)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species_mass_density
 
@@ -194685,7 +194693,7 @@ species_mass_density
 
 Dry mass (kg/m³ of air), indexed by box and dry species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L482-L484)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L493-L495)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species_mass_inventory
 
@@ -194697,7 +194705,7 @@ species_mass_inventory
 
 Represented mass (kg), indexed by box and dry species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L477-L479)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L488-L490)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.water_mass_inventory
 
@@ -194709,7 +194717,7 @@ water_mass_inventory
 
 Extensive liquid water in kg per box, including buffered material.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L487-L491)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L498-L502)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.__init__
 
@@ -194736,7 +194744,7 @@ Assign positional box IDs when omitted and validate the population.
 - `ValueError` — The supplied population fails representation
 validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L371-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L382-L391)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.copy
 
@@ -194752,14 +194760,14 @@ Copy each physical box independently, even with a shared source box.
 
 - Independent statistical population with the same box and row IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L507-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L518-L528)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.from_resolved
 
 *method* · *classmethod*
 
 ```python
-def from_resolved(particles: ParticleData, *, species, water_index=None, registry=None, capacity=512, buffer_capacity=384, windows=None, attempts=20)
+def from_resolved(particles: ParticleData, *, species, water_index=None, registry=None, capacity=512, buffer_capacity=384, windows=None, attempts=20, max_subgroups_per_row=None)
 ```
 
 Fit tagged resolved slots in each box independently.
@@ -194792,7 +194800,7 @@ require equal active source weights.
 - `ValueError` — For malformed inputs, unequal active weights in
 a compressed fit, or an infeasible row budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L519-L638)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L530-L659)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.get_distributions
 
@@ -194824,7 +194832,7 @@ cutoffs.
 - `ValueError` — Cutoffs are nonfinite, unordered, outside their domains
 or not one-dimensional.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L694-L736)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L715-L757)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.get_mass_weighted_diameter
 
@@ -194840,7 +194848,7 @@ Average stored subgroup dry diameters by represented dry mass.
 
 - One diameter (m) per box, or NaN for an empty box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L738-L750)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L759-L771)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.materialize
 
@@ -194870,7 +194878,7 @@ draw.
 
 - `ValueError` — The diagnostic seed is negative or is not an integer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L664-L692)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L685-L713)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.next_physics_seed
 
@@ -194895,7 +194903,7 @@ Advance one box-local RNG counter and return its next physics seed.
 
 - `OverflowError` — The unsigned 64-bit draw counter is exhausted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L640-L662)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L661-L683)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.validate_representation
 
@@ -194913,7 +194921,7 @@ state.
 - `ValueError` — Box IDs, materials, capacities, volumes or any packet
 field violate the statistical storage contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L382-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L393-L451)
 
 ## particula.particles.statistical_particle_data._check_shares
 
@@ -194935,7 +194943,7 @@ Validate encoded dry and water shares against subgroup occupancy.
 - `ValueError` — An empty subgroup or absent species receives mass, or an
 occupied subgroup contains no dry mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L888-L922)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L909-L944)
 
 ## particula.particles.statistical_particle_data._check_singletons
 
@@ -194959,7 +194967,7 @@ Verify exact singleton masses against the fitted row inventories.
 - `ValueError` — Exact masses have invalid shape, dtype or inventory, or a
 row represents multiple members.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L809-L833)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L830-L854)
 
 ## particula.particles.statistical_particle_data._check_v3_field_schemas
 
@@ -194971,7 +194979,7 @@ def _check_v3_field_schemas(packet, row_count, subgroup_count, species)
 
 Validate array shapes, dtypes and finiteness for all v3 schema keys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L265-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L265-L288)
 
 ## particula.particles.statistical_particle_data._get_active_members
 
@@ -195001,7 +195009,7 @@ Extract active resolved members in contiguous dry-species order.
 - `ValueError` — A slot has invalid charge, mass or weight, an inactive slot
 retains material or charge, or an active slot lacks dry mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L757-L806)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L778-L827)
 
 ## particula.particles.statistical_particle_data._get_field_shape
 
@@ -195052,7 +195060,7 @@ water.
 - `ValueError` — The water index or density, dry species count or registry
 IDs are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L836-L885)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L857-L906)
 
 ## particula.particles.statistical_particle_data._get_packet_dimensions
 
@@ -195123,7 +195131,7 @@ arrays.
 - `NotImplementedError` — The supplied process has no statistical particle
 implementation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L925-L940)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L947-L962)
 
 ## particula.particles.statistical_particle_data._validate_v3_packet
 
@@ -195149,7 +195157,7 @@ Validate a version-three fitted or singleton statistical packet.
 - `ValueError` — A field, mass share, exact mass or subgroup count is
 inconsistent with the version-three layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L283-L343)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L291-L354)
 
 ---
 
@@ -195439,7 +195447,7 @@ change. A core or buffer slot holds a bounded mixture of these subgroups.
 Input populations remain independently usable. Session species order is
 ascending stable material ID. Volume is the original air volume in m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L144-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L166-L810)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._check_exchange
 
@@ -195459,7 +195467,7 @@ Validate the donor and require two distinct physical parcels.
 
 - `ValueError` — The donor or the pair configuration is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L348-L359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L393-L404)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._check_parcel
 
@@ -195479,7 +195487,7 @@ Validate a session-local parcel index before staging a transaction.
 
 - `ValueError` — The index does not identify either parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L336-L346)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L381-L391)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._get_cloud_target
 
@@ -195499,7 +195507,7 @@ Get the cloud allocation from wet subgroup counts.
 
 - Cloud allocation in [0, 1] from the wet representative diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L700-L714)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L745-L759)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._get_priority
 
@@ -195520,7 +195528,7 @@ Calculate allocation priority at candidate subgroup weights.
 
 - One normalized priority per catalog subgroup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L596-L611)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L641-L656)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._initialize_catalog
 
@@ -195532,7 +195540,7 @@ def _initialize_catalog()
 
 Index the owned source subgroups and initialize parcel ledgers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L251-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L293-L379)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.exchange
 
@@ -195554,14 +195562,14 @@ Transfer an extensive fraction of each donor subgroup atomically.
 - `ValueError` — Invalid parcel or fraction.
 - `OverflowError` — The receiving capacity or float64 range is exhausted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L613-L698)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L658-L743)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.from_populations
 
 *method* · *classmethod*
 
 ```python
-def from_populations(first, second=None, *, boxes=None, diameter_ratio=1.1, subgroups_per_row=8)
+def from_populations(first, second=None, *, boxes=None, diameter_ratio=1.1, subgroups_per_row=None)
 ```
 
 Start a transport session from one or two independent CPU fits.
@@ -195572,7 +195580,7 @@ Start a transport session from one or two independent CPU fits.
 - `second` (default: `None`) — Optional second population for parcel exchange.
 - `boxes` (default: `None`) — Source box indices in parcel order. Defaults to zero.
 - `diameter_ratio` (default: `1.1`) — Maximum joint representative dry diameter ratio for a newly mapped or merged row.
-- `subgroups_per_row` (default: `8`) — Compact subgroup limit in a newly formed row.
+- `subgroups_per_row` (default: `None`) — Compact subgroup limit in a newly formed row. Defaults to ``max(8, max_source_subgroups_per_row)`` so multi-charge rows are admitted without truncation.
 
 **Returns**
 
@@ -195582,7 +195590,7 @@ Start a transport session from one or two independent CPU fits.
 
 - `ValueError` — Invalid source, material binding or layout control.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L154-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L176-L291)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_distributions
 
@@ -195612,7 +195620,7 @@ Integrate original conditional shapes at the current multiplicities.
 
 - `ValueError` — The parcel index or cutoff grids are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L535-L594)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L580-L639)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_inventory
 
@@ -195633,7 +195641,7 @@ Get the physical inventory of every core and buffered subgroup once.
 - Represented number, dry species masses (kg), water (kg), net charge
 - in elementary charges and number density (m⁻³).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L361-L380)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L406-L425)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_inventories
 
@@ -195657,7 +195665,7 @@ Read extensive counts, masses and charges for the current live rows.
 - follow StatisticalParticleBox. Directly rebuilt overflow rows have
 - incoming role 3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L494-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L539-L578)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_members
 
@@ -195677,7 +195685,7 @@ Inspect stable source subgroup IDs in each live statistical row.
 
 - Detached arrays of catalog indices in core then overflow row order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L382-L400)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L427-L445)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.regroup
 
@@ -195699,7 +195707,7 @@ Check the allocation gap and move feasible boundaries directly.
 
 - Allocation gaps in points and requested and actual move counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L716-L765)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L761-L810)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.to_statistical_particles
 
@@ -195721,7 +195729,7 @@ Detach one live parcel for native condensation and future transport.
 - incoming multiplicities and current allocation are independently
 - owned. Material columns use the common stable registry order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L402-L492)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L447-L537)
 
 ## particula.particles.statistical_transport._get_allocation_update
 
@@ -195815,6 +195823,18 @@ Validate a scalar fraction for exchange or allocation.
 - `ValueError` — The input lies outside its scalar domain.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L38-L57)
+
+## particula.particles.statistical_transport._inspect_source_subgroups
+
+*function*
+
+```python
+def _inspect_source_subgroups(sources)
+```
+
+Return max subgroups per row and whether any row holds mixed charges.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L144-L163)
 
 ---
 

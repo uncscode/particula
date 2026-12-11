@@ -31,7 +31,7 @@ WINDOWS = (1.05 ** 3, 1.1 ** 3, 1.2 ** 3)
 *function*
 
 ```python
-def _adjust_member_groups(data, density, registry, groups, split, packet, ranks, labels, ratio, attempts)
+def _adjust_member_groups(data, density, registry, groups, split, packet, ranks, labels, ratio, attempts, *, include_charge=True, max_subgroups_per_row=4)
 ```
 
 Refit accepted split/merge proposals while guarding the diameter CDFs.
@@ -48,20 +48,22 @@ Refit accepted split/merge proposals while guarding the diameter CDFs.
 - `labels` — Source member class labels that merges must preserve.
 - `ratio` — Maximum allowed ratio of largest to smallest dry member mass within a row.
 - `attempts` — Maximum number of direct split/merge attempts per feasible candidate.
+- `include_charge` (default: `True`) — Whether rows are charge-pure boundaries.
+- `max_subgroups_per_row` (default: `4`) — Upper bound on subgroups per row.
 
 **Returns**
 
 - The accepted packet after the attempt budget, or the input packet when
 - no proposal improves the score.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L92-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L104-L218)
 
 ## particula.particles._statistical.fit._fit_member_groups
 
 *function*
 
 ```python
-def _fit_member_groups(data, density, registry, groups, split, rank_delta=None)
+def _fit_member_groups(data, density, registry, groups, split, rank_delta=None, *, max_subgroups_per_row=4)
 ```
 
 Fit subgroup mass triangles and calibrate composition within each row.
@@ -74,20 +76,21 @@ Fit subgroup mass triangles and calibrate composition within each row.
 - `groups` — Ordered sequence of arrays of source member indices, one per fitted row.
 - `split` — Whether to consider dividing a row into two chemistry populations.
 - `rank_delta` (default: `None`) — Optional previously calibrated fraction-quantile corrections (65, species).
+- `max_subgroups_per_row` (default: `4`) — Upper bound on subgroups per row (at least 4).
 
 **Returns**
 
 - Calibrated row packet with subgroup membership, composition ranks,
 - mixing entropies and dry-diameter targets.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L43-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L43-L101)
 
 ## particula.particles._statistical.fit._fit_statistical_box
 
 *function*
 
 ```python
-def _fit_statistical_box(data, density, registry, budget, windows, attempts)
+def _fit_statistical_box(data, density, registry, budget, windows, attempts, *, max_subgroups_per_row=None)
 ```
 
 Select the mass window and diameter correction for one resolved box.
@@ -100,6 +103,7 @@ Select the mass window and diameter correction for one resolved box.
 - `budget` — Number of available statistical rows.
 - `windows` — Candidate hard upper ratios of largest to smallest grouping mass.
 - `attempts` — Maximum number of direct split/merge attempts per feasible candidate.
+- `max_subgroups_per_row` (default: `None`) — Optional explicit upper bound on subgroups per row (in ``4..256``). Defaults to 4 for neutral/bipolar fits that separate charge by row, or expands automatically to keep multi-charge ladders within the row budget.
 
 **Returns**
 
@@ -111,7 +115,7 @@ Select the mass window and diameter correction for one resolved box.
 
 - `ValueError` — No candidate mass window fits the available rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L227-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L252-L414)
 
 ## particula.particles._statistical.fit._get_calibration_loss
 
@@ -136,7 +140,7 @@ Score seeded reconstructions against resolved fraction spectra.
 - Mean loss over seeds in percentage points. Window selection uses mean
 - absolute error; diameter calibration sums RMS and peak absolute errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L196-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/fit.py#L221-L249)
 
 ## particula.particles._statistical.fit._get_dry_mass_fraction_cdfs
 

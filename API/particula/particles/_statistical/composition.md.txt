@@ -41,7 +41,7 @@ error.
 - The same packet, updated with row inventories, quantized chemistry
 - ranks, covariance and parcel fraction-quantile corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L177-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L178-L274)
 
 ## particula.particles._statistical.composition._draw_balanced_composition
 
@@ -64,7 +64,7 @@ Correct composition quantiles and balance the parcel mean dry diameter.
 - Member dry species masses (kg), liquid water masses (kg) and signed
 - elementary charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L406-L559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L407-L560)
 
 ## particula.particles._statistical.composition._draw_conditional_composition
 
@@ -86,7 +86,7 @@ Draw conditional composition noise and restore dry species inventories.
 - Dry species masses (members, species) in kg, water (kg) and signed
 - elementary charges per member.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L329-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L330-L404)
 
 ## particula.particles._statistical.composition._get_decoded_composition
 
@@ -107,7 +107,7 @@ Recover subgroup masses and decode the nine joint composition ranks.
 - Subgroup packet with a full zero-sum species residual vector at each
 - row and rank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L276-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L277-L292)
 
 ## particula.particles._statistical.composition._get_mass_weighted_quantiles
 
@@ -128,7 +128,7 @@ Interpolate fraction quantiles at mass-weighted cumulative midpoints.
 
 - Array of 65 quantiles per species, with shape (65, species).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L152-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L153-L175)
 
 ## particula.particles._statistical.composition._get_subgroup_inventories
 
@@ -149,7 +149,7 @@ Recover subgroup inventories from row totals and integer mass shares.
 - Packet view with subgroup dry totals (kg), free species fractions,
 - slope reference indices and water masses (kg). Other fields are shared.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L104-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L105-L150)
 
 ## particula.particles._statistical.composition._pack_row_inventories
 
@@ -176,7 +176,7 @@ Encode row inventories and apportion each species among its subgroups.
 - `ArithmeticError` — Integer shares lose mass or alter species occupancy.
 - `ValueError` — A positive independent mass fraction underflows float32.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L12-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L12-L102)
 
 ## particula.particles._statistical.composition._repair_member_masses
 
@@ -200,4 +200,4 @@ Repair invalid members and restore affected subgroup inventories.
 
 - The updated member-by-species array in kg.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L294-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/composition.py#L295-L327)

@@ -16,7 +16,7 @@ class _DirectFitObjective
 
 Score direct group moves against the original resolved distribution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L59-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L59-L344)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.classes
 
@@ -26,7 +26,7 @@ Score direct group moves against the original resolved distribution.
 classes = classes
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L143-L143)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.curve_normalization
 
@@ -36,7 +36,7 @@ classes = classes
 curve_normalization = np.r_[np.full(len(diameter_cutoffs), len(mass)), np.full(len(diameter_cutoffs), mass.sum()), np.repeat(data[0].sum(0), len(diameter_cutoffs)), np.full(cuts.size, mass.sum())]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L108-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L111-L116)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.data
 
@@ -46,7 +46,7 @@ curve_normalization = np.r_[np.full(len(diameter_cutoffs), len(mass)), np.full(l
 data = data
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L78-L78)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.grid
 
@@ -56,17 +56,17 @@ data = data
 grid = (diameter_cutoffs, cuts)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L110-L110)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.label
 
 *attribute* · *instance attribute*
 
 ```python
-label = np.unique(np.column_stack((data[2], data[0].argmax(1), np.digitize(wet_diameter, [2e-06, 0.0001]) * data[1] > 0, mask)), axis=0, return_inverse=True)[1]
+label = np.unique(np.column_stack(label_columns), axis=0, return_inverse=True)[1]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L119-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L136-L140)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.mass
 
@@ -76,7 +76,7 @@ label = np.unique(np.column_stack((data[2], data[0].argmax(1), np.digitize(wet_d
 mass = mass
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L131-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L141-L141)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.ranks
 
@@ -86,7 +86,7 @@ mass = mass
 ranks = ranks
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L142-L142)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.ratio
 
@@ -96,7 +96,7 @@ ranks = ranks
 ratio = ratio
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L144-L144)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.species_density
 
@@ -106,14 +106,14 @@ ratio = ratio
 species_density = packet['rho']
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L82-L82)
 
 ### particula.particles._statistical.optimize._DirectFitObjective.__init__
 
 *method*
 
 ```python
-def __init__(data, packet, ranks, classes, ratio)
+def __init__(data, packet, ranks, classes, ratio, *, include_charge=True)
 ```
 
 Build comparison grids and normalization from one resolved box.
@@ -125,8 +125,9 @@ Build comparison grids and normalization from one resolved box.
 - `ranks` — Per-species empirical mass ranks, shaped (members, species).
 - `classes` — Partition label per source member, retained as a hard merge boundary.
 - `ratio` — Maximum allowed ratio of largest to smallest dry member mass within a row.
+- `include_charge` (default: `True`) — Include exact member charge in row merge labels.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L62-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L62-L144)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._get_curve_residuals
 
@@ -149,7 +150,7 @@ cutoffs.
 - Four family losses (pp), signed row-by-cutoff residuals (pp), and
 - the resolved and fitted extensive matrices (counts or kg).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L136-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L146-L171)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._get_selection_score
 
@@ -170,7 +171,7 @@ fractions.
 
 - Scalar weighted mean loss in percentage points.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L181-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L191-L201)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._get_threshold_weights
 
@@ -187,7 +188,7 @@ Allocate comparison weight across diameter and species thresholds.
 - One weight per concatenated cutoff. Fraction-spectrum thresholds
 - receive twice the weight of each other curve family.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L163-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L173-L189)
 
 ### particula.particles._statistical.optimize._DirectFitObjective._propose_group_moves
 
@@ -213,7 +214,7 @@ error.
 - Updated groups and number of disjoint split/merge moves. The total
 - row count stays fixed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L193-L334)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L203-L344)
 
 ## particula.particles._statistical.optimize._apply_moves
 
@@ -235,7 +236,7 @@ Apply disjoint donor merges and recipient splits in row order.
 
 - New ordered list of source member groups.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L337-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/optimize.py#L347-L368)
 
 ## particula.particles._statistical.optimize._get_dry_coordinates
 
