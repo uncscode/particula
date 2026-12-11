@@ -44,7 +44,7 @@ impose knot boundaries; opaque discontinuous callbacks require explicit
 step boundaries. No arbitrary/stochastic runnable is adapted.
 Capture is unsupported because each trial reads control reductions on host.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L38-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L38-L653)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._atol
 
@@ -577,7 +577,7 @@ Restore a statistical packet using only accepted physical state.
 - Detached aerosol in the input representation. Each statistical
 - parcel clock advances by the accepted elapsed time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L636-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L636-L653)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._status
 

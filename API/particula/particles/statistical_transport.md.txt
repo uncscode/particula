@@ -23,7 +23,7 @@ Outcome of an allocation check in one box.
 - `requested` (`int`) — Row moves requested by the controller.
 - `moved` (`int`) — Feasible row moves performed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L31-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L21-L35)
 
 ### particula.particles.statistical_transport.RegroupResult.gap
 
@@ -33,7 +33,7 @@ Outcome of an allocation check in one box.
 gap: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L32-L32)
 
 ### particula.particles.statistical_transport.RegroupResult.moved
 
@@ -43,7 +43,7 @@ gap: float
 moved: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L35-L35)
 
 ### particula.particles.statistical_transport.RegroupResult.remaining_gap
 
@@ -53,7 +53,7 @@ moved: int
 remaining_gap: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L33-L33)
 
 ### particula.particles.statistical_transport.RegroupResult.requested
 
@@ -63,7 +63,7 @@ remaining_gap: float
 requested: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L34-L34)
 
 ### particula.particles.statistical_transport.RegroupResult.__init__
 
@@ -91,7 +91,7 @@ change. A core or buffer slot holds a bounded mixture of these subgroups.
 Input populations remain independently usable. Session species order is
 ascending stable material ID. Volume is the original air volume in m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L163-L793)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L144-L765)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._check_exchange
 
@@ -111,7 +111,7 @@ Validate the donor and require two distinct physical parcels.
 
 - `ValueError` — The donor or the pair configuration is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L363-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L348-L359)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._check_parcel
 
@@ -131,7 +131,7 @@ Validate a session-local parcel index before staging a transaction.
 
 - `ValueError` — The index does not identify either parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L351-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L336-L346)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._get_cloud_target
 
@@ -151,7 +151,7 @@ Get the cloud allocation from wet subgroup counts.
 
 - Cloud allocation in [0, 1] from the wet representative diameter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L728-L742)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L700-L714)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._get_priority
 
@@ -172,7 +172,7 @@ Calculate allocation priority at candidate subgroup weights.
 
 - One normalized priority per catalog subgroup.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L638-L653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L596-L611)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport._initialize_catalog
 
@@ -184,7 +184,7 @@ def _initialize_catalog()
 
 Index the owned source subgroups and initialize parcel ledgers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L270-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L251-L334)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.exchange
 
@@ -206,7 +206,7 @@ Transfer an extensive fraction of each donor subgroup atomically.
 - `ValueError` — Invalid parcel or fraction.
 - `OverflowError` — The receiving capacity or float64 range is exhausted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L655-L726)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L613-L698)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.from_populations
 
@@ -234,7 +234,7 @@ Start a transport session from one or two independent CPU fits.
 
 - `ValueError` — Invalid source, material binding or layout control.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L173-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L154-L249)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_distributions
 
@@ -264,7 +264,7 @@ Integrate original conditional shapes at the current multiplicities.
 
 - `ValueError` — The parcel index or cutoff grids are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L550-L636)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L535-L594)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_inventory
 
@@ -285,7 +285,7 @@ Get the physical inventory of every core and buffered subgroup once.
 - Represented number, dry species masses (kg), water (kg), net charge
 - in elementary charges and number density (m⁻³).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L376-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L361-L380)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_inventories
 
@@ -309,7 +309,7 @@ Read extensive counts, masses and charges for the current live rows.
 - follow StatisticalParticleBox. Directly rebuilt overflow rows have
 - incoming role 3.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L509-L548)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L494-L533)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.get_row_members
 
@@ -329,7 +329,7 @@ Inspect stable source subgroup IDs in each live statistical row.
 
 - Detached arrays of catalog indices in core then overflow row order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L397-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L382-L400)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.regroup
 
@@ -351,7 +351,7 @@ Check the allocation gap and move feasible boundaries directly.
 
 - Allocation gaps in points and requested and actual move counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L744-L793)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L716-L765)
 
 ### particula.particles.statistical_transport.StatisticalParticleTransport.to_statistical_particles
 
@@ -373,7 +373,7 @@ Detach one live parcel for native condensation and future transport.
 - incoming multiplicities and current allocation are independently
 - owned. Material columns use the common stable registry order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L417-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L402-L492)
 
 ## particula.particles.statistical_transport._get_allocation_update
 
@@ -396,7 +396,7 @@ Move one quarter of the remaining allocation gap at each trigger.
 
 - Updated allocation and the requested number of direct moves.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L70-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L60-L89)
 
 ## particula.particles.statistical_transport._get_material_map
 
@@ -421,7 +421,7 @@ Align dry material IDs, names and densities between two sources.
 
 - `ValueError` — A shared ID or name has conflicting physical metadata.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L102-L139)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L92-L129)
 
 ## particula.particles.statistical_transport._get_shape_inventory
 
@@ -435,13 +435,13 @@ Decode extensive fields once, without drawing physical members.
 
 **Parameters**
 
-- `packet` — An M01 packet with exact singletons or fitted subgroups.
+- `packet` — Validated v3 or v4 statistical packet.
 
 **Returns**
 
 - Dry species kg and liquid kg per subgroup at unit source weight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L142-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L132-L141)
 
 ## particula.particles.statistical_transport._get_unit_interval
 
@@ -466,4 +466,4 @@ Validate a scalar fraction for exchange or allocation.
 
 - `ValueError` — The input lies outside its scalar domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L48-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_transport.py#L38-L57)

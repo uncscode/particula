@@ -14,6 +14,7 @@ Internal numerical routines for statistical-particle storage.
 - `particula.particles._statistical.integrals`
 - `particula.particles._statistical.mass_triangle`
 - `particula.particles._statistical.optimize`
+- `particula.particles._statistical.packet_ops`
 - `particula.particles._statistical.partition`
 - `particula.particles._statistical.rate_interpolation`
 - `particula.particles._statistical.redraw`

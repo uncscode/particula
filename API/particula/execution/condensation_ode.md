@@ -34,7 +34,7 @@ Statistical particles use physical number-weighted nodes on each mass
 flank. The controller measures mass error at each mapped node; snapshots
 reconstruct the deformed distribution from accepted node coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L384)
 
 ### particula.execution.condensation_ode.CondensationODE._base
 
@@ -345,7 +345,7 @@ def snapshot()
 
 Return detached accepted native state, including forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L375-L382)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L375-L384)
 
 ### particula.execution.condensation_ode.CondensationODE.step
 
