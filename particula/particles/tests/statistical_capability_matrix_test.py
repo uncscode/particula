@@ -1,7 +1,5 @@
 """Live preflight verification for the tracked statistical capability matrix."""
 
-from pathlib import Path
-
 import numpy as np
 import pytest
 from particula import Aerosol
@@ -53,8 +51,7 @@ from particula.particles.activity_strategies import (
 )
 from particula.particles.exhaustion import ExhaustionControls
 from particula.particles.surface_strategies import SurfaceStrategyVolume
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from particula_docs import documentation_path
 
 
 def _make_statistical_aerosol() -> Aerosol:
@@ -290,13 +287,10 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
 
 def test_docs_reflect_capability_matrix_and_pruned_rate_mode():
     """User guides document the live capability matrix and omit pruned knob."""
-    support_md = (REPO_ROOT / "docs/guide/gpu/support.md").read_text()
-    condensation_md = (
-        REPO_ROOT / "docs/guide/processes/condensation.md"
-    ).read_text()
-    construction_md = (
-        REPO_ROOT / "docs/guide/data-model/construction.md"
-    ).read_text()
+    guide = documentation_path() / "guide"
+    support_md = (guide / "gpu/support.md").read_text()
+    condensation_md = (guide / "processes/condensation.md").read_text()
+    construction_md = (guide / "data-model/construction.md").read_text()
 
     assert "statistical_gpu_rate_mode" not in support_md
     assert "Statistical particle capability matrix" in support_md
