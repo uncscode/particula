@@ -33,7 +33,7 @@ from particula.gpu.statistical_coagulation import WarpStatisticalCoagulation
 
 def _get_plan(process):
     """Freeze the native pair law and the weighted sampler's work limits."""
-    from particula.dynamics import Coagulation
+    from particula.dynamics import BrownianCoagulationStrategy, Coagulation
 
     if type(process) is not Coagulation:
         raise ValueError("restart requires one native Coagulation")
@@ -48,6 +48,13 @@ def _get_plan(process):
         (name, getattr(process, "statistical_" + name))
         for name in ("flank_intervals", "max_events", "max_pair_evaluations")
     )
+    # Absence of a sampler field is the original full-pair checkpoint format.
+    if process.statistical_sampler == "size_first":
+        if type(strategy) is not BrownianCoagulationStrategy:
+            raise ValueError("size_first requires the built-in Brownian kernel")
+        controls += (("sampler", "size_first"),)
+    elif process.statistical_sampler != "full_pairs":
+        raise ValueError("unknown statistical coagulation sampler")
     return _ProcessPlan(plan.family, plan.parameters + controls)
 
 
@@ -238,6 +245,7 @@ class PreparedStatisticalCoagulation:
         )
         carrier = WarpStatisticalCoagulation(
             particles,
+            sampler=plan.values.get("sampler", "full_pairs"),
             stream_keys=stream_keys,
             device=device.native,
             **controls,
@@ -296,8 +304,8 @@ class PreparedStatisticalCoagulation:
     def step(self):
         """Commit one outer step across all boxes and adaptive passes.
 
-        Subdivision uses the largest live event propensity across boxes and
-        targets half the event budget in expectation. A realized overflow or
+        Subdivision uses the largest proposal rate across boxes and targets
+        half the applicable work limits in expectation. A realized overflow or
         exhausted policy discards the outer candidate, including its RNG draws.
         """
         with self._lock:
@@ -323,10 +331,14 @@ class PreparedStatisticalCoagulation:
                 events = np.zeros(candidate.n_boxes, dtype=np.int64)
                 remaining = self.time_step
                 budget = self._plan.values["max_events"] / 2
-                for _ in range(policy.max_subcycles):
-                    rates = candidate.total_propensity(
-                        *forcing, **self._physics
+                if self._plan.values.get("sampler") == "size_first":
+                    # Every accepted collision needs one proposal. Bound both
+                    # the candidate work and the number of new daughters.
+                    budget = min(
+                        budget, self._plan.values["max_pair_evaluations"] / 2
                     )
+                for _ in range(policy.max_subcycles):
+                    rates = candidate.proposal_rate(*forcing, **self._physics)
                     rate = float(np.max(rates))
                     if not np.isfinite(rate) or rate < 0:
                         raise ValueError(
@@ -531,6 +543,9 @@ def validate_checkpoint(saved):
         raise ValueError("statistical ledger and outer clock disagree")
     _validate_forcing(saved.gas, saved.environment, n_boxes)
     options = state["options"]
+    sampler = "size_first" if len(options) == 5 else "full_pairs"
+    if sampler != saved.process.values.get("sampler", "full_pairs"):
+        raise ValueError("inconsistent statistical sampler in checkpoint")
     if policy is not None and options[3] != policy.max_device_bytes:
         raise ValueError("inconsistent statistical memory ceiling")
     names = ("flank_intervals", "max_events", "max_pair_evaluations")

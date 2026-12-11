@@ -57,7 +57,8 @@ the full collection of CPU strategies or direct GPU mechanism masks.
 | Diameter crossings | `DiameterCrossings` | Fixed-step Warp CPU, resolved unit counts, monotone isothermal growth, Brownian coagulation and optional wall loss. |
 
 For a fitted statistical population, prepare a single coagulation runnable
-with the [weighted sampler and its own work limits](support.md#statistical-coagulation).
+with `statistical_sampler="full_pairs"` (default) or `"size_first"` (built-in Brownian).
+See the [statistical sampler work limits and restart rules](support.md#statistical-coagulation).
 
 Prepared charged coagulation accepts `HardSphereKernelStrategy`,
 `CoulombDyachkov2007KernelStrategy`, `CoulombGatti2008KernelStrategy`,

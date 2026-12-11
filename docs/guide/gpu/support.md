@@ -137,20 +137,26 @@ with coagulation.resume(load_checkpoint("coagulation.npz")) as simulation:
     simulation.step()
 ```
 
-Set the flank resolution, per-race pair limit and per-box event limit on
-`Coagulation`. With subcycling enabled, the owner reads the current maximum
-event propensity across boxes and halves the remaining interval until its
-expected count fits half the event limit. A realized overflow, minimum
+Set `statistical_sampler="size_first"` on `Coagulation` to use Brownian size-first
+selection on the resident device. Set `statistical_max_pair_evaluations` to
+bound proposed collisions per box and substep. Adaptive subcycling uses a
+proposal-rate bound at the start of each substep to target half of both the
+proposal and accepted-event limits. Subsequent collisions can change that rate. The device can grow the daughter
+workspace across successive steps within the memory ceiling. The default
+`full_pairs` sampler
+uses the exact event rate and half the event limit. A realized overflow, minimum
 interval failure or exhausted pass budget discards the entire candidate outer
 step, including its random counters. The last successful step reports per-box
 event counts and accepted substep durations in seconds.
 
 Fresh preparation starts independent streams from the root seed and box IDs.
-Use a matching runnable and exact-device checkpoint to continue the existing
+Use the same sampler, runnable and exact-device checkpoint to continue the existing
 streams, buffered daughter state and clock. Environment and gas can be updated
 between steps. The concrete direct API is `WarpStatisticalCoagulation` in
 `particula.gpu.statistical_coagulation`; its `total_propensity` returns event
-frequencies in s⁻¹ for each box. See the [weighted number-rate
+frequencies in s⁻¹ for each box and uses the exhaustive pair limit.
+In size-first mode, `proposal_rate` includes rejected trials and can be used to
+estimate sampling work on larger fits. See the [weighted number-rate
 definition](../processes/coagulation.md#coagulation-with-statistical-particles)
 for the distinction with fractional parents.
 
