@@ -826,6 +826,7 @@ class WarpStatisticalCoagulation:
                 config = mechanism_config or CoagulationMechanismConfig()
                 if resolve_coagulation_mechanism_config(config).mask != 1:
                     raise ValueError("size_first requires Brownian alone")
+            self.last_events = np.zeros(self.n_boxes, dtype=np.int32)
             return self
         elapsed = self._elapsed + float(time_step)
         if (

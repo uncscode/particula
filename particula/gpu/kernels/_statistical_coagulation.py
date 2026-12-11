@@ -140,6 +140,35 @@ def _event_weight(
     return wp.min(wp.float64(1.0), wp.min(first_count, second_count))
 
 
+@wp.func
+def _scaled_pair_rate(
+    kernel: wp.float64,
+    first: wp.float64,
+    second: wp.float64,
+    volume: wp.float64,
+):
+    """Return K*a*b/V without first multiplying two large physical counts.
+
+    The ordinary calculation scales the larger weight by parcel volume. When
+    an intermediate overflows or underflows, log scaling recovers a finite
+    representable product across the extended fp64 input range.
+    """
+    if (
+        kernel <= wp.float64(0.0)
+        or first == wp.float64(0.0)
+        or second == wp.float64(0.0)
+    ):
+        return kernel if kernel < wp.float64(0.0) else wp.float64(0.0)
+    low = wp.min(first, second)
+    high = wp.max(first, second)
+    result = kernel * (high / volume) * low
+    if not wp.isfinite(result) or result == wp.float64(0.0):
+        result = wp.exp(
+            wp.log(kernel) + wp.log(low) + (wp.log(high) - wp.log(volume))
+        )
+    return result
+
+
 @no_type_check
 @wp.func
 def _propensity(
@@ -159,11 +188,10 @@ def _propensity(
         return wp.float64(0.0)
     same = first == second
     multiplicity = _event_weight(first_count, second_count, same)
-    pairs = (wp.min(first_count, second_count) / multiplicity) * wp.max(
-        first_count, second_count
-    )
+    first_weight = wp.min(first_count, second_count) / multiplicity
+    second_weight = wp.max(first_count, second_count)
     if same:
-        pairs *= wp.float64(0.5)
+        first_weight *= wp.float64(0.5)
     common_subgroup = (
         state.origin[box, first] >= 0
         and state.origin[box, second] >= 0
@@ -175,7 +203,7 @@ def _propensity(
             represented = race.subgroup_count[box, state.subgroup[box, first]]
         if represented <= wp.float64(1.0):
             return wp.float64(0.0)
-        pairs *= (represented - wp.float64(1.0)) / represented
+        first_weight *= (represented - wp.float64(1.0)) / represented
     rate = pair_statistical_rate(
         mask,
         race.radius[box, first],
@@ -191,7 +219,9 @@ def _propensity(
         race.settling_density[box],
         capture,
     )
-    return pairs * (rate / forcing.volume[box])
+    return _scaled_pair_rate(
+        rate, first_weight, second_weight, forcing.volume[box]
+    )
 
 
 @no_type_check

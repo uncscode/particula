@@ -174,3 +174,50 @@ def test_device_slots_grow_across_individually_legal_steps(device):
         owner.validate_checkpoint_state(
             dict(saved, count=saved["count"][:, :1])
         )
+
+
+@pytest.mark.parametrize("sampler", ("full_pairs", "size_first"))
+def test_zero_step_clears_events_only(device, sampler):
+    """An empty interval reports zero events without consuming state or RNG."""
+    owner = WarpStatisticalCoagulation(
+        _population((15, 20)),
+        device=device,
+        sampler=sampler,
+        max_pair_evaluations=512,
+    )
+    owner.step(290.0, 1e5, 10.0)
+    assert owner.last_events[0] > 0
+    before = owner.checkpoint_state()
+    owner.step(290.0, 1e5, 0.0)
+    before["last_events"].fill(0)
+    _compare_ledger(before, owner.checkpoint_state())
+
+
+@pytest.mark.parametrize("scale", (1e160, 1e200))
+def test_large_count_and_volume_preserve_rate(device, scale):
+    """Number-density scaling must precede overflow of a pair-count product."""
+    fit = _one_flank()
+    fit.boxes[0].weight[:] = 4.0
+    fit.volume[:] = 1.0
+    base = WarpStatisticalCoagulation(
+        fit, device=device, sampler="size_first", max_pair_evaluations=16
+    )
+    # K * N * (N-1)/(2V) for four same-cohort members gives 6K.
+    kernel = base.total_propensity(290.0, 1e5)[0] / 6
+    fit.boxes[0].weight[:] = scale
+    fit.volume[:] = scale
+    owner = WarpStatisticalCoagulation(
+        fit, device=device, sampler="size_first", max_pair_evaluations=16
+    )
+    expected = kernel * scale
+    np.testing.assert_allclose(
+        owner.total_propensity(290.0, 1e5), [expected / 2], rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        owner.proposal_rate(290.0, 1e5), [expected], rtol=1e-12, atol=0
+    )
+    # Sampling the first genuine collision must reach the physical debit check.
+    start = owner.checkpoint_state()
+    with pytest.raises(FloatingPointError, match="precision"):
+        owner.step(290.0, 1e5, 100.0 / expected)
+    _compare_ledger(start, owner.checkpoint_state())
