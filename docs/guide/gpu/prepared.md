@@ -56,6 +56,9 @@ the full collection of CPU strategies or direct GPU mechanism masks.
 | Seed cohort | `SeedCohort` | Original unit-count seed lineages; first passage before background capture; observes after every physical process. |
 | Diameter crossings | `DiameterCrossings` | Fixed-step Warp CPU, resolved unit counts, monotone isothermal growth, Brownian coagulation and optional wall loss. |
 
+For a fitted statistical population, prepare a single coagulation runnable
+with the [weighted sampler and its own work limits](support.md#statistical-coagulation).
+
 Prepared charged coagulation accepts `HardSphereKernelStrategy`,
 `CoulombDyachkov2007KernelStrategy`, `CoulombGatti2008KernelStrategy`,
 `CoulombGopalakrishnan2012KernelStrategy`, and `CoulumbChahl2019KernelStrategy`

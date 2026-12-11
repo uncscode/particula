@@ -1,0 +1,226 @@
+"""Exercise the public weighted-coagulation preparation and restart paths."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+import warp as wp
+
+from particula.dynamics import (
+    BrownianCoagulationStrategy,
+    Coagulation,
+    CombineCoagulationStrategy,
+    SedimentationCoagulationStrategy,
+)
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+from particula.gpu.kernels.coagulation import CoagulationSubcyclingConfig
+from particula.particles.tests.statistical_particle_data_test import (
+    _build_test_aerosol,
+    _fit_test_population,
+    _make_singleton_fixture,
+)
+
+
+@pytest.fixture(params=["cpu", "cuda:0"])
+def device(request):
+    """Run on Warp CPU and, when available, physical CUDA."""
+    if request.param != "cpu" and not wp.is_cuda_available():
+        pytest.skip("physical CUDA unavailable")
+    return request.param
+
+
+def _make_case(*, max_events=128):
+    """Build two independent boxes with unequal-count wet, charged parents."""
+    source = _make_singleton_fixture()
+    source.population[0, :2] = [24, 12]
+    source.volume[0] = 3e-14
+    aerosol = _build_test_aerosol(
+        _fit_test_population(source, capacity=2, buffer_capacity=1)
+    )
+    process = Coagulation(
+        CombineCoagulationStrategy(
+            [
+                BrownianCoagulationStrategy("particle_resolved"),
+                SedimentationCoagulationStrategy("particle_resolved"),
+            ]
+        ),
+        statistical_max_events=max_events,
+        statistical_max_pair_evaluations=4096,
+    )
+    return process, aerosol
+
+
+def _compare_ledgers(left, right):
+    """Assert exact equality of every ordered array needed for continuation."""
+    assert left.completed_steps == right.completed_steps
+    assert left.process == right.process
+    for (name, values), (other_name, other) in zip(
+        left.state, right.state, strict=True
+    ):
+        assert name == other_name
+        np.testing.assert_array_equal(values, other, err_msg=name)
+
+
+def test_combined_restart_with_buffered_daughters(device, tmp_path):
+    """Replay identical future events from disk after a real collision step."""
+    process, aerosol = _make_case()
+    with process.prepare(
+        aerosol, device=device, time=20.0, time_step=0.5, root_seed=83
+    ) as original:
+        original.step()
+        first = original.snapshot().particles
+        assert 0 < first.population[0].sum() < 36
+        assert first.population[1].sum() == 0
+        assert np.any(first.boxes[0].role == 1)
+        np.testing.assert_allclose(
+            first.species_mass_inventory,
+            aerosol.particles.species_mass_inventory,
+            rtol=1e-12,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            first.water_mass_inventory,
+            aerosol.particles.water_mass_inventory,
+            rtol=1e-12,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            first.charge_inventory, [0.0, 0.0], atol=1e-12
+        )
+        original.update_environment(
+            temperature=[282.0, 291.0], pressure=90000.0
+        )
+        original.update_gas([2e-6])
+        path = tmp_path / "statistical-coagulation.npz"
+        save_checkpoint(original.checkpoint(), path)
+        with process.resume(load_checkpoint(path), device=device) as restored:
+            assert restored.current_time == 20.5
+            original.run(2)
+            restored.run(2)
+            _compare_ledgers(original.checkpoint(), restored.checkpoint())
+            snapshot = restored.snapshot()
+            assert restored.current_time == 21.5
+            np.testing.assert_array_equal(
+                snapshot.environment.temperature, [282.0, 291.0]
+            )
+            np.testing.assert_array_equal(
+                snapshot.gas.concentration, [[2e-6], [2e-6]]
+            )
+            assert aerosol.particles.population[0].sum() == 36
+
+
+def test_adaptive_pass_failure_rolls_back_rng_and_retries(device):
+    """Reject a partially advanced outer candidate and replay a relaxed policy."""
+    process, aerosol = _make_case(max_events=24)
+    policy = CoagulationSubcyclingConfig(1e-6, 1, 48 * 1024**2)
+    with process.prepare(
+        aerosol,
+        device=device,
+        time_step=3.0,
+        root_seed=31,
+        coagulation_subcycling=policy,
+    ) as owner:
+        before = owner.checkpoint()
+        with pytest.raises(OverflowError, match="subcycles"):
+            owner.step()
+        _compare_ledgers(before, owner.checkpoint())
+        assert owner.coagulation_diagnostics() is None
+        relaxed = replace(
+            policy, max_subcycles=50, max_device_bytes=64 * 1024**2
+        )
+        with process.resume(before, retry_subcycling=relaxed) as retry:
+            assert dict(retry.checkpoint().state)["options"][3] == 64 * 1024**2
+            assert dict(before.state)["options"][3] == 48 * 1024**2
+            retry.step()
+            diagnostics = retry.coagulation_diagnostics()
+            durations = diagnostics["substep_sizes"]
+            assert len(durations) > 1
+            assert sum(durations) == pytest.approx(3.0)
+            counts = retry.snapshot().particles.population.sum(axis=1)
+            np.testing.assert_allclose([36, 0] - counts, diagnostics["events"])
+
+
+def test_invalid_restart_and_inputs_reject_before_advancement(device):
+    """Reject altered controls, conflicting RNG IDs and corrupt checkpoints."""
+    process, aerosol = _make_case()
+    with pytest.raises(ValueError, match="streams"):
+        process.prepare(
+            aerosol,
+            device=device,
+            time_step=1.0,
+            logical_box_ids=("same", "same"),
+        )
+    with process.prepare(aerosol, device=device, time_step=1.0) as owner:
+        saved = owner.checkpoint()
+        with pytest.raises(ValueError, match="original process"):
+            Coagulation(
+                BrownianCoagulationStrategy("particle_resolved")
+            ).resume(saved)
+        with pytest.raises(ValueError, match="step count"):
+            process.resume(replace(saved, completed_steps=-1))
+        with pytest.raises(ValueError, match="device"):
+            process.resume(
+                replace(
+                    saved, device=(saved.device[0], "wrong", False, 0, None)
+                )
+            )
+        with pytest.raises(ValueError, match="duplicate"):
+            process.resume(
+                replace(saved, state=saved.state + (saved.state[0],))
+            )
+        with pytest.raises(ValueError, match="pressure"):
+            owner.update_environment(temperature=250.0, pressure=-10.0)
+        np.testing.assert_array_equal(
+            owner.snapshot().environment.temperature,
+            aerosol.environment.temperature,
+        )
+    with pytest.raises(RuntimeError, match="closed"):
+        owner.step()
+
+
+def test_zero_step_and_clock_validation(device):
+    """Zero duration consumes no random draws; mismatched disk clocks reject."""
+    process, aerosol = _make_case()
+    with process.prepare(aerosol, device=device, time_step=0.0) as owner:
+        initial = owner.checkpoint()
+        owner.step()
+        saved = owner.checkpoint()
+        _compare_ledgers(replace(initial, completed_steps=1), saved)
+        np.testing.assert_array_equal(
+            owner.coagulation_diagnostics()["events"], [0, 0]
+        )
+        with pytest.raises(ValueError, match="clock"):
+            process.resume(replace(saved, time_step=1.0))
+
+
+def test_logical_stream_survives_lane_reordering(device):
+    """A plume keeps its random sequence when it moves to another array lane."""
+    process, original = _make_case()
+    _, reordered = _make_case()
+    population = reordered.particles
+    population.boxes = tuple(reversed(population.boxes))
+    population.volume = population.volume[::-1].copy()
+    # Numeric box IDs still refer to physical lanes in both simulations.
+    assert population.box_ids == original.particles.box_ids
+    with (
+        process.prepare(
+            original,
+            device=device,
+            time_step=0.4,
+            root_seed=34,
+            logical_box_ids=("plume", "empty"),
+        ) as first,
+        process.prepare(
+            reordered,
+            device=device,
+            time_step=0.4,
+            root_seed=34,
+            logical_box_ids=("empty", "plume"),
+        ) as second,
+    ):
+        first.step()
+        second.step()
+        source = dict(first.checkpoint().state)
+        swapped = dict(second.checkpoint().state)
+        for field in ("count", "mass", "charge", "counter", "last_events"):
+            np.testing.assert_array_equal(source[field], swapped[field][::-1])

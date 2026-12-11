@@ -273,8 +273,21 @@ def _plan_dilution(process: Any, _aerosol: Aerosol) -> _ProcessPlan:
     return _ProcessPlan("dilution", (("coefficient", float(coefficient)),))
 
 
-def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:  # noqa: C901
-    """Freeze supported collision laws and equal represented counts."""
+def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:
+    """Require the ordinary GPU sampler's equal positive resolved weights."""
+    if aerosol.particles.distribution_type != "particle_resolved":
+        raise ValueError("prepared coagulation requires particle_resolved")
+    for row in aerosol.particles.population:
+        active = row[row > 0]
+        if active.size and not np.all(active == active[0]):
+            raise ValueError(
+                "Brownian GPU coagulation requires equal active counts"
+            )
+    return _plan_coagulation_mechanisms(process.coagulation_strategy)
+
+
+def _plan_coagulation_mechanisms(strategy: Any) -> _ProcessPlan:  # noqa: C901
+    """Freeze native GPU collision laws independently of the sampling method."""
     from particula.dynamics import (
         BrownianCoagulationStrategy,
         ChargedCoagulationStrategy,
@@ -292,7 +305,6 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:  # noqa: 
         models.CoulombGopalakrishnan2012KernelStrategy: "gopalakrishnan2012",
         models.CoulumbChahl2019KernelStrategy: "chahl2019",
     }
-    strategy = process.coagulation_strategy
     components = (
         tuple(strategy.strategies)
         if type(strategy) is CombineCoagulationStrategy
@@ -339,8 +351,6 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:  # noqa: 
             raise ValueError(
                 "coagulation strategy has no prepared GPU translation"
             )
-    if aerosol.particles.distribution_type != "particle_resolved":
-        raise ValueError("prepared coagulation requires particle_resolved")
     for child in (strategy, *components):
         if (
             child.particle_resolved_radius is not None
@@ -349,12 +359,6 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:  # noqa: 
         ):
             raise ValueError(
                 "CPU kernel interpolation controls have no GPU equivalent"
-            )
-    for row in aerosol.particles.population:
-        active = row[row > 0]
-        if active.size and not np.all(active == active[0]):
-            raise ValueError(
-                "Brownian GPU coagulation requires equal active counts"
             )
     # Preserve the existing Brownian/charged checkpoint signatures.
     if mechanisms not in (["brownian"], ["charged_hard_sphere"]):
@@ -517,25 +521,31 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext):
     return binding.execute
 
 
-def _compile_coagulation(plan, context: BuiltinPreparationContext):
-    """Retain the common collision sampler with optional ion rate work."""
-    session, registry = context.session, context.registry
-    from particula.gpu.kernels.coagulation import (
-        CoagulationMechanismConfig,
-        _enqueue_prepared_coagulation_call,
-        _prepare_coagulation_step_gpu,
-    )
+def _get_coagulation_mechanism(plan):
+    """Build the native device mechanism from a validated, immutable plan."""
+    from particula.gpu.kernels.coagulation import CoagulationMechanismConfig
 
     model = plan.values.get("charged_model")
     mechanisms = plan.values.get("mechanisms")
     if model is not None and mechanisms is None:
         mechanisms = ("charged_hard_sphere",)
-    mechanism = CoagulationMechanismConfig(
+    return CoagulationMechanismConfig(
         mechanisms=mechanisms,
         charged_model=model or "hard_sphere",
         hamaker_constant=plan.values.get("hamaker_constant"),
         relative_permittivity=plan.values.get("relative_permittivity"),
     )
+
+
+def _compile_coagulation(plan, context: BuiltinPreparationContext):
+    """Retain the common collision sampler with optional ion rate work."""
+    session, registry = context.session, context.registry
+    from particula.gpu.kernels.coagulation import (
+        _enqueue_prepared_coagulation_call,
+        _prepare_coagulation_step_gpu,
+    )
+
+    mechanism = _get_coagulation_mechanism(plan)
     from particula.gpu.kernels._coagulation_budget import (
         DEFAULT_MAX_PAIR_LANES,
         CoagulationWorkConfig,

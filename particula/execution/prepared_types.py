@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from particula.execution.prepared_processes import _ProcessPlan
     from particula.execution.process_extensions import GPUProcessPlan
     from particula.extension_fields import FieldSpec
+    from particula.gas import EnvironmentData, GasData
 
 
 @dataclass(frozen=True)
@@ -73,3 +74,26 @@ class SimulationDiagnostics:
     saturation_ratio: np.ndarray
     volume: np.ndarray
     latent_heat_energy: np.ndarray | None
+
+
+@dataclass(frozen=True)
+class StatisticalCoagulationCheckpoint:
+    """Continue a weighted collision race at a committed outer step.
+
+    The ordered state arrays preserve parent/daughter slot order, remaining
+    multiplicities, shape data and random counters. Gas and environment are
+    detached host data. The device identity and runtime restrict exact replay.
+    Durations are in seconds and the optional subcycle memory limit is in bytes.
+    """
+
+    schema_version: int
+    runtime: tuple
+    device: tuple
+    process: _ProcessPlan
+    state: tuple[tuple[str, np.ndarray], ...]
+    gas: GasData
+    environment: EnvironmentData
+    initial_time: float
+    time_step: float
+    completed_steps: int
+    subcycling: tuple[float, int, int] | None

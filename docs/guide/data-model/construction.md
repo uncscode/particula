@@ -238,6 +238,7 @@ population checkpoint, including buffered rows and RNG counters. Analysis
 snapshots can be reopened with `checkpoint=False`. Explicit device copies use
 `particula.gpu.to_warp_statistical_particles` and
 `particula.gpu.from_warp_statistical_particles`. The fit also supports
+[weighted coagulation](../processes/coagulation.md#coagulation-with-statistical-particles),
 [fixed-step condensation and evaporation](../processes/condensation.md#fixed-steps-with-statistical-particles),
 [adaptive box condensation](../processes/numerical-integration.md#statistical-particles-in-an-adaptive-box)
 and [wet rising parcels](../processes/parcels.md#start-a-rising-parcel-from-statistical-particles).
