@@ -974,15 +974,60 @@ class WallLoss(_NativeBatchRunnable):
     _strategy_attribute = "wall_loss_strategy"
     _namespace = "wall_loss"
 
-    def __init__(self, wall_loss_strategy: WallLossStrategy):
-        """Create a wall loss runnable.
+    def __init__(
+        self,
+        wall_loss_strategy: WallLossStrategy,
+        *,
+        statistical_survival="expected",
+    ):
+        """Bind the chamber strategy and statistical physical-survival law.
 
         Args:
-            wall_loss_strategy: Strategy that provides wall loss rates and
-                updates particle concentrations for the configured
-                distribution type.
+            wall_loss_strategy: Chamber geometry and effective loss coefficient.
+            statistical_survival: "expected" for continuous physical weights or
+                "binomial" for independent survival of integral flank counts.
         """
+        from particula.dynamics.statistical_loss import validate_survival
+
         self.wall_loss_strategy = wall_loss_strategy
+        self.statistical_survival = validate_survival(statistical_survival)
+        self.last_statistical_sink = None
+
+    def execute(
+        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+    ):
+        """Advance chamber survival and publish statistical sink totals."""
+        from particula.box_process import validate_time
+        from particula.dynamics.statistical_loss import execute_statistical_loss
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            validate_time(time)
+            return execute_statistical_loss(
+                self, aerosol, time_step, sub_steps, context
+            )
+        return super().execute(
+            aerosol, time_step, sub_steps, context=context, time=time
+        )
+
+    def rate(self, aerosol):
+        """Return native slot rates or statistical number loss per box."""
+        from particula.dynamics.statistical_loss import (
+            get_statistical_loss_rate,
+        )
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            return get_statistical_loss_rate(self, aerosol)
+        return super().rate(aerosol)
 
     def _clamp_non_negative(self, particle: ParticleData) -> None:
         """Clamp particle concentrations to non-negative values.
@@ -1068,6 +1113,17 @@ class Dilution(_NativeBatchRunnable):
 
     def execute(self, aerosol, time_step, sub_steps=1, *, context=None):
         """Batch native dilution; retain legacy custom strategy delegation."""
+        from particula.dynamics.statistical_loss import execute_statistical_loss
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            return execute_statistical_loss(
+                self, aerosol, time_step, sub_steps, context
+            )
         if isinstance(self.dilution_strategy, DilutionStrategy):
             return super().execute(
                 aerosol, time_step, sub_steps, context=context
@@ -1078,18 +1134,40 @@ class Dilution(_NativeBatchRunnable):
 
     def rate(self, aerosol):
         """Return native batched rates or the custom strategy's own result."""
+        from particula.dynamics.statistical_loss import (
+            get_statistical_loss_rate,
+        )
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            return get_statistical_loss_rate(self, aerosol)
         if isinstance(self.dilution_strategy, DilutionStrategy):
             return super().rate(aerosol)
         return self._rate_box(aerosol)
 
-    def __init__(self, dilution_strategy: DilutionStrategyProtocol):
+    def __init__(
+        self,
+        dilution_strategy: DilutionStrategyProtocol,
+        *,
+        statistical_survival="expected",
+    ):
         """Initialize the dilution runnable.
 
         Args:
-        dilution_strategy: Public ``DilutionStrategy`` or compatible custom
-            strategy that applies dilution to an aerosol.
+            dilution_strategy: Public dilution strategy or compatible custom
+                strategy for native aerosol data.
+            statistical_survival: "expected" for fractional survival or
+                "binomial" for independent physical-member survival.
         """
+        from particula.dynamics.statistical_loss import validate_survival
+
         self.dilution_strategy = dilution_strategy
+        self.statistical_survival = validate_survival(statistical_survival)
+        self.last_statistical_sink = None
 
     def _rate_box(self, aerosol: Aerosol) -> float | NDArray[np.float64]:
         """Delegate particle-number dilution-rate evaluation to the strategy.
