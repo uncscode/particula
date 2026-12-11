@@ -356,9 +356,8 @@ def _get_pair_race(
     same = subgroup[first] == subgroup[second]
     with np.errstate(over="raise", divide="raise", invalid="raise"):
         pairs = count[first] * count[second]
-        pairs[same] *= np.maximum(
-            0, 1 - 1 / group_count[group_index[first[same]]]
-        )
+        represented = group_count[group_index[first[same]]]
+        pairs[same] *= np.maximum(0, represented - 1) / represented
         pairs[diagonal] *= 0.5
         # Fractional ensembles transfer only the available physical measure.
         # Dividing the rate by the transferred amount preserves the expected
