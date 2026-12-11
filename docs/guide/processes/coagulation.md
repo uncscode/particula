@@ -48,8 +48,25 @@ the `Coagulation` runnable. The fitter and process use the same dry-species
 order, a separate liquid-water inventory, and signed charge per member.
 
 ```python
+from particula import Aerosol
 from particula.dynamics import BrownianCoagulationStrategy, Coagulation
+from particula.gas import EnvironmentData, GasData
+from particula.particles import StatisticalParticleData, create_resolved_particle_data
 
+resolved = create_resolved_particle_data(
+    masses=[[1e-18, 3e-19], [2e-18, 1e-19]],
+    population=[20., 8.], density=[1770., 1400.], volume=1e-13,
+)
+particles = StatisticalParticleData.from_resolved(
+    resolved, species=("sulfate", "organic"), capacity=2, buffer_capacity=4,
+)
+aerosol = Aerosol(
+    particles=particles,
+    gas=GasData(name=["air"], molar_mass=[0.029],
+                concentration=[[0.0]], partitioning=[False]),
+    environment=EnvironmentData(temperature=[298.], pressure=[101325.],
+                                saturation_ratio=[[0.0]]),
+)
 coagulation = Coagulation(
     BrownianCoagulationStrategy("particle_resolved"),
     statistical_flank_intervals=1,
