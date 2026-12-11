@@ -36,6 +36,7 @@ class PreparedSimulation:
     """
 
     _statistical_layout: Any
+    _statistical_particles: Any
     _wp: Any
     _device: Device
     _time_step: float
@@ -168,6 +169,7 @@ class PreparedSimulation:
         result._extension_state = {}
         result._host_context = None
         result._statistical_layout = None
+        result._statistical_particles = None
         result._stream = wp.Stream(target) if target.is_cuda else None
         return result
 
@@ -191,6 +193,15 @@ class PreparedSimulation:
             )
             from particula.execution.process_extensions import _RegisteredPlan
 
+            if self._statistical_layout is not None:
+                from particula.gpu.statistical_particles import (
+                    to_warp_statistical_particles,
+                )
+
+                self._statistical_particles = to_warp_statistical_particles(
+                    self._statistical_layout.template,
+                    device=self.device.native,
+                )
             context = BuiltinPreparationContext(
                 wp=self._wp,
                 session=self._session,
@@ -204,6 +215,7 @@ class PreparedSimulation:
                 auxiliary=self._auxiliary,
                 observers=self._observers,
                 statistical_layout=self._statistical_layout,
+                statistical_particles=self._statistical_particles,
             )
             crossing = next((p for p in plans if p.family == "crossings"), None)
             if crossing is not None:
@@ -786,6 +798,7 @@ class PreparedSimulation:
                     self._rollback = None
                     self._diagnostics = None
                     self._statistical_layout = None
+                    self._statistical_particles = None
                     self._refresh = None
                     self._device_failure = None
                     self._clock = None
