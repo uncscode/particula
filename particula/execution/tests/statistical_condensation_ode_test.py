@@ -161,6 +161,14 @@ def test_statistical_restart_preserves_shape_and_clock(tmp_path):
     future = replace(saved, base=(native_base, template, saved.time + 1))
     with pytest.raises(ValueError, match="layout origin"):
         resume_condensation(future, process.condensation_strategy)
+    extra_coordinate = replace(
+        saved,
+        state=np.append(saved.state, 0.0),
+        rtol=np.append(saved.rtol, saved.rtol[-1]),
+        atol=np.append(saved.atol, saved.atol[-1]),
+    )
+    with pytest.raises(ValueError, match="adaptive coordinates"):
+        resume_condensation(extra_coordinate, process.condensation_strategy)
     invalid_state = saved.state.copy()
     # This box maps both wet materials; its first two coordinates are one node.
     invalid_state[:2] = 0
