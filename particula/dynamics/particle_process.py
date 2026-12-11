@@ -54,6 +54,10 @@ from particula.runnable import RunnableABC
 from .coagulation.coagulation_strategy.coagulation_strategy_abc import (
     CoagulationStrategyABC,
 )
+from .coagulation.statistical_coagulation import (
+    DEFAULT_MAX_EVENTS,
+    DEFAULT_MAX_PAIR_EVALUATIONS,
+)
 from .condensation.condensation_strategies import (
     CondensationStrategy,
 )
@@ -710,14 +714,88 @@ class Coagulation(_NativeBatchRunnable):
     _strategy_attribute = "coagulation_strategy"
     _namespace = "coagulation"
 
-    def __init__(self, coagulation_strategy: CoagulationStrategyABC):
-        """Initialize the Coagulation process.
+    def __init__(
+        self,
+        coagulation_strategy: CoagulationStrategyABC,
+        *,
+        statistical_flank_intervals=1,
+        statistical_max_events=DEFAULT_MAX_EVENTS,
+        statistical_max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
+    ):
+        """Bind the physical kernel and statistical collision work limits.
 
         Args:
-            coagulation_strategy: The coagulation strategy to use,
-                describing how particles collide and combine.
+            coagulation_strategy: Native coagulation mechanism or combination.
+            statistical_flank_intervals: Minimum equal-number subdivisions of
+                each original statistical mass flank.
+            statistical_max_events: Maximum accepted collision events per box
+                and substep, including daughter collisions.
+            statistical_max_pair_evaluations: Maximum number of unordered
+                active cohort pairs in any single collision-rate calculation.
         """
         self.coagulation_strategy = coagulation_strategy
+        self.statistical_flank_intervals = statistical_flank_intervals
+        self.statistical_max_events = statistical_max_events
+        self.statistical_max_pair_evaluations = statistical_max_pair_evaluations
+
+    def execute(
+        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+    ):
+        """Advance coagulation on native or weighted statistical particles.
+
+        Args:
+            aerosol: Native particles, gases and box environment.
+            time_step: Total duration (s).
+            sub_steps: Number of equal stochastic substeps.
+            context: Optional context for native streams. Statistical particles
+                retain their box-local continuation in the particle checkpoint.
+            time: Initial physical time (s).
+
+        Returns:
+            The input aerosol with completed substeps committed.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.coagulation.statistical_coagulation import (
+                execute_statistical_coagulation,
+            )
+
+            return execute_statistical_coagulation(
+                self, aerosol, time_step, sub_steps, context, time
+            )
+        return super().execute(
+            aerosol, time_step, sub_steps, context=context, time=time
+        )
+
+    def rate(self, aerosol):
+        """Evaluate the native net rate or the statistical population loss rate.
+
+        Args:
+            aerosol: Current native particles and box environment.
+
+        Returns:
+            For statistical particles, signed total number change per box
+            (m⁻³ s⁻¹), without consuming random tickets. Other representations
+            use their existing per-particle or sectional rate conventions.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.coagulation.statistical_coagulation import (
+                get_statistical_coagulation_rate,
+            )
+
+            return get_statistical_coagulation_rate(self, aerosol)
+        return super().rate(aerosol)
 
     def _execute_box(
         self,
