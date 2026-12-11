@@ -1,4 +1,4 @@
-"""CPU substep ownership and optional GPU proposal qualification."""
+"""CPU substep ownership and full-rate GPU statistical condensation checks."""
 
 import numpy as np
 import pytest
@@ -6,9 +6,6 @@ from particula.dynamics import MassCondensation
 from particula.dynamics.condensation import statistical_condensation as engine
 from particula.dynamics.condensation.tests.statistical_condensation_test import (
     _make_case,
-)
-from particula.particles._statistical.rate_interpolation import (
-    get_rate_interpolation,
 )
 
 
@@ -59,85 +56,19 @@ def test_mapping_scoped_to_call_and_last_accepted_stage(monkeypatch):
     )
 
 
-def test_interpolation_anchors_protect_volatile_lane_and_empty_boxes():
-    """Keep pure volatile members exact for a permuted material registry."""
-    coordinate = np.linspace(0.01, 0.04, 10)
-    mass = np.column_stack((coordinate, 1 - coordinate)) * 1e-18
-    mass = np.vstack((mass, [0, 1e-18]))
-    plan = get_rate_interpolation(mass, np.zeros(len(mass), int), volatile=1)
-    np.testing.assert_array_equal(plan.anchors, [0, 9, 10])
-    assert plan.left[-1] == plan.right[-1] == 10
-    np.testing.assert_allclose(
-        mass[plan.left]
-        + plan.weight[:, None] * (mass[plan.right] - mass[plan.left]),
-        mass,
-        rtol=1e-14,
-    )
-    assert not len(
-        get_rate_interpolation(mass[:0], np.array([], int), 1).anchors
-    )
-
-
-@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
-def test_guarded_gpu_mode_restart_and_native_default(device):
-    """Resume identical anchor geometry and reject a different proposal mode."""
-    wp = pytest.importorskip("warp")
-    if device.startswith("cuda") and not wp.is_cuda_available():
-        pytest.skip("physical CUDA unavailable")
-    base, aggregate, _ = _make_case(
-        compressed=True, water_index=0, pairs=((2, 1),)
-    )
-    process = MassCondensation(
-        base.condensation_strategy,
-        statistical_water_index=0,
-        statistical_gpu_rate_mode="interpolated",
-    )
-    process.statistical_flank_intervals = 8
-    with process.prepare(aggregate, device=device, time_step=1e-4) as owner:
-        assert (
-            owner._bindings["condensation"].prepared.statistical_proposal
-            is not None
-        )
-        owner.step()
-        saved = owner.checkpoint()
-        owner.update_gas(np.array([[1e-5, 5e-4, 0.0]]))
-        owner.step()
-        expected = owner.snapshot()
-    with process.resume(saved, device=device) as resumed:
-        resumed.update_gas(np.array([[1e-5, 5e-4, 0.0]]))
-        resumed.step()
-        result = resumed.snapshot()
-    np.testing.assert_array_equal(
-        result.particles.boxes[0].packet["node_mass"],
-        expected.particles.boxes[0].packet["node_mass"],
-    )
-    np.testing.assert_array_equal(
-        result.gas.concentration, expected.gas.concentration
-    )
-    with pytest.raises(ValueError, match="configuration"):
-        base.resume(saved, device=device)
-    with base.prepare(aggregate, device=device, time_step=1e-4) as full:
-        assert (
-            full._bindings["condensation"].prepared.statistical_proposal is None
-        )
-
-
-def test_interpolated_mode_rejects_unqualified_multivapor():
-    """Reject unsupported maps at preparation with a clear capability boundary."""
-    pytest.importorskip("warp")
-    process, aggregate, _ = _make_case()
-    with pytest.raises(ValueError, match="rate_mode"):
+def test_pruned_interpolated_gpu_rate_mode_is_not_accepted():
+    """Removed statistical_gpu_rate_mode keyword raises TypeError cleanly."""
+    base, _, _ = _make_case()
+    with pytest.raises(TypeError, match="statistical_gpu_rate_mode"):
         MassCondensation(
-            process.condensation_strategy, statistical_gpu_rate_mode="unknown"
+            base.condensation_strategy,
+            statistical_gpu_rate_mode="interpolated",  # type: ignore[call-arg]
         )
-    process.statistical_gpu_rate_mode = "interpolated"
-    with pytest.raises(ValueError, match="one mapped vapor"):
-        process.prepare(aggregate, device="cpu", time_step=1e-4)
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
-def test_interpolated_interior_evaporates_at_kohler_maximum(device):
-    """Both anchors grow while the center lies above the gas vapor pressure."""
+def test_full_gpu_rate_evaluates_kohler_maximum_direction_accurately(device):
+    """Endpoints grow while the Köhler maximum center evaporates under full rates."""
     wp = pytest.importorskip("warp")
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("physical CUDA unavailable")
@@ -180,79 +111,66 @@ def test_interpolated_interior_evaporates_at_kohler_maximum(device):
         1,
         0,
     )
-    gains = []
-    for mode in ("full", "interpolated"):
-        state = Aerosol(
-            particles=original.copy(),
-            gas=template.gas.copy(),
-            environment=template.environment.copy(),
-        )
-        process.statistical_gpu_rate_mode = mode
-        with process.prepare(state, device=device, time_step=0.0001) as owner:
-            if mode == "interpolated":
-                assert (
-                    owner._bindings[
-                        "condensation"
-                    ].prepared.statistical_proposal
-                    is not None
-                )
-            owner.step()
-            result = owner.snapshot().particles.boxes[0].packet["node_mass"]
-            gains.append(result[:, :, 1] - packet["node_mass"][:, :, 1])
-    assert (gains[0][:, 0] > 0).all() and (gains[0][:, 1] < 0).all()
-    np.testing.assert_array_equal(gains[1], gains[0])
+    state = Aerosol(
+        particles=original.copy(),
+        gas=template.gas.copy(),
+        environment=template.environment.copy(),
+    )
+    with process.prepare(state, device=device, time_step=0.0001) as owner:
+        owner.step()
+        result = owner.snapshot().particles.boxes[0].packet["node_mass"]
+        gains = result[:, :, 1] - packet["node_mass"][:, :, 1]
+    assert (gains[:, 0] > 0).all() and (gains[:, 1] < 0).all()
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda:0"])
-def test_direct_interpolated_closes_mapped_vapor_budget(device):
+def test_direct_statistical_carrier_closes_mapped_vapor_budget(device):
     """Check aggregate gas closure with independently bound direct nodes."""
     wp = pytest.importorskip("warp")
     if device.startswith("cuda") and not wp.is_cuda_available():
         pytest.skip("physical CUDA unavailable")
+    from particula.gpu.kernels.tests.condensation_native_test import _state
     from particula.gpu.species_mapping import prepare_condensation_species_map
     from particula.gpu.statistical_condensation import (
         WarpStatisticalCondensation,
     )
+    from particula.particles import StatisticalParticleData
 
-    process, aggregate, _ = _make_case(compressed=True, pairs=((2, 0),))
-    process.statistical_gpu_rate_mode = "interpolated"
-    process.statistical_flank_intervals = 8
-    carrier = WarpStatisticalCondensation(
-        aggregate.particles,
-        device=device,
-        flank_intervals=8,
-        rate_mode="interpolated",
+    config = _state(device, scenario="disabled")
+    particles = config.cpu_p
+    particles.masses[particles.population == 0] = 0
+    particles.density[-1] = 1000.0
+    stat = StatisticalParticleData.from_resolved(
+        particles, species=("one", "two"), water_index=2
     )
-    with process.prepare(aggregate, device=device, time_step=1e-5) as fixture:
-        state = fixture._bindings["condensation"].state.state
-        binding = prepare_condensation_species_map(
-            carrier.nodes,
-            state.gas,
-            gas_names=aggregate.gas.name,
-            species_map=process.condensation_strategy.species_map,
-        )
-        result, transfer = carrier.step(
-            state.gas,
-            None,
-            None,
-            1e-5,
-            environment=state.environment,
-            species_binding=binding,
-            thermodynamics=state.thermodynamics,
-            activity_surface=state.activity_surface,
-            surface_tension=state.surface_tension,
-            mass_accommodation=state.mass_accommodation,
-            diffusion_coefficient_vapor=state.diffusion_coefficient_vapor,
-        )
-        assert result is carrier and np.any(transfer.numpy() != 0)
-        before = aggregate.particles.species_mass_inventory[0, 0]
-        delta = carrier.to_cpu().species_mass_inventory[0, 0] - before
-        np.testing.assert_allclose(
-            delta,
-            (
-                aggregate.gas.concentration[0, 2]
-                - state.gas.concentration.numpy()[0, 2]
+    carrier = WarpStatisticalCondensation(
+        stat, device=device, flank_intervals=4
+    )
+    assert carrier.resident.device == device
+    binding = prepare_condensation_species_map(
+        carrier.nodes,
+        config.g,
+        gas_names=config.cpu_g.name,
+        species_map=config.kwargs["species_binding"].species_map,
+    )
+    options = dict(config.kwargs, species_binding=binding)
+    del options["scratch_buffers"]
+    before_gas = config.g.concentration.numpy().copy()
+    before_inv = np.column_stack(
+        (stat.species_mass_inventory, stat.water_mass_inventory)
+    )
+    carrier.step(config.g, **options)
+    restored = carrier.to_cpu()
+    after_gas = config.g.concentration.numpy()
+    after_inv = np.column_stack(
+        (restored.species_mass_inventory, restored.water_mass_inventory)
+    )
+    for gas_idx, particle_idx in config.pairs:
+        if config.cpu_g.partitioning[gas_idx]:
+            delta_p = after_inv[:, particle_idx] - before_inv[:, particle_idx]
+            delta_g = (
+                after_gas[:, gas_idx] - before_gas[:, gas_idx]
+            ) * stat.volume
+            np.testing.assert_allclose(
+                delta_p, -delta_g, rtol=1e-11, atol=1e-24
             )
-            * aggregate.particles.volume[0],
-            rtol=1e-8,
-        )
