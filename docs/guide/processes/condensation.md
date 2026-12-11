@@ -996,9 +996,21 @@ ordering with batches and theta control.
 
 ### How is mass conserved?
 
-Mass changes are limited by `get_mass_transfer` to available gas and particle
-inventory, batches update working gas each pass, radii are clamped, and Δp is
-sanitized before computing dm/dt.
+Check each gas–material pair across an isolated condensation step with
+`update_gases=True` and fixed box volume. For example, if the water vapor
+concentration falls by 2 µg/m³ in 0.25 m³, the water inventory in the
+particles should increase by 0.5 µg (5 × 10⁻¹⁰ kg). An equal decrease in a
+different vapor would give the same total mass change while assigning the
+uptake to the wrong material.
+
+Before stepping, copy `particle.species_mass_inventory` and
+`gas.concentration`, since the step changes the containers in place. For
+each pair in your species map, subtract the saved particle inventory from
+the new value for that material. Compare the gain in kg to the decrease in
+the mapped gas concentration times the box volume. The particle inventory
+already includes slot multiplicity or radius-PDF quadrature. Multiplying it
+by population again would count the same particles twice. If the workflow
+also removes particles by wall loss, perform this check before that removal.
 
 ## See Also
 

@@ -138,14 +138,30 @@ increasing float64 radius grid in metres, with at least two nodes and one
 node per slot. Integrate the product of varying species mass and PDF on that
 interval, without extrapolation; summing PDF nodes or multiplying separate
 integrals is incorrect. Zero PDF and mass on a valid grid are allowed.
-Density-to-storage conversion would multiply by V only for resolved counts;
-Reading these properties performs no inverse conversion or automatic rescaling.
+When supplying measured densities, multiply by V once for every kind to
+recover its stored population. For a PDF the result is still per metre of
+radius. Reading a density property leaves the stored population unchanged.
 
 `species_mass_inventory` is species mass density times V, in kg per box.
 `total_mass` is instead mass per particle, summed over species. Gas
 `concentration` is always kg/m³, so extensive gas inventory is concentration
 multiplied by the same physical box volume. Gas molar mass is kg/mol,
 particle material density is kg/m³, and saturation ratio is dimensionless.
+
+### Combine samples of unequal volume
+
+When two boxes represent disjoint samples of the same air mass you want to
+summarize, pool their represented numbers and their air volumes. For example,
+a 0.25 m³ sample at 400 m⁻³ contributes 100 particles, and a 0.75 m³ sample
+at 200 m⁻³ contributes 150. The combined sample therefore contains
+250 particles in 1 m³. An arithmetic mean of the two densities would give
+300 m⁻³ and would give the smaller sample the same weight as the larger one.
+
+For native particle data, compute the pooled concentration as
+`(p.number_density * p.volume).sum() / p.volume.sum()`. The per-box
+`number_density` has already integrated any radius PDF. Apply this pooling
+only when the volumes describe the physical sampling weights of interest.
+Repeated observations of one evolving box are a time series.
 
 ### Delivered helper inventory
 

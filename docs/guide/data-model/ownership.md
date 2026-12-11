@@ -51,6 +51,33 @@ the product of per-particle mass and PDF density over that same grid. See
 [distribution rules](construction.md#distribution-and-volume-rules) and the
 [0.4.0 guide to updating raw writers](../migration/v0.4.0/index.md).
 
+### Keep a baseline before updating a sample
+
+To compare a replacement measurement with the original one, retain a copy of
+the particle container before changing it. A reference to the writable
+population tracks subsequent in-place updates. A saved density reading
+captures the earlier observable but cannot by itself recover its represented
+number without the sample volume.
+
+```python
+import numpy as np
+from particula.particles import create_resolved_particle_data
+
+sample = create_resolved_particle_data(
+    masses=[1e-18], density=1000., population=[100.], volume=0.25,
+)
+baseline = sample.copy()
+live_counts = sample.population
+sample.set_slot_concentration_density([400.], volume=0.5)
+np.testing.assert_equal(live_counts, [[200.]])
+np.testing.assert_equal(baseline.population, [[100.]])
+np.testing.assert_equal(baseline.number_density, sample.number_density)
+```
+
+Both samples describe 400 particles per m³. Keeping the original volume and
+count together explains why the represented number doubled at the same
+concentration.
+
 ## Executable access and replacement walkthrough
 
 Run the example from the repository root.
