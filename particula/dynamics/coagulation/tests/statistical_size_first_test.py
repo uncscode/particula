@@ -254,11 +254,45 @@ def test_number_rate_stays_intensive_for_large_parcels(count, volume):
     assert _brownian().rate(aerosol)[0] == pytest.approx(
         expected, rel=5e-15, abs=0
     )
+    full_pairs = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    assert full_pairs.rate(aerosol)[0] == pytest.approx(
+        expected, rel=5e-15, abs=0
+    )
+    _, _, _, event_rates = _get_pair_race(
+        full_pairs.coagulation_strategy,
+        (mass, weights, np.zeros_like(group), group),
+        density,
+        290.0,
+        1e5,
+        volume,
+        1,
+    )
+    assert event_rates[0] == pytest.approx(-expected * volume, rel=5e-15, abs=0)
     proposal = BrownianSizeProposal.from_cohorts(
         mass, weights, group, density, 290, 1e5, volume
     )
     assert proposal.pair_prefix[-1] == pytest.approx(
         kernel * concentration * count, rel=5e-15, abs=0
+    )
+
+
+def test_full_pair_number_rate_can_outscale_extensive_event_frequency():
+    """A finite concentration rate is independent of the total parcel size."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    fit = _one_flank()
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    fit.boxes[0].weight[:] = 1e100
+    fit.volume[:] = 1.0
+    reference = process.rate(_build_test_aerosol(fit))[0]
+    assert np.isfinite(reference) and reference < 0
+    # Same concentration, but more than 1e308 collisions/s in this parcel.
+    fit.boxes[0].weight[:] = 1e250
+    fit.volume[:] = 1e150
+    assert process.rate(_build_test_aerosol(fit))[0] == pytest.approx(
+        reference, rel=5e-15, abs=0
     )
 
 

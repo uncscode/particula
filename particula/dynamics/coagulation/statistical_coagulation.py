@@ -7,6 +7,9 @@ from numbers import Integral
 
 import numpy as np
 
+from particula.dynamics.coagulation.statistical_kernel import (
+    _get_weighted_rates,
+)
 from particula.particles._statistical.condensation_shape import (
     _get_condensation_shape,
     _get_initial_cloud_allocation,
@@ -310,10 +313,10 @@ class StatisticalCoagulationLayout:
         return box
 
 
-def _get_pair_race(
-    strategy, state, density, temperature, pressure, volume, pair_budget
+def _get_full_pair_kernel(
+    strategy, state, density, temperature, pressure, pair_budget
 ):
-    """Calculate the physical loss and stochastic batch propensity of each pair.
+    """Evaluate the unordered kernel with finite-subgroup and diagonal factors.
 
     Args:
         strategy: Native particle-resolved coagulation kernel strategy.
@@ -321,13 +324,11 @@ def _get_pair_race(
         density: Wet material densities (kg/m³).
         temperature: Air temperature (K).
         pressure: Air pressure (Pa).
-        volume: Represented physical volume (m³).
         pair_budget: Maximum unordered pairs that can be evaluated per race.
 
     Returns:
-        Upper-triangle pair indices, multiplicity per event and event rates
-        (s⁻¹). Within a subgroup of count N the ordered-pair correction is
-        max(1 − 1/N, 0), applied before splitting among its shape cohorts.
+        Upper-triangle pair indices and corrected kernels (m³/s). For a
+        subgroup of count N the distinct-pair factor is max(1 − 1/N, 0).
     """
     from particula.dynamics.coagulation.statistical_kernel import (
         get_statistical_kernel,
@@ -335,9 +336,9 @@ def _get_pair_race(
 
     mass, count, charge, subgroup = state
     size = len(count)
-    if count.sum() <= 1 or size == 0:
+    if size == 0 or (count.max() <= 1 and count.sum() <= 1):
         empty = np.empty(0, dtype=int)
-        return empty, empty, np.empty(0), np.empty(0)
+        return empty, empty, np.empty(0)
     if size * (size + 1) // 2 > pair_budget:
         raise ValueError(
             "statistical coagulation pair evaluation budget exceeded"
@@ -367,17 +368,39 @@ def _get_pair_race(
     first, second = np.triu_indices(size)
     diagonal = first == second
     same = subgroup[first] == subgroup[second]
+    pair_kernel = kernel[first, second]
+    represented = group_count[group_index[first[same]]]
+    pair_kernel[same] *= np.maximum(0, represented - 1) / represented
+    pair_kernel[diagonal] *= 0.5
+    return first, second, pair_kernel
+
+
+def _get_pair_race(
+    strategy, state, density, temperature, pressure, volume, pair_budget
+):
+    """Return unordered pair indices, packet sizes and event frequencies (s⁻¹).
+
+    The material kernel includes the finite-member and diagonal corrections.
+    Each event consumes at most one member from either parent. The event
+    intensity includes the inverse of the packet size to preserve the
+    physical number loss when a parent carries fractional multiplicity.
+    """
+    first, second, pair_kernel = _get_full_pair_kernel(
+        strategy, state, density, temperature, pressure, pair_budget
+    )
+    count = state[1]
+    smaller_count = np.minimum(count[first], count[second])
+    larger_count = np.maximum(count[first], count[second])
+    diagonal = first == second
+    amount = np.minimum(1.0, smaller_count)
+    amount[diagonal] = np.minimum(1.0, smaller_count[diagonal] / 2)
+    volume_scale = np.sqrt(volume)
     with np.errstate(over="raise", divide="raise", invalid="raise"):
-        pairs = count[first] * count[second]
-        represented = group_count[group_index[first[same]]]
-        pairs[same] *= np.maximum(0, represented - 1) / represented
-        pairs[diagonal] *= 0.5
-        # Fractional ensembles transfer only the available physical measure.
-        # Dividing the rate by the transferred amount preserves the expected
-        # loss of physical number K * pairs / V per unit time.
-        amount = np.minimum(1.0, np.minimum(count[first], count[second]))
-        amount[diagonal] = np.minimum(1.0, count[first[diagonal]] / 2)
-        hazard = (kernel[first, second] * pairs / volume) / amount
+        hazard = _get_weighted_rates(
+            pair_kernel,
+            (smaller_count / amount) / volume_scale,
+            larger_count / volume_scale,
+        )
     return first, second, amount, hazard
 
 
@@ -746,14 +769,24 @@ def get_statistical_coagulation_rate(process, aerosol):
                 process.statistical_max_pair_evaluations,
             )
             continue
-        _, _, amount, hazard = _get_pair_race(
+        state = layout.box_arrays(index)
+        first, second, kernel = _get_full_pair_kernel(
             process.coagulation_strategy,
-            layout.box_arrays(index),
+            state,
             density,
             aerosol.environment.temperature[index],
             aerosol.environment.pressure[index],
-            volume,
             process.statistical_max_pair_evaluations,
         )
-        rates[index] = -(amount @ hazard) / volume
+        if not first.size:
+            continue
+        # Number-density loss depends directly on concentrations, even when
+        # the total event rate for a very large parcel exceeds float64.
+        with np.errstate(over="raise", divide="raise", invalid="raise"):
+            concentration = state[1] / volume
+            rates[index] = -np.sum(
+                _get_weighted_rates(
+                    kernel, concentration[first], concentration[second]
+                )
+            )
     return rates
