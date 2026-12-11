@@ -129,7 +129,9 @@ def resume_condensation(saved, strategy):
         method=saved.method,
         **options,
     )
-    if not np.array_equal(saved.scale, owner._scale):
+    if np.shape(saved.state) != owner._scale.shape or not np.array_equal(
+        saved.scale, owner._scale
+    ):
         raise ValueError("adaptive coordinates differ from checkpoint")
     if saved.last_error is not None and (
         not np.isfinite(saved.last_error) or not 0 <= saved.last_error <= 1
