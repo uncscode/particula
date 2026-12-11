@@ -16,6 +16,7 @@ from particula.particles._statistical.integrals import _get_triangle_basis
 _diameter_abscissa, _diameter_weight = np.polynomial.legendre.leggauss(24)
 _DIAMETER_NODES = (_diameter_abscissa + 1) / 2
 _DIAMETER_WEIGHTS = _diameter_weight / 2
+_MIN_POSITIVE_COUNT = float(np.finfo(np.float64).tiny)
 
 
 def _get_number_density(count):
@@ -148,10 +149,14 @@ def _get_initial_cloud_allocation(packet, row_weights):
         diameter and represented-number definition.
     """
     inventory = _get_node_inventory(packet)
+    if len(packet["count"]) == 0:
+        return 0.0
     wet_volume = (
         inventory[:, :-1] @ (1 / packet["rho"]) + inventory[:, -1] / 1000.0
     ) / packet["count"]
     weighted = packet["count"] * row_weights[packet["row"]]
+    if not weighted.any():
+        return 0.0
     cloudy = (wet_volume >= np.pi / 6 * (2e-6) ** 3) & (inventory[:, -1] > 0)
     scaled = min(1.0, weighted[cloudy].sum() / weighted.sum() / 0.08)
     return scaled**2 * (3 - 2 * scaled)
@@ -536,6 +541,7 @@ def _validate_shape(packet, species):
         or count.dtype != np.float64
         or np.any(mass < 0)
         or np.any(count < 0)
+        or np.any((count > 0) & (count < _MIN_POSITIVE_COUNT))
         or np.any((mass.sum(2) > 0) != (count > 0))
         or np.any(count.sum(1) <= 0)
         or not np.array_equal(np.unique(group), np.arange(len(row)))

@@ -377,6 +377,8 @@ class CondensationODE:
         state = self._unpack(self.time, self.solver.state)
         if self._statistical_layout is not None:
             state.particles = self._statistical_layout.restore(
-                state.particles, self.time - self._layout_time
+                state.particles,
+                self.time - self._layout_time,
+                allow_retirement=False,
             )
         return state
