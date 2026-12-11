@@ -16,7 +16,7 @@ class _RowWorkspace
 
 Per-row scratch shared by sequential device layout passes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L189-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L205-L214)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.first
 
@@ -26,7 +26,7 @@ Per-row scratch shared by sequential device layout passes.
 first: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L193-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L209-L209)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.labels
 
@@ -36,7 +36,7 @@ first: wp.array(dtype=wp.int32)
 labels: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L195-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L211-L211)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.lengths
 
@@ -46,7 +46,7 @@ labels: wp.array(dtype=wp.int32)
 lengths: wp.array(dtype=wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L194-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L210-L210)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.maximum
 
@@ -56,7 +56,7 @@ lengths: wp.array(dtype=wp.int32)
 maximum: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L197-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L213-L213)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.minimum
 
@@ -66,7 +66,7 @@ maximum: wp.array(dtype=wp.float64)
 minimum: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L196-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L212-L212)
 
 ### particula.gpu.kernels.statistical_transport._RowWorkspace.scores
 
@@ -76,7 +76,7 @@ minimum: wp.array(dtype=wp.float64)
 scores: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L198-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L214-L214)
 
 ## particula.gpu.kernels.statistical_transport._adjust_layout
 
@@ -105,7 +105,7 @@ Move feasible boundaries in sequence on the device.
 - `rows` (`_RowWorkspace`) — Reusable device workspace of row sums and extrema.
 - `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L390-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L406-L462)
 
 ## particula.gpu.kernels.statistical_transport._compute_priorities
 
@@ -126,7 +126,7 @@ Calculate per-subgroup allocation priorities.
 - `blend` (`wp.float64`) — Applied cloud allocation fraction in [0, 1].
 - `priorities` (`wp.array(dtype=wp.float64)`) — Destination for normalized subgroup priorities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L73-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L73-L144)
 
 ## particula.gpu.kernels.statistical_transport._compute_totals
 
@@ -170,7 +170,7 @@ Choose the lowest priority compatible adjacent pair for a merge.
 
 - Left row index and combined priority of the selected pair.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L249-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L265-L307)
 
 ## particula.gpu.kernels.statistical_transport._move_boundary
 
@@ -201,7 +201,7 @@ Apply one compatible merge or priority-weighted split.
 
 - One for a changed layout, zero when no move was feasible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L330-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L346-L403)
 
 ## particula.gpu.kernels.statistical_transport._pack_arrivals
 
@@ -226,7 +226,7 @@ Pack a receiver within its class, diameter and capacity limits.
 - `capacity` (`int`) — Available core and buffer slots in the receiver.
 - `status` (`wp.array(dtype=wp.int32)`) — Transaction error, novel-arrival flag and completed move count.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L131-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L147-L202)
 
 ## particula.gpu.kernels.statistical_transport._split_row
 
@@ -248,7 +248,7 @@ Split before the first member beyond half the chosen row's priority.
 - `recipient` (`int`) — Non-singleton row selected for splitting.
 - `rows` (`_RowWorkspace`) — Workspace containing the current row summaries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L294-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L310-L343)
 
 ## particula.gpu.kernels.statistical_transport._stage_exchange
 
@@ -296,4 +296,4 @@ Collect class, joint diameter range, priority and membership per row.
 
 - Number of occupied rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L201-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/statistical_transport.py#L217-L262)

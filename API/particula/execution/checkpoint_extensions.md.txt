@@ -16,7 +16,7 @@ def _payload_map(payloads, expected)
 
 Validate full inventory, primitive dtype, shape and finite bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L93-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L99-L118)
 
 ## particula.execution.checkpoint_extensions.configurations
 
@@ -40,7 +40,7 @@ def restore_host_fields(saved, host)
 
 Rebuild validated CPU fields from authoritative bytes before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L115-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L121-L156)
 
 ## particula.execution.checkpoint_extensions.restore_host_rng
 
@@ -52,7 +52,7 @@ def restore_host_rng(saved, plans)
 
 Validate transfer mode and host stream identities before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L225-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L231-L271)
 
 ## particula.execution.checkpoint_extensions.restore_targets
 
@@ -64,7 +64,7 @@ def restore_targets(owner)
 
 Resolve existing registered arrays; restart never replaces bindings.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L197-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L203-L228)
 
 ## particula.execution.checkpoint_extensions.save_extensions
 
@@ -86,9 +86,9 @@ Download registered state into immutable byte payloads after sync.
 def validate_envelope(saved)
 ```
 
-Explicitly admit legacy built-in-only v1 or the extension-aware v2.
+Validate legacy, extension-aware and statistical checkpoint envelopes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L67-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L67-L96)
 
 ## particula.execution.checkpoint_extensions.validate_extension_state
 
@@ -100,4 +100,4 @@ def validate_extension_state(saved, plans)
 
 Check declared adapter state and device clock before any upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L153-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_extensions.py#L159-L200)

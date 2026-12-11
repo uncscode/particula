@@ -3996,3 +3996,4 @@ invalid.
 - `particula.dynamics.condensation.mass_transfer`
 - `particula.dynamics.condensation.mass_transfer_utils`
 - `particula.dynamics.condensation.species_mapping`
+- `particula.dynamics.condensation.statistical_condensation`

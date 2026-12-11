@@ -28,7 +28,7 @@ Pack arriving subgroups without crossing a physical or storage bound.
 
 - New row boundaries; an empty parcel has none.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L52-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L60-L91)
 
 ## particula.particles._statistical.transport_layout._get_priorities
 
@@ -51,7 +51,7 @@ Evaluate number, mass and chemistry priorities in one parcel.
 
 - Normalized subgroup priorities in catalog order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L6-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L6-L41)
 
 ## particula.particles._statistical.transport_layout._get_rows
 
@@ -72,7 +72,7 @@ Return nonempty rows as ordered arrays of compact subgroup indices.
 
 - Member-index arrays, one per occupied statistical row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L36-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L44-L57)
 
 ## particula.particles._statistical.transport_layout._move_boundary
 
@@ -99,4 +99,4 @@ Apply one compatible merge and/or one priority-weighted split.
 
 - True when a boundary changed. Ties follow catalog order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L86-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/transport_layout.py#L94-L143)

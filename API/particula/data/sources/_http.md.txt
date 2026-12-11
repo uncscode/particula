@@ -52,15 +52,25 @@ def _check_data_response(content_type: str, first: bytes) -> None
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L101-L113)
 
+## particula.data.sources._http._check_range
+
+*function*
+
+```python
+def _check_range(stream, expected: str | None) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L120)
+
 ## particula.data.sources._http.download
 
 *function*
 
 ```python
-def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_md5: str | None = None, expected_sha256: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
+def download(url: str, target: Path, *, source: dict, headers=None, size=None, record_etag=False, expected_content_range: str | None = None, expected_md5: str | None = None, expected_sha256: str | None = None, inspect_file: Callable[[Path, str], dict] | None = None) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L116-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_http.py#L123-L184)
 
 ## particula.data.sources._http.https_host
 

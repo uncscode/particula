@@ -24,7 +24,7 @@ Binding and auxiliary maps are shared with the owner to preserve resource
 identity. Only setup mutates these maps; retained operations capture their
 fixed buffers. ``refresh`` publishes the derived-state refresh operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L30-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L33-L70)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.auxiliary
 
@@ -34,7 +34,7 @@ fixed buffers. ``refresh`` publishes the derived-state refresh operation.
 auxiliary: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L51-L51)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.bindings
 
@@ -44,7 +44,7 @@ auxiliary: dict[str, Any]
 bindings: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L50-L50)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.crossings
 
@@ -54,7 +54,7 @@ bindings: dict[str, Any]
 crossings: PreparedCrossings | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L54-L54)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.device
 
@@ -64,7 +64,7 @@ crossings: PreparedCrossings | None = None
 device: Device
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L45-L45)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.failure
 
@@ -74,7 +74,7 @@ device: Device
 failure: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L47-L47)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.fields
 
@@ -84,7 +84,7 @@ failure: Any
 fields: FieldBuffers
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L49-L49)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.observers
 
@@ -94,7 +94,7 @@ fields: FieldBuffers
 observers: list[Callable[[], object]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L52-L52)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.plans
 
@@ -104,7 +104,7 @@ observers: list[Callable[[], object]]
 plans: tuple[_ProcessPlan | _RegisteredPlan, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L48-L48)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.refresh
 
@@ -114,7 +114,7 @@ plans: tuple[_ProcessPlan | _RegisteredPlan, ...]
 refresh: Callable[[], None] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L53-L53)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.registry
 
@@ -124,7 +124,7 @@ refresh: Callable[[], None] | None = None
 registry: GPUResourceRegistry
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L44-L44)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.session
 
@@ -134,7 +134,17 @@ registry: GPUResourceRegistry
 session: ResidentSession
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L43-L43)
+
+### particula.execution.preparation_context.BuiltinPreparationContext.statistical_layout
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+statistical_layout: StatisticalCondensationLayout | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L55-L55)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.time_step
 
@@ -144,7 +154,7 @@ session: ResidentSession
 time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L46-L46)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.wp
 
@@ -154,7 +164,7 @@ time_step: float
 wp: ModuleType
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L42-L42)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.environment
 
@@ -166,7 +176,7 @@ environment: WarpEnvironmentData
 
 Expose the already validated box environment buffer layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L64-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L68-L70)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.gas
 
@@ -178,7 +188,7 @@ gas: WarpGasData
 
 Expose the already validated full-gas buffer layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L59-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L63-L65)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.particles
 
@@ -190,14 +200,14 @@ particles: WarpParticleData
 
 Expose the already validated native particle buffer layout.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L54-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L58-L60)
 
 ### particula.execution.preparation_context.BuiltinPreparationContext.__init__
 
 *method*
 
 ```python
-def __init__(wp: ModuleType, session: ResidentSession, registry: GPUResourceRegistry, device: Device, time_step: float, failure: Any, plans: tuple[_ProcessPlan | _RegisteredPlan, ...], fields: FieldBuffers, bindings: dict[str, Any], auxiliary: dict[str, Any], observers: list[Callable[[], object]], refresh: Callable[[], None] | None = None, crossings: PreparedCrossings | None = None) -> None
+def __init__(wp: ModuleType, session: ResidentSession, registry: GPUResourceRegistry, device: Device, time_step: float, failure: Any, plans: tuple[_ProcessPlan | _RegisteredPlan, ...], fields: FieldBuffers, bindings: dict[str, Any], auxiliary: dict[str, Any], observers: list[Callable[[], object]], refresh: Callable[[], None] | None = None, crossings: PreparedCrossings | None = None, statistical_layout: StatisticalCondensationLayout | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/preparation_context.py#L0-L0)
