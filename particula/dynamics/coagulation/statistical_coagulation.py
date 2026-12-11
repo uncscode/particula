@@ -19,6 +19,7 @@ from particula.particles.statistical_particle_data import (
 
 DEFAULT_MAX_EVENTS = 4096
 DEFAULT_MAX_PAIR_EVALUATIONS = 1_048_576
+DEBIT_RELATIVE_TOLERANCE = 1e-10
 _UINT64_MAX = (1 << 64) - 1
 
 
@@ -440,12 +441,13 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
         for parent in (left, right):
             old_count = count[parent]
             updated_count = old_count - transferred
-            # Above 2**53, a unit collision may round to a two-member debit.
-            # Test each parent separately, including the two self-pair debits.
+            # Measure roundoff against the transfer, including both debits
+            # of a self-pair. The parent population can be much larger.
             actual = old_count - updated_count
             if (
                 actual <= 0
-                or (old_count >= 2**53 and actual != transferred)
+                or abs(actual - transferred)
+                > DEBIT_RELATIVE_TOLERANCE * transferred
                 or updated_count < 0
             ):
                 raise ValueError(

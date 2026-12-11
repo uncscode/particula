@@ -324,3 +324,35 @@ def test_exported_checkpoint_owns_every_array(device):
         array.fill(1)
     for name, array in owner.checkpoint_state().items():
         np.testing.assert_array_equal(array, expected[name], err_msg=name)
+
+
+def test_inexact_fractional_cross_debit_rolls_back(device):
+    """A 0.75-member transfer cannot debit one member from a coarse parent."""
+    from particula.dynamics import SedimentationCoagulationStrategy
+    from particula.gpu.kernels.coagulation import CoagulationMechanismConfig
+
+    population = _population((float(2**52 + 1), 0.75))
+    initial = population.copy()
+    # Equal-size self-pairs have zero settling speed difference, so only
+    # the cross-pair can be selected. Its two parents have different sizes.
+    process = Coagulation(SedimentationCoagulationStrategy("particle_resolved"))
+    with pytest.raises(ValueError, match="debit"):
+        process.execute(_build_test_aerosol(population), time_step=1.0)
+    np.testing.assert_array_equal(population.population, initial.population)
+    np.testing.assert_array_equal(population.boxes[0].rng, initial.boxes[0].rng)
+    owner = WarpStatisticalCoagulation(
+        population, device=device, max_pair_evaluations=64
+    )
+    before = owner.checkpoint_state()
+    with pytest.raises(FloatingPointError, match="precision"):
+        owner.step(
+            290.0,
+            1e5,
+            1.0,
+            mechanism_config=CoagulationMechanismConfig(
+                mechanisms=("sedimentation_sp2016",)
+            ),
+            settling_density="mean",
+        )
+    for name, array in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(array, before[name], err_msg=name)

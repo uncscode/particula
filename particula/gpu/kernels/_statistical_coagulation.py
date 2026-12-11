@@ -6,11 +6,15 @@ from typing import no_type_check
 
 import warp as wp
 
+from particula.dynamics.coagulation.statistical_coagulation import (
+    DEBIT_RELATIVE_TOLERANCE,
+)
 from particula.gpu.dynamics.van_der_waals import CaptureData
 from particula.gpu.kernels._statistical_coagulation_rate import (
     pair_statistical_rate,
 )
 
+_DEBIT_TOLERANCE = wp.constant(wp.float64(DEBIT_RELATIVE_TOLERANCE))
 _GOLDEN = wp.constant(wp.uint64(0x9E3779B97F4A7C15))
 _MIX_FIRST = wp.constant(wp.uint64(0xBF58476D1CE4E5B9))
 _MIX_SECOND = wp.constant(wp.uint64(0x94D049BB133111EB))
@@ -298,7 +302,7 @@ def _debit(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts):
         remaining = old_count - transfer
         actual = old_count - remaining
         if actual <= wp.float64(0.0) or (
-            old_count >= wp.float64(9007199254740992.0) and actual != transfer
+            wp.abs(actual - transfer) > _DEBIT_TOLERANCE * transfer
         ):
             return wp.float64(-1.0)
         state.count[box, slot] = remaining
