@@ -7,6 +7,9 @@ import numpy as np
 from particula.dynamics.coagulation.brownian_kernel import (
     _get_brownian_transport,
 )
+from particula.dynamics.coagulation.statistical_kernel import (
+    _get_weighted_rates,
+)
 
 _SIZE_BINS = 32
 _RATE_TILE = 256
@@ -60,28 +63,6 @@ def _get_pair_kernel(properties, first, second):
         np.pi * summed_radius**2 * np.hypot(speed[first], speed[second])
     )
     return 1 / (1 / diffusion_limit + 1 / ballistic_limit)
-
-
-def _get_weighted_rates(kernel, first_weight, second_weight):
-    """Multiply encounter rates by two nonnegative weights without squaring.
-
-    Args:
-        kernel: Pair encounter rates (m³/s), optionally finite-count corrected.
-        first_weight: Scaled weights of the first cohorts or bins.
-        second_weight: Scaled weights of the second cohorts or bins.
-
-    Returns:
-        Weighted pair rates. Multiplication starts with the factor that offsets
-        the kernel's scale when weights differ greatly in magnitude.
-    """
-    smaller = np.minimum(first_weight, second_weight)
-    larger = np.maximum(first_weight, second_weight)
-    small_kernel = kernel <= 1
-    return (
-        kernel
-        * np.where(small_kernel, larger, smaller)
-        * np.where(small_kernel, smaller, larger)
-    )
 
 
 def _select_prefix(cumulative, ticket):

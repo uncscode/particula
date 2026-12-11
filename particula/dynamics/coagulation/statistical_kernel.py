@@ -120,3 +120,25 @@ def get_statistical_kernel(
     else:
         kernel = strategy.kernel(members, temperature, pressure)
     return _native_validation.validate_rate_kernel(members, kernel)
+
+
+def _get_weighted_rates(kernel, first_weight, second_weight):
+    """Multiply encounter rates by two nonnegative weights without squaring.
+
+    Args:
+        kernel: Pair encounter rates (m³/s), optionally finite-count corrected.
+        first_weight: Scaled weights of the first cohorts or bins.
+        second_weight: Scaled weights of the second cohorts or bins.
+
+    Returns:
+        Weighted pair rates. Multiplication starts with the factor that offsets
+        the kernel's scale when weights differ greatly in magnitude.
+    """
+    smaller = np.minimum(first_weight, second_weight)
+    larger = np.maximum(first_weight, second_weight)
+    small_kernel = kernel <= 1
+    return (
+        kernel
+        * np.where(small_kernel, larger, smaller)
+        * np.where(small_kernel, smaller, larger)
+    )
