@@ -21,6 +21,7 @@ from particula.gpu.dynamics.van_der_waals import (
     prepare_capture,
 )
 from particula.gpu.kernels import _statistical_coagulation as kernels
+from particula.gpu.kernels import _statistical_size_first as sized
 from particula.gpu.kernels._coagulation_config import (
     VAN_DER_WAALS_MECHANISM_FLAG,
     CoagulationMechanismConfig,
@@ -58,8 +59,19 @@ def _positive_integer(name, value, maximum):
     return int(value)
 
 
-def _dimensions(particles, intervals, pair_budget):
+def _dimensions(particles, intervals, pair_budget, sampler):
     """Preflight refined cohort widths before subdividing shapes."""
+    if sampler == "size_first":
+        initial = 0
+        for box in particles.boxes:
+            packet = _get_condensation_shape(box.packet)
+            continuous = (packet["node_count"] > 0).all(axis=1)
+            parts = 1 + (intervals - 1) // packet["resolution"][continuous]
+            initial = max(initial, int(parts.sum()) + int((~continuous).sum()))
+        slots = max(1, initial)
+        if slots > _MAX_INT:
+            raise OverflowError("statistical cohort capacity exceeds int32")
+        return particles.n_boxes, slots, particles.n_species + 1
     slots = get_max_statistical_cohorts(pair_budget)
     for box in particles.boxes:
         validate_statistical_cohorts(
@@ -96,6 +108,8 @@ def _check_status(status):
         raise StatisticalCoagulationEventBudgetError(
             message + "event budget exceeded"
         )
+    if code == -8:
+        raise OverflowError(message + "size-first proposal budget exceeded")
     if code == -2:
         raise OverflowError(message + "pair or cohort capacity exceeded")
     if code == -4:
@@ -158,7 +172,7 @@ def _validate_checkpoint_arrays(state, template, owner):
     layout = StatisticalCoagulationLayout.from_particles(
         template,
         flank_intervals=owner.flank_intervals,
-        pair_budget=owner.max_pair_evaluations,
+        **owner._layout_options(),
     )
     for box in range(owner.n_boxes):
         _validate_checkpoint_box(state, layout, box, elapsed)
@@ -249,6 +263,7 @@ class WarpStatisticalCoagulation:
         *,
         device,
         stream_keys=None,
+        sampler="full_pairs",
         flank_intervals=1,
         max_events=DEFAULT_MAX_EVENTS,
         max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
@@ -259,16 +274,21 @@ class WarpStatisticalCoagulation:
         Args:
             particles: Statistical particles, with independent physical box IDs.
             device: Warp device, such as "cuda:0".
+            sampler: "full_pairs" for an exact pair CDF or "size_first" for
+                Brownian size-bin thinning. Both sample the same event law.
             stream_keys: Optional distinct unsigned 64-bit keys by logical box.
                 Default keys combine the saved root seed and physical box ID.
             flank_intervals: Minimum equal-number segments per fitted flank.
             max_events: Maximum accepted packet events per parcel per step.
-            max_pair_evaluations: Maximum live unordered pairs per parcel per
-                race.
+            max_pair_evaluations: Maximum unordered pairs per full-pair
+                race or in-interval proposals per size-first parcel and step.
             max_workspace_bytes: Limit on planned device workspace bytes,
                 including
                 staging for an outer candidate and its atomic event step.
         """
+        if sampler not in ("full_pairs", "size_first"):
+            raise ValueError("sampler must be full_pairs or size_first")
+        self.sampler = sampler
         self._set_options(
             flank_intervals,
             max_events,
@@ -277,7 +297,10 @@ class WarpStatisticalCoagulation:
         )
         particles.validate_representation()
         self._shape = _dimensions(
-            particles, self.flank_intervals, self.max_pair_evaluations
+            particles,
+            self.flank_intervals,
+            self.max_pair_evaluations,
+            self.sampler,
         )
         if self.workspace_bytes > self.max_workspace_bytes:
             raise MemoryError(
@@ -287,7 +310,7 @@ class WarpStatisticalCoagulation:
         self._layout = StatisticalCoagulationLayout.from_particles(
             particles,
             flank_intervals=self.flank_intervals,
-            pair_budget=self.max_pair_evaluations,
+            **self._layout_options(),
         )
         boxes, slots, _ = self._shape
         host = {
@@ -345,6 +368,13 @@ class WarpStatisticalCoagulation:
         )
         self._elapsed = 0.0
         self.last_events = np.zeros(boxes, np.int32)
+        self._live_slots = int((host["count"] > 0).sum(axis=1).max())
+
+    def _layout_options(self):
+        """Bind size-first shapes against linear cohort storage."""
+        if self.sampler == "size_first":
+            return {"max_cohorts": self._shape[1]}
+        return {"pair_budget": self.max_pair_evaluations}
 
     def _set_options(
         self,
@@ -373,7 +403,19 @@ class WarpStatisticalCoagulation:
     @property
     def workspace_bytes(self):
         """Peak planned device array bytes for ordinary thermal mechanisms."""
-        return _workspace_bytes(*self._shape)
+        base = _workspace_bytes(*self._shape)
+        if self.sampler == "size_first":
+            boxes, slots, _ = self._shape
+            tiles = (slots + sized.TILE_SLOTS - 1) // sized.TILE_SLOTS
+            base += boxes * (
+                16
+                + 8 * sized.BIN_COUNT * tiles
+                + 4 * slots
+                + sized.BIN_COUNT * 5 * 8
+                + sized.BIN_COUNT**2 * 8
+                + 4
+            )
+        return base
 
     def get_workspace_bytes(self, mechanism_config=None):
         """Return peak bytes including the dispersion capture table.
@@ -460,6 +502,11 @@ class WarpStatisticalCoagulation:
             if mechanism_config is None
             else mechanism_config
         )
+        if (
+            self.sampler == "size_first"
+            and resolve_coagulation_mechanism_config(config).mask != 1
+        ):
+            raise ValueError("size_first requires the Brownian mechanism alone")
         if self.get_workspace_bytes(config) > self.max_workspace_bytes:
             raise MemoryError(
                 "statistical coagulation workspace exceeds byte limit"
@@ -544,6 +591,157 @@ class WarpStatisticalCoagulation:
         ):
             wp.launch(kernel, shape, inputs=args, device=self.device)
 
+    def _stage_owner(self):
+        """Plan linear daughter storage up to the byte cap for this step.
+
+        One accepted event adds at most one live cohort. Retrying is unnecessary
+        because the staged ledger reserves as many of these potential slots as
+        the configured byte ceiling admits before drawing any ticket.
+        """
+        if self.sampler == "full_pairs":
+            return self
+        staged = copy(self)
+        boxes, slots, materials = self._shape
+        low = slots
+        high = min(
+            _MAX_INT,
+            max(
+                slots,
+                self._live_slots
+                + min(self.max_events, self.max_pair_evaluations),
+            ),
+        )
+        while low < high:
+            midpoint = (low + high + 1) // 2
+            staged._shape = (boxes, midpoint, materials)
+            if staged.workspace_bytes <= self.max_workspace_bytes:
+                low = midpoint
+            else:
+                high = midpoint - 1
+        staged._shape = (boxes, low, materials)
+        return staged
+
+    def _stage_cohorts(self, shape):
+        """Copy the current ledger to device staging with optional new slots."""
+        if self._shape == shape:
+            return _clone_cohorts(self._state)
+        boxes, previous, materials = self._shape
+        result = kernels.Cohorts()
+        for field in _FIELDS:
+            source = getattr(self._state, field)
+            lanes = materials if field == "mass" else 1
+            target = wp.zeros(
+                shape if field == "mass" else shape[:2],
+                dtype=source.dtype,
+                device=self.device,
+            )
+            for box in range(boxes):
+                wp.copy(
+                    target,
+                    source,
+                    dest_offset=box * shape[1] * lanes,
+                    src_offset=box * previous * lanes,
+                    count=previous * lanes,
+                )
+            setattr(result, field, target)
+        return result
+
+    def _envelope(self):
+        """Allocate cohort labels and fixed size bins for one transaction."""
+        result = sized.Envelope()
+        boxes, slots, _ = self._shape
+        result.bin_index = wp.empty(
+            (boxes, slots), dtype=wp.int32, device=self.device
+        )
+        result.maxima = wp.empty(
+            (boxes, sized.BIN_COUNT, 5), dtype=wp.float64, device=self.device
+        )
+        result.cumulative = wp.empty(
+            (boxes, sized.BIN_COUNT**2), dtype=wp.float64, device=self.device
+        )
+        result.radius_range = wp.empty(
+            (boxes, 2), dtype=wp.float64, device=self.device
+        )
+        tiles = (slots + sized.TILE_SLOTS - 1) // sized.TILE_SLOTS
+        result.tile_prefix = wp.empty(
+            (boxes, sized.BIN_COUNT, tiles),
+            dtype=wp.float64,
+            device=self.device,
+        )
+        result.proposals = wp.zeros(boxes, dtype=wp.int32, device=self.device)
+        return result
+
+    def _proposal_rates(self, state, context, envelope):
+        """Build a Brownian envelope from occupied cohorts in linear space."""
+        race, forcing, _, _, density_override = context
+        for kernel, shape, args in (
+            (
+                kernels.member_properties,
+                self._shape[:2],
+                [state, self._density, race],
+            ),
+            (
+                kernels.admit_pairs,
+                self.n_boxes,
+                [state, race, 2**63 - 1, density_override],
+            ),
+            (sized.reset_ranges, (self.n_boxes, sized.BIN_COUNT), [envelope]),
+            (sized.radius_bounds, self._shape[:2], [race, envelope]),
+            (sized.group_members, self._shape[:2], [race, forcing, envelope]),
+            (
+                sized.tile_weights,
+                envelope.tile_prefix.shape,
+                [state, race, envelope],
+            ),
+            (sized.prefix_tiles, (self.n_boxes, sized.BIN_COUNT), [envelope]),
+            (
+                sized.group_hazards,
+                (self.n_boxes, sized.BIN_COUNT**2),
+                [race, forcing, envelope],
+            ),
+            (sized.prefix_hazards, self.n_boxes, [race, envelope]),
+        ):
+            wp.launch(kernel, shape, inputs=args, device=self.device)
+
+    def proposal_rate(
+        self,
+        temperature,
+        pressure,
+        *,
+        mechanism_config=None,
+        turbulent_dissipation=0.0,
+        fluid_density=1.2,
+        settling_density=0.0,
+    ):
+        """Evaluate the current candidate rate for adaptive work estimation.
+
+        Args:
+            temperature: Scalar or per-parcel temperature (K).
+            pressure: Scalar or per-parcel pressure (Pa).
+            mechanism_config: Optional native mechanism selection.
+            turbulent_dissipation: Dissipation (m²/s³), scalar or per parcel.
+            fluid_density: Gas density (kg/m³), scalar or per parcel.
+            settling_density: Member, mean or fixed settling density (kg/m³).
+
+        Returns:
+            Per-parcel rates (s⁻¹). Size-first includes rejected candidates.
+        """
+        context = self._prepare(
+            temperature,
+            pressure,
+            mechanism_config,
+            turbulent_dissipation,
+            fluid_density,
+            settling_density,
+        )
+        if self.sampler == "size_first":
+            self._proposal_rates(self._state, context, self._envelope())
+        else:
+            self._rates(self._state, *context)
+        race = context[0]
+        _check_status(race.status.numpy())
+        return race.rate.numpy()
+
     def total_propensity(
         self,
         temperature,
@@ -624,6 +822,10 @@ class WarpStatisticalCoagulation:
         ):
             raise ValueError("time_step must be finite and nonnegative")
         if time_step == 0:
+            if self.sampler == "size_first":
+                config = mechanism_config or CoagulationMechanismConfig()
+                if resolve_coagulation_mechanism_config(config).mask != 1:
+                    raise ValueError("size_first requires Brownian alone")
             return self
         elapsed = self._elapsed + float(time_step)
         if (
@@ -636,7 +838,8 @@ class WarpStatisticalCoagulation:
             )
         ):
             raise ValueError("statistical coagulation clock cannot advance")
-        context = self._prepare(
+        staged = self._stage_owner()
+        context = staged._prepare(
             temperature,
             pressure,
             mechanism_config,
@@ -645,13 +848,16 @@ class WarpStatisticalCoagulation:
             settling_density,
         )
         race, forcing, mask, capture, _ = context
-        state, counter = _clone_cohorts(self._state), wp.clone(self._counter)
+        state, counter = (
+            self._stage_cohorts(staged._shape),
+            wp.clone(self._counter),
+        )
+        envelope = staged._envelope() if self.sampler == "size_first" else None
         while True:
-            self._rates(state, *context)
-            wp.launch(
-                kernels.select_and_collide,
-                self.n_boxes,
-                inputs=[
+            if envelope is None:
+                self._rates(state, *context)
+                kernel = kernels.select_and_collide
+                inputs = [
                     state,
                     race,
                     forcing,
@@ -661,13 +867,36 @@ class WarpStatisticalCoagulation:
                     counter,
                     time_step,
                     self.max_events,
-                ],
-                device=self.device,
-            )
+                ]
+            else:
+                staged._proposal_rates(state, context, envelope)
+                kernel = sized.thin_until_collision
+                inputs = [
+                    state,
+                    race,
+                    forcing,
+                    envelope,
+                    self._key,
+                    counter,
+                    time_step,
+                    self.max_events,
+                    self.max_pair_evaluations,
+                    capture,
+                ]
+            wp.launch(kernel, self.n_boxes, inputs=inputs, device=self.device)
             status = race.status.numpy()
             _check_status(status)
             if np.all(status == 1):
                 break
+        if envelope is not None:
+            wp.launch(
+                sized.live_extents,
+                self.n_boxes,
+                inputs=[state, race.extent],
+                device=self.device,
+            )
+            self._live_slots = int(race.extent.numpy().max())
+        self._shape = staged._shape
         self.last_events = race.events.numpy()
         self._state, self._counter, self._elapsed = state, counter, elapsed
         return self
@@ -717,6 +946,7 @@ class WarpStatisticalCoagulation:
                     self.max_events,
                     self.max_pair_evaluations,
                     self.max_workspace_bytes,
+                    *([1] if self.sampler == "size_first" else []),
                 ],
                 dtype=np.int64,
             ),
@@ -759,12 +989,15 @@ class WarpStatisticalCoagulation:
                 "invalid statistical coagulation checkpoint fields"
             )
         options = state["options"]
-        if options.dtype != np.int64 or options.shape != (4,):
+        if options.dtype != np.int64 or (
+            options.shape != (4,) and (options.shape != (5,) or options[4] != 1)
+        ):
             raise ValueError(
                 "invalid statistical coagulation checkpoint options"
             )
         owner = cls.__new__(cls)
-        owner._set_options(*options)
+        owner.sampler = "size_first" if options.shape == (5,) else "full_pairs"
+        owner._set_options(*options[:4])
         header = state["initial_header"]
         if header.ndim != 1 or header.dtype != np.uint8:
             raise ValueError(
@@ -780,8 +1013,23 @@ class WarpStatisticalCoagulation:
             },
         )
         owner._shape = _dimensions(
-            template, owner.flank_intervals, owner.max_pair_evaluations
+            template,
+            owner.flank_intervals,
+            owner.max_pair_evaluations,
+            owner.sampler,
         )
+        if owner.sampler == "size_first":
+            observed = state["count"].shape
+            boxes, minimum, materials = owner._shape
+            if (
+                len(observed) != 2
+                or observed[0] != boxes
+                or not minimum <= observed[1] <= _MAX_INT
+            ):
+                raise ValueError(
+                    "invalid size-first checkpoint cohort capacity"
+                )
+            owner._shape = (boxes, observed[1], materials)
         if owner.workspace_bytes > min(limit, owner.max_workspace_bytes):
             raise MemoryError(
                 "statistical coagulation checkpoint exceeds workspace limit"
@@ -825,6 +1073,7 @@ class WarpStatisticalCoagulation:
             template,
             device=device,
             stream_keys=state["stream_keys"],
+            sampler=options.sampler,
             flank_intervals=options.flank_intervals,
             max_events=options.max_events,
             max_pair_evaluations=options.max_pair_evaluations,
@@ -832,6 +1081,8 @@ class WarpStatisticalCoagulation:
                 options.max_workspace_bytes, max_workspace_bytes
             ),
         )
+        owner._shape = options._shape
+        owner._live_slots = int((state["count"] > 0).sum(axis=1).max())
         owner._state = owner._upload(state)
         owner._counter = wp.array(state["counter"], device=owner.device)
         owner.last_events = state["last_events"].copy()
