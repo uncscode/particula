@@ -1,0 +1,836 @@
+"""Resident, finite-population coagulation of weighted statistical particles."""
+
+import json
+from copy import copy
+from numbers import Integral, Real
+
+import numpy as np
+import warp as wp
+
+from particula.dynamics.coagulation.statistical_coagulation import (
+    DEFAULT_MAX_EVENTS,
+    DEFAULT_MAX_PAIR_EVALUATIONS,
+    StatisticalCoagulationLayout,
+    get_max_statistical_cohorts,
+    validate_statistical_cohorts,
+)
+from particula.gpu.dynamics.van_der_waals import (
+    DISTANCES,
+    RATIO_INTERVALS,
+    CaptureData,
+    prepare_capture,
+)
+from particula.gpu.kernels import _statistical_coagulation as kernels
+from particula.gpu.kernels._coagulation_config import (
+    VAN_DER_WAALS_MECHANISM_FLAG,
+    CoagulationMechanismConfig,
+    resolve_coagulation_mechanism_config,
+    validate_coagulation_mechanism_capabilities,
+)
+from particula.particles._statistical.condensation_shape import (
+    _get_condensation_shape,
+)
+from particula.particles.statistical_archive import pack, unpack
+
+DEFAULT_MAX_WORKSPACE_BYTES = 256 * 1024**2
+_FIELDS = {
+    "mass": np.float64,
+    "count": np.float64,
+    "charge": np.int64,
+    "origin": np.int32,
+    "subgroup": np.int32,
+}
+_MAX_INT = np.iinfo(np.int32).max
+
+
+class StatisticalCoagulationEventBudgetError(OverflowError):
+    """The sampled path required more events than the configured budget."""
+
+
+def _positive_integer(name, value, maximum):
+    """Validate one positive work limit before allocating or launching."""
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, Integral)
+        or not 0 < value <= maximum
+    ):
+        raise ValueError(f"{name} must be a positive integer up to {maximum}")
+    return int(value)
+
+
+def _dimensions(particles, intervals, pair_budget):
+    """Preflight refined cohort widths before subdividing shapes."""
+    slots = get_max_statistical_cohorts(pair_budget)
+    for box in particles.boxes:
+        validate_statistical_cohorts(
+            _get_condensation_shape(box.packet), intervals, pair_budget
+        )
+    return particles.n_boxes, slots, particles.n_species + 1
+
+
+def _workspace_bytes(boxes, slots, materials):
+    """Bound device array bytes including an outer transaction."""
+    # Three live ledgers (source, candidate, staged update), counters, one
+    # reusable race, forcing, material density, immutable geometry and keys.
+    ledger_bytes = boxes * (slots * (8 * materials + 24) + 8)
+    return 3 * ledger_bytes + boxes * (32 * slots + 84) + 8 * materials
+
+
+def _clone_cohorts(state):
+    """Clone all mutable cohort arrays directly on their owning device."""
+    result = kernels.Cohorts()
+    for field in _FIELDS:
+        setattr(result, field, wp.clone(getattr(state, field)))
+    return result
+
+
+def _check_status(status):
+    """Translate device failure codes while the caller still owns its inputs."""
+    failed = np.flatnonzero(status < 0)
+    if not len(failed):
+        return
+    box = failed[0]
+    code = status[box]
+    message = f"statistical coagulation in box {box}: "
+    if code == -1:
+        raise StatisticalCoagulationEventBudgetError(
+            message + "event budget exceeded"
+        )
+    if code == -2:
+        raise OverflowError(message + "pair or cohort capacity exceeded")
+    if code == -4:
+        raise OverflowError(message + "RNG counter exhausted")
+    if code == -5:
+        raise FloatingPointError(
+            message + "event is below representable precision"
+        )
+    if code == -7:
+        raise OverflowError(message + "daughter charge exceeds int64")
+    if code == -6:
+        raise ValueError(
+            message
+            + "invalid temperature, pressure, dissipation or fluid density"
+        )
+    raise ValueError(
+        message + "invalid member, charge, pair rate or capture domain"
+    )
+
+
+def _validate_checkpoint_arrays(state, template, owner):
+    """Check ledger array dimensions, units and finiteness before device upload.
+
+    Args:
+        state: Flat numeric checkpoint fields.
+        template: Original CPU shape used to identify surviving parents.
+        owner: Validated controls and planned device dimensions.
+    """
+    for field, dtype in _FIELDS.items():
+        shape = owner._shape if field == "mass" else owner._shape[:2]
+        if state[field].shape != shape or state[field].dtype != dtype:
+            raise ValueError(
+                f"invalid statistical coagulation checkpoint {field}"
+            )
+    for field, dtype, shape in (
+        ("counter", np.uint64, (owner.n_boxes,)),
+        ("stream_keys", np.uint64, (owner.n_boxes,)),
+        ("elapsed", np.float64, ()),
+        ("last_events", np.int32, (owner.n_boxes,)),
+    ):
+        if state[field].shape != shape or state[field].dtype != dtype:
+            raise ValueError(
+                f"invalid statistical coagulation checkpoint {field}"
+            )
+    elapsed = state["elapsed"].item()
+    if (
+        not np.isfinite(elapsed)
+        or elapsed < 0
+        or not np.isfinite(state["count"]).all()
+        or np.any(state["count"] < 0)
+        or not np.isfinite(state["mass"]).all()
+        or np.any(state["mass"] < 0)
+        or np.unique(state["stream_keys"]).size != owner.n_boxes
+        or np.any(state["last_events"] < 0)
+        or np.any(state["last_events"] > owner.max_events)
+    ):
+        raise ValueError(
+            "invalid statistical coagulation checkpoint physical values"
+        )
+    layout = StatisticalCoagulationLayout.from_particles(
+        template,
+        flank_intervals=owner.flank_intervals,
+        pair_budget=owner.max_pair_evaluations,
+    )
+    for box in range(owner.n_boxes):
+        _validate_checkpoint_box(state, layout, box, elapsed)
+
+
+def _validate_checkpoint_box(state, layout, box, elapsed):
+    """Verify one parcel's physical inventory and shape-cohort provenance.
+
+    Args:
+        state: Flat host checkpoint arrays.
+        layout: Original statistical shape and physical parent cohorts.
+        box: Positional parcel index.
+        elapsed: Accumulated duration since binding (s).
+    """
+    initial = layout.template.boxes[box]
+    initial_mass, initial_count, initial_charge, initial_group = (
+        layout.box_arrays(box)
+    )
+    count = state["count"][box]
+    live = count > 0
+    if np.any(np.diff(live.astype(int)) > 0):
+        raise ValueError(
+            "invalid statistical coagulation checkpoint cohort order"
+        )
+    mass, charge, origin, group = (
+        state[field][box, live]
+        for field in ("mass", "charge", "origin", "subgroup")
+    )
+    parent = origin >= 0
+    source = origin[parent]
+    if (
+        np.any(origin < -1)
+        or np.any(source >= len(initial_count))
+        or np.any(np.diff(source) <= 0)
+        or np.any(np.diff(parent.astype(int)) > 0)
+        or (
+            elapsed == 0
+            and (
+                not np.array_equal(count[live], initial_count)
+                or not np.array_equal(origin, np.arange(len(initial_count)))
+                or state["counter"][box] != initial.rng[1]
+                or state["last_events"][box]
+            )
+        )
+        or np.any(count[live][~parent] > 1)
+        or count.sum() > initial_count.sum() * (1.0 + 1e-13)
+        or np.any(group[~parent] != -1)
+        or np.any(mass.sum(axis=1) <= 0)
+        or not np.array_equal(mass[parent], initial_mass[source])
+        or not np.array_equal(charge[parent], initial_charge[source])
+        or not np.array_equal(group[parent], initial_group[source])
+        or np.any(count[live][parent] > initial_count[source])
+        or state["counter"][box] < initial.rng[1]
+        or not np.isfinite(initial.clock + elapsed)
+    ):
+        raise ValueError(
+            "invalid statistical coagulation checkpoint cohort lineage"
+        )
+    if not np.allclose(
+        count[live] @ mass,
+        initial_count @ initial_mass,
+        rtol=1e-10,
+        atol=0,
+    ):
+        raise ValueError("statistical species inventory mismatch")
+    charge_scale = np.dot(initial_count, np.abs(initial_charge.astype(float)))
+    if (
+        abs(
+            count[live] @ charge.astype(float)
+            - initial_count @ initial_charge.astype(float)
+        )
+        > 1e-10 * charge_scale
+    ):
+        raise ValueError("statistical coagulation checkpoint charge mismatch")
+
+
+class WarpStatisticalCoagulation:
+    """Retain statistical shape cohorts on one Warp device between collisions.
+
+    Rates use wet member radii, integer charges, physical multiplicities and
+    parcel volume. Races evaluate the occupied unordered pairs exactly without
+    allocating a square kernel matrix. The operation commits all boxes together.
+    """
+
+    def __init__(
+        self,
+        particles,
+        *,
+        device,
+        stream_keys=None,
+        flank_intervals=1,
+        max_events=DEFAULT_MAX_EVENTS,
+        max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
+        max_workspace_bytes=DEFAULT_MAX_WORKSPACE_BYTES,
+    ):
+        """Bind CPU shape cohorts and keyed streams to one device.
+
+        Args:
+            particles: Statistical particles, with independent physical box IDs.
+            device: Warp device, such as "cuda:0".
+            stream_keys: Optional distinct unsigned 64-bit keys by logical box.
+                Default keys combine the saved root seed and physical box ID.
+            flank_intervals: Minimum equal-number segments per fitted flank.
+            max_events: Maximum accepted packet events per parcel per step.
+            max_pair_evaluations: Maximum live unordered pairs per parcel per
+                race.
+            max_workspace_bytes: Limit on planned device workspace bytes,
+                including
+                staging for an outer candidate and its atomic event step.
+        """
+        self._set_options(
+            flank_intervals,
+            max_events,
+            max_pair_evaluations,
+            max_workspace_bytes,
+        )
+        particles.validate_representation()
+        self._shape = _dimensions(
+            particles, self.flank_intervals, self.max_pair_evaluations
+        )
+        if self.workspace_bytes > self.max_workspace_bytes:
+            raise MemoryError(
+                "statistical coagulation workspace exceeds byte limit"
+            )
+        self.device = str(wp.get_device(device))
+        self._layout = StatisticalCoagulationLayout.from_particles(
+            particles,
+            flank_intervals=self.flank_intervals,
+            pair_budget=self.max_pair_evaluations,
+        )
+        boxes, slots, _ = self._shape
+        host = {
+            field: np.zeros(
+                self._shape if field == "mass" else (boxes, slots), dtype=dtype
+            )
+            for field, dtype in _FIELDS.items()
+        }
+        for box in range(boxes):
+            mass, count, charge, subgroup = self._layout.box_arrays(box)
+            end = len(count)
+            for field, values in (
+                ("mass", mass),
+                ("count", count),
+                ("charge", charge),
+                ("origin", np.arange(end)),
+                ("subgroup", subgroup),
+            ):
+                host[field][box, :end] = values
+        self._state = self._upload(host)
+        self._volume = wp.array(particles.volume, device=self.device)
+        self._density = wp.array(
+            np.r_[particles.density, 1000.0], device=self.device
+        )
+        if stream_keys is None:
+            stream_keys = [
+                np.random.SeedSequence(
+                    (int(box.rng[0]), box_id)
+                ).generate_state(1, dtype=np.uint64)[0]
+                for box, box_id in zip(
+                    particles.boxes, particles.box_ids, strict=True
+                )
+            ]
+        if (
+            len(stream_keys) != boxes
+            or len(set(stream_keys)) != boxes
+            or any(
+                isinstance(key, bool)
+                or not isinstance(key, Integral)
+                or not 0 <= int(key) < 2**64
+                for key in stream_keys
+            )
+        ):
+            raise ValueError(
+                "box stream keys must be distinct unsigned 64-bit integers"
+            )
+        self._key = wp.array(
+            np.asarray(stream_keys, dtype=np.uint64), device=self.device
+        )
+        self._counter = wp.array(
+            np.asarray(
+                [box.rng[1] for box in particles.boxes], dtype=np.uint64
+            ),
+            device=self.device,
+        )
+        self._elapsed = 0.0
+        self.last_events = np.zeros(boxes, np.int32)
+
+    def _set_options(
+        self,
+        flank_intervals,
+        max_events,
+        max_pair_evaluations,
+        max_workspace_bytes,
+    ):
+        """Bind work limits to device index ranges."""
+        self.flank_intervals = _positive_integer(
+            "flank_intervals", flank_intervals, _MAX_INT
+        )
+        self.max_events = _positive_integer("max_events", max_events, _MAX_INT)
+        self.max_pair_evaluations = _positive_integer(
+            "max_pair_evaluations", max_pair_evaluations, _MAX_INT
+        )
+        self.max_workspace_bytes = _positive_integer(
+            "max_workspace_bytes", max_workspace_bytes, np.iinfo(np.int64).max
+        )
+
+    @property
+    def n_boxes(self):
+        """Number of independently sampled physical boxes."""
+        return self._shape[0]
+
+    @property
+    def workspace_bytes(self):
+        """Peak planned device array bytes for ordinary thermal mechanisms."""
+        return _workspace_bytes(*self._shape)
+
+    def get_workspace_bytes(self, mechanism_config=None):
+        """Return peak bytes including the dispersion capture table.
+
+        Args:
+            mechanism_config: Optional native additive mechanism selection.
+
+        Returns:
+            Conservative device array byte bound (excluding Warp runtime and
+            JIT).
+        """
+        config = (
+            CoagulationMechanismConfig()
+            if mechanism_config is None
+            else mechanism_config
+        )
+        resolved = resolve_coagulation_mechanism_config(config)
+        validate_coagulation_mechanism_capabilities(resolved)
+        extra = 0
+        if resolved.mask & VAN_DER_WAALS_MECHANISM_FLAG:
+            extra = DISTANCES.nbytes * (
+                1
+                + 3
+                * (RATIO_INTERVALS + 1)
+                * (config.relative_permittivity != 1)
+            )
+        return self.workspace_bytes + extra
+
+    def _upload(self, fields):
+        """Copy cohort arrays from a validated host ledger."""
+        state = kernels.Cohorts()
+        for field in _FIELDS:
+            setattr(state, field, wp.array(fields[field], device=self.device))
+        return state
+
+    def copy(self):
+        """Create an independent device-to-device fork for outer transactions.
+
+        Returns:
+            Carrier with independent mutable cohorts, RNG counters and
+            diagnostics.
+        """
+        result = copy(self)
+        result._state = _clone_cohorts(self._state)
+        result._counter = wp.clone(self._counter)
+        result.last_events = self.last_events.copy()
+        return result
+
+    def _field(self, value, name):
+        """Bind one fp64 scalar or per-box field on the bound device."""
+        if isinstance(value, wp.array):
+            if (
+                value.dtype != wp.float64
+                or value.shape != (self.n_boxes,)
+                or str(value.device) != self.device
+            ):
+                raise ValueError(
+                    f"{name} requires one fp64 device value per box"
+                )
+            return value
+        raw = np.asarray(value)
+        if raw.dtype.kind not in "fiu" or raw.shape not in (
+            (),
+            (self.n_boxes,),
+        ):
+            raise ValueError(f"{name} must be numeric and scalar or per-box")
+        return wp.array(
+            np.broadcast_to(raw, (self.n_boxes,)).astype(np.float64),
+            device=self.device,
+        )
+
+    def _prepare(
+        self,
+        temperature,
+        pressure,
+        mechanism_config,
+        turbulent_dissipation,
+        fluid_density,
+        settling_density,
+    ):
+        """Bind forcing, scratch and a native kernel."""
+        config = (
+            CoagulationMechanismConfig()
+            if mechanism_config is None
+            else mechanism_config
+        )
+        if self.get_workspace_bytes(config) > self.max_workspace_bytes:
+            raise MemoryError(
+                "statistical coagulation workspace exceeds byte limit"
+            )
+        resolved = resolve_coagulation_mechanism_config(config)
+        if isinstance(settling_density, str) and settling_density == "mean":
+            density_override = -1.0
+        elif (
+            isinstance(settling_density, Real)
+            and np.isfinite(settling_density)
+            and settling_density >= 0
+        ):
+            density_override = float(settling_density)
+        else:
+            raise ValueError(
+                "settling_density requires a nonnegative density or 'mean'"
+            )
+        forcing = kernels.Forcing()
+        forcing.temperature = self._field(temperature, "temperature")
+        forcing.pressure = self._field(pressure, "pressure")
+        forcing.dissipation = self._field(
+            turbulent_dissipation, "turbulent_dissipation"
+        )
+        forcing.fluid_density = self._field(fluid_density, "fluid_density")
+        forcing.volume = self._volume
+        race = kernels.Race()
+        for name in ("status", "events", "extent"):
+            setattr(
+                race,
+                name,
+                wp.zeros(self.n_boxes, dtype=wp.int32, device=self.device),
+            )
+        for name in ("elapsed", "rate", "settling_density"):
+            setattr(
+                race,
+                name,
+                wp.zeros(self.n_boxes, dtype=wp.float64, device=self.device),
+            )
+        for name in ("radius", "wet_mass", "row_rate", "subgroup_count"):
+            setattr(
+                race,
+                name,
+                wp.empty(self._shape[:2], dtype=wp.float64, device=self.device),
+            )
+        wp.launch(
+            kernels.validate_forcing,
+            self.n_boxes,
+            inputs=[forcing, race.status],
+            device=self.device,
+        )
+        capture = (
+            prepare_capture(
+                config.hamaker_constant,
+                config.relative_permittivity,
+                self.device,
+            )
+            if resolved.mask & VAN_DER_WAALS_MECHANISM_FLAG
+            else CaptureData()
+        )
+        mask = resolved.mask | (resolved.charged_model << 8)
+        return race, forcing, mask, capture, density_override
+
+    def _rates(self, state, race, forcing, mask, capture, density_override):
+        """Evaluate the occupied pair hazards with linear workspace."""
+        for kernel, shape, args in (
+            (
+                kernels.member_properties,
+                self._shape[:2],
+                [state, self._density, race],
+            ),
+            (
+                kernels.admit_pairs,
+                self.n_boxes,
+                [state, race, self.max_pair_evaluations, density_override],
+            ),
+            (
+                kernels.row_hazards,
+                self._shape[:2],
+                [state, race, forcing, mask, capture],
+            ),
+            (kernels.sum_hazards, self.n_boxes, [race]),
+        ):
+            wp.launch(kernel, shape, inputs=args, device=self.device)
+
+    def total_propensity(
+        self,
+        temperature,
+        pressure,
+        *,
+        mechanism_config=None,
+        turbulent_dissipation=0.0,
+        fluid_density=1.2,
+        settling_density=0.0,
+    ):
+        """Evaluate event intensities without advancing RNG.
+
+        Args:
+            temperature: Temperature (K), scalar or one per parcel.
+            pressure: Pressure (Pa), scalar or one per parcel.
+            mechanism_config: Optional native thermal, settling and shear
+                selection.
+            turbulent_dissipation: Dissipation rate (m²/s³), scalar or per
+                parcel.
+            fluid_density: Carrier gas density (kg/m³), scalar or per parcel.
+            settling_density: Member-specific (zero), parcel mean ("mean") or
+                fixed
+                settling reference density (kg/m³).
+
+        Returns:
+            Per-parcel event rates (s⁻¹) on the host.
+        """
+        context = self._prepare(
+            temperature,
+            pressure,
+            mechanism_config,
+            turbulent_dissipation,
+            fluid_density,
+            settling_density,
+        )
+        self._rates(self._state, *context)
+        race = context[0]
+        _check_status(race.status.numpy())
+        return race.rate.numpy()
+
+    def step(
+        self,
+        temperature,
+        pressure,
+        time_step,
+        *,
+        mechanism_config=None,
+        turbulent_dissipation=0.0,
+        fluid_density=1.2,
+        settling_density=0.0,
+    ):
+        """Advance all supplied boxes atomically through a physical interval.
+
+        Args:
+            temperature: Scalar or per-parcel temperature (K).
+            pressure: Scalar or per-parcel pressure (Pa).
+            time_step: Nonnegative physical duration (s).
+            mechanism_config: Optional native thermal, settling and shear
+                selection.
+            turbulent_dissipation: Dissipation (m²/s³), scalar or per parcel.
+            fluid_density: Gas density (kg/m³), scalar or per parcel.
+            settling_density: Zero for member densities, "mean" for the current
+                arithmetic mean of cohort densities, or fixed density (kg/m³).
+
+        Returns:
+            This carrier. Its last_events field gives accepted events per box.
+
+        Raises:
+            OverflowError: A work, cohort or RNG limit was exceeded.
+            ValueError: A rate, forcing field or physical input is invalid.
+            FloatingPointError: A physical decrement or time increment
+                underflows.
+        """
+        if (
+            not isinstance(time_step, Real)
+            or not np.isfinite(time_step)
+            or time_step < 0
+        ):
+            raise ValueError("time_step must be finite and nonnegative")
+        if time_step == 0:
+            return self
+        elapsed = self._elapsed + float(time_step)
+        if (
+            elapsed <= self._elapsed
+            or not np.isfinite(elapsed)
+            or any(
+                not np.isfinite(box.clock + elapsed)
+                or box.clock + elapsed <= box.clock + self._elapsed
+                for box in self._layout.template.boxes
+            )
+        ):
+            raise ValueError("statistical coagulation clock cannot advance")
+        context = self._prepare(
+            temperature,
+            pressure,
+            mechanism_config,
+            turbulent_dissipation,
+            fluid_density,
+            settling_density,
+        )
+        race, forcing, mask, capture, _ = context
+        state, counter = _clone_cohorts(self._state), wp.clone(self._counter)
+        while True:
+            self._rates(state, *context)
+            wp.launch(
+                kernels.select_and_collide,
+                self.n_boxes,
+                inputs=[
+                    state,
+                    race,
+                    forcing,
+                    mask,
+                    capture,
+                    self._key,
+                    counter,
+                    time_step,
+                    self.max_events,
+                ],
+                device=self.device,
+            )
+            status = race.status.numpy()
+            _check_status(status)
+            if np.all(status == 1):
+                break
+        self.last_events = race.events.numpy()
+        self._state, self._counter, self._elapsed = state, counter, elapsed
+        return self
+
+    def to_cpu(self):
+        """Download the surviving shapes and daughters.
+
+        Returns:
+            Independent CPU statistical population with current inventories, box
+            clocks and RNG counters.
+        """
+        arrays = {name: getattr(self._state, name).numpy() for name in _FIELDS}
+        counter = self._counter.numpy()
+        result = self._layout.template.copy()
+        boxes = []
+        for box in range(self.n_boxes):
+            restored = self._layout.restore_box(
+                box,
+                arrays["mass"][box],
+                arrays["count"][box],
+                arrays["charge"][box],
+                arrays["origin"][box],
+                elapsed=self._elapsed,
+            )
+            restored.rng[1] = counter[box]
+            boxes.append(restored)
+        result.boxes = tuple(boxes)
+        result.validate_representation()
+        return result
+
+    def checkpoint_state(self):
+        """Export detached numeric arrays for bit-exact simulation continuation.
+
+        Returns:
+            Initial native geometry and current resident ledger, including RNG
+            counters, exact cohort order, duration, options and diagnostic
+            counts.
+        """
+        header, arrays = pack(self._layout.template)
+        state = {
+            "initial_header": np.frombuffer(
+                json.dumps(header).encode(), np.uint8
+            ).copy(),
+            "options": np.array(
+                [
+                    self.flank_intervals,
+                    self.max_events,
+                    self.max_pair_evaluations,
+                    self.max_workspace_bytes,
+                ],
+                dtype=np.int64,
+            ),
+            "elapsed": np.array(self._elapsed),
+            "last_events": self.last_events.copy(),
+            "counter": self._counter.numpy(),
+            "stream_keys": self._key.numpy(),
+        }
+        state.update(
+            {
+                "initial." + field: value.copy()
+                for field, value in arrays.items()
+            }
+        )
+        state.update(
+            {field: getattr(self._state, field).numpy() for field in _FIELDS}
+        )
+        return state
+
+    @classmethod
+    def _read_checkpoint(cls, state, max_workspace_bytes):
+        """Validate the complete host ledger before device allocation."""
+        limit = _positive_integer(
+            "max_workspace_bytes", max_workspace_bytes, np.iinfo(np.int64).max
+        )
+        required = {
+            *_FIELDS,
+            "initial_header",
+            "options",
+            "elapsed",
+            "last_events",
+            "counter",
+            "stream_keys",
+        }
+        if required != {key for key in state if not key.startswith("initial.")}:
+            raise ValueError(
+                "invalid statistical coagulation checkpoint fields"
+            )
+        options = state["options"]
+        if options.dtype != np.int64 or options.shape != (4,):
+            raise ValueError(
+                "invalid statistical coagulation checkpoint options"
+            )
+        owner = cls.__new__(cls)
+        owner._set_options(*options)
+        header = state["initial_header"]
+        if header.ndim != 1 or header.dtype != np.uint8:
+            raise ValueError(
+                "invalid statistical coagulation checkpoint header"
+            )
+        header = json.loads(header.tobytes().decode())
+        template = unpack(
+            header,
+            {
+                key[8:]: value
+                for key, value in state.items()
+                if key.startswith("initial.")
+            },
+        )
+        owner._shape = _dimensions(
+            template, owner.flank_intervals, owner.max_pair_evaluations
+        )
+        if owner.workspace_bytes > min(limit, owner.max_workspace_bytes):
+            raise MemoryError(
+                "statistical coagulation checkpoint exceeds workspace limit"
+            )
+        _validate_checkpoint_arrays(state, template, owner)
+        return template, owner
+
+    @classmethod
+    def validate_checkpoint_state(
+        cls, state, *, max_workspace_bytes=DEFAULT_MAX_WORKSPACE_BYTES
+    ):
+        """Validate a host checkpoint without allocating on a Warp device.
+
+        Args:
+            state: Flat numeric ledger returned by checkpoint_state.
+            max_workspace_bytes: Restore-time upper bound on planned device
+                bytes.
+
+        Returns:
+            Number of independent physical boxes in the validated checkpoint.
+        """
+        _, owner = cls._read_checkpoint(state, max_workspace_bytes)
+        return owner.n_boxes
+
+    @classmethod
+    def from_checkpoint_state(
+        cls, state, *, device, max_workspace_bytes=DEFAULT_MAX_WORKSPACE_BYTES
+    ):
+        """Restore exact cohort positions, charges, RNG and shape provenance.
+
+        Args:
+            state: Flat numeric checkpoint returned by checkpoint_state.
+            device: Destination Warp execution device.
+            max_workspace_bytes: Restore-time limit on planned device bytes.
+
+        Returns:
+            Device carrier that resumes at the next unused box-local RNG ticket.
+        """
+        template, options = cls._read_checkpoint(state, max_workspace_bytes)
+        owner = cls(
+            template,
+            device=device,
+            stream_keys=state["stream_keys"],
+            flank_intervals=options.flank_intervals,
+            max_events=options.max_events,
+            max_pair_evaluations=options.max_pair_evaluations,
+            max_workspace_bytes=min(
+                options.max_workspace_bytes, max_workspace_bytes
+            ),
+        )
+        owner._state = owner._upload(state)
+        owner._counter = wp.array(state["counter"], device=owner.device)
+        owner.last_events = state["last_events"].copy()
+        owner._elapsed = float(state["elapsed"])
+        return owner
