@@ -290,19 +290,18 @@ def _debit(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts):
     first_count = state.count[box, first]
     second_count = state.count[box, second]
     transfer = _event_weight(first_count, second_count, first == second)
-    if first == second:
-        remaining = first_count - wp.float64(2.0) * transfer
-        if remaining == first_count:
-            return wp.float64(-1.0)
-        state.count[box, first] = remaining
-    else:
-        if (
-            first_count - transfer == first_count
-            or second_count - transfer == second_count
+    # Two debits are necessary for a self-pair. A single subtraction of
+    # twice the transfer can mask a unit collision below fp64 resolution.
+    for parent in range(2):
+        slot = first if parent == 0 else second
+        old_count = state.count[box, slot]
+        remaining = old_count - transfer
+        actual = old_count - remaining
+        if actual <= wp.float64(0.0) or (
+            old_count >= wp.float64(9007199254740992.0) and actual != transfer
         ):
             return wp.float64(-1.0)
-        state.count[box, first] = first_count - transfer
-        state.count[box, second] = second_count - transfer
+        state.count[box, slot] = remaining
     return transfer
 
 

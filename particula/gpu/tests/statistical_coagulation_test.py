@@ -210,6 +210,26 @@ def test_unrepresentable_clock_counter_and_charge_preserve_state(device):
             )
 
 
+def test_single_unit_debit_cannot_round_to_two(device):
+    """Rollback when a unit draw would subtract two represented particles."""
+    large = float(2**53 + 2)
+    particles = _population((large, large))
+    reference = _build_test_aerosol(particles.copy())
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    original_box = reference.particles.boxes[0]
+    with pytest.raises(ValueError, match="cannot represent parent debit"):
+        process.execute(reference, 1.0)
+    assert reference.particles.boxes[0] is original_box
+    owner = WarpStatisticalCoagulation(
+        particles, device=device, max_pair_evaluations=32
+    )
+    before = owner.checkpoint_state()
+    with pytest.raises(FloatingPointError, match="precision"):
+        owner.step(290.0, 1e5, 1.0)
+    for key, current in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(current, before[key])
+
+
 def test_all_native_encounters_drive_the_weighted_race(device):
     """Exercise every additive mask through staged weighted daughter creation."""
     from particula.dynamics import VanDerWaalsCoagulationStrategy
