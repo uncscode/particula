@@ -1,0 +1,181 @@
+"""Conservation, source roles and capacity at statistical birth boundaries."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from particula import Aerosol
+from particula.dynamics import Nucleation
+from particula.dynamics.nucleation.nucleation_strategies import (
+    ActivationNucleationStrategy,
+    InjectionComposition,
+    KineticNucleationStrategy,
+)
+from particula.dynamics.nucleation.species_mapping import NucleationSpeciesMap
+from particula.dynamics.nucleation.statistical_source import (
+    emit_statistical_particles,
+)
+from particula.dynamics.tests.nucleation_runnable_test import (
+    _aerosol,
+    _commit_config,
+    _source_config,
+)
+from particula.particles import StatisticalParticleData
+from particula.particles.tests.statistical_condensation_shape_test import (
+    _one_flank,
+)
+from particula.util.constants import AVOGADRO_NUMBER
+
+
+def _scarce_case(law=ActivationNucleationStrategy, capacity=2, buffer=1):
+    """Gas order is opposite dry order; the second vapor limits fractional birth."""
+    example, source, gas, _ = _aerosol()
+    source.masses = np.zeros((1, 3, 2))
+    source.density = np.array([1300.0, 1700.0])
+    source.volume[:] = 0.5
+    fit = StatisticalParticleData.from_resolved(
+        source,
+        species=("ammonium", "sulfate"),
+        capacity=capacity,
+        buffer_capacity=buffer,
+    )
+    gas.partitioning[:] = True
+    per_event = np.array([2.0, 1.0]) * gas.molar_mass / AVOGADRO_NUMBER
+    gas.concentration[0] = [
+        100 * gas.molar_mass[0] / AVOGADRO_NUMBER,
+        0.75 * per_event[1],
+    ]
+    config = _source_config()
+    strategy = law(
+        coefficient=0.1,
+        injection_composition=InjectionComposition((2, 1)),
+        validity_domain=config.strategy.validity_domain,
+        formation_metadata=config.strategy.formation_metadata,
+    )
+    mapping = NucleationSpeciesMap(tuple(gas.name), ((0, 1), (1, 0)))
+    process = Nucleation(
+        replace(config, strategy=strategy, species_map=mapping),
+        replace(_commit_config(), maximum_slot_weight=2, source_charge=-2),
+    )
+    return (
+        process,
+        Aerosol(particles=fit, gas=gas, environment=example.environment),
+        per_event,
+    )
+
+
+@pytest.mark.parametrize(
+    "law", [ActivationNucleationStrategy, KineticNucleationStrategy]
+)
+def test_fractional_precursor_limited_birth_with_dry_permutation(law):
+    """Admit 3/8 member, debit its two vapors, and exhaust the scarce precursor."""
+    process, aerosol, event_mass = _scarce_case(law)
+    initial = aerosol.gas.concentration.copy()
+    expected_rate = 10 if law is ActivationNucleationStrategy else 1000
+    np.testing.assert_allclose(process.rate(aerosol), [expected_rate])
+    process.execute(aerosol, 1)
+    particles = aerosol.particles
+    np.testing.assert_allclose(particles.population.sum(), 0.375)
+    np.testing.assert_allclose(
+        particles.species_mass_inventory[0],
+        0.375 * event_mass[::-1],
+        rtol=2e-15,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        initial - aerosol.gas.concentration,
+        0.75 * event_mass[None],
+        rtol=1e-14,
+        atol=0,
+    )
+    assert particles.charge_inventory[0] == pytest.approx(-0.75)
+    np.testing.assert_array_equal(particles.boxes[0].role, [2])
+    assert particles.boxes[0].packet["version"] == 4
+    process.execute(aerosol, 2)
+    assert particles.boxes[0].clock == 3
+    assert particles.population.sum() == pytest.approx(0.375)
+
+
+def test_emission_refills_exact_points_and_preserves_a_broad_existing_flank():
+    """Identical source points top up, distinct material needs a separate slot."""
+    fit = _one_flank()
+    initial = fit.species_mass_inventory.copy()
+    flank = fit.boxes[0].packet["node_mass"][0].copy()
+    mass = np.array([7e-20, 2e-20])
+    for number in (1.5, 1):
+        ledger = emit_statistical_particles(
+            fit, number, mass, charge=3, maximum_slot_weight=2
+        )
+        assert ledger.number[0] == number
+        np.testing.assert_allclose(
+            ledger.species_mass[0], number * mass[:1], rtol=1e-15, atol=0
+        )
+        assert ledger.charge[0] == 3 * number
+    np.testing.assert_allclose(fit.population, [[1, 2, 0.5]])
+    np.testing.assert_array_equal(fit.boxes[0].role, [0, 2, 0])
+    np.testing.assert_array_equal(fit.boxes[0].packet["node_mass"][0], flank)
+    np.testing.assert_allclose(
+        fit.species_mass_inventory - initial,
+        [[2.5 * mass[0]]],
+        rtol=1e-14,
+        atol=0,
+    )
+    stored = fit.boxes
+    with pytest.raises(OverflowError, match="capacity"):
+        emit_statistical_particles(fit, 0.1, mass * 2, charge=3)
+    assert fit.boxes is stored
+
+
+def test_full_source_rolls_back_other_box_gas_and_multiplicity():
+    """A full second parcel aborts both gas debit and accepted first-box rows."""
+    process, aerosol, _ = _scarce_case(capacity=1, buffer=0)
+    occupied = aerosol.particles.copy()
+    emit_statistical_particles(occupied, 2, [1e-19, 0, 0], charge=1)
+    fit = replace(
+        aerosol.particles,
+        boxes=(aerosol.particles.boxes[0], occupied.boxes[0]),
+        box_ids=(0, 1),
+        volume=np.array([0.5, 0.5]),
+    )
+    gas = replace(
+        aerosol.gas,
+        concentration=np.repeat(aerosol.gas.concentration, 2, axis=0),
+    )
+    env = replace(
+        aerosol.environment,
+        temperature=np.repeat(aerosol.environment.temperature, 2),
+        pressure=np.repeat(aerosol.environment.pressure, 2),
+        saturation_ratio=np.repeat(
+            aerosol.environment.saturation_ratio, 2, axis=0
+        ),
+    )
+    process = Nucleation(
+        process.source_config,
+        replace(
+            process.commit_config,
+            requested_scale=np.ones(2),
+            minimum_scale=np.ones(2),
+            minimum_volume=np.ones(2),
+        ),
+    )
+    system = Aerosol(particles=fit, gas=gas, environment=env)
+    before = (fit.boxes, gas.concentration.copy())
+    with pytest.raises(OverflowError, match="box 1"):
+        process.execute(system, 1)
+    assert fit.boxes is before[0]
+    np.testing.assert_array_equal(gas.concentration, before[1])
+
+
+def test_statistical_birth_rejects_invalid_charge_before_zero_step():
+    """Source charges must belong to the discrete charge classes of the fit."""
+    process, aerosol, _ = _scarce_case()
+    invalid = Nucleation(
+        process.source_config,
+        replace(process.commit_config, source_charge=0.25),
+    )
+    with pytest.raises(ValueError, match="charge"):
+        invalid.execute(aerosol, 0)
+    with pytest.raises(ValueError, match="charge"):
+        emit_statistical_particles(
+            aerosol.particles, 1, [1e-18, 0, 0], charge=2**63
+        )

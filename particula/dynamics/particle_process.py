@@ -366,6 +366,62 @@ class Nucleation(_NativeBatchRunnable):
         self.source_config = source_config
         self.commit_config = commit_config
 
+    def execute(
+        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+    ):
+        """Advance gas-backed birth on resolved or statistical particles.
+
+        Args:
+            aerosol: Native particle, gas and environment state.
+            time_step: Full interval in seconds.
+            sub_steps: Equal subdivisions, each committed atomically.
+            context: Optional native CPU context.
+            time: Absolute starting time (s).
+
+        Returns:
+            The aerosol after the committed substeps.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.nucleation.statistical_source import (
+                execute_statistical_nucleation,
+            )
+
+            return execute_statistical_nucleation(
+                self, aerosol, time_step, sub_steps, context, time
+            )
+        return super().execute(
+            aerosol, time_step, sub_steps, context=context, time=time
+        )
+
+    def rate(self, aerosol):
+        """Return potential formation rate per box (particles m⁻³ s⁻¹).
+
+        Args:
+            aerosol: Current native aerosol and full gas mixture.
+
+        Returns:
+            The potential rate before gas scarcity or slot admission.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            from particula.dynamics.nucleation.statistical_source import (
+                get_statistical_nucleation_rate,
+            )
+
+            return get_statistical_nucleation_rate(self, aerosol)
+        return super().rate(aerosol)
+
     def _state(
         self, aerosol: Aerosol
     ) -> tuple[ParticleData, GasData, EnvironmentData]:

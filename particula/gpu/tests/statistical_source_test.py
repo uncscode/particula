@@ -1,0 +1,81 @@
+"""Run statistical source, gas and restart checks on resident Warp endpoints."""
+
+import numpy as np
+import pytest
+
+from particula.dynamics.nucleation.nucleation_strategies import (
+    ActivationNucleationStrategy,
+    KineticNucleationStrategy,
+)
+from particula.dynamics.nucleation.tests.statistical_source_test import (
+    _scarce_case,
+)
+
+wp = pytest.importorskip("warp")
+pytestmark = pytest.mark.warp
+from particula.gpu.statistical_source import WarpStatisticalSource  # noqa: E402
+
+
+@pytest.fixture(params=["cpu", "cuda:0"])
+def device(request):
+    """Select real CUDA when available and also exercise Warp CPU."""
+    if request.param != "cpu" and not wp.is_cuda_available():
+        pytest.skip("physical CUDA unavailable")
+    return request.param
+
+
+@pytest.mark.parametrize(
+    "law", [ActivationNucleationStrategy, KineticNucleationStrategy]
+)
+def test_resident_fractional_birth_then_emission_and_restart(device, law):
+    """Check actual mapped gas debit and restart after two kinds of source."""
+    process, aerosol, _ = _scarce_case(law)
+    reference, control, _ = _scarce_case(law)
+    reference.execute(control, 1)
+    carrier = WarpStatisticalSource(aerosol.particles, device=device)
+    ledger = carrier.nucleate(process, aerosol.gas, aerosol.environment, 1)
+    result = carrier.to_cpu()
+    np.testing.assert_allclose(ledger.number, [0.375], rtol=2e-15)
+    np.testing.assert_allclose(
+        aerosol.gas.concentration,
+        control.gas.concentration,
+        rtol=2e-14,
+        atol=1e-42,
+    )
+    np.testing.assert_allclose(
+        result.species_mass_inventory,
+        control.particles.species_mass_inventory,
+        rtol=2e-15,
+        atol=0,
+    )
+    np.testing.assert_array_equal(result.boxes[0].role, [2])
+    np.testing.assert_allclose(result.charge_inventory, [-0.75])
+    carrier.emit(0.25, [2e-19, 3e-20, 1e-19], charge=-1)
+    saved = carrier.checkpoint_state()
+    resumed = WarpStatisticalSource.from_checkpoint_state(saved, device=device)
+    for owner in (carrier, resumed):
+        owner.emit(0.5, [2e-19, 3e-20, 1e-19], charge=-1)
+    left, right = carrier.checkpoint_state(), resumed.checkpoint_state()
+    for key in left:
+        np.testing.assert_array_equal(left[key], right[key])
+    np.testing.assert_allclose(
+        resumed.to_cpu().water_mass_inventory, [0.75e-19], rtol=2e-15, atol=0
+    )
+
+
+def test_source_overflow_preserves_resident_state_and_gas(device):
+    """A capped parcel cannot publish vapor removal without admitting its point."""
+    proc, aerosol, _ = _scarce_case(capacity=1, buffer=0)
+    owner = WarpStatisticalSource(aerosol.particles, device=device)
+    owner.emit(1, [1e-19, 0, 0], charge=1)
+    previous = owner.checkpoint_state()
+    gas = aerosol.gas.concentration.copy()
+    with pytest.raises(OverflowError, match="capacity"):
+        owner.nucleate(proc, aerosol.gas, aerosol.environment, 1)
+    for key, value in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(value, previous[key])
+    np.testing.assert_array_equal(aerosol.gas.concentration, gas)
+    corrupt = dict(previous, count=previous["count"].copy())
+    corrupt["count"][0, 0] = 0
+    with pytest.raises(ValueError, match="slots"):
+        owner.validate_checkpoint_state(corrupt)
