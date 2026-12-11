@@ -59,7 +59,9 @@ def _get_weighted_quantiles(values, weight, levels):
 class _DirectFitObjective:
     """Score direct group moves against the original resolved distribution."""
 
-    def __init__(self, data, packet, ranks, classes, ratio):
+    def __init__(
+        self, data, packet, ranks, classes, ratio, *, include_charge=True
+    ):
         """Build comparison grids and normalization from one resolved box.
 
         Args:
@@ -71,6 +73,7 @@ class _DirectFitObjective:
                 merge boundary.
             ratio: Maximum allowed ratio of largest to smallest dry member mass
                 within a row.
+            include_charge: Include exact member charge in row merge labels.
         """
         self.data = data
         mass, self.mass_fractions, self.dry_diameters = _get_dry_coordinates(
@@ -116,15 +119,22 @@ class _DirectFitObjective:
             self.dry_diameters**3 + 6 / np.pi * data[1] / 1000
         )
         mask = data[0] > 0
+        label_columns = (
+            (
+                data[2],
+                data[0].argmax(1),
+                np.digitize(wet_diameter, [2e-6, 1e-4]) * (data[1] > 0),
+                mask,
+            )
+            if include_charge
+            else (
+                data[0].argmax(1),
+                np.digitize(wet_diameter, [2e-6, 1e-4]) * (data[1] > 0),
+                mask,
+            )
+        )
         self.label = np.unique(
-            np.column_stack(
-                (
-                    data[2],
-                    data[0].argmax(1),
-                    np.digitize(wet_diameter, [2e-6, 1e-4]) * (data[1] > 0),
-                    mask,
-                )
-            ),
+            np.column_stack(label_columns),
             axis=0,
             return_inverse=True,
         )[1]
