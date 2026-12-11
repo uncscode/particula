@@ -173,11 +173,11 @@ def group_hazards(race: exact.Race, forcing: exact.Forcing, envelope: Envelope):
     second_weight = envelope.maxima[box, second, 0]
     rate = wp.float64(0.0)
     if first_weight > wp.float64(0.0) and second_weight > wp.float64(0.0):
-        rate = (
-            _kernel_bound(envelope, box, first, second)
-            * first_weight
-            * second_weight
-            / forcing.volume[box]
+        rate = exact._scaled_pair_rate(
+            _kernel_bound(envelope, box, first, second),
+            first_weight,
+            second_weight,
+            forcing.volume[box],
         )
     envelope.cumulative[box, pair] = rate
 
@@ -306,11 +306,11 @@ def _try_candidate(
     )
     if first < 0 or second < 0:
         return int(-3)
-    upper = (
-        _kernel_bound(envelope, box, first_bin, second_bin)
-        * wp.max(state.count[box, first], wp.float64(1.0))
-        * wp.max(state.count[box, second], wp.float64(1.0))
-        / forcing.volume[box]
+    upper = exact._scaled_pair_rate(
+        _kernel_bound(envelope, box, first_bin, second_bin),
+        wp.max(state.count[box, first], wp.float64(1.0)),
+        wp.max(state.count[box, second], wp.float64(1.0)),
+        forcing.volume[box],
     )
     target = exact._propensity(
         box, first, second, state, race, forcing, 1, capture
