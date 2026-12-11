@@ -159,7 +159,9 @@ def _propensity(
         return wp.float64(0.0)
     same = first == second
     multiplicity = _event_weight(first_count, second_count, same)
-    pairs = (first_count / multiplicity) * second_count
+    pairs = (wp.min(first_count, second_count) / multiplicity) * wp.max(
+        first_count, second_count
+    )
     if same:
         pairs *= wp.float64(0.5)
     common_subgroup = (
@@ -327,7 +329,8 @@ def _compact_masses(
         if not wp.isfinite(total_mass):
             return False
         destination = int(0)
-        for slot in range(extent):
+        start = extent if daughter == extent else 0
+        for slot in range(start, extent):
             if state.count[box, slot] > wp.float64(0.0):
                 if slot != destination:
                     state.mass[box, destination, material] = state.mass[
@@ -381,7 +384,8 @@ def _insert_daughter(
     if not _compact_masses(box, first, second, daughter, state, extent):
         return int(-3)
     destination = int(0)
-    for slot in range(extent):
+    start = extent if daughter == extent else 0
+    for slot in range(start, extent):
         if state.count[box, slot] > wp.float64(0.0):
             if slot != destination:
                 state.charge[box, destination] = state.charge[box, slot]
@@ -406,7 +410,6 @@ def _wait_for_event(
     key: wp.uint64,
     counter: wp.array(dtype=wp.uint64),
     duration: wp.float64,
-    max_events: wp.int32,
 ):
     """Consume the waiting ticket; reject work or mark a completed time span."""
     rate = race.rate[box]
@@ -424,9 +427,6 @@ def _wait_for_event(
     if delay > duration - race.elapsed[box]:
         counter[box] = cursor
         race.status[box] = 1
-        return wp.float64(0.0)
-    if race.events[box] >= max_events:
-        race.status[box] = -1
         return wp.float64(0.0)
     if cursor == _COUNTER_LIMIT:
         race.status[box] = -4
@@ -462,8 +462,11 @@ def select_and_collide(
     box = wp.tid()
     if race.status[box] != 0:
         return
-    delay = _wait_for_event(box, race, key[box], counter, duration, max_events)
+    delay = _wait_for_event(box, race, key[box], counter, duration)
     if race.status[box] != 0:
+        return
+    if race.events[box] >= max_events:
+        race.status[box] = -1
         return
     cursor = counter[box]
     target = _ticket(key[box], cursor) * race.rate[box]
