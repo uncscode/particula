@@ -149,6 +149,43 @@ and its [CUDA companion](../../studies/validation/condensation/adaptive/adaptive
 compare radius and vapor errors during depletion. Both distinguish mass closure
 from trajectory accuracy; the small CUDA case is not an acceleration benchmark.
 
+### Statistical particles in an adaptive box
+
+Pass an aerosol containing `StatisticalParticleData` to `CondensationODE` with
+the same isothermal strategy and explicit gas-to-material map used for a
+resolved aerosol. For example, `CondensationODE(aerosol, strategy, method="ros3",
+statistical_flank_intervals=4)` uses at least four intervals on each fitted flank.
+CPU supports RK23, ROS2 and ROS3. Both the simultaneous and staggered
+isothermal strategies supply continuous rates. The randomized batching of a
+fixed staggered step belongs to the finite-step method.
+
+The owner binds a detached copy once. Each distinct mass and composition
+node carries its physical multiplicity into the gas budget. Material arrays
+and the species map use dry materials followed by liquid water by default.
+Set `statistical_water_index` if the strategy expects water in a different
+lane. A scalar `particle_atol` is in kg per member. If using an array, its
+shape is the packed node mass array, including all material lanes. The
+absolute gas tolerance is in kg/m³. The error controller checks the largest
+normalized component error across all boxes, nodes and gases.
+
+Repeatedly call `owner.step(bound)` until `owner.time` reaches the desired
+time in seconds. Read `owner.snapshot()` for independent statistical rows
+with updated flanks, gas and parcel clocks. Rejected trials leave the last
+accepted solution intact. CPU adaptive checkpoints preserve the original
+shape, solver coordinates and elapsed time for continuation. Use explicit
+snapshots for statistical observations. The generic native recorder expects
+ordinary particle arrays.
+
+Refine time tolerances to test integration error. Independently increase
+`statistical_flank_intervals` from its default of one and compare species
+mass and size distributions to test the spatial quadrature. Full evaporation
+of an active node is a domain boundary for the continuous box solver. When
+survivor counts after complete evaporation matter, use the
+[fixed-step retirement model](condensation.md#fixed-steps-with-statistical-particles).
+[GPU adaptive owners](../gpu/support.md#adaptive-statistical-condensation)
+and the [rising-parcel handoff](parcels.md#start-a-rising-parcel-from-statistical-particles)
+use the same weighted shapes.
+
 ## Explicit GPU execution and transfer costs
 
 ```python

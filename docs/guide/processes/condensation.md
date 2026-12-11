@@ -923,7 +923,8 @@ count alone is a poor estimate of runtime.
 After a parcel exchange, use `transport.to_statistical_particles(parcel)` to
 obtain an independently owned population for each parcel's forcing.
 [GPU support](../gpu/support.md#fixed-step-statistical-condensation) covers
-device binding, fixed-four stepping, and restart.
+device binding, fixed-four stepping, and restart. For adaptive integration,
+see [Statistical particles in an adaptive box](numerical-integration.md#statistical-particles-in-an-adaptive-box).
 
 ## Configuration
 

@@ -1,4 +1,4 @@
-"""Bind fitted statistical shapes to the native fixed-step condensation law."""
+"""Bind fitted statistical shapes to native condensation solvers."""
 
 import json
 from dataclasses import dataclass
@@ -174,15 +174,18 @@ class StatisticalCondensationLayout:
         return stream.getvalue()
 
     @classmethod
-    def from_bytes(cls, payload, current):
+    def from_bytes(cls, payload, current, *, require_initial=False):
         """Restore and cross-check shape ownership against resident node state.
 
         Args:
             payload: Immutable template archive bytes.
-            current: Native nodes restored from the resident checkpoint.
+            current: Native solver nodes saved by the checkpoint.
+            require_initial: Require exact initial masses, charges and counts
+                in every slot. Adaptive solvers store the bound initial nodes
+                separately from their current integration coordinates.
 
         Returns:
-            Verified layout for continued fixed-step execution.
+            Verified shape mapping for continued integration.
         """
         from particula.particles.statistical_archive import (
             _unpack_statistical_state,
@@ -206,11 +209,18 @@ class StatisticalCondensationLayout:
             flank_intervals=header["flank_intervals"],
         )
         if (
-            current.masses.shape != initial.masses.shape
+            current.distribution_type != initial.distribution_type
+            or current.masses.shape != initial.masses.shape
             or not np.array_equal(current.volume, initial.volume)
             or not np.array_equal(current.density, initial.density)
         ):
             raise ValueError("statistical checkpoint node layout differs")
+        if require_initial and (
+            not np.array_equal(current.masses, initial.masses)
+            or not np.array_equal(current.population, initial.population)
+            or not np.array_equal(current.charge, initial.charge)
+        ):
+            raise ValueError("statistical checkpoint initial nodes differ")
         live = current.population > 0
         if not np.array_equal(
             current.population[live], initial.population[live]
@@ -299,6 +309,30 @@ class StatisticalCondensationLayout:
         return answer
 
 
+def _validate_statistical_water_index(activity, water_index):
+    """Check the wet material order of an activity law with a fixed water lane.
+
+    Args:
+        activity: Particle activity strategy in solver material order.
+        water_index: Material lane containing liquid water.
+
+    Raises:
+        ValueError: The strategy expects water in a different lane.
+    """
+    from particula.particles.activity_strategies import (
+        ActivityKappaParameter,
+        ActivityNonIdealBinary,
+    )
+
+    required_water_index = water_index
+    if isinstance(activity, ActivityNonIdealBinary):
+        required_water_index = 0
+    elif isinstance(activity, ActivityKappaParameter):
+        required_water_index = activity.water_index
+    if required_water_index != water_index:
+        raise ValueError("statistical water index disagrees with activity")
+
+
 def _get_node_aerosol(process, aerosol):
     """Construct the solver's statistical-node view with detached gas forcing.
 
@@ -310,10 +344,6 @@ def _get_node_aerosol(process, aerosol):
         Shape layout and native aerosol for fixed-step condensation.
     """
     from particula.aerosol_validation import validate_aerosol_structure
-    from particula.particles.activity_strategies import (
-        ActivityKappaParameter,
-        ActivityNonIdealBinary,
-    )
 
     validate_aerosol_structure(
         aerosol.particles, aerosol.gas, aerosol.environment
@@ -324,14 +354,7 @@ def _get_node_aerosol(process, aerosol):
     water_index = process.statistical_water_index
     if water_index is None:
         water_index = aerosol.particles.n_species
-    activity = strategy.activity_strategy
-    required_water_index = water_index
-    if isinstance(activity, ActivityNonIdealBinary):
-        required_water_index = 0
-    elif isinstance(activity, ActivityKappaParameter):
-        required_water_index = activity.water_index
-    if required_water_index != water_index:
-        raise ValueError("statistical water index disagrees with activity")
+    _validate_statistical_water_index(strategy.activity_strategy, water_index)
     if aerosol.fields.specs:
         raise NotImplementedError(
             "statistical condensation has no extension-field projection"
@@ -346,6 +369,36 @@ def _get_node_aerosol(process, aerosol):
         gas=aerosol.gas.copy(),
         environment=aerosol.environment.copy(),
     )
+
+
+def get_adaptive_node_aerosol(
+    aerosol, strategy, *, water_index=None, flank_intervals=1
+):
+    """Bind the initial statistical shape to weighted native ODE coordinates.
+
+    The fixed-step and adaptive solvers use the same material order, parcel
+    volumes and multiplicities. Binding only constructs their common inputs.
+    The adaptive owner evaluates its continuous rates on those nodes and
+    restores the statistical shape from accepted state when observed.
+
+    Args:
+        aerosol: Native aerosol with statistical particles and gas in kg/m³.
+        strategy: Condensation law admitted by the calling adaptive solver.
+        water_index: Liquid-water material lane, defaulting to the last lane.
+        flank_intervals: Minimum number of integration intervals per flank.
+
+    Returns:
+        The immutable shape mapping and detached aerosol with physical node
+        counts and member masses in kg in solver material order.
+    """
+    from particula.dynamics.particle_process import MassCondensation
+
+    process = MassCondensation(
+        strategy,
+        statistical_water_index=water_index,
+        statistical_flank_intervals=flank_intervals,
+    )
+    return _get_node_aerosol(process, aerosol)
 
 
 def _check_fixed_strategy(strategy):

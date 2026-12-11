@@ -140,3 +140,21 @@ particles without a nonvolatile core receive full evaluation. Every node
 retains the native inventory limiter and gas coupling. Use the same rate
 mode on restart. For applications sensitive to mass placement, compare the
 species CDFs with full evaluation under the intended forcing.
+
+## Adaptive statistical condensation
+
+Pass the fitted aerosol and its isothermal strategy to `GPUCondensationODE`
+for host-controlled RK23 or ROS3. Use `GPUResidentCondensation` on a CUDA
+device with conditional-graph support to run the adaptive controller on the
+device. Both evaluate full continuous rates at every active node. The
+`statistical_water_index` and `statistical_flank_intervals` arguments match
+the CPU adaptive owner. The plotted or stored row count can be much smaller
+than the number of nodes that the solver advances.
+
+Host control accepts a step at a time. Resident `advance(bound)` runs to an
+observation time and returns controller metadata. In both cases `snapshot()`
+downloads the accepted state and reconstructs the statistical rows. A
+host-controlled checkpoint saves the original shape and the adaptive
+controller for exact restart on the same device. The resident box has its
+own controller-reset interface. For stage forcing and supported
+thermodynamic laws, see [Numerical integration](../processes/numerical-integration.md).

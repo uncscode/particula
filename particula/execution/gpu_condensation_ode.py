@@ -13,7 +13,11 @@ import numpy as np
 import warp as wp
 
 from particula import _cpu_batch
+from particula.aerosol import Aerosol
 from particula.dynamics import CondensationIsothermal
+from particula.dynamics.condensation.statistical_condensation import (
+    get_adaptive_node_aerosol,
+)
 from particula.execution import _condensation_ode_kernels as algebra
 from particula.execution import _condensation_reservoirs as reservoirs
 from particula.execution._adaptive_condensation_physics import material_rates
@@ -28,6 +32,7 @@ from particula.execution.ode import (
 )
 from particula.gpu.kernels import condensation as physics
 from particula.gpu.kernels.thermodynamics import _refresh_vapor_pressure_kernel
+from particula.particles import StatisticalParticleData
 
 
 class GPUCondensationODE:
@@ -39,8 +44,14 @@ class GPUCondensationODE:
     profile supports mapped constant/Buck vapor pressures, ideal/kappa activity
     for all materials and mass/molar/volume surface phases. Zero constant vapor
     pressure also represents involatile uptake.
-    Native discrete and resolved measures are supported; PDF and latent heat
-    are rejected. Full active-slot evaporation remains a domain boundary.
+    Statistical particles advance at weighted mass-triangle nodes using the
+    same material rates and finite gas reservoirs as resolved particles.
+    ``statistical_water_index`` selects the water lane (last by default).
+    ``statistical_flank_intervals`` sets the minimum integration intervals
+    per flank (default one). For full-shaped ``particle_atol`` values the
+    particle axis indexes the packed nodes. The statistical shape is
+    reconstructed when taking a snapshot. Discrete measures are also
+    supported. Full active-slot evaporation remains a domain boundary.
     ROS3 retains cross-material Jacobian blocks and conservative gas coupling
     in storage linear in particle count and quadratic in exchanging materials.
 
@@ -67,13 +78,46 @@ class GPUCondensationODE:
         max_step=1.0,
         max_trials=100,
         forcing=None,
+        statistical_water_index=None,
+        statistical_flank_intervals=1,
     ):
-        """Validate physics and explicitly upload fixed buffers."""
+        """Validate the initial condition and upload fixed transport buffers.
+
+        Args:
+            aerosol: Initial discrete, resolved or statistical aerosol.
+            strategy: Native isothermal condensation law with coupled gas.
+            device: Explicit Warp device.
+            method: Adaptive RK23 or ROS3 integration method.
+            time: Initial accepted time in seconds.
+            particle_atol: Absolute error tolerance in kg per particle or
+                statistical node, scalar or full packed particle array.
+            gas_atol: Absolute gas tolerance in kg/m³, scalar or full gas array.
+            rtol: Dimensionless relative error tolerance.
+            first_step: Initial trial duration in seconds.
+            min_step: Smallest allowed trial duration in seconds.
+            max_step: Largest allowed trial duration in seconds.
+            max_trials: Trial budget before failing an unaccepted step.
+            forcing: Optional temperature and pressure function of time.
+            statistical_water_index: Liquid-water material lane in solver
+                order, defaulting to the last lane.
+            statistical_flank_intervals: Minimum number of integration
+                intervals on each fitted mass flank.
+        """
         if method not in ("rk23", "ros3"):
             raise ValueError("native GPU condensation supports rk23 or ros3")
         if type(strategy) is not CondensationIsothermal:
             raise TypeError(
                 "GPU adaptive rates require isothermal condensation"
+            )
+        self._statistical_layout = None
+        if isinstance(aerosol, Aerosol) and isinstance(
+            aerosol.particles, StatisticalParticleData
+        ):
+            self._statistical_layout, aerosol = get_adaptive_node_aerosol(
+                aerosol,
+                strategy,
+                water_index=statistical_water_index,
+                flank_intervals=statistical_flank_intervals,
             )
         _cpu_batch.validate(aerosol)
         if aerosol.particles.distribution_type not in (
@@ -94,6 +138,7 @@ class GPUCondensationODE:
             if self._base.gas.partitioning[source]
         )
         self._time = AdaptiveSolver._scalar(time, "time", positive=False)
+        self._layout_time = self._time
         self.min_step = AdaptiveSolver._scalar(min_step, "min_step")
         self.max_step = AdaptiveSolver._scalar(max_step, "max_step")
         self.next_step = AdaptiveSolver._scalar(first_step, "first_step")
@@ -586,4 +631,21 @@ class GPUCondensationODE:
         temperature, pressure = self._environment(self.time)
         result.environment.temperature[:] = temperature
         result.environment.pressure[:] = pressure
+        return self._restore_snapshot(result)
+
+    def _restore_snapshot(self, result):
+        """Restore a statistical packet using only accepted physical state.
+
+        Args:
+            result: Detached aerosol containing the weighted nodes at the
+                observation time, with gas and environment in native units.
+
+        Returns:
+            Detached aerosol in the input representation. Each statistical
+            parcel clock advances by the accepted elapsed time in seconds.
+        """
+        if self._statistical_layout is not None:
+            result.particles = self._statistical_layout.restore(
+                result.particles, self.time - self._layout_time
+            )
         return result
