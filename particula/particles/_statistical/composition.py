@@ -45,7 +45,8 @@ def _pack_row_inventories(packet, species_masses):
     row_starts = np.r_[0, np.flatnonzero(np.diff(row)) + 1]
     # Omitted empty strata are placed after the last occupied stratum per row.
     offset = np.arange(len(row)) - row_starts[row]
-    slots = np.zeros((row_count, 4, species_count + 1))
+    max_subgroups = max(4, int(np.bincount(row, minlength=row_count).max()))
+    slots = np.zeros((row_count, max_subgroups, species_count + 1))
     slots[row, offset] = subgroup_inventory
     row_inventory = slots.sum(1)
     row_total = row_inventory[:, :species_count].sum(1)
@@ -91,7 +92,7 @@ def _pack_row_inventories(packet, species_masses):
         free=encoded,
         dom=dominant_species.astype("u1"),
         water=row_inventory[:, -1],
-        shares=parts[:, :3, :].astype("u2"),
+        shares=parts[:, : max_subgroups - 1, :].astype("u2"),
         slope_dom=packet["dom"].copy(),
     )
     packet["version"] = np.uint8(3)
