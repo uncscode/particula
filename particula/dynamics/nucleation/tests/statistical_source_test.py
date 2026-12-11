@@ -14,6 +14,7 @@ from particula.dynamics.nucleation.nucleation_strategies import (
 from particula.dynamics.nucleation.species_mapping import NucleationSpeciesMap
 from particula.dynamics.nucleation.statistical_source import (
     emit_statistical_particles,
+    get_depleted_source_gas,
 )
 from particula.dynamics.tests.nucleation_runnable_test import (
     _aerosol,
@@ -220,3 +221,29 @@ def test_nucleation_ledger_tracks_only_committed_substeps(capacity):
     assert process.last_statistical_source is ledger
     process.execute(aerosol, 0)
     np.testing.assert_array_equal(process.last_statistical_source.number, [0])
+
+
+def test_rounded_gas_debit_must_match_admitted_mass():
+    """A positive but mis-rounded vapor debit cannot balance the particle source."""
+    _, aerosol, _ = _scarce_case()
+    gas = aerosol.gas
+    gas.concentration[:] = 1
+    lower_spacing = 1 - np.nextafter(1.0, 0.0)
+    removal = np.zeros_like(gas.concentration)
+    removal[:, 0] = 0.51 * lower_spacing
+    with pytest.raises(ValueError, match="representable inventory"):
+        get_depleted_source_gas(gas, removal)
+    removal[:, 0] = lower_spacing
+    np.testing.assert_array_equal(
+        gas.concentration - get_depleted_source_gas(gas, removal), removal
+    )
+    np.testing.assert_array_equal(gas.concentration, 1)
+
+
+def test_extreme_point_geometry_rejects_emission_atomically():
+    """A finite extensive source cannot introduce an unrepresentable shape."""
+    _, aerosol, _ = _scarce_case()
+    original = aerosol.particles.boxes
+    with pytest.raises(ValueError, match="mass-diameter"):
+        emit_statistical_particles(aerosol.particles, 1e-100, [1e280, 0, 0])
+    assert aerosol.particles.boxes is original

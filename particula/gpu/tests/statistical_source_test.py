@@ -79,3 +79,14 @@ def test_source_overflow_preserves_resident_state_and_gas(device):
     corrupt["count"][0, 0] = 0
     with pytest.raises(ValueError, match="slots"):
         owner.validate_checkpoint_state(corrupt)
+
+
+def test_unrepresentable_point_never_commits(device):
+    """Reject overflowing shape moments before publishing an emission on-device."""
+    _, aerosol, _ = _scarce_case()
+    owner = WarpStatisticalSource(aerosol.particles, device=device)
+    previous = owner.checkpoint_state()
+    with pytest.raises(ValueError, match="mass-diameter"):
+        owner.emit(1e-100, [1e280, 0, 0])
+    for key, value in owner.checkpoint_state().items():
+        np.testing.assert_array_equal(value, previous[key])

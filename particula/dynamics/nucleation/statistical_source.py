@@ -112,7 +112,17 @@ def get_source_inputs(
             "statistical source charge must be integral within int64"
         )
     with np.errstate(over="raise"):
-        return count.astype(float), mass.astype(float), charges.astype(np.int64)
+        count = count.astype(float)
+        mass = mass.astype(float)
+    # The shape packet stores the first dry-mass-weighted diameter moment
+    # per member before applying the row multiplicity.
+    dry = mass[count > 0, :-1]
+    with np.errstate(over="ignore", invalid="ignore"):
+        diameter = np.cbrt((dry @ (1 / particles.density)) * (6 / np.pi))
+        moment = dry.sum(axis=1) * diameter
+    if not np.isfinite(moment).all():
+        raise ValueError("source dry mass-diameter moment exceeds fp64 range")
+    return count, mass, charges.astype(np.int64)
 
 
 @dataclass
@@ -517,12 +527,19 @@ def get_depleted_source_gas(gas, removal):
 
     Returns:
         Finite, nonnegative candidate concentrations in full gas order.
+
+    Raises:
+        ValueError: A gas debit is unrepresentable to within 0.01% of the
+            admitted amount. Increasing the source interval can resolve a
+            small debit against a large gas inventory.
     """
     remaining = gas.concentration - removal
     if (
         not np.isfinite(remaining).all()
         or np.any(remaining < 0)
-        or np.any((removal > 0) & (remaining == gas.concentration))
+        or np.any(
+            np.abs((gas.concentration - remaining) - removal) > 1e-4 * removal
+        )
     ):
         raise ValueError("source gas debit is outside representable inventory")
     return remaining
