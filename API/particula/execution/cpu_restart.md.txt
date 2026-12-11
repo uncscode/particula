@@ -16,7 +16,11 @@ class CondensationCheckpoint
 
 Keep scaled state, controller history and native configuration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L22-L42)
+Schema 3 stores the detached native aerosol. In schema 4, the base also
+contains the statistical template and its binding time in seconds, used
+to restore the accepted node coordinates into independently owned boxes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L22-L47)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.atol
 
@@ -26,7 +30,7 @@ Keep scaled state, controller history and native configuration.
 atol: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L39-L39)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.base
 
@@ -36,7 +40,7 @@ atol: np.ndarray
 base: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L32-L32)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.configuration
 
@@ -46,7 +50,7 @@ base: tuple
 configuration: object
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L33-L33)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.forcing
 
@@ -56,7 +60,7 @@ configuration: object
 forcing: EnvironmentForcing | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L47-L47)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.last_error
 
@@ -66,7 +70,7 @@ forcing: EnvironmentForcing | None
 last_error: float | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L44-L44)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.max_step
 
@@ -76,7 +80,7 @@ last_error: float | None
 max_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L42-L42)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.max_trials
 
@@ -86,7 +90,7 @@ max_step: float
 max_trials: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L43-L43)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.method
 
@@ -96,7 +100,7 @@ max_trials: int
 method: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L37-L37)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.min_step
 
@@ -106,7 +110,7 @@ method: str
 min_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L41-L41)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.next_step
 
@@ -116,7 +120,7 @@ min_step: float
 next_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L40-L40)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.rtol
 
@@ -126,7 +130,7 @@ next_step: float
 rtol: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L38-L38)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.scale
 
@@ -136,7 +140,7 @@ rtol: np.ndarray
 scale: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L35-L35)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.schema_version
 
@@ -146,7 +150,7 @@ scale: np.ndarray
 schema_version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L31-L31)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.state
 
@@ -156,7 +160,7 @@ schema_version: int
 state: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L34-L34)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.statistics
 
@@ -166,7 +170,7 @@ state: np.ndarray
 statistics: StepStatistics
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L45-L45)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.time
 
@@ -176,7 +180,7 @@ statistics: StepStatistics
 time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L36-L36)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.viscosity
 
@@ -186,7 +190,7 @@ time: float
 viscosity: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L46-L46)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.__init__
 
@@ -208,7 +212,7 @@ def checkpoint_condensation(owner)
 
 Capture adaptive state without advancing or resetting its controller.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L45-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L50-L81)
 
 ## particula.execution.cpu_restart.load_cpu_checkpoint
 
@@ -220,7 +224,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Read CPU restart data; resume separately with matching physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L147-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L189-L215)
 
 ## particula.execution.cpu_restart.resume_condensation
 
@@ -232,7 +236,7 @@ def resume_condensation(saved, strategy)
 
 Restore the same scaled coordinates and adaptive continuation policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L73-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L84-L159)
 
 ## particula.execution.cpu_restart.save_cpu_checkpoint
 
@@ -244,4 +248,4 @@ def save_cpu_checkpoint(checkpoint, path, *, compressed=True)
 
 Atomically save supported native CPU or adaptive controller data only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L120-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L162-L186)

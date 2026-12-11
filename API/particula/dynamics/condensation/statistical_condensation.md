@@ -2,7 +2,7 @@
 
 *module*
 
-Bind fitted statistical shapes to the native fixed-step condensation law.
+Bind fitted statistical shapes to native condensation solvers.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L1-L1)
 
@@ -20,7 +20,7 @@ The gas solver receives physical counts, air volume, elementary charges
 and member masses in dry material order with a final liquid-water column.
 Node count depends on occupied ranks and flanks, never resolved sample size.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L70-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L70-L309)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.flank_intervals
 
@@ -97,7 +97,7 @@ def __init__(template: StatisticalParticleData, packets: tuple, indices: tuple, 
 *method* · *classmethod*
 
 ```python
-def from_bytes(payload, current)
+def from_bytes(payload, current, *, require_initial=False)
 ```
 
 Restore and cross-check shape ownership against resident node state.
@@ -105,13 +105,14 @@ Restore and cross-check shape ownership against resident node state.
 **Parameters**
 
 - `payload` — Immutable template archive bytes.
-- `current` — Native nodes restored from the resident checkpoint.
+- `current` — Native solver nodes saved by the checkpoint.
+- `require_initial` (default: `False`) — Require exact initial masses, charges and counts in every slot. Adaptive solvers store the bound initial nodes separately from their current integration coordinates.
 
 **Returns**
 
-- Verified layout for continued fixed-step execution.
+- Verified shape mapping for continued integration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L176-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L176-L229)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.from_particles
 
@@ -154,7 +155,7 @@ Sum node contributions to kg m⁻³ s⁻¹ by box, row and material.
 
 - Occupied row contributions, zero padded through buffer capacity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L282-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L292-L309)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.restore
 
@@ -177,7 +178,7 @@ Assemble an owned statistical snapshot from the advanced nodes.
 - Empty flanks, subgroups and rows retire. Surviving row identities,
 - roles and multiplicities retain their original meaning.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L221-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L231-L290)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.to_bytes
 
@@ -205,7 +206,7 @@ def _check_fixed_strategy(strategy)
 
 Require a native fixed-step condensation law before binding its nodes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L351-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L404-L419)
 
 ## particula.dynamics.condensation.statistical_condensation._execute_statistical
 
@@ -230,7 +231,7 @@ Advance a batch transactionally with the existing native CPU box loop.
 
 - The original aerosol with accepted substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L424-L479)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L477-L532)
 
 ## particula.dynamics.condensation.statistical_condensation._get_distinct_nodes
 
@@ -294,7 +295,7 @@ Construct the solver's statistical-node view with detached gas forcing.
 
 - Shape layout and native aerosol for fixed-step condensation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L302-L348)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L336-L371)
 
 ## particula.dynamics.condensation.statistical_condensation._staggered_nodes_coincide
 
@@ -316,7 +317,7 @@ Check for newly identical solver nodes before another staggered stage.
 
 - Whether rebinding is needed to preserve batch order and RNG draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L393-L421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L446-L474)
 
 ## particula.dynamics.condensation.statistical_condensation._validate_gas_writer
 
@@ -337,4 +338,54 @@ Check original gas write ownership before detaching solver inputs.
 - `ValueError` — The gas writer overlaps itself or other state, or is
 read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L369-L390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L422-L443)
+
+## particula.dynamics.condensation.statistical_condensation._validate_statistical_water_index
+
+*function*
+
+```python
+def _validate_statistical_water_index(activity, water_index)
+```
+
+Check the wet material order of an activity law with a fixed water lane.
+
+**Parameters**
+
+- `activity` — Particle activity strategy in solver material order.
+- `water_index` — Material lane containing liquid water.
+
+**Raises**
+
+- `ValueError` — The strategy expects water in a different lane.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L312-L333)
+
+## particula.dynamics.condensation.statistical_condensation.get_adaptive_node_aerosol
+
+*function*
+
+```python
+def get_adaptive_node_aerosol(aerosol, strategy, *, water_index=None, flank_intervals=1)
+```
+
+Bind the initial statistical shape to weighted native ODE coordinates.
+
+The fixed-step and adaptive solvers use the same material order, parcel
+volumes and multiplicities. Binding only constructs their common inputs.
+The adaptive owner evaluates its continuous rates on those nodes and
+restores the statistical shape from accepted state when observed.
+
+**Parameters**
+
+- `aerosol` — Native aerosol with statistical particles and gas in kg/m³.
+- `strategy` — Condensation law admitted by the calling adaptive solver.
+- `water_index` (default: `None`) — Liquid-water material lane, defaulting to the last lane.
+- `flank_intervals` (default: `1`) — Minimum number of integration intervals per flank.
+
+**Returns**
+
+- The immutable shape mapping and detached aerosol with physical node
+- counts and member masses in kg in solver material order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L374-L401)
