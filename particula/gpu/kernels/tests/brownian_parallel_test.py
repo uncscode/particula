@@ -108,8 +108,11 @@ def test_parallel_brownian_preserves_legacy_bytes_and_rng(
     )
     initial_mass = np.sum(cpu.masses * cpu.population[..., None], axis=1)
     initial_charge = np.sum(cpu.charge * cpu.population, axis=1)
+    steps = 100
+    mass_history = np.empty((steps, *initial_mass.shape))
+    charge_history = np.empty((steps, *initial_charge.shape))
     events = 0
-    for _ in range(100):
+    for step in range(steps):
         # The serial implementation is a test oracle, not a production fallback.
         wp.launch(
             _native_coagulation_kernel,
@@ -150,19 +153,21 @@ def test_parallel_brownian_preserves_legacy_bytes_and_rng(
         masses = state["masses"]
         counts = state["concentration"]
         charge = state["charge"]
-        np.testing.assert_allclose(
-            np.sum(masses * counts[..., None], axis=1),
-            initial_mass,
-            rtol=1e-14,
-            atol=1e-30,
-        )
-        np.testing.assert_allclose(
-            np.sum(charge * counts, axis=1),
-            initial_charge,
-            rtol=1e-13,
-            atol=1e-12,
-        )
+        mass_history[step] = np.sum(masses * counts[..., None], axis=1)
+        charge_history[step] = np.sum(charge * counts, axis=1)
         events += state["n_collisions"].sum()
+    np.testing.assert_allclose(
+        mass_history,
+        np.broadcast_to(initial_mass, mass_history.shape),
+        rtol=1e-14,
+        atol=1e-30,
+    )
+    np.testing.assert_allclose(
+        charge_history,
+        np.broadcast_to(initial_charge, charge_history.shape),
+        rtol=1e-13,
+        atol=1e-12,
+    )
     if slots == 257:
         assert events > 0
     work = optimized.brownian_parallel

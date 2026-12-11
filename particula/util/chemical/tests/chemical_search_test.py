@@ -30,3 +30,22 @@ def test_get_chemical_search_raises_without_thermo():
     """ImportError is expected when thermo is not installed."""
     with pytest.raises(ImportError):
         get_chemical_search("water")
+
+
+def test_pubchem_index_loads_on_search(monkeypatch):
+    """Importing utility functions should leave the optional index unloaded."""
+    import runpy
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from particula.util.chemical import chemical_search, thermo_import
+
+    database = SimpleNamespace(finish_loading=Mock())
+    lookup = Mock(return_value=database)
+    monkeypatch.setattr(thermo_import, "CHEMICALS_AVAILABLE", True)
+    monkeypatch.setattr(thermo_import, "get_pubchem_db", lookup)
+    monkeypatch.setattr(thermo_import, "CAS_from_any", lambda name: "7732-18-5")
+    search = runpy.run_path(chemical_search.__file__)["get_chemical_search"]
+    lookup.assert_not_called()
+    assert search("water") == "water"
+    database.finish_loading.assert_called_once_with()
