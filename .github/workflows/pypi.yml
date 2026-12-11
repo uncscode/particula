@@ -48,7 +48,11 @@ jobs:
         # Native examples exercise plotting, unit conversion, and chemistry.
         extras=extra,data,terrain
         if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr; fi
-        python -m pip install ".[$extras]"
+        # The source suites import the checkout. The scripts shard also
+        # exercises installed tools and keeps the regular packaged wheel.
+        install_args=()
+        if [[ "${{ matrix.suite }}" != examples-and-scripts ]]; then install_args+=(-e); fi
+        python -m pip install "${install_args[@]}" ".[$extras]"
 
     - name: Install coverage measurement
       if: matrix.python-version == '3.14'
