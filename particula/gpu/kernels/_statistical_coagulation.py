@@ -140,31 +140,43 @@ def _event_weight(
     return wp.min(wp.float64(1.0), wp.min(first_count, second_count))
 
 
+@no_type_check
 @wp.func
 def _scaled_pair_rate(
     kernel: wp.float64,
-    first: wp.float64,
-    second: wp.float64,
+    first_count: wp.float64,
+    second_count: wp.float64,
     volume: wp.float64,
 ):
-    """Return K*a*b/V without first multiplying two large physical counts.
+    """Scale a material kernel by two physical counts and parcel volume.
 
     The ordinary calculation scales the larger weight by parcel volume. When
     an intermediate overflows or underflows, log scaling recovers a finite
     representable product across the extended fp64 input range.
+
+    Args:
+        kernel: Brownian or other material collision kernel (m³/s).
+        first_count: First nonnegative count factor.
+        second_count: Second nonnegative count factor.
+        volume: Positive parcel air volume (m³).
+
+    Returns:
+        Scaled pair rate (s⁻¹).
     """
     if (
         kernel <= wp.float64(0.0)
-        or first == wp.float64(0.0)
-        or second == wp.float64(0.0)
+        or first_count == wp.float64(0.0)
+        or second_count == wp.float64(0.0)
     ):
         return kernel if kernel < wp.float64(0.0) else wp.float64(0.0)
-    low = wp.min(first, second)
-    high = wp.max(first, second)
-    result = kernel * (high / volume) * low
+    smaller_count = wp.min(first_count, second_count)
+    larger_count = wp.max(first_count, second_count)
+    result = kernel * (larger_count / volume) * smaller_count
     if not wp.isfinite(result) or result == wp.float64(0.0):
         result = wp.exp(
-            wp.log(kernel) + wp.log(low) + (wp.log(high) - wp.log(volume))
+            wp.log(kernel)
+            + wp.log(smaller_count)
+            + (wp.log(larger_count) - wp.log(volume))
         )
     return result
 
