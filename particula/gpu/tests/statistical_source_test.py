@@ -139,3 +139,23 @@ def test_direct_statistical_source_rejects_custom_law_atomically(device):
     np.testing.assert_array_equal(aerosol.gas.concentration, gas_before)
     for field, actual in owner.checkpoint_state().items():
         np.testing.assert_array_equal(actual, saved[field])
+
+
+def test_source_checkpoint_does_not_alias_live_or_restored_state(device):
+    """Changing exported slot arrays must leave both owners independent."""
+    _, aerosol, _ = _scarce_case()
+    original = WarpStatisticalSource(aerosol.particles, device=device)
+    original.emit(0.5, [2e-19, 3e-20, 1e-19], charge=-1)
+    checkpoint = original.checkpoint_state()
+    resumed = WarpStatisticalSource.from_checkpoint_state(
+        checkpoint, device=device
+    )
+    expected = {
+        name: checkpoint[name].copy() for name in ("count", "mass", "charge")
+    }
+    for name in expected:
+        checkpoint[name].fill(0)
+    for owner in (original, resumed):
+        observed = owner.checkpoint_state()
+        for name, values in expected.items():
+            np.testing.assert_array_equal(observed[name], values)

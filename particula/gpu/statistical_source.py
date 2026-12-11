@@ -345,9 +345,9 @@ class WarpStatisticalSource:
                 json.dumps(header).encode(), dtype=np.uint8
             ).copy(),
             "elapsed": np.array(self._elapsed),
-            "count": self._count.numpy(),
-            "mass": self._mass.numpy(),
-            "charge": self._charge.numpy(),
+            "count": self._count.numpy().copy(),
+            "mass": self._mass.numpy().copy(),
+            "charge": self._charge.numpy().copy(),
         }
         state.update(
             {"template." + key: val.copy() for key, val in arrays.items()}
