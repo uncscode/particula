@@ -196,3 +196,21 @@ def test_physical_member_binomial_ensemble(device):
     assert abs(samples.var(ddof=1) - variance) < 5 * variance * np.sqrt(
         2 / (size - 1)
     )
+
+
+@pytest.mark.parametrize("depth", [744.0, 745.0, 746.0])
+def test_subnormal_expected_survival_rounding(device, depth):
+    """Round both a physical number and gas density at the fp64 boundary."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    owner = WarpStatisticalLoss(_one_flank(), device=device)
+    gas = wp.array(np.ones((1, 1)), device=device)
+    owner.step(
+        Dilution(DilutionStrategy(1)), 290, 1e5, depth, gas_concentration=gas
+    )
+    expected = float(np.exp(-np.longdouble(depth)))
+    np.testing.assert_array_equal(owner.checkpoint_state()["count"], expected)
+    np.testing.assert_array_equal(owner.to_cpu().population.sum(), expected)
+    np.testing.assert_array_equal(gas.numpy(), expected)

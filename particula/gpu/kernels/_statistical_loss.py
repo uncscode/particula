@@ -2,6 +2,7 @@
 
 # mypy: disable-error-code="valid-type"
 
+from math import log
 from typing import no_type_check
 
 import warp as wp
@@ -34,6 +35,8 @@ from particula.gpu.properties.gas_properties import (
 )
 
 _LOG_TWO = wp.constant(wp.float64(0.6931471805599453))
+_LOG_RESCALE = wp.constant(wp.float64(512 * log(2.0)))
+_INVERSE_RESCALE = wp.constant(wp.float64(2.0**-512))
 _MAX_GAPS = wp.constant(MAX_BINOMIAL_GAPS)
 _MAX_EXACT = wp.constant(wp.float64(2**53))
 
@@ -250,7 +253,12 @@ def _sample_survival(
 def _attenuate(value: wp.float64, depth: wp.float64):
     """Return the remaining quantity at the fp64 limit of survival."""
     if value > wp.float64(0.0) and depth > wp.float64(700.0):
-        return wp.exp(wp.log(value) - depth)
+        log_remaining = wp.log(value) - depth
+        if log_remaining < wp.float64(-700.0):
+            # Keep exp in its normal range, then round the final product to
+            # fp64. CUDA exp(-745) can otherwise return zero one ulp early.
+            return wp.exp(log_remaining + _LOG_RESCALE) * _INVERSE_RESCALE
+        return wp.exp(log_remaining)
     return value * wp.exp(-depth)
 
 
