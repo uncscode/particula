@@ -5,6 +5,25 @@ record. Use [native data semantics](index.md) for representation tags, inventori
 independent particle/gas widths, and construction. Use [transfers](../gpu/transfers.md)
 for explicit conversions and [execution](../gpu/execution.md) for supported paths.
 
+## Decide which gas fields to save after a device step
+
+Suppose a condensation step changes water vapor in two boxes. To report
+water mass in each box, take the water concentration from the completed
+device state, identify its column using the gas names retained at upload,
+and multiply each concentration by that box’s air volume. For example,
+water concentrations of 2 and 3 µg/m³ in samples of 0.25 and 0.50 m³
+represent 0.50 and 1.50 µg of water. The original CPU input still describes
+the sample before the step.
+
+For a thermodynamic diagnostic, preserve the inputs needed for that
+diagnostic as well. A CPU gas restore recovers concentration and molar
+mass, but the device vapor-pressure workspace has no field in
+`GasData`. If the reported quantity is the pressure used by the kernel,
+record that workspace at the relevant evaluation time. Concentration alone
+cannot reconstruct a temperature-dependent pure-component vapor pressure.
+
+## Field ownership by container
+
 | Field / group | Authoritative owner | CPU shape | GPU shape | Dtype | Mutability | Round-trip behavior | Downstream consumers |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ParticleData.masses` | Owned by `ParticleData` as the authoritative particle/species mass state | `(n_boxes, n_particles, n_species)` | `(n_boxes, n_particles, n_species)` via `WarpParticleData.masses` | `float64` on CPU / `wp.float64` on GPU | Mutable stored state on both containers | Must round-trip without schema drift through `to_warp_particle_data()` and `from_warp_particle_data()` | Particle property accessors, condensation, coagulation, and resident timestep loops |

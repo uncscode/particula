@@ -14,6 +14,24 @@ makes this comparison, then advances the restored session. For a plot of the
 current state of a prepared run, `prepared.snapshot()` gives you the CPU aerosol
 directly.
 
+### Verify the next stochastic step
+
+Matching gas concentration and temperature at the restart time checks the
+loaded fields. To test whether a stochastic run will continue along the same
+trajectory, take a nonterminal checkpoint after a step that has advanced the
+random stream. Keep the original session active as a control and restart the
+checkpoint on the same device. Bind the same process schedule and forcing to
+the restored session's own registry and guard.
+
+Advance each branch through the same next step. Compare particle populations
+and per-slot masses, then compare the current RNG words for each active
+process in a checkpoint from each branch. A newly seeded generator can
+reproduce the initial state yet diverge on that next step. Comparing words
+also detects a different number of random draws when the observed populations
+happen to match. The [resident session walkthrough](../../../studies/tutorials/working-with-gpu/resident/gpu_resident_session.py)
+checks state restoration at zero elapsed time; use a step with active stochastic
+work for this continuation check.
+
 Prepared adaptive coagulation also retains the controller version, outer
 duration and subcycling limits. After a recoverable policy rejection, checkpoint
 the active owner and use the runnable's `resume(..., retry_subcycling=policy)`
