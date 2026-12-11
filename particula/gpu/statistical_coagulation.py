@@ -722,8 +722,8 @@ class WarpStatisticalCoagulation:
             ),
             "elapsed": np.array(self._elapsed),
             "last_events": self.last_events.copy(),
-            "counter": self._counter.numpy(),
-            "stream_keys": self._key.numpy(),
+            "counter": self._counter.numpy().copy(),
+            "stream_keys": self._key.numpy().copy(),
         }
         state.update(
             {
@@ -732,7 +732,10 @@ class WarpStatisticalCoagulation:
             }
         )
         state.update(
-            {field: getattr(self._state, field).numpy() for field in _FIELDS}
+            {
+                field: getattr(self._state, field).numpy().copy()
+                for field in _FIELDS
+            }
         )
         return state
 
