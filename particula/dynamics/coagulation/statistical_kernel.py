@@ -36,27 +36,28 @@ def _eligible_kernel(strategy, members, temperature, pressure, excluded_groups):
     Other material laws retain the complete parcel for density-dependent terms.
     A combined kernel can contain a nested dispersion strategy.
     """
-    from particula.dynamics.coagulation.coagulation_strategy import (
-        combine_coagulation_strategy,
-        van_der_waals_coagulation_strategy,
-    )
     from particula.dynamics.coagulation.van_der_waals_kernel import (
         get_van_der_waals_kernel_via_system_state,
     )
 
-    if isinstance(
-        strategy, combine_coagulation_strategy.CombineCoagulationStrategy
-    ):
+    from .coagulation_strategy.combine_coagulation_strategy import (
+        CombineCoagulationStrategy,
+    )
+    from .coagulation_strategy.van_der_waals_coagulation_strategy import (
+        VanDerWaalsCoagulationStrategy,
+    )
+
+    # Only specialize the built-in kernels. A custom strategy owns its
+    # material law and can change the sticking efficiency or combine terms.
+    kernel_method = getattr(strategy.kernel, "__func__", None)
+    if kernel_method is CombineCoagulationStrategy.kernel:
         return sum(
             _eligible_kernel(
                 child, members, temperature, pressure, excluded_groups
             )
             for child in strategy.strategies
         )
-    if isinstance(
-        strategy,
-        van_der_waals_coagulation_strategy.VanDerWaalsCoagulationStrategy,
-    ):
+    if kernel_method is VanDerWaalsCoagulationStrategy.kernel:
         return get_van_der_waals_kernel_via_system_state(
             members.radii[0],
             members.masses[0].sum(1),
