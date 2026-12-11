@@ -224,3 +224,48 @@ def test_logical_stream_survives_lane_reordering(device):
         swapped = dict(second.checkpoint().state)
         for field in ("count", "mass", "charge", "counter", "last_events"):
             np.testing.assert_array_equal(source[field], swapped[field][::-1])
+
+
+def test_size_first_restart_after_daughter_creation(device, tmp_path):
+    """Restore a size-first run with populated buffers and the same RNG stream."""
+    _, aerosol = _make_case()
+    brownian = BrownianCoagulationStrategy("particle_resolved")
+    process = Coagulation(brownian, statistical_sampler="size_first")
+    policy = CoagulationSubcyclingConfig(1e-6, 64, 64 * 1024**2)
+    with process.prepare(
+        aerosol,
+        time_step=0.5,
+        device=device,
+        root_seed=83,
+        coagulation_subcycling=policy,
+    ) as owner:
+        owner.step()
+        first = owner.snapshot().particles
+        assert 0 < first.population[0].sum() < 36
+        assert np.any(first.boxes[0].role == 1)
+        path = tmp_path / "size-first.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        saved = load_checkpoint(path)
+        with pytest.raises(ValueError, match="original process"):
+            Coagulation(brownian).resume(saved, device=device)
+        with process.resume(saved, device=device) as restored:
+            restored.run(2)
+            owner.run(2)
+            _compare_ledgers(owner.checkpoint(), restored.checkpoint())
+            final = restored.snapshot().particles
+            assert final.population[0].sum() < first.population[0].sum()
+            np.testing.assert_allclose(
+                final.species_mass_inventory,
+                aerosol.particles.species_mass_inventory,
+                rtol=1e-12,
+                atol=0,
+            )
+            np.testing.assert_allclose(
+                final.water_mass_inventory,
+                aerosol.particles.water_mass_inventory,
+                rtol=1e-12,
+                atol=0,
+            )
+            np.testing.assert_array_equal(
+                final.charge_inventory, aerosol.particles.charge_inventory
+            )

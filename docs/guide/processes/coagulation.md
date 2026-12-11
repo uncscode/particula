@@ -69,6 +69,7 @@ aerosol = Aerosol(
 )
 coagulation = Coagulation(
     BrownianCoagulationStrategy("particle_resolved"),
+    statistical_sampler="full_pairs",
     statistical_flank_intervals=1,
     statistical_max_events=4096,
     statistical_max_pair_evaluations=1_048_576,
@@ -79,7 +80,7 @@ coagulation.execute(aerosol, time_step=0.1)     # seconds
 
 Each oriented flank supplies a quadrature member with its integrated mean wet
 component masses. Extra flank intervals refine these masses and increase the
-number of pairs. The process evaluates each unordered pair's kernel, in m³/s,
+number of possible pairs. The default `full_pairs` sampler evaluates each unordered pair's kernel, in m³/s,
 at the two wet sizes, compositions and charges. For different subgroups of
 counts $n_i$ and $n_j$, the physical collision rate is $K_{ij} n_i n_j / V$.
 Within a subgroup of total count $N$, the sampler applies the distinct-member
@@ -87,6 +88,22 @@ factor $\max(1-1/N,0)$ across all its flanks and halves the diagonal. A
 one-member subgroup therefore contributes zero internal collisions at every
 flank resolution. A box containing at most one represented member has zero
 collision propensity.
+
+For the built-in Brownian law, select `statistical_sampler="size_first"` to
+advance a parcel with many size and composition states. The sampler groups
+occupied states in up to 32 intervals of log wet radius and proposes collisions
+using upper bounds on the Brownian kernel for each pair of intervals. It draws two parent states within the proposed sizes and
+accepts with their actual collision rates. A rejected proposal advances the
+waiting time. The two accepted states supply their full species masses, water
+and signed charge to the daughter. Keeping this conditional link preserves
+size–composition correlations. Brownian rates depend on wet mass and radius;
+stored charge is carried through the collision. For a charge-dependent
+collision law, use `full_pairs`.
+
+Both samplers target the same event distribution for a given flank resolution.
+Their random streams consume different numbers of draws, so trajectories for
+the same seed can differ. A newly formed daughter is immediately eligible in
+either sampler.
 
 A sampled event transfers one physical member from each parent when available.
 Fractional parents transfer the smaller available count, capped at one; a
@@ -107,8 +124,15 @@ the number of rows. Distinct daughter cohorts can still increase both storage
 and pair work. Inspect the number decrease alongside each species inventory,
 water and charge when choosing a timestep and work limits.
 
-The pair limit applies to one evaluation of the live upper triangle. The
-event limit applies per box and substep. Shorter intervals reduce expected
+For `size_first`, `statistical_max_pair_evaluations` caps candidate trials per
+box and substep, including rejections. An exhausted budget rejects the substep.
+The public `rate()` diagnostic evaluates the exact weighted physical number
+loss with either sampler and still requires the entire upper triangle to fit
+the pair limit. It can therefore exceed the limit on a parcel that
+`size_first` can advance.
+
+For `full_pairs`, the pair limit applies to one evaluation of the live upper
+triangle. The accepted-event limit applies per box and substep in both modes. Shorter intervals reduce expected
 events; the instantaneous pair count depends on the population and flank
 resolution. With $C$ live cohorts the bound is $C(C+1)/2$. The default admits
 at most 1,447 cohorts, which can be fewer than the flanks in a 512-row fit.
