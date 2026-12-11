@@ -81,6 +81,7 @@ def _admit_source(  # noqa: C901
     ):
         status[box] = 2
         return
+    rounding = wp.float64(0.0)
     for stage in range(2):
         for slot in range(count.shape[1]):
             if demand <= wp.float64(0.0):
@@ -104,7 +105,11 @@ def _admit_source(  # noqa: C901
             charge[box, slot] = source_charge[box]
             for material in range(mass.shape[2]):
                 mass[box, slot, material] = member_mass[box, material]
-            demand -= added
+            # Carry the rounding error when splitting demand across slots.
+            decrement = -added - rounding
+            remaining = demand + decrement
+            rounding = (remaining - demand) - decrement
+            demand = remaining
     if demand > wp.float64(0.0):
         status[box] = 1
 

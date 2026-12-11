@@ -286,6 +286,7 @@ def _admit_points(layout, number, member_mass, charge, limit):
         layout.charge.copy(),
     )
     for box, demand in enumerate(number):
+        rounding = 0.0
         matches = (
             layout.point[box]
             & (count[box] > 0)
@@ -310,7 +311,11 @@ def _admit_points(layout, number, member_mass, charge, limit):
                 continue
             count[box, slot] = total
             mass[box, slot], charges[box, slot] = member_mass[box], charge[box]
-            demand -= added
+            # Carry the rounding error when splitting demand across slots.
+            decrement = -added - rounding
+            remaining = demand + decrement
+            rounding = (remaining - demand) - decrement
+            demand = remaining
         if demand > 0:
             raise OverflowError(
                 f"statistical particle source exhausted capacity in box {box}"

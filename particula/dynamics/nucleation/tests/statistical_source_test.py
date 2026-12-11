@@ -278,3 +278,37 @@ def test_extreme_point_geometry_rejects_emission_atomically():
     with pytest.raises(ValueError, match="mass-diameter"):
         emit_statistical_particles(aerosol.particles, 1e-100, [1e280, 0, 0])
     assert aerosol.particles.boxes is original
+
+
+@pytest.mark.parametrize("backend", ["native", "cpu", "cuda:0"])
+@pytest.mark.parametrize("capacity", [4, 5])
+@pytest.mark.parametrize("number", [0.4, np.nextafter(0.4, 1.0)])
+def test_fractional_source_uses_only_required_slots(backend, capacity, number):
+    """Four tenths fit four 0.1 rows; one additional ULP needs a fifth."""
+    import math
+    from functools import partial
+
+    _, aerosol, _ = _scarce_case(capacity=capacity, buffer=0)
+    particles = aerosol.particles
+    emit = partial(emit_statistical_particles, particles)
+    owner = None
+    if backend != "native":
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        from particula.gpu.statistical_source import WarpStatisticalSource
+
+        owner = WarpStatisticalSource(particles, device=backend)
+        emit = owner.emit
+    if number > 0.4 and capacity == 4:
+        with pytest.raises(OverflowError, match="capacity"):
+            emit(number, [1.0, 0.0, 0.0], maximum_slot_weight=0.1)
+        after = particles if owner is None else owner.to_cpu()
+        assert not np.any(after.population)
+        return
+    ledger = emit(number, [1.0, 0.0, 0.0], maximum_slot_weight=0.1)
+    after = particles if owner is None else owner.to_cpu()
+    assert ledger.number[0] == number
+    np.testing.assert_array_equal(after.population[0, :4], np.full(4, 0.1))
+    assert np.count_nonzero(after.population) == (4 if number == 0.4 else 5)
+    assert math.fsum(after.population[0]) == number
