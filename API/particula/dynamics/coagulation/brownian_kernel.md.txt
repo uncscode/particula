@@ -45,7 +45,7 @@ particles. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L253-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L282-L311)
 
 ## particula.dynamics.coagulation.brownian_kernel._g_collection_term
 
@@ -87,7 +87,31 @@ to the radius of the particles. The equation used is:
 > not used in the second edition of the book. When it is used, the values
 > are too small, by about 2x.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L215-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L244-L279)
+
+## particula.dynamics.coagulation.brownian_kernel._get_brownian_transport
+
+*function*
+
+```python
+def _get_brownian_transport(particle_radius, particle_mass, temperature, pressure)
+```
+
+Calculate the Fuchs transport coefficients independently for each member.
+
+**Parameters**
+
+- `particle_radius` — Wet sphere-equivalent radii (m).
+- `particle_mass` — Wet masses (kg/member) in the same order.
+- `temperature` — Parcel air temperature (K).
+- `pressure` — Parcel air pressure (Pa).
+
+**Returns**
+
+- Brownian diffusivity (m²/s), collection length (m) and mean thermal
+- speed (m/s), each with the input member shape.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L154-L207)
 
 ## particula.dynamics.coagulation.brownian_kernel._mean_free_path_l
 
@@ -126,7 +150,7 @@ particle dynamics in a fluid. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L181-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L210-L241)
 
 ## particula.dynamics.coagulation.brownian_kernel.get_brownian_kernel
 
@@ -211,4 +235,4 @@ particle diffusivity and mean thermal speed. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L99-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L99-L151)

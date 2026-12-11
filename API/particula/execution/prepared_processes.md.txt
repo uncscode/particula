@@ -164,7 +164,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L520-L635)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L540-L645)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -176,7 +176,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L455-L476)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L459-L480)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -188,7 +188,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L447-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L451-L456)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -200,7 +200,19 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L479-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L483-L521)
+
+## particula.execution.prepared_processes._get_coagulation_mechanism
+
+*function*
+
+```python
+def _get_coagulation_mechanism(plan)
+```
+
+Build the native device mechanism from a validated, immutable plan.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L524-L537)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -210,9 +222,21 @@ Bind the admitted neutral or charged wall-loss operation.
 def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan
 ```
 
-Freeze supported collision laws and equal represented counts.
+Require the ordinary GPU sampler's equal positive resolved weights.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L276-L362)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L276-L286)
+
+## particula.execution.prepared_processes._plan_coagulation_mechanisms
+
+*function*
+
+```python
+def _plan_coagulation_mechanisms(strategy: Any) -> _ProcessPlan
+```
+
+Freeze native GPU collision laws independently of the sampling method.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L289-L366)
 
 ## particula.execution.prepared_processes._plan_dilution
 
@@ -248,7 +272,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan
 
 Freeze neutral/charged chamber geometry and explicit electric fields.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L365-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L369-L448)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 

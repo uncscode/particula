@@ -16,7 +16,7 @@ def _auxiliary_layout(dimensions, plans)
 
 Return canonical array types and shapes for the planned observers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L285-L316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L288-L319)
 
 ## particula.execution.prepared_checkpoint._host_state
 
@@ -28,7 +28,7 @@ def _host_state(resident, primary) -> Aerosol
 
 Materialize validation state from canonical bytes, never inspection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L61-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L64-L101)
 
 ## particula.execution.prepared_checkpoint._preflight
 
@@ -40,7 +40,7 @@ def _preflight(processes, saved, backend, device, process_registry=None)
 
 Reject schema/configuration/device drift before any allocation/upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L177-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L180-L285)
 
 ## particula.execution.prepared_checkpoint._restore_after_binding
 
@@ -57,7 +57,7 @@ direct adapters initialize shared registry buffers and thermodynamics at
 setup, so restore their exact checkpoint contents after compilation. Keep
 staging alive until the dedicated stream finishes every copy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L361-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L364-L408)
 
 ## particula.execution.prepared_checkpoint._restore_statistical_layout
 
@@ -69,7 +69,7 @@ def _restore_statistical_layout(saved, processes, host, process_registry)
 
 Verify the saved shape binding and requested solver material order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L408-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L411-L440)
 
 ## particula.execution.prepared_checkpoint._restore_work_policy
 
@@ -81,7 +81,7 @@ def _restore_work_policy(plans, saved)
 
 Recover fixed reduction, sampling, and optional subcycling policies.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L101-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L104-L177)
 
 ## particula.execution.prepared_checkpoint._validate_auxiliary
 
@@ -93,7 +93,7 @@ def _validate_auxiliary(saved, plans)
 
 Validate auxiliary inventories and counts before setup or upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L319-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L322-L361)
 
 ## particula.execution.prepared_checkpoint.checkpoint
 
@@ -105,16 +105,16 @@ def checkpoint(owner: Any) -> SimulationCheckpoint
 
 Observe errors before saving canonical bytes and last-step results.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L14-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L17-L61)
 
 ## particula.execution.prepared_checkpoint.resume_simulation
 
 *function*
 
 ```python
-def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint, *, backend: Backend = Backend.WARP, device: str | None = None, process_registry=None, retry_subcycling=None)
+def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint | StatisticalCoagulationCheckpoint, *, backend: Backend = Backend.WARP, device: str | None = None, process_registry=None, retry_subcycling=None)
 ```
 
 Restore owned arrays and counters on the exact checkpoint device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L440-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L443-L551)

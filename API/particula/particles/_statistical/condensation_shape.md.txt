@@ -51,7 +51,7 @@ Draw stratified diagnostic members from each positive triangle flank.
 
 - Per-member material masses including water, multiplicities and charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L408-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L429-L475)
 
 ## particula.particles._statistical.condensation_shape._get_condensation_shape
 
@@ -72,7 +72,7 @@ Decode exact members or fitted ranks into positive triangle flanks.
 - Version-four shape. A previously advected packet is reused read-only.
 - Identical chemistry ranks coincide and use a single weighted shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L238-L306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L259-L327)
 
 ## particula.particles._statistical.condensation_shape._get_cut_moments
 
@@ -95,7 +95,7 @@ Integrate the portion of each segment below a threshold.
 
 - Probability and first coordinate moment where the difference is ≤ 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L324-L357)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L345-L378)
 
 ## particula.particles._statistical.condensation_shape._get_edge_geometry
 
@@ -115,7 +115,29 @@ Get affine geometry, collapsing any retired end.
 
 - Starting material masses (kg), mass differences and interval counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L309-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L330-L342)
+
+## particula.particles._statistical.condensation_shape._get_initial_cloud_allocation
+
+*function*
+
+```python
+def _get_initial_cloud_allocation(packet, row_weights)
+```
+
+Calculate the cloud allocation preceding the first physical change.
+
+**Parameters**
+
+- `packet` — Triangle shape before the first physical update.
+- `row_weights` — Source multiplicity for each fitted row.
+
+**Returns**
+
+- Cloud allocation fraction using the transport controller's wet
+- diameter and represented-number definition.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L139-L157)
 
 ## particula.particles._statistical.condensation_shape._get_node_inventory
 
@@ -135,7 +157,7 @@ Get subgroup inventories before applying row multiplicity.
 
 - Kilograms by subgroup and material, including liquid water.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L139-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L160-L170)
 
 ## particula.particles._statistical.condensation_shape._get_number_density
 
@@ -200,7 +222,7 @@ Integrate continuously along deformed flanks at inclusive thresholds.
 
 - Extensive number and species mass (kg) CDFs in native diagnostic order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L360-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L381-L426)
 
 ## particula.particles._statistical.condensation_shape._get_shape_packet
 
@@ -230,7 +252,7 @@ Build transport geometry and its derived row and subgroup inventories.
 - Version-four packet with authoritative endpoint state and derived
 - count, dry kg, water kg and dry diameter for each occupied group.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L152-L235)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L173-L256)
 
 ## particula.particles._statistical.condensation_shape._refine_flanks
 
@@ -296,4 +318,4 @@ Validate a version-four packet and recompute its cached inventory.
 
 - `ValueError` — A material binding, segment, physical value or cache fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L457-L543)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L478-L564)

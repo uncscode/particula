@@ -93,6 +93,29 @@ exp(-t) analytically, starting above the radial repulsion barrier.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/van_der_waals_kernel.py#L65-L95)
 
+## particula.dynamics.coagulation.van_der_waals_kernel._get_excluded_pairs
+
+*function*
+
+```python
+def _get_excluded_pairs(excluded_groups, slot, distinct_states)
+```
+
+Map forbidden intragroup encounters to deduplicated material states.
+
+**Parameters**
+
+- `excluded_groups` — Optional cohort labels. A shared nonnegative label forbids an encounter within a physical singleton subgroup.
+- `slot` — Unique-state index for each requested material lane.
+- `distinct_states` — Number of unique material states.
+
+**Returns**
+
+- One label per unique state and indices to clear in the slot matrix.
+- A state mixing distinct labels can interact with every other state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/van_der_waals_kernel.py#L153-L178)
+
 ## particula.dynamics.coagulation.van_der_waals_kernel.dielectric_row
 
 *function* · *cached*
@@ -110,7 +133,7 @@ Tabulate a material's geometrical response at one radius ratio.
 *function*
 
 ```python
-def get_van_der_waals_kernel_via_system_state(particle_radius, particle_mass, particle_charge, temperature, pressure, hamaker_constant, relative_permittivity, *, exclude_self_pairs=False)
+def get_van_der_waals_kernel_via_system_state(particle_radius, particle_mass, particle_charge, temperature, pressure, hamaker_constant, relative_permittivity, *, exclude_self_pairs=False, excluded_groups=None)
 ```
 
 Return the symmetric thermal encounter matrix in m³/s.
@@ -125,6 +148,7 @@ Return the symmetric thermal encounter matrix in m³/s.
 - `hamaker_constant` — Effective dispersion constant across air [J].
 - `relative_permittivity` — Relative static permittivity of both particles.
 - `exclude_self_pairs` (default: `False`) — For actual resolved slots, omit a slot paired with itself. Distinct slots with equal properties still interact.
+- `excluded_groups` (default: `None`) — Optional integer label per input slot. Two slots in the same nonnegative group cannot encounter one another. Negative labels leave all its encounters eligible. This omits physically absent pairs from both evaluation and the returned matrix.
 
 **Returns**
 
@@ -135,7 +159,7 @@ Return the symmetric thermal encounter matrix in m³/s.
 > Ouyang et al. (2012), doi:10.1063/1.4742064.
 > Bichoutskaia et al. (2010), doi:10.1063/1.3457157.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/van_der_waals_kernel.py#L153-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/van_der_waals_kernel.py#L181-L291)
 
 ## particula.dynamics.coagulation.van_der_waals_kernel.pair_enhancements
 

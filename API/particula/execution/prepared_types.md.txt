@@ -27,7 +27,7 @@ run identity when the diameter observer is enabled.
 Resident CPU inspection arrays are detached but are not restart authority.
 This is not a portable disk format or a device-migration interface.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L20-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L21-L49)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.auxiliary
 
@@ -37,7 +37,7 @@ This is not a portable disk format or a device-migration interface.
 auxiliary: tuple[CheckpointPayload, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L41-L41)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.clock
 
@@ -47,7 +47,7 @@ auxiliary: tuple[CheckpointPayload, ...] = ()
 clock: CheckpointPayload | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L46-L46)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.execution_mode
 
@@ -57,7 +57,7 @@ clock: CheckpointPayload | None = None
 execution_mode: str = 'resident'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L47-L47)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.extension_state
 
@@ -67,7 +67,7 @@ execution_mode: str = 'resident'
 extension_state: tuple[CheckpointPayload, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L45-L45)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.field_payloads
 
@@ -77,7 +77,7 @@ extension_state: tuple[CheckpointPayload, ...] = ()
 field_payloads: tuple[CheckpointPayload, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L44-L44)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.field_specs
 
@@ -87,7 +87,7 @@ field_payloads: tuple[CheckpointPayload, ...] = ()
 field_specs: tuple[FieldSpec, ...] = ()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L43-L43)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.host_rng
 
@@ -97,7 +97,7 @@ field_specs: tuple[FieldSpec, ...] = ()
 host_rng: bytes | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L48-L48)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.initial_time
 
@@ -107,7 +107,7 @@ host_rng: bytes | None = None
 initial_time: float = 0.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L42-L42)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.processes
 
@@ -117,7 +117,7 @@ initial_time: float = 0.0
 processes: tuple[_ProcessPlan | GPUProcessPlan, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L39-L39)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.resident
 
@@ -127,7 +127,7 @@ processes: tuple[_ProcessPlan | GPUProcessPlan, ...]
 resident: ResidentCheckpoint
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L38-L38)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.schema_version
 
@@ -137,7 +137,7 @@ resident: ResidentCheckpoint
 schema_version: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L37-L37)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.statistical_template
 
@@ -147,7 +147,7 @@ schema_version: int
 statistical_template: bytes | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L49-L49)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.time_step
 
@@ -157,7 +157,7 @@ statistical_template: bytes | None = None
 time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L40-L40)
 
 ### particula.execution.prepared_types.SimulationCheckpoint.__init__
 
@@ -186,7 +186,7 @@ includes multiplicity. Latent energy, when configured, is the last step's
 signed per-box/full-gas energy [J]. Temperature is K, pressure Pa,
 and volume m³.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L51-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L52-L76)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.active_slots
 
@@ -196,7 +196,7 @@ and volume m³.
 active_slots: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L67-L67)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.charge_concentration
 
@@ -206,7 +206,7 @@ active_slots: np.ndarray
 charge_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L69-L69)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.completed_steps
 
@@ -216,7 +216,7 @@ charge_concentration: np.ndarray
 completed_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L64-L64)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.gas_concentration
 
@@ -226,7 +226,7 @@ completed_steps: int
 gas_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L70-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L71-L71)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.gas_names
 
@@ -236,7 +236,7 @@ gas_concentration: np.ndarray
 gas_names: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L66-L66)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.latent_heat_energy
 
@@ -246,7 +246,7 @@ gas_names: tuple[str, ...]
 latent_heat_energy: np.ndarray | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L75-L75)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L76-L76)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.number_concentration
 
@@ -256,7 +256,7 @@ latent_heat_energy: np.ndarray | None
 number_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L68-L68)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.particle_mass_concentration
 
@@ -266,7 +266,7 @@ number_concentration: np.ndarray
 particle_mass_concentration: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L69-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L70-L70)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.pressure
 
@@ -276,7 +276,7 @@ particle_mass_concentration: np.ndarray
 pressure: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L72-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L73-L73)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.saturation_ratio
 
@@ -286,7 +286,7 @@ pressure: np.ndarray
 saturation_ratio: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L73-L73)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L74-L74)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.simulated_time
 
@@ -296,7 +296,7 @@ saturation_ratio: np.ndarray
 simulated_time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L65-L65)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.temperature
 
@@ -306,7 +306,7 @@ simulated_time: float
 temperature: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L71-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L72-L72)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.volume
 
@@ -316,7 +316,7 @@ temperature: np.ndarray
 volume: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L74-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L75-L75)
 
 ### particula.execution.prepared_types.SimulationDiagnostics.__init__
 
@@ -324,6 +324,143 @@ volume: np.ndarray
 
 ```python
 def __init__(completed_steps: int, simulated_time: float, gas_names: tuple[str, ...], active_slots: np.ndarray, number_concentration: np.ndarray, charge_concentration: np.ndarray, particle_mass_concentration: np.ndarray, gas_concentration: np.ndarray, temperature: np.ndarray, pressure: np.ndarray, saturation_ratio: np.ndarray, volume: np.ndarray, latent_heat_energy: np.ndarray | None) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L0-L0)
+
+## particula.execution.prepared_types.StatisticalCoagulationCheckpoint
+
+*class* · *dataclass*
+
+```python
+class StatisticalCoagulationCheckpoint
+```
+
+Continue a weighted collision race at a committed outer step.
+
+The ordered state arrays preserve parent/daughter slot order, remaining
+multiplicities, shape data and random counters. Gas and environment are
+detached host data. The device identity and runtime restrict exact replay.
+Durations are in seconds and the optional subcycle memory limit is in bytes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L79-L99)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.completed_steps
+
+*attribute* · *instance attribute*
+
+```python
+completed_steps: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L98-L98)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.device
+
+*attribute* · *instance attribute*
+
+```python
+device: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L91-L91)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.environment
+
+*attribute* · *instance attribute*
+
+```python
+environment: EnvironmentData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L95-L95)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.gas
+
+*attribute* · *instance attribute*
+
+```python
+gas: GasData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L94-L94)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.initial_time
+
+*attribute* · *instance attribute*
+
+```python
+initial_time: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L96-L96)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.process
+
+*attribute* · *instance attribute*
+
+```python
+process: _ProcessPlan
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L92-L92)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.runtime
+
+*attribute* · *instance attribute*
+
+```python
+runtime: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L90-L90)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.schema_version
+
+*attribute* · *instance attribute*
+
+```python
+schema_version: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L89-L89)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.state
+
+*attribute* · *instance attribute*
+
+```python
+state: tuple[tuple[str, np.ndarray], ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L93-L93)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.subcycling
+
+*attribute* · *instance attribute*
+
+```python
+subcycling: tuple[float, int, int] | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L99-L99)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.time_step
+
+*attribute* · *instance attribute*
+
+```python
+time_step: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L97-L97)
+
+### particula.execution.prepared_types.StatisticalCoagulationCheckpoint.__init__
+
+*method*
+
+```python
+def __init__(schema_version: int, runtime: tuple, device: tuple, process: _ProcessPlan, state: tuple[tuple[str, np.ndarray], ...], gas: GasData, environment: EnvironmentData, initial_time: float, time_step: float, completed_steps: int, subcycling: tuple[float, int, int] | None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L0-L0)
