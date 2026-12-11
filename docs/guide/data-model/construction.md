@@ -131,6 +131,36 @@ counts and requires count units. For eight represented particles, densities at
 V=0.25, 1 and 4 m³ are 32, 8 and 2 m⁻³; their extensive particle mass is unchanged.
 Fractional weights are valid storage but do not imply support by every process.
 
+### Initialize from a spectrum reported per decade
+
+A size spectrometer may report a density per decade of diameter for each
+channel. Recover the number per channel from its original diameter edges
+before constructing discrete bins. For spherical particles whose reported
+diameter is volume equivalent, half the representative diameter gives the
+radius used for per-particle mass. Here the representative diameter is the
+geometric midpoint of each channel.
+
+```python
+import numpy as np
+from particula.particles import create_particle_data_from_radii
+
+edges_m = np.array([20, 40, 160]) * 1e-9
+per_decade = np.array([1000., 500.])  # particles per m³ of air per decade
+bin_density = per_decade * np.diff(np.log10(edges_m))
+spectrum = create_particle_data_from_radii(
+    radii=np.sqrt(edges_m[:-1] * edges_m[1:]) / 2,
+    distribution_type="discrete", concentration=bin_density,
+    concentration_units="1/m^3", volume=0.25,
+)
+np.testing.assert_allclose(spectrum.slot_concentration_density, [bin_density])
+np.testing.assert_allclose(spectrum.number_density, [602.0599913])
+```
+
+Both channels contribute about 301 m⁻³. The second has half the height but
+twice the logarithmic width. If your export already gives integrated number
+per channel, supply that density directly. Retain the original channel edges
+with your inputs so you can reconstruct the published per-decade spectrum.
+
 ### Defaults, shapes and sampling
 
 Binned defaults are `logspace(-9, -4, 250)` metre nodes, modal scale radii

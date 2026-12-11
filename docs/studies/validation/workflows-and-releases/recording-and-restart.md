@@ -48,6 +48,24 @@ The independent forcing tests specify all equations and reference inputs in
 Restart tests compare future state and random continuation, not merely the
 loaded starting arrays. CUDA cases ran rather than being replaced by Warp CPU.
 
+## Check the physical meaning of a saved observation
+
+A readable archive can still produce a misleading concentration if its raw
+particle slots are interpreted with the wrong measure. For a new recording
+setup, save the raw population alongside the recorder's derived
+`number_density`. Compare them separately at every time and in every box.
+A comparison of grand totals could hide a swap between two box volumes.
+
+| Check | Expected result | What a discrepancy suggests |
+| --- | --- | --- |
+| Record resolved samples at the same number density in two different air volumes. | The sum of slot counts scales with sampled volume. Dividing each sum by its corresponding volume recovers the same density. | Check whether the readback used one fixed volume for both records. |
+| Record a continuous PDF on an uneven radius grid. | Integrating the raw ordinates across the saved radii gives the represented number. Dividing by the recorded air volume recovers the derived density. | Check the grid units and interval widths. A slot sum omits the radius measure. |
+
+The [recording guide](../../../guide/getting-started/recording-restart.md#recover-number-density-from-a-saved-radius-pdf)
+contains executable readback checks. Agreement establishes the interpretation
+of the saved observations. To qualify continuation as well, compare future
+states after resuming from a checkpoint at the same accepted time.
+
 ## Formats and compatibility
 
 Analysis uses versioned ZIP/JSON/NPY arrays. HDF5 and Zarr offer chunking but add
