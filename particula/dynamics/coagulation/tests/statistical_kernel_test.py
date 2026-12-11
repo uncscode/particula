@@ -132,3 +132,26 @@ def test_dispersion_repeated_states_respect_distinct_singleton_lineages():
     full[[0, 0, 1, 2, 2], [0, 2, 1, 0, 2]] = 0.0
     np.testing.assert_array_equal(actual, full)
     assert actual[0, 1] > 0.0
+
+
+@pytest.mark.parametrize("singleton", [False, True])
+def test_custom_dispersion_sticking_efficiency(singleton):
+    """A custom dispersion kernel can suppress sticking for all pairs."""
+
+    class NonStickingDispersion(VanDerWaalsCoagulationStrategy):
+        def kernel(self, particle, temperature, pressure):
+            """Return zero sticking probability for each physical encounter."""
+            return np.zeros((particle.n_particles, particle.n_particles))
+
+    _, density, member_mass, charge = _wet_members()
+    strategy = NonStickingDispersion("particle_resolved", 7e-21, 1.0)
+    actual = get_statistical_kernel(
+        strategy,
+        member_mass,
+        density,
+        charge,
+        TEMPERATURE,
+        PRESSURE,
+        excluded_groups=np.array([0 if singleton else -1, -1, -1]),
+    )
+    np.testing.assert_array_equal(actual, 0.0)
