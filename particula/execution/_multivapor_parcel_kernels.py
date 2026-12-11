@@ -36,6 +36,13 @@ ONE = wp.constant(wp.float64(1.0))
 ZERO = wp.constant(wp.float64(0.0))
 PI4 = wp.constant(wp.float64(12.56637061435917295385))
 
+# Inline Warp literals round through Float32 before conversion to Float64.
+AIR_CONDUCTIVITY_SCALE = wp.constant(wp.float64(0.001))
+AIR_CONDUCTIVITY_INTERCEPT = wp.constant(wp.float64(4.39))
+AIR_CONDUCTIVITY_SLOPE = wp.constant(wp.float64(0.071))
+DIFFUSION_REFERENCE_TEMPERATURE = wp.constant(wp.float64(273.15))
+DIFFUSION_TEMPERATURE_EXPONENT = wp.constant(wp.float64(1.94))
+
 
 @wp.kernel(enable_backward=False)
 def start(clock: Vector, counters: Ints, stop: wp.float64, condition: Ints):
@@ -158,7 +165,10 @@ def fluxes(
     r = wp.pow(wp.float64(3.0) * size / PI4, ONE / wp.float64(3.0))
     heat = wp.float64(0.0)
     sink = (
-        PI4 * r * wp.float64(0.001) * (wp.float64(4.39) + wp.float64(0.071) * t)
+        PI4
+        * r
+        * AIR_CONDUCTIVITY_SCALE
+        * (AIR_CONDUCTIVITY_INTERCEPT + AIR_CONDUCTIVITY_SLOPE * t)
     )
     for j in range(lanes.shape[0]):
         gas_r = props[j, 0]
@@ -173,7 +183,10 @@ def fluxes(
             PI4
             * r
             * props[j, 4]
-            * wp.pow(t / wp.float64(273.15), wp.float64(1.94))
+            * wp.pow(
+                t / DIFFUSION_REFERENCE_TEMPERATURE,
+                DIFFUSION_TEMPERATURE_EXPONENT,
+            )
             * wp.float64(101325.0)
             / (pressure[0] * gas_r * t)
         )
@@ -468,7 +481,10 @@ def flux_guard(
     r = wp.pow(wp.float64(3.0) * size / PI4, ONE / wp.float64(3.0))
     t = temperature[0]
     sink = (
-        PI4 * r * wp.float64(0.001) * (wp.float64(4.39) + wp.float64(0.071) * t)
+        PI4
+        * r
+        * AIR_CONDUCTIVITY_SCALE
+        * (AIR_CONDUCTIVITY_INTERCEPT + AIR_CONDUCTIVITY_SLOPE * t)
     )
     heat = wp.float64(0.0)
     dsink = wp.float64(0.0)
@@ -483,7 +499,10 @@ def flux_guard(
             PI4
             * r
             * props[j, 4]
-            * wp.pow(t / wp.float64(273.15), wp.float64(1.94))
+            * wp.pow(
+                t / DIFFUSION_REFERENCE_TEMPERATURE,
+                DIFFUSION_TEMPERATURE_EXPONENT,
+            )
             * wp.float64(101325.0)
             / (pressure[0] * props[j, 0] * t)
         )
@@ -506,7 +525,10 @@ def flux_guard(
                 PI4
                 * r
                 * props[j, 4]
-                * wp.pow(t / wp.float64(273.15), wp.float64(1.94))
+                * wp.pow(
+                    t / DIFFUSION_REFERENCE_TEMPERATURE,
+                    DIFFUSION_TEMPERATURE_EXPONENT,
+                )
                 * wp.float64(101325.0)
                 / (pressure[0] * props[j, 0] * t)
             )
