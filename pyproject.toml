@@ -198,6 +198,7 @@ include = [
     "website/public/study-data/oxford-filter-water/*.zip",
     "website/public/study-data/reach-droplets/figure-data.zip",
     "website/public/study-data/pi-chamber-lidar/source-data.zip",
+    "website/public/study-data/titos-snow/analysis.zip",
     "website/public/study-data/wagner-cirrus/figure-data.zip",
     "website/public/study-data/baker-alpha-pinene/analysis.zip",
     "website/public/study-data/walser-saharan-sulfate/analysis.zip",
