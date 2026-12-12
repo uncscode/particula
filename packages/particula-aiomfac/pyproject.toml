@@ -4,7 +4,7 @@ build-backend = "flit_core.buildapi"
 
 [project]
 name = "particula-aiomfac"
-description = "CPU and CUDA AIOMFAC activities for dissolved aerosol mixtures"
+description = "AIOMFAC liquid-phase activities for Particula on CPUs and NVIDIA GPUs"
 dynamic = ["version"]
 readme = "README.md"
 requires-python = ">=3.12"
@@ -13,11 +13,18 @@ dependencies = ["numpy>=1.26", "scipy>=1.14"]
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE", "NOTICE"]
 
+[project.urls]
+Documentation = "https://particula.science/guide/processes/activity/aiomfac/"
+Repository = "https://github.com/uncscode/particula/tree/main/packages/particula-aiomfac"
+"AIOMFAC at McGill" = "https://aiomfac.lab.mcgill.ca/"
+"AIOMFAC citations" = "https://aiomfac.lab.mcgill.ca/citation.html"
+"Upstream model" = "https://github.com/andizuend/AIOMFAC"
+
 [project.optional-dependencies]
 cuda = ["warp-lang>=1.11"]
 
 [tool.flit.sdist]
-include = ["reference/", "tools/", "tests/", "examples/"]
+include = ["USAGE.md", "reference/", "tools/", "tests/", "examples/"]
 exclude = ["**/__pycache__/", "**/*.pyc", ".pytest_cache/"]
 
 [project.scripts]
