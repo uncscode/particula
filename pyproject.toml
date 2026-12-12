@@ -58,7 +58,7 @@ dev = [
 ]
 extra = [
     "ipykernel", "nbclient", "nbconvert", "nbformat",
-    "matplotlib>=3.8", "pandas", "pint", "thermo", "tqdm",
+    "matplotlib>=3.8", "polars[cloudpickle]>=1.32,<3", "pint", "thermo", "tqdm",
 ]
 all = [
     "particula[ebas]",
