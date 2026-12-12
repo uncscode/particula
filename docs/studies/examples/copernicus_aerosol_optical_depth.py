@@ -172,7 +172,17 @@ if __name__ == "__main__":
 # The largest optical depth, **0.1317**, lies on the eastern edge at
 # 36.00° N, 103.50° W. At the same latitude the westernmost cell has the
 # minimum, **0.0154**. The median across the 64 grid centers is **0.0556**.
-# These are differences in column extinction at a single analysis time.
+#
+# ## How much direct light reaches the bottom of each column?
+#
+# The eastern column transmits less direct light than the western column.
+# For a vertical beam at 550 nm, the fraction remaining after aerosol
+# extinction alone is $\exp(-\tau)$, where $\tau$ is the mapped optical
+# depth. Applying this relation to H and L gives 87.7% and 98.5%,
+# respectively. The 10.8 percentage point difference applies to the direct
+# beam at this wavelength. Estimating total sunlight at the ground also
+# requires the solar angle, diffuse light, gases, clouds and other wavelengths.
+#
 # To investigate which particles contributed to the eastern maximum, retrieve
 # the EAC4 dust, sea-salt, sulfate, organic-matter and black-carbon optical
 # depths at the same wavelength, time and coordinates, then compare their

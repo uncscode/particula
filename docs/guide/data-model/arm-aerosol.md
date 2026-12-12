@@ -221,3 +221,34 @@ that enter the mean in m⁻³. For example, if two scans each report
 has two retained rows, one valid sample and a mean of 2 × 10⁶ m⁻³.
 Each valid scan carries equal weight, even when the time between scans
 varies.
+
+### Weight a CPC mean by observed duration
+
+For exposure over time, first check whether the instrument reports an
+average for each known interval. Suppose three consecutive intervals span
+a minute. The first 10 seconds average 2 cm⁻³, the next 30 seconds average
+6 cm⁻³ and the final 20 seconds fail quality control. The higher reading
+represents more time, so the duration-weighted mean exceeds the scan mean.
+
+This independent example uses disjoint intervals clipped to the minute.
+It retains the missing interval when calculating coverage.
+
+```python
+import numpy as np
+
+seconds = np.array([10, 30, 20])
+concentration = np.array([2.0, 6.0, np.nan]) * 1e6  # m⁻³
+valid = np.isfinite(concentration)
+covered = seconds[valid].sum()
+if covered:
+    mean = np.average(concentration[valid], weights=seconds[valid])
+    print(mean, covered, covered / 60)
+else:
+    print("No valid interval in this minute")
+```
+
+The observed 40 seconds average 5 × 10⁶ m⁻³, compared with 4 × 10⁶ m⁻³
+for the two equally weighted scans. Report 40 of 60 seconds covered and
+leave exposure during the remaining 20 seconds unknown. If you have only
+point timestamps, a long gap can reflect an instrument outage. Check the
+integration periods before assigning the gap to the preceding reading.

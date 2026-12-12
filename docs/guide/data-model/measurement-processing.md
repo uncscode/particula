@@ -140,6 +140,20 @@ counter samples 10 cm³/s. A rate of 100 counts/s gives 10 cm⁻³. In the
 doubling the calibrated flow to 1.20 L/min halves the inferred concentration
 to 5 cm⁻³ at the same rate.
 
+### Choose a denominator when the flow changes
+
+For a pooled air sample, divide all detected pulses by the total volume
+sampled over the same valid intervals. Suppose the two flow settings above
+each apply for one second at 100 counts/s. The first interval samples
+10 cm³ and the second samples 20 cm³. Together they give 200 counts in
+30 cm³, or 6.67 cm⁻³. The higher-flow interval contributes twice as much
+air to that estimate.
+
+For a time average, the intervals have equal duration, so the mean of
+10 and 5 cm⁻³ is 7.5 cm⁻³. Record which quantity you are reporting.
+If the flow is missing for an interval, exclude its pulses as well as
+its volume from the pooled estimate and report the gap.
+
 ### Diagnose a missing concentration
 
 Three rows of the synthetic run distinguish a measured zero from two ways

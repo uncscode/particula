@@ -164,6 +164,11 @@ Supply the source path explicitly.
 
 ## Work with a dataset larger than memory
 
+Use the `bench.csv` and profile path from the preceding example to check
+the reduction on a small file first. Count the imported rows, the rates
+contributing to the mean and the repairs separately. Only the summaries
+need to fit in memory.
+
 ```python
 import polars as pl
 
@@ -171,9 +176,21 @@ from particula.data import import_to_parquet, open_measurement
 
 import_to_parquet("bench.csv", "bench-dataset", profile=path)
 dataset = open_measurement("bench-dataset")
-mean_rate = dataset.lazy_frame.select(pl.col("count_rate").mean()).collect()
+summary = dataset.lazy_frame.select(
+    pl.len().alias("rows"),
+    pl.col("count_rate").count().alias("valid_rates"),
+    pl.col("count_rate").mean().alias("mean_rate"),
+).collect()
 repairs = dataset.lazy_issues.filter(pl.col("code") == "split_record_repaired")
+print(summary, repairs.select(pl.len()).collect())
 ```
+
+The two bench rows contribute two valid rates, a mean of 110 counts/s
+and zero repairs. On a longer run, a valid-rate count below the row count
+means some imported scans lack a rate. A repaired record can still supply
+a valid rate. Inspect the corresponding issue and its source lines before
+deciding whether to exclude it. To detect records omitted entirely, also
+compare the imported timestamps with the expected acquisition schedule.
 
 `.frame` and `.issues` collect all rows in memory. Use `.lazy_frame` and
 `.lazy_issues` to project or filter on disk. The reader stages parts in the

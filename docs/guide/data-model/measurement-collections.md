@@ -91,6 +91,29 @@ scans carried an incomplete-scan warning. A populated minute means that an
 observation started within the minute. The sample means alone cannot tell
 how much of the minute either inlet sampled air.
 
+### Recover the hourly counter mean from minute summaries
+
+To give every counter reading in the July hour equal weight, multiply each
+minute mean by its valid sample count before pooling. Keep the minutes
+without sizer scans because the question concerns the whole counter record.
+
+```python
+table = comparison.collect()
+rates = table["inlet.count_rate"]
+counts = table["inlet.count_rate.n"]
+if counts.sum() == 0:
+    raise ValueError("No valid counter readings in this hour")
+print(counts.sum(), (rates * counts).sum() / counts.sum(), rates.mean())
+```
+
+The 1,203 readings average 15,951.20 counts/s. Giving each populated minute
+equal weight yields 15,947.15 counts/s because three minutes contain 21
+readings and the other 57 contain 20. Both calculations describe reported
+rates. Estimating total detected pulses requires the live time associated
+with each rate.
+
+### Match individual readings
+
 For a comparison of individual readings, use an explicit tolerance such as
 `campaign.match_nearest("inlet", "sizer", tolerance="2s")`. Inspect both
 qualified `time_utc` columns and `time_offset_ns` (right minus left).
