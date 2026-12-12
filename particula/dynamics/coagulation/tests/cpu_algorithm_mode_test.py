@@ -1020,6 +1020,12 @@ def test_dyachkov_preserves_small_decay_at_high_knudsen():
     npt.assert_allclose(actual, expected, rtol=1e-14, atol=0.0)
 
 
+def test_gatti_neutral_low_knudsen_preserves_clamped_continuum():
+    """At tiny Kn the neutral clamp materially changes the Gatti decay."""
+    state = (np.full(2, 80e-9), np.full(2, 1e-50), np.zeros(2), 300.0, 101325.0)
+    _assert_gatti_reference_fallback(state)
+
+
 def test_gatti_high_knudsen_cancellation_uses_reference():
     """Large Kn amplifies rounding in 1 - (1 + x) exp(-x)."""
     radii = np.full(2, 1e-9)
@@ -1031,6 +1037,11 @@ def test_gatti_high_knudsen_cancellation_uses_reference():
         300.0,
         1.2169062857042235e-11,
     )
+    _assert_gatti_reference_fallback(state)
+
+
+def _assert_gatti_reference_fallback(state):
+    """Check matrix and direct-pair fallback against the textbook rate."""
     kernel = cdk.get_coulomb_kernel_gatti2008_via_system_state
     ref = kernel(*state, algorithm_mode="reference")
     assert charged_kernel_matrix_optimized(MODEL_GATTI_2008, *state) is None
