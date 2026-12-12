@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.8830668619993958,
+  "package_source_sha256": "8d2cce6a323c93d60de6b8c5c1772be658bdda8dac808f6fe83b5df49fc73585",
+  "scientific_source_sha256": "92d2b5ef3d7f9a7673bd63095d800f5e0edcec18222c4ab54f6a468492de6ab9",
+  "input_sha256": {
+    "website/public/study-data/titos-snow/analysis.zip": "8a9bdbca5330e0a3ad97616f67e2efb1db0bcaa73fa6299db439a62856d78a39"
+  },
+  "example": "titos-snow",
+  "fingerprint": "235225151d48164f97b5b086cdc7606f6d0b9a8c02b0d32aef26417b783cd7e7",
+  "source": "docs/studies/literature/titos-snow/plot.py",
+  "revision": "52cdcb26b92ba639d0ddf0764054886920b1ca2d",
+  "package_dirty": false,
+  "executed_at": "2026-12-12T18:36:07.773580+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Cooling over 0.65: 9 of 9\nWarming over snow proxy: 8 of 9\nShift in net downward shortwave flux (W/m\u00b2)\nlimit\n78    0.482\n85    0.308\n"
+      },
+      {
+        "image": "figure-6-1.png"
+      },
+      {
+        "image": "figure-6-2.png"
+      },
+      {
+        "image": "figure-6-3.png"
+      }
+    ]
+  ],
+  "files": {
+    "figure-6-3.png": "8f10a40f439779799fc29b42ddcb12697fc6cd8d7a7995ae955e82223fb74d76",
+    "figure-6-2.png": "c46d5b7ba7b688ee5f2105027fdc1bfc3a10c24645a5a51158919f7897f9501a",
+    "figure-6-1.png": "a89035dba740fefb3eabd0b78add2c26d637abf6fa39430f8b412ea16af615be",
+    "source.py": "dc6dd9f00e589c93c28af92235bd69f0fc36f2dc9861c56686c5bf55e5bf2947"
+  }
+}
