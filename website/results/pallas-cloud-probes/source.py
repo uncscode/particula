@@ -13,7 +13,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from matplotlib.ticker import FixedFormatter, FixedLocator, NullLocator
 from particula import plotting
 from particula.particles import get_number_per_decade
@@ -45,8 +45,7 @@ else:
             Path(__file__).resolve().parents[3] / "data/pallas-cloud-probes"
         )
     report = {
-        name: pd.read_csv(data_dir / f"{name}.csv").to_dict("records")
-        for name in names
+        name: pl.read_csv(data_dir / f"{name}.csv").to_dicts() for name in names
     }
 
 
@@ -61,14 +60,18 @@ else:
 # %%
 def field_figure(field):
     """Compare paired spectra and the corresponding signed model prediction."""
-    field = field.query("high_um <= 21")
+    field = field.filter(pl.col("high_um") <= 21)
     fig, panels = plotting.subplots(
         2, 2, size="square", sharex=True, sharey="row"
     )
     ink = plt.rcParams["text.color"]
-    for col, (day, group) in enumerate(field.groupby("day")):
+    for col, ((day,), group) in enumerate(
+        field.sort("day", maintain_order=True).group_by(
+            "day", maintain_order=True
+        )
+    ):
         top, bottom = panels[:, col]
-        edges = np.r_[group.low_um, group.high_um.iloc[-1]]
+        edges = np.r_[group["low_um"], group["high_um"][-1]]
         for name, color, stroke in [
             ("FSSP", TEAL, "-"),
             ("ICEMET", RUST, "--"),
@@ -87,15 +90,15 @@ def field_figure(field):
             )
         top.set_title(f"{day} September", loc="left")
         bottom.stairs(
-            group.percent_p975,
+            group["percent_p975"],
             edges,
-            baseline=group.percent_p025,
+            baseline=group["percent_p025"].to_numpy(),
             fill=True,
             color=TEAL,
             alpha=0.15,
         )
         bottom.stairs(
-            group.percent,
+            group["percent"],
             edges,
             baseline=None,
             color=ink,
@@ -104,7 +107,7 @@ def field_figure(field):
             label="Measured",
         )
         bottom.stairs(
-            group.model_percent,
+            group["model_percent"],
             edges,
             baseline=None,
             color=INDIGO,
@@ -138,7 +141,7 @@ def field_figure(field):
     return fig
 
 
-field_figure(pd.DataFrame(report["distributions"]))
+field_figure(pl.DataFrame(report["distributions"]))
 plt.show()
 
 
@@ -152,24 +155,28 @@ plt.show()
 # %%
 def size_figure(data):
     """Isolate sizing at one common simulated wavelength."""
-    data = data.query("nm == 633")
+    data = data.filter(nm=633)
     fig, axes = plotting.subplots(1, 2, size="square", sharex=True, sharey=True)
     for ax, (probe, label, color) in zip(
         axes, [("F", "FSSP", TEAL), ("I", "ICEMET", RUST)]
     ):
-        group = data.loc[data.probe == probe]
+        group = data.filter(probe=probe)
         ax.set_title(label, loc="left")
         ax.fill_between(
-            group.true_um, group.q16_um, group.q84_um, color=color, alpha=0.18
+            group["true_um"],
+            group["q16_um"],
+            group["q84_um"],
+            color=color,
+            alpha=0.18,
         )
-        ax.plot(group.true_um, group.mean_um, color=color, linestyle="-")
+        ax.plot(group["true_um"], group["mean_um"], color=color, linestyle="-")
         ref = plt.rcParams["axes.edgecolor"]
         ax.plot([6, 13], [6, 13], ls="--", lw=1.1, color=ref)
         ax.axhline(13, ls=":", color=ref, lw=1.2)
-        example = group.loc[group.true_um == 11.96875].iloc[0]
+        example = group.filter(true_um=11.96875).row(0, named=True)
         ax.scatter(
-            example.true_um,
-            example.mean_um,
+            example["true_um"],
+            example["mean_um"],
             s=40,
             color=color,
             zorder=5,
@@ -177,8 +184,8 @@ def size_figure(data):
             linewidth=0.7,
         )
         ax.annotate(
-            f"{example.mean_um:.2f} µm",
-            xy=(example.true_um, example.mean_um),
+            f"{example['mean_um']:.2f} µm",
+            xy=(example["true_um"], example["mean_um"]),
             xytext=(8.6, 14.5),
             arrowprops=dict(arrowstyle="-", color=color),
             color=color,
@@ -193,7 +200,7 @@ def size_figure(data):
     return fig
 
 
-size_figure(pd.DataFrame(report["method-sizing"]))
+size_figure(pl.DataFrame(report["method-sizing"]))
 plt.show()
 
 
@@ -207,21 +214,21 @@ plt.show()
 # %%
 def calibration_figure(scores):
     """Hold the input fixed while changing the imager calibration."""
-    scores = scores.query("day == 15")
+    scores = scores.filter(day=15)
     fig, ax = plotting.subplots(size="wide")
     cases = [
         ("I", "uncorrected", "ICEMET\nuncorrected"),
         ("I", "nominal", "ICEMET"),
         ("F", "nominal", "FSSP"),
     ]
-    ref = scores.true_band_cm3.iloc[0]
+    ref = scores["true_band_cm3"][0]
     for y, (probe, setting, _) in enumerate(cases):
-        group = scores[(scores.probe == probe) & (scores.setting == setting)]
+        group = scores.filter(probe=probe, setting=setting)
         for nm, dy, color, marker in [
             (633, 0.15, TEAL, "o"),
             (660, -0.15, RUST, "s"),
         ]:
-            x = group.loc[group.nm == nm, "reported_band_cm3"].item()
+            x = group.filter(nm=nm)["reported_band_cm3"].item()
             ax.scatter(
                 x,
                 y + dy,
@@ -256,7 +263,7 @@ def calibration_figure(scores):
     return fig
 
 
-calibration_figure(pd.DataFrame(report["method-budget"]))
+calibration_figure(pl.DataFrame(report["method-budget"]))
 plt.show()
 
 # %% [markdown]

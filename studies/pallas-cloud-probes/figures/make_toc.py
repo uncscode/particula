@@ -4,7 +4,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from matplotlib.patches import Arc, Circle, Rectangle
 from particula.plotting.toc import add_toc_logo, save_toc_svg
 
@@ -100,11 +100,11 @@ def optics(ax, left, right):
 
 def draw():
     """Render the square card using the archived mean diameter estimates."""
-    df = pd.read_csv(DOCS / "data/pallas-cloud-probes/method-sizing.csv")
-    pair = df.query("true_um == 11.96875 and nm == 633").set_index("probe")
-    true = pair.true_um.iloc[0]
-    means = pair.mean_um
-    if not (means.F < 13 < means.I and (pair.registered == 1).all()):
+    df = pl.read_csv(DOCS / "data/pallas-cloud-probes/method-sizing.csv")
+    pair = df.filter(true_um=11.96875, nm=633)
+    true = pair["true_um"][0]
+    means = dict(pair.select("probe", "mean_um").iter_rows())
+    if not (means["F"] < 13 < means["I"] and (pair["registered"] == 1).all()):
         raise ValueError("Recheck the illustrated cutoff against the trials.")
     with plt.style.context("particula.toc"):
         fig = plt.figure()
@@ -126,7 +126,7 @@ def draw():
         def scale(diameter):
             return 26 + (diameter - 12) * 124
 
-        left, right = scale(means.F), scale(means.I)
+        left, right = scale(means["F"]), scale(means["I"])
         for target in [left, right]:
             ax.plot(
                 [112, 112, target, target],
@@ -137,8 +137,8 @@ def draw():
             )
         optics(ax, left, right)
         for name, x, col, mark, value in [
-            ("FSSP", left, TEAL, "o", means.F),
-            ("ICEMET", right, RUST, "s", means.I),
+            ("FSSP", left, TEAL, "o", means["F"]),
+            ("ICEMET", right, RUST, "s", means["I"]),
         ]:
             ax.text(
                 x,

@@ -4,7 +4,7 @@ import runpy
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import polars as pl
 
 STUDY = (
     Path(__file__).resolve().parents[1] / "studies/bai-limonene/model/seasonal"
@@ -42,18 +42,20 @@ def test_seasonal_table_uses_time_weighted_monthly_spectra(
     monkeypatch.setitem(main.__globals__, "ROOT", tmp_path)
     main()
 
-    table = pd.read_csv(
+    table = pl.read_csv(
         tmp_path / "analysis/seasonal-fine-bin-differences.csv.gz"
     )
     signals = ["sun_number_cm3", "dark_number_cm3", "delta_number_cm3"]
-    populated = table[table.lower_um == 3.5]
+    populated = table.filter(lower_um=3.5)
     assert len(table) == 16 * 146
     assert len(populated) == 16
-    assert (table.loc[table.lower_um != 3.5, signals] == 0).all().all()
-    for row in populated.itertuples():
-        month_mean = {"DJF": 5, "MAM": 4, "JJA": 7, "SON": 10}[row.season]
-        dark = {"clean": 1, "rich": 2}[row.profile] * row.w
+    assert (
+        table.filter(pl.col("lower_um") != 3.5).select(signals).to_numpy() == 0
+    ).all()
+    for row in populated.iter_rows(named=True):
+        month_mean = {"DJF": 5, "MAM": 4, "JJA": 7, "SON": 10}[row["season"]]
+        dark = {"clean": 1, "rich": 2}[row["profile"]] * row["w"]
         delta = 5 * month_mean
-        assert row.sun_number_cm3 == dark + delta
-        assert row.dark_number_cm3 == dark
-        assert row.delta_number_cm3 == delta
+        assert row["sun_number_cm3"] == dark + delta
+        assert row["dark_number_cm3"] == dark
+        assert row["delta_number_cm3"] == delta

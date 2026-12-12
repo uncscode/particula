@@ -6,7 +6,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import numpy as np
-import pandas as pd
+import polars as pl
 from matplotlib import pyplot as plt
 from matplotlib.patches import Arc, Circle
 from particula.plotting.toc import add_toc_logo, save_toc_svg
@@ -88,9 +88,9 @@ def particle(ax, x, diameter, fraction):
 
 
 def draw():
-    days = pd.read_csv(DATA / "daily.csv")
-    scores = pd.read_csv(DATA / "midpoint-check.csv")
-    assert set(scores.date) == set(days.date)
+    days = pl.read_csv(DATA / "daily.csv")
+    scores = pl.read_csv(DATA / "midpoint-check.csv")
+    assert set(scores["date"]) == set(days["date"])
     with plt.style.context("particula.toc"):
         fig = plt.figure(figsize=(3, 3), facecolor=PAPER)
         ax = fig.add_axes(
@@ -129,8 +129,8 @@ def draw():
                 color=INK,
             )
         ax.plot([16, 284], [198, 198], color=PALE, lw=0.7)
-        particle(ax, 76, 50, days.salt50.mean())
-        particle(ax, 212, 120, days.salt120.mean())
+        particle(ax, 76, 50, days["salt50"].mean())
+        particle(ax, 212, 120, days["salt120"].mean())
         ax.text(
             150,
             12,
