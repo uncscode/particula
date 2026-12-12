@@ -5,7 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,13 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_pallas_rendered_spectra_recover_probe_band_totals(monkeypatch):
     """Integrating each plotted curve from 6 to 13 µm must recover its probe."""
     data = ROOT / "docs/data/pallas-cloud-probes"
-    totals = (
-        pd.read_csv(data / "attribution.csv")
-        .query(
-            "source == 'CDA' and stage == 'refined' and case == 'nominal' "
-            "and calibration == 'frozen' and low_um == 6 and high_um == 13"
-        )
-        .set_index("day")
+    totals = pl.read_csv(
+        data / "attribution.csv", schema_overrides={"day": pl.String}
+    ).filter(
+        source="CDA",
+        stage="refined",
+        case="nominal",
+        calibration="frozen",
+        low_um=6,
+        high_um=13,
     )
     figures = []
     monkeypatch.setattr(plt, "show", lambda: figures.append(plt.gcf()))
@@ -31,7 +33,9 @@ def test_pallas_rendered_spectra_recover_probe_band_totals(monkeypatch):
             )
         )
         for axes, day in zip(figures[0].axes[:2], ["15", "16"], strict=True):
-            expected = totals.loc[day, ["observed_f", "observed_i"]]
+            expected = (
+                totals.filter(day=day).select("observed_f", "observed_i").row(0)
+            )
             for line, total in zip(axes.patches, expected, strict=True):
                 heights, edges, _ = line.get_data()
                 band = (edges[:-1] >= 6) & (edges[1:] <= 13)

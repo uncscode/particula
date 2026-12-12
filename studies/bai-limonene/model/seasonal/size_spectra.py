@@ -1,12 +1,13 @@
 """Seasonal differences in absolute particle number per diameter bin."""
 
+import gzip
 import os
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import polars as pl
 from particula.particles import get_binned_number_spectrum
-from summarize import SEASONS
+from seasons import SEASONS
 
 ROOT = Path(__file__).resolve().parent
 
@@ -39,13 +40,14 @@ def main():
                         **dict(zip(cols, counts[j], strict=True)),
                     )
                 )
-    df = pd.DataFrame(records)
+    df = pl.DataFrame(records)
     month = []
-    for (m, p, w), g in df.groupby(["month", "profile", "w"]):
-        g = g.sort_values("hour")
-        h = g.hour.to_numpy()
+    for (m, p, w), g in df.sort("month", "profile", "w", "hour").group_by(
+        "month", "profile", "w", maintain_order=True
+    ):
+        h = g["hour"].to_numpy()
         wt = np.diff(np.r_[-0.5, (h[:-1] + h[1:]) / 2, 167.5])
-        hist = np.average(g[cols], axis=0, weights=wt)
+        hist = np.average(g.select(cols).to_numpy(), axis=0, weights=wt)
         month.append(
             dict(
                 month=m,
@@ -55,18 +57,25 @@ def main():
                 **dict(zip(cols, hist, strict=True)),
             )
         )
-    x = pd.DataFrame(month)
+    x = pl.DataFrame(month)
     if len(x) != 52:
         raise ValueError(f"Expected 52 monthly spectra, found {len(x)}")
-    coarse = x.groupby(["season", "profile", "w"], as_index=False)[cols].mean()
+    keys = ["season", "profile", "w"]
+    coarse = (
+        x.group_by(keys).agg(pl.col(cols).mean()).sort("profile", "w", "season")
+    )
     rows = []
-    for (p, w), g in coarse.groupby(["profile", "w"]):
-        base = g[g.season == "dark"][cols].iloc[0].to_numpy(float)
-        for _, r in g[g.season != "dark"].iterrows():
-            for j, v in enumerate(r[cols].to_numpy(float)):
+    for (p, w), g in coarse.group_by("profile", "w", maintain_order=True):
+        base = g.filter(season="dark").select(cols).row(0)
+        for season, *values in (
+            g.filter(pl.col("season") != "dark")
+            .select("season", *cols)
+            .iter_rows()
+        ):
+            for j, v in enumerate(values):
                 rows.append(
                     dict(
-                        season=r.season,
+                        season=season,
                         profile=p,
                         w=w,
                         lower_um=edges[j],
@@ -76,12 +85,19 @@ def main():
                         delta_number_cm3=v - base[j],
                     )
                 )
-    spectra = pd.DataFrame(rows)
-    spectra.to_csv(
+    spectra = pl.DataFrame(rows)
+    with gzip.open(
         ROOT / "analysis/seasonal-fine-bin-differences.csv.gz",
-        index=False,
-        float_format="%.8g",
-    )
+        "wt",
+        encoding="utf-8",
+    ) as stream:
+        stream.write(
+            spectra.with_columns(
+                pl.col(pl.Float64).map_elements(
+                    "{:.8g}".format, return_dtype=pl.String
+                )
+            ).write_csv()
+        )
 
 
 if __name__ == "__main__":

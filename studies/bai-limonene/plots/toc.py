@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
+import polars as pl
 from matplotlib.patches import Circle, PathPatch
 from matplotlib.path import Path as MplPath
 from particula.plotting.toc import add_toc_logo, save_toc_svg
@@ -15,7 +15,7 @@ IMAGES = ROOT / "docs/images/bai-limonene"
 
 def render(data=DATA, output=IMAGES / "seasonal-toc.svg"):
     """Compare the dark and sunlit summer parcels in the same cloud regime."""
-    case = pd.read_csv(data / "summer-pair.csv").iloc[0]
+    case = pl.read_csv(data / "summer-pair.csv").row(0, named=True)
     ink, teal, rust = "#243e43", "#135963", "#a44d21"
     with plt.style.context("particula.toc"):
         fig = plt.figure(figsize=(3, 3), dpi=300)
@@ -49,17 +49,17 @@ def render(data=DATA, output=IMAGES / "seasonal-toc.svg"):
                 0.265,
                 "Dark-aged",
                 teal,
-                case.dark_activated_cm3,
-                case.dark_median_um,
-                case.dark_up_site_wm2,
+                case["dark_activated_cm3"],
+                case["dark_median_um"],
+                case["dark_up_site_wm2"],
             ),
             (
                 0.735,
                 "Sun-aged",
                 rust,
-                case.activated_cm3,
-                case.median_um,
-                case.dark_up_site_wm2 + case.delta_up_site_wm2,
+                case["activated_cm3"],
+                case["median_um"],
+                case["dark_up_site_wm2"] + case["delta_up_site_wm2"],
             ),
         ]:
             label(x, 0.744, name, 10, color=color, weight="bold")
@@ -119,12 +119,12 @@ def render(data=DATA, output=IMAGES / "seasonal-toc.svg"):
             description=(
                 "After 72 hours of aerosol aging, the modeled parcel rises at "
                 "0.25 m/s. From dark to sunlit aging, droplet number falls "
-                f"from {case.dark_activated_cm3:.1f} to "
-                f"{case.activated_cm3:.1f} per cubic centimetre, "
+                f"from {case['dark_activated_cm3']:.1f} to "
+                f"{case['activated_cm3']:.1f} per cubic centimetre, "
                 "median wet diameter rises from "
-                f"{case.dark_median_um:.1f} to {case.median_um:.1f} µm, and "
-                f"reflected sunlight falls from {case.dark_up_site_wm2:.2f} to "
-                f"{case.dark_up_site_wm2 + case.delta_up_site_wm2:.2f} W/m²."
+                f"{case['dark_median_um']:.1f} to {case['median_um']:.1f} µm, and "
+                f"reflected sunlight falls from {case['dark_up_site_wm2']:.2f} to "
+                f"{case['dark_up_site_wm2'] + case['delta_up_site_wm2']:.2f} W/m²."
             ),
         )
         plt.close(fig)

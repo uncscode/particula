@@ -19,7 +19,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from particula import plotting
 
 SEASONS = ["Winter", "Spring", "Summer", "Autumn"]
@@ -37,11 +37,17 @@ def daily_energy(monthly):
             + ["Winter"],
         )
     )
-    data = monthly.assign(season=monthly.month.map(month_to_season))
-    mean_flux = data.groupby(
-        ["season", "profile", "w"]
-    ).delta_up_site_wm2.mean()
-    return (mean_flux * (24 * 3600 / 1000)).rename("delta_kj_m2").reset_index()
+    keys = ["season", "profile", "w"]
+    return (
+        monthly.with_columns(
+            season=pl.col("month").replace_strict(month_to_season)
+        )
+        .group_by(keys)
+        .agg(
+            delta_kj_m2=pl.col("delta_up_site_wm2").mean() * (24 * 3600 / 1000)
+        )
+        .sort(keys)
+    )
 
 
 # %% [markdown]
@@ -56,7 +62,7 @@ def daily_energy(monthly):
 # %%
 def plot_results(report):
     """Draw the energy difference for each modeled cloud regime."""
-    daily = pd.DataFrame(report)
+    daily = pl.DataFrame(report)
     with plt.style.context("particula.default"):
         fig, axs = plt.subplots(
             1, 2, figsize=(8, 3.7), sharey=True, layout="constrained"
@@ -66,8 +72,11 @@ def plot_results(report):
                 (-0.19, "clean", "Clean", "teal", ""),
                 (0.19, "rich", "Accumulation-rich", "rust", "//"),
             ]:
-                subset = daily[(daily.profile == profile) & (daily.w == speed)]
-                heights = subset.set_index("season").loc[SEASONS, "delta_kj_m2"]
+                subset = daily.filter(profile=profile, w=speed)
+                heights = [
+                    subset.filter(season=season)["delta_kj_m2"].item()
+                    for season in SEASONS
+                ]
                 ax.bar(
                     np.arange(4) + offset,
                     heights,
@@ -93,7 +102,7 @@ def run_example():
             Path(__file__).resolve().parents[4]
             / "website/public/study-data/bai-limonene/monthly.csv"
         )
-    result = daily_energy(pd.read_csv(data)).to_dict("records")
+    result = daily_energy(pl.read_csv(data)).to_dicts()
     plot_results(result)
     return result
 

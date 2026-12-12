@@ -3,23 +3,10 @@
 from pathlib import Path
 import os
 import pandas as pd
+from seasons import SEASONS as SEASONS
 
 ROOT = Path(__file__).resolve().parent
 OUT = Path(os.environ.get("BAI_SEASONAL_ANALYSIS", ROOT / "analysis"))
-SEASONS = {
-    1: "DJF",
-    2: "DJF",
-    3: "MAM",
-    4: "MAM",
-    5: "MAM",
-    6: "JJA",
-    7: "JJA",
-    8: "JJA",
-    9: "SON",
-    10: "SON",
-    11: "SON",
-    12: "DJF",
-}
 METRICS = [
     "activated_cm3",
     "median_um",

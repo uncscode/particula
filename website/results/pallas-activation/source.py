@@ -11,7 +11,7 @@ from pathlib import Path
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
-import pandas as pd
+import polars as pl
 from particula import plotting
 
 
@@ -26,22 +26,22 @@ from particula import plotting
 # %%
 def plot_results(report):
     """Display the paired dry-volume difference and its feasible interval."""
-    days = pd.DataFrame(report)
-    dates = pd.to_datetime(days.date)
+    days = pl.DataFrame(report)
+    dates = days["date"].str.to_date().to_numpy()
     with plt.style.context("particula.default"):
         fig, ax = plotting.subplots(size="wide")
         ax.axhline(0, color="#243E43", lw=1)
         ax.vlines(
             dates,
-            100 * days.delta_lo,
-            100 * days.delta_hi,
+            100 * days["delta_lo"],
+            100 * days["delta_hi"],
             color=plotting.COLORS["rust"],
             alpha=0.4,
             label="Feasible range",
         )
         ax.scatter(
             dates,
-            100 * (days.salt120 - days.salt50),
+            100 * (days["salt120"] - days["salt50"]),
             color=plotting.COLORS["rust"],
             s=22,
             label="Best fit",
@@ -66,7 +66,7 @@ def run_example():
             / "docs/data/pallas-activation/daily.csv"
         )
     fields = ["date", "salt120", "salt50", "delta_lo", "delta_hi"]
-    report = pd.read_csv(path, usecols=fields).to_dict("records")
+    report = pl.read_csv(path, columns=fields).to_dicts()
     plot_results(report)
     return report
 
