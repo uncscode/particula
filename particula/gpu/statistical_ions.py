@@ -11,9 +11,11 @@ from particula.dynamics.ions.coagulation import (
     NEGATIVE_ION_MASS,
     POSITIVE_ION_MASS,
 )
+from particula.dynamics.ions.statistical import DEPLETION_ROUNDOFF
 from particula.gpu.dynamics.ion_attachment import ion_attachment_wp
 from particula.gpu.kernels._statistical_coagulation import _ticket
 
+_DEPLETION_ROUNDOFF = wp.constant(wp.float64(DEPLETION_ROUNDOFF))
 _POSITIVE = wp.constant(wp.float64(POSITIVE_ION_MASS))
 _NEGATIVE = wp.constant(wp.float64(NEGATIVE_ION_MASS))
 _LIMIT = wp.constant(wp.uint64(2**64 - 1))
@@ -123,10 +125,13 @@ def _add(
     column: int,
     amount: wp.float64,
 ):
-    """Apply a checked change to the detached work arrays."""
+    """Apply a checked count change with the NumPy depletion convention."""
     before = values[box, column]
-    values[box, column] += amount
-    return _valid_transfer(before, values[box, column], amount)
+    after = before + amount
+    if after > _ZERO and after <= -amount * _DEPLETION_ROUNDOFF:
+        after = wp.float64(0.0)
+    values[box, column] = after
+    return _valid_transfer(before, after, amount)
 
 
 @no_type_check

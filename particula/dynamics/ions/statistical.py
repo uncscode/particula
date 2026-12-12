@@ -25,6 +25,10 @@ from particula.particles.statistical_particle_data import (
 )
 
 _ION_MASS = np.array([POSITIVE_ION_MASS, NEGATIVE_ION_MASS])
+# A final count debit can leave a few rounding units after repeated
+# subtraction (e.g. three thirds). Scale to the debit, never an absolute
+# count floor, so small physical populations remain eligible for events.
+DEPLETION_ROUNDOFF = 8.0 * float(np.finfo(np.float64).eps)
 _COUNT_LIMIT = 2**52
 _MAX_BYTES = 256 * 1024**2
 
@@ -233,9 +237,11 @@ def _get_rates(stage, box, production, recombination, omitted):
 
 
 def _change(values, index, amount):
-    """Reject a fractional debit or credit lost to floating-point rounding."""
+    """Clear roundoff at count depletion and reject unrepresentable changes."""
     before = values[index]
     after = before + amount
+    if 0.0 < after <= -amount * DEPLETION_ROUNDOFF:
+        after = 0.0
     if (
         not np.isfinite(after)
         or after < 0

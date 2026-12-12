@@ -63,23 +63,37 @@ def _inventory(state, counts):
     )
 
 
-def test_fractional_attachment(device):
-    """Four fractional attachments transfer one positive ion with no loss."""
-    state = _parcel(count=0.25)
+@pytest.mark.parametrize("events", [4, 3])
+def test_fractional_attachment(device, events):
+    """Exhaust one ion without a spurious extra fractional attachment."""
+    count = 1.0 / events
+    state = _parcel(count=count)
     ions = _inventory(state, [1, 0, 0])
     result = advance_statistical_ions(
-        state, ions, 10000, device=device, max_events=4
+        state, ions, 10000, device=device, max_events=events
     )
     np.testing.assert_array_equal(result.inventory.counts, [[0, 0, 0]])
     np.testing.assert_array_equal(result.attached, [[1, 0]])
     np.testing.assert_array_equal(ions.counts, [[1, 0, 0]])
-    assert _charge_summary(state.particles) == {4: 0.25}
+    assert _charge_summary(state.particles) == {events: count}
     np.testing.assert_allclose(
         state.particles.species_mass_inventory[0, 1],
         POSITIVE_ION_MASS,
         rtol=1e-14,
         atol=0,
     )
+
+
+def test_repeated_tenths_deplete_the_pool(device):
+    """Allow enough time for attachment against rising Coulomb repulsion."""
+    state = _parcel(count=0.1)
+    ions = _inventory(state, [1, 0, 0])
+    result = advance_statistical_ions(
+        state, ions, 1e8, device=device, max_events=10
+    )
+    np.testing.assert_array_equal(result.inventory.counts, [[0, 0, 0]])
+    np.testing.assert_allclose(result.attached, [[1, 0]], rtol=1e-15, atol=0)
+    assert _charge_summary(state.particles) == {10: 0.1}
 
 
 def test_closed_recombination_cleanup(device):
@@ -243,3 +257,24 @@ def test_invalid_environment_and_pool_identity():
     state.particles.species = state.particles.species[::-1]
     with pytest.raises(ValueError, match="original boxes"):
         advance_statistical_ions(state, ions, 1)
+
+
+def test_small_remaining_ion_count_is_preserved(device):
+    """A genuine fractional remainder survives recombination and cleanup."""
+    state = _parcel(count=0)
+    remainder = 2.0**-42
+    ions = _inventory(state, [1 + remainder, 1, 0])
+    result = advance_statistical_ions(
+        state, ions, 100, cleanup=True, device=device
+    )
+    np.testing.assert_array_equal(result.inventory.counts, [[remainder, 0, 0]])
+    np.testing.assert_array_equal(result.exported, [1])
+
+
+def test_recombination_roundoff_is_depleted(device):
+    """A one-ULP difference must not leave a reactive free monomer."""
+    state = _parcel(count=0)
+    ions = _inventory(state, [np.nextafter(1.0, 2.0), 1, 0])
+    result = advance_statistical_ions(state, ions, 100, device=device)
+    np.testing.assert_array_equal(result.inventory.counts, [[0, 0, 1]])
+    np.testing.assert_array_equal(result.recombined, [1])
