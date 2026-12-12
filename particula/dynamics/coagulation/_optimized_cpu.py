@@ -67,6 +67,9 @@ _HS_SQRT8PI_C1 = _SQRT_8PI * _HS_C1
 _GATTI_FACTOR = 1.22
 _GATTI_FACTOR_CUBED = 1.22**3
 _GATTI_ZERO_COEFF = _SQRT_PI * 1.22 * 1.0e-16 / 2.0
+# Allow four ulps at unity in (1 + x) exp(-x). After scaling by 4*pi*Kn,
+# that uncertainty must stay below 1e-11 of the complete H / Kn result.
+_GATTI_ROUNDOFF_SCALE = 4.0 * np.finfo(np.float64).eps * _FOUR_PI / 1.0e-11
 
 # Gopalakrishnan & Hogan (2012) Coulomb transition constants.
 _GOPAL_PHI_THRESHOLD = 0.5
@@ -222,6 +225,8 @@ def _gatti_attractive_over_kn(
         * decay
     )
     result = t1 + t2
+    if np.any(result <= _GATTI_ROUNDOFF_SCALE * kn):
+        return None
     return result if np.all(np.isfinite(result)) else None
 
 

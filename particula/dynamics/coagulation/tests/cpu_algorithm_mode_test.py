@@ -1020,6 +1020,28 @@ def test_dyachkov_preserves_small_decay_at_high_knudsen():
     npt.assert_allclose(actual, expected, rtol=1e-14, atol=0.0)
 
 
+def test_gatti_high_knudsen_cancellation_uses_reference():
+    """Large Kn amplifies rounding in 1 - (1 + x) exp(-x)."""
+    radii = np.full(2, 1e-9)
+    masses = (4.0 / 3.0) * np.pi * radii**3 * 1200.0
+    state = (
+        radii,
+        masses,
+        np.array([-1.0, 1.0]),
+        300.0,
+        1.2169062857042235e-11,
+    )
+    kernel = cdk.get_coulomb_kernel_gatti2008_via_system_state
+    ref = kernel(*state, algorithm_mode="reference")
+    assert charged_kernel_matrix_optimized(MODEL_GATTI_2008, *state) is None
+    npt.assert_array_equal(kernel(*state), ref)
+    evaluate = build_optimized_charged_pair_evaluator(
+        MODEL_GATTI_2008, *state, lambda i, j: ref[i, j]
+    )
+    assert evaluate is not None
+    npt.assert_array_equal(evaluate(np.array([0]), np.array([1])), ref[0, 1])
+
+
 def test_gopalakrishnan_discontinuous_cutoff_preserves_reference_branch():
     """Inputs within rounding distance of phi=0.5 fall back to reference."""
     radii = np.array(
