@@ -110,7 +110,7 @@ Each literature entry in `website/topics.json` records its editable `tocSource`
 and the published `tocFigure`. Python renderers read the archived study data.
 Vector templates keep the editable diagram beside the study and embed the
 Particula dots at export. From the checkout root, render a single card or the
-whole literature gallery with the plotting environment and pandas installed.
+whole literature gallery with Polars and Matplotlib from `particula[data]`.
 
 ```bash
 python -m scripts.render_literature_tocs manchester-soa

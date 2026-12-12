@@ -31,6 +31,11 @@ and the source and ZIP downloads on the built site.
 
 ### Compact data for literature studies
 
+Use Polars for new study tables and pass NumPy arrays to numerical routines.
+Make ordering, units and time windows explicit. Test scripts and downloadable
+replots in an environment with `particula[data]` and no pandas. Record any
+other scientific requirements beside the reproduction commands.
+
 Keep source URLs, extraction steps and checksums with the study. When several
 small tables are needed for replay, the REACh and Π Chamber studies use a ZIP
 under `website/public/study-data/<study>/`. Their scripts read named members
