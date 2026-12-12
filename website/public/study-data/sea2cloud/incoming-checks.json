@@ -2,15 +2,15 @@
   "device": "NVIDIA GeForce RTX 5060",
   "warp": "1.11.1",
   "python": "3.12.12",
-  "particula_source_version": "0.3.3",
+  "particula_source_version": "0.4.1",
   "distribution_metadata": {
-    "particula": "0.2.14",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2"
   },
   "sha256": {
-    "incoming.py": "a1da81bc1143008d6b829e4c186ee7872a6944bf21e949e23e445fd229c3cbc2",
-    "process_inverse.py": "2fd51e2ef3192afab6ba83ba8b147b4c7ea265ec5a634019a7182a555bd3b530",
+    "incoming.py": "47adc9e3471d3893c653e49afe12aa0e18a50d5cb194b791aebeed09eac23ba5",
+    "process_inverse.py": "56854e88fb7fe6017b54ad5b14655416870faee5d968068eddc43acc72fe77ae",
     "hourly-acid.csv": "66c7f684f821b1d34bd399bad7c1664169adfb308d72d6c3596fbd69c4d8d958",
     "background.csv": "13a8f31368c4da48de13dcf083c8d9cfba08f11980264b3927590d041667fcf6",
     "observations.csv": "e6a4162d2e78fa1fc10694169502bf1ceaac9c892149ac834d1f52debeb4e54f"
@@ -32,14 +32,14 @@
     [
       19,
       "replay",
-      0.024285017139618503,
-      7.958078640513122e-13
+      0.024285017140300624,
+      1.1368683772161603e-12
     ],
     [
       19,
       "ship proxy",
       0.026227052412878038,
-      7.958078640513122e-13
+      6.821210263296962e-13
     ],
     [
       19,
@@ -68,14 +68,14 @@
     [
       22,
       "replay",
-      0.0033264525870606576,
+      0.0033264525870890793,
       1.4210854715202004e-13
     ],
     [
       22,
       "ship proxy",
-      0.0033264525870606576,
-      1.1368683772161603e-13
+      0.0033264525870890793,
+      1.4210854715202004e-13
     ],
     [
       22,

@@ -8,8 +8,8 @@ from importlib.metadata import version
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import particula
+import polars as pl
 import warp as wp
 from scipy.optimize import lsq_linear, nnls
 from scipy.signal import fftconvolve
@@ -22,6 +22,7 @@ from scripts.sea2cloud_events.process_inverse import (
     exposure_table,
     physics,
     read,
+    write_table,
 )
 from scripts.sea2cloud_events.toc import graphical_abstract
 
@@ -92,10 +93,10 @@ def summed_spectrum(lo, hi):
     bg = read("background")
     cut = bg[(bg[:, 1] >= lo) & (bg[:, 1] < hi)]
     return (
-        pd.DataFrame(cut[:, [0, 2]])
-        .groupby(0)[1]
-        .sum()
-        .reset_index()
+        pl.DataFrame(cut[:, [0, 2]], schema=["hour", "count"], orient="row")
+        .group_by("hour")
+        .agg(pl.col("count").sum())
+        .sort("hour")
         .to_numpy()
     )
 
@@ -265,7 +266,13 @@ def inputs(start, onset):
         & (bg[:, 1] < 25)
         & (bg[:, 1] >= 12)
     ]
-    baseline = pd.DataFrame(pre).groupby(1)[2].median().sum()
+    baseline = (
+        pl.DataFrame(pre, schema=["hour", "dry_nm", "count"], orient="row")
+        .group_by("dry_nm")
+        .agg(pl.col("count").median())
+        .sort("dry_nm")["count"]
+        .sum()
+    )
     return exposure_table(
         *physics(start, onset, "humid Brownian"),
         initial_sizes=np.r_[START_SIZES, 16.0],
@@ -353,7 +360,7 @@ def events():
                     )
                     if tau == 2 and vapor == 1:
                         curves.append(
-                            pd.DataFrame(
+                            pl.DataFrame(
                                 dict(
                                     day=day,
                                     history=name,
@@ -409,9 +416,10 @@ def events():
                                 ),
                             ]
                         )
-    lead_data = pd.DataFrame(
+    lead_data = pl.DataFrame(
         lead_rows,
-        columns=[
+        orient="row",
+        schema=[
             "tau_h",
             "vapor_million",
             "lead_h",
@@ -422,7 +430,12 @@ def events():
             "calibration_bin",
         ],
     )
-    return pd.DataFrame(scores), pd.concat(curves), tests, lead_data
+    return (
+        pl.DataFrame(scores, infer_schema_length=None),
+        pl.concat(curves),
+        tests,
+        lead_data,
+    )
 
 
 def rolling():
@@ -442,8 +455,10 @@ def rolling():
             pred = sample(box.time, history(box, init, air), test[:, 0])
             for (t, low, high), p in zip(test, pred, strict=True):
                 rows.append([onset, name, t, low, high, p])
-    return pd.DataFrame(
-        rows, columns="origin history hour low high prediction".split()
+    return pl.DataFrame(
+        rows,
+        orient="row",
+        schema="origin history hour low high prediction".split(),
     )
 
 
@@ -456,16 +471,14 @@ def plot(curves, lead_data):
     for j, (day, onset, end) in enumerate(((19, 9, 16), (22, 78, 79))):
         lo, hi = onset - 3, end + 6
         for name, color in COLORS.items():
-            frame = curves[
-                (curves.day == day)
-                & (curves.history == name)
-                & curves.hour.between(lo, hi)
-            ]
+            frame = curves.filter(
+                pl.col("hour").is_between(lo, hi), day=day, history=name
+            )
             for ax, key in zip(
                 axs[:, j], ["incoming_cm3", "n1_10", "n12_25"], strict=True
             ):
                 ax.plot(
-                    frame.hour - onset,
+                    frame["hour"] - onset,
                     frame[key],
                     color=color,
                     lw=2 if name == "pulse" else 1.5,
@@ -498,26 +511,24 @@ def plot(curves, lead_data):
             zorder=5,
             label="Figure 3b",
         )
-        tail = curves[
-            (curves.day == day)
-            & (curves.history == "pulse + 5% tail")
-            & curves.hour.between(lo, hi)
-        ]
+        tail = curves.filter(
+            pl.col("hour").is_between(lo, hi),
+            day=day,
+            history="pulse + 5% tail",
+        )
         axs[2, j].plot(
-            tail.hour - onset,
-            tail.n12_25,
+            tail["hour"] - onset,
+            tail["n12_25"],
             ls=":",
             color=COLORS["pulse"],
             lw=2,
             label="Pulse + 5% at 16 nm",
         )
         if j == 1:
-            lead = lead_data.query(
-                "tau_h==2 and vapor_million==1 and lead_h==1"
-            )
+            lead = lead_data.filter(tau_h=2, vapor_million=1, lead_h=1)
             axs[2, j].plot(
-                lead.hour - onset,
-                lead.predicted,
+                lead["hour"] - onset,
+                lead["predicted"],
                 "x--",
                 ms=4,
                 lw=1,
@@ -548,24 +559,24 @@ def plot(curves, lead_data):
 
 def plot_leads(lead_data):
     """Show held-out stock errors and their dependence on air exchange."""
-    central = lead_data.query("tau_h==2 and vapor_million==1")
+    central = lead_data.filter(tau_h=2, vapor_million=1)
     fig, (curve, grid) = plt.subplots(
         1, 2, figsize=(9, 3.7), layout="constrained"
     )
     for lead, color, style in ((0, "#a8452b", "-"), (1, "#14778a", "--")):
-        q = central[central.lead_h == lead]
+        q = central.filter(lead_h=lead)
         curve.plot(
-            q.hour - 78,
-            q.predicted,
+            q["hour"] - 78,
+            q["predicted"],
             style,
             color=color,
             lw=1.8,
             label="Simultaneous" if lead == 0 else "One hour earlier",
         )
-    q = central[central.lead_h == 0]
+    q = central.filter(lead_h=0)
     curve.scatter(
-        q.hour[1:] - 78,
-        q.observed[1:],
+        q["hour"][1:] - 78,
+        q["observed"][1:],
         s=22,
         color="#17272b",
         zorder=4,
@@ -573,7 +584,7 @@ def plot_leads(lead_data):
     )
     curve.scatter(
         0,
-        q.observed.iloc[0],
+        q["observed"][0],
         s=48,
         facecolor="white",
         edgecolor="#17272b",
@@ -587,10 +598,22 @@ def plot_leads(lead_data):
         ylabel="12–25 nm number (cm⁻³)",
     )
     curve.legend(fontsize=8)
-    test = lead_data.query("vapor_million==1 and not calibration_bin").copy()
-    test["error"] = abs(test.predicted - test.observed)
-    errors = test.groupby(["tau_h", "lead_h"]).error.mean().unstack()
-    grid.imshow(np.log10(errors), cmap="Blues", aspect="auto", vmin=0, vmax=2.1)
+    test = lead_data.filter(vapor_million=1, calibration_bin=False)
+    error = (pl.col("predicted") - pl.col("observed")).abs()
+    table = (
+        test.group_by("tau_h", "lead_h")
+        .agg(error=error.mean())
+        .sort("tau_h", "lead_h")
+        .pivot(index="tau_h", on="lead_h", values="error")
+    )
+    errors = table.drop("tau_h")
+    grid.imshow(
+        np.log10(errors.to_numpy()),
+        cmap="Blues",
+        aspect="auto",
+        vmin=0,
+        vmax=2.1,
+    )
     for (i, j), value in np.ndenumerate(errors.to_numpy()):
         grid.text(
             j,
@@ -601,9 +624,9 @@ def plot_leads(lead_data):
             color="white" if value > 20 else "#142e35",
         )
     grid.set_xticks(
-        range(len(errors.columns)), [f"{v:g}" for v in errors.columns]
+        range(len(errors.columns)), [f"{float(v):g}" for v in errors.columns]
     )
-    grid.set_yticks(range(len(errors)), [f"{v:g}" for v in errors.index])
+    grid.set_yticks(range(len(errors)), [f"{v:g}" for v in table["tau_h"]])
     grid.set(
         title="Later-stock mean absolute error (cm⁻³)",
         xlabel="16 nm arrival lead (h)",
@@ -617,7 +640,9 @@ def run():
     """Save the completed cases with numerical and inventory checks."""
     scores, curves, checks, lead_data = events()
     rolls = rolling()
-    np.testing.assert_array_equal(rolls.groupby("history").size(), [56] * 3)
+    np.testing.assert_array_equal(
+        rolls.group_by("history").len()["len"].to_numpy(), [56] * 3
+    )
     # Exercise the full exchange operator at fixed size and zero scavenging.
     ds = np.repeat(np.r_[START_SIZES, 16.0][:, None], 2, axis=1)
     audit = make_box(0, 24, 0.05, 0.5, 0, (ds, np.zeros_like(ds)), 0)
@@ -631,9 +656,7 @@ def run():
         ("rolling", rolls),
         ("size-lead", lead_data),
     ):
-        df.to_csv(
-            OUTPUT / f"incoming-{name}.csv", index=False, float_format="%.9g"
-        )
+        write_table(df, OUTPUT / f"incoming-{name}.csv", precision=9)
     (OUTPUT / "incoming-checks.json").write_text(
         json.dumps(
             {

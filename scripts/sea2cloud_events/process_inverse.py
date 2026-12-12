@@ -3,11 +3,12 @@
 Run from the checkout with python -m scripts.sea2cloud_events.process_inverse.
 """
 
+from datetime import UTC, datetime
 from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
-import pandas as pd
+import polars as pl
 import warp as wp
 from particula import dynamics, particles
 from scipy.constants import Avogadro, R
@@ -51,9 +52,14 @@ def physics(start, onset, scenario):
     window = background[
         (background[:, 0] >= start) & (background[:, 0] < onset)
     ]
-    spectrum = pd.DataFrame(window).groupby(1)[2].median()
+    spectrum = (
+        pl.DataFrame(window, schema=["hour", "dry_nm", "bin_cm3"], orient="row")
+        .group_by("dry_nm")
+        .agg(pl.col("bin_cm3").median())
+        .sort("dry_nm")
+    )
     diameter = np.geomspace(1, 400, 600)
-    dry = np.r_[diameter, spectrum.index]
+    dry = np.r_[diameter, spectrum["dry_nm"]]
     rh, law = SCENARIOS[scenario]
     wet = wet_sizes(dry, rh)
     radius = wet * 0.5e-9
@@ -76,7 +82,7 @@ def physics(start, onset, scenario):
             for sign in (-1, 1):
                 z = np.r_[np.ones(n), np.full(len(spectrum), sign)]
                 kernel += 0.025 * coulomb(radius, mass, z, TEMP, PRESSURE)
-    hazard = kernel[:n, n:] @ spectrum.to_numpy() * 3.6e9
+    hazard = kernel[:n, n:] @ spectrum["bin_cm3"].to_numpy() * 3.6e9
     diffusivity, molar_mass = 6e-6, 0.2
     thermal_speed = np.sqrt(8 * R * TEMP / (np.pi * molar_mass))
     kn = 3 * diffusivity / (thermal_speed * radius[:n])
@@ -281,33 +287,29 @@ def counter_data(onset, end):
     """Extract high-flow records bracketed by two candidate inlet plateaus."""
     with ZipFile(OUTPUT / "tangaroa-counts.zip") as archive:
         with archive.open("cpc-shift-pairs.csv") as stream:
-            raw = pd.read_csv(stream)
-    utc = pd.to_datetime(raw.utc, format="mixed", utc=True)
-    raw["hour"] = (
-        utc - pd.Timestamp("2020-03-19", tz="UTC")
-    ).dt.total_seconds() / 3600
-    raw = raw[
-        raw.hour.between(onset, end, inclusive="left")
-        & raw.same_tracer_triplet
-        & raw.inlet_evidence.eq("VOC candidate")
-    ].copy()
-    a = raw.psm_cm3 - raw.backward_psm_cm3
-    b = raw.psm_cm3 - raw.forward_psm_cm3
-    raw["step_low_cm3"], raw["step_high_cm3"] = (
-        np.minimum(a, b),
-        np.maximum(a, b),
+            raw = pl.read_csv(stream, infer_schema_length=None)
+    origin = datetime(2020, 3, 19, tzinfo=UTC)
+    utc = pl.col("utc").str.to_datetime(time_zone="UTC")
+    raw = raw.with_columns(
+        hour=(utc - origin).dt.total_microseconds() / 3.6e9
+    ).filter(
+        pl.col("hour").is_between(onset, end, closed="left"),
+        pl.col("same_tracer_triplet"),
+        inlet_evidence="VOC candidate",
     )
-    return raw[
-        [
-            "utc",
-            "hour",
-            "step_difference_cm3",
-            "step_low_cm3",
-            "step_high_cm3",
-            "difference_cm3",
-            "flag",
-        ]
-    ]
+    a = pl.col("psm_cm3") - pl.col("backward_psm_cm3")
+    b = pl.col("psm_cm3") - pl.col("forward_psm_cm3")
+    return raw.select(
+        utc.dt.strftime("%Y-%m-%d %H:%M:%S%.6f%:z")
+        .str.replace(".000000+", "+", literal=True)
+        .alias("utc"),
+        "hour",
+        "step_difference_cm3",
+        pl.min_horizontal(a, b).alias("step_low_cm3"),
+        pl.max_horizontal(a, b).alias("step_high_cm3"),
+        "difference_cm3",
+        "flag",
+    )
 
 
 def interval_error(pred, bounds):
@@ -319,16 +321,26 @@ def interval_error(pred, bounds):
 
 def spectrum_test(start, onset, end, tables):
     """Construct a held-out 12–25 nm number stock with a frozen background."""
-    data = pd.DataFrame(
-        read("background"), columns=["hour", "dry_nm", "bin_cm3"]
+    data = pl.DataFrame(
+        read("background"), orient="row", schema=["hour", "dry_nm", "bin_cm3"]
     )
-    size = data[data.dry_nm.between(12, 25, inclusive="left")]
-    pre = size[(size.hour >= start) & (size.hour < onset)]
-    q = size[size.hour.between(onset, end + 6)].groupby("hour").bin_cm3.sum()
-    q = q.rename("measured_cm3").reset_index()
-    q["baseline_cm3"] = pre.groupby("dry_nm").bin_cm3.median().sum()
+    size = data.filter(pl.col("dry_nm").is_between(12, 25, closed="left"))
+    pre = size.filter(pl.col("hour").is_between(start, onset, closed="left"))
+    baseline = (
+        pre.group_by("dry_nm")
+        .agg(pl.col("bin_cm3").median())
+        .sort("dry_nm")["bin_cm3"]
+        .sum()
+    )
+    q = (
+        size.filter(pl.col("hour").is_between(onset, end + 6))
+        .group_by("hour")
+        .agg(measured_cm3=pl.col("bin_cm3").sum())
+        .sort("hour")
+        .with_columns(baseline_cm3=pl.lit(baseline))
+    )
     model = Model(
-        start, np.tile(q.hour, 2), np.repeat([12, 25], len(q)), tables, 0.05
+        start, np.tile(q["hour"], 2), np.repeat([12, 25], len(q)), tables, 0.05
     )
     return q, model
 
@@ -454,12 +466,13 @@ def process_rates(day, scenario, law):
 
 def counter_predictions(day, form, raw, pred, offset):
     """Attach predicted nominal bands to the independent counter records."""
-    sub = raw.copy()
     n = len(raw)
-    sub["day"], sub["model"] = day, form
-    sub["pred_1_3_cm3"] = pred[offset : offset + n]
-    sub["pred_1_10_cm3"] = pred[offset + n : offset + 2 * n]
-    return sub
+    return raw.with_columns(
+        day=pl.lit(day),
+        model=pl.lit(form),
+        pred_1_3_cm3=pl.Series(pred[offset : offset + n]),
+        pred_1_10_cm3=pl.Series(pred[offset + n : offset + 2 * n]),
+    )
 
 
 def study_cases(scenario):
@@ -482,6 +495,17 @@ def study_cases(scenario):
     return cases
 
 
+def write_table(table, path, precision=8):
+    """Preserve the published significant digits for floating-point columns."""
+    spec = "{:." + str(precision) + "g}"
+    table.with_columns(
+        pl.col(pl.Float64)
+        .fill_nan(None)
+        .map_elements(spec.format, return_dtype=pl.String),
+        pl.col(pl.Boolean).cast(pl.String).str.to_titlecase(),
+    ).write_csv(path, datetime_format="%Y-%m-%d %H:%M:%S%:z")
+
+
 def run():
     """Run the independent March 19 and March 22 inversions and controls."""
     spectra, profiles, gains = [], [], []
@@ -496,7 +520,7 @@ def run():
         event = (~train) & (obs[:, 0] < end)
         raw = counter_data(onset, end)
         curves = np.arange(onset, end + 0.01, 0.05)
-        times = np.r_[obs[:, 0], raw.hour, raw.hour, curves]
+        times = np.r_[obs[:, 0], raw["hour"], raw["hour"], curves]
         cuts = np.r_[
             np.full(len(obs), 10),
             np.full(len(raw), 3),
@@ -549,10 +573,14 @@ def run():
                     ]
                 )
                 if scenario == "humid Brownian" and target == "midpoint":
-                    q = size_schedule.copy()
-                    q["day"], q["model"] = day, form
                     lo, hi = np.split(spectrum_model.evaluate(p), 2)
-                    q["pred_cm3"] = q.baseline_cm3 + hi - lo
+                    q = size_schedule.with_columns(
+                        day=pl.lit(day),
+                        model=pl.lit(form),
+                        pred_cm3=pl.col("baseline_cm3")
+                        + pl.Series(hi)
+                        - pl.Series(lo),
+                    )
                     spectra.append(q)
                     traces.extend(
                         [day, form, *row, val]
@@ -589,46 +617,52 @@ def run():
                     )
         print(f"Finished March {day}", flush=True)
     frames = {
-        "process-spectrum": pd.concat(spectra),
-        "process-gain": pd.DataFrame(
+        "process-spectrum": pl.concat(spectra),
+        "process-gain": pl.DataFrame(
             gains,
-            columns=(
+            orient="row",
+            schema=(
                 "day earlier_hour peak_hour earlier_high peak_high "
                 "acid_upper_cm3 min_extra_cm3 max_hours min_extra_cm3_h"
             ).split(),
         ),
-        "process-profile": pd.DataFrame(
+        "process-profile": pl.DataFrame(
             profiles,
-            columns=(
+            orient="row",
+            schema=(
                 "day vapor_million initial_cm3 source1_cm3_h "
                 "train_mid_rmse event_peak_cm3"
             ).split(),
         ),
-        "process-scores": pd.DataFrame(
+        "process-scores": pl.DataFrame(
             scores,
-            columns=(
+            orient="row",
+            schema=(
                 "day scenario model target vapor_million initial_thousand "
                 "source1_hundreds_per_h source5_hundreds_per_h train_mid_rmse "
                 "event_interval_mae post_interval_mae event_peak_cm3 "
                 "acid_birth_ceiling_cm3"
             ).split(),
         ),
-        "process-observations": pd.DataFrame(
-            traces, columns="day model hour obs_low obs_high pred_cm3".split()
+        "process-observations": pl.DataFrame(
+            traces,
+            orient="row",
+            schema="day model hour obs_low obs_high pred_cm3".split(),
         ),
-        "process-counters": pd.concat(counters),
-        "process-checks": pd.DataFrame(
-            checks, columns=["day", "check", "value"]
+        "process-counters": pl.concat(counters),
+        "process-checks": pl.DataFrame(
+            checks, orient="row", schema=["day", "check", "value"]
         ),
-        "process-physics": pd.DataFrame(
+        "process-physics": pl.DataFrame(
             physics_rows,
-            columns=(
+            orient="row",
+            schema=(
                 "day scenario dry_nm hazard_per_h growth_nm_per_h_at_unit_vapor"
             ).split(),
         ),
     }
     for name, frame in frames.items():
-        frame.to_csv(OUTPUT / (name + ".csv"), index=False, float_format="%.8g")
+        write_table(frame, OUTPUT / (name + ".csv"))
     plot(frames)
 
 
@@ -645,27 +679,27 @@ def plot(frames):
     fig, axs = plt.subplots(3, 2, figsize=(10, 9), layout="constrained")
     for i, (day, onset, end) in enumerate([(19, 9, 16), (22, 78, 79)]):
         ax = axs[0, i]
-        df = frames["process-observations"].query("day == @day")
-        measured = df.drop_duplicates("hour")
+        df = frames["process-observations"].filter(day=day)
+        measured = df.unique("hour", keep="first", maintain_order=True)
         ax.vlines(
-            measured.hour - onset,
-            measured.obs_low,
-            measured.obs_high,
+            measured["hour"] - onset,
+            measured["obs_low"],
+            measured["obs_high"],
             color=".35",
             lw=2,
             label="Figure 5a span",
         )
         ax.scatter(
-            measured.hour - onset,
-            (measured.obs_low + measured.obs_high) / 2,
+            measured["hour"] - onset,
+            (measured["obs_low"] + measured["obs_high"]) / 2,
             color=".35",
             s=7,
         )
         for name in ["acid only", "1 nm supply", "5 nm supply"]:
-            s = df[df.model == name]
+            s = df.filter(model=name)
             ax.plot(
-                s.hour - onset,
-                s.pred_cm3,
+                s["hour"] - onset,
+                s["pred_cm3"],
                 ".-",
                 ms=3,
                 color=colors[name],
@@ -680,31 +714,27 @@ def plot(frames):
         if i == 1:
             ax.legend(fontsize=7)
         ax = axs[1, i]
-        s = frames["process-counters"].query(
-            "day == @day and model == '1 nm supply'"
-        )
-        x = (s.hour - onset) * 60
+        s = frames["process-counters"].filter(day=day, model="1 nm supply")
+        x = (s["hour"] - onset) * 60
         ax.vlines(
             x,
-            s.step_low_cm3,
-            s.step_high_cm3,
+            s["step_low_cm3"],
+            s["step_high_cm3"],
             color=".55",
             label="Adjacent low-flow readings",
         )
         ax.scatter(
             x,
-            s.step_difference_cm3,
+            s["step_difference_cm3"],
             s=15,
             color="black",
             label="PSM step difference",
         )
         for name in ["1 nm supply", "5 nm supply"]:
-            q = frames["process-counters"].query(
-                "day == @day and model == @name"
-            )
+            q = frames["process-counters"].filter(day=day, model=name)
             ax.scatter(
-                (q.hour - onset) * 60,
-                q.pred_1_3_cm3,
+                (q["hour"] - onset) * 60,
+                q["pred_1_3_cm3"],
                 s=14,
                 color=colors[name],
                 marker="x",
@@ -719,20 +749,20 @@ def plot(frames):
         if i == 0:
             ax.legend(fontsize=7)
         ax = axs[2, i]
-        z = frames["process-spectrum"].query("day == @day")
-        observed = z.drop_duplicates("hour")
+        z = frames["process-spectrum"].filter(day=day)
+        observed = z.unique("hour", keep="first", maintain_order=True)
         ax.scatter(
-            observed.hour - onset,
-            observed.measured_cm3,
+            observed["hour"] - onset,
+            observed["measured_cm3"],
             s=18,
             c="black",
             label="Figure 3b stock",
         )
         for name in ("no uptake", "1 nm supply", "5 nm supply"):
-            q = z[z.model == name]
+            q = z.filter(model=name)
             ax.plot(
-                q.hour - onset,
-                q.pred_cm3,
+                q["hour"] - onset,
+                q["pred_cm3"],
                 ".-",
                 ms=3,
                 color=colors[name],
