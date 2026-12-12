@@ -14,7 +14,21 @@ If one bin retains 60%, its measured concentration is 0.60 / 0.80 = 0.75 of the 
 
 Choose the [spherical](spherical_wall_loss_strategy.py) or [rectangular](rectangular_wall_loss_strategy.py) example to compare the inferred survival with a chamber model. Match elapsed time, initial size distribution and wall-mixing assumptions when comparing geometries.
 
+## Separate electric drift from mixing
+
+A size bin can have zero mean charge while containing many charged particles.
+[Check opposite charges in a box, sphere and cylinder](wall_loss_builders_factory.py),
+then [fit early chamber counts](coupled_wall_fit.py) and compare the later
+size bins. A close match to total number can hide errors of opposite signs
+in different bins.
+
+Use [direct Warp wall loss](../../../../guide/gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss)
+for resolved particles in device arrays. For a resolved or statistical aerosol,
+[prepare the wall process](../../../../guide/processes/wall-loss.md#choosing-a-strategy-and-backend)
+for Warp CPU or CUDA. The discrete and radius-PDF examples use native CPU.
+
 <!-- STUDY_LIST_START -->
+- [Can stronger mixing explain the loss of charged particles?](coupled_wall_fit.py)
 - [Compare chamber geometry and competing particle processes](wall_loss_tutorial.py)
 - [Configure chamber loss without a unit mismatch](wall_loss_builders_factory.py)
 - [Explain a chamber spectrum using separate rate contributions](chamber_forward_simulation.py)

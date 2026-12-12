@@ -25,7 +25,9 @@ This feature is built around user-facing APIs exposed via `particula.dynamics`:
 - `SphericalWallLossStrategy`, `RectangularWallLossStrategy`, and
   `CylindricalWallLossStrategy` model neutral deposition.
   `ChargedWallLossStrategy` adds electrostatic terms for spherical and
-  rectangular chambers. Each strategy has a corresponding unit-aware builder.
+  rectangular chambers. The [coupled strategies](#choosing-a-strategy-and-backend)
+  support uniform horizontal fields in all three geometries. Each strategy has a
+  corresponding unit-aware builder.
 - `WallLossFactory` – factory for selecting a wall loss geometry by name with
   builder defaults.
 - `WallLoss` runnable – delegates to a wall loss strategy on `Aerosol`, splits
@@ -57,9 +59,8 @@ particles and does not inherit charge from earlier calls.
 Density steps preserve per-particle mass and charge and publish only the
 population update. A negative or nonfinite Euler proposal rejects before
 mutation; use a smaller timestep. No exponential deterministic solver or
-concentration clipping is introduced. The coefficient laws retain their
-existing neutral transport, image-charge enhancement at zero potential, signed
-field drift and coefficient limiting behavior.
+concentration clipping is introduced. The original charged strategy retains
+image-charge enhancement at zero potential and its additive drift term.
 
 Resolved survival uses `p = exp(-k * time_step)`. Unequal positive counts are
 supported: a representative either retains its entire raw count or is removed.
@@ -250,8 +251,8 @@ electric field [V/m]. A spherical configuration requires a positive radius and
 no dimensions. A rectangular configuration requires exactly three positive
 dimensions and no radius. Its charged mode requires a caller-owned,
 same-device `wp.float64` electric field vector shaped `(3,)`.
-For a neutral cylinder, set `geometry="cylindrical"`, `chamber_radius`, and
-`chamber_height`. The Warp kernel uses the same surface-to-volume factors
+For a neutral or coupled cylinder, set `geometry="cylindrical"`, `chamber_radius`, and
+`chamber_height`. The neutral kernel uses the same surface-to-volume factors
 as a square chamber of side equal to the cylinder diameter and the same height.
 
 For charged spherical execution, the signed scalar field is preserved and the
@@ -303,9 +304,8 @@ pytest particula/gpu/kernels/tests/wall_loss_test.py \
   particula/gpu/kernels/tests/wall_loss_native_test.py -q -Werror
 ```
 
-Hidden transfer or CPU fallback, dynamic-slot management, scheduler/runnable or
-backend integration, graph capture, differentiability, exact cross-backend RNG
-replay, mandatory CUDA support, and performance claims remain deferred.
+Direct callers own transfers, slot storage and random state. For resolved
+CUDA graph capture, use [prepared simulations](../gpu/prepared.md).
 
 ### Spherical wall loss strategy
 
@@ -334,6 +334,130 @@ wall_loss = par.dynamics.SphericalWallLossStrategy(
 ### Rectangular wall loss strategy
 
 `RectangularWallLossStrategy` models deposition in box-shaped chambers. Pair it with `RectangularWallLossBuilder` to validate a (length, width, height) tuple and convert units before constructing the strategy.
+
+### Electric drift through a vertical wall pair
+
+Use `CoupledRectangularWallLossStrategy` when a uniform electric field
+points along the length (`"x"`) or width (`"y"`) of a well-mixed box.
+The two vertical faces normal to that axis have identical, perfectly
+absorbing films. The other two vertical faces retain neutral diffusion.
+The floor and ceiling retain coupled diffusion and settling.
+
+```python
+import numpy as np
+import particula as par
+
+walls = par.dynamics.CoupledRectangularWallLossStrategy(
+    wall_eddy_diffusivity=0.05,           # k_e [1/s]
+    chamber_dimensions=(1.0, 0.7, 1.4),  # length, width, height [m]
+    field_axis="x",
+    wall_electric_field=3000.0,          # signed field [V/m]
+)
+rates = walls.compute_coefficient_from_arrays(
+    particle_radius=np.full(3, 50e-9),     # m
+    particle_density=np.full(3, 1500.0),   # kg/m³
+    particle_charge=np.array([-1, 0, 1]),  # elementary charges
+    temperature=298.15, pressure=101325.0,  # K, Pa
+)
+assert rates[0] == rates[2] > rates[1]
+```
+
+For Brownian diffusivity $D_B$ in m²/s, the neutral speed of one face is
+$u=2\sqrt{k_e D_B}/\pi$. The signed drift is $v_E=z e D_B E/(k_B T)$
+in m/s, where $z$ is the signed charge number and $e$ is the elementary
+charge. This uses the same slip-corrected mobility as Brownian transport.
+Positive drift favors the face at the larger coordinate.
+
+To see how the two films share the flux, measure fractional diffusive
+resistance $s$ from the core ($s=0$) to the wall ($s=1$). With outward
+drift $v$, solve $J=vC-u\,dC/ds$ at constant flux, with $C(0)=C_b$ and
+$C(1)=0$. The deposition speed is $J/C_b=v/(1-\exp(-v/u))$. Adding
+the speeds for $v=\pm v_E$ and dividing by the face separation $L$
+gives the pair's contribution in s⁻¹,
+
+$$
+k_{\rm pair} = \frac{2u}{L}x\coth x,\qquad x=\frac{|v_E|}{2u}.
+$$
+
+Replace the neutral pair $2u/L$ once. As $x$ approaches zero,
+$x\coth x=1+x^2/3+O(x^4)$, so zero charge or zero field recovers the
+neutral chamber. Strong drift gives $|v_E|/L$. Reversing either sign
+exchanges the collecting faces and preserves total loss. The model
+excludes image forces and charge evolution. The neutral transport follows
+[Crump and Seinfeld (1981)](https://www.sciencedirect.com/science/article/pii/0021850281900367).
+The paired films are a rectangular idealization. [McMurry and Rader (1985)](https://doi.org/10.1080/02786828508959054)
+considered electrical deposition in spherical chambers.
+
+### Electric drift on curved walls
+
+All three coupled strategies use the same absorbing film. The normal
+velocity changes continuously on a curved wall. Let $F(v)$ be the mean
+deposition speed on two opposite patches with normal drifts $v$ and $-v$,
+so $F(v)=u x\coth x$ with $x=|v|/(2u)$. Each patch sees the projection of
+the full velocity onto its own surface normal.
+
+- **Sphere.** For a horizontal field, drift and settling are perpendicular.
+  Set $w=\sqrt{v_E^2+v_s^2}$, where $v_s$ is the settling speed in m/s.
+  For radius $R$, the coefficient is
+  $k=(3/R)\int_0^1 F(w\mu)\,d\mu$, where $\mu$ is the direction cosine.
+  Strong drift approaches the projected-area result $3|v_E|/(4R)$.
+- **Upright circular cylinder.** For radius $R$ and height $H$, the
+  horizontal field acts only on the curved side. The coefficient is
+  $k=[4/(\pi R)]\int_0^{\pi/2} F(v_E\sin\theta)\,d\theta+2F(v_s)/H$.
+  Strong drift contributes $2|v_E|/(\pi R)$ on the side. Replacing the
+  cylinder with a square would change this projection.
+
+The two horizontal axes give identical totals in both curved geometries.
+The CPU calculation integrates the full surface using 32-point Gauss–Legendre
+quadrature after separating the projected drift. Warp uses the same angular
+rule for the cylinder and the equivalent first Debye function for the sphere.
+At zero field the coupled sphere evaluates the full neutral integral. The
+original CPU spherical strategy omits the first interval of its trapezoid
+rule, so its result can differ by about 0.1%. Its behavior is unchanged.
+
+### Choosing a strategy and backend
+
+Choose the matching strategy or use the unit-aware factory. Dimensions
+are internal lengths in metres. In each case supply `wall_eddy_diffusivity`
+in s⁻¹, a signed scalar `wall_electric_field` in V/m and `field_axis`
+set to `"x"` or `"y"`.
+
+| Strategy | Factory key | Geometry inputs |
+| --- | --- | --- |
+| `CoupledRectangularWallLossStrategy` | `coupled_rectangular` | `chamber_dimensions` |
+| `CoupledSphericalWallLossStrategy` | `coupled_spherical` | `chamber_radius` |
+| `CoupledCylindricalWallLossStrategy` | `coupled_cylindrical` | `chamber_radius`, `chamber_height` |
+
+For example, build a cylinder for a resolved or statistical population.
+Native calls read signed charge from the particles. The charge-free array
+method assumes zero charge.
+
+```python
+import particula as par
+
+cylinder = par.dynamics.CoupledCylindricalWallLossStrategy(
+    wall_eddy_diffusivity=0.05,
+    chamber_radius=0.4,
+    chamber_height=1.2,
+    field_axis="y",
+    wall_electric_field=-3000.0,
+    distribution_type="particle_resolved",
+)
+deposition = par.dynamics.WallLoss(cylinder)
+```
+
+Use `deposition.execute(...)` on native CPU data. For a resolved or
+statistical aerosol, call
+`deposition.prepare(aerosol, device="cuda:0", time_step=60.0)`
+for CUDA or use `device="cpu"` for Warp CPU. The prepared configuration
+retains the geometry, axis and signed field for restart. Only the resolved
+path supports CUDA graph capture. Discrete and continuous PDF populations
+stay on native CPU. See [direct Warp inputs](../gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss)
+for caller-managed buffers. The existing `ChargedWallLossStrategy`
+retains its image enhancement and separate drift term.
+
+[Fit each wall model to early counts](../../studies/examples/particle-processes/wall-loss/coupled_wall_fit.py)
+and compare their predictions for later samples by diameter.
 
 ### Builder and factory workflow
 
@@ -509,7 +633,10 @@ This pattern matches how other dynamics strategies are combined in chamber simul
 | Option                   | Description                                              | Default        |
 |--------------------------|----------------------------------------------------------|----------------|
 | `wall_eddy_diffusivity` | Near-wall mixing parameter in s⁻¹.  | Required       |
-| `chamber_radius`        | Radius of the spherical chamber [m] (spherical builder). | Required       |
+| `chamber_radius`        | Internal radius [m]. | Required for spheres and cylinders |
+| `chamber_height` | Internal height [m]. | Required for cylinders |
+| `field_axis` | Horizontal field direction, `"x"` or `"y"`. | Required for coupled models |
+| `wall_electric_field` | Signed field along that axis [V/m] for coupled models. | Required for coupled strategies |
 | `chamber_dimensions`    | Length, width, height of rectangular chamber [m].        | Required (rectangular) |
 | `distribution_type`     | `"discrete"`, `"continuous_pdf"`, or `"particle_resolved"`. | `"discrete"` |
 
@@ -522,15 +649,17 @@ This pattern matches how other dynamics strategies are combined in chamber simul
 
 ## Limitations
 
-- Charged wall loss supports spherical and rectangular chambers. Cylinder
-  support covers neutral deposition in upright, circular chambers.
+- Image-charge enhancement supports spherical and rectangular chambers. Cylinder
+  support covers neutral and coupled deposition in upright circular chambers.
 - Factory selection is limited to registered strategy names.
 - Does not include a high-level chamber orchestrator; you are responsible for building the main time-stepping loop that combines multiple strategies.
 
 ## Related Documentation
 
 - **Hands-on guide**: [Wall loss tutorial](../../studies/examples/particle-processes/wall-loss/wall_loss_tutorial.py)
-- **Notebooks**: [Spherical wall loss strategy](../../studies/examples/particle-processes/wall-loss/spherical_wall_loss_strategy.py)
+- [Test opposite charges in three chamber shapes](../../studies/examples/particle-processes/wall-loss/wall_loss_builders_factory.py)
+- [Fit chamber mixing with and without electric drift](../../studies/examples/particle-processes/wall-loss/coupled_wall_fit.py)
+- [Track size-selective loss in a sphere](../../studies/examples/particle-processes/wall-loss/spherical_wall_loss_strategy.py)
 - **Dynamics overview**:
   [Wall loss strategies](index.md#scientific-processes)
 

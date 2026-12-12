@@ -34,8 +34,8 @@ not bitwise parity.
 
 ### Direct GPU wall loss
 
-The bounded direct wall-loss path is particle-resolved. It supports neutral and
-charged execution. Import the step and its concrete-module-only configuration
+The bounded direct wall-loss path is particle-resolved. It supports neutral,
+charged and coupled execution. Import the step and its concrete-module-only configuration
 separately. This example makes a one-box population with two resolved slots
 and transfers it to Warp's CPU device. Use the same device for the population
 and the random-number state.
@@ -87,8 +87,46 @@ deposition and gravitational settling:
    Technology*, 2(3), 303--309.
    https://doi.org/10.1080/02786828308958636
 
-`NeutralWallLossConfig` remains the sole concrete configuration type. Its
-`mode` is either `"neutral"` or `"charged"`. Charged mode validates a finite,
+Use `mode="coupled"` for a uniform horizontal field in any of the three
+geometries. The field is a signed scalar in V/m. Set `field_axis` to
+`"x"` or `"y"` and leave `wall_potential` at zero. Particle charges are
+signed numbers of elementary charges. The kernel applies the
+[absorbing film law](../../processes/wall-loss.md#electric-drift-through-a-vertical-wall-pair)
+on each surface. Only the original `"charged"` option uses a device
+field vector in rectangular chambers.
+
+For a CUDA example, place charged resolved particles and their random
+stream on the same device. Set the cylinder radius and height in metres.
+Reuse the stream without resetting it for subsequent calls.
+
+```python
+import warp as wp
+from particula.gpu import to_warp_particle_data
+from particula.gpu.kernels import wall_loss_step_gpu
+from particula.gpu.kernels.wall_loss import NeutralWallLossConfig
+from particula.particles import create_resolved_particle_data
+
+device = "cuda:0"
+seed = create_resolved_particle_data(
+    masses=[1e-18, 8e-18], density=1000.0, population=[1.0, 1.0],
+    charge=[-1.0, 1.0], volume=1e-8,
+)
+slots = to_warp_particle_data(seed, device=device)
+stream = wp.zeros(1, dtype=wp.uint32, device=device)
+films = NeutralWallLossConfig(
+    geometry="cylindrical", chamber_radius=0.4, chamber_height=1.2,
+    wall_eddy_diffusivity=0.05, mode="coupled",
+    field_axis="y", wall_electric_field=-3000.0,
+)
+wall_loss_step_gpu(
+    slots, 298.15, 101325.0, 60.0, config=films,
+    rng_states=stream, rng_seed=17, initialize_rng=True,
+)
+wp.synchronize_device(device)
+```
+
+The default `NeutralWallLossConfig` mode is `"neutral"`. The original
+`"charged"` mode validates a finite,
 signed scalar `wall_potential` in V. For spherical geometry,
 `wall_electric_field` is a finite, signed scalar in V/m. For rectangular
 geometry, it is a caller-owned, same-device `wp.float64` Warp array of shape
@@ -121,6 +159,7 @@ consumes no draw. Exact CPU/Warp or per-seed RNG replay is not promised.
 | Scope | Status |
 | --- | --- |
 | Neutral and charged particle-resolved spherical/rectangular direct execution | Supported |
+| Neutral cylindrical and coupled spherical, cylindrical and rectangular walls | Supported |
 | Charged nonzero-charge image/electric-field composition; zero-charge neutral fallback | Supported |
 | Charged configuration and rectangular field ownership semantics | Supported |
 | Geometry-specific deterministic coefficient tolerances and validation eight-stratum exact-binomial survival evidence (4,096 observations per stratum; inclusive bounds with per-stratum alpha 1.25e-7) | Supported bounded evidence |
