@@ -7,6 +7,9 @@ Import all the utility classes and functions, so they can be accessed from
 # flake8: noqa
 # pyright: basic
 
+from importlib import import_module
+from typing import TYPE_CHECKING
+
 from particula.util.arbitrary_round import (
     get_arbitrary_round,
 )
@@ -35,13 +38,17 @@ from particula.util.convert_units import (
 from particula.util.colors import (
     TAILWIND,
 )
-from particula.util.chemical import (
-    get_chemical_search,
-    get_chemical_surface_tension,
-    get_chemical_vapor_pressure,
-    get_chemical_stp_properties,
-)
+
 from particula.util.validate_inputs import validate_inputs
+
+if TYPE_CHECKING:
+    from particula.util import chemical
+    from particula.util.chemical import (
+        get_chemical_search,
+        get_chemical_surface_tension,
+        get_chemical_vapor_pressure,
+        get_chemical_stp_properties,
+    )
 
 __all__ = [
     "TAILWIND",
@@ -64,3 +71,12 @@ __all__ = [
     "get_values_of_dict",
     "validate_inputs",
 ]
+
+
+def __getattr__(name: str):
+    """Load external property backends only on chemical utility access."""
+    if name == "chemical":
+        return import_module("particula.util.chemical")
+    if name in __all__ and name.startswith("get_chemical_"):
+        return getattr(import_module("particula.util.chemical"), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

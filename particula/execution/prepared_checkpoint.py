@@ -527,6 +527,9 @@ def resume_simulation(
     retry_subcycling=None,
 ):
     """Restore owned arrays and counters on the exact checkpoint device."""
+    from particula.execution._warp_runtime import require_warp
+
+    require_warp()
     from particula.execution.checkpoint import restart_resident_session
     from particula.execution.prepared import PreparedSimulation
 
