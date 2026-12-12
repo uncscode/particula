@@ -21,6 +21,7 @@ from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
 )
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
+from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
@@ -250,6 +251,9 @@ class StatisticalSourceLayout:
                     packet["resolution"], np.ones(extra, dtype=int)
                 ],
                 controller=True,
+                exchange_origin=_get_rebuilt_origins(
+                    self.template, index, np.arange(len(row))
+                ),
             )
             free_buffer = result.buffer_capacity - np.count_nonzero(box.role)
             box.role = np.r_[

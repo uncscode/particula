@@ -29,6 +29,7 @@ from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
     _refine_flanks,
 )
+from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleData,
 )
@@ -320,6 +321,9 @@ class StatisticalCoagulationLayout:
             draws,
             resolution=resolution,
             controller=True,
+            exchange_origin=_get_rebuilt_origins(
+                self.template, index, labels[:, 1]
+            ),
         )
         box.weight, box.role, box.row_ids = weights, roles, row_ids
         box.validate(

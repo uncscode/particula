@@ -93,14 +93,7 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
             raise ValueError(
                 "statistical_capacity must accommodate all fitted flanks"
             ) from error
-    # Refinement changes flank counts while retaining the original groups.
-    packets = tuple(
-        dict(
-            _refine_flanks(packet, intervals),
-            exchange_origin=packet["exchange_origin"],
-        )
-        for packet in shapes
-    )
+    packets = tuple(_refine_flanks(packet, intervals) for packet in shapes)
     if capacity is None:
         capacity = (
             max(len(packet["edge_group"]) for packet in packets)
@@ -246,8 +239,8 @@ def _restore_box(particles, index, nodes, labels):
         draws,
         resolution=resolution,
         controller=True,
+        exchange_origin=origins[first],
     )
-    box.packet["exchange_origin"] = origins[first]
     box.row_ids, box.role, box.weight = ids, roles, weights
 
 

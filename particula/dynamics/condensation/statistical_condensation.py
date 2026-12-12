@@ -19,10 +19,32 @@ from particula.particles._statistical.condensation_shape import (
     compress_shape_packet,
 )
 from particula.particles.particle_data import ParticleData
+from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleBox,
     StatisticalParticleData,
 )
+
+
+def _get_growth_origins(template, index, groups, quadrature):
+    """Map surviving integration groups back to their exchange origins.
+
+    Row quadrature sorts by row and charge and can combine several source
+    subgroups. Only a genuinely combined class needs a new identity.
+    """
+    packet = template.boxes[index].packet
+    if "exchange_origin" not in packet:
+        return None
+    if quadrature == "row":
+        _, source, sizes = np.unique(
+            np.column_stack((packet["row"], packet["charge"])),
+            axis=0,
+            return_index=True,
+            return_counts=True,
+        )
+        source[sizes > 1] = len(packet["row"])
+        groups = source[groups]
+    return _get_rebuilt_origins(template, index, groups)
 
 
 def _get_distinct_nodes(packet):
@@ -342,6 +364,9 @@ class StatisticalCondensationLayout:
                 edge_draws,
                 resolution=edge_resolution,
                 controller=True,
+                exchange_origin=_get_growth_origins(
+                    self.template, index, groups, self.quadrature
+                ),
             )
             box = StatisticalParticleBox(
                 packet=new_packet,

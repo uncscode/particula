@@ -118,6 +118,7 @@ def _refine_flanks(packet, intervals):
         np.maximum(1, np.rint(packet["draws"][edge] / parts[edge])).astype(int),
         resolution=packet["resolution"][edge] * parts[edge],
         controller=packet["controller"],
+        exchange_origin=packet.get("exchange_origin"),
     )
 
 
@@ -187,6 +188,7 @@ def _get_shape_packet(
     *,
     resolution=None,
     controller=False,
+    exchange_origin=None,
 ):
     """Build transport geometry and its derived row and subgroup inventories.
 
@@ -201,6 +203,8 @@ def _get_shape_packet(
         draws: Diagnostic sample budget for each flank.
         resolution: Number of spatial subdivisions of each original flank.
         controller: Whether the previous transport allocation is initialized.
+        exchange_origin: Optional network identity for each surviving or new
+            subgroup. Flank refinement leaves these identities unchanged.
 
     Returns:
         Version-four packet with authoritative endpoint state and derived
@@ -221,6 +225,8 @@ def _get_shape_packet(
         else resolution,
         controller=np.array(controller, dtype=bool),
     )
+    if exchange_origin is not None:
+        packet["exchange_origin"] = exchange_origin.copy()
     physical = _get_node_inventory(packet)
     groups = len(row)
     rows = int(row[-1]) + 1 if groups else 0
@@ -483,6 +489,7 @@ def compress_shape_packet(packet, *, mode="flank"):
             node_count,
             draws,
             controller=bool(shape["controller"]),
+            exchange_origin=shape.get("exchange_origin"),
         )
 
     if mode == "row":
@@ -579,6 +586,7 @@ def compress_shape_packet(packet, *, mode="flank"):
         np.concatenate(out_counts),
         np.concatenate(out_draws),
         controller=bool(shape["controller"]),
+        exchange_origin=shape.get("exchange_origin"),
     )
 
 

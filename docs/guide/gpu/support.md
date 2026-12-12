@@ -227,11 +227,12 @@ capacity, incoming shapes share nearby rows in wet mass while retaining
 separate composition and charge. Distinct flanks can increase storage
 inside those rows. The transfer leaves gas, air volumes and clocks local.
 
-Each subgroup has an integer origin within the closed network. A CPU
-transfer, prepared run, snapshot or restart preserves that identity. If a
-two-member group splits into 1.4 and 0.6 members, reuniting the fractions
-restores one collision pair. Fractions that grew to different sizes retain
-separate flanks and share the same finite-member correction.
+Each subgroup has an integer origin within the closed network. Surviving
+groups keep that identity through condensation, chemistry, particle loss,
+exchange and restart on CPU and GPU. If a two-member group splits into
+1.4 and 0.6 members, reuniting the fractions restores one collision pair.
+Fractions that grew to different sizes retain separate flanks and share
+the same finite-member correction.
 
 New collision, attachment and nucleation products receive distinct origins
 even when their sizes, charges and compositions match. Refitting creates
