@@ -430,6 +430,22 @@ class WarpStatisticalCoagulation:
             )
         return base
 
+    def _resolve_mechanism(self, mechanism_config):
+        """Validate mechanism_config and enforce carrier algorithm_mode."""
+        config = (
+            CoagulationMechanismConfig(algorithm_mode=self.algorithm_mode)
+            if mechanism_config is None
+            else mechanism_config
+        )
+        resolved = resolve_coagulation_mechanism_config(config)
+        validate_coagulation_mechanism_capabilities(resolved)
+        if resolved.algorithm_mode != self.algorithm_mode:
+            raise ValueError(
+                "mechanism_config.algorithm_mode must match carrier "
+                "algorithm_mode"
+            )
+        return config, resolved
+
     def get_workspace_bytes(self, mechanism_config=None):
         """Return peak bytes including the dispersion capture table.
 
@@ -440,13 +456,7 @@ class WarpStatisticalCoagulation:
             Conservative device array byte bound (excluding Warp runtime and
             JIT).
         """
-        config = (
-            CoagulationMechanismConfig(algorithm_mode=self.algorithm_mode)
-            if mechanism_config is None
-            else mechanism_config
-        )
-        resolved = resolve_coagulation_mechanism_config(config)
-        validate_coagulation_mechanism_capabilities(resolved)
+        config, resolved = self._resolve_mechanism(mechanism_config)
         extra = 0
         if resolved.mask & VAN_DER_WAALS_MECHANISM_FLAG:
             extra = DISTANCES.nbytes * (
@@ -510,21 +520,13 @@ class WarpStatisticalCoagulation:
         settling_density,
     ):
         """Bind forcing, scratch and a native kernel."""
-        config = (
-            CoagulationMechanismConfig(algorithm_mode=self.algorithm_mode)
-            if mechanism_config is None
-            else mechanism_config
-        )
-        if (
-            self.sampler == "size_first"
-            and resolve_coagulation_mechanism_config(config).mask != 1
-        ):
+        config, resolved = self._resolve_mechanism(mechanism_config)
+        if self.sampler == "size_first" and resolved.mask != 1:
             raise ValueError("size_first requires the Brownian mechanism alone")
         if self.get_workspace_bytes(config) > self.max_workspace_bytes:
             raise MemoryError(
                 "statistical coagulation workspace exceeds byte limit"
             )
-        resolved = resolve_coagulation_mechanism_config(config)
         if isinstance(settling_density, str) and settling_density == "mean":
             density_override = -1.0
         elif (
@@ -847,10 +849,9 @@ class WarpStatisticalCoagulation:
         ):
             raise ValueError("time_step must be finite and nonnegative")
         if time_step == 0:
-            if self.sampler == "size_first":
-                config = mechanism_config or CoagulationMechanismConfig()
-                if resolve_coagulation_mechanism_config(config).mask != 1:
-                    raise ValueError("size_first requires Brownian alone")
+            _, resolved = self._resolve_mechanism(mechanism_config)
+            if self.sampler == "size_first" and resolved.mask != 1:
+                raise ValueError("size_first requires Brownian alone")
             self.last_events = np.zeros(self.n_boxes, dtype=np.int32)
             return self
         elapsed = self._elapsed + float(time_step)

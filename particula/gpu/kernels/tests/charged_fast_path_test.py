@@ -1400,6 +1400,32 @@ def test_statistical_coagulation_algorithm_mode_parity_and_checkpoints(device):
         algorithm_mode="reference",
         max_pair_evaluations=512,
     )
+    # Conflicting carrier vs mechanism_config algorithm_mode must fail closed.
+    with pytest.raises(ValueError, match="algorithm_mode"):
+        owner_ref.total_propensity(
+            env.temperature,
+            env.pressure,
+            mechanism_config=CoagulationMechanismConfig(
+                mechanisms=("charged_hard_sphere",),
+                algorithm_mode="optimized",
+            ),
+        )
+    with pytest.raises(ValueError, match="algorithm_mode"):
+        owner_opt.step(
+            env.temperature,
+            env.pressure,
+            0.0,
+            mechanism_config=CoagulationMechanismConfig(
+                mechanisms=("charged_hard_sphere",),
+                algorithm_mode="reference",
+            ),
+        )
+    with pytest.raises(ValueError, match="algorithm_mode"):
+        owner_ref.get_workspace_bytes(
+            CoagulationMechanismConfig(
+                mechanisms=("charged_hard_sphere",),
+            )
+        )
     for model_name in _CHARGED_MODEL_NAMES:
         r_opt = owner_opt.total_propensity(
             env.temperature,
