@@ -20,6 +20,7 @@ from particula.particles.statistical_archive import (
     _pack_statistical_state,
     _unpack_statistical_state,
 )
+from particula.particles.statistical_exchange import _get_rebuilt_origins
 from particula.particles.statistical_particle_data import (
     StatisticalParticleBox,
     StatisticalParticleData,
@@ -549,11 +550,12 @@ def to_warp_statistical_particles(
 def _restore_mutated_box(
     state: WarpStatisticalResidentState,
     box_index: int,
-    template_box: StatisticalParticleBox,
+    template: StatisticalParticleData,
     registry: np.ndarray,
     density: np.ndarray,
 ) -> StatisticalParticleBox:
     """Reconstruct one CPU box directly from live resident device buffers."""
+    template_box = template.boxes[box_index]
     row_occ = state.row_occupied.numpy()[box_index] != 0
     row_slots = np.flatnonzero(row_occ)
     row_remap = np.full(len(row_occ), -1, dtype=np.int64)
@@ -598,6 +600,7 @@ def _restore_mutated_box(
         node_mass,
         node_count,
         draws,
+        exchange_origin=_get_rebuilt_origins(template, box_index, sg_slots),
     )
     return StatisticalParticleBox(
         packet=packet,
@@ -642,7 +645,9 @@ def from_warp_statistical_particles(data: WarpStatisticalParticleData):
     density = data.resident.density.numpy().copy()
     volume = data.resident.volume.numpy().copy()
     boxes = tuple(
-        _restore_mutated_box(data.resident, box_idx, box, registry, density)
+        _restore_mutated_box(
+            data.resident, box_idx, restored, registry, density
+        )
         if mutated[box_idx] != 0
         else box
         for box_idx, box in enumerate(restored.boxes)

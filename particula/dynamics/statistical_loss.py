@@ -14,6 +14,7 @@ from particula.dynamics.coagulation.statistical_coagulation import (
 from particula.dynamics.dilution import DilutionStrategy
 from particula.dynamics.wall_loss.wall_loss_strategies import WallLossStrategy
 from particula.particles._statistical.packet_ops import MIN_POSITIVE_COUNT
+from particula.particles.statistical_exchange import _get_rebuilt_origins
 
 MAX_BINOMIAL_GAPS = 65536
 
@@ -323,9 +324,8 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         packet["draws"][live],
         resolution=packet["resolution"][live],
         controller=True,
+        exchange_origin=_get_rebuilt_origins(template, box_index, groups),
     )
-    if "exchange_origin" in packet:
-        restored.packet["exchange_origin"] = packet["exchange_origin"][groups]
     restored.weight = weights
     restored.role = restored.role[rows]
     restored.row_ids = restored.row_ids[rows]

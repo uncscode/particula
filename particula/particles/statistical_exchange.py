@@ -116,18 +116,9 @@ def mix_statistical_particles(particles, transfer):
     return result
 
 
-def _get_exchange_packets(particles):
-    """Assign distinct network-local keys to newly fitted donor subgroups.
-
-    Surviving fractions keep their key through subsequent transfers and
-    checkpoints. Otherwise a bidirectional split doubles the number of
-    stored copies on every step. Rebuilt shapes receive fresh keys.
-    """
-    packets = tuple(
-        _get_condensation_shape(box.packet, max_ranks=None).copy()
-        for box in particles.boxes
-    )
-    next_origin = 1 + max(
+def _next_exchange_origin(packets):
+    """Return the first unused subgroup ID above the live network range."""
+    return 1 + max(
         (
             int(packet["exchange_origin"].max())
             for packet in packets
@@ -135,6 +126,20 @@ def _get_exchange_packets(particles):
         ),
         default=-1,
     )
+
+
+def _get_exchange_packets(particles):
+    """Assign distinct network-local keys to newly fitted donor subgroups.
+
+    Surviving fractions keep their key through subsequent transfers and
+    checkpoints. Otherwise a bidirectional split doubles the number of
+    stored copies on every step. Fresh fits receive new keys.
+    """
+    packets = tuple(
+        _get_condensation_shape(box.packet, max_ranks=None).copy()
+        for box in particles.boxes
+    )
+    next_origin = _next_exchange_origin(packets)
     for index in sorted(range(len(packets)), key=particles.box_ids.__getitem__):
         packet = packets[index]
         if "exchange_origin" not in packet:
@@ -148,6 +153,39 @@ def _get_exchange_packets(particles):
             )
             next_origin = end
     return packets
+
+
+def _get_rebuilt_origins(template, index, source_groups):
+    """Retain surviving origins and allocate disjoint IDs for new products.
+
+    Args:
+        template: Frozen population before the operator advanced any box.
+        index: Box position in the template.
+        source_groups: Original subgroup index per output group. Indices
+            beyond the original groups identify newly appended products.
+
+    Returns:
+        Network-wide IDs in output order, or None for a box that has never
+        participated in exchange. Its first transfer assigns its IDs.
+    """
+    original = template.boxes[index].packet.get("exchange_origin")
+    if original is None:
+        return None
+    surviving = source_groups < len(original)
+    if surviving.all():
+        return original[source_groups]
+    origins = np.empty(len(source_groups), dtype=np.int64)
+    origins[surviving] = original[source_groups[surviving]]
+    # All boxes rebuild independently from the same frozen network. Interleave
+    # their new IDs so simultaneous daughters cannot reuse each other's IDs.
+    start = _next_exchange_origin(box.packet for box in template.boxes) + index
+    size = int(np.count_nonzero(~surviving))
+    if start + (size - 1) * template.n_boxes >= np.iinfo(np.int64).max:
+        raise OverflowError("statistical exchange subgroup IDs exhausted")
+    origins[~surviving] = (
+        start + np.arange(size, dtype=np.int64) * template.n_boxes
+    )
+    return origins
 
 
 def _group_products(keys, wet_mass, counts):
@@ -292,6 +330,6 @@ def _receiver(particles, packets, index, weights):
         draws,
         resolution=resolution,
         controller=bool(packets[index]["controller"]),
+        exchange_origin=origins[first],
     )
-    box.packet["exchange_origin"] = origins[first]
     return box

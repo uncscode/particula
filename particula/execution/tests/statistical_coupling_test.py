@@ -472,3 +472,225 @@ def test_statistical_diagnostics_preserve_cpu_restart_identity():
     process.execute(_parcel(), 0.5)
     assert process.last_statistical_sink is not None
     assert cpu_process_identity(process) == initial
+
+
+def _split_growth():
+    """Split one two-member point between equal parcels at fixed gas forcing."""
+    from particula.dynamics.condensation.tests.statistical_condensation_test import (
+        _make_case,
+    )
+    from particula.particles import StatisticalParticleData
+
+    growth, state, resolved = _make_case(update=False, pairs=((2, 0),))
+    source = resolved.particles
+    source.masses = np.repeat(source.masses[:, :1], 2, axis=0)
+    source.masses[1] = 0
+    source.population = np.array([[2.0], [0.0]])
+    source.charge = np.zeros((2, 1))
+    source.volume = np.ones(2)
+    state.gas.concentration = np.repeat(state.gas.concentration, 2, axis=0)
+    state.environment.temperature = np.repeat(state.environment.temperature, 2)
+    state.environment.pressure = np.repeat(state.environment.pressure, 2)
+    state.environment.saturation_ratio = np.repeat(
+        state.environment.saturation_ratio, 2, axis=0
+    )
+    state.particles = StatisticalParticleData.from_resolved(
+        source, species=("organic",), water_index=1, capacity=4, attempts=0
+    )
+    StatisticalExchange(((0, 1, 0.3),)).apply(state.particles, 1.0)
+    return growth, state
+
+
+def test_growth_rejoins_shared_members():
+    """A finite pair survives splitting, identical nonzero growth and reunion."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _process,
+    )
+
+    growth, state = _split_growth()
+    before = state.particles.species_mass_inventory.sum()
+    owner = CPUSimulation(
+        state,
+        growth,
+        time_step=1e-4,
+        statistical_coupling=StatisticalCoupling(
+            exchange=StatisticalExchange(((1, 0, 1e4),))
+        ),
+    )
+    owner.step(1e-4)
+    result = owner.snapshot()
+    assert result.particles.species_mass_inventory.sum() != before
+    np.testing.assert_allclose(_process().rate(result), [-1.0, 0.0], rtol=1e-13)
+    assert len(result.particles.boxes[0].packet["edge_group"]) == 1
+
+
+def test_repeated_growth_exchange_keeps_one_flank():
+    """Bidirectional mixing keeps a single unchanged lineage per parcel."""
+    growth, state = _split_growth()
+    exchange = StatisticalExchange(((0, 1, 0.3), (1, 0, 0.3)))
+    for _ in range(10):
+        growth.execute(state, 1e-4)
+        exchange.apply(state.particles, 1)
+        for box in state.particles.boxes:
+            assert len(box.packet["edge_group"]) == 1
+            np.testing.assert_array_equal(box.packet["exchange_origin"], [0])
+
+
+def test_particle_chemistry_preserves_exchange_origins():
+    """Composition changes keep shared origins across the two parcels."""
+    from particula.dynamics.chemistry.tests.statistical_test import (
+        _get_mixed_bulk,
+    )
+
+    state, chemistry = _get_mixed_bulk()
+    exchange = StatisticalExchange(((0, 1, 0.25), (1, 0, 0.25)))
+    exchange.apply(state.particles, 1.0)
+    original = [
+        box.packet["exchange_origin"].copy() for box in state.particles.boxes
+    ]
+    chemistry.execute(state, 1e-8)
+    assert np.all(state.particles.species_mass_inventory[:, 1] > 0)
+    for box, origins in zip(state.particles.boxes, original, strict=True):
+        np.testing.assert_array_equal(box.packet["exchange_origin"], origins)
+
+
+@pytest.mark.parametrize("operator", ["source", "collision"])
+def test_shared_survivors_and_independent_new_products(operator):
+    """Two simultaneous products need unique IDs alongside their shared parent."""
+    from particula.dynamics.coagulation.statistical_coagulation import (
+        StatisticalCoagulationLayout,
+    )
+    from particula.dynamics.nucleation.statistical_source import (
+        emit_statistical_particles,
+    )
+
+    _, state = _split_growth()
+    particles = state.particles
+    if operator == "source":
+        emit_statistical_particles(particles, 0.75, [3e-18, 0.0], charge=1)
+    else:
+        layout = StatisticalCoagulationLayout.from_particles(particles)
+        boxes = []
+        for index in range(2):
+            mass, count, charge, _ = layout.box_arrays(index)
+            boxes.append(
+                layout.restore_box(
+                    index,
+                    np.vstack((mass, 2 * mass)),
+                    np.r_[count / 2, count / 4],
+                    np.r_[charge, 2 * charge],
+                    np.array([0, -1]),
+                    elapsed=1.0,
+                )
+            )
+        particles.boxes = tuple(boxes)
+    StatisticalExchange(((1, 0, 1.0),)).apply(particles, 1.0)
+    packet = particles.boxes[0].packet
+    assert len(np.unique(packet["exchange_origin"])) == 3
+    assert np.count_nonzero(packet["exchange_origin"] == 0) == 1
+
+
+def test_retired_subgroup_does_not_renumber_survivor():
+    """Removing a whole group must retain the next group's original identity."""
+    from particula.dynamics.condensation.statistical_condensation import (
+        StatisticalCondensationLayout,
+    )
+    from particula.dynamics.nucleation.statistical_source import (
+        emit_statistical_particles,
+    )
+
+    _, state = _split_growth()
+    emit_statistical_particles(state.particles, 0.75, [3e-18, 0.0], charge=1)
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        state.particles
+    )
+    nodes.population[:, 0] = 0
+    nodes.masses[:, 0] = 0
+    result = layout.restore(nodes, 1.0)
+    for original, box in zip(state.particles.boxes, result.boxes, strict=True):
+        np.testing.assert_array_equal(
+            box.packet["exchange_origin"],
+            original.packet["exchange_origin"][1:],
+        )
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_buffer_activation_retains_exchange_origins(device):
+    """Resident activation preserves the original point and names the new one."""
+    from particula.gpu.statistical_particles import (
+        from_warp_statistical_particles,
+        to_warp_statistical_particles,
+    )
+
+    if device.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    _, state = _split_growth()
+    # The receiving box already holds one incoming transfer in its buffer.
+    particles = replace(state.particles, buffer_capacity=2)
+    carrier = to_warp_statistical_particles(particles, device=device)
+    for index in range(2):
+        carrier.activate_buffer_slot(
+            box=index,
+            row_slot=1,
+            subgroup_slot=1,
+            row_id=77,
+            role=1,
+            weight=1.0,
+            count=1.0,
+            charge=0,
+            diameter=1e-7,
+            water=0.0,
+            dry_species=np.array([2e-18]),
+        )
+    result = from_warp_statistical_particles(carrier)
+    StatisticalExchange(((1, 0, 1.0),)).apply(result, 1.0)
+    assert len(result.boxes[0].packet["exchange_origin"]) == 3
+
+
+def test_row_projection_keeps_only_unmerged_origins():
+    """Two independent sources merged by row need a fresh group identity."""
+    from particula.dynamics.condensation.statistical_condensation import (
+        StatisticalCondensationLayout,
+    )
+    from particula.dynamics.nucleation.statistical_source import (
+        emit_statistical_particles,
+    )
+
+    _, state = _split_growth()
+    emit_statistical_particles(state.particles, 0.75, [3e-18, 0.0], charge=1)
+    StatisticalExchange(((1, 0, 1.0),)).apply(state.particles, 1.0)
+    box = state.particles.boxes[0]
+    original = box.packet["exchange_origin"].copy()
+    # Put the two new identical subgroups in one row at unit multiplicity.
+    from particula.particles._statistical.condensation_shape import (
+        _get_shape_packet,
+    )
+
+    packet = box.packet
+    rows = np.array([0, 0, 0])
+    scale = box.weight[packet["row"][packet["edge_group"]]]
+    box.packet = _get_shape_packet(
+        packet["registry"],
+        packet["rho"],
+        rows,
+        packet["charge"],
+        packet["edge_group"],
+        packet["node_mass"],
+        packet["node_count"] * scale[:, None],
+        packet["draws"],
+        exchange_origin=original,
+    )
+    box.weight, box.role, box.row_ids = (
+        np.ones(1),
+        box.role[:1],
+        box.row_ids[:1],
+    )
+    layout, nodes = StatisticalCondensationLayout.from_particles(
+        state.particles, quadrature="row"
+    )
+    nodes.masses[0, :, 0] *= 1.1
+    result = layout.restore(nodes, 1.0)
+    origins = result.boxes[0].packet["exchange_origin"]
+    assert len(origins) == 2
+    assert origins[0] == original[0]
+    assert origins[1] not in original
