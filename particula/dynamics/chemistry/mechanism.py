@@ -374,3 +374,25 @@ class ReactionMechanism:
         return ResolvedBinding.create(
             self, aerosol, particle_columns, gas_overrides
         )
+
+    def bind_statistical(self, aerosol, particle_columns, gas_overrides=None):
+        """Bind dry material and liquid water lanes for statistical chemistry.
+
+        Args:
+            aerosol: Native aggregate with statistical particles.
+            particle_columns: Mechanism particle IDs mapped to zero-based dry
+                columns, with liquid water available after all dry materials.
+            gas_overrides: Optional gas IDs mapped to simulation gas names.
+
+        Returns:
+            StatisticalBinding with the ordered material registry and rates.
+        """
+        from particula.dynamics.chemistry.statistical import StatisticalBinding
+
+        if self.version != 2:
+            raise ValueError(
+                "statistical particle chemistry requires version 2"
+            )
+        return StatisticalBinding.create(
+            self, aerosol, particle_columns, gas_overrides
+        )

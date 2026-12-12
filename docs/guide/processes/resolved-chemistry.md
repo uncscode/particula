@@ -62,6 +62,40 @@ supplied by the caller. New product columns must already exist, and may
 start at zero mass. Resolved particle counts, charge and inactive slots
 retain their values.
 
+## Use statistical particles on the CPU
+
+For a statistical aerosol with dry columns `core`, `fresh` and `aged` in
+that order, bind the same version 2 mechanism to the fitted state. Supply
+the actual dry column positions. If water participates, its material index
+is the number of dry columns. Liquid water contributes to volume at
+1,000 kg/m³ even when it is chemically inert.
+
+```python
+from particula.dynamics.chemistry.statistical import StatisticalChemistry
+
+binding = mechanism.bind_statistical(
+    statistical_aerosol, {"particle:fresh": 1, "particle:aged": 2}
+)
+process = StatisticalChemistry(binding, ChemistrySolver(rtol=1e-8, atol=1e-14))
+process.execute(statistical_aerosol, time_step=0.5)
+```
+
+Each distinct occupied endpoint of the fitted distribution keeps its own
+composition. This matters when two reactants are concentrated in different
+particles. Multiplying their average concentrations can overpredict how
+often they react together. RK23 advances the weighted endpoints and their
+shared gas directly, without drawing a new particle population. The number
+of reaction sites can be much larger than the number of statistical rows.
+The binding survives changes in occupancy. Rebind after changing dry species
+order, material identifiers, densities or gas metadata.
+
+This CPU path requires float64 gas concentrations and a scalar molar absolute
+tolerance. It integrates reversible reactions kinetically. It does not solve
+an instantaneous equilibrium constraint. For gas-only kinetics, use
+[`GasChemistry`](gas-chemistry.md) with RK23 or ROS3. The particle distribution
+stays unchanged until a particle process such as condensation runs. The
+prepared CUDA and restart example below applies only to resolved particles.
+
 ## Concentrations and uptake
 
 For a bulk reaction, the instantaneous material volume is the sum of

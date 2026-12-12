@@ -163,15 +163,87 @@ class GasChemistry(BoxProcess):
 
     def advance(self, aerosol, *, time, time_step, context):
         """Convert bound columns to molar units and publish accepted mass."""
-        gas = aerosol.gas.concentration[0]
+        self._advance_gas_row(
+            aerosol.gas.concentration[0],
+            aerosol.environment.temperature[0],
+            time_step,
+        )
+
+    def _advance_gas_row(self, gas, temperature, time_step):
+        """Update one staged concentration vector (kg/m³) at fixed temperature.
+
+        Args:
+            gas: Writable full gas concentration row in simulation order.
+            temperature: Box temperature in K.
+            time_step: Duration in seconds.
+        """
         idx = np.asarray(self.bound.indices)
         initial = gas[idx] / self.bound.molar_masses
         state, _ = self.integrate(
             initial,
-            aerosol.environment.temperature[0],
+            temperature,
             time_step,
         )
         changed = (state != initial) & np.any(self.bound.stoichiometry, axis=0)
         gas[idx[changed]] = (
             state[changed] * np.asarray(self.bound.molar_masses)[changed]
         )
+
+    def execute(
+        self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0
+    ):
+        """Run gas kinetics without projecting a statistical particle packet.
+
+        Args:
+            aerosol: Native state with gas concentrations in kg/m³.
+            time_step: Total physical duration in seconds.
+            sub_steps: Number of equal intervals.
+            context: Optional native CPU execution context.
+            time: Starting physical time in seconds.
+
+        Returns:
+            The original aerosol with successful gas substeps published.
+        """
+        from particula.particles.statistical_particle_data import (
+            StatisticalParticleData,
+        )
+
+        if not isinstance(
+            getattr(aerosol, "particles", None), StatisticalParticleData
+        ):
+            return super().execute(
+                aerosol, time_step, sub_steps, context=context, time=time
+            )
+        from particula import _cpu_batch
+        from particula.box_process import validate_time
+        from particula.dynamics.chemistry.statistical import _validate_state
+        from particula.dynamics.condensation.statistical_condensation import (
+            _validate_gas_writer,
+        )
+        from particula.execution import CPUExecutionContext
+
+        if type(self) is not GasChemistry:
+            raise NotImplementedError(
+                "statistical gas chemistry requires GasChemistry"
+            )
+        duration = _cpu_batch.duration(time_step, sub_steps)
+        validate_time(validate_time(time) + float(time_step))
+        _validate_state(aerosol)
+        _validate_gas_writer(aerosol)
+        self.validate(aerosol)
+        if context is not None:
+            if not isinstance(context, CPUExecutionContext):
+                raise TypeError("context must be CPUExecutionContext")
+            context._begin(aerosol.particles.n_boxes)
+        if duration == 0:
+            return aerosol
+        staged = aerosol.gas.concentration.copy()
+        for _ in range(sub_steps):
+            for row, temperature in zip(
+                staged, aerosol.environment.temperature, strict=True
+            ):
+                self._advance_gas_row(row, temperature, duration)
+            if not np.isfinite(staged).all() or np.any(staged < 0):
+                raise ValueError("invalid gas chemistry result")
+            np.copyto(aerosol.gas.concentration, staged)
+        return aerosol
