@@ -929,3 +929,142 @@ def test_exchange_subgroups_survive_repeated_splits():
         np.testing.assert_allclose(
             state.particles.population.sum(1), 2 * np.exp(-0.02 * (step + 1))
         )
+
+
+def _point_pair(first_count, second_count, volume):
+    """Bind two equal-volume parcels with identical 100 nm core material."""
+    from particula.particles import StatisticalParticleData
+
+    particles = _parcel(count=first_count).particles
+    return _build_test_aerosol(
+        StatisticalParticleData(
+            (
+                particles.boxes[0],
+                _parcel(count=second_count).particles.boxes[0],
+            ),
+            particles.species,
+            np.full(2, volume),
+            1,
+            0,
+            (5, 9),
+        )
+    )
+
+
+def test_independent_collision_products_after_exchange(device):
+    """Identical daughters of separate collisions contribute one cross pair."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _process,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    # Each donor's two members collide before dilution leaves 0.75 daughter.
+    # The tiny volume makes each first collision certain for this seed.
+    volume = 1e-20
+    state = _point_pair(2.0, 2.0, volume)
+    process = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved")
+    ) | Dilution(DilutionStrategy(-np.log(0.75)))
+    exchange = StatisticalExchange(((5, 9, 1.0),))
+    with process.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        root_seed=83,
+        statistical_capacity=4,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        result = owner.snapshot()
+        np.testing.assert_allclose(result.particles.population.sum(1), [0, 1.5])
+        # rate() returns a number density tendency, hence two volume factors.
+        np.testing.assert_allclose(
+            _process().rate(result) * volume**2, [0, -(0.75**2)], rtol=1e-13
+        )
+        with process.resume(owner.checkpoint()) as resumed:
+            np.testing.assert_allclose(
+                _process().rate(resumed.snapshot()) * volume**2,
+                [0, -(0.75**2)],
+                rtol=1e-13,
+            )
+
+
+def test_rejoin_cpu_fractions_on_device(device):
+    """Reuniting 1.4 and 0.6 members restores one pair across handoff."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _process,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state = _point_pair(2.0, 0.0, 1.0)
+    StatisticalExchange(((5, 9, 0.3),)).apply(state.particles, 1.0)
+    np.testing.assert_allclose(state.particles.population.sum(1), [1.4, 0.6])
+    exchange = StatisticalExchange(((9, 5, 1.0),))
+    process = Dilution(DilutionStrategy(0.0))
+    with process.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_capacity=2,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        result = owner.snapshot()
+        np.testing.assert_allclose(
+            _process().rate(result), [-1.0, 0.0], rtol=1e-13
+        )
+        assert len(result.particles.boxes[0].packet["edge_group"]) == 1
+
+
+def test_split_product_rejoins_after_prepared_restart(device, tmp_path):
+    """Copies of one generated point keep their origin through both backends."""
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state = _point_pair(2.0, 0.0, 1e-20)
+    collision = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    exchange = StatisticalExchange(((5, 9, 0.3), (9, 5, 0.3)))
+    with collision.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_capacity=2,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        path = tmp_path / "split.npz"
+        save_checkpoint(owner.checkpoint(), path)
+    with collision.resume(load_checkpoint(path)) as replay:
+        _capture(replay)
+        replay.run(4)
+        result = replay.snapshot()
+    first, second = result.particles.boxes
+    assert (
+        len(first.packet["edge_group"]) == len(second.packet["edge_group"]) == 1
+    )
+    np.testing.assert_array_equal(
+        first.packet["exchange_origin"], second.packet["exchange_origin"]
+    )
+    StatisticalExchange(((9, 5, 1.0),)).apply(result.particles, 1.0)
+    np.testing.assert_allclose(result.particles.population.sum(1), [1.0, 0.0])
+    assert len(result.particles.boxes[0].packet["row"]) == 1
+
+
+def test_checkpoint_product_origin_guard(device):
+    """Reject a reused product range or tampered fitted origin on resume."""
+    state = _point_pair(2.0, 2.0, 1.0)
+    process = Dilution(DilutionStrategy(0.0))
+    with process.prepare(
+        state, device=device, time_step=1.0, statistical_capacity=2
+    ) as owner:
+        saved = owner.checkpoint()
+    invalid = saved.side[0].copy()
+    invalid[1, 0, 4] = invalid[0, 0, 4]
+    with pytest.raises(ValueError, match="subgroup"):
+        process.resume(replace(saved, side=(invalid, *saved.side[1:])))
+    with pytest.raises(ValueError, match="origin counter"):
+        process.resume(
+            replace(saved, side=(*saved.side[:-1], np.zeros(1, dtype=np.int64)))
+        )

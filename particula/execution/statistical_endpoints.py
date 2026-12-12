@@ -23,7 +23,10 @@ from particula.particles._statistical.condensation_shape import (
     _get_shape_packet,
     _refine_flanks,
 )
-from particula.particles.statistical_exchange import _group_products
+from particula.particles.statistical_exchange import (
+    _get_exchange_packets,
+    _group_products,
+)
 
 
 def _get_endpoint_intervals(state, growth, collision):
@@ -69,10 +72,7 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
         limit = int(capacity)
     # Check all boxes at the stricter solver resolution before allocating
     # any subdivisions. Rank compression would underestimate the pair count.
-    shapes = tuple(
-        _get_condensation_shape(box.packet, max_ranks=None)
-        for box in particles.boxes
-    )
+    shapes = _get_exchange_packets(particles)
     for shape_packet in shapes:
         if collision is not None:
             try:
@@ -93,7 +93,14 @@ def _get_endpoint_packets(particles, intervals, collision, capacity):
             raise ValueError(
                 "statistical_capacity must accommodate all fitted flanks"
             ) from error
-    packets = tuple(_refine_flanks(packet, intervals) for packet in shapes)
+    # Refinement changes flank counts while retaining the original groups.
+    packets = tuple(
+        dict(
+            _refine_flanks(packet, intervals),
+            exchange_origin=packet["exchange_origin"],
+        )
+        for packet in shapes
+    )
     if capacity is None:
         capacity = (
             max(len(packet["edge_group"]) for packet in packets)
@@ -124,7 +131,7 @@ def build_endpoints(state, growth, collision, capacity):
     masses = np.zeros((*shape, particles.n_species + 1))
     counts = np.zeros(shape)
     charge = np.zeros(shape)
-    labels = np.zeros((particles.n_boxes, int(capacity), 4), dtype=np.int64)
+    labels = np.zeros((particles.n_boxes, int(capacity), 5), dtype=np.int64)
     for index, packet in enumerate(packets):
         groups = packet["edge_group"]
         rows = packet["row"][groups]
@@ -132,7 +139,13 @@ def build_endpoints(state, growth, collision, capacity):
         if np.any((packet["charge"] > 2**53) | (packet["charge"] < -(2**53))):
             raise ValueError("endpoint charge exceeds exact float64 range")
         labels[index, :size] = np.column_stack(
-            (rows, groups, packet["draws"], packet["resolution"])
+            (
+                rows,
+                groups,
+                packet["draws"],
+                packet["resolution"],
+                packet["exchange_origin"][groups],
+            )
         )
         weights = particles.boxes[index].weight[rows]
         counts[index, : 2 * size] = (
@@ -169,7 +182,17 @@ def _restore_box(particles, index, nodes, labels):
     charge = charge[
         np.arange(len(counts)), (counts[:, 0] == 0).astype(int)
     ].astype(np.int64)
-    row, group, draws, resolution = labels[live].T.copy()
+    row, group, draws, resolution, origins = labels[live].T.copy()
+    # Fractions that grew differently can rejoin as distinct flanks of
+    # the same local subgroup. Keep the original row for all such flanks.
+    local_groups = {
+        origin: (home, subgroup)
+        for origin, home, subgroup in zip(origins, row, group, strict=True)
+        if home >= 0
+    }
+    for slot in np.flatnonzero(row < 0):
+        if origins[slot] in local_groups:
+            row[slot], group[slot] = local_groups[origins[slot]]
     original = row >= 0
     retained, local = np.unique(row[original], return_inverse=True)
     wet = (mass.sum(2) * counts).sum(1)
@@ -177,12 +200,8 @@ def _restore_box(particles, index, nodes, labels):
     mean = np.bincount(local, weights=wet[original]) / np.bincount(
         local, weights=total[original]
     )
-    # Independent point products use -1. Other negative keys identify
-    # transferred subgroups, each of which can span multiple flanks.
-    keys = group[~original]
-    keys = np.where(keys == -1, np.arange(len(keys)), keys)
     first_product, product, centers = _group_products(
-        keys, wet[~original], total[~original]
+        origins[~original], wet[~original], total[~original]
     )
     destinations, ids, roles, weights = _daughter_rows(
         box,
@@ -228,6 +247,7 @@ def _restore_box(particles, index, nodes, labels):
         resolution=resolution,
         controller=True,
     )
+    box.packet["exchange_origin"] = origins[first]
     box.row_ids, box.role, box.weight = ids, roles, weights
 
 
@@ -239,7 +259,8 @@ class StatisticalPipeline:
         state: Detached initial fitted template with clock origins.
         coupling: Frozen map, ion species and kinetic settings.
         signature: Data-only identity of the ordered process configuration.
-        side: Labels, current pools, RNG keys and counters in box order.
+        side: Labels, current pools, RNG keys and counters in box order,
+            followed by the next unused network-wide product origin.
         source: Detached birth process for forcing-domain validation.
     """
 
@@ -251,7 +272,7 @@ class StatisticalPipeline:
 
     def restore(self, nodes, elapsed):
         """Download only at observation and advance the physical clocks once."""
-        labels, _, keys, counters = self.side
+        labels, _, keys, counters, _ = self.side
         particles = self.state.particles.copy()
         if not elapsed:
             # No endpoint transport yet. Preserve the original packet
@@ -353,4 +374,8 @@ def initial_side(labels, particles, coupling, seed, logical_ids):
         if coupling.ions is None
         else coupling.ions.counts
     )
-    return labels, pools, keys, np.zeros_like(keys)
+    highest = int(labels[:, :, 4].max())
+    if highest >= np.iinfo(np.int64).max:
+        raise OverflowError("statistical exchange subgroup IDs exhausted")
+    next_origin = np.array([highest + 1], dtype=np.int64)
+    return labels, pools, keys, np.zeros_like(keys), next_origin

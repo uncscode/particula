@@ -495,6 +495,7 @@ class PreparedSimulation:
             93: "statistical exchange capacity or numeric range exceeded",
             94: "ion-only particles must reside in the explicit pools",
             95: "LF2013 requires charges in [-100, 100]",
+            96: "statistical exchange subgroup IDs exhausted",
         }
         if failure == 1 and "condensation" in self._bindings:
             provider = getattr(
