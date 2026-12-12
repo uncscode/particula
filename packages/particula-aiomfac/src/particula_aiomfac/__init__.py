@@ -2,7 +2,7 @@
 
 # The backend imports these pinned reference constants during initialization.
 # ruff: noqa: E402
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 UPSTREAM_VERSION = "3.15"
 UPSTREAM_REVISION = "24041a1b0db090de1285008814a5285b4b9b746b"
 
