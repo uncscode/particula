@@ -30,12 +30,12 @@ def get_solute_volume_from_kappa(
       for aw → 0, V_solute → V_total.
 
     Args:
-        volume_total: Volume of the total solution (float or NDArray).
-        kappa: Kappa parameter (float or NDArray).
-        water_activity: Water activity (float or NDArray, 0 < aw ≤ 1).
+        volume_total: Volume of the total solution in m³.
+        kappa: Dimensionless hygroscopicity.
+        water_activity: Dimensionless water activity in [0, 1].
 
     Returns:
-        Solute volume (float or NDArray).
+        Solute volume in m³ on the broadcast shape of the inputs.
 
     Examples:
         ``` py  title="Example Usage"
@@ -50,14 +50,12 @@ def get_solute_volume_from_kappa(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
-    kappa = max(kappa, 1e-16)  # Avoid division by zero
-    if water_activity <= 1e-16:  # early return for low water activity
-        return volume_total
-
-    vol_factor = (water_activity - 1) / (
-        water_activity * (1 - kappa - 1 / water_activity)
-    )
-    return volume_total * np.array(vol_factor)
+    kappa = np.maximum(kappa, 1e-16)
+    dry = np.asarray(water_activity) <= 1e-16
+    # Use a finite interior value for dry entries before selecting the limit.
+    activity = np.where(dry, 0.5, water_activity)
+    solute_fraction = (activity - 1) / (activity * (1 - kappa - 1 / activity))
+    return volume_total * np.where(dry, 1.0, solute_fraction)
 
 
 def get_water_volume_from_kappa(
@@ -73,12 +71,13 @@ def get_water_volume_from_kappa(
       V_water → 0.
 
     Args:
-        volume_solute: Volume of solute (float or NDArray).
-        kappa: Kappa parameter (float or NDArray).
-        water_activity: Water activity (float or NDArray, 0 < aw ≤ 1).
+        volume_solute: Volume of solute in m³.
+        kappa: Dimensionless hygroscopicity.
+        water_activity: Dimensionless water activity in [0, 1]. Values at
+            unity are capped just below unity before computing water volume.
 
     Returns:
-        Water volume (float or NDArray).
+        Water volume in m³ on the broadcast shape of the inputs.
 
     Examples:
         ``` py title="Example Usage"
@@ -93,13 +92,11 @@ def get_water_volume_from_kappa(
           representation of hygroscopic growth and cloud condensation nucleus
           activity." Atmos. Chem. Phys.
     """
-    # Avoid division by zero
-    water_activity = min(water_activity, 1 - 1e-16)
-
-    if water_activity <= 1e-16:  # early return for low water activity
-        return volume_solute * 0
-
-    return volume_solute * kappa / (1 / water_activity - 1)
+    activity = np.minimum(water_activity, 1 - 1e-16)
+    dry = activity <= 1e-16
+    safe_activity = np.where(dry, 0.5, activity)
+    water_volume = volume_solute * kappa / (1 / safe_activity - 1)
+    return np.where(dry, 0.0, water_volume)[()]
 
 
 def get_kappa_from_volumes(
