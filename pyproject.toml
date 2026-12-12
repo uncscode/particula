@@ -41,6 +41,7 @@ particula-docs = "particula_docs:main"
 particula-data = "particula.data.sources.__main__:main"
 
 [project.optional-dependencies]
+ebas = ["netCDF4>=1.7,<2"]
 hrrr = ["eccodes>=2.40,<3"]
 auth = ["keyring>=25,<26"]
 terrain = ["rasterio>=1.4,<2"]
@@ -60,6 +61,7 @@ extra = [
     "matplotlib>=3.8", "pandas", "pint", "thermo", "tqdm",
 ]
 all = [
+    "particula[ebas]",
     "particula[hrrr]",
     "particula[terrain]",
     "particula[data]",

@@ -90,6 +90,24 @@ def _parser() -> argparse.ArgumentParser:
     zenodo.add_argument("directory", type=Path)
     zenodo.add_argument("filenames", nargs="+")
     zenodo.set_defaults(handler=_zenodo)
+    sizes = commands.add_parser(
+        "ebas-search", help="list archived mobility spectra"
+    )
+    sizes.add_argument("start")
+    sizes.add_argument("end")
+    sizes.add_argument("--facility", default="9cxe")
+    sizes.add_argument("--instrument", default="NILU_DMPSmodel2_BIR")
+    sizes.set_defaults(handler=_ebas)
+    fetch_sizes = commands.add_parser(
+        "ebas-download", help="retrieve one selected EBAS DOI"
+    )
+    fetch_sizes.add_argument(
+        "selection", type=Path, help="saved ebas-search JSON"
+    )
+    fetch_sizes.add_argument("doi")
+    fetch_sizes.add_argument("directory", type=Path)
+    fetch_sizes.add_argument("--sha256")
+    fetch_sizes.set_defaults(handler=_ebas)
     weather = commands.add_parser(
         "hrrr-preview", help="select an hourly HRRR field"
     )
@@ -289,6 +307,35 @@ def _zenodo(args):
             args.identifier, args.filenames, args.directory
         ):
             print(path)
+
+
+def _ebas(args):
+    if args.command == "ebas-search":
+        records = sources.search_ebas(
+            args.start,
+            args.end,
+            facility=args.facility,
+            instrument=args.instrument,
+        )
+        print(json.dumps([asdict(record) for record in records], indent=2))
+        return
+    selection = json.loads(args.selection.read_text(encoding="utf-8"))
+    if not isinstance(selection, list):
+        raise ValueError("Expected a list of EBAS records.")
+    try:
+        records = [sources.EbasRecord(**item) for item in selection]
+    except TypeError as exc:
+        raise ValueError("Invalid saved EBAS record.") from exc
+    matches = [record for record in records if record.doi == args.doi]
+    if len(matches) != 1:
+        raise ValueError(
+            "Expected one matching DOI in the saved EBAS selection."
+        )
+    print(
+        sources.download_ebas(
+            matches[0], args.directory, expected_sha256=args.sha256
+        )
+    )
 
 
 def _hrrr(args):

@@ -2,6 +2,10 @@
 
 from typing import TYPE_CHECKING
 
+from particula.data.sources._ebas_spectrum import (
+    EbasSpectrum,
+    read_ebas_spectrum,
+)
 from particula.data.sources._http import DownloadError
 from particula.data.sources._usgs_collection import (
     download_usgs_3dep_selection,
@@ -25,6 +29,7 @@ from particula.data.sources.e3sm import (
     verify_e3sm_inputs,
 )
 from particula.data.sources.earthdata import EarthdataFile, search_earthdata
+from particula.data.sources.ebas import EbasRecord, download_ebas, search_ebas
 from particula.data.sources.hrrr import HrrrMessage, download_hrrr, preview_hrrr
 from particula.data.sources.nexrad import (
     NexradVolume,
@@ -79,6 +84,11 @@ def __getattr__(name: str):
 
 
 __all__ = [
+    "EbasRecord",
+    "EbasSpectrum",
+    "download_ebas",
+    "search_ebas",
+    "read_ebas_spectrum",
     "HrrrMessage",
     "download_hrrr",
     "preview_hrrr",
