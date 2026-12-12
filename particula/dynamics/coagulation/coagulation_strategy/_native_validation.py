@@ -165,21 +165,30 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
         positive_scalar(pressure, "pressure")
         validate_controls(self, particle.distribution_type)
         indices = np.flatnonzero(np.sum(particle.masses[0], axis=1) > 0)
-        matrix = np.zeros(
-            (particle.n_particles, particle.n_particles), dtype=np.float64
-        )
         if indices.size == 0:
-            return matrix
+            return np.zeros(
+                (particle.n_particles, particle.n_particles), dtype=np.float64
+            )
+        all_occupied = indices.size == particle.n_particles
         # This view is only a material argument to the existing kernel law.
         # Admission above owns population semantics; no density or weight is
         # inferred from this temporary untagged, non-authoritative carrier.
-        material = ParticleData(
-            masses=particle.masses[:, indices, :],
-            population=particle.population[:, indices],
-            charge=particle.charge[:, indices],
-            density=particle.density,
-            volume=particle.volume,
-        )
+        if all_occupied:
+            material = ParticleData(
+                masses=particle.masses,
+                population=particle.population,
+                charge=particle.charge,
+                density=particle.density,
+                volume=particle.volume,
+            )
+        else:
+            material = ParticleData(
+                masses=particle.masses[:, indices, :],
+                population=particle.population[:, indices],
+                charge=particle.charge[:, indices],
+                density=particle.density,
+                volume=particle.volume,
+            )
         values = np.asarray(
             method(self, material, temperature, pressure, **options),
             dtype=np.float64,
@@ -193,6 +202,17 @@ def native_kernel(method: _KernelMethod) -> _KernelMethod:
                 "native coagulation kernel must be finite, nonnegative "
                 "and square"
             )
+        if all_occupied:
+            if (
+                np.shares_memory(values, particle.masses)
+                or np.shares_memory(values, particle.population)
+                or np.shares_memory(values, particle.charge)
+            ):
+                return values.copy()
+            return values
+        matrix = np.zeros(
+            (particle.n_particles, particle.n_particles), dtype=np.float64
+        )
         matrix[np.ix_(indices, indices)] = values
         return matrix
 
@@ -231,6 +251,21 @@ def rate_radius(particle: ParticleData) -> NDArray[np.float64]:
     return particle.radii[0]
 
 
+def _supports_algorithm_mode(strategy: Any) -> bool:
+    """Return True when ``strategy.kernel`` is an un-patched built-in."""
+    if "kernel" in vars(strategy):
+        return False
+    from .brownian_coagulation_strategy import BrownianCoagulationStrategy
+    from .charged_coagulation_strategy import ChargedCoagulationStrategy
+    from .combine_coagulation_strategy import CombineCoagulationStrategy
+
+    return type(strategy).kernel in (
+        BrownianCoagulationStrategy.kernel,
+        ChargedCoagulationStrategy.kernel,
+        CombineCoagulationStrategy.kernel,
+    )
+
+
 def _evaluate_material_kernel(
     strategy: Any,
     material: ParticleData,
@@ -244,6 +279,8 @@ def _evaluate_material_kernel(
     retain their existing direct material-input contract. This helper is used
     only inside a combined kernel after the outer population/control checks.
     """
+    if "algorithm_mode" in options and not _supports_algorithm_mode(strategy):
+        options = {k: v for k, v in options.items() if k != "algorithm_mode"}
     method = strategy.kernel
     law = getattr(method, "_coagulation_material_kernel", None)
     if law is not None:

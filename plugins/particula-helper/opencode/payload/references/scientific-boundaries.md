@@ -52,12 +52,13 @@ refresh, inventory-limited transfers and sequential gas coupling. That bounded
 contract does not establish CPU-strategy parity or adaptive stepping. Charged
 wall-loss image enhancement remains active at zero wall potential. Slot
 exhaustion resolves viable resampling before enabled volume-scaling fallback.
-GPU resolved and statistical coagulation select `"optimized"` (default,
-algebraically equivalent per-parcel gas reuse and exact zero-charge-product
-limits with automatic fallback to `charged_kernel_wp` outside its qualified
-normal range) or `"reference"` (textbook per-pair evaluation) via
-`algorithm_mode`; non-default modes are recorded in prepared plans and
-checkpoints to prevent silent cross-mode resume.
+Native NumPy CPU and GPU (Warp CPU / CUDA) coagulation both select
+`"optimized"` (default, algebraically equivalent transport reuse, exact
+zero-charge-product limits, and symmetric tiled evaluation with automatic
+fallback to the reference formulation outside the qualified normal range) or
+`"reference"` (textbook implementation) via `algorithm_mode`. Both
+`CPUSimulation` checkpoints and prepared GPU plans/checkpoints record
+`algorithm_mode` to prevent silent cross-mode resume.
 Inspect the owning contract before changing their mutation or no-op behavior.
 
 Validate preflight rejection and failure atomicity at their documented boundary.

@@ -2,6 +2,9 @@
 
 import numpy as np
 
+from particula.dynamics.coagulation._optimized_cpu import (
+    validate_algorithm_mode,
+)
 from particula.dynamics.coagulation.coagulation_strategy import (
     _native_validation,
     coagulation_strategy_abc,
@@ -30,7 +33,15 @@ def validate_statistical_kernel_strategy(
     _native_validation.validate_controls(strategy, "particle_resolved")
 
 
-def _eligible_kernel(strategy, members, temperature, pressure, excluded_groups):
+def _eligible_kernel(
+    strategy,
+    members,
+    temperature,
+    pressure,
+    excluded_groups,
+    *,
+    algorithm_mode="optimized",
+):
     """Evaluate dispersion only for physically possible weighted encounters.
 
     Other material laws retain the complete parcel for density-dependent terms.
@@ -53,7 +64,12 @@ def _eligible_kernel(strategy, members, temperature, pressure, excluded_groups):
     if kernel_method is CombineCoagulationStrategy.kernel:
         return sum(
             _eligible_kernel(
-                child, members, temperature, pressure, excluded_groups
+                child,
+                members,
+                temperature,
+                pressure,
+                excluded_groups,
+                algorithm_mode=algorithm_mode,
             )
             for child in strategy.strategies
         )
@@ -68,6 +84,10 @@ def _eligible_kernel(strategy, members, temperature, pressure, excluded_groups):
             strategy.relative_permittivity,
             excluded_groups=excluded_groups,
         )
+    if _native_validation._supports_algorithm_mode(strategy):
+        return strategy.kernel(
+            members, temperature, pressure, algorithm_mode=algorithm_mode
+        )
     return strategy.kernel(members, temperature, pressure)
 
 
@@ -80,6 +100,7 @@ def get_statistical_kernel(
     pressure,
     *,
     excluded_groups=None,
+    algorithm_mode="optimized",
 ):
     """Return the square encounter matrix for a parcel's wet member states.
 
@@ -95,11 +116,14 @@ def get_statistical_kernel(
             unrestricted cohorts. A nonnegative index identifies subgroups
             with at most one physical member. Dispersion skips the undefined
             self encounters within such subgroups.
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         Pair encounter rates (m³/s), including equal-state encounters.
         Counts and volume are applied separately by the event sampler.
     """
+    mode = validate_algorithm_mode(algorithm_mode)
     member_mass = np.asarray(member_mass, dtype=np.float64)
     if member_mass.ndim != 2:
         raise ValueError("member_mass must have shape (members, materials)")
@@ -115,7 +139,16 @@ def get_statistical_kernel(
         _native_validation._thermal_mechanisms(strategy)
     ):
         kernel = _eligible_kernel(
-            strategy, members, temperature, pressure, excluded_groups
+            strategy,
+            members,
+            temperature,
+            pressure,
+            excluded_groups,
+            algorithm_mode=mode,
+        )
+    elif _native_validation._supports_algorithm_mode(strategy):
+        kernel = strategy.kernel(
+            members, temperature, pressure, algorithm_mode=mode
         )
     else:
         kernel = strategy.kernel(members, temperature, pressure)

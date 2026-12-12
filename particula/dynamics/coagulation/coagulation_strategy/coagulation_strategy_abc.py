@@ -15,9 +15,17 @@ from particula import gas, particles
 from particula.dynamics.coagulation import (
     coagulation_rate,
 )
+from particula.dynamics.coagulation._optimized_cpu import (
+    validate_algorithm_mode,
+)
 from particula.particles.particle_data import ParticleData
 
-from ._native_step import binned_kernel_data, kernel_edges, step_native
+from ._native_step import (
+    binned_kernel_data,
+    kernel_edges,
+    net_rate_native,
+    step_native,
+)
 from ._native_validation import (
     positive_scalar,
     rate_radius,
@@ -26,6 +34,9 @@ from ._native_validation import (
 )
 
 logger = logging.getLogger("particula")
+
+_ORIG_LOSS_DISCRETE = coagulation_rate.get_coagulation_loss_rate_discrete
+_ORIG_LOSS_CONTINUOUS = coagulation_rate.get_coagulation_loss_rate_continuous
 
 
 def _require_single_box_particle_data(particle: ParticleData) -> ParticleData:
@@ -363,6 +374,8 @@ class CoagulationStrategyABC(ABC):
         self,
         particle: ParticleData,
         kernel: NDArray[np.float64],
+        *,
+        algorithm_mode: str = "optimized",
     ) -> Union[float, NDArray[np.float64]]:
         """Calculate the coagulation loss rate.
 
@@ -374,6 +387,8 @@ class CoagulationStrategyABC(ABC):
             particle: The particle data for which the loss rate
                 is calculated.
             kernel: The coagulation kernel [m^3/s].
+            algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+                ``"reference"``.
 
         Returns:
             The loss rate in 1/m^3/s for PMF or 1/m^4/s for radius PDF.
@@ -387,16 +402,39 @@ class CoagulationStrategyABC(ABC):
             loss = strategy.loss_rate(particle, k_val)
             ```
         """
+        mode = validate_algorithm_mode(algorithm_mode)
         native_particle = particle
         validate_particle(native_particle, self.distribution_type)
         kernel = validate_rate_kernel(native_particle, kernel)
         if self.distribution_type == "discrete":
-            return coagulation_rate.get_coagulation_loss_rate_discrete(
+            discrete_loss_fn = (
+                coagulation_rate.get_coagulation_loss_rate_discrete
+            )
+            if discrete_loss_fn is _ORIG_LOSS_DISCRETE or mode != "optimized":
+                return discrete_loss_fn(
+                    concentration=_get_concentration(particle),
+                    kernel=kernel,
+                    algorithm_mode=mode,
+                )
+            return discrete_loss_fn(
                 concentration=_get_concentration(particle),
                 kernel=kernel,
             )
         if self.distribution_type == "continuous_pdf":
-            return coagulation_rate.get_coagulation_loss_rate_continuous(
+            continuous_loss_fn = (
+                coagulation_rate.get_coagulation_loss_rate_continuous
+            )
+            if (
+                continuous_loss_fn is _ORIG_LOSS_CONTINUOUS
+                or mode != "optimized"
+            ):
+                return continuous_loss_fn(
+                    radius=rate_radius(particle),
+                    concentration=_get_concentration(particle),
+                    kernel=kernel,
+                    algorithm_mode=mode,
+                )
+            return continuous_loss_fn(
                 radius=rate_radius(particle),
                 concentration=_get_concentration(particle),
                 kernel=kernel,
@@ -472,6 +510,8 @@ class CoagulationStrategyABC(ABC):
         particle: ParticleData,
         temperature: float,
         pressure: float,
+        *,
+        algorithm_mode: str = "optimized",
     ) -> Union[float, NDArray[np.float64]]:
         """Compute the net coagulation rate as gain minus loss.
 
@@ -483,6 +523,8 @@ class CoagulationStrategyABC(ABC):
             particle: The particle data.
             temperature: The gas-phase temperature [K].
             pressure: The gas-phase pressure [Pa].
+            algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+                ``"reference"``.
 
         Returns:
             float or NDArray[np.float64] : The net coagulation rate
@@ -497,15 +539,13 @@ class CoagulationStrategyABC(ABC):
             net = strategy.net_rate(particle, 298.15, 101325)
             ```
         """
-        validate_particle(particle, self.distribution_type)
-        kernel = self.kernel(
-            particle=particle, temperature=temperature, pressure=pressure
+        return net_rate_native(
+            self,
+            particle,
+            temperature,
+            pressure,
+            algorithm_mode=algorithm_mode,
         )
-        # Type narrowing: cast to NDArray for method compatibility
-        kernel_arr = cast(NDArray[np.float64], np.atleast_1d(kernel))
-        loss_rate = self.loss_rate(particle=particle, kernel=kernel_arr)
-        gain_rate = self.gain_rate(particle=particle, kernel=kernel_arr)
-        return gain_rate - loss_rate
 
     def step(
         self,
@@ -513,6 +553,8 @@ class CoagulationStrategyABC(ABC):
         temperature: float,
         pressure: float,
         time_step: float,
+        *,
+        algorithm_mode: str = "optimized",
     ) -> ParticleData:
         """Perform a single coagulation step over a specified time interval.
 
@@ -525,6 +567,8 @@ class CoagulationStrategyABC(ABC):
             temperature: The gas-phase temperature [K].
             pressure: The gas-phase pressure [Pa].
             time_step: The timestep over which to integrate [s].
+            algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+                ``"reference"``.
 
         Returns:
             ParticleData: The identical updated native container.
@@ -545,7 +589,14 @@ class CoagulationStrategyABC(ABC):
             raise ValueError(
                 "coagulation step requires explicit distribution_type"
             )
-        return step_native(self, particle, temperature, pressure, time_step)
+        return step_native(
+            self,
+            particle,
+            temperature,
+            pressure,
+            time_step,
+            algorithm_mode=algorithm_mode,
+        )
 
     def diffusive_knudsen(
         self,

@@ -7,6 +7,19 @@ from numbers import Integral
 
 import numpy as np
 
+from particula.dynamics.coagulation._optimized_cpu import (
+    _COULOMB_DEN_CONST,
+    brownian_kernel_optimized,
+    brownian_kernel_row_from_transport,
+    charged_kernel_matrix_optimized,
+    charged_kernel_row_from_transport,
+    validate_algorithm_mode,
+)
+from particula.dynamics.coagulation.brownian_kernel import (
+    _brownian_diffusivity,
+    _g_collection_term,
+    _mean_free_path_l,
+)
 from particula.dynamics.coagulation.statistical_kernel import (
     _get_weighted_rates,
 )
@@ -317,8 +330,374 @@ class StatisticalCoagulationLayout:
         return box
 
 
+def _pairwise_components(strategy):
+    """Return pairwise kernel descriptors eligible for incremental caching.
+
+    Only un-patched built-in Brownian, charged, and additive combinations
+    thereof depend strictly on the two colliding cohorts' masses, radii, and
+    charges without parcel-average density coupling.
+    """
+    from particula.dynamics.coagulation.coagulation_strategy import (
+        brownian_coagulation_strategy as bcs,
+    )
+    from particula.dynamics.coagulation.coagulation_strategy import (
+        charged_coagulation_strategy as ccs,
+    )
+    from particula.dynamics.coagulation.coagulation_strategy import (
+        combine_coagulation_strategy as cmb,
+    )
+
+    if "kernel" in vars(strategy):
+        return None
+    if type(strategy).kernel is bcs.BrownianCoagulationStrategy.kernel:
+        return (("brownian", -1),)
+    if type(strategy).kernel is ccs.ChargedCoagulationStrategy.kernel:
+        model_id = ccs._unmodified_charged_model_id(strategy)
+        if model_id is not None:
+            return (("charged", model_id),)
+        return None
+    if type(strategy).kernel is cmb.CombineCoagulationStrategy.kernel:
+        items = []
+        for child in strategy.strategies:
+            sub = _pairwise_components(child)
+            if sub is None:
+                return None
+            items.extend(sub)
+        return tuple(items)
+    return None
+
+
+class _IncrementalPairCache:
+    """Cache symmetric pairwise kernels across statistical box collisions.
+
+    Surviving cohort pairs reuse their exact kernel entries while each newly
+    formed daughter computes only one row/column against surviving cohorts.
+    """
+
+    def __init__(
+        self,
+        components,
+        density,
+        temperature,
+        pressure,
+        radii,
+        diffusivity,
+        thermal_u,
+        charge,
+        g_sq,
+        v_sq,
+        mu,
+        mfp,
+        kt,
+        inv_coulomb_den,
+        kernel,
+    ):
+        self.components = components
+        self.density = density
+        self.temperature = float(temperature)
+        self.pressure = float(pressure)
+        self.radii = radii
+        self.diffusivity = diffusivity
+        self.thermal_u = thermal_u
+        self.charge = charge
+        self.g_sq = g_sq
+        self.v_sq = v_sq
+        self.mu = mu
+        self.mfp = mfp
+        self.kt = kt
+        self.inv_coulomb_den = inv_coulomb_den
+        self.kernel = kernel
+
+    @classmethod
+    def create(  # noqa: C901
+        cls, components, mass, charge, density, temperature, pressure
+    ):
+        """Build initial per-cohort transport and symmetric kernel matrix."""
+        from particula.gas import (
+            get_dynamic_viscosity,
+            get_molecule_mean_free_path,
+        )
+        from particula.particles import (
+            get_aerodynamic_mobility,
+            get_cunningham_slip_correction,
+            get_friction_factor,
+            get_knudsen_number,
+            get_mean_thermal_speed,
+        )
+        from particula.util.constants import BOLTZMANN_CONSTANT
+
+        size = len(charge)
+        if size == 0:
+            return None
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            total_mass = np.sum(mass, axis=1)
+            vol = np.sum(mass / density, axis=1)
+            if not (
+                np.all(np.isfinite(total_mass))
+                and np.all(total_mass > 0.0)
+                and np.all(np.isfinite(vol))
+                and np.all(vol > 0.0)
+            ):
+                return None
+            radii = np.cbrt(vol * (3.0 / (4.0 * np.pi)))
+            q_arr = np.asarray(charge, dtype=np.float64)
+            temp_f = float(temperature)
+            press_f = float(pressure)
+            mu = float(get_dynamic_viscosity(temperature=temp_f))
+            mfp = float(
+                get_molecule_mean_free_path(
+                    temperature=temp_f,
+                    dynamic_viscosity=mu,
+                    pressure=press_f,
+                )
+            )
+            kn_p = np.asarray(
+                get_knudsen_number(mean_free_path=mfp, particle_radius=radii),
+                dtype=np.float64,
+            )
+            slip = np.asarray(
+                get_cunningham_slip_correction(knudsen_number=kn_p),
+                dtype=np.float64,
+            )
+            kt = float(BOLTZMANN_CONSTANT) * temp_f
+            has_brownian = any(kind == "brownian" for kind, _ in components)
+            has_charged = any(kind == "charged" for kind, _ in components)
+            diffusivity = None
+            thermal_u = None
+            g_sq = None
+            v_sq = None
+            if has_charged:
+                friction = np.asarray(
+                    get_friction_factor(
+                        particle_radius=radii,
+                        dynamic_viscosity=mu,
+                        slip_correction=slip,
+                    ),
+                    dtype=np.float64,
+                )
+                if not (
+                    np.all(np.isfinite(friction)) and np.all(friction > 0.0)
+                ):
+                    return None
+                diffusivity = kt / friction
+                thermal_u = kt / total_mass
+            if has_brownian:
+                mobility = np.asarray(
+                    get_aerodynamic_mobility(radii, slip, mu), dtype=np.float64
+                )
+                b_diff = np.asarray(
+                    _brownian_diffusivity(temp_f, mobility), dtype=np.float64
+                )
+                v_th = np.asarray(
+                    get_mean_thermal_speed(total_mass, temp_f),
+                    dtype=np.float64,
+                )
+                mfp_p = _mean_free_path_l(b_diff, v_th)
+                g_term = np.asarray(
+                    _g_collection_term(mfp_p, radii), dtype=np.float64
+                )
+                if not (
+                    np.all(np.isfinite(b_diff))
+                    and np.all(np.isfinite(g_term))
+                    and np.all(np.isfinite(v_th))
+                ):
+                    return None
+                g_sq = g_term * g_term
+                v_sq = v_th * v_th
+                if diffusivity is None:
+                    diffusivity = b_diff
+            kernel = np.zeros((size, size), dtype=np.float64)
+            for kind, model_id in components:
+                if kind == "charged":
+                    part = charged_kernel_matrix_optimized(
+                        model_id, radii, total_mass, q_arr, temp_f, press_f
+                    )
+                    if part is None:
+                        return None
+                    kernel += part
+                else:
+                    kernel += brownian_kernel_optimized(
+                        radii, diffusivity, np.sqrt(g_sq), np.sqrt(v_sq)
+                    )
+        if not np.isfinite(kernel).all() or np.any(kernel < 0.0):
+            return None
+        inv_coulomb_den = 1.0 / (_COULOMB_DEN_CONST * temp_f)
+        return cls(
+            components,
+            density,
+            temp_f,
+            press_f,
+            radii,
+            diffusivity,
+            thermal_u,
+            q_arr,
+            g_sq,
+            v_sq,
+            mu,
+            mfp,
+            kt,
+            inv_coulomb_den,
+            kernel,
+        )
+
+    def update(self, live, daughter_mass, daughter_charge):  # noqa: C901
+        """Drop exhausted parents and append one daughter row/column in O(C)."""
+        from particula.particles import (
+            get_aerodynamic_mobility,
+            get_cunningham_slip_correction,
+            get_friction_factor,
+            get_knudsen_number,
+            get_mean_thermal_speed,
+        )
+
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            m_d = float(np.sum(daughter_mass))
+            vol_d = float(np.sum(daughter_mass / self.density))
+            if not (
+                np.isfinite(m_d)
+                and m_d > 0.0
+                and np.isfinite(vol_d)
+                and vol_d > 0.0
+            ):
+                return False
+            r_d = float(np.cbrt(vol_d * (3.0 / (4.0 * np.pi))))
+            q_d = float(daughter_charge)
+            kn_d = float(
+                get_knudsen_number(mean_free_path=self.mfp, particle_radius=r_d)
+            )
+            slip_d = float(get_cunningham_slip_correction(knudsen_number=kn_d))
+            has_brownian = self.g_sq is not None
+            has_charged = self.thermal_u is not None
+
+            d_d = None
+            u_d = None
+            g2_d = None
+            v2_d = None
+            if has_charged:
+                f_d = float(
+                    get_friction_factor(
+                        particle_radius=r_d,
+                        dynamic_viscosity=self.mu,
+                        slip_correction=slip_d,
+                    )
+                )
+                if not (np.isfinite(f_d) and f_d > 0.0):
+                    return False
+                d_d = self.kt / f_d
+                u_d = self.kt / m_d
+                if not (
+                    np.isfinite(d_d)
+                    and d_d > 0.0
+                    and np.isfinite(u_d)
+                    and u_d > 0.0
+                ):
+                    return False
+            if has_brownian:
+                mob_d = float(get_aerodynamic_mobility(r_d, slip_d, self.mu))
+                bd_d = float(_brownian_diffusivity(self.temperature, mob_d))
+                vt_d = float(get_mean_thermal_speed(m_d, self.temperature))
+                mfp_d = float(_mean_free_path_l(bd_d, vt_d))
+                g_d = float(_g_collection_term(mfp_d, r_d))
+                if not (
+                    np.isfinite(bd_d) and np.isfinite(g_d) and np.isfinite(vt_d)
+                ):
+                    return False
+                g2_d = g_d * g_d
+                v2_d = vt_d * vt_d
+                if d_d is None:
+                    d_d = bd_d
+
+            new_r = np.append(self.radii[live], r_d)
+            new_d = np.append(self.diffusivity[live], d_d)
+            new_q = np.append(self.charge[live], q_d)
+            new_u = (
+                np.append(self.thermal_u[live], u_d) if has_charged else None
+            )
+            new_g2 = np.append(self.g_sq[live], g2_d) if has_brownian else None
+            new_v2 = np.append(self.v_sq[live], v2_d) if has_brownian else None
+
+            row = np.zeros(new_r.size, dtype=np.float64)
+            for kind, model_id in self.components:
+                if kind == "charged":
+                    part = charged_kernel_row_from_transport(
+                        model_id,
+                        r_d,
+                        d_d,
+                        u_d,
+                        q_d,
+                        new_r,
+                        new_d,
+                        new_u,
+                        new_q,
+                        self.inv_coulomb_den,
+                    )
+                    if part is None:
+                        return False
+                    row += part
+                else:
+                    row += brownian_kernel_row_from_transport(
+                        r_d, d_d, g2_d, v2_d, new_r, new_d, new_g2, new_v2
+                    )
+        if not np.isfinite(row).all() or np.any(row < 0.0):
+            return False
+
+        surv = int(np.count_nonzero(live))
+        new_kernel = np.empty((surv + 1, surv + 1), dtype=np.float64)
+        if surv:
+            new_kernel[:surv, :surv] = self.kernel[np.ix_(live, live)]
+            new_kernel[:surv, surv] = row[:surv]
+        new_kernel[surv, :] = row
+
+        self.radii = new_r
+        self.diffusivity = new_d
+        self.thermal_u = new_u
+        self.charge = new_q
+        self.g_sq = new_g2
+        self.v_sq = new_v2
+        self.kernel = new_kernel
+        return True
+
+
+def _pair_kernel_from_matrix(kernel, count, subgroup, pair_budget):
+    """Extract upper-triangle finite-subgroup-corrected rates from a matrix."""
+    size = len(count)
+    if size == 0 or (count.max() <= 1 and count.sum() <= 1):
+        empty = np.empty(0, dtype=int)
+        return empty, empty, np.empty(0)
+    if size * (size + 1) // 2 > pair_budget:
+        raise ValueError(
+            "statistical coagulation pair evaluation budget exceeded"
+        )
+    if (
+        kernel.shape != (size, size)
+        or not np.isfinite(kernel).all()
+        or np.any(kernel < 0)
+        or not np.allclose(kernel, kernel.T, rtol=2e-12, atol=0)
+    ):
+        raise ValueError(
+            "pair kernels must be finite, nonnegative and symmetric"
+        )
+    _, group_index = np.unique(subgroup, return_inverse=True)
+    group_count = np.bincount(group_index, weights=count)
+    first, second = np.triu_indices(size)
+    diagonal = first == second
+    same = subgroup[first] == subgroup[second]
+    pair_kernel = kernel[first, second]
+    represented = group_count[group_index[first[same]]]
+    pair_kernel[same] *= np.maximum(0, represented - 1) / represented
+    pair_kernel[diagonal] *= 0.5
+    return first, second, pair_kernel
+
+
 def _get_full_pair_kernel(
-    strategy, state, density, temperature, pressure, pair_budget
+    strategy,
+    state,
+    density,
+    temperature,
+    pressure,
+    pair_budget,
+    *,
+    algorithm_mode="optimized",
 ):
     """Evaluate the unordered kernel with finite-subgroup and diagonal factors.
 
@@ -329,6 +708,8 @@ def _get_full_pair_kernel(
         temperature: Air temperature (K).
         pressure: Air pressure (Pa).
         pair_budget: Maximum unordered pairs that can be evaluated per race.
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         Upper-triangle pair indices and corrected kernels (m³/s). For a
@@ -359,40 +740,13 @@ def _get_full_pair_kernel(
         excluded_groups=np.where(
             group_count[group_index] <= 1, group_index, -1
         ),
+        algorithm_mode=algorithm_mode,
     )
-    if (
-        kernel.shape != (size, size)
-        or not np.isfinite(kernel).all()
-        or np.any(kernel < 0)
-        or not np.allclose(kernel, kernel.T, rtol=2e-12, atol=0)
-    ):
-        raise ValueError(
-            "pair kernels must be finite, nonnegative and symmetric"
-        )
-    first, second = np.triu_indices(size)
-    diagonal = first == second
-    same = subgroup[first] == subgroup[second]
-    pair_kernel = kernel[first, second]
-    represented = group_count[group_index[first[same]]]
-    pair_kernel[same] *= np.maximum(0, represented - 1) / represented
-    pair_kernel[diagonal] *= 0.5
-    return first, second, pair_kernel
+    return _pair_kernel_from_matrix(kernel, count, subgroup, pair_budget)
 
 
-def _get_pair_race(
-    strategy, state, density, temperature, pressure, volume, pair_budget
-):
-    """Return unordered pair indices, packet sizes and event frequencies (s⁻¹).
-
-    The material kernel includes the finite-member and diagonal corrections.
-    Each event consumes at most one member from either parent. The event
-    intensity includes the inverse of the packet size to preserve the
-    physical number loss when a parent carries fractional multiplicity.
-    """
-    first, second, pair_kernel = _get_full_pair_kernel(
-        strategy, state, density, temperature, pressure, pair_budget
-    )
-    count = state[1]
+def _get_pair_race_from_kernel(first, second, pair_kernel, count, volume):
+    """Compute packet sizes and event frequencies from pair kernels."""
     smaller_count = np.minimum(count[first], count[second])
     larger_count = np.maximum(count[first], count[second])
     diagonal = first == second
@@ -408,26 +762,42 @@ def _get_pair_race(
     return first, second, amount, hazard
 
 
-def _collide_cohorts(
+def _get_pair_race(
+    strategy,
+    state,
+    density,
+    temperature,
+    pressure,
+    volume,
+    pair_budget,
+    *,
+    algorithm_mode="optimized",
+):
+    """Return unordered pair indices, packet sizes and event frequencies (s⁻¹).
+
+    The material kernel includes the finite-member and diagonal corrections.
+    Each event consumes at most one member from either parent. The event
+    intensity includes the inverse of the packet size to preserve the
+    physical number loss when a parent carries fractional multiplicity.
+    """
+    first, second, pair_kernel = _get_full_pair_kernel(
+        strategy,
+        state,
+        density,
+        temperature,
+        pressure,
+        pair_budget,
+        algorithm_mode=algorithm_mode,
+    )
+    return _get_pair_race_from_kernel(
+        first, second, pair_kernel, state[1], volume
+    )
+
+
+def _collide_cohorts_with_delta(
     mass, count, charge, subgroup, origin, left, right, transferred, size_first
 ):
-    """Replace selected parent measures with a conservative point daughter.
-
-    Args:
-        mass: Wet component masses (kg/member).
-        count: Physical multiplicity per cohort.
-        charge: Elementary charges per member.
-        subgroup: Finite-population labels.
-        origin: Source shape edge or minus one for an existing daughter.
-        left: Index of the first parent.
-        right: Index of the second parent (can equal left).
-        transferred: Physical count of new daughters.
-        size_first: Whether to guard the linear cohort workspace.
-
-    Returns:
-        Updated wet masses, counts, charges, subgroup labels and origins in
-        stable order, with the new daughter appended after surviving parents.
-    """
+    """Replace selected parent measures with a conservative point daughter."""
     with np.errstate(over="raise", invalid="raise"):
         daughter_mass = mass[left] + mass[right]
     daughter_charge = int(charge[left]) + int(charge[right])
@@ -460,7 +830,49 @@ def _collide_cohorts(
     charge = np.append(charge[live], daughter_charge)
     subgroup = np.append(subgroup[live], next_group)
     origin = np.append(origin[live], -1)
-    return mass, count, charge, subgroup, origin
+    return (
+        mass,
+        count,
+        charge,
+        subgroup,
+        origin,
+        live,
+        daughter_mass,
+        daughter_charge,
+    )
+
+
+def _collide_cohorts(
+    mass, count, charge, subgroup, origin, left, right, transferred, size_first
+):
+    """Replace selected parent measures with a conservative point daughter.
+
+    Args:
+        mass: Wet component masses (kg/member).
+        count: Physical multiplicity per cohort.
+        charge: Elementary charges per member.
+        subgroup: Finite-population labels.
+        origin: Source shape edge or minus one for an existing daughter.
+        left: Index of the first parent.
+        right: Index of the second parent (can equal left).
+        transferred: Physical count of new daughters.
+        size_first: Whether to guard the linear cohort workspace.
+
+    Returns:
+        Updated wet masses, counts, charges, subgroup labels and origins in
+        stable order, with the new daughter appended after surviving parents.
+    """
+    return _collide_cohorts_with_delta(
+        mass,
+        count,
+        charge,
+        subgroup,
+        origin,
+        left,
+        right,
+        transferred,
+        size_first,
+    )[:5]
 
 
 @dataclass
@@ -487,7 +899,17 @@ class _FullPairProposal:
         return self.first[index], self.second[index], self.amount[index]
 
 
-def _build_proposal(process, state, density, temperature, pressure, volume):
+def _build_proposal(
+    process,
+    state,
+    density,
+    temperature,
+    pressure,
+    volume,
+    *,
+    pair_cache=None,
+    algorithm_mode="optimized",
+):
     """Choose the exact full table or the Brownian size envelope for a race.
 
     Args:
@@ -497,6 +919,9 @@ def _build_proposal(process, state, density, temperature, pressure, volume):
         temperature: Box air temperature (K).
         pressure: Box air pressure (Pa).
         volume: Physical box volume (m³).
+        pair_cache: Optional incremental pairwise kernel cache for optimized
+            full-pair execution.
+        algorithm_mode: Implementation mode: ``"optimized"`` or ``"reference"``.
 
     Returns:
         A fixed-state proposal carrying cumulative rates in inverse seconds.
@@ -510,6 +935,18 @@ def _build_proposal(process, state, density, temperature, pressure, volume):
         return BrownianSizeProposal.from_cohorts(
             mass, count, subgroup, density, temperature, pressure, volume
         )
+    if pair_cache is not None:
+        _, count, _, subgroup = state
+        first, second, pair_kernel = _pair_kernel_from_matrix(
+            pair_cache.kernel,
+            count,
+            subgroup,
+            process.statistical_max_pair_evaluations,
+        )
+        first, second, amount, hazard = _get_pair_race_from_kernel(
+            first, second, pair_kernel, count, volume
+        )
+        return _FullPairProposal(first, second, amount, np.cumsum(hazard))
     first, second, amount, hazard = _get_pair_race(
         process.coagulation_strategy,
         state,
@@ -518,11 +955,14 @@ def _build_proposal(process, state, density, temperature, pressure, volume):
         pressure,
         volume,
         process.statistical_max_pair_evaluations,
+        algorithm_mode=algorithm_mode,
     )
     return _FullPairProposal(first, second, amount, np.cumsum(hazard))
 
 
-def _advance_box(process, layout, index, duration, temperature, pressure):
+def _advance_box(  # noqa: C901
+    process, layout, index, duration, temperature, pressure
+):
     """Advance a detached physical box with ordered exponential waiting times.
 
     Args:
@@ -537,6 +977,9 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
         Updated statistical box and RNG continuation after a complete substep.
         A budget failure leaves the source population untouched.
     """
+    algorithm_mode = validate_algorithm_mode(
+        getattr(process, "algorithm_mode", "optimized")
+    )
     mass, count, charge, subgroup = layout.box_arrays(index)
     origin = np.arange(len(count), dtype=int)
     box = layout.template.boxes[index]
@@ -553,6 +996,19 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
     proposals = 0
     proposal = None
     size_first = process.statistical_sampler == "size_first"
+    pair_cache = None
+    if (
+        algorithm_mode == "optimized"
+        and not size_first
+        and count.sum() > 1
+        and len(count) * (len(count) + 1) // 2
+        <= process.statistical_max_pair_evaluations
+    ):
+        components = _pairwise_components(process.coagulation_strategy)
+        if components is not None:
+            pair_cache = _IncrementalPairCache.create(
+                components, mass, charge, density, temperature, pressure
+            )
     while elapsed < duration and count.sum() > 1:
         if proposal is None:
             proposal = _build_proposal(
@@ -562,7 +1018,11 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
                 temperature,
                 pressure,
                 volume,
+                pair_cache=pair_cache,
+                algorithm_mode=algorithm_mode,
             )
+        if not proposal.pair_prefix.size:
+            break
         total = proposal.pair_prefix[-1]
         if not np.isfinite(total):
             raise ValueError("nonfinite statistical collision frequency")
@@ -594,7 +1054,16 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
         proposal = None
         if events >= process.statistical_max_events:
             raise RuntimeError("statistical coagulation event budget exhausted")
-        mass, count, charge, subgroup, origin = _collide_cohorts(
+        (
+            mass,
+            count,
+            charge,
+            subgroup,
+            origin,
+            live,
+            daughter_mass,
+            daughter_charge,
+        ) = _collide_cohorts_with_delta(
             mass,
             count,
             charge,
@@ -605,6 +1074,10 @@ def _advance_box(process, layout, index, duration, temperature, pressure):
             transferred,
             size_first,
         )
+        if pair_cache is not None and not pair_cache.update(
+            live, daughter_mass, daughter_charge
+        ):
+            pair_cache = None
         events += 1
     result = layout.restore_box(
         index, mass, count, charge, origin, elapsed=duration
@@ -781,6 +1254,9 @@ def get_statistical_coagulation_rate(process, aerosol):
             aerosol.environment.temperature[index],
             aerosol.environment.pressure[index],
             process.statistical_max_pair_evaluations,
+            algorithm_mode=validate_algorithm_mode(
+                getattr(process, "algorithm_mode", "optimized")
+            ),
         )
         if not first.size:
             continue
