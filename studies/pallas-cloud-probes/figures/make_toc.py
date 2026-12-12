@@ -104,7 +104,10 @@ def draw():
     pair = df.filter(true_um=11.96875, nm=633)
     true = pair["true_um"][0]
     means = dict(pair.select("probe", "mean_um").iter_rows())
-    if not (means["F"] < 13 < means["I"] and (pair["registered"] == 1).all()):
+    if not (
+        means["F"] < 13 < means["I"]
+        and (pair["registered"] == 1).all(ignore_nulls=False)
+    ):
         raise ValueError("Recheck the illustrated cutoff against the trials.")
     with plt.style.context("particula.toc"):
         fig = plt.figure()
