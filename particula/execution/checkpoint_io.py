@@ -17,6 +17,7 @@ from particula.execution.archive import read_archive, write_archive
 from particula.execution.prepared_types import (
     SimulationCheckpoint,
     StatisticalCoagulationCheckpoint,
+    StatisticalSourceLossCheckpoint,
 )
 
 
@@ -68,6 +69,7 @@ def _types():
         FieldSpec,
         SimulationCheckpoint,
         StatisticalCoagulationCheckpoint,
+        StatisticalSourceLossCheckpoint,
         ResidentCheckpoint,
         CheckpointPayload,
         CommunicationCheckpointMetadata,
@@ -171,6 +173,13 @@ def _validate(checkpoint):
     from particula.execution.checkpoint import _preflight_restart
     from particula.execution.checkpoint_extensions import validate_envelope
 
+    if type(checkpoint) is StatisticalSourceLossCheckpoint:
+        from particula.execution.prepared_statistical_source_loss import (
+            validate_source_loss_checkpoint,
+        )
+
+        validate_source_loss_checkpoint(checkpoint)
+        return
     if type(checkpoint) is StatisticalCoagulationCheckpoint:
         from particula.execution.prepared_statistical_coagulation import (
             validate_checkpoint,

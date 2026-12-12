@@ -368,6 +368,17 @@ def _plan_coagulation_mechanisms(strategy: Any) -> _ProcessPlan:  # noqa: C901
 
 def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
     """Freeze neutral/charged chamber geometry and explicit electric fields."""
+    if aerosol.particles.distribution_type != "particle_resolved":
+        raise ValueError("prepared wall loss requires particle_resolved")
+    return _wall_loss_plan(process.wall_loss_strategy)
+
+
+def _wall_loss_plan(strategy, *, statistical=False):
+    """Freeze physical geometry and charge inputs for a native wall strategy.
+
+    Statistical kernels accept the native signed scalar field directly;
+    resolved rectangular kernels receive the frozen vector form.
+    """
     from particula.dynamics.wall_loss.wall_loss_strategies import (
         ChargedWallLossStrategy,
         CylindricalWallLossStrategy,
@@ -375,7 +386,6 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
         SphericalWallLossStrategy,
     )
 
-    strategy = process.wall_loss_strategy
     if type(strategy) not in (
         SphericalWallLossStrategy,
         RectangularWallLossStrategy,
@@ -383,8 +393,6 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
         CylindricalWallLossStrategy,
     ):
         raise ValueError("wall-loss strategy has no prepared GPU translation")
-    if aerosol.particles.distribution_type != "particle_resolved":
-        raise ValueError("prepared wall loss requires particle_resolved")
     strategy._validate_configuration()
     if type(strategy) is CylindricalWallLossStrategy:
         return _ProcessPlan(
@@ -409,7 +417,13 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
         else "rectangular"
     )
     field: Any = strategy.wall_electric_field if charged else 0.0
-    if geometry == "spherical":
+    if statistical and charged:
+        # A scalar is signed, whereas a field vector contributes its norm.
+        # Preserve that distinction in the prepared checkpoint fingerprint.
+        field = (
+            float(field) if np.ndim(field) == 0 else tuple(map(float, field))
+        )
+    elif geometry == "spherical":
         if np.ndim(field):
             raise ValueError("spherical GPU wall loss requires a scalar field")
         field = float(field)
@@ -417,7 +431,7 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
         if np.ndim(field) == 0:
             # CPU scalar fields have a signed magnitude; a vector norm cannot
             # represent a negative scalar without changing the drift model.
-            if field < 0:
+            if field < 0 and not statistical:
                 raise ValueError(
                     "rectangular GPU wall loss requires a vector field"
                 )

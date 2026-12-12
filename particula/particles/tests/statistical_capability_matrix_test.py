@@ -214,7 +214,7 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
         turb_size_first.prepare(aero, device="cpu", time_step=0.01)
     verified.add("coagulation_non_resolved_or_non_brownian_size_first")
 
-    # 5. nucleation -> rejected via _reject_statistical_dynamics / prepared
+    # Single source and loss steps are supported. Graph capture is not.
     aero = _make_statistical_aerosol()
     nuc = Nucleation(
         source_config=NucleationSourceConfig(
@@ -242,14 +242,6 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
             minimum_volume=np.array([1.0], dtype=np.float64),
         ),
     )
-    with pytest.raises(NotImplementedError, match="statistical particles"):
-        nuc.execute(aero, time_step=0.01)
-    with pytest.raises((NotImplementedError, ValueError)):
-        nuc.prepare(aero, device="cpu", time_step=0.01)
-    verified.add("nucleation")
-
-    # 6. wall_loss -> rejected via _reject_statistical_dynamics / prepared
-    aero = _make_statistical_aerosol()
     wl = WallLoss(
         SphericalWallLossStrategy(
             wall_eddy_diffusivity=1e-3,
@@ -257,18 +249,25 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
             distribution_type="particle_resolved",
         )
     )
-    with pytest.raises(NotImplementedError, match="statistical particles"):
-        wl.execute(aero, time_step=0.01)
-    with pytest.raises((NotImplementedError, ValueError)):
-        wl.prepare(aero, device="cpu", time_step=0.01)
-    verified.add("wall_loss")
-
-    # 7. dilution -> rejected via _reject_statistical_dynamics
-    aero = _make_statistical_aerosol()
     dil = Dilution(DilutionStrategy(coefficient=0.01))
-    with pytest.raises(NotImplementedError, match="statistical particles"):
-        dil.execute(aero, time_step=0.01)
-    verified.add("dilution")
+    for key, process in (
+        ("nucleation", nuc),
+        ("wall_loss", wl),
+        ("dilution", dil),
+    ):
+        entry = get_capability_entry(key)
+        assert (
+            entry.cpu,
+            entry.warp_cpu,
+            entry.cuda,
+            entry.prepared,
+            entry.checkpoint,
+        ) == ("qualified",) * 5
+        aero = _make_statistical_aerosol()
+        process.execute(aero, time_step=0.01)
+        with process.prepare(aero, device="cpu", time_step=0.01) as owner:
+            assert not hasattr(owner, "capture")
+        verified.add(key)
 
     # 8. prepared_coupled_pipeline -> rejected in prepare()
     aero = _make_statistical_aerosol()

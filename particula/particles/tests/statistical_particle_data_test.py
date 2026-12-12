@@ -140,8 +140,10 @@ def test_exact_ownership_bulk_cdfs_and_guards():
     with pytest.raises(ValueError, match="volume"):
         aerosol.particles = replacement
     aerosol.particles = population
-    with pytest.raises(NotImplementedError, match="statistical"):
-        Dilution(DilutionStrategy(1.0)).execute(aerosol, 1.0)
+    Dilution(DilutionStrategy(1.0)).execute(aerosol, 1.0)
+    np.testing.assert_allclose(
+        aerosol.particles.population.sum(), 3.75 * np.exp(-1)
+    )
     np.testing.assert_array_equal(
         source.population, [[2.5, 1.25, 0], [0, 0, 0]]
     )
@@ -453,8 +455,9 @@ def test_builder_converts_volume_from_litres():
     np.testing.assert_allclose(rebuilt.volume, [0.5, 2.0])
 
 
-def test_rejected_preparation_preserves_box_and_rng():
-    """Reject unsupported processes before creating a CUDA session."""
+def test_prepared_statistical_dilution_preserves_source_and_rng():
+    """Preparing and stepping a loss owner leaves its source untouched."""
+    pytest.importorskip("warp")
     population = _fit_test_population(_make_singleton_fixture(), capacity=2)
     aggregate = _build_test_aerosol(population)
     before = {
@@ -462,8 +465,8 @@ def test_rejected_preparation_preserves_box_and_rng():
         for name, value in _pack_statistical_state(population)[1].items()
     }
     process = Dilution(DilutionStrategy(0.001))
-    with pytest.raises(NotImplementedError, match="statistical particles"):
-        process.prepare(aggregate, device="cpu", time_step=1)
+    with process.prepare(aggregate, device="cpu", time_step=1) as owner:
+        owner.step()
     for field_name, field_array in _pack_statistical_state(population)[
         1
     ].items():

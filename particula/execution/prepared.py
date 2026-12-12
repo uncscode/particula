@@ -16,6 +16,9 @@ if TYPE_CHECKING:
     from particula.execution.prepared_statistical_coagulation import (
         PreparedStatisticalCoagulation,
     )
+    from particula.execution.prepared_statistical_source_loss import (
+        PreparedStatisticalSourceLoss,
+    )
 
 from particula.aerosol import Aerosol
 from particula.execution import Backend, Device
@@ -821,18 +824,66 @@ class PreparedSimulation:
 
 def _get_statistical_process(processes, registry):
     """Validate the process families available for a statistical population."""
-    from particula.dynamics import Coagulation, MassCondensation
+    from particula.dynamics import (
+        Coagulation,
+        Dilution,
+        MassCondensation,
+        Nucleation,
+        WallLoss,
+    )
 
     if (
         len(processes) != 1
         or registry is not None
-        or type(processes[0]) not in (Coagulation, MassCondensation)
+        or type(processes[0])
+        not in (Coagulation, MassCondensation, Nucleation, WallLoss, Dilution)
     ):
         raise NotImplementedError(
             "statistical particles support one native condensation "
-            "or coagulation process"
+            "or coagulation process, nucleation, wall loss or dilution"
         )
     return processes[0]
+
+
+def _prepare_statistical_owner(
+    process,
+    aerosol,
+    target,
+    dt,
+    initial_time,
+    root_seed,
+    logical_box_ids,
+    subcycling,
+    work_config,
+    reduction,
+):
+    """Prepare an owner for the native statistical slot layout."""
+    from particula.dynamics import Coagulation
+    from particula.execution.prepared_statistical_coagulation import (
+        PreparedStatisticalCoagulation,
+    )
+    from particula.execution.prepared_statistical_source_loss import (
+        PreparedStatisticalSourceLoss,
+    )
+
+    args = (
+        process,
+        aerosol,
+        target,
+        dt,
+        initial_time,
+        root_seed,
+        logical_box_ids,
+    )
+    if type(process) is Coagulation:
+        return PreparedStatisticalCoagulation.prepare(
+            *args, subcycling, work_config, reduction
+        )
+    if subcycling is not None or work_config is not None or reduction != "auto":
+        raise ValueError(
+            "source and loss owners require fixed source or loss controls"
+        )
+    return PreparedStatisticalSourceLoss.prepare(*args)
 
 
 def prepare_simulation(
@@ -849,7 +900,11 @@ def prepare_simulation(
     coagulation_work_config=None,
     coagulation_subcycling=None,
     time: float = 0.0,
-) -> PreparedSimulation | PreparedStatisticalCoagulation:
+) -> (
+    PreparedSimulation
+    | PreparedStatisticalCoagulation
+    | PreparedStatisticalSourceLoss
+):
     """Validate the ordered process plan before uploading native state."""
     from particula._cpu_batch import duration
     from particula.execution.gpu_session import _preflight_cpu_session
@@ -874,18 +929,14 @@ def prepare_simulation(
 
     statistical_layout = None
     if isinstance(aerosol.particles, StatisticalParticleData):
-        from particula.dynamics import Coagulation
+        from particula.dynamics import MassCondensation
         from particula.dynamics.condensation.statistical_condensation import (
             _get_node_aerosol,
         )
 
         process = _get_statistical_process(processes, process_registry)
-        if type(process) is Coagulation:
-            from particula.execution.prepared_statistical_coagulation import (
-                PreparedStatisticalCoagulation,
-            )
-
-            return PreparedStatisticalCoagulation.prepare(
+        if type(process) is not MassCondensation:
+            return _prepare_statistical_owner(
                 process,
                 aerosol,
                 target,

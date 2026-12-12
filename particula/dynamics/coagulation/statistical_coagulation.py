@@ -154,6 +154,7 @@ class StatisticalCoagulationLayout:
         flank_intervals=1,
         pair_budget=DEFAULT_MAX_PAIR_EVALUATIONS,
         max_cohorts=None,
+        max_ranks=1,
     ):
         """Bind one physical quadrature cohort per oriented mass flank.
 
@@ -162,6 +163,8 @@ class StatisticalCoagulationLayout:
             flank_intervals: Minimum equal-number subdivisions per fitted flank.
             pair_budget: Maximum unordered pairs admitted before refinement.
             max_cohorts: Optional linear limit in place of the full-pair bound.
+            max_ranks: Maximum fitted chemistry ranks per subgroup. Use None
+                to preserve all ranks during passive population loss.
 
         Returns:
             Independent packet geometry; each subgroup retains its joint
@@ -170,7 +173,8 @@ class StatisticalCoagulationLayout:
         template = particles.copy()
         template.validate_representation()
         shapes = tuple(
-            _get_condensation_shape(box.packet) for box in template.boxes
+            _get_condensation_shape(box.packet, max_ranks=max_ranks)
+            for box in template.boxes
         )
         for packet in shapes:
             validate_statistical_cohorts(

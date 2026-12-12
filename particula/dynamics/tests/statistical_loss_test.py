@@ -1,0 +1,310 @@
+"""Scientific and transactional checks for weighted chamber survival."""
+
+from copy import deepcopy
+
+import numpy as np
+import pytest
+from particula.dynamics import (
+    ChargedWallLossStrategy,
+    CylindricalWallLossStrategy,
+    Dilution,
+    DilutionStrategy,
+    RectangularWallLossStrategy,
+    SphericalWallLossStrategy,
+    WallLoss,
+)
+from particula.dynamics.statistical_loss import _binomial_survivors
+from particula.particles.tests.statistical_particle_data_test import (
+    _build_test_aerosol,
+    _fit_test_population,
+    _make_singleton_fixture,
+)
+
+
+def _population(*, integer=False):
+    """Return unequal independently charged parents and a second empty box."""
+    source = _make_singleton_fixture()
+    if integer:
+        source.population[0, :2] = [42, 79]
+    return _fit_test_population(source, capacity=2, buffer_capacity=1)
+
+
+def _wall_strategies():
+    """Return every native chamber geometry and both rectangular field forms."""
+    common = dict(
+        wall_eddy_diffusivity=0.031, distribution_type="particle_resolved"
+    )
+    return (
+        SphericalWallLossStrategy(chamber_radius=0.4, **common),
+        RectangularWallLossStrategy(
+            chamber_dimensions=(0.7, 1.1, 1.8), **common
+        ),
+        CylindricalWallLossStrategy(
+            chamber_radius=0.4, chamber_height=0.65, **common
+        ),
+        ChargedWallLossStrategy(
+            chamber_geometry="spherical",
+            chamber_radius=0.4,
+            wall_electric_field=2e5,
+            wall_potential=-8.0,
+            **common,
+        ),
+        ChargedWallLossStrategy(
+            chamber_geometry="rectangular",
+            chamber_dimensions=(0.7, 1.1, 1.8),
+            wall_electric_field=(2e5, -3e4, 5e4),
+            wall_potential=-8.0,
+            **common,
+        ),
+        ChargedWallLossStrategy(
+            chamber_geometry="rectangular",
+            chamber_dimensions=(0.7, 1.1, 1.8),
+            wall_electric_field=-2e5,
+            wall_potential=8.0,
+            **common,
+        ),
+    )
+
+
+def _inventories(aerosol):
+    """Measure physical sink quantities independently of the implementation."""
+    p = aerosol.particles
+    return dict(
+        number=p.population.sum(axis=1),
+        dry_species_mass=p.species_mass_inventory,
+        water_mass=p.water_mass_inventory,
+        charge=p.charge_inventory,
+        gas_mass=aerosol.gas.concentration * p.volume[:, None],
+    )
+
+
+def _assert_budget(before, after, sink):
+    """Check each per-box budget including signed charge with cancellation."""
+    for name in before:
+        np.testing.assert_allclose(
+            after[name] + sink[name],
+            before[name],
+            rtol=2e-13,
+            atol=1e-13 if name == "charge" else 0,
+            err_msg=name,
+        )
+
+
+def test_dilution_exact_gas_particle_and_restart_shape():
+    """Compare multi-step dilution with its analytic exponential decay."""
+    aerosol = _build_test_aerosol(_population())
+    aerosol.gas.concentration[:] = [[3e-7], [7e-5]]
+    before = _inventories(aerosol)
+    seeds = [box.rng.copy() for box in aerosol.particles.boxes]
+    process = Dilution(DilutionStrategy(0.02))
+    np.testing.assert_allclose(
+        process.rate(aerosol),
+        -0.02 * before["number"] / aerosol.particles.volume,
+    )
+    process.execute(aerosol, 25.0, sub_steps=5)
+    after = _inventories(aerosol)
+    for name in after:
+        np.testing.assert_allclose(
+            after[name],
+            before[name] * np.exp(-0.5),
+            rtol=1e-13,
+            atol=1e-15 if name == "charge" else 0,
+        )
+    _assert_budget(before, after, process.last_statistical_sink)
+    for box, seed in zip(aerosol.particles.boxes, seeds, strict=True):
+        assert box.clock == 25.0
+        np.testing.assert_array_equal(box.rng, seed)
+    process.execute(aerosol, 0.0)
+    assert all(not v.any() for v in process.last_statistical_sink.values())
+    process.execute(aerosol, 100000.0)
+    assert all(len(box.weight) == 0 for box in aerosol.particles.boxes)
+    assert not aerosol.gas.concentration.any()
+
+
+@pytest.mark.parametrize("strategy", _wall_strategies())
+def test_statistical_walls_against_resolved_member_coefficients(strategy):
+    """Resolve wet matter and signed charge consistently for every geometry."""
+    aerosol = _build_test_aerosol(_population())
+    aerosol.gas.concentration[:] = 2e-7
+    source = _make_singleton_fixture()
+    from particula.particles.particle_data import ParticleData
+
+    resolved = ParticleData(
+        masses=source.masses[:1],
+        population=source.population[:1],
+        charge=source.charge[:1],
+        density=source.density,
+        volume=source.volume[:1],
+        distribution_type="particle_resolved",
+    )
+    coefficients = strategy.loss_coefficient(resolved, 290.0, 1e5)[:2]
+    before = _inventories(aerosol)
+    process = WallLoss(strategy)
+    expected = source.population[0, :2] * np.exp(-400.0 * coefficients)
+    np.testing.assert_allclose(
+        process.rate(aerosol)[0],
+        -(source.population[0, :2] @ coefficients) / source.volume[0],
+    )
+    process.execute(aerosol, 400.0, sub_steps=2)
+    np.testing.assert_allclose(
+        aerosol.particles.population[0, :2], expected, rtol=1e-13
+    )
+    assert np.all(process.last_statistical_sink["gas_mass"] == 0)
+    _assert_budget(before, _inventories(aerosol), process.last_statistical_sink)
+
+
+def test_binomial_mean_and_variance_and_counter():
+    """Verify physical-member variance over independent seeded ensembles."""
+    size, population, survival = 3072, 30, 0.41
+    samples = []
+    for seed in range(size):
+        key = np.random.SeedSequence(seed).generate_state(1, dtype=np.uint64)[0]
+        count, cursor = _binomial_survivors(
+            population, -np.log(survival), int(key), 19
+        )
+        assert cursor == 19 + population
+        samples.append(count)
+    expected = population * survival * (1 - survival)
+    assert abs(np.mean(samples) - population * survival) < 5 * np.sqrt(
+        expected / size
+    )
+    assert abs(np.var(samples, ddof=1) - expected) < 5 * expected * np.sqrt(
+        2 / (size - 1)
+    )
+    assert _binomial_survivors(30, 0.0, 0, 19) == (30.0, 19)
+    assert _binomial_survivors(30, 2000.0, 0, 19) == (0.0, 19)
+
+
+def test_fractional_binomial_rejection_rolls_back_all_boxes_and_gas():
+    """A bad second parcel cannot publish early gas, particle or RNG updates."""
+    population = _population(integer=True)
+    population.boxes = (population.boxes[0], deepcopy(population.boxes[0]))
+    population.boxes[1].weight[0] = 0.125
+    aerosol = _build_test_aerosol(population)
+    aerosol.gas.concentration[:] = 1e-6
+    before = _inventories(aerosol)
+    original = population.boxes
+    process = Dilution(DilutionStrategy(0.04), statistical_survival="binomial")
+    with pytest.raises(ValueError, match="integral"):
+        process.execute(aerosol, 10.0)
+    for name, value in _inventories(aerosol).items():
+        np.testing.assert_array_equal(value, before[name])
+    assert population.boxes is original
+    assert process.last_statistical_sink is None
+
+
+def test_integral_survival_stays_integral_after_repeated_refits():
+    """An integer physical count remains eligible for the next native draw."""
+    aerosol = _build_test_aerosol(_population(integer=True))
+    process = Dilution(DilutionStrategy(0.01), statistical_survival="binomial")
+    for _ in range(100):
+        process.execute(aerosol, 1)
+        counts = aerosol.particles.population
+        np.testing.assert_array_equal(counts, np.floor(counts))
+    assert counts.sum() < 80
+
+
+@pytest.mark.parametrize("count,depth", [(1e100, 750), (1e100, 740), (1, 706)])
+def test_tiny_representable_survivors_retain_their_flank(count, depth):
+    """Retain the shape when absolute survival fits but its fraction underflows."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    fit = _one_flank()
+    fit.boxes[0].weight[:] = count
+    aerosol = _build_test_aerosol(fit)
+    aerosol.gas.concentration[:] = count
+    process = Dilution(DilutionStrategy(1.0))
+    process.execute(aerosol, depth)
+    expected = float(np.longdouble(count) * np.exp(-np.longdouble(depth)))
+    assert expected > 0
+    np.testing.assert_allclose(
+        fit.population.sum(), expected, rtol=1e-13, atol=0
+    )
+    np.testing.assert_allclose(
+        aerosol.gas.concentration, expected, rtol=1e-13, atol=0
+    )
+    assert fit.boxes[0].row_ids.tolist() == [71]
+
+
+def test_binomial_cost_limit_is_atomic():
+    """Reject huge central binomials without starting a prohibitively long draw."""
+    population = _population(integer=True)
+    population.boxes[0].weight[0] = 2**40
+    aerosol = _build_test_aerosol(population)
+    aerosol.gas.concentration[:] = 1
+    before = population.boxes
+    process = Dilution(DilutionStrategy(1.0), statistical_survival="binomial")
+    with pytest.raises(ValueError, match="work limit"):
+        process.execute(aerosol, 0.7)
+    assert before is population.boxes
+    np.testing.assert_array_equal(aerosol.gas.concentration, 1)
+
+
+@pytest.mark.parametrize("depth", [708.0, 744.0, 745.0])
+def test_expected_loss_rejects_subnormal_particles_before_mutation(depth):
+    """A positive unrepresentable endpoint aborts the particle and gas step."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    aerosol = _build_test_aerosol(_one_flank())
+    aerosol.gas.concentration[:] = 1
+    before = aerosol.particles.boxes
+    process = Dilution(DilutionStrategy(1.0))
+    with pytest.raises(ValueError, match="MIN_POSITIVE_COUNT"):
+        process.execute(aerosol, depth)
+    assert aerosol.particles.boxes is before
+    assert process.last_statistical_sink is None
+    np.testing.assert_array_equal(aerosol.gas.concentration, 1)
+
+
+@pytest.mark.parametrize("process", ["emission", "dilution"])
+@pytest.mark.parametrize("backend", ["native", "cpu", "cuda:0"])
+def test_fitted_chemistry_spectrum_survives_source_and_uniform_loss(
+    process, backend
+):
+    """Adding pure water or applying uniform loss preserves the dry chemistry CDF."""
+    from particula.dynamics.nucleation.statistical_source import (
+        emit_statistical_particles,
+    )
+    from particula.particles.tests.statistical_shape_compression_test import (
+        _make_multispecies_plume,
+    )
+
+    _, particles = _make_multispecies_plume(n_members=600, capacity=24)
+    particles.buffer_capacity = 1
+    diameter = np.array([1e-6])
+    fraction = np.linspace(0, 1, 101)
+    before = particles.get_distributions(0, diameter, fraction)[
+        "species_by_fraction"
+    ]
+    water_source = [0, 0, 0, 1e-18]
+    dilution = Dilution(DilutionStrategy(0.25))
+    if backend == "native":
+        if process == "emission":
+            emit_statistical_particles(particles, 4, water_source)
+        else:
+            dilution.execute(_build_test_aerosol(particles), 1.0)
+    else:
+        wp = pytest.importorskip("warp")
+        if backend == "cuda:0" and not wp.is_cuda_available():
+            pytest.skip("physical CUDA unavailable")
+        from particula.gpu.statistical_loss import WarpStatisticalLoss
+        from particula.gpu.statistical_source import WarpStatisticalSource
+
+        if process == "emission":
+            source = WarpStatisticalSource(particles, device=backend)
+            source.emit(4, water_source)
+            particles = source.to_cpu()
+        else:
+            loss = WarpStatisticalLoss(particles, device=backend)
+            gas = wp.array(np.zeros((1, 1)), device=backend)
+            loss.step(dilution, 290, 1e5, 1, gas_concentration=gas)
+            particles = loss.to_cpu()
+    expected = before if process == "emission" else before * np.exp(-0.25)
+    observed = particles.get_distributions(0, diameter, fraction)[
+        "species_by_fraction"
+    ]
+    np.testing.assert_allclose(observed, expected, rtol=5e-12, atol=1e-28)

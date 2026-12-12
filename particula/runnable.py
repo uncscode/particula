@@ -18,7 +18,7 @@ Examples:
 """
 
 from copy import copy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import numpy as np
 
@@ -40,9 +40,24 @@ if TYPE_CHECKING:
     from particula.execution.prepared_statistical_coagulation import (
         PreparedStatisticalCoagulation,
     )
+    from particula.execution.prepared_statistical_source_loss import (
+        PreparedStatisticalSourceLoss,
+    )
     from particula.execution.prepared_types import (
         SimulationCheckpoint,
         StatisticalCoagulationCheckpoint,
+        StatisticalSourceLossCheckpoint,
+    )
+
+    PreparedOwner: TypeAlias = (
+        PreparedSimulation
+        | PreparedStatisticalCoagulation
+        | PreparedStatisticalSourceLoss
+    )
+    PreparedCheckpoint: TypeAlias = (
+        SimulationCheckpoint
+        | StatisticalCoagulationCheckpoint
+        | StatisticalSourceLossCheckpoint
     )
 
 
@@ -196,7 +211,7 @@ class RunnableABC:
         coagulation_work_config=None,
         coagulation_subcycling=None,
         time: float = 0.0,
-    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
+    ) -> "PreparedOwner":
         """Upload native state once and prepare supported resident GPU physics.
 
         Args:
@@ -241,13 +256,13 @@ class RunnableABC:
 
     def resume(
         self,
-        checkpoint: "SimulationCheckpoint | StatisticalCoagulationCheckpoint",
+        checkpoint: "PreparedCheckpoint",
         *,
         backend: "Backend | None" = None,
         device: str | None = None,
         process_registry=None,
         retry_subcycling=None,
-    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
+    ) -> "PreparedOwner":
         """Resume exact saved state using the same process configuration.
 
         Args:
@@ -441,7 +456,7 @@ class RunnableSequence:
         coagulation_work_config=None,
         coagulation_subcycling=None,
         time: float = 0.0,
-    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
+    ) -> "PreparedOwner":
         """Upload native state once and prepare supported resident GPU physics.
 
         Args:
@@ -486,13 +501,13 @@ class RunnableSequence:
 
     def resume(
         self,
-        checkpoint: "SimulationCheckpoint | StatisticalCoagulationCheckpoint",
+        checkpoint: "PreparedCheckpoint",
         *,
         backend: "Backend | None" = None,
         device: str | None = None,
         process_registry=None,
         retry_subcycling=None,
-    ) -> "PreparedSimulation | PreparedStatisticalCoagulation":
+    ) -> "PreparedOwner":
         """Resume exact saved state using the same process configuration.
 
         Args:

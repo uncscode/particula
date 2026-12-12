@@ -56,7 +56,7 @@ Native radius PDFs and the measured-density setter stay on the CPU.
 Fractional weights are supported by dilution, particle mass transfer, and
 resolved wall loss. For resolved Brownian coagulation, equal positive active
 weights within each box may be fractional. A wall-loss event removes the
-whole weight of the selected representative. Prepared nucleation injects neutral unit-count events with integral
+whole weight of the selected representative. Prepared particle-resolved nucleation injects neutral unit-count events with integral
 demand and explicit capacity policies. Their evolving compatibility matters;
 see [failure boundaries](prepared.md#evolving-compatibility-and-failure).
 Prepared atmospheric coagulation additionally requires unit counts, reference
@@ -201,7 +201,7 @@ process adapters):
 | `StatisticalParcelHandoff` (`ParcelRK23`, `ParcelROS3`) | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
 | `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
 | `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
-| `Nucleation`, `WallLoss`, `Dilution` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
 | Coupled `MassCondensation \| Coagulation` (prepared) | qualified (sequential) | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 
 ## Adaptive statistical condensation
@@ -221,3 +221,54 @@ host-controlled checkpoint saves the original shape and the adaptive
 controller for exact restart on the same device. The resident box has its
 own controller-reset interface. For stage forcing and supported
 thermodynamic laws, see [Numerical integration](../processes/numerical-integration.md).
+
+## Statistical sources and losses
+
+When a source or loss first receives a fitted parcel, it retains all distinct
+chemistry ranks in each subgroup. Emitting pure water therefore preserves the
+existing cumulative dry species mass at every composition threshold. Uniform
+expected dilution scales that spectrum by the survival factor.
+
+Prepare one `Nucleation`, `WallLoss` or `Dilution` runnable on a fitted
+statistical aerosol. A source owner keeps particle slots on the selected Warp
+device, evaluates native source configuration with host gas and environment,
+and commits mapped gas depletion and particle admission together. A loss
+owner keeps both particle counts and the full gas concentration array on the
+device. Each completed step observes per-box budgets on the host.
+The spherical chamber uses the native Debye-function approximation on each
+backend. In a spherical chamber qualification case, native CPU predicted
+0.079% fewer first-hour wall removals than Warp. The CUDA result agreed with
+independent quadrature for the same flank radii.
+
+```python
+from particula.dynamics import Dilution, DilutionStrategy
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+
+flush = Dilution(DilutionStrategy(coefficient=1 / 600))
+with flush.prepare(aerosol, device="cuda:0", time_step=30) as simulation:
+    simulation.run(2)
+    removed_gas_kg = simulation.process_diagnostics()["gas_mass"]
+    save_checkpoint(simulation.checkpoint(), "flush.npz")
+
+with flush.resume(load_checkpoint("flush.npz")) as continued:
+    continued.step()
+    aerosol_after_90_seconds = continued.snapshot()
+```
+
+`process_diagnostics()` returns the last local operation's detached ledger.
+The source returns a `StatisticalSourceLedger`; the sink returns a mapping of
+particle and gas losses. A fresh or resumed owner has no local step history.
+Restart preserves the fitted geometry, multiplicities, gas, clock and random
+continuation. A fresh binomial `prepare()` initializes new streams from
+`root_seed` and the logical box IDs. Reusing the same seed and IDs at each
+handoff repeats the initial random sequence. Keep the owner or resume its
+checkpoint for exact continuation. Use distinct seeds for independent
+segments. Use the same process configuration and device.
+
+For direct execution use `WarpStatisticalSource` in
+`particula.gpu.statistical_source` and `WarpStatisticalLoss` in
+`particula.gpu.statistical_loss`. A direct sink takes an explicit device
+float64 gas concentration matrix with shape (boxes, gas species). To switch
+between statistical source, growth, collision and loss owners, take a native
+snapshot and pass it to the next process. That handoff transfers fitted slots.
+[Particle sources](../processes/nucleation.md#birth-and-emission-into-statistical-particles) · [Wall deposition](../processes/wall-loss.md#wall-deposition-of-statistical-particles) · [Dilution](../processes/dilution.md#dilution-of-a-statistical-parcel)
