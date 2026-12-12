@@ -8,6 +8,7 @@ an explicit regression target; requesting CUDA never falls back to the CPU.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from math import isfinite
 from numbers import Integral
 from threading import RLock
 from typing import TYPE_CHECKING, Any, Callable
@@ -38,6 +39,7 @@ class PreparedSimulation:
     automatic download. Instances serialize their own operations.
     """
 
+    _chemistry_start_clocks: tuple[float, ...]
     _statistical_layout: Any
     _statistical_particles: Any
     _wp: Any
@@ -171,6 +173,7 @@ class PreparedSimulation:
         result._extension_fields = None
         result._extension_state = {}
         result._host_context = None
+        result._chemistry_start_clocks = ()
         result._statistical_layout = None
         result._statistical_particles = None
         result._stream = wp.Stream(target) if target.is_cuda else None
@@ -201,6 +204,19 @@ class PreparedSimulation:
                     to_warp_statistical_particles,
                 )
 
+                if (
+                    type(plans[0]) is _RegisteredPlan
+                    and plans[0].configuration.extension_id
+                    == "particula.statistical_chemistry"
+                ):
+                    # Snapshots and restarts reconstruct each clock from its
+                    # original value plus the owner's accumulated duration.
+                    self._chemistry_start_clocks = tuple(
+                        {
+                            float(box.clock)
+                            for box in self._statistical_layout.template.boxes
+                        }
+                    )
                 self._statistical_particles = to_warp_statistical_particles(
                     self._statistical_layout.template,
                     device=self.device.native,
@@ -347,6 +363,25 @@ class PreparedSimulation:
         """Report whether owned resources have been released."""
         return self._closed
 
+    def _validate_chemistry_clocks(self) -> None:
+        """Require every particle clock to advance before launching chemistry.
+
+        A zero-duration call is a no-op. Gas-only mechanisms leave particle
+        clocks unchanged. Check the same sums used by snapshot restoration,
+        including the elapsed seconds recovered from any checkpoint.
+
+        Raises:
+            ValueError: A positive interval rounds away or overflows in a box.
+        """
+        if not self._chemistry_start_clocks or not self._time_step:
+            return
+        elapsed = float(self._guard.simulated_time)
+        next_elapsed = elapsed + self._time_step
+        for start in self._chemistry_start_clocks:
+            next_clock = start + next_elapsed
+            if not isfinite(next_clock) or next_clock <= start + elapsed:
+                raise ValueError("statistical chemistry clock cannot advance")
+
     def step(self) -> None:
         """Advance one frozen process sequence.
 
@@ -360,6 +395,7 @@ class PreparedSimulation:
             self._require_active()
             if self._operations is None:
                 raise RuntimeError("prepared process plan has not been bound")
+            self._validate_chemistry_clocks()
             token = self._guard.begin_step(self._time_step)
             restored = False
             try:

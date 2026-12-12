@@ -95,6 +95,7 @@ def test_native_gas_chemistry(device, method):
     state.particles = StatisticalParticleData.from_resolved(
         state.particles, species=("core",), capacity=1
     )
+    state.particles.boxes[1].clock = 1e25
     with process.prepare(state, device=device, time_step=0.05) as owner:
         if device.startswith("cuda"):
             with pytest.raises(ValueError, match="capture"):
@@ -197,3 +198,53 @@ def test_resident_nonuniform_composition(device):
         np.testing.assert_array_equal(
             actual.packet["node_count"], expected.packet["node_count"]
         )
+
+
+def _check_rejected_clock(owner):
+    """A failed clock check must leave the prepared session observable."""
+    before = owner.snapshot()
+    steps = owner.completed_steps
+    elapsed = owner.simulated_time
+    with pytest.raises(ValueError, match="chemistry clock cannot advance"):
+        owner.step()
+    assert owner.completed_steps == steps
+    assert owner.simulated_time == elapsed
+    after = owner.snapshot()
+    np.testing.assert_array_equal(
+        after.gas.concentration, before.gas.concentration
+    )
+    np.testing.assert_array_equal(
+        after.particles.species_mass_inventory,
+        before.particles.species_mass_inventory,
+    )
+    assert [box.clock for box in after.particles.boxes] == [
+        box.clock for box in before.particles.boxes
+    ]
+
+
+def test_unrepresentable_particle_clock(device):
+    """A second box with a large clock prevents uptake in either box."""
+    state, resolved, columns = experiment("uptake")
+    process = _fit(state, resolved, columns)
+    state.particles.boxes[1].clock = 1e25
+    with process.prepare(state, device=device, time_step=0.0) as idle:
+        idle.step()
+        assert idle.snapshot().particles.boxes[1].clock == 1e25
+    with process.prepare(state, device=device, time_step=0.1) as owner:
+        if device.startswith("cuda"):
+            owner.capture()
+        _check_rejected_clock(owner)
+
+
+def test_clock_spacing_changes_after_restart(device):
+    """A step reaches a power of two where the next step rounds away."""
+    state, resolved, columns = experiment("bulk")
+    process = _fit(state, resolved, columns)
+    state.particles.boxes[1].clock = 2.0**50 - 0.125
+    with process.prepare(state, device=device, time_step=0.125) as owner:
+        owner.step()
+        assert owner.snapshot().particles.boxes[1].clock == 2.0**50
+        saved = owner.checkpoint()
+        _check_rejected_clock(owner)
+    with process.resume(saved) as resumed:
+        _check_rejected_clock(resumed)
