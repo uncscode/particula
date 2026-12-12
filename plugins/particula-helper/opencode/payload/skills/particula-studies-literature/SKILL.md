@@ -67,6 +67,13 @@ Use the three hours while informative work remains. A first successful fit leave
 
 ## Analyze the results
 
+Use Polars for study tables and NumPy arrays at simulation and plotting
+boundaries. Use explicit join keys, units, time zones and sort order. Check
+duplicate keys, missing values, interval endpoints and any interpolation
+against the source data. Keep published scripts and downloads runnable with
+`particula[data]` for tabular work. Avoid pandas imports and conversions.
+List any additional scientific dependencies in the reproduction steps.
+
 1. Read run metadata and numerical outputs before interpreting plots. Establish units, distribution representation, radius/diameter convention, species and process configuration.
 2. Check NaN/Inf, negative concentrations/masses, number and mass trends, and the correct open/closed-system inventory. Condensation exchanges gas/particle mass; coagulation changes number while conserving mass in the ideal closed model. Boundary losses or sources require explicit budgets.
 3. Distinguish per-bin counts, PDFs and dN/dlogD; integrate with appropriate widths and Jacobians. Never sum a continuous density as though it were per-bin counts.

@@ -14,6 +14,13 @@ for the adaptable format and visual requirements. Use
 
 ## Scope and write
 
+Use Polars for study tables and NumPy arrays at simulation and plotting
+boundaries. Use explicit join keys, units, time zones and sort order. Check
+duplicate keys, missing values, interval endpoints and any interpolation
+against the source data. Keep published scripts and downloads runnable with
+`particula[data]` for tabular work. Avoid pandas imports and conversions.
+List any additional scientific dependencies in the reproduction steps.
+
 Use the [drafting and editing roles](../../references/drafting-and-editing.md)
 for a new example or substantial prose revision. The page owner approves the
 brief and integrates the edited narrative into the maintained Python cells.
