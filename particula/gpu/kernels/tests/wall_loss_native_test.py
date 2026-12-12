@@ -287,6 +287,7 @@ def _launch_retained_wall_loss_kernel(state, device):
                 config.chamber_radius or 0.0,
                 *dimensions,
                 0 if config.geometry == "spherical" else 1,
+                0.0,  # no normal electric field in neutral mode
             ]
         )
     elif config.geometry == "spherical":

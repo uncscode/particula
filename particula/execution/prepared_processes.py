@@ -385,18 +385,51 @@ def _plan_wall_loss(process: Any, aerosol: Aerosol) -> _ProcessPlan:
     return _wall_loss_plan(process.wall_loss_strategy)
 
 
+def _coupled_wall_plan(strategy, geometry):
+    """Preserve the physical chamber, axis and signed field for restart."""
+    values = dict(
+        geometry=geometry,
+        mode="coupled",
+        field_axis=strategy.field_axis,
+        wall_electric_field=float(strategy.wall_electric_field),
+        wall_eddy_diffusivity=float(strategy.wall_eddy_diffusivity),
+    )
+    if geometry == "rectangular":
+        values["chamber_dimensions"] = tuple(
+            map(float, strategy.chamber_dimensions)
+        )
+    else:
+        values["chamber_radius"] = float(strategy.chamber_radius)
+        if geometry == "cylindrical":
+            values["chamber_height"] = float(strategy.chamber_height)
+    return _ProcessPlan("wall_loss", tuple(values.items()))
+
+
 def _wall_loss_plan(strategy, *, statistical=False):
     """Freeze physical geometry and charge inputs for a native wall strategy.
 
-    Statistical kernels accept the native signed scalar field directly;
-    resolved rectangular kernels receive the frozen vector form.
+    Coupled films preserve the signed scalar and axis on both paths.
+    Only the original charged rectangular kernel requires a vector.
     """
     from particula.dynamics.wall_loss.wall_loss_strategies import (
         ChargedWallLossStrategy,
+        CoupledCylindricalWallLossStrategy,
+        CoupledRectangularWallLossStrategy,
+        CoupledSphericalWallLossStrategy,
         CylindricalWallLossStrategy,
         RectangularWallLossStrategy,
         SphericalWallLossStrategy,
     )
+
+    coupled = {
+        CoupledSphericalWallLossStrategy: "spherical",
+        CoupledRectangularWallLossStrategy: "rectangular",
+        CoupledCylindricalWallLossStrategy: "cylindrical",
+    }
+    if type(strategy) in coupled:
+        strategy._validate_configuration()
+        geometry = coupled[type(strategy)]
+        return _coupled_wall_plan(strategy, geometry)
 
     if type(strategy) not in (
         SphericalWallLossStrategy,

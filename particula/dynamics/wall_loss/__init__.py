@@ -1,9 +1,9 @@
 """Wall loss utilities, strategies, builders, and factory.
 
-Provides particle wall-loss strategies and builders for neutral spherical,
-rectangular, and upright cylindrical chambers. Includes charged wall loss with
-image-charge enhancement even at zero wall potential, optional electric-field
-drift, and deterministic or particle-resolved helpers.
+Spheres, rectangular chambers and upright circular cylinders support
+neutral deposition and coupled diffusion with uniform horizontal electric
+drift. The separate charged strategy for spheres and boxes includes image
+forces even at zero wall potential.
 """
 
 from .rate import (
@@ -19,6 +19,15 @@ from .wall_loss_builders import (
     ChargedWallLossBuilder as ChargedWallLossBuilder,
 )
 from .wall_loss_builders import (
+    CoupledCylindricalWallLossBuilder as CoupledCylindricalWallLossBuilder,
+)
+from .wall_loss_builders import (
+    CoupledRectangularWallLossBuilder as CoupledRectangularWallLossBuilder,
+)
+from .wall_loss_builders import (
+    CoupledSphericalWallLossBuilder as CoupledSphericalWallLossBuilder,
+)
+from .wall_loss_builders import (
     CylindricalWallLossBuilder as CylindricalWallLossBuilder,
 )
 from .wall_loss_builders import (
@@ -32,6 +41,15 @@ from .wall_loss_factories import (
 )
 from .wall_loss_strategies import (
     ChargedWallLossStrategy as ChargedWallLossStrategy,
+)
+from .wall_loss_strategies import (
+    CoupledCylindricalWallLossStrategy as CoupledCylindricalWallLossStrategy,
+)
+from .wall_loss_strategies import (
+    CoupledRectangularWallLossStrategy as CoupledRectangularWallLossStrategy,
+)
+from .wall_loss_strategies import (
+    CoupledSphericalWallLossStrategy as CoupledSphericalWallLossStrategy,
 )
 from .wall_loss_strategies import (
     CylindricalWallLossStrategy as CylindricalWallLossStrategy,
@@ -55,10 +73,16 @@ __all__ = [
     "RectangularWallLossStrategy",
     "CylindricalWallLossStrategy",
     "ChargedWallLossStrategy",
+    "CoupledCylindricalWallLossStrategy",
+    "CoupledRectangularWallLossStrategy",
+    "CoupledSphericalWallLossStrategy",
     "SphericalWallLossBuilder",
     "RectangularWallLossBuilder",
     "CylindricalWallLossBuilder",
     "ChargedWallLossBuilder",
+    "CoupledCylindricalWallLossBuilder",
+    "CoupledRectangularWallLossBuilder",
+    "CoupledSphericalWallLossBuilder",
     "WallLossFactory",
     "get_rectangle_wall_loss_rate",
     "get_spherical_wall_loss_rate",

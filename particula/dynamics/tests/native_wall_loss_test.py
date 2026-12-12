@@ -7,6 +7,9 @@ import numpy.testing as npt
 import pytest
 from particula.dynamics import (
     ChargedWallLossStrategy,
+    CoupledCylindricalWallLossStrategy,
+    CoupledRectangularWallLossStrategy,
+    CoupledSphericalWallLossStrategy,
     RectangularWallLossStrategy,
     SphericalWallLossStrategy,
 )
@@ -17,12 +20,37 @@ FAMILIES = [
     "rectangular",
     "charged_spherical",
     "charged_rectangular",
+    "charged_coupled",
+    "charged_coupled_cylinder",
+    "charged_coupled_sphere",
 ]
 KINDS = ["discrete", "continuous_pdf", "particle_resolved"]
 
 
 def _strategy(family, kind):
     parameters = {"wall_eddy_diffusivity": 1e-3, "distribution_type": kind}
+    if family == "charged_coupled_sphere":
+        return CoupledSphericalWallLossStrategy(
+            **parameters,
+            chamber_radius=0.5,
+            field_axis="y",
+            wall_electric_field=-500.0,
+        )
+    if family == "charged_coupled_cylinder":
+        return CoupledCylindricalWallLossStrategy(
+            **parameters,
+            chamber_radius=0.5,
+            chamber_height=0.8,
+            field_axis="y",
+            wall_electric_field=-500.0,
+        )
+    if family == "charged_coupled":
+        return CoupledRectangularWallLossStrategy(
+            **parameters,
+            chamber_dimensions=(1.0, 0.6, 0.3),
+            field_axis="x",
+            wall_electric_field=500.0,
+        )
     if "charged" in family:
         return ChargedWallLossStrategy(
             **parameters,
@@ -77,7 +105,7 @@ def _unchanged(particle, before):
 def _constant(strategy, monkeypatch, value=0.2):
     name = (
         "compute_coefficient_from_arrays"
-        if isinstance(strategy, ChargedWallLossStrategy)
+        if hasattr(strategy, "compute_coefficient_from_arrays")
         else "loss_coefficient_for_particles"
     )
     monkeypatch.setattr(
@@ -540,7 +568,7 @@ def test_non_native_particles_reject_before_coefficient_or_writer(
     _unchanged(particle, before)
 
 
-@pytest.mark.parametrize("geometry", ["spherical", "rectangular"])
+@pytest.mark.parametrize("geometry", ["spherical", "rectangular", "coupled"])
 def test_charge_free_array_interface_has_no_implicit_particle_charge(geometry):
     """Charge must be supplied explicitly; preceding evaluations create no cache."""
     particle = _particle()

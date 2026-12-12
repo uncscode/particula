@@ -104,6 +104,100 @@ def get_spherical_wall_loss_coefficient(
     ) + settling_speed / (4 * chamber_radius / 3)
 
 
+# Integrate one symmetry sector in normalized angle (cylinder) or
+# direction cosine (sphere). Warp freezes the same nodes and weights.
+_nodes, _weights = np.polynomial.legendre.leggauss(32)
+_FILM_NODES = (_nodes + 1) / 2
+_FILM_WEIGHTS = _weights / 2
+
+
+def _curved_film_speed(
+    speed: NDArray[np.float64],
+    velocity: NDArray[np.float64],
+    *,
+    cylinder: bool,
+) -> NDArray[np.float64]:
+    """Average the two-face law over opposing curved surface normals [m/s].
+
+    For x equal to the absolute normal velocity divided by twice the
+    neutral film speed, x*coth(x) splits into projected drift and a residual
+    2x/expm1(2x). Beyond x=20 the residual is below 2e-16. Integrating only
+    the remaining interval resolves the narrow arc near tangency even at
+    very strong drift. Loop over nodes to bound memory for large populations.
+
+    Args:
+        speed: Neutral diffusion speed [m/s] for each particle, shape (n,).
+        velocity: Horizontal drift for a cylinder or resultant of drift and
+            settling for a sphere [m/s], shape (n,).
+        cylinder: Average the cylinder side wall if true, else the sphere.
+
+    Returns:
+        Mean deposition speeds [m/s], shape (n,).
+    """
+    magnitude = np.abs(velocity)
+    limit = np.divide(
+        40 * speed, magnitude, out=np.ones_like(speed), where=magnitude != 0
+    )
+    limit = np.minimum(limit, 1.0)
+    if cylinder:
+        limit = np.arcsin(limit)
+    residual = np.zeros_like(speed)
+    for node, weight in zip(_FILM_NODES, _FILM_WEIGHTS, strict=True):
+        projection = node * limit
+        if cylinder:
+            projection = np.sin(projection)
+        pe = magnitude * projection / speed
+        residual += weight * np.divide(
+            pe, np.expm1(pe), out=np.ones_like(pe), where=pe != 0
+        )
+    if cylinder:
+        mean = (magnitude + 2 * speed * limit * residual) / np.pi
+    else:
+        mean = magnitude / 4 + speed * limit * residual
+    return np.where(magnitude == 0, speed, mean)
+
+
+def _absorbing_face_velocities(
+    diffusion_speed: NDArray[np.float64],
+    drift: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Return deposition speeds [m/s] on the low and high coordinate faces.
+
+    Each absorbing film has resistance 1/u, with u the neutral one-face
+    diffusion speed. For outward drift v the steady speed is v/(1-exp(-v/u)).
+    Evaluate the collecting face first so even strong drift requires only
+    negative exponential arguments. The sum equals |v| coth(|v|/(2u)).
+
+    Args:
+        diffusion_speed: Positive neutral speed u [m/s], shape (n,).
+        drift: Signed velocity toward the high coordinate [m/s], shape (n,).
+
+    Returns:
+        Low- and high-face speeds [m/s], each of shape (n,).
+    """
+    speed = np.abs(drift)
+    with np.errstate(over="ignore", under="ignore"):
+        peclet = speed / diffusion_speed
+        collecting = np.divide(
+            speed,
+            -np.expm1(-peclet),
+            out=diffusion_speed.copy(),
+            where=peclet != 0,
+        )
+        opposing = collecting * np.exp(-peclet)
+    # For x = Pe/2 near zero, retain the shared quadratic enhancement
+    # and the equal and opposite linear shifts of the two faces.
+    small = peclet < 1e-4
+    if np.any(small):
+        mean = diffusion_speed[small] * (1 + peclet[small] ** 2 / 12)
+        collecting[small] = mean + speed[small] / 2
+        opposing[small] = mean - speed[small] / 2
+    return (
+        np.where(drift < 0, collecting, opposing),
+        np.where(drift < 0, opposing, collecting),
+    )
+
+
 def get_rectangle_wall_loss_coefficient(
     wall_eddy_diffusivity: Union[float, NDArray[np.float64]],
     diffusion_coefficient: Union[float, NDArray[np.float64]],

@@ -7,20 +7,15 @@ objects with explicit distribution metadata. Implementations are
 provided for spherical, rectangular, and upright cylindrical chambers.
 
 Strategies require explicitly tagged single-box ``ParticleData``.
-Native PMF/PDF values are densities at unit volume; resolved values are counts
-and rates use count/volume. Native steps preserve caller-owned arrays and stage
-updates before publication. Facade inputs are no longer supported.
+Discrete and resolved populations store counts. A radius PDF stores
+represented number per metre of radius. Dividing by air volume [m³] gives
+the corresponding density c. For each slot, the wall loss rate is -k c,
+where k is the nonnegative deposition coefficient [s⁻¹]. Native steps
+stage updates before writing to caller-owned arrays.
 
-The wall loss rate is modeled as a first-order size dependent loss
-process
-
-.. math::
-
-    L = -k (Dp) c,
-
-where :math:`L` is the wall loss rate [#/m^3 s],
-:math:`k` is the wall loss coefficient [1/s], and :math:`c` is the
-particle number concentration [#/m^3].
+Coupled strategies project uniform horizontal electric drift and settling
+onto absorbing walls. They use signed charge numbers from the current
+particle data. Only the separate charged strategy includes image forces.
 
 References:
     Crump, J. G., & Seinfeld, J. H. (1981). Turbulent deposition and
@@ -35,7 +30,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula.dynamics.properties.wall_loss_coefficient import (
+    _absorbing_face_velocities,
+    _curved_film_speed,
     get_cylindrical_wall_loss_coefficient,
+    get_rectangle_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient_via_system_state,
     get_spherical_wall_loss_coefficient_via_system_state,
 )
@@ -50,7 +48,7 @@ from particula.particles.properties.diffusion_coefficient import (
 from particula.particles.properties.settling_velocity import (
     get_particle_settling_velocity_via_system_state,
 )
-from particula.util.constants import ELEMENTARY_CHARGE_VALUE
+from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE
 from particula.util.validate_inputs import validate_inputs
 
 from . import _native
@@ -395,16 +393,22 @@ class SphericalWallLossStrategy(WallLossStrategy):
     ) -> Union[float, NDArray[np.float64]]:
         """Return the spherical wall loss coefficient for the given state.
 
-        The coefficient is computed from the system state using
-        :func:`get_spherical_wall_loss_coefficient_via_system_state`.
+        The neutral strategy uses the spherical Debye approximation.
+        The coupled strategy also reads the current particle charges and
+        integrates the resultant drift over the sphere.
 
         Args:
-            particle: Native particle data providing radius and density.
-            temperature: Gas temperature [K].
-            pressure: Gas pressure [Pa].
+            particle: Single-box particle data matching the distribution type.
+                Coupled loss uses the signed charge number in each slot.
+            temperature: Positive gas temperature [K].
+            pressure: Positive gas pressure [Pa].
 
         Returns:
-            Wall loss coefficient [1/s].
+            Loss coefficients [s⁻¹] of shape (n_slots,).
+
+        Raises:
+            TypeError: If particle is not native ParticleData.
+            ValueError: For invalid state, configuration or gas conditions.
         """
         return _native.coefficient(self, particle, temperature, pressure)
 
@@ -963,12 +967,17 @@ class RectangularWallLossStrategy(WallLossStrategy):
         """Return the rectangular wall loss coefficient for the state.
 
         Args:
-            particle: Native particle data providing radius and density.
-            temperature: Gas temperature [K].
-            pressure: Gas pressure [Pa].
+            particle: Single-box particle data matching the distribution type.
+                Coupled loss uses the signed charge number in each slot.
+            temperature: Positive gas temperature [K].
+            pressure: Positive gas pressure [Pa].
 
         Returns:
-            Wall loss coefficient [1/s] for each particle bin.
+            Loss coefficients [s⁻¹] of shape (n_slots,).
+
+        Raises:
+            TypeError: If particle is not native ParticleData.
+            ValueError: For invalid state, configuration or gas conditions.
         """
         return _native.coefficient(self, particle, temperature, pressure)
 
@@ -981,9 +990,9 @@ class RectangularWallLossStrategy(WallLossStrategy):
     ) -> NDArray[np.float64]:
         """Return wall loss coefficient for provided particle properties.
 
-        This method is used for particle-resolved simulations to evaluate
-        coefficients on active particles without reconstructing the full
-        representation.
+        This charge-free interface assumes neutral particles. Use
+        compute_coefficient_from_arrays on the coupled strategy to supply
+        signed charge numbers.
 
         Args:
             particle_radius: Particle radii [m].
@@ -1003,6 +1012,154 @@ class RectangularWallLossStrategy(WallLossStrategy):
             chamber_dimensions=self.chamber_dimensions,
         )
         return np.asarray(coefficient)
+
+
+class _CoupledFilm(WallLossStrategy):
+    """Common charge-aware transport for a uniform horizontal field."""
+
+    field_axis: str
+    wall_electric_field: float
+
+    @abstractmethod
+    def _integrate_films(self, diffusion, settling, speed, drift):
+        """Integrate the normal flux over the specific chamber surface."""
+
+    def _validate_configuration(self) -> None:
+        super()._validate_configuration()
+        if not isinstance(self.field_axis, str) or self.field_axis not in (
+            "x",
+            "y",
+        ):
+            raise ValueError("field_axis must be 'x' or 'y'")
+        _native._scalar(self.wall_electric_field, "wall_electric_field")
+
+    def compute_coefficient_from_arrays(
+        self,
+        particle_radius: NDArray[np.float64],
+        particle_density: NDArray[np.float64],
+        particle_charge: NDArray[np.float64],
+        temperature: float,
+        pressure: float,
+    ) -> NDArray[np.float64]:
+        """Return the whole-chamber loss coefficient [s⁻¹] for each particle.
+
+        Args:
+            particle_radius: Positive radii [m], shape (n,).
+            particle_density: Positive material densities [kg/m³], shape (n,).
+            particle_charge: Signed elementary charges per particle, shape (n,).
+            temperature: Positive gas temperature [K].
+            pressure: Positive gas pressure [Pa].
+
+        Returns:
+            Loss coefficients [s⁻¹] of shape (n,). Reversing charge exchanges
+            the collecting and opposing surfaces and preserves total loss.
+
+        Raises:
+            ValueError: For invalid inputs or unrepresentable transport.
+        """
+        self._validate_configuration()
+        _native._scalar(temperature, "temperature", positive=True)
+        _native._scalar(pressure, "pressure", positive=True)
+        radius = np.asarray(particle_radius)
+        density = np.asarray(particle_density)
+        charge = np.asarray(particle_charge)
+        if radius.ndim != 1 or not (
+            radius.shape == density.shape == charge.shape
+        ):
+            raise ValueError(
+                "radius, density and charge must be matching vectors"
+            )
+        for values in (radius, density, charge):
+            if values.dtype.kind not in "iuf" or not np.isfinite(values).all():
+                raise ValueError("wall-loss inputs must be finite real vectors")
+
+        if np.any(radius <= 0) or np.any(density <= 0):
+            raise ValueError("radius and density must be positive")
+        radius = radius.astype(np.float64, copy=False)
+        density = density.astype(np.float64, copy=False)
+        charge = charge.astype(np.float64, copy=False)
+        diffusion = get_diffusion_coefficient_via_system_state(
+            particle_radius=radius, temperature=temperature, pressure=pressure
+        )
+        settling = get_particle_settling_velocity_via_system_state(
+            particle_radius=radius,
+            particle_density=density,
+            temperature=temperature,
+            pressure=pressure,
+        )
+        # Einstein relation uses the same slip-corrected mechanical mobility
+        # as Brownian transport, including its pressure dependence.
+        mobility = diffusion / (BOLTZMANN_CONSTANT * temperature)
+        with np.errstate(over="ignore", invalid="ignore"):
+            drift = (
+                charge
+                * ELEMENTARY_CHARGE_VALUE
+                * mobility
+                * self.wall_electric_field
+            )
+            speed = 2 * np.sqrt(self.wall_eddy_diffusivity * diffusion) / np.pi
+        if not np.all(np.isfinite(drift) & np.isfinite(speed) & (speed > 0)):
+            raise ValueError("wall transport velocities must be representable")
+        coefficient = self._integrate_films(diffusion, settling, speed, drift)
+        if not np.isfinite(coefficient).all():
+            raise ValueError("wall loss coefficient must be finite")
+        return np.asarray(coefficient)
+
+
+class CoupledRectangularWallLossStrategy(
+    _CoupledFilm, RectangularWallLossStrategy
+):
+    """Couple diffusion and electric drift across one vertical wall pair.
+
+    The field is uniform and the two absorbing films are identical. Particle
+    charge is signed in elementary charges. There is no image force or wall
+    potential. The other four faces retain the neutral rectangular law.
+    See Crump and Seinfeld (1981), doi:10.1016/0021-8502(81)90036-7, for
+    neutral transport and the process guide for the two-film derivation.
+    """
+
+    def __init__(
+        self,
+        wall_eddy_diffusivity: float,
+        chamber_dimensions: tuple[float, float, float],
+        *,
+        field_axis: str,
+        wall_electric_field: float,
+        distribution_type: str = "discrete",
+    ) -> None:
+        """Configure a signed, uniform field normal to opposing side walls.
+
+        Args:
+            wall_eddy_diffusivity: Positive near-wall eddy coefficient [s⁻¹].
+            chamber_dimensions: Positive length, width and height [m].
+            field_axis: "x" along length or "y" along width.
+            wall_electric_field: Signed field along that axis [V/m].
+            distribution_type: Native discrete, continuous_pdf or
+                particle_resolved population.
+
+        Raises:
+            ValueError: For invalid geometry, field, mixing or representation.
+        """
+        _validate_chamber_dimensions(chamber_dimensions)
+        super().__init__(
+            wall_eddy_diffusivity, chamber_dimensions, distribution_type
+        )
+        self.field_axis = field_axis
+        self.wall_electric_field = wall_electric_field
+        self._validate_configuration()
+
+    def _integrate_films(self, diffusion, settling, speed, drift):
+        """Replace the neutral loss on the field-aligned wall pair [s⁻¹]."""
+        neutral = get_rectangle_wall_loss_coefficient(
+            self.wall_eddy_diffusivity,
+            diffusion,
+            settling,
+            self.chamber_dimensions,
+        )
+        low, high = _absorbing_face_velocities(speed, drift)
+        spacing = self.chamber_dimensions[0 if self.field_axis == "x" else 1]
+        # Replace exactly one pair. At zero drift the correction is exactly 0.
+        return neutral + (low + high - 2 * speed) / spacing
 
 
 class CylindricalWallLossStrategy(WallLossStrategy):
@@ -1036,7 +1193,21 @@ class CylindricalWallLossStrategy(WallLossStrategy):
     def loss_coefficient(
         self, particle: ParticleData, temperature: float, pressure: float
     ) -> NDArray[np.float64]:
-        """Return the loss coefficient [s^-1] for each native slot."""
+        """Return the cylindrical loss coefficient for each native slot.
+
+        Args:
+            particle: Single-box particle data matching the distribution type.
+                Coupled loss uses the signed charge number in each slot.
+            temperature: Positive gas temperature [K].
+            pressure: Positive gas pressure [Pa].
+
+        Returns:
+            Loss coefficients [s⁻¹] of shape (n_slots,).
+
+        Raises:
+            TypeError: If particle is not native ParticleData.
+            ValueError: For invalid state, configuration or gas conditions.
+        """
         return _native.coefficient(self, particle, temperature, pressure)
 
     def loss_coefficient_for_particles(
@@ -1046,7 +1217,17 @@ class CylindricalWallLossStrategy(WallLossStrategy):
         temperature: float,
         pressure: float,
     ) -> NDArray[np.float64]:
-        """Return loss coefficients [s^-1] for particle radii and densities."""
+        """Return neutral cylindrical loss coefficients for particle arrays.
+
+        Args:
+            particle_radius: Positive particle radii [m].
+            particle_density: Positive material densities [kg/m³].
+            temperature: Positive gas temperature [K].
+            pressure: Positive gas pressure [Pa].
+
+        Returns:
+            Loss coefficients [s⁻¹] broadcast over the particle inputs.
+        """
         diffusion = get_diffusion_coefficient_via_system_state(
             particle_radius=particle_radius,
             temperature=temperature,
@@ -1067,3 +1248,135 @@ class CylindricalWallLossStrategy(WallLossStrategy):
                 self.chamber_height,
             )
         )
+
+
+class CoupledSphericalWallLossStrategy(_CoupledFilm, SphericalWallLossStrategy):
+    """Integrate the resultant of horizontal drift and settling on a sphere.
+
+    The uniform field is projected onto the local outward normal. Rotational
+    symmetry permits the same surface average for either horizontal axis.
+    The full surface integral also applies at zero charge. It can differ
+    slightly from the neutral strategy's numerical Debye approximation.
+    Image forces and wall potential are excluded.
+    """
+
+    def __init__(
+        self,
+        wall_eddy_diffusivity: float,
+        chamber_radius: float,
+        *,
+        field_axis: str,
+        wall_electric_field: float,
+        distribution_type: str = "discrete",
+    ) -> None:
+        """Configure a sphere in a uniform horizontal field.
+
+        Args:
+            wall_eddy_diffusivity: Positive near-wall eddy coefficient [s⁻¹].
+            chamber_radius: Positive internal radius [m].
+            field_axis: Horizontal axis, "x" or "y".
+            wall_electric_field: Finite signed field along that axis [V/m].
+            distribution_type: Native discrete, continuous_pdf or
+                particle_resolved population.
+
+        Raises:
+            ValueError: For invalid geometry, field, mixing or representation.
+        """
+        self.field_axis = field_axis
+        self.wall_electric_field = wall_electric_field
+        super().__init__(
+            wall_eddy_diffusivity, chamber_radius, distribution_type
+        )
+        self._validate_configuration()
+
+    def _integrate_films(self, diffusion, settling, speed, drift):
+        """Integrate the combined drift over all surface normals [s⁻¹]."""
+        resultant = np.hypot(settling, drift)
+        return (
+            3
+            * _curved_film_speed(speed, resultant, cylinder=False)
+            / self.chamber_radius
+        )
+
+    def loss_coefficient_for_particles(
+        self, particle_radius, particle_density, temperature, pressure
+    ) -> NDArray[np.float64]:
+        """Evaluate the full spherical surface integral for neutral particles.
+
+        Use compute_coefficient_from_arrays to supply signed charge numbers.
+
+        Args:
+            particle_radius: Positive particle radii [m], shape (n,).
+            particle_density: Positive material densities [kg/m³], shape (n,).
+            temperature: Positive gas temperature [K].
+            pressure: Positive gas pressure [Pa].
+
+        Returns:
+            Loss coefficients [s⁻¹] of shape (n,).
+
+        Raises:
+            ValueError: For invalid inputs or unrepresentable transport.
+        """
+        return self.compute_coefficient_from_arrays(
+            particle_radius,
+            particle_density,
+            np.zeros_like(particle_radius),
+            temperature,
+            pressure,
+        )
+
+
+class CoupledCylindricalWallLossStrategy(
+    _CoupledFilm, CylindricalWallLossStrategy
+):
+    """Average horizontal electric drift around an upright circular cylinder.
+
+    The field has no normal component on the absorbing floor and ceiling.
+    Only the side wall responds to the field. Both horizontal axes give the
+    same integrated loss. Image forces and wall potential are excluded.
+    """
+
+    def __init__(
+        self,
+        wall_eddy_diffusivity: float,
+        chamber_radius: float,
+        chamber_height: float,
+        *,
+        field_axis: str,
+        wall_electric_field: float,
+        distribution_type: str = "discrete",
+    ) -> None:
+        """Configure a closed upright cylinder in a uniform horizontal field.
+
+        Args:
+            wall_eddy_diffusivity: Positive near-wall eddy coefficient [s⁻¹].
+            chamber_radius: Positive internal radius [m].
+            chamber_height: Positive internal height [m].
+            field_axis: Horizontal axis, "x" or "y".
+            wall_electric_field: Finite signed field along that axis [V/m].
+            distribution_type: Native discrete, continuous_pdf or
+                particle_resolved population.
+
+        Raises:
+            ValueError: For invalid geometry, field, mixing or representation.
+        """
+        self.field_axis = field_axis
+        self.wall_electric_field = wall_electric_field
+        super().__init__(
+            wall_eddy_diffusivity,
+            chamber_radius,
+            chamber_height,
+            distribution_type,
+        )
+
+    def _integrate_films(self, diffusion, settling, speed, drift):
+        """Replace the side-wall flux and retain neutral cap loss [s⁻¹]."""
+        neutral = get_cylindrical_wall_loss_coefficient(
+            self.wall_eddy_diffusivity,
+            diffusion,
+            settling,
+            self.chamber_radius,
+            self.chamber_height,
+        )
+        side = _curved_film_speed(speed, drift, cylinder=True)
+        return neutral + 2 * (side - speed) / self.chamber_radius

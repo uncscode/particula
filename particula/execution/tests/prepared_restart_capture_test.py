@@ -12,6 +12,7 @@ from particula.dynamics import (
     Dilution,
     DilutionStrategy,
     WallLoss,
+    WallLossFactory,
 )
 from particula.dynamics.tests.native_runnable_test import state
 from particula.dynamics.wall_loss.wall_loss_strategies import (
@@ -73,6 +74,23 @@ def scenario(name):
             distribution_type="particle_resolved",
         )
     )
+    if name.startswith("coupled_"):
+        geometry = {
+            "coupled_rectangular": dict(chamber_dimensions=(0.7, 1.1, 1.3)),
+            "coupled_spherical": dict(chamber_radius=0.4),
+            "coupled_cylindrical": dict(chamber_radius=0.4, chamber_height=0.9),
+        }
+        strategy = WallLossFactory().get_strategy(
+            name,
+            dict(
+                **geometry[name],
+                distribution_type="particle_resolved",
+                wall_eddy_diffusivity=0.04,
+                field_axis="y",
+                wall_electric_field=-25000.0,
+            ),
+        )
+        return initial, WallLoss(strategy), 600.0
     choices = {
         "dilution": dilution,
         "coagulation": coagulation,
@@ -99,6 +117,9 @@ def canonical_equal(left, right):
         "dilution",
         "coagulation",
         "wall_loss",
+        "coupled_rectangular",
+        "coupled_cylindrical",
+        "coupled_spherical",
         "condensation",
         "binary_bat",
         "nucleation",
@@ -247,6 +268,9 @@ def test_restart_rechecks_evolved_equal_count_capability(device, monkeypatch):
         "dilution",
         "coagulation",
         "wall_loss",
+        "coupled_rectangular",
+        "coupled_cylindrical",
+        "coupled_spherical",
         "condensation",
         "binary_bat",
         "nucleation",

@@ -40,7 +40,14 @@ def _chamber(process, dilution):
         else:
             dimensions = values["chamber_dimensions"]
         chamber.length, chamber.width, chamber.height = dimensions
-    if values["mode"] == "charged":
+    if values["mode"] == "coupled":
+        chamber.field = values["wall_electric_field"]
+        if geometry == "cylindrical":
+            chamber.kind = 3
+            chamber.radius = values["chamber_radius"]
+        elif geometry == "rectangular" and values["field_axis"] == "y":
+            chamber.length, chamber.width = chamber.width, chamber.length
+    elif values["mode"] == "charged":
         chamber.charged = 1
         chamber.field = strategy._resolve_electric_field()
         chamber.scale = strategy._geometry_scale

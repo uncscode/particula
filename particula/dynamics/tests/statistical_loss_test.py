@@ -6,6 +6,9 @@ import numpy as np
 import pytest
 from particula.dynamics import (
     ChargedWallLossStrategy,
+    CoupledCylindricalWallLossStrategy,
+    CoupledRectangularWallLossStrategy,
+    CoupledSphericalWallLossStrategy,
     CylindricalWallLossStrategy,
     Dilution,
     DilutionStrategy,
@@ -38,6 +41,25 @@ def _wall_strategies():
         SphericalWallLossStrategy(chamber_radius=0.4, **common),
         RectangularWallLossStrategy(
             chamber_dimensions=(0.7, 1.1, 1.8), **common
+        ),
+        CoupledSphericalWallLossStrategy(
+            chamber_radius=0.4,
+            field_axis="x",
+            wall_electric_field=2e4,
+            **common,
+        ),
+        CoupledCylindricalWallLossStrategy(
+            chamber_radius=0.4,
+            chamber_height=0.65,
+            field_axis="y",
+            wall_electric_field=-2e4,
+            **common,
+        ),
+        CoupledRectangularWallLossStrategy(
+            chamber_dimensions=(0.7, 1.1, 1.8),
+            field_axis="y",
+            wall_electric_field=-2e4,
+            **common,
         ),
         CylindricalWallLossStrategy(
             chamber_radius=0.4, chamber_height=0.65, **common
@@ -308,3 +330,45 @@ def test_fitted_chemistry_spectrum_survives_source_and_uniform_loss(
         "species_by_fraction"
     ]
     np.testing.assert_allclose(observed, expected, rtol=5e-12, atol=1e-28)
+
+
+def test_coupled_fixed_size_survival_and_deposited_inventories():
+    """Unequal opposite charges deposit a net signed charge at fixed wet size."""
+    source = _make_singleton_fixture()
+    source.masses[0, :2] = np.array([1.0, 2.0, 0.5]) * 1e-18
+    source.population[0, :2] = [600.0, 400.0]
+    source.charge[0, :2] = [-1.0, 1.0]
+    aerosol = _build_test_aerosol(
+        _fit_test_population(source, capacity=2, buffer_capacity=1)
+    )
+    strategy = CoupledRectangularWallLossStrategy(
+        0.05,
+        (0.8, 1.2, 1.1),
+        field_axis="x",
+        wall_electric_field=5000.0,
+        distribution_type="particle_resolved",
+    )
+    coefficient = strategy.compute_coefficient_from_arrays(
+        source.radii[0, :2],
+        source.effective_density[0, :2],
+        source.charge[0, :2],
+        290.0,
+        1e5,
+    )
+    np.testing.assert_array_equal(coefficient[0], coefficient[1])
+    survival = np.exp(-coefficient[0] * 3600)
+    assert 0.1 < survival < 0.9
+    process = WallLoss(strategy)
+    before = _inventories(aerosol)
+    process.execute(aerosol, 3600, sub_steps=4)
+    sink = process.last_statistical_sink
+    after = _inventories(aerosol)
+    _assert_budget(before, after, sink)
+    assert sink["charge"][0] < 0
+    for name in ("number", "dry_species_mass", "water_mass", "charge"):
+        np.testing.assert_allclose(
+            after[name], before[name] * survival, rtol=2e-13
+        )
+        np.testing.assert_allclose(
+            sink[name], before[name] * (1 - survival), rtol=2e-13
+        )

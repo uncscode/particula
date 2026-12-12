@@ -12,6 +12,7 @@ from particula.gpu.dynamics.wall_loss_funcs import (
     _combine_charged_wall_loss_coefficient_wp,
     _electric_field_drift_from_viscosity_wp,
     _image_charge_enhancement_wp,
+    coupled_wall_loss_coefficient_from_transport_wp,
     rectangle_wall_loss_coefficient_from_transport_wp,
     spherical_wall_loss_coefficient_from_transport_wp,
 )
@@ -47,7 +48,7 @@ class Chamber:
 
     kind: (
         wp.int32
-    )  # 0 dilution, 1 spherical, 2 rectangular or equivalent cylinder
+    )  # 0 dilution, 1 sphere, 2 box or neutral cylinder, 3 coupled cylinder
     charged: wp.int32
     coefficient: wp.float64
     eddy: wp.float64
@@ -79,6 +80,26 @@ def _wall_rate(
     path = molecule_mean_free_path_wp(
         _MOLECULAR_WEIGHT_AIR, temperature, pressure, viscosity, _GAS_CONSTANT
     )
+    if (
+        chamber.charged == 0
+        and chamber.field != wp.float64(0.0)
+        and charge != wp.float64(0.0)
+    ):
+        return coupled_wall_loss_coefficient_from_transport_wp(
+            chamber.eddy,
+            radius,
+            density,
+            temperature,
+            viscosity,
+            path,
+            charge,
+            chamber.field,
+            chamber.kind - 1,
+            chamber.radius,
+            chamber.length,
+            chamber.width,
+            chamber.height,
+        )
     coefficient = wp.float64(0.0)
     if chamber.kind == 1:
         coefficient = spherical_wall_loss_coefficient_from_transport_wp(
