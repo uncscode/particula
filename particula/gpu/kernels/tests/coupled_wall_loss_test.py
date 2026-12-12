@@ -53,7 +53,7 @@ def strategy(request):
 
 @pytest.mark.parametrize("field", [0.0, -1e-8, 250.0, -25000.0, 1e7])
 def test_coupled_device_coefficients(device, strategy, field):
-    """Compare actual integrated device hazards at one second over size and sign."""
+    """Compare one-second device hazards across sizes and charge signs."""
     strategy.wall_electric_field = field
     radius = np.geomspace(8e-9, 3e-6, 65)
     density = np.linspace(800.0, 1900.0, len(radius))

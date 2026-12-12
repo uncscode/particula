@@ -72,7 +72,7 @@ class WallLossFactory(StrategyFactoryABC):
                 accepts wall_potential and a rectangular field vector.
 
         Returns:
-            The configured wall loss strategy.
+            WallLossStrategy: The configured wall loss strategy.
 
         Raises:
             ValueError: If ``strategy_type`` is unknown or parameters are
