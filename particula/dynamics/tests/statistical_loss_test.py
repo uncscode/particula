@@ -333,7 +333,7 @@ def test_fitted_chemistry_spectrum_survives_source_and_uniform_loss(
 
 
 def test_coupled_fixed_size_survival_and_deposited_inventories():
-    """Unequal opposite charges deposit a net signed charge at fixed wet size."""
+    """Check net charge deposition for opposite charges at fixed wet size."""
     source = _make_singleton_fixture()
     source.masses[0, :2] = np.array([1.0, 2.0, 0.5]) * 1e-18
     source.population[0, :2] = [600.0, 400.0]

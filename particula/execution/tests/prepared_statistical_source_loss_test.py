@@ -272,7 +272,7 @@ def test_prepared_charged_wall_rejects_changed_field_on_resume(device):
     ["coupled_spherical", "coupled_cylindrical", "coupled_rectangular"],
 )
 def test_prepared_coupled_statistical_wall_restart(device, geometry):
-    """Preserve wet survival, signed charge and field identity across restart."""
+    """Preserve wet survival, signed charge and field across restart."""
     from copy import deepcopy
 
     from particula.dynamics import WallLoss

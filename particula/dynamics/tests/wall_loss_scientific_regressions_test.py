@@ -276,7 +276,7 @@ def _film_flux(outward_velocity, u):
 @pytest.mark.parametrize("axis", ["x", "y"])
 @pytest.mark.parametrize("field", [-260.0, 260.0])
 def test_coupled_rectangle_matches_six_independent_films(axis, field):
-    """Use different lengths and a finite settling flux to detect double counts."""
+    """Use unequal lengths and settling to detect double counting."""
     dimensions = (1.5, 0.4, 0.7)
     eddy = 0.12
     radii = np.array([30, 85, 200]) * 1e-9
@@ -313,7 +313,7 @@ def test_coupled_rectangle_matches_six_independent_films(axis, field):
 
 
 def test_coupled_zero_and_extreme_drift_limits():
-    """Neutral recovery, small-x expansion and one collecting wall at large x."""
+    """Test neutral recovery and the weak and strong drift limits."""
     dimensions = (0.4, 0.7, 1.5)
     args = (np.array([30e-9, 200e-9]), np.array([1300.0, 900.0]))
     neutral = RectangularWallLossStrategy(0.1, dimensions)
@@ -390,7 +390,7 @@ def test_coupled_rejects_invalid_controls(axis, field):
 @pytest.mark.parametrize("geometry", ["spherical", "cylindrical"])
 @pytest.mark.parametrize("field", [0.0, -175.0, 430.0])
 def test_curved_films_against_independent_surface_flux(geometry, field):
-    """Integrate one-face fluxes over all normals, including the cylinder caps."""
+    """Integrate flux over all normals, including the cylinder caps."""
     radius = 120e-9
     density = 1600.0
     eddy = 0.025
@@ -457,7 +457,7 @@ def test_curved_films_against_independent_surface_flux(geometry, field):
 
 
 def test_curved_film_grazing_arc_and_projected_area_limits():
-    """Resolve the grazing region through the asymptotic projected-area limit."""
+    """Check grazing incidence and the projected-area limit."""
     from particula.dynamics.properties.wall_loss_coefficient import (
         _curved_film_speed,
     )

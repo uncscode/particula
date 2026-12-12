@@ -1299,7 +1299,11 @@ class CoupledSphericalWallLossStrategy(_CoupledFilm, SphericalWallLossStrategy):
         )
 
     def loss_coefficient_for_particles(
-        self, particle_radius, particle_density, temperature, pressure
+        self,
+        particle_radius: NDArray[np.float64],
+        particle_density: NDArray[np.float64],
+        temperature: float,
+        pressure: float,
     ) -> NDArray[np.float64]:
         """Evaluate the full spherical surface integral for neutral particles.
 
