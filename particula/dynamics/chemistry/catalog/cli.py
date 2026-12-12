@@ -10,9 +10,11 @@ from particula.dynamics.chemistry.catalog.store import ChemistryCatalog
 
 
 def main(argv=None):
-    """Run particula chem import, search, show or export."""
+    """Run environment diagnostics or a chemistry catalog command."""
     parser = argparse.ArgumentParser(prog="particula")
-    top = parser.add_subparsers(required=True)
+    top = parser.add_subparsers(dest="group", required=True)
+    doctor = top.add_parser("doctor", help="inspect installed capabilities")
+    doctor.add_argument("--json", action="store_true", help="write JSON")
     chem = top.add_parser("chem")
     commands = chem.add_subparsers(dest="command", required=True)
     fetch = commands.add_parser(
@@ -55,6 +57,14 @@ def main(argv=None):
             "--json", action="store_true", help="write machine-readable JSON"
         )
     args = parser.parse_args(argv)
+    if args.group == "doctor":
+        from particula._doctor import run
+
+        return run(as_json=args.json)
+    return _chem(args, parser)
+
+
+def _chem(args, parser):
     try:
         catalog = ChemistryCatalog()
         if args.command == "fetch":
@@ -106,4 +116,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

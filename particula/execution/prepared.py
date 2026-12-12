@@ -997,15 +997,17 @@ def prepare_simulation(
 ):
     """Validate the ordered process plan before uploading native state."""
     from particula._cpu_batch import duration
+    from particula.execution._warp_runtime import require_warp
+
+    if backend is not Backend.WARP:
+        raise ValueError("prepared execution requires Backend.WARP")
+    require_warp()
+    from particula.box_process import validate_time
     from particula.execution.gpu_session import _preflight_cpu_session
     from particula.execution.prepared_cohort import validate_cohort_plans
     from particula.execution.prepared_crossings import validate_crossings
     from particula.execution.prepared_ions import validate_ion_plans
     from particula.execution.prepared_processes import _plan_process
-
-    if backend is not Backend.WARP:
-        raise ValueError("prepared execution requires Backend.WARP")
-    from particula.box_process import validate_time
 
     initial_time = validate_time(time)
     target = Device(backend, device)

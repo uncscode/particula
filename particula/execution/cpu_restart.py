@@ -167,7 +167,7 @@ def save_cpu_checkpoint(checkpoint, path, *, compressed=True):
         SplitCheckpoint,
     ):
         raise TypeError("unsupported native CPU checkpoint")
-    encoder = _Encoder()
+    encoder = _Encoder(cpu_only=True)
     tree = encoder.encode(checkpoint)
     metadata = {
         "schema": "particula-cpu-restart",
@@ -192,6 +192,15 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024):
         path, kind="restart", max_bytes=max_bytes
     )
     try:
+        if metadata["schema"] in (
+            "particula-prepared-restart",
+            "particula-adaptive-gpu-restart",
+            "particula-coupled-gpu-restart",
+        ):
+            raise ValueError(
+                "Prepared and GPU checkpoints require Warp and their loader. "
+                "They cannot resume as native CPU state."
+            )
         if (
             metadata["schema"] != "particula-cpu-restart"
             or type(metadata["version"]) is not int
@@ -202,7 +211,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024):
             raise ValueError(
                 "CPU restart requires matching schema/package/runtime"
             )
-        records, enums = _types()
+        records, enums = _types(cpu_only=True)
         saved = _decode(metadata["checkpoint"], arrays, blobs, records, enums)
         if type(saved) not in (
             CPUCheckpoint,

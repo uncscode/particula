@@ -234,3 +234,43 @@ def test_native_nucleation_disk_continuation_before_integral_pulse(tmp_path):
     resumed.step(dt)
     equal_state(original.snapshot(), resumed.snapshot())
     assert original.checkpoint().rng == resumed.checkpoint().rng
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        "particula-prepared-restart",
+        "particula-adaptive-gpu-restart",
+        "particula-coupled-gpu-restart",
+    ],
+)
+def test_cpu_loader_rejects_other_controllers(tmp_path, schema):
+    """Check the schema before attempting to decode foreign payloads."""
+    from particula.execution.archive import write_archive
+
+    path = tmp_path / "foreign.restart"
+    write_archive(path, kind="restart", metadata={"schema": schema}, arrays={})
+    with pytest.raises(ValueError, match="require Warp"):
+        load_cpu_checkpoint(path)
+
+
+def test_cpu_loader_rejects_prepared_record_in_native_envelope(tmp_path):
+    """Native metadata cannot opt into prepared record constructors."""
+    from particula import __version__
+    from particula.execution.archive import write_archive
+
+    path = tmp_path / "foreign-record.restart"
+    write_archive(
+        path,
+        kind="restart",
+        metadata={
+            "schema": "particula-cpu-restart",
+            "version": 1,
+            "package_version": __version__,
+            "numpy_version": np.__version__,
+            "checkpoint": {"record": "SimulationCheckpoint", "fields": {}},
+        },
+        arrays={},
+    )
+    with pytest.raises(ValueError, match="malformed CPU restart"):
+        load_cpu_checkpoint(path)

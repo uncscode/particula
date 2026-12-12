@@ -13,6 +13,7 @@ from enum import Enum
 import numpy as np
 
 from particula import __version__
+from particula.execution._warp_runtime import require_warp
 from particula.execution.archive import read_archive, write_archive
 from particula.execution.prepared_types import (
     SimulationCheckpoint,
@@ -21,8 +22,36 @@ from particula.execution.prepared_types import (
 )
 
 
-def _types():
-    """List permitted data constructors explicitly, without dynamic imports."""
+def _cpu_records():
+    """Allow only native state, CPU controllers and their field descriptors."""
+    from particula.execution.cpu_restart import CondensationCheckpoint
+    from particula.execution.cpu_simulation import CPUCheckpoint
+    from particula.execution.forcing import EnvironmentForcing
+    from particula.execution.ode import StepStatistics
+    from particula.execution.split_restart import SplitCheckpoint
+    from particula.extension_fields import FieldSpec
+    from particula.gas import EnvironmentData, GasData
+    from particula.particles import ParticleData
+
+    return (
+        CPUCheckpoint,
+        CondensationCheckpoint,
+        SplitCheckpoint,
+        EnvironmentForcing,
+        StepStatistics,
+        FieldSpec,
+        ParticleData,
+        GasData,
+        EnvironmentData,
+    )
+
+
+def _types(*, cpu_only=False):
+    """Select a fixed allowlist from the caller, never from archive contents."""
+    native = _cpu_records()
+    if cpu_only:
+        return {cls.__name__: cls for cls in native}, {}
+
     from particula.execution import Backend, Device
     from particula.execution.checkpoint import (
         CheckpointPayload,
@@ -31,10 +60,7 @@ def _types():
         RNGContinuationCheckpoint,
         RNGContinuationPayload,
     )
-    from particula.execution.cpu_restart import CondensationCheckpoint
-    from particula.execution.cpu_simulation import CPUCheckpoint
     from particula.execution.extension_registry import ProcessCapabilities
-    from particula.execution.forcing import EnvironmentForcing
     from particula.execution.gpu_coupled import GPUCondensationControls
     from particula.execution.gpu_coupled_restart import GPUCoupledCheckpoint
     from particula.execution.gpu_restart import GPUCondensationCheckpoint
@@ -42,31 +68,21 @@ def _types():
         ResidentDimensions,
         ResidentLifecycle,
     )
-    from particula.execution.ode import StepStatistics
     from particula.execution.prepared_processes import _ProcessPlan
     from particula.execution.process_extensions import (
         GPUProcessPlan,
         GPUStateSpec,
     )
     from particula.execution.rng import StreamDescriptor, StreamKey
-    from particula.execution.split_restart import SplitCheckpoint
-    from particula.extension_fields import FieldSpec
-    from particula.gas import EnvironmentData, GasData
-    from particula.particles import ParticleData
 
     records = (
-        CPUCheckpoint,
-        CondensationCheckpoint,
-        SplitCheckpoint,
+        *native,
         GPUCondensationCheckpoint,
         GPUCondensationControls,
         GPUCoupledCheckpoint,
         GPUProcessPlan,
         GPUStateSpec,
         ProcessCapabilities,
-        EnvironmentForcing,
-        StepStatistics,
-        FieldSpec,
         SimulationCheckpoint,
         StatisticalCoagulationCheckpoint,
         StatisticalSourceLossCheckpoint,
@@ -80,9 +96,6 @@ def _types():
         _ProcessPlan,
         StreamDescriptor,
         StreamKey,
-        ParticleData,
-        GasData,
-        EnvironmentData,
     )
     enums = (Backend, ResidentLifecycle)
     return {cls.__name__: cls for cls in records}, {
@@ -93,8 +106,8 @@ def _types():
 class _Encoder:
     """Encode only known records and immutable/numeric primitive payloads."""
 
-    def __init__(self):
-        self.records, self.enums = _types()
+    def __init__(self, *, cpu_only=False):
+        self.records, self.enums = _types(cpu_only=cpu_only)
         self.arrays = {}
         self.blobs = {}
 
@@ -201,7 +214,7 @@ def save_checkpoint(checkpoint, path, *, compressed=True):
     fail before touching the destination. Installed package/NumPy/Warp versions
     must match at load; restart also enforces device and process compatibility.
     """
-    import warp as wp
+    wp = require_warp()
 
     _validate(checkpoint)
     encoder = _Encoder()
@@ -248,7 +261,7 @@ def load_checkpoint(path, *, max_bytes=512 * 1024 * 1024):
     Pass the result to the original compatible runnable.resume(). Never load an
     analysis file as restart, silently migrate schema, or recreate RNG words.
     """
-    import warp as wp
+    wp = require_warp()
 
     metadata, arrays, blobs = read_archive(
         path, kind="restart", max_bytes=max_bytes

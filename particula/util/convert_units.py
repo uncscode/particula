@@ -19,12 +19,21 @@ from typing import Optional, Union
 
 import numpy as np
 
-try:
-    import pint
 
-    unit_registry: Optional[pint.UnitRegistry] = pint.UnitRegistry()  # pylint: disable=invalid-name
-except ImportError:
-    unit_registry = None  # pylint: disable=invalid-name
+def __getattr__(name: str):
+    """Keep the shared registry accessible without importing Pint at startup."""
+    if name != "unit_registry":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    try:
+        import pint
+    except ModuleNotFoundError as exc:
+        if exc.name != "pint":
+            raise
+        registry = None
+    else:
+        registry = pint.UnitRegistry()
+    globals()[name] = registry
+    return registry
 
 
 ReturnType = Union[float, np.ndarray]
@@ -75,6 +84,9 @@ def get_unit_conversion(
     References:
         - Pint documentation: https://pint.readthedocs.io/
     """
+    # Resolve the same lazy module attribute used by registry overrides.
+    from particula.util.convert_units import unit_registry
+
     if unit_registry is None:
         raise ImportError(
             "Install pint to use unit conversion features: pip install pint"

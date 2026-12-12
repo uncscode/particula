@@ -11,6 +11,7 @@ import io
 import json
 import math
 import os
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -62,9 +63,8 @@ def write_archive(path, *, kind, metadata, arrays, blobs=None, compressed=True):
     """
     # Inspect only an already initialized runtime: CPU archive writing must
     # neither initialize CUDA nor allocate a device just to check this guard.
-    from warp._src import context
-
-    runtime = context.runtime
+    context = sys.modules.get("warp._src.context")
+    runtime = getattr(context, "runtime", None)
     if runtime is not None and any(
         device.is_capturing for device in runtime.cuda_devices
     ):
