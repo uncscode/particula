@@ -8,8 +8,6 @@ const particles = createParticles('cloud', random);
 const descriptions: Record<string,string> = {
   cloud: 'Three drifting air parcels each carry their own population of particles.',
   charge: 'Two like-charged droplets repel. Oppositely charged droplets touch and coalesce into one neutral droplet.',
-  condensation: 'Vapor converges on growing droplets as they settle.',
-  scavenging: 'Droplets settle through an aerosol and collect small particles along their paths.',
 };
 ---
 
@@ -48,33 +46,21 @@ const descriptions: Record<string,string> = {
     <g class="backdrop pairs" transform="translate(409 238)">
       <circle class="collision-product" r={16*Math.cbrt(2)} fill="url(#cloud-teal)" />
     </g>
-    <g class="backdrop uptake">
-      <ellipse class="guide-line" cx="330" cy="252" rx="132" ry="101" stroke-dasharray="2 6" />
-      <g class="guide-line"><path d="M143 182 Q165 192 186 218 m-10 -3 10 3 -1 -10 M503 182 Q477 191 460 218 m1 -10 -1 10 10 -3"/></g>
-    </g>
-    <g class="backdrop collection">
-      {[180,225,270,315,360,405,450].map(x=><path class="guide-line" d={`M${x} 102 V393`} stroke-dasharray="2 8"/>)}
-      <path class="leader" d="M493 185 v89 m-6 -9 6 9 6 -9"/>
-    </g>
     <g class="cloud-core">
       {particles.map((p) => <g class="particle-anchor" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`} opacity={p.opacity.toFixed(2)} style={particleStyle(p)}>
-        <g class="particle-settling"><g class="cloud-particle" data-kind={p.kind}>
+        <g class="cloud-particle" data-kind={p.kind}>
           <circle r={p.r.toFixed(1)} fill={particleFill(p)} />
           <text class="charge-sign" text-anchor="middle" dominant-baseline="central" aria-hidden="true">{p.sign}</text>
-        </g></g>
+        </g>
       </g>)}
     </g>
     </g>
   </svg>
   <ScienceScenes />
   </div>
-  <select class="scene-picker" aria-label="Homepage illustration" hidden>
+  <select class="scene-picker" aria-label="Choose a process illustration" hidden>
     {SCENES.map(({ id, label }) => <option value={id} data-description={descriptions[id]}>{label}</option>)}
   </select>
-  <span class="scene-caption" title="Process-inspired illustration">Cloud parcels</span>
-  <button class="cloud-motion-toggle" hidden aria-label="Pause particle motion" title="Pause particle motion" aria-pressed="false">
-    <span class="motion-symbol" aria-hidden="true">Ⅱ</span>
-  </button>
 </particle-cloud>
 
 <script>
@@ -113,24 +99,13 @@ const descriptions: Record<string,string> = {
       picker.hidden = false;
       const selectScene = () => { this.manuallySelected = true; showScene(picker.value); };
       picker.addEventListener('change', selectScene);
-      const button = this.querySelector<HTMLButtonElement>('button')!;
-      const symbol = button.querySelector('.motion-symbol')!;
       const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-      let enabled = !reducedMotion.matches;
       let inView = false;
       let ready = false;
       const update = () => {
-        this.dataset.motion = enabled && ready && inView && !document.hidden ? 'running' : 'paused';
-        button.setAttribute('aria-pressed', String(!enabled));
-        button.setAttribute('aria-label', enabled ? 'Pause particle motion' : 'Play particle motion');
-        button.title = enabled ? 'Pause particle motion' : 'Play particle motion';
-        symbol.textContent = enabled ? 'Ⅱ' : '▷';
+        this.dataset.motion = !reducedMotion.matches && ready && inView && !document.hidden ? 'running' : 'paused';
       };
-      button.hidden = false;
-      const toggle = () => { enabled = !enabled; update(); };
-      button.addEventListener('click', toggle);
-      const preferenceChanged = () => { enabled = !reducedMotion.matches; update(); };
-      reducedMotion.addEventListener('change', preferenceChanged);
+      reducedMotion.addEventListener('change', update);
       document.addEventListener('visibilitychange', update);
       const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; update(); });
       observer.observe(this);
@@ -144,8 +119,7 @@ const descriptions: Record<string,string> = {
         clearInterval(rotationTimer);
         observer.disconnect();
         picker.removeEventListener('change', selectScene);
-        button.removeEventListener('click', toggle);
-        reducedMotion.removeEventListener('change', preferenceChanged);
+        reducedMotion.removeEventListener('change', update);
         document.removeEventListener('visibilitychange', update);
       };
     }
@@ -167,11 +141,8 @@ const descriptions: Record<string,string> = {
     --cloud-positive: #efaa8c;
     --cloud-negative: #80bfdf;
     display: block;
-    position: relative;
-    aspect-ratio: 1;
     width: 100%;
     min-width: 0;
-    pointer-events: none;
   }
   :global([data-theme='light']) particle-cloud {
     --cloud-teal: #2f9f90;
@@ -183,55 +154,46 @@ const descriptions: Record<string,string> = {
     --cloud-negative: #357eaa;
   }
   .backdrop {display:none}
-  [data-scene='cloud'] .parcels, [data-scene='charge'] .pairs,
-  [data-scene='condensation'] .uptake, [data-scene='scavenging'] .collection {display:block}
+  [data-scene='cloud'] .parcels, [data-scene='charge'] .pairs {display:block}
   .parcel-face,.parcel-front {stroke:var(--cloud-teal);stroke-width:1.4;fill:var(--cloud-teal);fill-opacity:.09}
   .parcel-front {fill-opacity:.045}
-  .guide-line,.leader {stroke:var(--cloud-teal);stroke-width:1.4;fill:none;opacity:.38}
-  .leader {stroke:var(--cloud-dust);opacity:.75}
+  .guide-line {stroke:var(--cloud-teal);stroke-width:1.4;fill:none;opacity:.38}
   [data-scene='cloud'] .moving-field {animation:parcel-drift 11s ease-in-out infinite alternate paused}
   [data-motion='running'][data-scene='cloud'] .moving-field {animation-play-state:running}
   @keyframes parcel-drift {from {transform:translate(-6px,4px)} to {transform:translate(7px,-5px)}}
   .charge-sign { fill: var(--sl-color-bg); font: 600 18px system-ui; }
-  [data-diagram] .cloud-art, .scene-picker:not([hidden]) + .scene-caption { display: none; }
+  [data-diagram] .cloud-art { display: none; }
+  .scene-picker:not([hidden]) { display: block; margin-inline: auto; }
   .scene-picker {
-    appearance: none;
-    pointer-events: auto;
-    z-index: 2;
-    padding: .35rem 1.1rem .35rem .2rem;
+    position: relative;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .5rem;
     border: 0;
-    background: var(--sl-color-bg) radial-gradient(circle, var(--cloud-teal) 50%, transparent 65%) right .2rem center / .48rem .48rem no-repeat;
+    border-radius: .5rem;
+    color: var(--sl-color-text);
+    background: transparent;
+    opacity: .55;
     cursor: pointer;
     font-family: inherit;
-    text-align: right;
-    text-align-last: right;
+    font-size: .825rem;
+    text-align: center;
+  }
+  .scene-picker:is(:hover, :focus) { opacity: 1; }
+  .scene-picker option { background: var(--sl-color-bg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene-picker { transition: opacity .18s ease; }
   }
   .scene-picker:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
-  .scene-picker, .scene-caption { position: absolute; right: 3.5rem; bottom: .2rem; color: var(--sl-color-gray-2); font-size: .75rem; letter-spacing: .02em; }
-  .hero-art { position:absolute; inset:-8% -12% 2.5rem; }
+  .hero-art { position: relative; width: 100%; aspect-ratio: 1.32; pointer-events: none; }
   .hero-art :global(svg[role='img']) { position:absolute; inset:0; width:100%; height:100%; }
-  @media (min-width:50rem) {
-    particle-cloud { --art-overhang: calc(12% - .375rem); }
-    /* The desktop overlap is intentional. Keep the negative left inset so the
-       illustration bleeds behind the text. The fade in Hero.astro keeps it legible. */
-    .hero-art { inset:calc(0px - var(--art-overhang)) -36% calc(0px - var(--art-overhang)) calc(-19.5% - 1.72rem); }
-    .cloud-motion-toggle, .scene-picker, .scene-caption {
-      top: calc(100% + var(--art-overhang) + .25rem);
-      bottom: auto;
-    }
-    .scene-picker, .scene-caption { margin-top:.6rem; }
-  }
-  @media (max-width:49.999rem) {
-    .hero-art { inset:-6% max(-.8rem, -3.5vw) 2.2rem; }
+  @media (min-width: 46.001rem) {
+    .hero-art :global(svg[role='img']) { inset: -12% auto auto -24%; width: min(142%, calc(24% + 50vw)); height: 124%; }
+    .scene-picker { margin-top: 1rem; }
   }
   .cloud-particle { animation: cloud-drift var(--duration) ease-in-out var(--phase) infinite; animation-play-state: paused; }
   [data-scene='charge'] .cloud-core .cloud-particle { animation-name: charge-drift; }
-  [data-scene='condensation'] [data-kind='droplet'] { animation-name: droplet-grow; }
-  [data-scene='condensation'] [data-kind='vapor'] { animation-name: vapor-uptake; animation-timing-function: linear; }
-  [data-scene='condensation'] .particle-settling { animation: droplet-settle 30s linear var(--settle-phase) infinite; animation-play-state: paused; }
-  [data-scene='scavenging'] [data-kind='collector'] { animation-name: collector-fall; animation-timing-function: linear; }
-  [data-scene='scavenging'] [data-kind='captured'] { animation-name: scavenged; animation-timing-function: linear; }
-  [data-motion='running'] .cloud-particle, [data-motion='running'] .particle-settling { animation-play-state: running; }
+  [data-motion='running'] .cloud-particle { animation-play-state: running; }
   @keyframes cloud-drift {
     0%, 100% { transform: translate(0, 0); }
     35% { transform: translate(var(--dx), var(--dy)); }
@@ -258,39 +220,8 @@ const descriptions: Record<string,string> = {
     0%, 100% { transform: translate(0, 0); }
     50% { transform: translate(var(--dx), var(--dy)); }
   }
-  @keyframes droplet-grow {
-    0% { transform: translate(0, 0) scale(.55); opacity: 0; }
-    12% { opacity: 1; }
-    80% { transform: translate(var(--dx), var(--dy)) scale(1.65); opacity: 1; }
-    100% { transform: translate(var(--dx), var(--dy)) scale(1.65); opacity: 0; }
+  @media (max-width: 46rem) {
+    particle-cloud { width: min(100%, 27rem); }
   }
-  @keyframes vapor-uptake {
-    0% { transform: translate(0, 0); opacity: 0; }
-    20% { opacity: 1; }
-    100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; }
-  }
-  @keyframes droplet-settle {
-    0% { transform: translateY(0); opacity: 0; }
-    10% { opacity: 1; }
-    85% { opacity: 1; }
-    100% { transform: translateY(var(--fall)); opacity: 0; }
-  }
-  @keyframes collector-fall {
-    0% { transform: translateY(0) scale(.85); opacity: 0; }
-    8%, 92% { opacity: 1; }
-    100% { transform: translateY(300px) scale(1.15); opacity: 0; }
-  }
-  @keyframes scavenged {
-    0%, 8% { transform: translateY(6px) scale(.25); opacity: 0; }
-    12%, 97% { transform: translateY(0) scale(1); opacity: 1; }
-    100% { transform: translateY(6px) scale(.25); opacity: 0; }
-  }
-  .cloud-motion-toggle { position: absolute; right: 0; bottom: -.5rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--sl-color-gray-5); border-radius: 50%; color: var(--sl-color-gray-2); background: color-mix(in srgb, var(--sl-color-bg) 85%, transparent); font: inherit; font-size: 1rem; pointer-events: auto; cursor: pointer; z-index: 2; }
-  .cloud-motion-toggle[hidden] { display: none; }
-  .cloud-motion-toggle:hover { color: var(--sl-color-white); border-color: var(--sl-color-gray-3); }
-  @media (max-width: 49.999rem) {
-    particle-cloud { width: min(100%, 28rem); height: clamp(17rem, 58vw, 20rem); aspect-ratio: auto; margin-inline: auto; }
-    .cloud-motion-toggle { bottom: -.5rem; }
-  }
-  @media print { .cloud-particle, .particle-settling { animation: none !important; } .cloud-motion-toggle { display: none; } }
+  @media print { .cloud-particle { animation: none !important; } .scene-picker:not([hidden]) { display: none; } }
 </style>

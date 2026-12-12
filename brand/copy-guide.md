@@ -8,7 +8,7 @@ with their coding assistant.
 
 ## Homepage and navigation
 
-Use **Get Particula Helper** for the homepage’s primary action and link to
+Use **Install agent skills** for the homepage’s primary action and link to
 the [agent plugin guide](../docs/guide/agent-plugins/index.md). Keep the
 headline “Small particles. Big questions.” Explain the science in the next
 sentence. Elsewhere, name the destination or task in the link itself, such as

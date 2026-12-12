@@ -1,0 +1,68 @@
+---
+// Equal-area spacing in the projected droplet. Leave room for molecular drift
+// even at the smallest radius, and keep the organic population fixed.
+const organics = Array.from({ length: 31 }, (_, i) => {
+  const angle = i * Math.PI * (3 - Math.sqrt(5));
+  const radius = .84 * Math.sqrt((i + .5) / 31);
+  const x = Math.cos(angle) * radius;
+  const y = Math.sin(angle) * radius;
+  const position = (r: number) => `${(x * r).toFixed(2)}px, ${(y * r).toFixed(2)}px`;
+  return { start: position(46), end: position(110), period: 6 + i % 5 };
+});
+---
+
+<svg class="uptake" viewBox="0 0 500 340" role="img" aria-label="Water enters a growing droplet. The same orange organic molecules move throughout the liquid and spread farther apart.">
+  <defs>
+    <radialGradient id="water-shell" cx=".35" cy=".28" r=".75">
+      <stop stop-color="var(--cloud-highlight)" stop-opacity=".65" />
+      <stop offset=".78" stop-color="var(--cloud-teal)" stop-opacity=".12" />
+      <stop offset="1" stop-color="var(--cloud-teal)" stop-opacity=".45" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(250 170)">
+    <g class="cycle">
+      <circle class="shell" r="110" fill="url(#water-shell)" stroke="var(--cloud-teal)" stroke-width="2" />
+      {organics.map(({ start, end, period }, i) => (
+        <g class="organic" style={`--start:${start};--end:${end}`}>
+          <circle class="molecule" r={3.1 + i % 3 * .5}
+            style={`animation-duration:${period}s; animation-delay:${-i * 1.37}s; animation-direction:${i % 2 ? 'normal' : 'reverse'}`} />
+        </g>
+      ))}
+      {Array.from({ length: 28 }, (_, i) => (
+        <g transform={`rotate(${360 * i / 28})`}>
+          <g class="surface">
+            <circle class="water" r={2.4 + i % 3 * .6} fill="var(--cloud-negative)"
+              style={`animation-delay:${-i * .67}s`} />
+          </g>
+        </g>
+      ))}
+    </g>
+  </g>
+</svg>
+
+<style>
+  .uptake { display: none; }
+  :global([data-scene='uptake']) .uptake { display: block; }
+  .cycle { animation: reset 18s linear -6s infinite paused; }
+  .shell, .organic, .surface { animation: swell 18s ease-in-out -6s infinite paused; }
+  .organic { animation-name: disperse; }
+  .surface { animation-name: expand; }
+  .molecule { fill: var(--particula-rust); animation: drift ease-in-out infinite paused; }
+  :global([data-theme='dark']) .molecule { fill: var(--cloud-positive); }
+  .water { animation: absorb 4.5s linear infinite paused; }
+  :global([data-motion='running']) .uptake * { animation-play-state: running; }
+  @keyframes swell { from { transform: scale(calc(46 / 110)); } to { transform: scale(1); } }
+  @keyframes disperse { from { transform: translate(var(--start)); } to { transform: translate(var(--end)); } }
+  @keyframes expand { from { transform: translateX(46px); } to { transform: translateX(110px); } }
+  @keyframes drift {
+    0%, 100% { transform: translate(2px, -1px); }
+    33% { transform: translate(-2px, -2px); }
+    67% { transform: translate(-1px, 2px); }
+  }
+  @keyframes absorb {
+    from { transform: translateX(48px); opacity: 0; }
+    35%, 80% { opacity: .8; }
+    to { transform: translateX(-4px); opacity: 0; }
+  }
+  @keyframes reset { 0%, 100% { opacity: 0; } 4%, 96% { opacity: 1; } }
+</style>

@@ -1,0 +1,50 @@
+---
+// Keep the same sparse distribution at every depth. Only the layers move.
+let seed = 771;
+const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const layers = [
+  { depth: 'far', count: 78, radius: .8, opacity: .12, angle: 13 },
+  { depth: 'middle', count: 42, radius: 1.5, opacity: .17, angle: -32 },
+  { depth: 'near', count: 16, radius: 3.2, opacity: .2, angle: 39 },
+];
+---
+
+<div class="particle-dust" aria-hidden="true">
+  {layers.map(({ depth, count, radius, opacity, angle }) => (
+    <svg class={depth} width="100%" height="100%">
+      <defs>
+        <pattern id={`dust-${depth}`} width="460" height="720" patternUnits="userSpaceOnUse"
+          patternTransform={`rotate(${angle})`} fill="currentColor">
+          {Array.from({ length: count }, () => (
+            <circle cx={(random() * 460).toFixed(2)} cy={(random() * 720).toFixed(2)}
+              r={(radius * (.6 + random() * .6)).toFixed(2)} opacity={(opacity * (.4 + random())).toFixed(2)} />
+          ))}
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#dust-${depth})`} />
+    </svg>
+  ))}
+</div>
+
+<style>
+  .particle-dust {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+    color: var(--sl-color-accent);
+  }
+  @media print { .particle-dust { display: none; } }
+  svg { position: absolute; inset: -3rem; width: calc(100% + 6rem); height: calc(100% + 6rem); }
+  .far { --x: 12px; --y: -8px; --period: 48s; }
+  .middle { --x: -22px; --y: 14px; --period: 39s; }
+  .near { --x: 32px; --y: 19px; --period: 33s; }
+  @media (prefers-reduced-motion: no-preference) {
+    svg { animation: drift var(--period) ease-in-out -15s infinite alternate; }
+  }
+  @keyframes drift {
+    from { transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y))); }
+    to { transform: translate(var(--x), var(--y)); }
+  }
+</style>

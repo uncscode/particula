@@ -3,6 +3,8 @@ import ChamberScene from './ChamberScene.astro';
 import NucleationScene from './NucleationScene.astro';
 import ReactionScene from './ReactionScene.astro';
 import SizeDistributionScene from './SizeDistributionScene.astro';
+import MixingScene from './MixingScene.astro';
+import WaterUptakeScene from './WaterUptakeScene.astro';
 const wave = Array.from({ length: 151 }, (_, i) => {
   const x = 28 + i * 1.15;
   return `${i ? 'L' : 'M'}${x.toFixed(1)} ${(169 + 6 * Math.sin(i * Math.PI / 15)).toFixed(1)}`;
@@ -24,6 +26,7 @@ const mixture = Array.from({ length: 60 }, (_, i) => {
     <circle cx="231" cy="169" r="114" opacity=".16" stroke-dasharray="2 7" />
     <path d="M26 169 H470" opacity=".26" stroke-dasharray="3 6" />
     <path d={wave} stroke-width="2.5" />
+    <path class="incident" d={wave} stroke="var(--cloud-dust)" stroke-width="3" pathLength="100" stroke-dasharray="18 82" />
     {[-56,-28,0,28,56,150,-150].map((angle) => <g transform={`rotate(${angle} 231 169)`}>
       <path d={Math.abs(angle) > 100 ? 'M276 169 H308' : 'M276 169 H418'} opacity=".33" />
     </g>)}
@@ -59,17 +62,19 @@ const mixture = Array.from({ length: 60 }, (_, i) => {
       <circle class="escaping" style={`--delay:${-i*1.13}s`} cy={-radius-3} r="3.4" fill="var(--cloud-negative)" />
     </g>)}
   </g>)}
-  <g class="annotation" text-anchor="middle"><text x="125" y="281">One liquid</text><text x="366" y="281">Two liquids</text></g>
 </svg>
 
 <SizeDistributionScene />
 <ChamberScene />
+<MixingScene />
+<WaterUptakeScene />
 
 <style>
   .diagram { display:none; }
   :global([data-scene='scattering']) .scattering, :global([data-scene='liquids']) .liquids { display: block; }
-  .annotation { fill: var(--sl-color-gray-2); font: 17px var(--sl-font); }
   .wavefront { animation: wave 4s ease-in-out var(--delay) infinite both; }
+  .incident { animation: propagate 2.4s linear infinite; }
+  @keyframes propagate { to { stroke-dashoffset: -100; } }
   .escaping { animation: evaporate 6s ease-out var(--delay) infinite both; }
   .diagram * { animation-play-state: paused; }
   :global([data-motion='running']) .diagram * { animation-play-state: running; }

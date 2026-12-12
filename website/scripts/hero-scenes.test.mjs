@@ -46,16 +46,6 @@ test('randomized scenes stay finite and inside the intended illustration area', 
   }
 });
 
-test('condensation vapor travels toward its associated droplet', () => {
-  const particles = createParticles('condensation', seededRandom(42));
-  particles.forEach((p, i) => {
-    if (p.kind !== 'vapor') return;
-    const droplet = particles[Math.floor(i / 4) * 4];
-    assert.ok(Math.abs(p.x + p.dx - droplet.x) < 1e-10);
-    assert.ok(Math.abs(p.y + p.dy - droplet.y) < 1e-10);
-  });
-});
-
 test('like-charge pairs separate and opposite-charge pairs approach', () => {
   const particles = createParticles('charge', seededRandom(42));
   for (let i = 0; i < particles.length; i += 2) {
@@ -77,29 +67,4 @@ test('the highlighted opposite charges reach surface contact together', () => {
   assert.equal((right.x + right.dx) - (left.x + left.dx), right.r + left.r);
   assert.equal(left.phase, right.phase);
   assert.equal(left.duration, right.duration);
-});
-
-test('larger condensation droplets settle faster with their vapor envelopes', () => {
-  const particles = createParticles('condensation', seededRandom(21));
-  const drops = particles.filter((p) => p.kind === 'droplet').sort((a, b) => a.r - b.r);
-  drops.slice(1).forEach((p, i) => assert.ok(p.fall > drops[i].fall));
-  particles.forEach((p, i) => {
-    const drop = particles[Math.floor(i / 4) * 4];
-    assert.equal(p.fall, drop.fall);
-    assert.equal(p.settlePhase, drop.settlePhase);
-  });
-});
-
-test('scavenging captures small particles when their collector crosses them', () => {
-  const particles = createParticles('scavenging', seededRandom(21));
-  assert.equal(particles.filter((p) => p.kind === 'collector').length, 7);
-  particles.forEach((p, i) => {
-    if (p.kind !== 'captured') return;
-    const collector = particles[Math.floor(i / 16) * 16];
-    assert.ok(Math.abs(p.x - collector.x) < collector.r);
-    assert.equal(p.duration, collector.duration);
-    const captureTime = (p.y - collector.y) / collector.dy * collector.duration;
-    const localTime = ((captureTime + collector.phase - p.phase) % p.duration + p.duration) % p.duration;
-    assert.ok(Math.min(localTime, p.duration - localTime) < 1e-10);
-  });
 });

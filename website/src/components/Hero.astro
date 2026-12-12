@@ -5,6 +5,8 @@ import ClaudeCode from '../assets/agent-icons/claude-code.svg';
 import OpenCode from '../assets/agent-icons/opencode.svg';
 import Antigravity from '../assets/agent-icons/antigravity.svg';
 import ParticleCloud from './ParticleCloud.astro';
+import ParticleDust from './ParticleDust.astro';
+import helperIcon from '../../../plugins/particula-helper/assets/icon.png?inline';
 const agents = [
   { name: 'Codex', guide: 'codex/', Icon: Codex },
   { name: 'Claude Code', guide: 'claude/', Icon: ClaudeCode },
@@ -13,35 +15,53 @@ const agents = [
 ];
 const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+const [firstLine, ...rest] = title.split('\n');
 ---
 
+<ParticleDust />
 <div class="hero particle-hero">
-  <div class="hero-copy">
+  <div class="hero-heading">
     <p class="research-field">Open-source aerosol and cloud research</p>
-    <h1 id="_top" data-page-title set:html={title} />
-    {tagline && <div class="tagline" set:html={tagline} />}
-    <div class="hero-actions">
-      {actions.map(({ text, link, variant, icon, attrs }) => <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>{text}</LinkButton>)}
-      <nav class="agent-links" aria-label="Agent setup guides">
-        {agents.map(({ name, guide, Icon }) => (
-          <a href={`/particula/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
-            <Icon width="24" height="24" aria-hidden="true" focusable="false" />
-            <span class="agent-name" aria-hidden="true">{name}</span>
-          </a>
-        ))}
-      </nav>
-    </div>
+    <h1 id="_top" data-page-title>{firstLine} <span>{rest.join(' ')}</span></h1>
   </div>
-  <ParticleCloud />
+  <div class="hero-body">
+    <div class="hero-copy">
+      {tagline && <div class="tagline" set:html={tagline} />}
+      <div class="hero-actions" style={{ '--helper-icon': `url("${helperIcon}")` }}>
+        {actions.map(({ text, link, variant, icon, attrs }) => <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>{text}</LinkButton>)}
+        <nav class="agent-links" aria-label="Agent setup guides">
+          {agents.map(({ name, guide, Icon }) => (
+            <a href={`/particula/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
+              <Icon width="24" height="24" aria-hidden="true" focusable="false" />
+              <span class="agent-name" aria-hidden="true">{name}</span>
+            </a>
+          ))}
+        </nav>
+      </div>
+    </div>
+    <ParticleCloud />
+  </div>
 </div>
 
 <style>
-  .particle-hero { position: relative; isolation: isolate; margin-block-start: clamp(1rem, 2vw, 1.5rem); display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; padding-block: 2rem 3rem; }
-  .hero-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.5rem; }
+  .particle-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: clamp(1.75rem, 4vw, 3.5rem); padding-block: clamp(2rem, 6vh, 5rem) 3rem; }
+  .hero-heading, .hero-copy { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.25rem; }
+  .hero-body { display: grid; grid-template-columns: 1fr 1fr; width: 100%; align-items: center; isolation: isolate; }
+  .hero-copy { position: relative; z-index: 1; align-items: flex-start; text-align: left; }
+  .hero-copy::before {
+    content: '';
+    position: absolute;
+    inset: -1rem -1.5rem;
+    z-index: -1;
+    background: var(--sl-color-bg);
+    mask-image: linear-gradient(to right, black 65%, rgb(0 0 0 / 80%) 92%, transparent);
+    pointer-events: none;
+  }
   .research-field { margin: 0; color: var(--sl-color-text-accent); font: 500 .78rem/1.5 var(--sl-font); letter-spacing: .09em; text-transform: uppercase; }
-  h1 { color: var(--sl-color-white); font-size: clamp(3rem, 4.2vw, 3.5rem); font-weight: 700; white-space: pre-line; }
-  .tagline { color: var(--sl-color-gray-2); font-size: clamp(1rem, 1.6vw, 1.2rem); }
-  .hero-actions { display: grid; justify-items: center; gap: .25rem; }
+  h1 { color: var(--sl-color-white); font-size: clamp(3rem, 6vw, 6rem); font-weight: var(--particula-weight-title); }
+  h1 span { display: block; color: var(--sl-color-accent); }
+  .tagline { color: var(--sl-color-text); font-size: clamp(1.08rem, 1.75vw, 1.32rem); line-height: 1.6; text-wrap: pretty; }
+  .hero-actions { display: grid; justify-items: center; gap: .375rem; }
   .hero-actions :global([data-plugin-icon="particula-helper"]) {
     min-width: 13.5rem;
     min-height: 44px;
@@ -52,7 +72,7 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
     width: 1.375rem;
     height: 1.375rem;
     border-radius: .25rem;
-    background: center / contain no-repeat url('../../../plugins/particula-helper/assets/icon.png');
+    background: center / contain no-repeat var(--helper-icon);
   }
   .agent-links { display: flex; gap: .125rem; }
   .agent-links a {
@@ -80,18 +100,11 @@ const { title = data.title, tagline, actions = [] } = data.hero ?? {};
     visibility: hidden;
   }
   .agent-links a:is(:hover, :focus-visible) .agent-name { visibility: visible; }
-  @media (min-width: 50rem) {
-    .particle-hero { grid-template-columns: 1.15fr 1fr; gap: 1.5rem; min-height: 29rem; padding-block: 3rem 4rem; }
-    .hero-copy { align-items: flex-start; text-align: left; }
-    .hero-copy::before {
-      content: '';
-      position: absolute;
-      z-index: -1;
-      inset: -1.4rem -.75rem -1.4rem -1.4rem;
-      background: var(--sl-color-bg);
-      opacity: .8;
-      mask-image: linear-gradient(to right, black 0 95%, transparent);
-      pointer-events: none;
-    }
+  @media (max-width: 46rem) {
+    h1 { font-size: min(11vw, 3rem); }
+    .hero-body { grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: center; }
+    .hero-copy { gap: 1rem; align-items: center; text-align: center; }
+    .hero-copy::before { display: none; }
+    .agent-name { top: auto; bottom: 100%; }
   }
 </style>

@@ -1,0 +1,76 @@
+---
+// Stylized Kelvin–Helmholtz roll-up, inspired by Smyth & Moum (2012),
+// figures 2–3. These are illustrative tracer paths, not simulation output.
+const rollers = [
+  { x: 95, y: 171, radius: 39, twist: 4.3 },
+  { x: 229, y: 182, radius: 56, twist: 5.6 },
+  { x: 403, y: 156, radius: 70, twist: 6.2 },
+];
+
+function trace(offset: number) {
+  const points = [];
+  // Extend beyond the last roll so even the inward-curving strands clear the edge.
+  for (let u = 0; u <= 540; u += 2) {
+    let x = u;
+    let y = 170 + 13 * Math.sin(u / 95) + offset * (.5 + u / 500);
+    // Rotate neighboring strands together, fading into the thin braids
+    // between cores. Larger rolls downstream entrain more of both layers.
+    for (const core of rollers) {
+      const dx = x - core.x;
+      const dy = y - core.y;
+      const angle = core.twist * Math.exp(-(dx * dx + dy * dy) / core.radius ** 2);
+      x = core.x + dx * Math.cos(angle) - dy * Math.sin(angle);
+      y = core.y + dx * Math.sin(angle) + dy * Math.cos(angle);
+    }
+    points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+  return `M${points.join(' ')}`;
+}
+const streams = Array.from({ length: 14 }, (_, i) => ({
+  path: trace((i - 6.5) * 6),
+  fadeEnd: 500 - (i * 19) % 31,
+}));
+---
+
+<svg class="mixing" viewBox="0 0 500 340" role="img" aria-label="Illustration of two particle layers winding into a series of growing Kelvin–Helmholtz billows.">
+  <defs>
+    <linearGradient id="stream-fade" gradientUnits="userSpaceOnUse" x1="0" x2="500">
+      <stop stop-color="white" stop-opacity="0" />
+      <stop offset=".13" stop-color="white" />
+      <stop offset=".89" stop-color="white" />
+      <stop offset=".92" stop-color="white" stop-opacity=".84" />
+      <stop offset=".96" stop-color="white" stop-opacity=".24" />
+      <stop offset=".985" stop-color="white" stop-opacity=".03" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </linearGradient>
+    {streams.map(({ path, fadeEnd }, i) => (
+      <>
+        <path id={`strand-${i}`} d={path} />
+        <linearGradient id={`fade-${i}`} href="#stream-fade" x2={fadeEnd} />
+        <mask id={`edges-${i}`} maskUnits="userSpaceOnUse" x="0" y="0" width="500" height="340">
+          <rect width="500" height="340" fill={`url(#fade-${i})`} />
+        </mask>
+      </>
+    ))}
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    {streams.map((_, i) => (
+      <g mask={`url(#edges-${i})`} stroke={i < 7 ? 'var(--cloud-dust)' : 'var(--cloud-teal)'}>
+        <use href={`#strand-${i}`} opacity=".3" />
+        <use href={`#strand-${i}`} class="tracers" opacity=".85" stroke-width={2.5 + i % 3}
+          style={`animation-duration:${6.25 + i * .225}s;animation-delay:${-i * 2.9625}s`} />
+      </g>
+    ))}
+  </g>
+</svg>
+
+<style>
+  .mixing { display: none; }
+  :global([data-scene='mixing']) .mixing { display: block; }
+  .tracers {
+    stroke-dasharray: 0 32 0 47 0 25;
+    animation: advect linear infinite paused;
+  }
+  :global([data-motion='running']) .tracers { animation-play-state: running; }
+  @keyframes advect { to { stroke-dashoffset: -104; } }
+</style>
