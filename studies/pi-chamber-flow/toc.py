@@ -1,24 +1,28 @@
 """Render the study listing artwork from saved changes in droplet number."""
 
-import pandas as pd
+import polars as pl
 from scripts.pi_chamber_lidar.data import FIGURE_DATA, member
 from scripts.render_literature_tocs import IMAGES, ROOT, render_svg
 
 
 def render():
     """Draw paired number changes on a shared scale for both size bands."""
-    data = pd.read_csv(member(FIGURE_DATA, "size_optics.csv"))
+    data = pl.read_csv(member(FIGURE_DATA, "size_optics.csv"))
     values = data.pivot(
-        index=["band", "population"], columns="case", values="number_cm3"
+        index=["band", "population"], on="case", values="number_cm3"
     )
-    change = values["polluted-E"] - values["polluted-B"]
+    change = values.with_columns(
+        delta=pl.col("polluted-E") - pl.col("polluted-B")
+    )
     marks, labels = [], {}
     for band, y in [("small", 172), ("large", 237)]:
         for population, offset, fill in [
             ("observed", 0, "#243E43"),
             ("predicted", 16, "url(#fit)"),
         ]:
-            value = change.loc[(band + " cloud", population)]
+            value = change.filter(band=band + " cloud", population=population)[
+                "delta"
+            ].item()
             end = 135 + 0.50 * value
             left, right = sorted((135, end))
             anchor, tx = (

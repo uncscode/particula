@@ -5,7 +5,7 @@ from math import log10
 from pathlib import Path
 from zipfile import ZipFile
 
-import pandas as pd
+import polars as pl
 from matplotlib import pyplot as plt
 from matplotlib.patches import Ellipse, Polygon
 from matplotlib.transforms import Affine2D
@@ -106,13 +106,13 @@ def main():
         / "website/public/study-data/sabre-small-mode/figure-data.zip"
     )
     with ZipFile(archive) as data:
-        result = pd.DataFrame(
+        result = pl.DataFrame(
             json.loads(data.read("figure-values.json"))["toc"]
-        ).iloc[0]
+        ).row(0, named=True)
     output = HERE.parents[1] / "docs/images/sabre-small-mode/toc.svg"
     area_range = (
-        f"{100 * result.min_small_weight:.1f}–"
-        f"{100 * result.max_small_weight:.1f}%"
+        f"{100 * result['min_small_weight']:.1f}–"
+        f"{100 * result['max_small_weight']:.1f}%"
     )
     with plt.style.context("particula.toc"):
         fig = plt.figure()
@@ -143,8 +143,8 @@ def main():
         )
         contrast_axis(
             ax,
-            result.field_max_over_min,
-            result.two_population_max_over_min_bound,
+            result["field_max_over_min"],
+            result["two_population_max_over_min_bound"],
         )
         ax.text(
             6,
@@ -163,9 +163,9 @@ def main():
                 "area across eight groups of SABRE air. At fixed reaction "
                 "probabilities for the two particle populations, shifting "
                 "their surface fractions permits at most a "
-                f"{result.two_population_max_over_min_bound:.2f}-fold spread "
+                f"{result['two_population_max_over_min_bound']:.2f}-fold spread "
                 "in effective uptake probability. Preliminary field-inferred "
-                f"values span {result.field_max_over_min:.1f}-fold. "
+                f"values span {result['field_max_over_min']:.1f}-fold. "
                 "The ratios share a log scale beginning at one. "
                 "Matching is by flight date and nitrous oxide tracer group."
             ),

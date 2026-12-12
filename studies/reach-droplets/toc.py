@@ -5,7 +5,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse, Rectangle
-import pandas as pd
+import polars as pl
 from zipfile import ZipFile
 
 from particula.plotting.toc import add_toc_logo
@@ -18,13 +18,28 @@ PAPER, COOL, SLATE = "#FBF2E3", "#CAD9D2", "#617679"
 def draw_chamber(ax):
     ax.set(xlim=(0, 1), ylim=(0, 1))
     ax.axis("off")
-    ax.text(0.01, 0.96, "REACh chamber · fans off", va="top", weight="bold", color=INK)
+    ax.text(
+        0.01,
+        0.96,
+        "REACh chamber · fans off",
+        va="top",
+        weight="bold",
+        color=INK,
+    )
     left, right = 0.10, 0.44
-    ax.add_patch(Ellipse((0.27, 0.19), 0.34, 0.13, facecolor=COOL, edgecolor=INK))
-    ax.add_patch(Rectangle((left, 0.19), right - left, 0.50, facecolor=COOL, edgecolor="none"))
+    ax.add_patch(
+        Ellipse((0.27, 0.19), 0.34, 0.13, facecolor=COOL, edgecolor=INK)
+    )
+    ax.add_patch(
+        Rectangle(
+            (left, 0.19), right - left, 0.50, facecolor=COOL, edgecolor="none"
+        )
+    )
     for x in (left, right):
         ax.plot([x, x], [0.19, 0.69], color=INK, lw=1.1)
-    ax.add_patch(Ellipse((0.27, 0.69), 0.34, 0.13, facecolor=PAPER, edgecolor=INK))
+    ax.add_patch(
+        Ellipse((0.27, 0.69), 0.34, 0.13, facecolor=PAPER, edgecolor=INK)
+    )
     for x, y, r in [
         (0.16, 0.60, 0.008),
         (0.24, 0.54, 0.007),
@@ -48,13 +63,18 @@ def draw_chamber(ax):
 def main():
     root = HERE.parents[1]
     with (
-        ZipFile(root / "website/public/study-data/reach-droplets/figure-data.zip") as z,
+        ZipFile(
+            root / "website/public/study-data/reach-droplets/figure-data.zip"
+        ) as z,
         z.open("time-series.csv") as fp,
     ):
-        table = pd.read_csv(fp)
-    fan_off = table[table.run == "unforced"]
+        table = pl.read_csv(fp)
+    fan_off = table.filter(run="unforced")
     with plt.style.context(
-        ["particula.toc", {"svg.fonttype": "none", "svg.hashsalt": "reach-droplets"}]
+        [
+            "particula.toc",
+            {"svg.fonttype": "none", "svg.hashsalt": "reach-droplets"},
+        ]
     ):
         fig = plt.figure()
         draw_chamber(fig.add_axes([0.045, 0.56, 0.91, 0.425]))
@@ -67,12 +87,26 @@ def main():
             ("Spatial update", "Spatial fit", RUST, "-."),
             ("Forward physics", "Forward", TEAL, "--"),
         ]:
-            series = fan_off[fan_off.series == name].sort_values("t_mid_s")
-            edges = [*(series.t_mid_s - 0.125), series.t_mid_s.iloc[-1] + 0.125]
+            series = fan_off.filter(series=name).sort("t_mid_s")
+            edges = [
+                *(series["t_mid_s"] - 0.125),
+                series["t_mid_s"][-1] + 0.125,
+            ]
             ax.stairs(
-                series.large_cm3, edges, baseline=None, color=color, ls=style, lw=1.6, label=label
+                series["large_cm3"],
+                edges,
+                baseline=None,
+                color=color,
+                ls=style,
+                lw=1.6,
+                label=label,
             )
-        ax.set(xlim=(3, 7), ylim=(0, 0.45), xticks=[3, 4, 5, 6, 7], yticks=[0, 0.2, 0.4])
+        ax.set(
+            xlim=(3, 7),
+            ylim=(0, 0.45),
+            xticks=[3, 4, 5, 6, 7],
+            yticks=[0, 0.2, 0.4],
+        )
         ax.set_xlabel("Time (s)", fontsize=8, labelpad=1)
         ax.tick_params(labelsize=7.5, pad=2)
         ax.spines[["right", "top"]].set_visible(False)
@@ -102,7 +136,9 @@ def main():
         plt.close(fig)
         # Matplotlib wraps SVG path coordinates with trailing spaces.
         svg = re.sub(
-            r' d="([^"]+)"', lambda m: ' d="' + " ".join(m[1].split()) + '"', output.read_text()
+            r' d="([^"]+)"',
+            lambda m: ' d="' + " ".join(m[1].split()) + '"',
+            output.read_text(),
         )
         output.write_text(svg)
 

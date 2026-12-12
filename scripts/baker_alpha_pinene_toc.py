@@ -5,7 +5,7 @@ from zipfile import ZipFile
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from matplotlib.patches import Circle, Ellipse, Rectangle
 from particula.plotting.toc import add_toc_logo, save_toc_svg
 
@@ -19,8 +19,8 @@ def _mixed_means():
     """Match the same three seeded windows before averaging in µg/m³."""
     with ZipFile(DATA / "analysis.zip") as archive:
         with archive.open("figures/mass.csv") as stream:
-            mixed = pd.read_csv(stream)
-    if mixed.regime.tolist() != [
+            mixed = pl.read_csv(stream)
+    if mixed["regime"].to_list() != [
         f"{level} NO, high HO2"
         for level in ("Middle", "Intermediate-high", "High")
     ]:

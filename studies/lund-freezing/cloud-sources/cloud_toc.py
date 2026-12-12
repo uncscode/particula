@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import matplotlib.pyplot as plt
-import pandas as pd
+import polars as pl
 from particula.plotting.toc import add_toc_logo, save_toc_svg
 
 INK = "#202d39"
@@ -44,15 +44,15 @@ def toc(out, c):
         )
         values = []
         for sky, _ in clouds:
-            rows = c[
-                (c.sky == sky)
-                & (c.grid == 10)
-                & (c.abundance == "equal")
-                & (c.source == "MineralDust")
-                & (c.metric == "primary")
-                & (c.comparison == "closed")
-            ]
-            values.append(rows.delta.item())
+            rows = c.filter(
+                sky=sky,
+                grid=10,
+                abundance="equal",
+                source="MineralDust",
+                metric="primary",
+                comparison="closed",
+            )
+            values.append(rows["delta"].item())
         ax.barh(
             range(3),
             values,
@@ -102,4 +102,4 @@ if __name__ == "__main__":
     docs = Path(__file__).resolve().parents[3] / "docs"
     with ZipFile(docs / "data/lund-freezing/figure-tables.zip") as archive:
         with archive.open("paired.csv") as table:
-            toc(docs / "images/lund-freezing", pd.read_csv(table))
+            toc(docs / "images/lund-freezing", pl.read_csv(table))
