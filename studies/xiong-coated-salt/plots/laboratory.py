@@ -5,6 +5,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+import polars as pl
 from tables import save_png, table
 
 INK, TEAL, RUST, BLUE, GREY = (
@@ -48,15 +49,15 @@ def activation():
     fig, (ax, host_ax) = plot_pair()
     k = table("activation")
     phase = table("chain_fit")
-    sulf = k.query("host=='AS' and v==.7").sort_values("chain")
-    model = phase.sort_values("chain")
-    if list(sulf.chain) != [2, 7, 8] or list(model.chain) != [2, 7, 8]:
+    sulf = k.filter(host="AS", v=0.7).sort("chain")
+    model = phase.sort("chain")
+    if list(sulf["chain"]) != [2, 7, 8] or list(model["chain"]) != [2, 7, 8]:
         raise ValueError("Expected C2, C7 and C8 for sulfate.")
     x = np.arange(3)
     ax.errorbar(
         x - 0.12,
-        sulf.target,
-        yerr=sulf.sd,
+        sulf["target"],
+        yerr=sulf["sd"],
         fmt="o",
         color=INK,
         capsize=3,
@@ -64,7 +65,7 @@ def activation():
     )
     ax.scatter(
         x,
-        sulf.published,
+        sulf["published"],
         marker="s",
         facecolor="white",
         edgecolor=GREY,
@@ -72,7 +73,7 @@ def activation():
     )
     ax.scatter(
         x + 0.12,
-        model.pred,
+        model["pred"],
         marker="D",
         color=TEAL,
         label="Phase-fitted AIOMFAC",
@@ -89,10 +90,14 @@ def activation():
     for i, (host, style, color) in enumerate(
         [("AS", "o", TEAL), ("NaCl", "s", BLUE)]
     ):
-        v = k[k.host == host].pivot(index="v", columns="chain", values="target")
+        v = (
+            k.filter(host=host)
+            .pivot(index="v", on="chain", values="target")
+            .sort("v")
+        )
         host_ax.scatter(
             x + (-0.07 if i == 0 else 0.07),
-            v[8] - v[7],
+            v["8"] - v["7"],
             color=color,
             marker=style,
             label="Ammonium sulfate" if i == 0 else "Sodium chloride",
@@ -116,11 +121,11 @@ def separation():
     fig, (ax, direction) = plot_pair()
     obs = table("separation")
     for h, m, c in [("AS", "o", TEAL), ("NaCl", "s", BLUE)]:
-        group = obs[obs.host == h].dropna(subset=["rh"])
+        group = obs.filter(host=h).drop_nulls(subset=["rh"])
         ax.errorbar(
-            100 * group.v,
-            group.rh,
-            yerr=group.sd,
+            100 * group["v"],
+            group["rh"],
+            yerr=group["sd"],
             fmt=m,
             color=c,
             capsize=3,
@@ -140,8 +145,10 @@ def separation():
         (0, RUST, "Constant interaction", "o"),
         (2, TEAL, "Concentration-dependent", "s"),
     ]:
-        g = d[d.power == power].sort_values("rh", ascending=False)
-        direction.plot(g.rh, 1000 * g.gap, marker=mark, color=col, label=label)
+        g = d.filter(power=power).sort("rh", descending=True)
+        direction.plot(
+            g["rh"], 1000 * g["gap"], marker=mark, color=col, label=label
+        )
     direction.axhline(0.2, color=GREY, ls=":", lw=1.2, label="Fitted threshold")
     direction.set(
         xlim=(65.5, 58.9),
@@ -158,14 +165,14 @@ def separation():
 def interface():
     """Compare wet surface tensions and mixed-particle activation."""
     fig, (ax, transfer) = plot_pair()
-    floor = table("surface").sort_values("chain")
-    if list(floor.chain) != [7, 8]:
+    floor = table("surface").sort("chain")
+    if list(floor["chain"]) != [7, 8]:
         raise ValueError("Expected tension measurements for C7 and C8.")
     x = np.arange(2)
     ax.errorbar(
         x - 0.065,
-        floor.obs,
-        yerr=floor.reported_sd,
+        floor["obs"],
+        yerr=floor["reported_sd"],
         fmt="o",
         color=INK,
         capsize=3,
@@ -173,7 +180,7 @@ def interface():
     )
     ax.scatter(
         x + 0.065,
-        floor.predicted_floor,
+        floor["predicted_floor"],
         marker="^",
         color=RUST,
         label="Gibbs model minimum",
@@ -189,24 +196,24 @@ def interface():
     ax.legend(frameon=False, fontsize=8, loc="upper right")
     wet = (
         table("activation")
-        .query("host=='AS' and v==.7 and chain!=2")
-        .sort_values("chain")
+        .filter(pl.col("chain") != 2, host="AS", v=0.7)
+        .sort("chain")
     )
     transfer.errorbar(
         x - 0.13,
-        wet.target,
-        yerr=wet.sd,
+        wet["target"],
+        yerr=wet["sd"],
         fmt="o",
         capsize=3,
         color=INK,
         label="Observed mean ± SD",
     )
     transfer.plot(
-        x, floor.gibbs, "^--", lw=1.1, color=RUST, label="Gibbs surface law"
+        x, floor["gibbs"], "^--", lw=1.1, color=RUST, label="Gibbs surface law"
     )
     transfer.plot(
         x + 0.13,
-        floor.cooperative,
+        floor["cooperative"],
         "s-",
         lw=1.1,
         color=TEAL,

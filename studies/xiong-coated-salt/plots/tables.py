@@ -3,7 +3,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 
-import pandas as pd
+import polars as pl
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,7 +14,7 @@ IMAGES = ROOT / "docs/images/xiong-coated-salt"
 def table(name):
     """Load one CSV member of the compressed plot archive."""
     with ZipFile(ARCHIVE) as archive, archive.open(f"{name}.csv") as stream:
-        return pd.read_csv(stream)
+        return pl.read_csv(stream)
 
 
 def save_png(fig, filename, dpi):

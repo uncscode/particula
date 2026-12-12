@@ -1,6 +1,6 @@
 # Replot the sulfonate study
 
-From a repository checkout with Particula, Matplotlib, NumPy, pandas and Pillow installed, run:
+From a repository checkout with Particula, Matplotlib, NumPy, Polars and Pillow installed, run:
 
 ```sh
 python studies/xiong-coated-salt/plots/replot.py

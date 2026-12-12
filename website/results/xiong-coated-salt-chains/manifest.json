@@ -1,29 +1,29 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 1.8273310251533985,
-  "package_source_sha256": "4a53056e92a6e5a712da4121533a5877e07fd81188ca5ed88fed3265c1ee716b",
-  "scientific_source_sha256": "774d4352a4c995c2dc7e4778cc74529023dc46d03eb803c6cb43ef9f3c7e57cb",
+  "elapsed_seconds": 1.2005354649991204,
+  "package_source_sha256": "14cf9c23bb5a84f6d1a164b90bcd670efb23df79efce67e4d24c332cd34700b3",
+  "scientific_source_sha256": "8cce92a67d5e7a021a0f5c910a291c2779887fd0a97577b7e90bd84a6bce8b28",
   "input_sha256": {
     "website/public/study-data/xiong-coated-salt/plot-data.zip": "366c2ccc36513b6ccafef204a19bb25137c2715194635dad225cc91190fedca5"
   },
   "example": "xiong-coated-salt-chains",
-  "fingerprint": "231ac8841d14a33156ec1f5cb54f1cf938efebfa13ffa5dd2e6996f86eb744c8",
+  "fingerprint": "071d25ae7a527465e4297882401c8e63524142a41804c82158b6c14e37e1eff2",
   "source": "docs/studies/literature/xiong-coated-salt/compare_chains.py",
-  "revision": "6a3a2ae0eab7f0aa8c5b31dadbe32c49fdfc17c9",
+  "revision": "986af22b5d995f5dda96804ed954671bda1442df",
   "package_dirty": false,
-  "executed_at": "2026-12-03T01:07:25.938967+00:00",
+  "executed_at": "2026-12-12T21:14:18.598390+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
     "particula": "0.4.1",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1",
-    "particula-distribution": "0.2.14"
+    "warp-lang": "1.11.1"
   },
   "outputs": [
     [],
@@ -34,6 +34,6 @@
     ]
   ],
   "files": {
-    "source.py": "bc31c3f5e5f5b5d5d55ee69e3260b9aeb9c3341ed60b1ff31ab352ea4fe1fe96"
+    "source.py": "666b25fc8da7a372d9be58fccd3e6e8b979d86eff3e454f343cbc85f8ed73ee6"
   }
 }

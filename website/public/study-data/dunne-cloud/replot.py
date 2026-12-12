@@ -1,6 +1,6 @@
 """Redraw the eight Dunne CLOUD study figures from their companion CSVs.
 
-Run with Python, NumPy, pandas and Matplotlib. Each CSV sits beside this script.
+Run with Python, NumPy, Polars and Matplotlib. Each CSV sits beside this script.
 Values are in the physical units given in the report and README.
 """
 
@@ -12,7 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from matplotlib.lines import Line2D
 from matplotlib.ticker import LogLocator
 
@@ -25,12 +25,23 @@ LINES = [366, 332, 334, 344, 336, 338]
 
 def read(name):
     """Read one figure's plotted values at the precision of the CSV."""
-    return pd.read_csv(DATA / (name + ".csv"), float_precision="round_trip")
+    return pl.read_csv(DATA / (name + ".csv"))
+
+
+def ordered(table, column, labels):
+    """Select each requested key exactly once in the figure's order."""
+    keys = pl.DataFrame({column: labels}, schema={column: table.schema[column]})
+    selected = keys.join(
+        table, on=column, how="inner", validate="1:1", maintain_order="left"
+    )
+    if selected.height != len(labels):
+        raise ValueError(f"Missing {column} in the figure data")
+    return selected
 
 
 def overview(output):
     """Plot the two formation-rate ranges at the reference condition."""
-    s = read("formation-overview").set_index("topology")
+    s = read("formation-overview")
     fig = plt.figure(figsize=(3, 3), dpi=300, facecolor="#fff7dc")
     fig.text(0.085, 0.9, "CERN CLOUD", weight="bold", size=11, color="#234149")
     fig.text(0.085, 0.80, "248.3 K  ·  0.38 pptv NH₃", size=9)
@@ -38,8 +49,8 @@ def overview(output):
     fig.text(0.085, 0.65, "Formation at 1.7 nm", size=10, weight="bold")
     ax = fig.add_axes([0.11, 0.23, 0.79, 0.37], facecolor="none")
     for y, t, color in [(2, "full", "#175671"), (1, "assisted", "#a44d25")]:
-        r = s.loc[t]
-        ax.hlines(y, r.p05, r.p95, lw=3.2, color=color)
+        r = s.filter(topology=t).row(0, named=True)
+        ax.hlines(y, r["p05"], r["p95"], lw=3.2, color=color)
         ax.scatter(r["median"], y, s=24, color=color, zorder=3)
         ax.text(
             0.012,
@@ -47,7 +58,7 @@ def overview(output):
             "Binary allowed" if t == "full" else "Ammonia required",
             size=7,
         )
-    ax.scatter(s.observed.iloc[0], 0, color="#212529", marker="D", s=22)
+    ax.scatter(s["observed"][0], 0, color="#212529", marker="D", s=22)
     ax.text(0.037, 0, "CLOUD rate", va="center", size=7)
     ax.set(
         xscale="log",
@@ -69,11 +80,11 @@ def overview(output):
 def formation(output):
     """Compare the two fitted rate laws and the proposed 223 K acid scan."""
     form = read("formation-bounds")
-    low = form.loc[form.quantity == "formation_rate_cm-3_s-1"]
-    score = form.loc[form.quantity == "holdout_error_factor"]
+    low = form.filter(quantity="formation_rate_cm-3_s-1")
+    score = form.filter(quantity="holdout_error_factor")
     design = read("design-and-reference")
-    scan = design.loc[design.quantity == "acid_step_rate_ratio"]
-    archive = design.loc[design.quantity == "log_rate_R2"].set_index("subset")
+    scan = design.filter(quantity="acid_step_rate_ratio")
+    archive = design.filter(quantity="log_rate_R2")
     plt.rcParams.update(
         {
             "font.size": 10,
@@ -93,9 +104,8 @@ def formation(output):
     ax = axes[0]
     for idx, topo in enumerate(RATE_COLORS):
         bands = (
-            low.loc[low.topology == topo]
-            .set_index("line")
-            .loc[order, QUANTILES]
+            ordered(low.filter(topology=topo), "line", order)
+            .select(QUANTILES)
             .to_numpy()
         )
         yy = np.arange(6) + (idx - 0.5) * 0.22
@@ -106,7 +116,7 @@ def formation(output):
             bands[:, 1], yy, color=RATE_COLORS[topo], s=26, label=LABELS[topo]
         )
     ax.scatter(
-        low.drop_duplicates("line").set_index("line").loc[order, "observed"],
+        ordered(low.unique("line", keep="first"), "line", order)["observed"],
         range(6),
         s=37,
         marker="x",
@@ -116,9 +126,9 @@ def formation(output):
     )
     ax.set(
         yticks=range(6),
-        yticklabels=low.drop_duplicates("line")
-        .set_index("line")
-        .loc[order, "condition"],
+        yticklabels=ordered(low.unique("line", keep="first"), "line", order)[
+            "condition"
+        ],
         xscale="log",
         xlabel="Formation rate at 1.7 nm (cm⁻³ s⁻¹)",
         title="Rates on withheld conditions",
@@ -136,9 +146,8 @@ def formation(output):
     ]
     for idx, topo in enumerate(RATE_COLORS):
         vals = (
-            score.loc[score.topology == topo]
-            .set_index("split")
-            .loc[order2, QUANTILES]
+            ordered(score.filter(topology=topo), "split", order2)
+            .select(QUANTILES)
             .to_numpy()
         )
         yy = np.arange(5) + (idx - 0.5) * 0.22
@@ -169,16 +178,16 @@ def formation(output):
     ax = axes[0]
     for k, g in enumerate(
         [
-            scan.query('split=="complete"'),
-            scan.query('split=="223_low"'),
+            scan.filter(split="complete"),
+            scan.filter(split="223_low"),
         ]
     ):
         for n, sc in enumerate(("new_common", "new_differential")):
             for j, top in enumerate(RATE_COLORS):
                 vals = (
-                    g.loc[(g.scenario == sc) & (g.topology == top), QUANTILES]
-                    .iloc[0]
-                    .to_numpy()
+                    g.filter(scenario=sc, topology=top)
+                    .select(QUANTILES)
+                    .to_numpy()[0]
                 )
                 y = 2 * k + n + 0.22 * (j - 0.5)
                 ax.hlines(
@@ -192,7 +201,7 @@ def formation(output):
                     label=LABELS[top] if k + n == 0 else None,
                 )
     ax.axvline(
-        scan.observed.iloc[0], c="black", ls=":", label="Archived ratio (49.4)"
+        scan["observed"][0], c="black", ls=":", label="Archived ratio (49.4)"
     )
     ax.set(
         xscale="log",
@@ -210,13 +219,13 @@ def formation(output):
     ax.legend(fontsize=8, loc="lower left")
     ax = axes[1]
     keys = ["figure45", "all", "primary", "neutral", "ionized"]
-    vals = archive.loc[keys, QUANTILES].to_numpy()
+    vals = ordered(archive, "subset", keys).select(QUANTILES).to_numpy()
     ax.hlines(range(5), vals[:, 0], vals[:, 2], color="#41685c", lw=3)
     ax.scatter(
         vals[:, 1], range(5), color="#41685c", label="Joint calibrations"
     )
     ax.scatter(
-        archive.loc[keys, "nominal"],
+        ordered(archive, "subset", keys)["nominal"],
         range(5),
         marker="x",
         color="black",
@@ -245,8 +254,8 @@ def formation(output):
 def clusters(output):
     """Plot molecular survival and neutral dimer comparisons."""
     summaries = read("cluster-bounds")
-    data = summaries.loc[summaries.quantity == "pentamer_probability"]
-    dimer = summaries.loc[summaries.quantity == "model_over_observation"]
+    data = summaries.filter(quantity="pentamer_probability")
+    dimer = summaries.filter(quantity="model_over_observation")
     thermos = ("optimized", "posterior_median")
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.1), layout="constrained")
@@ -256,9 +265,7 @@ def clusters(output):
     labels = [
         (
             str(i),
-            data.loc[data.case == str(i), "condition"]
-            .iloc[0]
-            .replace(" · ", "\n"),
+            data.filter(case=str(i))["condition"][0].replace(" · ", "\n"),
         )
         for i in LINES
     ]
@@ -277,9 +284,7 @@ def clusters(output):
     for ax, (ticks, rows, chems) in zip(axes, channels, strict=True):
         for c, chem in enumerate(chems):
             for j, (key, _) in enumerate(ticks):
-                item = rows.loc[
-                    (rows.case == key) & (rows.chemical == chem)
-                ].iloc[0]
+                item = rows.filter(case=key, chemical=chem).row(0, named=True)
                 lo, med, hi = (float(item[k]) for k in ("q05", "q50", "q95"))
                 ax.errorbar(
                     j + (c - (len(chems) - 1) / 2) * 0.18,
@@ -347,16 +352,18 @@ def transport(output):
         for j, law in enumerate(laws):
             yy = np.arange(len(LINES)) + (j - 0.5) * 0.27
             for y, line in zip(yy, LINES, strict=True):
-                row = frame.loc[(frame.line == line) & (frame.law == law)].iloc[
-                    0
-                ]
+                row = frame.filter(line=line, law=law).row(0, named=True)
                 if log:
                     lo, mid, hi = (row[f"{key}_{q}"] for q in QUANTILES)
                     ax.plot([lo, hi], [y, y], color=colors[law], lw=2)
                     ax.scatter(mid, y, color=colors[law], s=24, zorder=3)
                 else:
                     ax.scatter(
-                        100 * row.zero10, y, color=colors[law], s=24, zorder=3
+                        100 * row["zero10"],
+                        y,
+                        color=colors[law],
+                        s=24,
+                        zorder=3,
                     )
         if log:
             ax.set_xscale("log")
@@ -371,7 +378,7 @@ def transport(output):
         ax.axhline(1.5, color=".82", lw=1)
     axes[0].set_yticks(
         np.arange(6),
-        frame.drop_duplicates("line").set_index("line").loc[LINES, "condition"],
+        ordered(frame.unique("line", keep="first"), "line", LINES)["condition"],
     )
     axes[0].invert_yaxis()
     axes[0].set_title("Temperature · H₂SO₄*", loc="left", fontsize=10)
@@ -402,13 +409,13 @@ def transport(output):
         "in the first two panels.",
         fontsize=9,
     )
-    volumes = frame.loc[frame.line == 336].iloc[0]
+    volumes = frame.filter(line=336).row(0, named=True)
     fig.text(
         0.14,
         0.045,
         f"Panel 3 uses finite samples. At 248.3 K and 18 × 10⁶ acid molecules "
-        f"cm⁻³, simulated volumes span {volumes.volume_min_cm3:.3f}–"
-        f"{volumes.volume_max_cm3:.2f} cm³.",
+        f"cm⁻³, simulated volumes span {volumes['volume_min_cm3']:.3f}–"
+        f"{volumes['volume_max_cm3']:.2f} cm³.",
         fontsize=9,
     )
     fig.savefig(output / "transport-bounds.png", dpi=180, bbox_inches="tight")
@@ -418,9 +425,9 @@ def transport(output):
 def warm(output):
     """Plot warm particle counts, growth-law controls and paired errors."""
     counts = read("warm-ensemble")
-    errors = read("warm-paired-errors").set_index(["period", "family"])
-    controls = read("warm-growth-controls").set_index(["quantity", "family"])
-    h = counts.hour.to_numpy()
+    errors = read("warm-paired-errors")
+    controls = read("warm-growth-controls")
+    h = counts["hour"].to_numpy()
 
     plt.rcParams.update(
         {
@@ -460,7 +467,7 @@ def warm(output):
             )
         for family, color, style, label in curves:
             low, median, high = (
-                counts.loc[mask, f"{family}_{q}"].to_numpy() / 1000
+                counts[f"{family}_{q}"].to_numpy()[mask] / 1000
                 for q in QUANTILES
             )
             ax.fill_between(time, low, high, color=color, alpha=0.15, lw=0)
@@ -469,7 +476,7 @@ def warm(output):
             )
         ax.plot(
             time,
-            counts.observed.to_numpy()[mask] / 1000,
+            counts["observed"].to_numpy()[mask] / 1000,
             color="#222222",
             lw=1.1,
             marker="o",
@@ -533,7 +540,12 @@ def warm(output):
     for ax, period in zip(axes, ["peak", "later"], strict=True):
         ax.axvline(0, color="#333333", lw=0.9)
         for i, f in enumerate(subset):
-            q = errors.loc[(period, f), QUANTILES].to_numpy() / 1000
+            q = (
+                errors.filter(period=period, family=f)
+                .select(QUANTILES)
+                .to_numpy()[0]
+                / 1000
+            )
             ax.plot([q[0], q[2]], [i, i], lw=2, color="#55819a")
             ax.scatter(q[1], i, s=25, color="#182f47", zorder=4)
         ax.set(
@@ -561,7 +573,7 @@ def warm(output):
         1, 2, figsize=(10, 4.3), layout="constrained", sharey=True
     )
     peak_ax.axvline(
-        controls.observed_max.max() / 1000,
+        controls["observed_max"].max() / 1000,
         color="#101010",
         ls="--",
         lw=1,
@@ -572,7 +584,12 @@ def warm(output):
             (peak_ax, "peak_count_cm-3"),
             (later_ax, "later_RMSE_cm-3"),
         ]:
-            lo, med, hi = controls.loc[(key, f), QUANTILES].to_numpy() / 1000
+            lo, med, hi = (
+                controls.filter(quantity=key, family=f)
+                .select(QUANTILES)
+                .to_numpy()[0]
+                / 1000
+            )
             c = "#087f6a" if f == "measured" else "#3b5877"
             ax.plot([lo, hi], [row, row], color=c, lw=2.4)
             ax.scatter(med, row, color=c, s=26)
