@@ -43,6 +43,15 @@ def test_ambiguous_clock(tmp_path):
         read_cpc(path)
 
 
+@pytest.mark.parametrize("first", ["5", ""])
+def test_missing_cpc_concentration(tmp_path, first):
+    """Reject both a missing reading and a wholly empty concentration column."""
+    path = tmp_path / "cpc.csv"
+    path.write_text(f"2020,3,19,0,0,0,{first},0x0\n2020,3,19,0,1,0,,0x0\n")
+    with pytest.raises(ValueError, match="Invalid CPC concentration"):
+        read_cpc(path)
+
+
 def test_replay_cruise_archive():
     """Keep both UTC clocks and all plateaus, including unmatched counts."""
     half, daily = archive_series()

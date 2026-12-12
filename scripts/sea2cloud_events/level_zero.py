@@ -113,10 +113,14 @@ def read_cpc(path):
     t = d.select(pl.datetime(*d.columns[:6], time_zone="UTC")).to_series()
     if t.is_duplicated().any() or not t.is_sorted():
         raise ValueError(f"Ambiguous CPC timestamps in {path}")
-    if not (d[:, 6].is_finite() & (d[:, 6] >= 0)).all():
+    concentration = d[:, 6]
+    if (
+        concentration.null_count()
+        or not (concentration.is_finite() & (concentration >= 0)).all()
+    ):
         raise ValueError(f"Invalid CPC concentration in {path}")
     return pl.DataFrame(
-        dict(cpc_utc=t, cpc_cm3=d[:, 6], flag=d[:, 7].str.strip_chars())
+        dict(cpc_utc=t, cpc_cm3=concentration, flag=d[:, 7].str.strip_chars())
     )
 
 
