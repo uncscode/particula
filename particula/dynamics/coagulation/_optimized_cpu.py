@@ -180,7 +180,8 @@ def _dyachkov_attractive_over_kn(
     adj = 1.0 + ratio
     p_over_adj = p / adj
     t3 = -np.expm1(-p_over_adj)
-    exp_decay = 1.0 - t3
+    # t3 can round to one while kn * kin still amplifies the decay.
+    exp_decay = np.exp(-p_over_adj)
     t1 = _SQRT_2PI * kn * kin * exp_decay
     two_plus_r = 2.0 + ratio
     t2 = 1.0 + two_plus_r * ratio * (-np.expm1(-p_over_adj / two_plus_r))

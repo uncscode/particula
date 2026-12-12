@@ -35,6 +35,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_GATTI_2008,
     MODEL_GOPALAKRISHNAN_2012,
     MODEL_HARD_SPHERE,
+    _dyachkov_attractive_over_kn,
     charged_kernel_matrix_optimized,
 )
 from particula.dynamics.coagulation.charged_kernel_strategy import (
@@ -984,6 +985,18 @@ def test_direct_kernel_reference_mode_uses_reference_implementation(
         aero, time_step=2.0
     )
     assert int(np.sum(aero.particles.population > 0)) < 40
+
+
+def test_dyachkov_preserves_small_decay_at_high_knudsen():
+    """Strong attraction amplifies even a decay smaller than one ulp at 1."""
+    kn = np.array([1e16])
+    phi = np.array([4e17])
+    actual = _dyachkov_attractive_over_kn(
+        kn, phi, 1.0 + phi, phi, np.ones_like(phi)
+    )
+    expected = CoulombDyachkov2007KernelStrategy().dimensionless(kn, phi) / kn
+    assert actual is not None
+    npt.assert_allclose(actual, expected, rtol=1e-14, atol=0.0)
 
 
 def test_gopalakrishnan_discontinuous_cutoff_preserves_reference_branch():
