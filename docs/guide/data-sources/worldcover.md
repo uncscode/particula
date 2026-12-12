@@ -80,4 +80,21 @@ print("Candidate pixels:", int(candidate.sum()))
 
 The GeoTIFF specifies scale 0.008 and offset −1 for this NDVI band. The mask keeps an unknown value in either input out of the candidate count. All 57,600 pixels have data in both products here. The illustrative cutoff of 0.20 excludes 199 bare or sparsely vegetated pixels, leaving 7,734 for follow-up. An annual median can hide a short green-up or dry period. To assess a particular storm, use a vegetation observation dated close to the event and repeat the alignment and mask checks.
 
+### Report the fraction of the landscape screened in
+
+Choose the denominator to match the question. To report the fraction of the observed window that passes both criteria, divide the candidate count by the number of pixels valid in both layers. To report how many mapped bare pixels pass the vegetation screen, divide by the number of bare pixels with valid NDVI. Use the same joint mask for both calculations, particularly when comparing sites with different cloud or missing-data coverage.
+
+```python
+valid = ~(np.ma.getmaskarray(land) | np.ma.getmaskarray(median_ndvi))
+bare = valid & (land.data == 60)
+selected = bare & (median_ndvi.data <= 0.20)
+for label, denominator in [("observed window", valid.sum()), ("bare pixels", bare.sum())]:
+    if denominator:
+        print(f"{label}: {selected.sum() / denominator:.1%}")
+    else:
+        print(f"{label}: no eligible pixels")
+```
+
+In Buckeye the screen retains 13.4% of the observed window (7,734 of 57,600 pixels) and 97.5% of its bare pixels (7,734 of 7,933). These are pixel fractions. If you need a physical land area across a wider latitude range, weight the geographic-grid pixels by their ground area before summing.
+
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. [Dataset citation and license](https://esa-worldcover.org/en/data-access)

@@ -124,3 +124,23 @@ with h5py.File(paths["radar"]) as dataset:
 | Lidar cloud-top height | 60 | One record every 5 seconds, with a reported height in 8 records |
 
 A lidar row with an empty cloud-top height still contributes its observation time and aircraft position. Joining these three arrays by row number would pair measurements from different times. Any later comparison should specify its time tolerance, its vertical reference and how it treats missing retrievals.
+
+## Pair lidar records with the aircraft track
+
+For this segment every lidar timestamp falls on a recorded aircraft second. Use the timestamp as the key and retain the lidar rows with missing heights. The following check uses the selected rows above and raises an error for a duplicate aircraft second or a missing match.
+
+```python
+from datetime import timedelta
+
+track = {midnight + timedelta(seconds=int(row[0])): row for row in met_rows}
+if len(track) != len(met_rows):
+    raise ValueError("Repeated aircraft timestamp in selected segment")
+paired = []
+for lidar in lidar_rows:
+    time = datetime.fromisoformat(lidar["Date/Time"]).replace(tzinfo=UTC)
+    paired.append((track[time], lidar))
+with_height = [pair for pair in paired if pair[1]["CTH [m]"].strip()]
+print(len(paired), len(with_height))
+```
+
+All 60 records have a simultaneous flight-track sample, and eight also have a retrieved cloud-top height. Use the eight pairs for comparisons that require a height. Retain all 60 to describe retrieval coverage; the 52 missing values give no height and cannot establish clear sky. For another flight, examine unmatched times before choosing any nearest-neighbor tolerance.

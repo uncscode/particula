@@ -120,6 +120,12 @@ DEM cell as the ground reference. For a mast with a measured inlet height above
 the local ground, retain that field measurement when comparing near-surface
 observations.
 
+### Compare a remote gate with the ground beneath it
+
+For a slanting lidar or radar beam, convert the gate height to the terrain reference at the **gate location**. If the gate product reports height above the instrument, first add the instrument’s surveyed altitude in the DEM’s vertical datum. Then sample the terrain at the gate’s horizontal coordinates and subtract that elevation. A gate product already expressed as altitude in the same datum can go directly to the subtraction.
+
+For example, take the illustrative 350.00 m NAVD88 instrument above and a gate 100 m vertically above it. Its altitude is 450 m NAVD88. If the ground beneath the remote gate is 370 m NAVD88, the gate is 80 m above local ground. Subtracting the Glendale instrument-site elevation instead would give 103.84 m. Here the 370 m terrain and gate height are illustrative; the 100 m is vertical separation, so slant range alone cannot supply it. Use this local height when judging whether a [radar gate and a surface observation](nexrad.md#project-a-station-wind-onto-a-radar-ray) sample comparable air.
+
 ### Diagnose an unavailable terrain height
 
 Use the sampler’s outcome to decide whether you can calculate height above

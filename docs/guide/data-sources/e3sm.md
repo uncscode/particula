@@ -46,7 +46,29 @@ with Dataset(root / "cam/scam/iop/CASS_iopfile_4scam.nc") as cass:
     print(f"{pressure[level_index] / 100:.2f} hPa, {temperature:.2f} K")
 ```
 
-The selected level is 896.91 hPa, about 3.09 hPa below the requested pressure. Its temperature of 294.20 K is the archived value on that level. Estimating temperature at exactly 900 hPa would require interpolation between pressure levels. The CASS forcing file contains 505 profiles at 100-second intervals on 48 pressure levels at a single location, 36.605° N and 262.515° E. To see how SPA represents the aerosol field, inspect its cloud condensation nuclei (`CCN3`) and extinction arrays alongside the atmospheric initial state.
+The selected level is 896.91 hPa, about 3.09 hPa below the requested pressure. Its temperature of 294.20 K is the archived value on that level. Estimating temperature at exactly 900 hPa would require interpolation between pressure levels. The CASS forcing file contains 505 profiles at 100-second intervals on 48 pressure levels at a single location, 36.605° N and 262.515° E.
+
+### Estimate temperature at a station pressure
+
+For a station reporting 900 hPa, compare its temperature with an estimate at that pressure. Use the two CASS levels bracketing the observation at the selected time. The calculation below interpolates linearly in pressure and rejects pressures outside this profile.
+
+```python
+with Dataset(root / "cam/scam/iop/CASS_iopfile_4scam.nc") as cass:
+    temperature_profile = cass["T"][time_index, :, 0, 0]
+order = np.argsort(pressure)
+p = pressure[order]
+target_pa = 90000
+if not p[0] <= target_pa <= p[-1]:
+    raise ValueError("Station pressure lies outside the CASS profile")
+estimate = np.interp(target_pa, p, temperature_profile[order])
+print(f"{estimate:.2f} K at {target_pa / 100:.0f} hPa")
+```
+
+At 61,100 s the bracketing levels are 896.91 and 907.56 hPa, with temperatures of 294.20 and 295.20 K. Linear interpolation gives 294.49 K at 900 hPa. Use the station pressure at its sampling height for this comparison. A sea-level-adjusted pressure places the observation at a different level.
+
+### Identify the SPA aerosol axes
+
+To see how SPA represents the aerosol field, inspect its cloud condensation nuclei (`CCN3`) and extinction arrays alongside the atmospheric initial state.
 
 ```python
 init = root / "scream/init"
