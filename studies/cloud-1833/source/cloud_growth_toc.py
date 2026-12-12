@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
+import polars as pl
 from matplotlib.patches import Circle, Ellipse, Rectangle
 from particula.plotting.toc import add_toc_logo, save_toc_svg
 
@@ -14,23 +14,16 @@ figures = Path(
     os.environ.get("CLOUD_FIGURES", root.parents[1] / "docs/images/cloud-1833")
 )
 figures.mkdir(parents=True, exist_ok=True)
-shape = (
-    pd.read_csv(results / "stage-scores.csv")
-    .query('cells == 288 and segment == "excimer_led" and stage == 999')
-    .set_index("model")
-    .shape_pct
+shape = pl.read_csv(results / "stage-scores.csv").filter(
+    cells=288, segment="excimer_led", stage=999
 )
 trajectory = (
-    pd.read_csv(results / "matched-series.csv.gz")
-    .query(
-        'cells == 288 and segment == "excimer_led" and model == "Attraction"'
-    )
-    .sort_values("paper_h")
+    pl.read_csv(results / "matched-series.csv.gz")
+    .filter(cells=288, segment="excimer_led", model="Attraction")
+    .sort("paper_h")
 )
-observed_time = trajectory.loc[
-    trajectory.observed_tail >= 5000, "paper_h"
-].iloc[0]
-modeled_time = trajectory.loc[trajectory.model_tail >= 5000, "paper_h"].iloc[0]
+observed_time = trajectory.filter(pl.col("observed_tail") >= 5000)["paper_h"][0]
+modeled_time = trajectory.filter(pl.col("model_tail") >= 5000)["paper_h"][0]
 delay_minutes = round(60 * (modeled_time - observed_time))
 ink, teal, rust, paper = "#243E43", "#135963", "#A44D21", "#FBF2E3"
 with plt.style.context("particula.toc"):
@@ -78,7 +71,7 @@ with plt.style.context("particula.toc"):
         ("Attraction", teal),
     ]
     for y, (name, col) in zip([110, 135, 160], labels):
-        pct = shape.loc[name]
+        pct = shape.filter(model=name)["shape_pct"].item()
         text(17, y, name, 8.8)
         ax.add_patch(
             Rectangle(

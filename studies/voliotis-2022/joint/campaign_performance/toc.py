@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-import pandas as pd
+import polars as pl
 from scripts.render_literature_tocs import IMAGES, render_svg
 
 HERE = Path(__file__).resolve().parent
@@ -14,8 +14,8 @@ def render():
     search = json.loads(
         (HERE.parent / "milestone2/search_summary.json").read_text()
     )
-    pairs = pd.read_csv(HERE / "paired_changes.csv")
-    joint = pairs.query("step == '0.9375s' and metric == 'joint'")
+    pairs = pl.read_csv(HERE / "paired_changes.csv")
+    joint = pairs.filter(step="0.9375s", metric="joint")
     refit = sum(
         r["parent_refit_gain_percentage_points"] for r in search["rounds"]
     )
@@ -33,7 +33,7 @@ def render():
         refit_width=f"{width:.1f}",
         channel_width=f"{270 - width:.1f}",
         split=f"{15 + width:.1f}",
-        improved=(joint.change_pp < 0).sum(),
+        improved=(joint["change_pp"] < 0).sum(),
         runs=len(joint),
     )
 

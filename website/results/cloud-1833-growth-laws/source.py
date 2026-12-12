@@ -12,19 +12,19 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
+import polars as pl
 from particula import plotting
 
 table_path = Path("stage-scores.csv")
 if not table_path.is_file():
     table_path = Path("studies/cloud-1833/full-transfer/stage-scores.csv")
 
-scores = pd.read_csv(table_path)
-excimer = scores.loc[
-    (scores["segment"] == "excimer_led")
-    & (scores["cells"] == 288)
-    & scores["stage"].between(9, 17)
-]
+scores = pl.read_csv(table_path)
+excimer = scores.filter(
+    pl.col("segment") == "excimer_led",
+    pl.col("cells") == 288,
+    pl.col("stage").is_between(9, 17),
+)
 
 # %% [markdown]
 # Each two-minute spectrum is normalized to its own total. The mismatch is
@@ -32,12 +32,15 @@ excimer = scores.loc[
 # measurements. Recover the pooled value by weighting the stage means by
 # the number of comparable spectra in each stage.
 # %%
-by_stage = excimer.pivot(index="stage", columns="model", values="shape_pct")
+by_stage = excimer.pivot(on="model", index="stage", values="shape_pct").sort(
+    "stage"
+)
 laws = ["Vapor transfer", "Hard sphere", "Attraction"]
-weights = excimer.pivot(index="stage", columns="model", values="shape_n")
-pooled = (by_stage * weights).sum() / weights.sum()
 for law in laws:
-    print(f"{law}: {pooled[law]:.1f}% mismatch")
+    sample = excimer.filter(model=law)
+    weights = sample["shape_n"]
+    pooled = (sample["shape_pct"] * weights).sum() / weights.sum()
+    print(f"{law}: {pooled:.1f}% mismatch")
 
 # %% [markdown]
 # Compare the nine stages individually to see whether one stage dominates
@@ -50,7 +53,7 @@ for law, marker, color, stroke in zip(
     laws, ("o", "s", "^"), ("indigo", "rust", "teal"), ("-.", "--", "-")
 ):
     ax.plot(
-        by_stage.index,
+        by_stage["stage"],
         by_stage[law],
         marker=marker,
         color=plotting.COLORS[color],
@@ -60,7 +63,7 @@ for law, marker, color, stroke in zip(
 ax.set(
     xlabel="Excimer stage",
     ylabel="Size-distribution mismatch (%)",
-    xticks=by_stage.index,
+    xticks=by_stage["stage"],
 )
 plotting.legend(ax)
 plotting.fit(fig)
