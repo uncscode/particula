@@ -328,7 +328,7 @@ def check_memory(config, categories)
 
 Reject the complete reservation before creating adaptive allocations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L397-L404)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L398-L405)
 
 ## particula.gpu.kernels._coagulation_subcycling.interval_bytes
 
@@ -353,11 +353,12 @@ def workspace_bytes(boxes, slots, capacity, epsilon=None, polarizable=False, *, 
 Upper bound for the direct sampler with all optional transport arrays.
 
 Six fp64 slot properties, two int32 slot indices, fp64 reduction lanes,
-five environment inputs, mean density, rate, trial report, output count,
-active count, RNG word/init flag and two work counters per box. Include
-validation flags and both the persistent and setup failure latch.
+five environment inputs, two per-box gas transport scalars, mean density,
+rate, trial report, output count, active count, RNG word/init flag and two
+work counters per box. Include validation flags and both the persistent and
+setup failure latch.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L367-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_subcycling.py#L367-L395)
 
 ## particula.gpu.kernels._coagulation_subcycling.wrap_subcycles
 

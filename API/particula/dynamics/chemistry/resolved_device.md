@@ -322,6 +322,18 @@ Bogacki–Shampine stages with a common step for both reservoirs.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L109-L130)
 
+## particula.dynamics.chemistry.resolved_device.broadcast_forcing
+
+*function*
+
+```python
+def broadcast_forcing(temperature: wp.array(dtype=wp.float64), volume: wp.array(dtype=wp.float64), slots: int, member_temperature: wp.array(dtype=wp.float64), member_volume: wp.array(dtype=wp.float64))
+```
+
+Copy current temperature (K) and air volume (m³) to each bulk solve.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_device.py#L261-L274)
+
 ## particula.dynamics.chemistry.resolved_device.publish
 
 *function*

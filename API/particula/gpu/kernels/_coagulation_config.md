@@ -56,6 +56,16 @@ CHARGED_HARD_SPHERE_MECHANISM_FLAG = 2
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L23-L23)
 
+## particula.gpu.kernels._coagulation_config.COAGULATION_ALGORITHM_MODES
+
+*attribute* · *module attribute*
+
+```python
+COAGULATION_ALGORITHM_MODES = ('optimized', 'reference')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L27-L27)
+
 ## particula.gpu.kernels._coagulation_config.SEDIMENTATION_SP2016_MECHANISM
 
 *attribute* · *module attribute*
@@ -124,7 +134,7 @@ VAN_DER_WAALS_MECHANISM_FLAG = 16
 _COAGULATION_MECHANISM_FLAGS = MappingProxyType({VAN_DER_WAALS_MECHANISM: VAN_DER_WAALS_MECHANISM_FLAG, BROWNIAN_MECHANISM: BROWNIAN_MECHANISM_FLAG, CHARGED_HARD_SPHERE_MECHANISM: CHARGED_HARD_SPHERE_MECHANISM_FLAG, SEDIMENTATION_SP2016_MECHANISM: SEDIMENTATION_SP2016_MECHANISM_FLAG, TURBULENT_SHEAR_ST1956_MECHANISM: TURBULENT_SHEAR_ST1956_MECHANISM_FLAG})
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L27-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L29-L37)
 
 ## particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig
 
@@ -143,8 +153,19 @@ Configure host-side coagulation mechanism selection.
 - `charged_model` (`str`) — Alternative charged Brownian fit: hard_sphere, dyachkov2007, gatti2008, gopalakrishnan2012 or chahl2019. Nondefault selection requires the charged mechanism.
 - `hamaker_constant` (`float | None`) — Effective dispersion constant across air [J].
 - `relative_permittivity` (`float | None`) — Static relative permittivity of both spheres.
+- `algorithm_mode` (`str`) — Kernel evaluation mode: ``"optimized"`` (default, per-parcel gas reuse, transport-reusing charged rates with exact zero-charge-product limits, and exact fallback outside its qualified normal range) or ``"reference"`` (textbook per-pair evaluation for readability and exact pre-optimization comparison).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L38-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L40-L65)
+
+### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.algorithm_mode
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+algorithm_mode: str = 'optimized'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L65-L65)
 
 ### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.charged_model
 
@@ -154,7 +175,7 @@ Configure host-side coagulation mechanism selection.
 charged_model: str = 'hard_sphere'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L62-L62)
 
 ### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.distribution_type
 
@@ -164,7 +185,7 @@ charged_model: str = 'hard_sphere'
 distribution_type: str = 'particle_resolved'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L61-L61)
 
 ### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.hamaker_constant
 
@@ -174,7 +195,7 @@ distribution_type: str = 'particle_resolved'
 hamaker_constant: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L63-L63)
 
 ### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.mechanisms
 
@@ -184,7 +205,7 @@ hamaker_constant: float | None = None
 mechanisms: tuple[str, ...] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L60-L60)
 
 ### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.relative_permittivity
 
@@ -194,14 +215,14 @@ mechanisms: tuple[str, ...] | None = None
 relative_permittivity: float | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L64-L64)
 
 ### particula.gpu.kernels._coagulation_config.CoagulationMechanismConfig.__init__
 
 *method*
 
 ```python
-def __init__(mechanisms: tuple[str, ...] | None = None, distribution_type: str = 'particle_resolved', charged_model: str = 'hard_sphere', hamaker_constant: float | None = None, relative_permittivity: float | None = None) -> None
+def __init__(mechanisms: tuple[str, ...] | None = None, distribution_type: str = 'particle_resolved', charged_model: str = 'hard_sphere', hamaker_constant: float | None = None, relative_permittivity: float | None = None, algorithm_mode: str = 'optimized') -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L0-L0)
@@ -216,7 +237,17 @@ class _ResolvedCoagulationMechanismConfig
 
 Store a normalized, structurally valid mechanism configuration.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L60-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L68-L76)
+
+### particula.gpu.kernels._coagulation_config._ResolvedCoagulationMechanismConfig.algorithm_mode
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+algorithm_mode: str = 'optimized'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L76-L76)
 
 ### particula.gpu.kernels._coagulation_config._ResolvedCoagulationMechanismConfig.charged_model
 
@@ -226,7 +257,7 @@ Store a normalized, structurally valid mechanism configuration.
 charged_model: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L75-L75)
 
 ### particula.gpu.kernels._coagulation_config._ResolvedCoagulationMechanismConfig.distribution_type
 
@@ -236,7 +267,7 @@ charged_model: int = 0
 distribution_type: str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L73-L73)
 
 ### particula.gpu.kernels._coagulation_config._ResolvedCoagulationMechanismConfig.mask
 
@@ -246,7 +277,7 @@ distribution_type: str
 mask: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L74-L74)
 
 ### particula.gpu.kernels._coagulation_config._ResolvedCoagulationMechanismConfig.mechanisms
 
@@ -256,17 +287,29 @@ mask: int
 mechanisms: tuple[str, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L72-L72)
 
 ### particula.gpu.kernels._coagulation_config._ResolvedCoagulationMechanismConfig.__init__
 
 *method*
 
 ```python
-def __init__(mechanisms: tuple[str, ...], distribution_type: str, mask: int, charged_model: int = 0) -> None
+def __init__(mechanisms: tuple[str, ...], distribution_type: str, mask: int, charged_model: int = 0, algorithm_mode: str = 'optimized') -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L0-L0)
+
+## particula.gpu.kernels._coagulation_config._validate_algorithm_mode
+
+*function*
+
+```python
+def _validate_algorithm_mode(algorithm_mode: object) -> str
+```
+
+Validate the coagulation kernel algorithm mode.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L98-L108)
 
 ## particula.gpu.kernels._coagulation_config._validate_dispersion_config
 
@@ -278,7 +321,7 @@ def _validate_dispersion_config(config, seen)
 
 Check explicit material inputs and overlapping thermal mechanisms.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L70-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L79-L95)
 
 ## particula.gpu.kernels._coagulation_config.resolve_coagulation_mechanism_config
 
@@ -303,7 +346,7 @@ Resolve a configuration through host-side structural validation.
 - `ValueError` — If the distribution type is unsupported, mechanisms are not
 a non-empty tuple of strings, a mechanism is duplicated or unknown.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L89-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L111-L182)
 
 ## particula.gpu.kernels._coagulation_config.validate_coagulation_mechanism_capabilities
 
@@ -327,4 +370,4 @@ Enforce the executable and deferred mechanism-mask boundary.
 
 - `ValueError` — If the mechanism mask is a deferred three-way combination.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L161-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_coagulation_config.py#L185-L201)

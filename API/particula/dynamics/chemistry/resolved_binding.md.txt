@@ -19,7 +19,7 @@ Reaction columns follow all gas lanes, then all particle material lanes.
 Densities are kg/m³ of material and molar masses are kg/mol. Unmapped
 material contributes to geometry without participating in any reaction.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L71-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L71-L203)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.density
 
@@ -151,7 +151,31 @@ def create(mechanism, aerosol, particle_columns, gas_overrides)
 
 Resolve names once and check units, stoichiometry and collisions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L91-L147)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L91-L99)
+
+### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.from_materials
+
+*method* · *classmethod*
+
+```python
+def from_materials(mechanism, gas, density, particle_columns, gas_overrides)
+```
+
+Compile shared gas and wet material metadata without solver nodes.
+
+**Parameters**
+
+- `mechanism` — Version-two particle reaction mechanism.
+- `gas` — Ordered gas species and molar masses (kg/mol).
+- `density` — Solver material densities (kg/m³), including inert lanes.
+- `particle_columns` — Explicit mechanism ID to solver column mapping.
+- `gas_overrides` — Optional mechanism ID to gas name mapping.
+
+**Returns**
+
+- Immutable reaction tables in solver column order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L101-L169)
 
 ### particula.dynamics.chemistry.resolved_binding.ResolvedBinding.validate
 
@@ -163,7 +187,7 @@ def validate(aerosol)
 
 Require the ordered metadata used at binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L149-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/resolved_binding.py#L171-L203)
 
 ## particula.dynamics.chemistry.resolved_binding._reaction_kinds
 

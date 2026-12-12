@@ -23,7 +23,7 @@ use the selected Warp device. Control scalars synchronize each outer step.
 snapshot() downloads a fitted population, while checkpoint() also saves the
 exact slot order and random counters needed to continue a collision race.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L82-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L85-L312)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._diagnostics
 
@@ -33,7 +33,7 @@ exact slot order and random counters needed to continue a collision race.
 _diagnostics = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L119-L119)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._physics
 
@@ -43,7 +43,7 @@ _diagnostics = None
 _physics = dict(mechanism_config=_get_coagulation_mechanism(plan), turbulent_dissipation=plan.values.get('turbulent_dissipation', 0.0), fluid_density=plan.values.get('fluid_density', 1.2), settling_density='mean' if plan.values.get('mean_sedimentation_density') else 0.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L107-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L110-L117)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._plan
 
@@ -53,7 +53,7 @@ _physics = dict(mechanism_config=_get_coagulation_mechanism(plan), turbulent_dis
 _plan = plan
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L109-L109)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._policy
 
@@ -63,7 +63,7 @@ _plan = plan
 _policy = policy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L115-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L118-L118)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._carrier
 
@@ -221,7 +221,7 @@ def __init__(carrier, plan, gas, environment, time_step, initial_time, completed
 
 Bind the sampler to detached forcing and a physical clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L91-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L94-L127)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.checkpoint
 
@@ -233,7 +233,7 @@ def checkpoint()
 
 Download exact ledger arrays at a committed step for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L285-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L289-L312)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.coagulation_diagnostics
 
@@ -248,7 +248,7 @@ Return per-box events and accepted durations [s] for the last step.
 A newly prepared or resumed owner has no local step history.
 Values cover the full outer step, including all accepted subcycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L272-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L276-L287)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.prepare
 
@@ -277,7 +277,7 @@ Validate and upload a fresh, detached collision population.
 
 - An owner with detached forcing and resident collision cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L126-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L129-L210)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.step
 
@@ -293,7 +293,7 @@ Subdivision uses the largest proposal rate across boxes and targets
 half the applicable work limits in expectation. A realized overflow or
 exhausted policy discards the outer candidate, including its RNG draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L208-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L212-L274)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.__enter__
 
@@ -445,7 +445,7 @@ def _get_plan(process)
 
 Freeze the native pair law and the weighted sampler's work limits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L28-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L28-L55)
 
 ## particula.execution.prepared_statistical_coagulation._get_policy
 
@@ -457,7 +457,7 @@ def _get_policy(policy)
 
 Require a bounded native subcycling policy or the fixed-step default.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L75-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L78-L82)
 
 ## particula.execution.prepared_statistical_coagulation._seed_population
 
@@ -481,7 +481,7 @@ Initialize fresh per-box streams on a detached statistical population.
 - Detached population and unsigned stream keys in physical box order.
 - Logical keys survive lane reordering and do not alter physical IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L55-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L58-L75)
 
 ## particula.execution.prepared_statistical_coagulation.resume_statistical_coagulation
 
@@ -493,7 +493,7 @@ def resume_statistical_coagulation(processes, saved, backend, device, registry, 
 
 Restore the exact ledger, random counters, pair law and clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L384-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L397-L449)
 
 ## particula.execution.prepared_statistical_coagulation.validate_checkpoint
 
@@ -514,4 +514,4 @@ Validate statistical restart metadata and arrays on the host.
 - Validated cohort arrays and optional subcycling policy. Exact device
 - identity and current runnable compatibility are tested at resume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L311-L381)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L315-L394)

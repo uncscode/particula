@@ -52,7 +52,7 @@ Execute an equilibria strategy within the runnable interface.
 
 - `strategy` (`EquilibriaStrategy`) — Concrete ``EquilibriaStrategy`` used to solve equilibrium.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L51-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L51-L278)
 
 ### particula.equilibria.Equilibria.species_layout
 
@@ -110,7 +110,7 @@ Initialize with the provided equilibria strategy.
 def _apply_attribute_result(aerosol: Aerosol, result: Any) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L257-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L263-L270)
 
 ### particula.equilibria.Equilibria._apply_equilibrium_result
 
@@ -125,7 +125,7 @@ Apply strategy results to the aerosol or attach for downstream use.
 Accepts either an updated ``Aerosol`` instance, a mapping/struct with
 recognizable concentration fields, or raises when ``None`` is returned.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L198-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L204-L243)
 
 ### particula.equilibria.Equilibria._apply_mapping_result
 
@@ -135,7 +135,7 @@ recognizable concentration fields, or raises when ``None`` is returned.
 def _apply_mapping_result(aerosol: Aerosol, result: Mapping[str, Any]) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L246-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L252-L261)
 
 ### particula.equilibria.Equilibria._attach_equilibrium_result_dataclass
 
@@ -145,7 +145,7 @@ def _apply_mapping_result(aerosol: Aerosol, result: Mapping[str, Any]) -> Aeroso
 def _attach_equilibrium_result_dataclass(aerosol: Aerosol, result: EquilibriumResult) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L239-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L245-L250)
 
 ### particula.equilibria.Equilibria._attach_phase_concentrations
 
@@ -155,7 +155,7 @@ def _attach_equilibrium_result_dataclass(aerosol: Aerosol, result: EquilibriumRe
 def _attach_phase_concentrations(aerosol: Aerosol, result: PhaseConcentrations) -> Aerosol
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L266-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L272-L278)
 
 ### particula.equilibria.Equilibria._extract_partitioning_inputs
 
@@ -172,7 +172,7 @@ absent, falls back to attributes of the aerosol itself. Raises with a
 clear message when a required field is unavailable to keep failures
 explicit during testing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L148-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L154-L202)
 
 ### particula.equilibria.Equilibria.execute
 
@@ -202,7 +202,7 @@ Run equilibria over the provided time step.
 - `AttributeError` — When required partitioning inputs are missing.
 - `TypeError` — If the strategy returns ``None``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L84-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/equilibria/equilibria.py#L84-L152)
 
 ### particula.equilibria.Equilibria.rate
 

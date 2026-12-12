@@ -71,6 +71,7 @@ Resolve a public GPU symbol on first access and cache it in this module.
 - `particula.gpu.species_mapping`
 - `particula.gpu.statistical_coagulation`
 - `particula.gpu.statistical_condensation`
+- `particula.gpu.statistical_ions`
 - `particula.gpu.statistical_loss`
 - `particula.gpu.statistical_particles`
 - `particula.gpu.statistical_source`

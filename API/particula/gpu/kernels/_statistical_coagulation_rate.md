@@ -14,7 +14,7 @@ Native device encounter rates for two wet statistical quadrature members.
 _AIR_MOLAR_MASS = wp.constant(wp.float64(constants.MOLECULAR_WEIGHT_AIR))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L45-L45)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._BOLTZMANN
 
@@ -24,7 +24,7 @@ _AIR_MOLAR_MASS = wp.constant(wp.float64(constants.MOLECULAR_WEIGHT_AIR))
 _BOLTZMANN = wp.constant(wp.float64(constants.BOLTZMANN_CONSTANT))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L44-L44)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._CHARGE
 
@@ -34,7 +34,7 @@ _BOLTZMANN = wp.constant(wp.float64(constants.BOLTZMANN_CONSTANT))
 _CHARGE = wp.constant(wp.float64(constants.ELEMENTARY_CHARGE_VALUE))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L49-L49)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._GAS_CONSTANT
 
@@ -44,7 +44,7 @@ _CHARGE = wp.constant(wp.float64(constants.ELEMENTARY_CHARGE_VALUE))
 _GAS_CONSTANT = wp.constant(wp.float64(constants.GAS_CONSTANT))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L43-L43)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._PERMITTIVITY
 
@@ -54,7 +54,7 @@ _GAS_CONSTANT = wp.constant(wp.float64(constants.GAS_CONSTANT))
 _PERMITTIVITY = wp.constant(wp.float64(constants.ELECTRIC_PERMITTIVITY))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L50-L50)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._REF_TEMPERATURE
 
@@ -64,7 +64,7 @@ _PERMITTIVITY = wp.constant(wp.float64(constants.ELECTRIC_PERMITTIVITY))
 _REF_TEMPERATURE = wp.constant(wp.float64(constants.REF_TEMPERATURE_STP))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L47-L47)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._REF_VISCOSITY
 
@@ -74,7 +74,7 @@ _REF_TEMPERATURE = wp.constant(wp.float64(constants.REF_TEMPERATURE_STP))
 _REF_VISCOSITY = wp.constant(wp.float64(constants.REF_VISCOSITY_AIR_STP))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L46-L46)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._SPHERE_VOLUME
 
@@ -84,7 +84,7 @@ _REF_VISCOSITY = wp.constant(wp.float64(constants.REF_VISCOSITY_AIR_STP))
 _SPHERE_VOLUME = wp.constant(wp.float64(4.1887902047863905))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L51-L51)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._SUTHERLAND
 
@@ -94,7 +94,7 @@ _SPHERE_VOLUME = wp.constant(wp.float64(4.1887902047863905))
 _SUTHERLAND = wp.constant(wp.float64(constants.SUTHERLAND_CONSTANT))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L48-L48)
 
 ## particula.gpu.kernels._statistical_coagulation_rate._member_transport
 
@@ -106,7 +106,7 @@ def _member_transport(mechanism_mask: wp.int32, radius: wp.float64, mass: wp.flo
 
 Return diffusivity, collection length, thermal and settling speeds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L44-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L54-L91)
 
 ## particula.gpu.kernels._statistical_coagulation_rate.pair_statistical_rate
 
@@ -127,4 +127,22 @@ Dispersion uses the bound material table and returns a negative sentinel
 outside its domain. The event owner must reject that trial. Pair counts
 and air volume are applied by the event sampler.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L84-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L94-L194)
+
+## particula.gpu.kernels._statistical_coagulation_rate.pair_statistical_rate_for_mode
+
+*function*
+
+```python
+def pair_statistical_rate_for_mode(mechanism_mask: wp.int32, radius_first: wp.float64, radius_second: wp.float64, mass_first: wp.float64, mass_second: wp.float64, charge_first: wp.float64, charge_second: wp.float64, temperature: wp.float64, pressure: wp.float64, turbulent_dissipation: wp.float64, fluid_density: wp.float64, settling_density: wp.float64, capture: CaptureData, use_optimized: wp.int32)
+```
+
+Evaluate a statistical pair encounter rate for the requested mode.
+
+When ``use_optimized == 0``, delegates verbatim to ``pair_statistical_rate``
+(textbook reference path). When ``use_optimized != 0``, reuses the parcel's
+dynamic viscosity and molecular mean free path inside
+``charged_kernel_from_gas_wp`` with exact per-model zero-charge-product
+limits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation_rate.py#L197-L366)

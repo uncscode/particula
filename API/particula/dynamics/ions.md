@@ -15,3 +15,4 @@ Bounded atmospheric ion coefficients and explicit-particle configuration.
 - `particula.dynamics.ions.condensation`
 - `particula.dynamics.ions.mobility_attachment`
 - `particula.dynamics.ions.source`
+- `particula.dynamics.ions.statistical`

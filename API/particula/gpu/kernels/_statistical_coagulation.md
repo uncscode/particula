@@ -332,7 +332,7 @@ def _charge_fits(first_charge: wp.int64, second_charge: wp.int64)
 
 Check integer addition bounds before calculating the daughter charge.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L386-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L406-L416)
 
 ## particula.gpu.kernels._statistical_coagulation._compact_masses
 
@@ -344,7 +344,7 @@ def _compact_masses(box: wp.int32, first: wp.int32, second: wp.int32, daughter: 
 
 Pack surviving masses in order and append the species-wise sum (kg).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L356-L383)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L376-L403)
 
 ## particula.gpu.kernels._statistical_coagulation._debit
 
@@ -358,7 +358,7 @@ Debit the selected parents and return the physical collision count.
 
 A negative result marks a parent decrement below fp64 resolution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L331-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L351-L373)
 
 ## particula.gpu.kernels._statistical_coagulation._event_weight
 
@@ -385,19 +385,19 @@ Keep survivor order stable and append one immediately eligible product.
 Returns a zero status on success, or a negative code for a capacity,
 charge or species-mass failure within the staged update.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L399-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L419-L464)
 
 ## particula.gpu.kernels._statistical_coagulation._propensity
 
 *function*
 
 ```python
-def _propensity(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData)
+def _propensity(box: wp.int32, first: wp.int32, second: wp.int32, state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData, use_optimized: wp.int32)
 ```
 
 Return this unordered cohort pair's event intensity (s⁻¹).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L184-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L184-L238)
 
 ## particula.gpu.kernels._statistical_coagulation._scaled_pair_rate
 
@@ -431,12 +431,12 @@ representable product across the extended fp64 input range.
 *function*
 
 ```python
-def _select_pair(box: wp.int32, target: wp.float64, state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData)
+def _select_pair(box: wp.int32, target: wp.float64, state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData, use_optimized: wp.int32)
 ```
 
 Invert the ordered row and pair CDFs at one event-rate threshold.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L293-L328)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L304-L348)
 
 ## particula.gpu.kernels._statistical_coagulation._ticket
 
@@ -448,7 +448,7 @@ def _ticket(key: wp.uint64, counter: wp.uint64)
 
 Return one open-interval uniform from a box-local SplitMix64 counter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L281-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L292-L301)
 
 ## particula.gpu.kernels._statistical_coagulation._wait_for_event
 
@@ -460,7 +460,7 @@ def _wait_for_event(box: wp.int32, race: Race, key: wp.uint64, counter: wp.array
 
 Consume the waiting ticket; reject work or mark a completed time span.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L447-L483)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L467-L503)
 
 ## particula.gpu.kernels._statistical_coagulation.admit_pairs
 
@@ -491,19 +491,19 @@ Calculate wet member mass (kg) and volume-equivalent radius (m).
 *function*
 
 ```python
-def row_hazards(state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData)
+def row_hazards(state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData, use_optimized: wp.int32)
 ```
 
 Sum exact upper-triangle intensities using one worker per live row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L239-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L241-L273)
 
 ## particula.gpu.kernels._statistical_coagulation.select_and_collide
 
 *function*
 
 ```python
-def select_and_collide(state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData, key: wp.array(dtype=wp.uint64), counter: wp.array(dtype=wp.uint64), duration: wp.float64, max_events: wp.int32)
+def select_and_collide(state: Cohorts, race: Race, forcing: Forcing, mask: wp.int32, capture: CaptureData, use_optimized: wp.int32, key: wp.array(dtype=wp.uint64), counter: wp.array(dtype=wp.uint64), duration: wp.float64, max_events: wp.int32)
 ```
 
 Advance one Gillespie race per box, conserving wet material and charge.
@@ -511,7 +511,7 @@ Advance one Gillespie race per box, conserving wet material and charge.
 Only staged arrays are writable. A positive status finishes this parcel;
 negative codes reject the enclosing transaction without publishing a draw.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L486-L535)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L506-L556)
 
 ## particula.gpu.kernels._statistical_coagulation.sum_hazards
 
@@ -523,7 +523,7 @@ def sum_hazards(race: Race)
 
 Sum rows in physical slot order, retaining one intensity per parcel.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L265-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L276-L289)
 
 ## particula.gpu.kernels._statistical_coagulation.validate_forcing
 
@@ -535,4 +535,4 @@ def validate_forcing(forcing: Forcing, status: wp.array(dtype=wp.int32))
 
 Reject nonphysical or nonfinite parcel forcing before sampling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L538-L552)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_coagulation.py#L559-L573)

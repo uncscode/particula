@@ -32,7 +32,7 @@ using ``D = boltzmann_constant * temperature * aerodynamic_mobility``.
 
 - (`wp.float64`) — Brownian diffusivity in square meters per second.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L154-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L173-L194)
 
 ## particula.gpu.dynamics.brownian_kernel_pair_wp
 
@@ -66,7 +66,7 @@ a scalar particle pair using the Fuchs correction to the continuum kernel.
 
 - (`wp.float64`) — Brownian coagulation kernel for the pair in cubic meters per second.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L235-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L254-L302)
 
 ## particula.gpu.dynamics.diffusion_coefficient_wp
 
@@ -147,7 +147,7 @@ the Fuchs form for the collection enhancement term.
 
 - (`wp.float64`) — Collection term ``g`` as a dimensionless quantity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L204-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L223-L251)
 
 ## particula.gpu.dynamics.mass_transfer_rate_wp
 
@@ -202,7 +202,7 @@ using ``lambda = 8 * diffusivity_particle / (pi * mean_thermal_speed)``.
 
 - (`wp.float64`) — Particle mean free path in meters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L178-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L197-L220)
 
 **Modules**
 

@@ -21,7 +21,7 @@ Closed reaction mechanism, independent of storage order and solver.
 Construct with a version-1 Python mapping or load its JSON/YAML equivalent.
 Version 2 admits explicit particle materials and reactive gas uptake.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L268-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L268-L398)
 
 ### particula.dynamics.chemistry.ReactionMechanism.declared_masses
 
@@ -99,6 +99,28 @@ Bind explicit material columns and gas names in resolved state.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L366-L376)
 
+### particula.dynamics.chemistry.ReactionMechanism.bind_statistical
+
+*method*
+
+```python
+def bind_statistical(aerosol, particle_columns, gas_overrides=None)
+```
+
+Bind dry material and liquid water lanes for statistical chemistry.
+
+**Parameters**
+
+- `aerosol` — Native aggregate with statistical particles.
+- `particle_columns` — Mechanism particle IDs mapped to zero-based dry columns, with liquid water available after all dry materials.
+- `gas_overrides` (default: `None`) — Optional gas IDs mapped to simulation gas names.
+
+**Returns**
+
+- StatisticalBinding with the ordered material registry and rates.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/mechanism.py#L378-L398)
+
 ### particula.dynamics.chemistry.ReactionMechanism.from_dict
 
 *method* · *classmethod*
@@ -163,3 +185,5 @@ Return a detached, normalized representation for interchange.
 - `particula.dynamics.chemistry.resolved_adapter`
 - `particula.dynamics.chemistry.resolved_binding`
 - `particula.dynamics.chemistry.resolved_device`
+- `particula.dynamics.chemistry.statistical`
+- `particula.dynamics.chemistry.statistical_adapter`

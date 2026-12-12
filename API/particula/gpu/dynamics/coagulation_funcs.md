@@ -22,7 +22,7 @@ It does not add public exports or higher-level charged coagulation APIs.
 _CHAHL_EXP_COEFFICIENT = wp.constant(wp.float64(4.528))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L529-L529)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L548-L548)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_EXP_DECAY
 
@@ -32,7 +32,7 @@ _CHAHL_EXP_COEFFICIENT = wp.constant(wp.float64(4.528))
 _CHAHL_EXP_DECAY = wp.constant(wp.float64(1.088))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L530-L530)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L549-L549)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_LOG_COEFFICIENT
 
@@ -42,7 +42,7 @@ _CHAHL_EXP_DECAY = wp.constant(wp.float64(1.088))
 _CHAHL_LOG_COEFFICIENT = wp.constant(wp.float64(0.7091))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L531-L531)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L550-L550)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_LOG_FACTOR
 
@@ -52,7 +52,7 @@ _CHAHL_LOG_COEFFICIENT = wp.constant(wp.float64(0.7091))
 _CHAHL_LOG_FACTOR = wp.constant(wp.float64(1.527))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L532-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L551-L551)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_OFFSET
 
@@ -62,7 +62,7 @@ _CHAHL_LOG_FACTOR = wp.constant(wp.float64(1.527))
 _CHAHL_OFFSET = wp.constant(wp.float64(10.33))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L536-L536)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L555-L555)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_POWER_COEFFICIENT
 
@@ -72,7 +72,7 @@ _CHAHL_OFFSET = wp.constant(wp.float64(10.33))
 _CHAHL_POWER_COEFFICIENT = wp.constant(wp.float64(11.36))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L533-L533)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L552-L552)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_POWER_EXPONENT
 
@@ -82,7 +82,7 @@ _CHAHL_POWER_COEFFICIENT = wp.constant(wp.float64(11.36))
 _CHAHL_POWER_EXPONENT = wp.constant(wp.float64(0.272))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L534-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L553-L553)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_SHAPE_INTERCEPT
 
@@ -92,7 +92,7 @@ _CHAHL_POWER_EXPONENT = wp.constant(wp.float64(0.272))
 _CHAHL_SHAPE_INTERCEPT = wp.constant(wp.float64(0.05971))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L537-L537)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L556-L556)
 
 ## particula.gpu.dynamics.coagulation_funcs._CHAHL_SHAPE_SLOPE
 
@@ -102,7 +102,7 @@ _CHAHL_SHAPE_INTERCEPT = wp.constant(wp.float64(0.05971))
 _CHAHL_SHAPE_SLOPE = wp.constant(wp.float64(0.003533))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L535-L535)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L554-L554)
 
 ## particula.gpu.dynamics.coagulation_funcs._COULOMB_SERIES_THRESHOLD
 
@@ -112,7 +112,7 @@ _CHAHL_SHAPE_SLOPE = wp.constant(wp.float64(0.003533))
 _COULOMB_SERIES_THRESHOLD = wp.constant(wp.float64(1e-05))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L27-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L32-L32)
 
 ## particula.gpu.dynamics.coagulation_funcs._FIT_SERIES_THRESHOLD
 
@@ -122,7 +122,7 @@ _COULOMB_SERIES_THRESHOLD = wp.constant(wp.float64(1e-05))
 _FIT_SERIES_THRESHOLD = wp.constant(wp.float64(1e-05))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L521-L521)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L540-L540)
 
 ## particula.gpu.dynamics.coagulation_funcs._FIT_TRANSITION_SCALE
 
@@ -132,7 +132,7 @@ _FIT_SERIES_THRESHOLD = wp.constant(wp.float64(1e-05))
 _FIT_TRANSITION_SCALE = wp.constant(wp.float64(2.5))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L525-L525)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L544-L544)
 
 ## particula.gpu.dynamics.coagulation_funcs._GATTI_FACTOR
 
@@ -142,7 +142,7 @@ _FIT_TRANSITION_SCALE = wp.constant(wp.float64(2.5))
 _GATTI_FACTOR = wp.constant(wp.float64(1.22))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L522-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L541-L541)
 
 ## particula.gpu.dynamics.coagulation_funcs._GATTI_FACTOR_CUBED
 
@@ -152,7 +152,17 @@ _GATTI_FACTOR = wp.constant(wp.float64(1.22))
 _GATTI_FACTOR_CUBED = wp.constant(wp.float64(1.815848))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L523-L523)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L542-L542)
+
+## particula.gpu.dynamics.coagulation_funcs._GATTI_ZERO_COEFF
+
+*attribute* · *module attribute*
+
+```python
+_GATTI_ZERO_COEFF = wp.constant(wp.float64(1.7724538509055159 * 1.0 + 5e-17 * 1e-16 * 1.22 / 2.0 * 1.0 + 1e-16))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L39-L47)
 
 ## particula.gpu.dynamics.coagulation_funcs._GOPAL_COEFFICIENT
 
@@ -162,7 +172,7 @@ _GATTI_FACTOR_CUBED = wp.constant(wp.float64(1.815848))
 _GOPAL_COEFFICIENT = wp.constant(wp.float64(1.598))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L526-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L545-L545)
 
 ## particula.gpu.dynamics.coagulation_funcs._GOPAL_EXPONENT
 
@@ -172,7 +182,7 @@ _GOPAL_COEFFICIENT = wp.constant(wp.float64(1.598))
 _GOPAL_EXPONENT = wp.constant(wp.float64(1.1709))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L527-L527)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L546-L546)
 
 ## particula.gpu.dynamics.coagulation_funcs._GOPAL_POTENTIAL_THRESHOLD
 
@@ -182,7 +192,7 @@ _GOPAL_EXPONENT = wp.constant(wp.float64(1.1709))
 _GOPAL_POTENTIAL_THRESHOLD = wp.constant(wp.float64(0.5))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L524-L524)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L543-L543)
 
 ## particula.gpu.dynamics.coagulation_funcs._HARD_SPHERE_DENOMINATOR_LINEAR
 
@@ -192,7 +202,7 @@ _GOPAL_POTENTIAL_THRESHOLD = wp.constant(wp.float64(0.5))
 _HARD_SPHERE_DENOMINATOR_LINEAR = wp.constant(wp.float64(3.502))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L31-L31)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L37-L37)
 
 ## particula.gpu.dynamics.coagulation_funcs._HARD_SPHERE_DENOMINATOR_QUADRATIC
 
@@ -202,7 +212,7 @@ _HARD_SPHERE_DENOMINATOR_LINEAR = wp.constant(wp.float64(3.502))
 _HARD_SPHERE_DENOMINATOR_QUADRATIC = wp.constant(wp.float64(7.211))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L38-L38)
 
 ## particula.gpu.dynamics.coagulation_funcs._HARD_SPHERE_LINEAR
 
@@ -212,7 +222,7 @@ _HARD_SPHERE_DENOMINATOR_QUADRATIC = wp.constant(wp.float64(7.211))
 _HARD_SPHERE_LINEAR = wp.constant(wp.float64(25.836))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L29-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L34-L34)
 
 ## particula.gpu.dynamics.coagulation_funcs._HARD_SPHERE_QUARTIC
 
@@ -222,7 +232,7 @@ _HARD_SPHERE_LINEAR = wp.constant(wp.float64(25.836))
 _HARD_SPHERE_QUARTIC = wp.constant(wp.float64(11.211))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L35-L35)
 
 ## particula.gpu.dynamics.coagulation_funcs._KINETIC_LIMIT_CUTOFF
 
@@ -232,7 +242,7 @@ _HARD_SPHERE_QUARTIC = wp.constant(wp.float64(11.211))
 _KINETIC_LIMIT_CUTOFF = wp.constant(wp.float64(1e-80))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L33-L33)
 
 ## particula.gpu.dynamics.coagulation_funcs._MIN_ATTRACTIVE_POTENTIAL
 
@@ -242,7 +252,7 @@ _KINETIC_LIMIT_CUTOFF = wp.constant(wp.float64(1e-80))
 _MIN_ATTRACTIVE_POTENTIAL = wp.constant(wp.float64(1e-16))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L520-L520)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L539-L539)
 
 ## particula.gpu.dynamics.coagulation_funcs._MIN_CHAHL_POTENTIAL
 
@@ -252,7 +262,7 @@ _MIN_ATTRACTIVE_POTENTIAL = wp.constant(wp.float64(1e-16))
 _MIN_CHAHL_POTENTIAL = wp.constant(wp.float64(1e-12))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L528-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L547-L547)
 
 ## particula.gpu.dynamics.coagulation_funcs._MIN_NORMAL_FLOAT64
 
@@ -262,7 +272,7 @@ _MIN_CHAHL_POTENTIAL = wp.constant(wp.float64(1e-12))
 _MIN_NORMAL_FLOAT64 = wp.constant(wp.float64(2.2250738585072014e-308))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L26-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L31-L31)
 
 ## particula.gpu.dynamics.coagulation_funcs._PI
 
@@ -273,6 +283,158 @@ _PI = wp.constant(wp.float64(3.141592653589793))
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L25-L25)
+
+## particula.gpu.dynamics.coagulation_funcs._QUALIFIED_RADIUS_MAX
+
+*attribute* · *module attribute*
+
+```python
+_QUALIFIED_RADIUS_MAX = wp.constant(wp.float64(1e+30))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L49-L49)
+
+## particula.gpu.dynamics.coagulation_funcs._QUALIFIED_RADIUS_MIN
+
+*attribute* · *module attribute*
+
+```python
+_QUALIFIED_RADIUS_MIN = wp.constant(wp.float64(1e-30))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L48-L48)
+
+## particula.gpu.dynamics.coagulation_funcs._QUALIFIED_SCALE_MAX
+
+*attribute* · *module attribute*
+
+```python
+_QUALIFIED_SCALE_MAX = wp.constant(wp.float64(1e+100))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L51-L51)
+
+## particula.gpu.dynamics.coagulation_funcs._QUALIFIED_SCALE_MIN
+
+*attribute* · *module attribute*
+
+```python
+_QUALIFIED_SCALE_MIN = wp.constant(wp.float64(1e-100))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L50-L50)
+
+## particula.gpu.dynamics.coagulation_funcs._SQRT_2PI
+
+*attribute* · *module attribute*
+
+```python
+_SQRT_2PI = wp.constant(wp.float64(2.5066282746310002))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L27-L27)
+
+## particula.gpu.dynamics.coagulation_funcs._SQRT_8PI
+
+*attribute* · *module attribute*
+
+```python
+_SQRT_8PI = wp.constant(wp.float64(5.0132565492620005))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L28-L28)
+
+## particula.gpu.dynamics.coagulation_funcs._SQRT_8PI_QUARTIC
+
+*attribute* · *module attribute*
+
+```python
+_SQRT_8PI_QUARTIC = wp.constant(wp.float64(5.0132565492620005 * 11.211))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L36-L36)
+
+## particula.gpu.dynamics.coagulation_funcs._SQRT_8_OVER_PI
+
+*attribute* · *module attribute*
+
+```python
+_SQRT_8_OVER_PI = wp.constant(wp.float64(1.5957691216057308))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L29-L29)
+
+## particula.gpu.dynamics.coagulation_funcs._SQRT_PI
+
+*attribute* · *module attribute*
+
+```python
+_SQRT_PI = wp.constant(wp.float64(1.7724538509055159))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L26-L26)
+
+## particula.gpu.dynamics.coagulation_funcs._SQRT_PI_OVER_8
+
+*attribute* · *module attribute*
+
+```python
+_SQRT_PI_OVER_8 = wp.constant(wp.float64(0.6266570686577501))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L30-L30)
+
+## particula.gpu.dynamics.coagulation_funcs._charged_dimensionless_over_kn_wp
+
+*function*
+
+```python
+def _charged_dimensionless_over_kn_wp(model: wp.int32, kn: wp.float64, phi: wp.float64, kinetic: wp.float64, continuum: wp.float64, h_over_kn: wp.float64) -> wp.float64
+```
+
+Evaluate ``H_model(Kn_D, phi) / Kn_D`` reusing Coulomb limits.
+
+Algebraically equivalent to
+``charged_dimensionless_wp(model, kn, phi, h_over_kn * kn) / kn`` while
+reusing the caller's ``kinetic`` and ``continuum`` limits and avoiding
+redundant exponential and power evaluations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L1044-L1156)
+
+## particula.gpu.dynamics.coagulation_funcs._charged_dimensionless_over_kn_zero_phi_wp
+
+*function*
+
+```python
+def _charged_dimensionless_over_kn_zero_phi_wp(model: wp.int32, kn: wp.float64, h_over_kn: wp.float64) -> wp.float64
+```
+
+Evaluate ``H_model(Kn_D, phi=0) / Kn_D`` for models 0 through 4.
+
+Models 0 (hard sphere), 3 (Gopalakrishnan 2012), and 4 (Chahl 2019) reduce
+identically to the hard-sphere transition fit at ``phi == 0``. Model 1
+(Dyachkov 2007) evaluates its exact ``phi -> 0+`` analytic limit
+``4*pi*Kn_D / (sqrt(2*pi)*Kn_D + 1/(1 + Kn_D))``. Model 2 (Gatti 2008)
+evaluates its exact ``phi == 0`` expression at the minimum attractive
+potential clamp ``1e-16``.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L1013-L1041)
+
+## particula.gpu.dynamics.coagulation_funcs._hard_sphere_over_kn_wp
+
+*function*
+
+```python
+def _hard_sphere_over_kn_wp(diffusive_knudsen: wp.float64) -> wp.float64
+```
+
+Evaluate ``H(Kn_D) / Kn_D`` using multiplications with overflow guard.
+
+Preserves the quartic-term overflow boundary of
+``hard_sphere_transition_wp`` by returning ``-1.0`` when ``Kn_D > 1e76``
+or when the rational terms are non-finite.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L985-L1010)
 
 ## particula.gpu.dynamics.coagulation_funcs.brownian_diffusivity_wp
 
@@ -298,7 +460,7 @@ using ``D = boltzmann_constant * temperature * aerodynamic_mobility``.
 
 - (`wp.float64`) — Brownian diffusivity in square meters per second.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L154-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L173-L194)
 
 ## particula.gpu.dynamics.coagulation_funcs.brownian_kernel_pair_wp
 
@@ -330,7 +492,7 @@ a scalar particle pair using the Fuchs correction to the continuum kernel.
 
 - (`wp.float64`) — Brownian coagulation kernel for the pair in cubic meters per second.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L235-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L254-L302)
 
 ## particula.gpu.dynamics.coagulation_funcs.charged_dimensionless_wp
 
@@ -346,7 +508,7 @@ IDs: hard sphere, Dyachkov 2007, Gatti 2008, Gopalakrishnan 2012,
 Chahl 2019. The dimensional Coulomb enhancement is applied by the caller.
 References and fitted domains follow charged_dimensionless_kernel.py.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L567-L663)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L586-L682)
 
 ## particula.gpu.dynamics.coagulation_funcs.charged_hard_sphere_wp
 
@@ -358,7 +520,97 @@ def charged_hard_sphere_wp(radius_i: wp.float64, radius_j: wp.float64, mass_i: w
 
 Evaluate the backwards-compatible charged hard-sphere pair rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L925-L963)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L944-L982)
+
+## particula.gpu.dynamics.coagulation_funcs.charged_kernel_from_gas_wp
+
+*function*
+
+```python
+def charged_kernel_from_gas_wp(model: wp.int32, radius_i: wp.float64, radius_j: wp.float64, mass_i: wp.float64, mass_j: wp.float64, charge_i: wp.float64, charge_j: wp.float64, temperature: wp.float64, dynamic_viscosity: wp.float64, mean_free_path: wp.float64, boltzmann_constant: wp.float64, elementary_charge_value: wp.float64, electric_permittivity: wp.float64) -> wp.float64
+```
+
+Calculate a charged Brownian pair rate reusing per-parcel gas properties.
+
+This algebraically equivalent device helper accepts precomputed per-box
+``dynamic_viscosity`` [Pa s] and ``mean_free_path`` [m], evaluates particle
+friction inline, takes the exact zero-charge-product branch when
+``charge_i * charge_j == 0``, and avoids redundant diffusive-Knudsen and
+power evaluations. Invalid, non-finite, non-positive, or overflowed inputs
+and intermediates return exact ``0.0`` matching ``charged_kernel_wp``.
+
+**Parameters**
+
+- `model` (`wp.int32`) — Fit identifier, 0=hard sphere, 1=Dyachkov, 2=Gatti, 3=Gopalakrishnan, 4=Chahl.
+- `radius_i` (`wp.float64`) — Radius of particle i [m]. Must be finite and positive.
+- `radius_j` (`wp.float64`) — Radius of particle j [m]. Must be finite and positive.
+- `mass_i` (`wp.float64`) — Mass of particle i [kg]. Must be finite and positive.
+- `mass_j` (`wp.float64`) — Mass of particle j [kg]. Must be finite and positive.
+- `charge_i` (`wp.float64`) — Signed elementary-charge count of particle i.
+- `charge_j` (`wp.float64`) — Signed elementary-charge count of particle j.
+- `temperature` (`wp.float64`) — Gas temperature [K]. Must be finite and positive.
+- `dynamic_viscosity` (`wp.float64`) — Precomputed gas dynamic viscosity [Pa s].
+- `mean_free_path` (`wp.float64`) — Precomputed gas molecular mean free path [m].
+- `boltzmann_constant` (`wp.float64`) — Boltzmann constant [J/K].
+- `elementary_charge_value` (`wp.float64`) — Elementary-charge magnitude [C].
+- `electric_permittivity` (`wp.float64`) — Vacuum electric permittivity [F/m].
+
+**Returns**
+
+- (`wp.float64`) — Finite, non-negative charged pair rate [m³/s], or exact ``0.0`` for
+- (`wp.float64`) — invalid inputs, overflowed intermediates, or the repulsion cutoff.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L1159-L1363)
+
+## particula.gpu.dynamics.coagulation_funcs.charged_kernel_from_transport_wp
+
+*function*
+
+```python
+def charged_kernel_from_transport_wp(model: wp.int32, radius_i: wp.float64, radius_j: wp.float64, diffusivity_i: wp.float64, diffusivity_j: wp.float64, speed_i: wp.float64, speed_j: wp.float64, charge_i: wp.float64, charge_j: wp.float64, coulomb_denom_scale: wp.float64, charge_scale: wp.float64) -> wp.float64
+```
+
+Calculate a charged Brownian pair rate from precomputed slot transport.
+
+Reuses per-slot ``radius`` [m], Stokes-Einstein ``diffusivity`` [m²/s], and
+mean thermal ``speed`` [m/s] alongside per-box ``coulomb_denom_scale =
+4 * pi * epsilon_0 * k_B * T`` [F J/m] and ``charge_scale = e**2`` [C²].
+Because ``D_i + D_j = k_B T / f_red`` and
+``c_i**2 + c_j**2 = 8 k_B T / (pi m_red)``, the pair diffusive Knudsen
+number and dimensional kernel satisfy the exact algebraic identities:
+
+- ``Kn_D = sqrt(8/pi) * (D_i + D_j) / ((r_i + r_j) * sqrt(c_i**2 + c_j**2))
+  * (Gamma_c / Gamma_k)``
+- ``K = (H(Kn_D, phi) / Kn_D) * sqrt(pi/8) * (r_i + r_j)**2
+  * sqrt(c_i**2 + c_j**2) * Gamma_k``
+
+Zero charge product (``charge_i * charge_j == 0``) skips Coulomb ratio and
+enhancement evaluations and applies the exact ``phi == 0`` limit for the
+selected model. Outside the qualified normal finite range or on any
+overflow/underflow boundary, returns negative sentinel ``-1.0`` so callers
+fall back to ``charged_kernel_from_gas_wp`` or ``charged_kernel_wp``.
+
+**Parameters**
+
+- `model` (`wp.int32`) — Fit identifier, 0=hard sphere, 1=Dyachkov, 2=Gatti, 3=Gopalakrishnan, 4=Chahl.
+- `radius_i` (`wp.float64`) — Particle i radius [m].
+- `radius_j` (`wp.float64`) — Particle j radius [m].
+- `diffusivity_i` (`wp.float64`) — Particle i Brownian diffusivity [m²/s].
+- `diffusivity_j` (`wp.float64`) — Particle j Brownian diffusivity [m²/s].
+- `speed_i` (`wp.float64`) — Particle i mean thermal speed [m/s].
+- `speed_j` (`wp.float64`) — Particle j mean thermal speed [m/s].
+- `charge_i` (`wp.float64`) — Signed elementary-charge count of particle i.
+- `charge_j` (`wp.float64`) — Signed elementary-charge count of particle j.
+- `coulomb_denom_scale` (`wp.float64`) — Precomputed ``4 * pi * epsilon_0 * k_B * T``.
+- `charge_scale` (`wp.float64`) — Precomputed ``e**2`` [C²].
+
+**Returns**
+
+- (`wp.float64`) — Finite non-negative charged pair rate [m³/s], exact ``0.0`` when the
+- (`wp.float64`) — kinetic repulsion cutoff applies, or ``-1.0`` when the caller must fall
+- (`wp.float64`) — back to the general pair-rate helper.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L1366-L1514)
 
 ## particula.gpu.dynamics.coagulation_funcs.charged_kernel_wp
 
@@ -439,7 +691,7 @@ cutoff when its enhancement is below ``1e-80``.
 > *Aerosol Science and Technology*, 53, 933-957.
 > https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L666-L922)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L685-L941)
 
 ## particula.gpu.dynamics.coagulation_funcs.coulomb_continuum_limit_wp
 
@@ -468,7 +720,7 @@ limiting value ``1.0``.
 > collisions in aerosols and dusty plasmas. *Physical Review E*, 85(2).
 > https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L418-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L437-L471)
 
 ## particula.gpu.dynamics.coagulation_funcs.coulomb_kinetic_limit_wp
 
@@ -497,7 +749,7 @@ scalar inputs have no fallback condition.
 > collisions in aerosols and dusty plasmas. *Physical Review E*, 85(2).
 > https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L393-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L412-L434)
 
 ## particula.gpu.dynamics.coagulation_funcs.coulomb_potential_ratio_wp
 
@@ -536,7 +788,7 @@ is lower-clipped at ``-200.0``.
 > collisions in aerosols and dusty plasmas. *Physical Review E*, 85(2).
 > https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L286-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L305-L380)
 
 ## particula.gpu.dynamics.coagulation_funcs.diffusive_knudsen_number_wp
 
@@ -580,7 +832,7 @@ reduced friction safely returns ``0.0``. A kinetic enhancement below
 > collisions in aerosols and dusty plasmas. *Physical Review E*, 85(2).
 > https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L455-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L474-L536)
 
 ## particula.gpu.dynamics.coagulation_funcs.g_collection_term_wp
 
@@ -605,7 +857,7 @@ the Fuchs form for the collection enhancement term.
 
 - (`wp.float64`) — Collection term ``g`` as a dimensionless quantity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L204-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L223-L251)
 
 ## particula.gpu.dynamics.coagulation_funcs.hard_sphere_transition_wp
 
@@ -617,7 +869,7 @@ def hard_sphere_transition_wp(diffusive_knudsen: wp.float64)
 
 Dimensionless hard-sphere transition kernel H(Kn_D).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L540-L564)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L559-L583)
 
 ## particula.gpu.dynamics.coagulation_funcs.kinematic_viscosity_wp
 
@@ -642,7 +894,7 @@ Public-input validation is intentionally deferred to the calling boundary.
 
 - (`wp.float64`) — Kinematic viscosity ``nu`` [m²/s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L90-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L109-L127)
 
 ## particula.gpu.dynamics.coagulation_funcs.particle_mean_free_path_wp
 
@@ -666,7 +918,7 @@ using ``lambda = 8 * diffusivity_particle / (pi * mean_thermal_speed)``.
 
 - (`wp.float64`) — Particle mean free path in meters.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L178-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L197-L220)
 
 ## particula.gpu.dynamics.coagulation_funcs.reduced_value_wp
 
@@ -698,7 +950,7 @@ units. A non-positive input sum safely returns ``0.0``.
 > *Aerosol Science and Technology*, 53(8), 933-957.
 > https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L364-L390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L383-L409)
 
 ## particula.gpu.dynamics.coagulation_funcs.sedimentation_sp2016_pair_rate_wp
 
@@ -732,7 +984,7 @@ exact ``0.0``. Equal finite velocities also return exact ``0.0``.
 > Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry and
 > Physics* (3rd ed.), Eq. 13A.4.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L35-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L54-L106)
 
 ## particula.gpu.dynamics.coagulation_funcs.turbulent_shear_st1956_pair_rate_wp
 
@@ -770,4 +1022,4 @@ state; they must not use rate sanitization to conceal invalid physics.
 > Seinfeld, J. H., & Pandis, S. N. (2016). *Atmospheric Chemistry and
 > Physics* (3rd ed.), Eq. 13A.2.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L111-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/coagulation_funcs.py#L130-L170)

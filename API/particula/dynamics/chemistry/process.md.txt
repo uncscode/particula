@@ -140,7 +140,7 @@ Temperature is prescribed and constant within each process interval.
 Each interval starts a fresh controller, so only accepted concentrations
 and the simulation clock carry forward to the next process boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L88-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L88-L249)
 
 ### particula.dynamics.chemistry.process.GasChemistry._namespace
 
@@ -280,6 +280,24 @@ Retain the immutable mechanism, gas layout and solver controls.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L98-L122)
 
+### particula.dynamics.chemistry.process.GasChemistry._advance_gas_row
+
+*method*
+
+```python
+def _advance_gas_row(gas, temperature, time_step)
+```
+
+Update one staged concentration vector (kg/m³) at fixed temperature.
+
+**Parameters**
+
+- `gas` — Writable full gas concentration row in simulation order.
+- `temperature` — Box temperature in K.
+- `time_step` — Duration in seconds.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L172-L190)
+
 ### particula.dynamics.chemistry.process.GasChemistry.advance
 
 *method*
@@ -290,7 +308,7 @@ def advance(aerosol, *, time, time_step, context)
 
 Convert bound columns to molar units and publish accepted mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L164-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L164-L170)
 
 ### particula.dynamics.chemistry.process.GasChemistry.configuration
 
@@ -303,6 +321,30 @@ def configuration()
 Return native mechanism, binding and solver identity for restart.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L124-L136)
+
+### particula.dynamics.chemistry.process.GasChemistry.execute
+
+*method*
+
+```python
+def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
+```
+
+Run gas kinetics without projecting a statistical particle packet.
+
+**Parameters**
+
+- `aerosol` — Native state with gas concentrations in kg/m³.
+- `time_step` — Total physical duration in seconds.
+- `sub_steps` (default: `1`) — Number of equal intervals.
+- `context` (default: `None`) — Optional native CPU execution context.
+- `time` (default: `0.0`) — Starting physical time in seconds.
+
+**Returns**
+
+- The original aerosol with successful gas substeps published.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L192-L249)
 
 ### particula.dynamics.chemistry.process.GasChemistry.integrate
 
@@ -327,20 +369,6 @@ def validate(aerosol)
 Check bound layout, temperature and participating gas inventory.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/process.py#L138-L148)
-
-### particula.dynamics.chemistry.process.GasChemistry.execute
-
-*method*
-
-```python
-def execute(aerosol, time_step, sub_steps=1, *, context=None, time=0.0)
-```
-
-Inherited from: `particula.box_process.BoxProcess`
-
-Publish a successful process substep atomically across boxes.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/box_process.py#L115-L186)
 
 ### particula.dynamics.chemistry.process.GasChemistry.__or__
 
