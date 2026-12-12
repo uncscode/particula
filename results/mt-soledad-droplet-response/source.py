@@ -18,7 +18,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from particula import plotting
 
 if "saved_data" in globals():
@@ -32,12 +32,8 @@ else:
             Path(__file__).resolve().parents[5] / "studies/mt-soledad/figures"
         )
     report = {
-        "spectrum": pd.read_csv(table_dir / "optical-spectrum.csv").to_dict(
-            "records"
-        ),
-        "summary": pd.read_csv(table_dir / "optical-summary.csv").to_dict(
-            "records"
-        ),
+        "spectrum": pl.read_csv(table_dir / "optical-spectrum.csv").to_dicts(),
+        "summary": pl.read_csv(table_dir / "optical-summary.csv").to_dicts(),
     }
 
 # %% [markdown]
@@ -51,17 +47,19 @@ else:
 # remained visible at 0.8%.
 #
 # %%
-summary = pd.DataFrame(report["summary"])
+summary = pl.DataFrame(report["summary"])
 names = {
     "measured": "Measured",
     "scalar": "Size-independent count loss",
     "delay": "Common growth delay",
 }
 for series, label in names.items():
-    measures = summary[summary.series == series].set_index(["split", "metric"])
-    calibration = measures.at[("train", "count_ratio"), "mean"]
-    held = measures.at[("test", "count_ratio"), "mean"]
-    shift = measures.at[("test", "wet_shift_um"), "mean"]
+    measures = summary.filter(series=series)
+    calibration = measures.filter(split="train", metric="count_ratio")[
+        "mean"
+    ].item()
+    held = measures.filter(split="test", metric="count_ratio")["mean"].item()
+    shift = measures.filter(split="test", metric="wet_shift_um")["mean"].item()
     print(
         f"{label}: count ratio {calibration:.3f} at 0.4%, {held:.3f} at 0.8%; "
         f"held diameter change {shift:+z.3f} µm"
@@ -78,9 +76,9 @@ for series, label in names.items():
 # the same factor.
 #
 # %%
-spectrum = pd.DataFrame(report["spectrum"])
-held_spectrum = spectrum[spectrum.split == "test"].sort_values("channel")
-edges = np.r_[held_spectrum.lower_um.iloc[0], held_spectrum.upper_um]
+spectrum = pl.DataFrame(report["spectrum"])
+held_spectrum = spectrum.filter(split="test").sort("channel")
+edges = np.r_[held_spectrum["lower_um"][0], held_spectrum["upper_um"]]
 plt.style.use("particula.default")
 fig, ax = plotting.subplots(size="wide")
 for column, label, color, stroke in [

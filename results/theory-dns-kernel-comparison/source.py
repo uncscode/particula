@@ -34,9 +34,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import particula as par
-from IPython.display import display
+import polars as pl
 from particula import plotting
 from particula.dynamics import get_turbulent_dns_kernel_ao2008
 from particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008 import (
@@ -58,6 +57,15 @@ particle_radius = radii_um * 1e-6
 fixed_index = np.flatnonzero(radii_um == fixed_radius_um).item()
 turbulent_dissipation = 400 * get_unit_conversion("cm^2/s^3", "m^2/s^3")
 reynolds_lambda = 72.41
+
+
+def display(table):
+    """Show every row and full column labels in scripts and published tables."""
+    with pl.Config(
+        tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=60, tbl_width_chars=130
+    ):
+        print(table)
+
 
 # %% [markdown]
 # ## Calculate the geometric collision rate
@@ -274,7 +282,7 @@ plt.show()
 at_dns = np.searchsorted(radii_um, dns[:, 0])
 published_at_dns = np.interp(dns[:, 0], published[:, 0], published[:, 1])
 particula_at_dns = particula_curve[at_dns]
-errors = pd.DataFrame(
+errors = pl.DataFrame(
     {
         "Radius (µm)": dns[:, 0],
         "DNS (cm³/s)": dns[:, 1],
@@ -283,7 +291,7 @@ errors = pd.DataFrame(
         "Particula vs DNS (%)": 100 * (particula_at_dns / dns[:, 1] - 1),
     }
 )
-display(errors.round(6))
+display(errors.select(pl.all().round(6)))
 
 uniform = np.isclose(published[:, 0] * 4, np.round(published[:, 0] * 4))
 sampled = published[uniform]
@@ -294,10 +302,15 @@ print(
 )
 
 # %% [markdown]
-# Particula follows the published model through the equal-radius peak. Near
-# 32.5 µm, both model curves fall well below the DNS point. That discrepancy
-# limits what this model can predict for nearly equal droplets in this flow.
-# The comparison covers one flow setting and one fixed droplet radius.
-#
+# Reproducing the published model leaves a sizable discrepancy with DNS for
+# nearly equal droplets. Across the sampled quarter-micrometer grid, the
+# mean absolute percentage difference between Particula and the digitized
+# model curve is 3.44%. At exactly 30 µm, however, the calculated kernel is
+# 0.000192 cm³/s against 0.000337 cm³/s in DNS, about 43% below the point.
+# At 32.5 µm the shortfall is still about 40%. The digitized error bars at
+# these two radii are much smaller than the model–DNS gaps. At 60 µm the
+# calculated value is about 5% above DNS. Thus the discrepancy depends on
+# the partner size even in this one flow and fixed-collector comparison.
+
 # See the [geometric collision kernel derivation](../../../theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#geometric-collision-kernel)
 # for the factors that control the peak and the limits of the model.

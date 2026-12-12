@@ -33,7 +33,7 @@
 	StarlightThemeProvider.updatePickers();
 </script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div><div id="analytics-settings" data-id="G-L6FHQY4H4D" data-origin="https://particula.science" data-base="/" class="astro-lbiy7gk7"><label title="Visit analytics is off on this site." class="astro-lbiy7gk7"><input type="checkbox" role="switch" disabled aria-describedby="analytics-description" class="astro-lbiy7gk7">Visit analytics</label><span id="analytics-description" hidden class="astro-lbiy7gk7">Visit analytics is off on this site.</span></div><script type="module">function e(e,t,n){try{let r=new URL(e);return[`http:`,`https:`].includes(r.protocol)?r.origin===t.origin&&r.pathname.startsWith(n)?r.origin+r.pathname:r.origin:``}catch{return``}}function t(e,t,n,r){return/^G-[A-Z0-9]+$/.test(e)&&r.origin===t&&r.pathname.startsWith(n)}function n(e,t,n,r){let i=e.history.replaceState.bind(e.history);function a(t){i(null,``,t.page_location),e.document.title=t.page_title}a(r),e.dataLayer=[];function o(){e.dataLayer.push(arguments)}o(`set`,r),o(`config`,t,{...r,cookie_path:n,cookie_domain:`none`,allow_google_signals:!1,allow_ad_personalization_signals:!1}),o(`js`,new Date);let s=e.document.createElement(`script`);return s.async=!0,s.referrerPolicy=`no-referrer`,s.src=`https://www.googletagmanager.com/gtag/js?id=`+t,e.document.head.append(s),(e,n)=>{e===`page_view`&&(a(n),o(`set`,n),r=n),o(`event`,e,{...r,...n,send_to:t})}}function r(t,r,i){let{document:a,location:o}=t,s=a.createElement(`iframe`);s.hidden=!0,s.title=`Documentation analytics`,s.referrerPolicy=`no-referrer`,s.src=i+`analytics-frame.html`;let c={page_location:o.origin+o.pathname,page_referrer:e(a.referrer,o,i),page_title:a.title},l=c.page_location,u=[],d=(e,t)=>u.push([e,t]);s.addEventListener(`load`,()=>{d=n(s.contentWindow,r,i,c);for(let[e,t]of u)d(e,t);u.length=0},{once:!0});let f=new AbortController;return a.addEventListener(`particula:topic-navigation`,()=>{let e=o.origin+o.pathname;e!==l&&(d(`page_view`,{page_location:e,page_referrer:l,page_title:a.title}),l=e)},{signal:f.signal}),a.addEventListener(`particula:share`,({detail:e})=>{(e===`native_share`||e===`copy_link`)&&d(`share`,{method:e,content_type:`page`,item_id:o.pathname})},{signal:f.signal}),a.addEventListener(`click`,e=>{let t=e.target.closest?.(`a[download][data-example-key]`);t&&d(`example_download`,{example_key:t.dataset.exampleKey,file_extension:t.dataset.exampleFormat,file_name:t.download})},{signal:f.signal}),a.body.append(s),()=>{f.abort(),s.contentWindow&&(s.contentWindow[`ga-disable-`+r]=!0),s.remove()}}var i=document.querySelector(`#analytics-settings`);if(i){let{id:e,origin:n,base:a}=i.dataset;if(e&&a&&t(e,n,a,location)){let t=`particula.analytics.consent`,n=i.querySelector(`input`),o;function s(t){n.checked=t,t&&!o?o=r(window,e,a):!t&&o&&(o(),o=void 0)}function c(){try{s(localStorage.getItem(t)!==`decline`)}catch{s(!1)}}n.addEventListener(`change`,()=>{let e=n.checked;try{localStorage.setItem(t,e?`allow`:`decline`)}catch{}s(e)}),window.addEventListener(`storage`,e=>{(e.key===t||e.key===null)&&c()}),window.addEventListener(`pageshow`,e=>{e.persisted&&c()}),c(),n.disabled=!1;let l=`Allow Google Analytics to count visits, shares and example downloads on this browser.`;i.querySelector(`label`).title=l,i.querySelector(`#analytics-description`).textContent=l}}</script></div></nav><div class="main-frame"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="reading-layout has-page-menu"><aside class="page-menu print:hidden"><div class="lg:sl-hidden astro-qok35upx"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-66cqc7ze"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-66cqc7ze"><details id="starlight__mobile-toc" class="astro-66cqc7ze"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-66cqc7ze"><span class="toggle sl-flex astro-66cqc7ze">On this page<svg aria-hidden="true" class="caret astro-66cqc7ze astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-66cqc7ze"></span></summary><div class="dropdown astro-66cqc7ze"><ul class="isMobile astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#fluid-and-particle-properties-for-cloud-droplet-coagulation" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Fluid and Particle Properties for Cloud Droplet Coagulation</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#model-equations-and-parameters" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Model Equations and Parameters</span></a><ul class="isMobile astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#calculate-dynamic-and-kinematic-viscosity" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Calculate Dynamic and Kinematic Viscosity</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#calculate-particle-settling-velocity" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Calculate Particle Settling Velocity</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#calculate-particle-inertia-time" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Calculate Particle Inertia Time</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#comparison-of-paper-values-and-computed-values" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Comparison of Paper Values and Computed Values</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#stokes-number-and-velocity-comparison" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Stokes Number and Velocity Comparison</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#comparison-of-stokes-number-and-velocity" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Comparison of Stokes Number and Velocity</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#summary-of-notebook-comparisons" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Summary of Notebook Comparisons</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#study-resources" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Study resources</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-qok35upx"><div class="sl-container astro-qok35upx"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#fluid-and-particle-properties-for-cloud-droplet-coagulation" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Fluid and Particle Properties for Cloud Droplet Coagulation</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#model-equations-and-parameters" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Model Equations and Parameters</span></a><ul class="astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#calculate-dynamic-and-kinematic-viscosity" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Calculate Dynamic and Kinematic Viscosity</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#calculate-particle-settling-velocity" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Calculate Particle Settling Velocity</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#calculate-particle-inertia-time" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Calculate Particle Inertia Time</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#comparison-of-paper-values-and-computed-values" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Comparison of Paper Values and Computed Values</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#stokes-number-and-velocity-comparison" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Stokes Number and Velocity Comparison</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#comparison-of-stokes-number-and-velocity" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Comparison of Stokes Number and Velocity</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#summary-of-notebook-comparisons" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Summary of Notebook Comparisons</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#study-resources" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Study resources</span></a></li></ul></nav></starlight-toc><script type="module" src="/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></aside><div class="main-pane"><main data-pagefind-body class="astro-g5ptsecz" lang="en" dir="ltr"><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><h1 id="_top" class="astro-bebwqqxs">Fluid and particle properties in the DNS comparison</h1></div></div><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><div class="sl-markdown-content"><nav class="study-path" aria-label="Study path"><a href="/studies/">Studies</a> <span aria-hidden="true">/</span> <a href="/studies/validation/">Validation studies</a> <span aria-hidden="true">/</span> <a href="/studies/validation/cloud-droplet-collisions/">Cloud-droplet collisions in turbulence</a></nav>
 <p><a href="#python-source">View code</a> · <a href="/downloads/theory-dns-fluid-and-particle-properties-comparison.py" data-example-key="theory-dns-fluid-and-particle-properties-comparison" data-example-format="py" download="theory-dns-fluid-and-particle-properties-comparison.py">Download Python script</a></p>
-<aside aria-label="Matching saved results" class="starlight-aside starlight-aside--note"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 11a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1Zm.38-3.92a1 1 0 0 0-.76 0 1 1 0 0 0-.33.21 1.15 1.15 0 0 0-.21.33 1 1 0 0 0 .21 1.09c.097.088.209.16.33.21A1 1 0 0 0 13 8a1.05 1.05 0 0 0-.29-.71 1 1 0 0 0-.33-.21ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16.001A8 8 0 0 1 12 20Z"></path></svg>Matching saved results</p><div class="starlight-aside__content"><p>Execution: <strong>CPU</strong> · 2026-12-06 UTC · Script runtime: <strong>17.75 s</strong>. Particula revision <code dir="auto">34e35d802</code>. <a href="/results/theory-dns-fluid-and-particle-properties-comparison/source.py">Executed source</a> · <a href="/results/theory-dns-fluid-and-particle-properties-comparison/manifest.json">Run metadata</a>.</p><p>A matching script fingerprint is not a claim of validation against every later library revision.</p></div></aside>
+<aside aria-label="Matching saved results" class="starlight-aside starlight-aside--note"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 11a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1Zm.38-3.92a1 1 0 0 0-.76 0 1 1 0 0 0-.33.21 1.15 1.15 0 0 0-.21.33 1 1 0 0 0 .21 1.09c.097.088.209.16.33.21A1 1 0 0 0 13 8a1.05 1.05 0 0 0-.29-.71 1 1 0 0 0-.33-.21ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16.001A8 8 0 0 1 12 20Z"></path></svg>Matching saved results</p><div class="starlight-aside__content"><p>Execution: <strong>CPU</strong> · 2026-12-12 UTC · Script runtime: <strong>2.77 s</strong>. Particula revision <code dir="auto">986af22b5</code>. <a href="/results/theory-dns-fluid-and-particle-properties-comparison/source.py">Executed source</a> · <a href="/results/theory-dns-fluid-and-particle-properties-comparison/manifest.json">Run metadata</a>.</p><p>A matching script fingerprint is not a claim of validation against every later library revision.</p></div></aside>
 <div class="sl-heading-wrapper level-h2"><h2 id="fluid-and-particle-properties-for-cloud-droplet-coagulation">Fluid and Particle Properties for Cloud Droplet Coagulation</h2><a class="sl-anchor-link" href="#fluid-and-particle-properties-for-cloud-droplet-coagulation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Fluid and Particle Properties for Cloud Droplet Coagulation”</span></a></div>
 <p>How closely do the inputs to a cloud-droplet collision model reproduce the
 droplet and flow properties in Ayala et al. (2008)? Table 2 supplies the
@@ -44,8 +44,10 @@ into a collision kernel. <a href="https://doi.org/10.1088/1367-2630/10/7/075015"
 <details>
 <summary>Python · section 1</summary>
 <p><span id="python-source"></span></p>
-<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.xxb0k.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> matplotlib.pyplot </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> plt</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> numpy </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> np</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> pandas </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> pd</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> par</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> IPython.display </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> display</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> plotting</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">plt.style.</span><span style="--0:#B2CCD6;--1:#096E72">use</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">particula.default</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="import matplotlib.pyplot as pltimport numpy as npimport pandas as pdimport particula as parfrom IPython.display import displayfrom particula import plottingplt.style.use(&#x22;particula.default&#x22;)"><div></div></button></div></figure></div>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.xxb0k.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> matplotlib.pyplot </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> plt</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> numpy </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> np</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> par</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> polars </span><span style="--0:#C792EA;--1:#8844AE">as</span><span style="--0:#D6DEEB;--1:#403F53"> pl</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">from</span><span style="--0:#D6DEEB;--1:#403F53"> particula </span><span style="--0:#C792EA;--1:#8844AE">import</span><span style="--0:#D6DEEB;--1:#403F53"> plotting</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">plt.style.</span><span style="--0:#B2CCD6;--1:#096E72">use</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">particula.default</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#C792EA;--1:#8844AE">def</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">display</span><span style="--0:#D9F5DD;--1:#111111">(</span><span style="--0:#7FDBCA;--1:#096E72">table</span><span style="--0:#D9F5DD;--1:#111111">)</span><span style="--0:#D6DEEB;--1:#403F53">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D9F5DD;--1:#111111">"""</span><span style="--0:#ECC48D;--1:#984E4D">Show every row and full column labels in scripts and published tables.</span><span style="--0:#D9F5DD;--1:#111111">"""</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#C792EA;--1:#8844AE">with</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">Config</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D7DBE0;--1:#403F53">tbl_rows</span><span style="--0:#C792EA;--1:#8844AE">=-</span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#D7DBE0;--1:#403F53">tbl_cols</span><span style="--0:#C792EA;--1:#8844AE">=-</span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#D7DBE0;--1:#403F53">fmt_str_lengths</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">60</span><span style="--0:#D9F5DD;--1:#111111">,</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#D7DBE0;--1:#403F53">tbl_width_chars</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#F78C6C;--1:#AA0982">130</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#D6DEEB;--1:#403F53">):</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">table</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="import matplotlib.pyplot as pltimport numpy as npimport particula as parimport polars as plfrom particula import plottingplt.style.use(&#x22;particula.default&#x22;)def display(table):    &#x22;&#x22;&#x22;Show every row and full column labels in scripts and published tables.&#x22;&#x22;&#x22;    with pl.Config(        tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=60, tbl_width_chars=130    ):        print(table)"><div></div></button></div></figure></div>
 </details>
 <div class="sl-heading-wrapper level-h2"><h2 id="model-equations-and-parameters">Model Equations and Parameters</h2><a class="sl-anchor-link" href="#model-equations-and-parameters"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Model Equations and Parameters”</span></a></div>
 <p>In this section, we define the particle radii and other parameters needed for the calculations. These include temperature, particle density, fluid density, and air velocity.</p>
@@ -101,232 +103,53 @@ Their percentage departures from the references can differ at the same radius.</
 <details>
 <summary>Python · section 10</summary>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Calculate percent error</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_re_p </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (re_p </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_re_p) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_re_p</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_tp </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (particle_inertia_time </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_t_p) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_t_p</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_velocity </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (particle_settling_velocity </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_velocity) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_velocity</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_f_re_p </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (f_re_p </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_f_re_p) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> ao2008_f_re_p</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Paper Values From Table 2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">paper_values_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">t_p (s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_t_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Settling Velocity (cm/s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_velocity </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Re_p</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">f(Re_p)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_f_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Paper Values From Table 2</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">paper_values_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># print settling velocity in a table format</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Particula Computed Values</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">computed_values_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">t_p (s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_inertia_time,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Settling Velocity (cm/s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_settling_velocity </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Re_p</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">f(Re_p)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: f_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Particula Computed Values</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">computed_values_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create a DataFrame for percent errors</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_errors_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in t_p (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_tp,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Settling Velocity (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_velocity,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Re_p (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in f(Re_p) (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_f_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Errors for Re_p, t_p, and Settling Velocity</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">percent_errors_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# Calculate percent errorpercent_error_re_p = 100 * (re_p - ao2008_re_p) / ao2008_re_ppercent_error_tp = 100 * (particle_inertia_time - ao2008_t_p) / ao2008_t_ppercent_error_velocity = (    100 * (particle_settling_velocity - ao2008_velocity) / ao2008_velocity)percent_error_f_re_p = 100 * (f_re_p - ao2008_f_re_p) / ao2008_f_re_p# Create DataFrame for Paper Values From Table 2paper_values_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;t_p (s)&#x22;: ao2008_t_p,        &#x22;Settling Velocity (cm/s)&#x22;: ao2008_velocity * 100,        &#x22;Re_p&#x22;: ao2008_re_p,        &#x22;f(Re_p)&#x22;: ao2008_f_re_p,    })print(&#x22;Paper Values From Table 2&#x22;)display(paper_values_df)# print settling velocity in a table format# Create DataFrame for Particula Computed Valuescomputed_values_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;t_p (s)&#x22;: particle_inertia_time,        &#x22;Settling Velocity (cm/s)&#x22;: particle_settling_velocity * 100,        &#x22;Re_p&#x22;: re_p,        &#x22;f(Re_p)&#x22;: f_re_p,    })print(&#x22;Particula Computed Values&#x22;)display(computed_values_df)# Create a DataFrame for percent errorspercent_errors_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Percent Error in t_p (%)&#x22;: percent_error_tp,        &#x22;Percent Error in Settling Velocity (%)&#x22;: percent_error_velocity,        &#x22;Percent Error in Re_p (%)&#x22;: percent_error_re_p,        &#x22;Percent Error in f(Re_p) (%)&#x22;: percent_error_f_re_p,    })print(&#x22;Percent Errors for Re_p, t_p, and Settling Velocity&#x22;)display(percent_errors_df)"><div></div></button></div></figure></div>
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Paper Values From Table 2</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">paper_values_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">t_p (s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_t_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Settling Velocity (cm/s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_velocity </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Re_p</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">f(Re_p)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: ao2008_f_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Paper Values From Table 2</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">paper_values_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># print settling velocity in a table format</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Particula Computed Values</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">computed_values_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">t_p (s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_inertia_time,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Settling Velocity (cm/s)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_settling_velocity </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Re_p</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">f(Re_p)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: f_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Particula Computed Values</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">computed_values_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create a DataFrame for percent errors</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_errors_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in t_p (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_tp,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Settling Velocity (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_velocity,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Re_p (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in f(Re_p) (%)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_f_re_p,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Errors for Re_p, t_p, and Settling Velocity</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">percent_errors_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# Calculate percent errorpercent_error_re_p = 100 * (re_p - ao2008_re_p) / ao2008_re_ppercent_error_tp = 100 * (particle_inertia_time - ao2008_t_p) / ao2008_t_ppercent_error_velocity = (    100 * (particle_settling_velocity - ao2008_velocity) / ao2008_velocity)percent_error_f_re_p = 100 * (f_re_p - ao2008_f_re_p) / ao2008_f_re_p# Create DataFrame for Paper Values From Table 2paper_values_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;t_p (s)&#x22;: ao2008_t_p,        &#x22;Settling Velocity (cm/s)&#x22;: ao2008_velocity * 100,        &#x22;Re_p&#x22;: ao2008_re_p,        &#x22;f(Re_p)&#x22;: ao2008_f_re_p,    })print(&#x22;Paper Values From Table 2&#x22;)display(paper_values_df)# print settling velocity in a table format# Create DataFrame for Particula Computed Valuescomputed_values_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;t_p (s)&#x22;: particle_inertia_time,        &#x22;Settling Velocity (cm/s)&#x22;: particle_settling_velocity * 100,        &#x22;Re_p&#x22;: re_p,        &#x22;f(Re_p)&#x22;: f_re_p,    })print(&#x22;Particula Computed Values&#x22;)display(computed_values_df)# Create a DataFrame for percent errorspercent_errors_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Percent Error in t_p (%)&#x22;: percent_error_tp,        &#x22;Percent Error in Settling Velocity (%)&#x22;: percent_error_velocity,        &#x22;Percent Error in Re_p (%)&#x22;: percent_error_re_p,        &#x22;Percent Error in f(Re_p) (%)&#x22;: percent_error_f_re_p,    })print(&#x22;Percent Errors for Re_p, t_p, and Settling Velocity&#x22;)display(percent_errors_df)"><div></div></button></div></figure></div>
 </details>
-<pre class="result-output" data-pagefind-ignore=""><code>Paper Values From Table 2</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>t_p (s)</th>
-      <th>Settling Velocity (cm/s)</th>
-      <th>Re_p</th>
-      <th>f(Re_p)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>0.0013</td>
-      <td>1.286443</td>
-      <td>0.015</td>
-      <td>1.008</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>0.0052</td>
-      <td>4.974247</td>
-      <td>0.116</td>
-      <td>1.034</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>0.0118</td>
-      <td>10.806122</td>
-      <td>0.378</td>
-      <td>1.077</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>0.0209</td>
-      <td>18.246052</td>
-      <td>0.851</td>
-      <td>1.134</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>0.0327</td>
-      <td>26.860932</td>
-      <td>1.566</td>
-      <td>1.204</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>0.0471</td>
-      <td>36.263402</td>
-      <td>2.537</td>
-      <td>1.284</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Particula Computed Values</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>t_p (s)</th>
-      <th>Settling Velocity (cm/s)</th>
-      <th>Re_p</th>
-      <th>f(Re_p)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>0.001296</td>
-      <td>1.269408</td>
-      <td>0.014910</td>
-      <td>1.008342</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>0.005182</td>
-      <td>4.930276</td>
-      <td>0.118395</td>
-      <td>1.034632</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>0.011660</td>
-      <td>10.615204</td>
-      <td>0.399585</td>
-      <td>1.079872</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>0.020729</td>
-      <td>17.794648</td>
-      <td>0.947163</td>
-      <td>1.144509</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>0.032389</td>
-      <td>26.470099</td>
-      <td>1.539373</td>
-      <td>1.201742</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>0.046640</td>
-      <td>35.746128</td>
-      <td>2.495207</td>
-      <td>1.281128</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Percent Errors for Re_p, t_p, and Settling Velocity</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>Percent Error in t_p (%)</th>
-      <th>Percent Error in Settling Velocity (%)</th>
-      <th>Percent Error in Re_p (%)</th>
-      <th>Percent Error in f(Re_p) (%)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>-0.341394</td>
-      <td>-1.324191</td>
-      <td>-0.600546</td>
-      <td>0.033926</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>-0.341394</td>
-      <td>-0.883963</td>
-      <td>2.064960</td>
-      <td>0.061080</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>-1.185958</td>
-      <td>-1.766755</td>
-      <td>5.710198</td>
-      <td>0.266699</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>-0.818229</td>
-      <td>-2.473979</td>
-      <td>11.300040</td>
-      <td>0.926727</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>-0.950927</td>
-      <td>-1.455025</td>
-      <td>-1.700333</td>
-      <td>-0.187536</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>-0.976162</td>
-      <td>-1.426436</td>
-      <td>-1.647344</td>
-      <td>-0.223708</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
+<pre class="result-output" data-pagefind-ignore=""><code>Paper Values From Table 2
+shape: (6, 5)
+┌─────────────┬─────────┬──────────────────────────┬───────┬─────────┐
+│ Radius (µm) ┆ t_p (s) ┆ Settling Velocity (cm/s) ┆ Re_p  ┆ f(Re_p) │
+│ ---         ┆ ---     ┆ ---                      ┆ ---   ┆ ---     │
+│ f64         ┆ f64     ┆ f64                      ┆ f64   ┆ f64     │
+╞═════════════╪═════════╪══════════════════════════╪═══════╪═════════╡
+│ 10.0        ┆ 0.0013  ┆ 1.286443                 ┆ 0.015 ┆ 1.008   │
+│ 20.0        ┆ 0.0052  ┆ 4.974247                 ┆ 0.116 ┆ 1.034   │
+│ 30.0        ┆ 0.0118  ┆ 10.806122                ┆ 0.378 ┆ 1.077   │
+│ 40.0        ┆ 0.0209  ┆ 18.246052                ┆ 0.851 ┆ 1.134   │
+│ 50.0        ┆ 0.0327  ┆ 26.860932                ┆ 1.566 ┆ 1.204   │
+│ 60.0        ┆ 0.0471  ┆ 36.263402                ┆ 2.537 ┆ 1.284   │
+└─────────────┴─────────┴──────────────────────────┴───────┴─────────┘
+Particula Computed Values
+shape: (6, 5)
+┌─────────────┬──────────┬──────────────────────────┬──────────┬──────────┐
+│ Radius (µm) ┆ t_p (s)  ┆ Settling Velocity (cm/s) ┆ Re_p     ┆ f(Re_p)  │
+│ ---         ┆ ---      ┆ ---                      ┆ ---      ┆ ---      │
+│ f64         ┆ f64      ┆ f64                      ┆ f64      ┆ f64      │
+╞═════════════╪══════════╪══════════════════════════╪══════════╪══════════╡
+│ 10.0        ┆ 0.001296 ┆ 1.269408                 ┆ 0.01491  ┆ 1.008342 │
+│ 20.0        ┆ 0.005182 ┆ 4.930276                 ┆ 0.118395 ┆ 1.034632 │
+│ 30.0        ┆ 0.01166  ┆ 10.615204                ┆ 0.399585 ┆ 1.079872 │
+│ 40.0        ┆ 0.020729 ┆ 17.794648                ┆ 0.947163 ┆ 1.144509 │
+│ 50.0        ┆ 0.032389 ┆ 26.470099                ┆ 1.539373 ┆ 1.201742 │
+│ 60.0        ┆ 0.04664  ┆ 35.746128                ┆ 2.495207 ┆ 1.281128 │
+└─────────────┴──────────┴──────────────────────────┴──────────┴──────────┘
+Percent Errors for Re_p, t_p, and Settling Velocity
+shape: (6, 5)
+┌─────────────┬──────────────────────────┬───────────────────────────┬───────────────────────────┬──────────────────────────┐
+│ Radius (µm) ┆ Percent Error in t_p (%) ┆ Percent Error in Settling ┆ Percent Error in Re_p (%) ┆ Percent Error in f(Re_p) │
+│ ---         ┆ ---                      ┆ Velocity (%)              ┆ ---                       ┆ (%)                      │
+│ f64         ┆ f64                      ┆ ---                       ┆ f64                       ┆ ---                      │
+│             ┆                          ┆ f64                       ┆                           ┆ f64                      │
+╞═════════════╪══════════════════════════╪═══════════════════════════╪═══════════════════════════╪══════════════════════════╡
+│ 10.0        ┆ -0.341394                ┆ -1.324191                 ┆ -0.600546                 ┆ 0.033926                 │
+│ 20.0        ┆ -0.341394                ┆ -0.883963                 ┆ 2.06496                   ┆ 0.06108                  │
+│ 30.0        ┆ -1.185958                ┆ -1.766755                 ┆ 5.710198                  ┆ 0.266699                 │
+│ 40.0        ┆ -0.818229                ┆ -2.473979                 ┆ 11.30004                  ┆ 0.926727                 │
+│ 50.0        ┆ -0.950927                ┆ -1.455025                 ┆ -1.700333                 ┆ -0.187536                │
+│ 60.0        ┆ -0.976162                ┆ -1.426436                 ┆ -1.647344                 ┆ -0.223708                │
+└─────────────┴──────────────────────────┴───────────────────────────┴───────────────────────────┴──────────────────────────┘</code></pre>
 <div class="sl-heading-wrapper level-h3"><h3 id="stokes-number-and-velocity-comparison">Stokes Number and Velocity Comparison</h3><a class="sl-anchor-link" href="#stokes-number-and-velocity-comparison"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Stokes Number and Velocity Comparison”</span></a></div>
 <p>We calculate and compare the Stokes number and velocity for different turbulent dissipation rates.</p>
 <div class="sl-heading-wrapper level-h4"><h4 id="significance">Significance</h4><a class="sl-anchor-link" href="#significance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Significance”</span></a></div>
@@ -361,418 +184,100 @@ These results validate the <code dir="auto">Particula</code> library’s capabil
 <figure class="scientific-figure"><img src="/results/theory-dns-fluid-and-particle-properties-comparison/figure-12-1.png" alt="Fluid and particle properties in the DNS comparison: saved scientific figure" loading="lazy"><figcaption>Fluid and particle properties in the DNS comparison · saved execution output</figcaption></figure>
 <details>
 <summary>Python · section 13</summary>
-<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Paper Values From Table 3 (Stokes Numbers)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">stokes_number_paper_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: st_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: st_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: st_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Paper Values From Table 3 (Stokes Numbers)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">stokes_number_paper_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Particula Computed Stokes Numbers</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">stokes_number_particula_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_number_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_number_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_number_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Particula Computed Stokes Numbers</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">stokes_number_particula_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="python"><code><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Paper Values From Table 3 (Stokes Numbers)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">stokes_number_paper_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: st_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: st_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: st_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Paper Values From Table 3 (Stokes Numbers)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">stokes_number_paper_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Particula Computed Stokes Numbers</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">stokes_number_particula_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_number_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_number_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">St (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_number_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Particula Computed Stokes Numbers</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">stokes_number_particula_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Calculate percent errors for Stokes Numbers</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_stokes_number_10 </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (stokes_number_10 </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> st_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> st_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_stokes_number_100 </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (stokes_number_100 </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> st_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> st_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_stokes_number_400 </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (stokes_number_400 </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> st_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> st_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_errors_stokes_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in St (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_stokes_number_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in St (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_stokes_number_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in St (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_stokes_number_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Errors for Stokes Numbers</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">percent_errors_stokes_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_errors_stokes_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in St (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_stokes_number_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in St (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_stokes_number_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in St (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_stokes_number_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Errors for Stokes Numbers</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">percent_errors_stokes_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># print ao2008 values</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Paper Values From Table 3 (Scaled Velocities)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">sv_paper_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: sv_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: sv_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: sv_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Paper Values From Table 3 (Stokes Velocities)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">sv_paper_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># print stokes velocity in a table format</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Particula Computed Stokes Velocities</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">sv_particula_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_velocity_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_velocity_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_velocity_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Particula Computed Stokes Velocities</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">sv_particula_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># print ao2008 values</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Paper Values From Table 3 (Scaled Velocities)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">sv_paper_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: sv_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: sv_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: sv_ao2008</span><span style="--0:#D6DEEB;--1:#403F53">[</span><span style="--0:#82AAFF;--1:#3B61B0">:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Paper Values From Table 3 (Stokes Velocities)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">sv_paper_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># print stokes velocity in a table format</span></div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Create DataFrame for Particula Computed Stokes Velocities</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">sv_particula_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_velocity_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_velocity_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Stokes Velocity (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: stokes_velocity_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Particula Computed Stokes Velocities</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">sv_particula_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#919F9F;--1:#5F636F"># Calculate percent errors for Stokes Velocities</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_sv_10 </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (stokes_velocity_10 </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> sv_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> sv_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">0</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_sv_100 </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (stokes_velocity_100 </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> sv_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> sv_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">1</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_error_sv_400 </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> (</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#F78C6C;--1:#AA0982">100</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#D6DEEB;--1:#403F53"> (stokes_velocity_400 </span><span style="--0:#C792EA;--1:#8844AE">-</span><span style="--0:#D6DEEB;--1:#403F53"> sv_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]) </span><span style="--0:#C792EA;--1:#8844AE">/</span><span style="--0:#D6DEEB;--1:#403F53"> sv_ao2008[:, </span><span style="--0:#F78C6C;--1:#AA0982">2</span><span style="--0:#D6DEEB;--1:#403F53">]</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_errors_sv_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pd.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Sv (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_sv_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Sv (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_sv_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Sv (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_sv_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Errors for Stokes Velocities</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">percent_errors_sv_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# Create DataFrame for Paper Values From Table 3 (Stokes Numbers)stokes_number_paper_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;St (10 cm^2/s^3)&#x22;: st_ao2008[:, 0],        &#x22;St (100 cm^2/s^3)&#x22;: st_ao2008[:, 1],        &#x22;St (400 cm^2/s^3)&#x22;: st_ao2008[:, 2],    })print(&#x22;Paper Values From Table 3 (Stokes Numbers)&#x22;)display(stokes_number_paper_df)# Create DataFrame for Particula Computed Stokes Numbersstokes_number_particula_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;St (10 cm^2/s^3)&#x22;: stokes_number_10,        &#x22;St (100 cm^2/s^3)&#x22;: stokes_number_100,        &#x22;St (400 cm^2/s^3)&#x22;: stokes_number_400,    })print(&#x22;Particula Computed Stokes Numbers&#x22;)display(stokes_number_particula_df)# Calculate percent errors for Stokes Numberspercent_error_stokes_number_10 = (    100 * (stokes_number_10 - st_ao2008[:, 0]) / st_ao2008[:, 0])percent_error_stokes_number_100 = (    100 * (stokes_number_100 - st_ao2008[:, 1]) / st_ao2008[:, 1])percent_error_stokes_number_400 = (    100 * (stokes_number_400 - st_ao2008[:, 2]) / st_ao2008[:, 2])percent_errors_stokes_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Percent Error in St (10 cm^2/s^3)&#x22;: percent_error_stokes_number_10,        &#x22;Percent Error in St (100 cm^2/s^3)&#x22;: percent_error_stokes_number_100,        &#x22;Percent Error in St (400 cm^2/s^3)&#x22;: percent_error_stokes_number_400,    })print(&#x22;Percent Errors for Stokes Numbers&#x22;)display(percent_errors_stokes_df)# print ao2008 values# Create DataFrame for Paper Values From Table 3 (Scaled Velocities)sv_paper_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Stokes Velocity (10 cm^2/s^3)&#x22;: sv_ao2008[:, 0],        &#x22;Stokes Velocity (100 cm^2/s^3)&#x22;: sv_ao2008[:, 1],        &#x22;Stokes Velocity (400 cm^2/s^3)&#x22;: sv_ao2008[:, 2],    })print(&#x22;Paper Values From Table 3 (Stokes Velocities)&#x22;)display(sv_paper_df)# print stokes velocity in a table format# Create DataFrame for Particula Computed Stokes Velocitiessv_particula_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Stokes Velocity (10 cm^2/s^3)&#x22;: stokes_velocity_10,        &#x22;Stokes Velocity (100 cm^2/s^3)&#x22;: stokes_velocity_100,        &#x22;Stokes Velocity (400 cm^2/s^3)&#x22;: stokes_velocity_400,    })print(&#x22;Particula Computed Stokes Velocities&#x22;)display(sv_particula_df)# Calculate percent errors for Stokes Velocitiespercent_error_sv_10 = (    100 * (stokes_velocity_10 - sv_ao2008[:, 0]) / sv_ao2008[:, 0])percent_error_sv_100 = (    100 * (stokes_velocity_100 - sv_ao2008[:, 1]) / sv_ao2008[:, 1])percent_error_sv_400 = (    100 * (stokes_velocity_400 - sv_ao2008[:, 2]) / sv_ao2008[:, 2])percent_errors_sv_df = pd.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Percent Error in Sv (10 cm^2/s^3)&#x22;: percent_error_sv_10,        &#x22;Percent Error in Sv (100 cm^2/s^3)&#x22;: percent_error_sv_100,        &#x22;Percent Error in Sv (400 cm^2/s^3)&#x22;: percent_error_sv_400,    })print(&#x22;Percent Errors for Stokes Velocities&#x22;)display(percent_errors_sv_df)"><div></div></button></div></figure></div>
+</div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">percent_errors_sv_df </span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#D6DEEB;--1:#403F53"> pl.</span><span style="--0:#B2CCD6;--1:#096E72">DataFrame</span><span style="--0:#D6DEEB;--1:#403F53">(</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">{</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Radius (µm)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: particle_radius </span><span style="--0:#C792EA;--1:#8844AE">*</span><span style="--0:#82AAFF;--1:#3B61B0"> </span><span style="--0:#F78C6C;--1:#AA0982">1e6</span><span style="--0:#82AAFF;--1:#3B61B0">,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Sv (10 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_sv_10,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Sv (100 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_sv_100,</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Error in Sv (400 cm^2/s^3)</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#82AAFF;--1:#3B61B0">: percent_error_sv_400,</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#82AAFF;--1:#3B61B0">    </span></span><span style="--0:#82AAFF;--1:#3B61B0">}</span></div></div><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">print</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">Percent Errors for Stokes Velocities</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div><div class="ec-line"><div class="code"><span style="--0:#B2CCD6;--1:#096E72">display</span><span style="--0:#D6DEEB;--1:#403F53">(</span><span style="--0:#82AAFF;--1:#3B61B0">percent_errors_sv_df</span><span style="--0:#D6DEEB;--1:#403F53">)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="# Create DataFrame for Paper Values From Table 3 (Stokes Numbers)stokes_number_paper_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;St (10 cm^2/s^3)&#x22;: st_ao2008[:, 0],        &#x22;St (100 cm^2/s^3)&#x22;: st_ao2008[:, 1],        &#x22;St (400 cm^2/s^3)&#x22;: st_ao2008[:, 2],    })print(&#x22;Paper Values From Table 3 (Stokes Numbers)&#x22;)display(stokes_number_paper_df)# Create DataFrame for Particula Computed Stokes Numbersstokes_number_particula_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;St (10 cm^2/s^3)&#x22;: stokes_number_10,        &#x22;St (100 cm^2/s^3)&#x22;: stokes_number_100,        &#x22;St (400 cm^2/s^3)&#x22;: stokes_number_400,    })print(&#x22;Particula Computed Stokes Numbers&#x22;)display(stokes_number_particula_df)# Calculate percent errors for Stokes Numberspercent_error_stokes_number_10 = (    100 * (stokes_number_10 - st_ao2008[:, 0]) / st_ao2008[:, 0])percent_error_stokes_number_100 = (    100 * (stokes_number_100 - st_ao2008[:, 1]) / st_ao2008[:, 1])percent_error_stokes_number_400 = (    100 * (stokes_number_400 - st_ao2008[:, 2]) / st_ao2008[:, 2])percent_errors_stokes_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Percent Error in St (10 cm^2/s^3)&#x22;: percent_error_stokes_number_10,        &#x22;Percent Error in St (100 cm^2/s^3)&#x22;: percent_error_stokes_number_100,        &#x22;Percent Error in St (400 cm^2/s^3)&#x22;: percent_error_stokes_number_400,    })print(&#x22;Percent Errors for Stokes Numbers&#x22;)display(percent_errors_stokes_df)# print ao2008 values# Create DataFrame for Paper Values From Table 3 (Scaled Velocities)sv_paper_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Stokes Velocity (10 cm^2/s^3)&#x22;: sv_ao2008[:, 0],        &#x22;Stokes Velocity (100 cm^2/s^3)&#x22;: sv_ao2008[:, 1],        &#x22;Stokes Velocity (400 cm^2/s^3)&#x22;: sv_ao2008[:, 2],    })print(&#x22;Paper Values From Table 3 (Stokes Velocities)&#x22;)display(sv_paper_df)# print stokes velocity in a table format# Create DataFrame for Particula Computed Stokes Velocitiessv_particula_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Stokes Velocity (10 cm^2/s^3)&#x22;: stokes_velocity_10,        &#x22;Stokes Velocity (100 cm^2/s^3)&#x22;: stokes_velocity_100,        &#x22;Stokes Velocity (400 cm^2/s^3)&#x22;: stokes_velocity_400,    })print(&#x22;Particula Computed Stokes Velocities&#x22;)display(sv_particula_df)# Calculate percent errors for Stokes Velocitiespercent_error_sv_10 = (    100 * (stokes_velocity_10 - sv_ao2008[:, 0]) / sv_ao2008[:, 0])percent_error_sv_100 = (    100 * (stokes_velocity_100 - sv_ao2008[:, 1]) / sv_ao2008[:, 1])percent_error_sv_400 = (    100 * (stokes_velocity_400 - sv_ao2008[:, 2]) / sv_ao2008[:, 2])percent_errors_sv_df = pl.DataFrame(    {        &#x22;Radius (µm)&#x22;: particle_radius * 1e6,        &#x22;Percent Error in Sv (10 cm^2/s^3)&#x22;: percent_error_sv_10,        &#x22;Percent Error in Sv (100 cm^2/s^3)&#x22;: percent_error_sv_100,        &#x22;Percent Error in Sv (400 cm^2/s^3)&#x22;: percent_error_sv_400,    })print(&#x22;Percent Errors for Stokes Velocities&#x22;)display(percent_errors_sv_df)"><div></div></button></div></figure></div>
 </details>
-<pre class="result-output" data-pagefind-ignore=""><code>Paper Values From Table 3 (Stokes Numbers)</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>St (10 cm^2/s^3)</th>
-      <th>St (100 cm^2/s^3)</th>
-      <th>St (400 cm^2/s^3)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>0.010</td>
-      <td>0.032</td>
-      <td>0.063</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>0.040</td>
-      <td>0.127</td>
-      <td>0.253</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>0.090</td>
-      <td>0.285</td>
-      <td>0.570</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>0.160</td>
-      <td>0.507</td>
-      <td>1.014</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>0.250</td>
-      <td>0.792</td>
-      <td>1.585</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>0.361</td>
-      <td>1.141</td>
-      <td>2.282</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Particula Computed Stokes Numbers</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>St (10 cm^2/s^3)</th>
-      <th>St (100 cm^2/s^3)</th>
-      <th>St (400 cm^2/s^3)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>0.009892</td>
-      <td>0.031282</td>
-      <td>0.062564</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>0.039569</td>
-      <td>0.125128</td>
-      <td>0.250255</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>0.089030</td>
-      <td>0.281537</td>
-      <td>0.563075</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>0.158275</td>
-      <td>0.500511</td>
-      <td>1.001022</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>0.247305</td>
-      <td>0.782048</td>
-      <td>1.564096</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>0.356120</td>
-      <td>1.126149</td>
-      <td>2.252299</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Percent Errors for Stokes Numbers</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>Percent Error in St (10 cm^2/s^3)</th>
-      <th>Percent Error in St (100 cm^2/s^3)</th>
-      <th>Percent Error in St (400 cm^2/s^3)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>-1.077861</td>
-      <td>-2.243978</td>
-      <td>-0.692295</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>-1.077861</td>
-      <td>-1.474246</td>
-      <td>-1.084816</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>-1.077861</td>
-      <td>-1.214967</td>
-      <td>-1.214967</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>-1.077861</td>
-      <td>-1.279915</td>
-      <td>-1.279915</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>-1.077861</td>
-      <td>-1.256544</td>
-      <td>-1.318842</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>-1.351884</td>
-      <td>-1.301545</td>
-      <td>-1.301545</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Paper Values From Table 3 (Stokes Velocities)</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>Stokes Velocity (10 cm^2/s^3)</th>
-      <th>Stokes Velocity (100 cm^2/s^3)</th>
-      <th>Stokes Velocity (400 cm^2/s^3)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>1.113</td>
-      <td>0.626</td>
-      <td>0.442</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>4.343</td>
-      <td>2.442</td>
-      <td>1.727</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>9.385</td>
-      <td>5.278</td>
-      <td>3.732</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>15.841</td>
-      <td>8.908</td>
-      <td>6.299</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>23.316</td>
-      <td>13.111</td>
-      <td>9.271</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>31.478</td>
-      <td>17.701</td>
-      <td>12.516</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Particula Computed Stokes Velocities</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>Stokes Velocity (10 cm^2/s^3)</th>
-      <th>Stokes Velocity (100 cm^2/s^3)</th>
-      <th>Stokes Velocity (400 cm^2/s^3)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>1.109223</td>
-      <td>0.623762</td>
-      <td>0.441066</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>4.308131</td>
-      <td>2.422640</td>
-      <td>1.713065</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>9.275686</td>
-      <td>5.216101</td>
-      <td>3.688341</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>15.549165</td>
-      <td>8.743938</td>
-      <td>6.182898</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>23.129872</td>
-      <td>13.006883</td>
-      <td>9.197255</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>31.235372</td>
-      <td>17.564940</td>
-      <td>12.420288</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<pre class="result-output" data-pagefind-ignore=""><code>Percent Errors for Stokes Velocities</code></pre>
-<div class="result-table">
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-</style><pre data-language="plaintext"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe tbody tr th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">vertical-align: top;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">.dataframe thead th {</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#d6deeb;--1:#403f53">    </span></span><span style="--0:#d6deeb;--1:#403f53">text-align: right;</span></div></div><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code=".dataframe tbody tr th {    vertical-align: top;}.dataframe thead th {    text-align: right;}"><div></div></button></div></div>
-
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Radius (µm)</th>
-      <th>Percent Error in Sv (10 cm^2/s^3)</th>
-      <th>Percent Error in Sv (100 cm^2/s^3)</th>
-      <th>Percent Error in Sv (400 cm^2/s^3)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>10.0</td>
-      <td>-0.339333</td>
-      <td>-0.357498</td>
-      <td>-0.211226</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>20.0</td>
-      <td>-0.802873</td>
-      <td>-0.792784</td>
-      <td>-0.806872</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>30.0</td>
-      <td>-1.164775</td>
-      <td>-1.172765</td>
-      <td>-1.169862</td>
-    </tr>
-    <tr>
-      <th>3</th>
-      <td>40.0</td>
-      <td>-1.842276</td>
-      <td>-1.841737</td>
-      <td>-1.843183</td>
-    </tr>
-    <tr>
-      <th>4</th>
-      <td>50.0</td>
-      <td>-0.798283</td>
-      <td>-0.794119</td>
-      <td>-0.795435</td>
-    </tr>
-    <tr>
-      <th>5</th>
-      <td>60.0</td>
-      <td>-0.770787</td>
-      <td>-0.768656</td>
-      <td>-0.764714</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
+<pre class="result-output" data-pagefind-ignore=""><code>Paper Values From Table 3 (Stokes Numbers)
+shape: (6, 4)
+┌─────────────┬──────────────────┬───────────────────┬───────────────────┐
+│ Radius (µm) ┆ St (10 cm^2/s^3) ┆ St (100 cm^2/s^3) ┆ St (400 cm^2/s^3) │
+│ ---         ┆ ---              ┆ ---               ┆ ---               │
+│ f64         ┆ f64              ┆ f64               ┆ f64               │
+╞═════════════╪══════════════════╪═══════════════════╪═══════════════════╡
+│ 10.0        ┆ 0.01             ┆ 0.032             ┆ 0.063             │
+│ 20.0        ┆ 0.04             ┆ 0.127             ┆ 0.253             │
+│ 30.0        ┆ 0.09             ┆ 0.285             ┆ 0.57              │
+│ 40.0        ┆ 0.16             ┆ 0.507             ┆ 1.014             │
+│ 50.0        ┆ 0.25             ┆ 0.792             ┆ 1.585             │
+│ 60.0        ┆ 0.361            ┆ 1.141             ┆ 2.282             │
+└─────────────┴──────────────────┴───────────────────┴───────────────────┘
+Particula Computed Stokes Numbers
+shape: (6, 4)
+┌─────────────┬──────────────────┬───────────────────┬───────────────────┐
+│ Radius (µm) ┆ St (10 cm^2/s^3) ┆ St (100 cm^2/s^3) ┆ St (400 cm^2/s^3) │
+│ ---         ┆ ---              ┆ ---               ┆ ---               │
+│ f64         ┆ f64              ┆ f64               ┆ f64               │
+╞═════════════╪══════════════════╪═══════════════════╪═══════════════════╡
+│ 10.0        ┆ 0.009892         ┆ 0.031282          ┆ 0.062564          │
+│ 20.0        ┆ 0.039569         ┆ 0.125128          ┆ 0.250255          │
+│ 30.0        ┆ 0.08903          ┆ 0.281537          ┆ 0.563075          │
+│ 40.0        ┆ 0.158275         ┆ 0.500511          ┆ 1.001022          │
+│ 50.0        ┆ 0.247305         ┆ 0.782048          ┆ 1.564096          │
+│ 60.0        ┆ 0.35612          ┆ 1.126149          ┆ 2.252299          │
+└─────────────┴──────────────────┴───────────────────┴───────────────────┘
+Percent Errors for Stokes Numbers
+shape: (6, 4)
+┌─────────────┬───────────────────────────────────┬────────────────────────────────────┬────────────────────────────────────┐
+│ Radius (µm) ┆ Percent Error in St (10 cm^2/s^3) ┆ Percent Error in St (100 cm^2/s^3) ┆ Percent Error in St (400 cm^2/s^3) │
+│ ---         ┆ ---                               ┆ ---                                ┆ ---                                │
+│ f64         ┆ f64                               ┆ f64                                ┆ f64                                │
+╞═════════════╪═══════════════════════════════════╪════════════════════════════════════╪════════════════════════════════════╡
+│ 10.0        ┆ -1.077861                         ┆ -2.243978                          ┆ -0.692295                          │
+│ 20.0        ┆ -1.077861                         ┆ -1.474246                          ┆ -1.084816                          │
+│ 30.0        ┆ -1.077861                         ┆ -1.214967                          ┆ -1.214967                          │
+│ 40.0        ┆ -1.077861                         ┆ -1.279915                          ┆ -1.279915                          │
+│ 50.0        ┆ -1.077861                         ┆ -1.256544                          ┆ -1.318842                          │
+│ 60.0        ┆ -1.351884                         ┆ -1.301545                          ┆ -1.301545                          │
+└─────────────┴───────────────────────────────────┴────────────────────────────────────┴────────────────────────────────────┘
+Paper Values From Table 3 (Stokes Velocities)
+shape: (6, 4)
+┌─────────────┬───────────────────────────────┬────────────────────────────────┬────────────────────────────────┐
+│ Radius (µm) ┆ Stokes Velocity (10 cm^2/s^3) ┆ Stokes Velocity (100 cm^2/s^3) ┆ Stokes Velocity (400 cm^2/s^3) │
+│ ---         ┆ ---                           ┆ ---                            ┆ ---                            │
+│ f64         ┆ f64                           ┆ f64                            ┆ f64                            │
+╞═════════════╪═══════════════════════════════╪════════════════════════════════╪════════════════════════════════╡
+│ 10.0        ┆ 1.113                         ┆ 0.626                          ┆ 0.442                          │
+│ 20.0        ┆ 4.343                         ┆ 2.442                          ┆ 1.727                          │
+│ 30.0        ┆ 9.385                         ┆ 5.278                          ┆ 3.732                          │
+│ 40.0        ┆ 15.841                        ┆ 8.908                          ┆ 6.299                          │
+│ 50.0        ┆ 23.316                        ┆ 13.111                         ┆ 9.271                          │
+│ 60.0        ┆ 31.478                        ┆ 17.701                         ┆ 12.516                         │
+└─────────────┴───────────────────────────────┴────────────────────────────────┴────────────────────────────────┘
+Particula Computed Stokes Velocities
+shape: (6, 4)
+┌─────────────┬───────────────────────────────┬────────────────────────────────┬────────────────────────────────┐
+│ Radius (µm) ┆ Stokes Velocity (10 cm^2/s^3) ┆ Stokes Velocity (100 cm^2/s^3) ┆ Stokes Velocity (400 cm^2/s^3) │
+│ ---         ┆ ---                           ┆ ---                            ┆ ---                            │
+│ f64         ┆ f64                           ┆ f64                            ┆ f64                            │
+╞═════════════╪═══════════════════════════════╪════════════════════════════════╪════════════════════════════════╡
+│ 10.0        ┆ 1.109223                      ┆ 0.623762                       ┆ 0.441066                       │
+│ 20.0        ┆ 4.308131                      ┆ 2.42264                        ┆ 1.713065                       │
+│ 30.0        ┆ 9.275686                      ┆ 5.216101                       ┆ 3.688341                       │
+│ 40.0        ┆ 15.549165                     ┆ 8.743938                       ┆ 6.182898                       │
+│ 50.0        ┆ 23.129872                     ┆ 13.006883                      ┆ 9.197255                       │
+│ 60.0        ┆ 31.235372                     ┆ 17.56494                       ┆ 12.420288                      │
+└─────────────┴───────────────────────────────┴────────────────────────────────┴────────────────────────────────┘
+Percent Errors for Stokes Velocities
+shape: (6, 4)
+┌─────────────┬───────────────────────────────────┬────────────────────────────────────┬────────────────────────────────────┐
+│ Radius (µm) ┆ Percent Error in Sv (10 cm^2/s^3) ┆ Percent Error in Sv (100 cm^2/s^3) ┆ Percent Error in Sv (400 cm^2/s^3) │
+│ ---         ┆ ---                               ┆ ---                                ┆ ---                                │
+│ f64         ┆ f64                               ┆ f64                                ┆ f64                                │
+╞═════════════╪═══════════════════════════════════╪════════════════════════════════════╪════════════════════════════════════╡
+│ 10.0        ┆ -0.339333                         ┆ -0.357498                          ┆ -0.211226                          │
+│ 20.0        ┆ -0.802873                         ┆ -0.792784                          ┆ -0.806872                          │
+│ 30.0        ┆ -1.164775                         ┆ -1.172765                          ┆ -1.169862                          │
+│ 40.0        ┆ -1.842276                         ┆ -1.841737                          ┆ -1.843183                          │
+│ 50.0        ┆ -0.798283                         ┆ -0.794119                          ┆ -0.795435                          │
+│ 60.0        ┆ -0.770787                         ┆ -0.768656                          ┆ -0.764714                          │
+└─────────────┴───────────────────────────────────┴────────────────────────────────────┴────────────────────────────────────┘</code></pre>
 <div class="sl-heading-wrapper level-h3"><h3 id="summary-of-notebook-comparisons">Summary of Notebook Comparisons</h3><a class="sl-anchor-link" href="#summary-of-notebook-comparisons"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Summary of Notebook Comparisons”</span></a></div>
 <p><strong>Which input deserves a closer look?</strong></p>
 <p>The largest Table 2 discrepancy is the particle Reynolds number at 40 µm.
