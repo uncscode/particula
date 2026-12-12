@@ -116,26 +116,34 @@ def distribution(edges, f, thickness_nm, sign, initial_radius=R0):
     return mass
 
 
-def surface(w, b, k):
-    """Flux-continuous surface for equal-density species. No fitted shell resistance."""
-    # s_i = b w_i / (b+k_i-u), where u is the recession speed.
+def surface(w, b, k, incoming=0.0):
+    """Match diffusive supply to signed gas exchange at a moving surface.
+
+    For outer-shell mass fractions w, b is liquid diffusivity divided by
+    the center-to-face distance (m/s). k and incoming are pure-component
+    outward and ambient inward speeds (m/s), respectively. Return the net
+    outward speed of each species and their sum, the recession speed.
+    """
+    # Net outward flux is k_i s_i - incoming_i. Continuity with the
+    # diffusive interior gives s_i = (b w_i + incoming_i)/(b+k_i-u).
     # Let z=b+k_min-u instead of subtracting nearly equal speeds.
+    supplied = b * w + incoming
     shifted = k - k[0]
 
     def residual(z):
-        return np.sum(b * w / (shifted + z)) - 1.0
+        return np.sum(supplied / (shifted + z)) - 1.0
 
-    lo = b * w[0] * 0.9999
-    hi = b * np.sum(w) * 1.0001
+    lo = supplied[0] * 0.9999
+    hi = np.sum(supplied) * 1.0001
     if lo <= 0 or residual(lo) < 0 or residual(hi) > 0:
         raise ArithmeticError(f"Invalid surface bracket {w=}, {b=}")
     z = brentq(residual, lo, hi, xtol=1e-32, rtol=1e-13)
-    ws = b * w / (shifted + z)
-    speed = k * ws
+    ws = supplied / (shifted + z)
+    speed = k * ws - incoming
     return speed, speed.sum()
 
 
-def _jacobian_pattern(n, species):
+def _jacobian_pattern(n, species, finite_gas=False):
     # State blocks: extensive species masses per initial particle mass, radius
     # relative to initial radius, escaped inventory per initial particle mass.
     # The sparse pattern includes the shared recession speed driven by the
@@ -143,6 +151,8 @@ def _jacobian_pattern(n, species):
     nr = species * n
     jac = lil_matrix((nr + species + 1, nr + species + 1), dtype=bool)
     jac[:, nr - species : nr + 1] = True
+    if finite_gas:
+        jac[:, nr + 1 :] = True
     for j in range(n):
         for v in range(species):
             for h in (j - 1, j, j + 1):
@@ -164,6 +174,8 @@ def solve_evaporation(
     initial_radius=R0,
     gas_rates=None,
     grid_power=1.0,
+    incoming_rates=None,
+    max_step=np.inf,
 ):
     """Return sample times, retained volume, species exhaust and checks.
 
@@ -174,6 +186,13 @@ def solve_evaporation(
     support arbitrary species counts. The layered initializer uses the seven
     calibrated volatility bins of the original study. Values of grid_power
     above one place more shell boundaries near the surface.
+
+    For a finite reservoir, incoming_rates(radius_m, net_escaped) returns
+    each ambient vapor influx in m/s at particle density. Net escaped mass
+    is signed, relative to initial particle mass, and increases on evaporation.
+    The default boundary is a perfect sink. max_step caps BDF steps in seconds.
+    For finite gas, checks["particle_species"] holds shell-summed masses
+    (species by sample time) in units of initial total particle mass.
     """
     f = np.asarray(f, dtype=float)
     if thick and len(f) != len(CSTAR):
@@ -199,11 +218,21 @@ def solve_evaporation(
         # The dominant least-volatile component stays strictly positive.
         # Insignificant signed Newton perturbations in trace fractions do not
         # introduce artificial mass; no particle inventories are clipped.
+        incoming = (
+            0.0
+            if incoming_rates is None
+            else incoming_rates(rad, state[nr + 1 :])
+        )
         surf, u = surface(
-            w[-1], diffusivity / (rad * (1 - centers[-1])), gas_rates(rad)
+            w[-1],
+            diffusivity / (rad * (1 - centers[-1])),
+            gas_rates(rad),
+            incoming,
         )
         area = 3 * x * x / initial_radius
         flux = np.zeros((n + 1, species))
+        # A growing grid sweeps material inward relative to its faces.
+        upwind = w[:-1] if u >= 0 else w[1:]
         flux[1:-1] = (
             area
             * edges[1:-1, None] ** 2
@@ -211,7 +240,7 @@ def solve_evaporation(
                 diffusivity
                 / (rad * np.diff(centers)[:, None])
                 * (w[:-1] - w[1:])
-                + u * edges[1:-1, None] * w[:-1]
+                + u * edges[1:-1, None] * upwind
             )
         )
         flux[-1] = area * surf
@@ -233,7 +262,8 @@ def solve_evaporation(
             1.0e-11,
             np.full(species, 1.0e-11),
         ],
-        jac_sparsity=_jacobian_pattern(n, species),
+        jac_sparsity=_jacobian_pattern(n, species, incoming_rates is not None),
+        max_step=max_step,
         first_step=first_step,
     )
     if not sol.success:
@@ -247,18 +277,16 @@ def solve_evaporation(
     )
     if budget > 2.0e-6 or closure > 4.0e-5 or masses.min() < -1.0e-9:
         raise ArithmeticError((budget, closure, masses.min()))
-    return (
-        tout,
-        retained,
-        escaped,
-        dict(
-            nfev=sol.nfev,
-            calls_lu=sol.nlu,
-            component_mass_budget=budget,
-            local_density_error_fraction=closure,
-            min_mass_fraction=float(masses.min()),
-        ),
+    checks = dict(
+        nfev=sol.nfev,
+        calls_lu=sol.nlu,
+        component_mass_budget=budget,
+        local_density_error_fraction=closure,
+        min_mass_fraction=float(masses.min()),
     )
+    if incoming_rates is not None:
+        checks["particle_species"] = masses.sum(axis=0)
+    return tout, retained, escaped, checks
 
 
 def run(

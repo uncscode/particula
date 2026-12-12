@@ -53,3 +53,14 @@ PYTHONPATH="$PWD" python studies/liu-terpene/replot.py \
 The source archive contains `sources/observations.csv` (calibrated Figure 4 markers with pixel positions), `sources/fractions.csv` (Tables S4 and S5), `sources/time_verification.csv` (spectral sampling times), `sources/peak_check.csv` (manual peak-center cross-check), `uncertainty/peaks.csv` (native Figure S4 peak coordinates and adjacent samples), and `viscosity/figure7/figure7_viscosity.csv` (composition-based viscosity readings). The overnight points share one initial size per precursor. These same-fill observations constrain the models but cannot estimate between-fill variance.
 
 To inspect the original graphics, run the retrieval script from an empty scratch directory with curl and Poppler available. It downloads the article and supplement, checks the two PDFs against their SHA-256 digests, and extracts the relevant figure images. The native Figure 7 extraction uses Pillow and NumPy. The inputs derive from Sijia Liu and coauthors’ article and supplement under CC BY 4.0. [Retrieval script](sources/obtain_sources.sh) · [Figure 7 calibration](viscosity/figure7/extract_fig7.py) · [Liu et al.](https://doi.org/10.1021/acsestair.5c00226) · [Reuse terms](https://creativecommons.org/licenses/by/4.0/)
+
+## Replay the radial diffusion controls
+
+From the repository root, run both CPU controls with the Particula environment. The first compares retained tracer fractions with the analytical absorbing-sphere solution. The second compares the same moving-shell solver with native well-mixed condensation in a finite binary reservoir.
+
+```sh
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python studies/liu-terpene/viscosity/radial/controls.py /tmp/liu-controls
+PYTHONPATH=. OPENBLAS_NUM_THREADS=1 python studies/liu-terpene/viscosity/radial/closed_reservoir.py /tmp/liu-controls
+```
+
+In `closed-reservoir.csv`, particle mass, gas mass and cumulative gas gain are per species, normalized by initial total particle mass. The interval-mean outward flux is in kg/s per particle. A negative value means uptake. The other reports are `absorbing-sphere.csv` (retained tracer fraction) and `time-refinement.csv` (maximum absolute change in normalized transfer against the 0.125 s reference).
