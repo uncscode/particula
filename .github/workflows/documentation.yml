@@ -17,6 +17,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  study-tables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Check study dependencies and render the gallery without pandas
+        env:
+          DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          MPLBACKEND: Agg
+        run: |
+          base="$DOCS_BASE"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=HEAD^
+          fi
+          python scripts/check_study_dependencies.py "$base"
+          python -m pip install -e '.[data]' -e ./packages/particula-aiomfac pytest defusedxml
+          python -c 'from importlib.util import find_spec; assert all(find_spec(m) is None for m in ("pandas", "thermo", "chemicals"))'
+          python -m pytest -Werror scripts/tests/{study_tables,antarctic_ccn}_test.py examples_tests/{bai,pallas}_number_spectrum_test.py particula/util/chemical/tests
+          python -m scripts.render_literature_tocs
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
