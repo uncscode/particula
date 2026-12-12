@@ -53,10 +53,16 @@ curves retain their published time base in every panel.
 def psm_steps(path):
     """Summarize contiguous, settled, status-clean portions of flow plateaus."""
     d = pl.read_csv(path, skip_rows=1, has_header=False)
-    if d.width != 23 or not (d[:, 20] == "Not Airmodus CPC").all():
+    if d.width != 23 or not (d[:, 20] == "Not Airmodus CPC").all(
+        ignore_nulls=False
+    ):
         raise ValueError(f"Unrecognized A11 format in {path.name}")
     t = d[:, 0].str.to_datetime("%d.%m.%Y %H:%M:%S", time_zone="UTC")
-    if not t.is_sorted() or not (d[:, 2] == 0).all():
+    if (
+        t.null_count()
+        or not t.is_sorted()
+        or not (d[:, 2] == 0).all(ignore_nulls=False)
+    ):
         raise ValueError("Inspect clock order and cutoff calibration")
     dt = t.diff().dt.total_seconds()
     valid = (
@@ -69,9 +75,14 @@ def psm_steps(path):
         & (d[:, 1] >= 0)
         & ~t.is_duplicated()
     )
+    # Missing flow breaks the plateau just like any out-of-band flow.
+    flow = d[:, 3].cast(pl.Float64)
     mode = pl.Series(
         np.select(
-            [d[:, 3].is_between(0.95, 1.05), d[:, 3].is_between(0.08, 0.12)],
+            [
+                flow.is_between(0.95, 1.05).fill_null(False),
+                flow.is_between(0.08, 0.12).fill_null(False),
+            ],
             [1, 3],
             0,
         )
@@ -111,7 +122,7 @@ def read_cpc(path):
         path, comment_prefix="#", has_header=False, columns=list(range(8))
     )
     t = d.select(pl.datetime(*d.columns[:6], time_zone="UTC")).to_series()
-    if t.is_duplicated().any() or not t.is_sorted():
+    if t.null_count() or t.is_duplicated().any() or not t.is_sorted():
         raise ValueError(f"Ambiguous CPC timestamps in {path}")
     concentration = d[:, 6]
     if (

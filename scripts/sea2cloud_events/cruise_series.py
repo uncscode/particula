@@ -259,6 +259,20 @@ def figure(half, obs, matched):
     plt.close(fig)
 
 
+def _validate_predictions(obs, matched):
+    """Require held-out observations and complete, physical predictions."""
+    np.testing.assert_array_less(
+        obs["hour"].to_numpy(), obs["start_hour"].to_numpy() + 12
+    )
+    np.testing.assert_equal(
+        (obs["hour"] >= obs["start_hour"]).all(ignore_nulls=False), True
+    )
+    if not (matched["pred_cm3"].is_finite() & (matched["pred_cm3"] >= 0)).all(
+        ignore_nulls=False
+    ):
+        raise ValueError("Invalid size-band prediction")
+
+
 def run():
     """Save cruise summaries and check held-out coverage."""
     half, daily = archive_series()
@@ -269,15 +283,7 @@ def run():
         .to_numpy(),
         [5934, 5934],
     )
-    np.testing.assert_array_less(
-        obs["hour"].to_numpy(), obs["start_hour"].to_numpy() + 12
-    )
-    np.testing.assert_equal((obs["hour"] >= obs["start_hour"]).all(), True)
-    if (
-        not matched["pred_cm3"].is_finite().all()
-        or (matched["pred_cm3"] < 0).any()
-    ):
-        raise ValueError("Invalid size-band prediction")
+    _validate_predictions(obs, matched)
     for key, df in {
         "daily": daily,
         "half-hour": half,
