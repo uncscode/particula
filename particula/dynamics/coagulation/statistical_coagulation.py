@@ -12,6 +12,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
     brownian_kernel_row_from_transport,
     charged_kernel_matrix_optimized,
     charged_kernel_row_from_transport,
+    is_qualified_charged_particle,
     validate_algorithm_mode,
 )
 from particula.dynamics.coagulation.brownian_kernel import (
@@ -569,6 +570,8 @@ class _IncrementalPairCache:
             g2_d = None
             v2_d = None
             if has_charged:
+                if not is_qualified_charged_particle(r_d, m_d, q_d):
+                    return False
                 f_d = float(
                     get_friction_factor(
                         particle_radius=r_d,
