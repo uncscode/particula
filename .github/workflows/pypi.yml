@@ -46,7 +46,8 @@ jobs:
       run: |
         python -m pip install pytest PyYAML Markdown pymdown-extensions jupytext build 'flit_core>=3.12,<4'
         # Native examples exercise plotting, unit conversion, and chemistry.
-        extras=extra,data,terrain
+        extras=data,terrain
+        if [[ "${{ matrix.suite }}" != execution ]]; then extras+=,extra; fi
         if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr,ebas; fi
         # The source suites import the checkout. The scripts shard also
         # exercises installed tools and keeps the regular packaged wheel.
