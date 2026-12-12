@@ -363,8 +363,9 @@ def test_preflight_counts_all_bound_workspace_bytes(device, cap):
     boxes, slots, capacity = 3, 33, 16
     lanes = min(cap, (slots * slots + 31) // 32)
     # Six fp64 properties + two int32 active arrays per slot, pair output,
-    # partial maxima, and per-box scalar storage, plus one failure word.
-    expected_bytes = boxes * (56 * slots + 8 * capacity + 8 * lanes + 96) + 4
+    # partial maxima, per-box gas transport (16 B), and per-box scalar storage,
+    # plus one failure word.
+    expected_bytes = boxes * (56 * slots + 8 * capacity + 8 * lanes + 112) + 4
     assert report["workspace_and_collision_bytes"] == expected_bytes
 
 

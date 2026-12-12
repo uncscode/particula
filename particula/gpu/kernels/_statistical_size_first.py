@@ -313,7 +313,7 @@ def _try_candidate(
         forcing.volume[box],
     )
     target = exact._propensity(
-        box, first, second, state, race, forcing, 1, capture
+        box, first, second, state, race, forcing, 1, capture, wp.int32(0)
     )
     if first != second:
         target *= wp.float64(0.5)

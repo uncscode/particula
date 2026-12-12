@@ -35,6 +35,7 @@ from particula.gpu.dynamics.coagulation_funcs import (
     brownian_diffusivity_wp,
     brownian_kernel_pair_wp,
     charged_hard_sphere_wp,
+    charged_kernel_from_transport_wp,
     charged_kernel_wp,
     g_collection_term_wp,
     kinematic_viscosity_wp,
@@ -282,6 +283,159 @@ def _total_pair_rate(  # noqa: PLR0913
                 sutherland_constant,
             )
         )
+        accumulated_rate = _checked_positive_finite_add(
+            total_rate, component_rate
+        )
+        if (
+            total_rate > wp.float64(0.0)
+            and component_rate > wp.float64(0.0)
+            and accumulated_rate <= wp.float64(0.0)
+        ):
+            return wp.float64(0.0)
+        total_rate = accumulated_rate
+    if mechanism_mask & wp.int32(SEDIMENTATION_SP2016_MECHANISM_FLAG):
+        component_rate = _sanitize_positive_finite(
+            sedimentation_sp2016_pair_rate_wp(
+                radius_i,
+                radius_j,
+                settling_velocity_i,
+                settling_velocity_j,
+            )
+        )
+        accumulated_rate = _checked_positive_finite_add(
+            total_rate, component_rate
+        )
+        if (
+            total_rate > wp.float64(0.0)
+            and component_rate > wp.float64(0.0)
+            and accumulated_rate <= wp.float64(0.0)
+        ):
+            return wp.float64(0.0)
+        total_rate = accumulated_rate
+    if mechanism_mask & wp.int32(TURBULENT_SHEAR_ST1956_MECHANISM_FLAG):
+        component_rate = _sanitize_positive_finite(
+            turbulent_shear_st1956_pair_rate_wp(
+                radius_i,
+                radius_j,
+                turbulent_dissipation,
+                kinematic_viscosity,
+            )
+        )
+        accumulated_rate = _checked_positive_finite_add(
+            total_rate, component_rate
+        )
+        if (
+            total_rate > wp.float64(0.0)
+            and component_rate > wp.float64(0.0)
+            and accumulated_rate <= wp.float64(0.0)
+        ):
+            return wp.float64(0.0)
+        total_rate = accumulated_rate
+    return total_rate
+
+
+@no_type_check
+@wp.func
+def _total_pair_rate_from_transport(  # noqa: PLR0913
+    mechanism_mask: Any,
+    radius_i: Any,
+    radius_j: Any,
+    diffusivity_i: Any,
+    diffusivity_j: Any,
+    g_term_i: Any,
+    g_term_j: Any,
+    speed_i: Any,
+    speed_j: Any,
+    settling_velocity_i: Any,
+    settling_velocity_j: Any,
+    turbulent_dissipation: Any,
+    kinematic_viscosity: Any,
+    total_mass_i: Any,
+    total_mass_j: Any,
+    charge_i: Any,
+    charge_j: Any,
+    temperature: Any,
+    pressure: Any,
+    coulomb_denom_scale: Any,
+    charge_scale: Any,
+    boltzmann_constant: Any,
+    elementary_charge_value: Any,
+    electric_permittivity: Any,
+    gas_constant: Any,
+    molecular_weight_air: Any,
+    ref_viscosity: Any,
+    ref_temperature: Any,
+    sutherland_constant: Any,
+) -> Any:
+    """Return the enabled finite, positive pair rate using per-box gas reuse.
+
+    Mirrors ``_total_pair_rate`` while evaluating charged Brownian pairs from
+    precomputed slot transport properties and per-box Coulomb scales, falling
+    back to the exact reference ``charged_kernel_wp`` outside the qualified
+    normal range. Shared by ``_additive_pair_maxima`` and ``_select_brownian``
+    so upper-bound and candidate evaluations use identical arithmetic.
+    """
+    total_rate = wp.float64(0.0)
+    if mechanism_mask & wp.int32(BROWNIAN_MECHANISM_FLAG):
+        component_rate = _sanitize_positive_finite(
+            brownian_kernel_pair_wp(
+                radius_i,
+                radius_j,
+                diffusivity_i,
+                diffusivity_j,
+                g_term_i,
+                g_term_j,
+                speed_i,
+                speed_j,
+                wp.float64(1.0),
+            )
+        )
+        accumulated_rate = _checked_positive_finite_add(
+            total_rate, component_rate
+        )
+        if (
+            total_rate > wp.float64(0.0)
+            and component_rate > wp.float64(0.0)
+            and accumulated_rate <= wp.float64(0.0)
+        ):
+            return wp.float64(0.0)
+        total_rate = accumulated_rate
+    if mechanism_mask & wp.int32(CHARGED_HARD_SPHERE_MECHANISM_FLAG):
+        model = wp.int32(mechanism_mask) >> wp.int32(8)
+        raw_rate = charged_kernel_from_transport_wp(
+            model,
+            radius_i,
+            radius_j,
+            diffusivity_i,
+            diffusivity_j,
+            speed_i,
+            speed_j,
+            charge_i,
+            charge_j,
+            coulomb_denom_scale,
+            charge_scale,
+        )
+        if raw_rate < wp.float64(0.0):
+            raw_rate = charged_kernel_wp(
+                model,
+                radius_i,
+                radius_j,
+                total_mass_i,
+                total_mass_j,
+                charge_i,
+                charge_j,
+                temperature,
+                pressure,
+                boltzmann_constant,
+                elementary_charge_value,
+                electric_permittivity,
+                gas_constant,
+                molecular_weight_air,
+                ref_viscosity,
+                ref_temperature,
+                sutherland_constant,
+            )
+        component_rate = _sanitize_positive_finite(raw_rate)
         accumulated_rate = _checked_positive_finite_add(
             total_rate, component_rate
         )
@@ -1205,6 +1359,9 @@ def _coagulation_selector_impl(  # noqa: C901
         kinematic_viscosity,
         IonPairData(),
         CaptureData(),
+        wp.int32(0),
+        wp.float64(0.0),
+        wp.float64(0.0),
     )
 
 
@@ -1247,6 +1404,9 @@ def _select_coagulation_pairs_impl(  # noqa: C901
     kinematic_viscosity: wp.float64,
     ion_data: IonPairData,
     capture: CaptureData,
+    use_fast_transport: wp.int32,
+    coulomb_denom_scale: wp.float64,
+    charge_scale: wp.float64,
 ) -> wp.vec2i:
     """Preserve sequential pair selection and the exact persistent RNG path."""
     n_species = masses.shape[2]
@@ -1332,35 +1492,68 @@ def _select_coagulation_pairs_impl(  # noqa: C901
             selected_i = selected_j
             selected_j = temp_idx
 
-        total_rate = _total_pair_rate(
-            mechanism_mask,
-            radii[box_idx, selected_i],
-            radii[box_idx, selected_j],
-            diffusivities[box_idx, selected_i],
-            diffusivities[box_idx, selected_j],
-            g_terms[box_idx, selected_i],
-            g_terms[box_idx, selected_j],
-            speeds[box_idx, selected_i],
-            speeds[box_idx, selected_j],
-            settling_velocities[box_idx, selected_i],
-            settling_velocities[box_idx, selected_j],
-            turbulent_dissipation[box_idx],
-            kinematic_viscosity,
-            total_masses[box_idx, selected_i],
-            total_masses[box_idx, selected_j],
-            charge[box_idx, selected_i],
-            charge[box_idx, selected_j],
-            temperature_value,
-            pressure_value,
-            boltzmann_constant,
-            elementary_charge_value,
-            electric_permittivity,
-            gas_constant,
-            molecular_weight_air,
-            ref_viscosity,
-            ref_temperature,
-            sutherland_constant,
-        )
+        if use_fast_transport != wp.int32(0):
+            total_rate = _total_pair_rate_from_transport(
+                mechanism_mask,
+                radii[box_idx, selected_i],
+                radii[box_idx, selected_j],
+                diffusivities[box_idx, selected_i],
+                diffusivities[box_idx, selected_j],
+                g_terms[box_idx, selected_i],
+                g_terms[box_idx, selected_j],
+                speeds[box_idx, selected_i],
+                speeds[box_idx, selected_j],
+                settling_velocities[box_idx, selected_i],
+                settling_velocities[box_idx, selected_j],
+                turbulent_dissipation[box_idx],
+                kinematic_viscosity,
+                total_masses[box_idx, selected_i],
+                total_masses[box_idx, selected_j],
+                charge[box_idx, selected_i],
+                charge[box_idx, selected_j],
+                temperature_value,
+                pressure_value,
+                coulomb_denom_scale,
+                charge_scale,
+                boltzmann_constant,
+                elementary_charge_value,
+                electric_permittivity,
+                gas_constant,
+                molecular_weight_air,
+                ref_viscosity,
+                ref_temperature,
+                sutherland_constant,
+            )
+        else:
+            total_rate = _total_pair_rate(
+                mechanism_mask,
+                radii[box_idx, selected_i],
+                radii[box_idx, selected_j],
+                diffusivities[box_idx, selected_i],
+                diffusivities[box_idx, selected_j],
+                g_terms[box_idx, selected_i],
+                g_terms[box_idx, selected_j],
+                speeds[box_idx, selected_i],
+                speeds[box_idx, selected_j],
+                settling_velocities[box_idx, selected_i],
+                settling_velocities[box_idx, selected_j],
+                turbulent_dissipation[box_idx],
+                kinematic_viscosity,
+                total_masses[box_idx, selected_i],
+                total_masses[box_idx, selected_j],
+                charge[box_idx, selected_i],
+                charge[box_idx, selected_j],
+                temperature_value,
+                pressure_value,
+                boltzmann_constant,
+                elementary_charge_value,
+                electric_permittivity,
+                gas_constant,
+                molecular_weight_air,
+                ref_viscosity,
+                ref_temperature,
+                sutherland_constant,
+            )
         if mechanism_mask & 16:
             total_rate += capture_pair_wp(
                 capture,
@@ -2736,6 +2929,7 @@ def _prepare_coagulation_step_gpu(  # noqa: C901
             work_counts,
             capture,
             max_pair_lanes=work_config.max_pair_lanes,
+            algorithm_mode=resolved_mechanism_config.algorithm_mode,
         ),
     )
 
@@ -2932,6 +3126,8 @@ def coagulation_preflight_gpu(
         prepared.rng_pending,
         prepared.work_counts,
     ]
+    if work.gas_transport is not None:
+        arrays.append(work.gas_transport)
     particle_pointers = {
         getattr(particles, name).ptr
         for name in ("masses", "population", "density", "volume", "charge")

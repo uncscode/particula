@@ -23,6 +23,7 @@ from particula.gpu.dynamics.van_der_waals import (
 from particula.gpu.kernels import _statistical_coagulation as kernels
 from particula.gpu.kernels import _statistical_size_first as sized
 from particula.gpu.kernels._coagulation_config import (
+    COAGULATION_ALGORITHM_MODES,
     VAN_DER_WAALS_MECHANISM_FLAG,
     CoagulationMechanismConfig,
     resolve_coagulation_mechanism_config,
@@ -264,6 +265,7 @@ class WarpStatisticalCoagulation:
         device,
         stream_keys=None,
         sampler="full_pairs",
+        algorithm_mode="optimized",
         flank_intervals=1,
         max_events=DEFAULT_MAX_EVENTS,
         max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
@@ -276,6 +278,9 @@ class WarpStatisticalCoagulation:
             device: Warp device, such as "cuda:0".
             sampler: "full_pairs" for an exact pair CDF or "size_first" for
                 Brownian size-bin thinning. Both sample the same event law.
+            algorithm_mode: Kernel evaluation mode: ``"optimized"`` (default,
+                reusing parcel gas properties and exact zero-charge-product
+                limits) or ``"reference"`` (textbook per-pair evaluation).
             stream_keys: Optional distinct unsigned 64-bit keys by logical box.
                 Default keys combine the saved root seed and physical box ID.
             flank_intervals: Minimum equal-number segments per fitted flank.
@@ -288,7 +293,15 @@ class WarpStatisticalCoagulation:
         """
         if sampler not in ("full_pairs", "size_first"):
             raise ValueError("sampler must be full_pairs or size_first")
+        if (
+            not isinstance(algorithm_mode, str)
+            or algorithm_mode not in COAGULATION_ALGORITHM_MODES
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
         self.sampler = sampler
+        self.algorithm_mode = algorithm_mode
         self._set_options(
             flank_intervals,
             max_events,
@@ -428,7 +441,7 @@ class WarpStatisticalCoagulation:
             JIT).
         """
         config = (
-            CoagulationMechanismConfig()
+            CoagulationMechanismConfig(algorithm_mode=self.algorithm_mode)
             if mechanism_config is None
             else mechanism_config
         )
@@ -498,7 +511,7 @@ class WarpStatisticalCoagulation:
     ):
         """Bind forcing, scratch and a native kernel."""
         config = (
-            CoagulationMechanismConfig()
+            CoagulationMechanismConfig(algorithm_mode=self.algorithm_mode)
             if mechanism_config is None
             else mechanism_config
         )
@@ -567,9 +580,21 @@ class WarpStatisticalCoagulation:
             else CaptureData()
         )
         mask = resolved.mask | (resolved.charged_model << 8)
-        return race, forcing, mask, capture, density_override
+        use_optimized = wp.int32(
+            1 if resolved.algorithm_mode == "optimized" else 0
+        )
+        return race, forcing, mask, capture, density_override, use_optimized
 
-    def _rates(self, state, race, forcing, mask, capture, density_override):
+    def _rates(
+        self,
+        state,
+        race,
+        forcing,
+        mask,
+        capture,
+        density_override,
+        use_optimized,
+    ):
         """Evaluate the occupied pair hazards with linear workspace."""
         for kernel, shape, args in (
             (
@@ -585,7 +610,7 @@ class WarpStatisticalCoagulation:
             (
                 kernels.row_hazards,
                 self._shape[:2],
-                [state, race, forcing, mask, capture],
+                [state, race, forcing, mask, capture, use_optimized],
             ),
             (kernels.sum_hazards, self.n_boxes, [race]),
         ):
@@ -673,7 +698,7 @@ class WarpStatisticalCoagulation:
 
     def _proposal_rates(self, state, context, envelope):
         """Build a Brownian envelope from occupied cohorts in linear space."""
-        race, forcing, _, _, density_override = context
+        race, forcing, _, _, density_override, _ = context
         for kernel, shape, args in (
             (
                 kernels.member_properties,
@@ -848,7 +873,7 @@ class WarpStatisticalCoagulation:
             fluid_density,
             settling_density,
         )
-        race, forcing, mask, capture, _ = context
+        race, forcing, mask, capture, _, use_optimized = context
         state, counter = (
             self._stage_cohorts(staged._shape),
             wp.clone(self._counter),
@@ -864,6 +889,7 @@ class WarpStatisticalCoagulation:
                     forcing,
                     mask,
                     capture,
+                    use_optimized,
                     self._key,
                     counter,
                     time_step,
@@ -937,20 +963,21 @@ class WarpStatisticalCoagulation:
             counts.
         """
         header, arrays = pack(self._layout.template)
+        option_values = [
+            self.flank_intervals,
+            self.max_events,
+            self.max_pair_evaluations,
+            self.max_workspace_bytes,
+        ]
+        if self.algorithm_mode == "reference":
+            option_values.extend([1 if self.sampler == "size_first" else 0, 1])
+        elif self.sampler == "size_first":
+            option_values.append(1)
         state = {
             "initial_header": np.frombuffer(
                 json.dumps(header).encode(), np.uint8
             ).copy(),
-            "options": np.array(
-                [
-                    self.flank_intervals,
-                    self.max_events,
-                    self.max_pair_evaluations,
-                    self.max_workspace_bytes,
-                    *([1] if self.sampler == "size_first" else []),
-                ],
-                dtype=np.int64,
-            ),
+            "options": np.array(option_values, dtype=np.int64),
             "elapsed": np.array(self._elapsed),
             "last_events": self.last_events.copy(),
             "counter": self._counter.numpy().copy(),
@@ -990,14 +1017,28 @@ class WarpStatisticalCoagulation:
                 "invalid statistical coagulation checkpoint fields"
             )
         options = state["options"]
-        if options.dtype != np.int64 or (
-            options.shape != (4,) and (options.shape != (5,) or options[4] != 1)
-        ):
+        valid_options = options.dtype == np.int64 and (
+            options.shape == (4,)
+            or (options.shape == (5,) and options[4] == 1)
+            or (
+                options.shape == (6,)
+                and options[4] in (0, 1)
+                and options[5] == 1
+            )
+        )
+        if not valid_options:
             raise ValueError(
                 "invalid statistical coagulation checkpoint options"
             )
         owner = cls.__new__(cls)
-        owner.sampler = "size_first" if options.shape == (5,) else "full_pairs"
+        owner.sampler = (
+            "size_first"
+            if options.shape[0] >= 5 and options[4] == 1
+            else "full_pairs"
+        )
+        owner.algorithm_mode = (
+            "reference" if options.shape == (6,) else "optimized"
+        )
         owner._set_options(*options[:4])
         header = state["initial_header"]
         if header.ndim != 1 or header.dtype != np.uint8:
@@ -1075,6 +1116,7 @@ class WarpStatisticalCoagulation:
             device=device,
             stream_keys=state["stream_keys"],
             sampler=options.sampler,
+            algorithm_mode=options.algorithm_mode,
             flank_intervals=options.flank_intervals,
             max_events=options.max_events,
             max_pair_evaluations=options.max_pair_evaluations,

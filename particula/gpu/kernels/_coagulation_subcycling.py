@@ -376,12 +376,13 @@ def workspace_bytes(
     """Upper bound for the direct sampler with all optional transport arrays.
 
     Six fp64 slot properties, two int32 slot indices, fp64 reduction lanes,
-    five environment inputs, mean density, rate, trial report, output count,
-    active count, RNG word/init flag and two work counters per box. Include
-    validation flags and both the persistent and setup failure latch.
+    five environment inputs, two per-box gas transport scalars, mean density,
+    rate, trial report, output count, active count, RNG word/init flag and two
+    work counters per box. Include validation flags and both the persistent and
+    setup failure latch.
     """
     lanes = pair_reduction_lanes(slots, max_pair_lanes)
-    total = boxes * (56 * slots + 8 * (lanes + capacity) + 112) + 64
+    total = boxes * (56 * slots + 8 * (lanes + capacity) + 128) + 64
     if polarizable:
         from particula.dynamics.coagulation.van_der_waals_kernel import (
             DISTANCES,
