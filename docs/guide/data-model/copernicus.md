@@ -117,6 +117,22 @@ Report the site and grid coordinates together so the spatial separation is
 clear. A sun photometer comparison also needs a measurement at a compatible
 time and wavelength. [Match the AERONET wavelength and time](../data-sources/aeronet.md#match-the-wavelength-and-time)
 
+### Check sensitivity to the chosen grid point
+
+For this site, bilinear interpolation gives nearly the same AOD as the nearest
+center. To reproduce the comparison, use the four centers that bracket the
+site in the [bundled field](../../studies/examples/copernicus_aerosol_optical_depth.py).
+At 34.50° N the values at 107.25° W and 106.50° W are 0.040551 and
+0.043759. At 35.25° N they are 0.032076 and 0.038943 in the same order.
+
+The site lies 80% of the way east across this rectangle. Weight the western
+value by 0.20 and the eastern value by 0.80 in each row. Then interpolate
+between the two row estimates using the northward fraction
+`(35.08 - 34.50) / 0.75`. The result is 0.03883, about 0.00012 below the
+nearest-center value using unrounded data. This difference measures sensitivity
+to the sampling method at this time. Both estimates use the same coarse field
+and can miss an aerosol plume narrower than the grid spacing.
+
 ## Plot aerosol optical depth
 
 The worked example maps aerosol optical depth on the 0.75° EAC4 grid for

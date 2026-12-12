@@ -225,6 +225,29 @@ print(tile.time_utc, tile.axes, tile.values.shape)  # 50 rows by 50 columns
 
 MAIAC values are dimensionless. Excluded pixels carry NaN and the original QA word remains available. Row and column indices refer to the native sinusoidal tile. The file's HDF-EOS grid definition is in `tile.grid_metadata`. The version check uses the embedded granule name because the verified 061 file also contains an older 006 DOI attribute.
 
+#### Report how much of the overpass was observed
+
+Before averaging the tile window, count how many pixels passed the reader’s
+screen. Keep the valid count beside the mean so a change in cloud cover or
+retrieval quality is visible when you compare overpasses.
+
+```python
+import numpy as np
+
+valid = np.isfinite(tile.values)
+count = int(valid.sum())
+print(tile.time_utc, count, tile.values.size, count / tile.values.size)
+mean_aod = tile.values[valid].mean() if count else None
+print("Mean 550 nm AOD over valid pixels:", mean_aod)
+```
+
+If 500 of the 2,500 pixels survive, the mean describes 20% of the window.
+For repeated overpasses, compare the locations of the valid pixels as well.
+Two windows can have identical coverage fractions and sample opposite sides
+of a plume. With zero valid pixels, retain the time as a gap.
+
+#### Identify the averaging period of a MERRA-2 field
+
 For an hourly `M2T1NXAER` or monthly `M2TMNXAER` file, pass a local NetCDF path. A sample download command is `particula-data earthdata-download G1277981219-GES_DISC data/earthdata/merra-month.nc4`. This command retrieved the January 1980 monthly archive file using the saved Earthdata login. The downloaded bytes matched the copy saved in a browser.
 
 ```python

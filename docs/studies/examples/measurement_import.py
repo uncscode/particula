@@ -201,6 +201,22 @@ if __name__ == "__main__":
 # concentration would require the applicable sample flow. The complete
 # counter log contains 33,267 observations, including 13 repaired records.
 #
+# ## How much does the repaired reading change the mean?
+#
+# Including the repaired reading raises the mean count rate by about
+# 80 counts/s in this excerpt. Run `report = run_example()` after defining
+# the functions above. Average all 20 values in
+# `report["counter"]["rate_counts_s"]` to get 31,144.55 counts/s. Omitting
+# the open circle in the plot leaves 19 readings averaging 31,064.79 counts/s.
+# Keep the repair flag so you can repeat this comparison on your own log.
+#
+# The timestamps run from 0 to 57 s in 3 s steps. They tell us when each
+# reading was logged. To convert the rates into a total count, establish how
+# long the detector accumulated counts for each reading. A three-second
+# logging cadence alone leaves that duration unknown.
+#
+# ## What does the spectrum total establish?
+#
 # The tallest point in the spectrum occurs at 20.72 nm, the smallest
 # measured diameter. Its height is 6,103.186 cm⁻³ per decade. That channel
 # spans 1/128 of a decade, so it contributes 47.68 cm⁻³, about 2.2% of

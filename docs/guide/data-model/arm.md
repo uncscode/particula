@@ -108,6 +108,39 @@ axis and aligned arrays for `temp_mean` (degC), `atmos_pressure` (kPa),
 supply their source markers in `missing_values`. Both conversion paths
 accept the same species order.
 
+### Check quality flags at the selected minute
+
+A single flagged humidity measurement can prevent you from constructing a
+complete environment even when the temperature and pressure look plausible.
+Try this independent two-minute example with already decoded data. Both
+minutes report 80% humidity, but only the second has a clear humidity flag.
+
+```python
+from datetime import UTC, datetime
+import numpy as np
+from particula.instruments import arm_environment_from_fields
+
+times = np.array(["2019-01-01T00:00", "2019-01-01T00:01"], dtype="datetime64[s]")
+fields = {
+    "temp_mean": [10.0, 11.0], "atmos_pressure": [98.0, 98.0],
+    "rh_mean": [80.0, 80.0], "qc_temp_mean": [0, 0],
+    "qc_atmos_pressure": [0, 0], "qc_rh_mean": [1, 0],
+}
+units = {"temp_mean": "degC", "atmos_pressure": "kPa", "rh_mean": "%"}
+for minute in (0, 1):
+    when = datetime(2019, 1, 1, 0, minute, tzinfo=UTC)
+    try:
+        sample = arm_environment_from_fields(times, fields, units, when)
+    except ValueError as error:
+        print(when, error)
+    else:
+        print(when, sample.temperature, sample.saturation_ratio)
+```
+
+The first diagnostic identifies the humidity flag. At 00:01 UTC the reader
+returns 284.15 K and a water saturation ratio of 0.8. Keep that state at its
+own timestamp so the gap at 00:00 remains visible when aligning observations.
+
 ### Match a site log to an archive minute
 
 Use the observation’s time zone when a field log records local time.

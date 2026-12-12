@@ -131,6 +131,21 @@ of scan starts. Excluding the incomplete-scan flag leaves 60 null sizer means
 and preserves the 1,203 counter samples. Actual exposure within those
 windows remains unknown.
 
+### Locate a one-minute shift in the imported clock
+
+An import can preserve all 40 sizer readings while assigning them to the
+wrong minutes. Before applying quality exclusions, check the first three
+UTC windows against the July 10 exports. The sizer contributes one scan
+at 12:00, none at 12:01 and one at 12:02. The counter contributes 20, 20
+and 21 readings respectively. A zero sizer count at 12:01 should accompany
+a null concentration, while the counter still has a measured rate.
+
+If these positions differ, compare the printed scan starts and Unix times
+with the imported timestamps before changing the averaging rule. If both
+clocks agree, check the window origin and which side includes a reading
+exactly on a minute boundary. A comparison of hourly counts alone cannot
+detect a shift within the hour.
+
 Run this second check from the Particula repository root. It imports into temporary
 datasets, reopens them lazily and checks the entire hour. To reuse archived
 datasets produced with the earlier importer, set `PARTICULA_CAMPAIGN_DATASETS`
