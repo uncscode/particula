@@ -254,6 +254,14 @@ count. If the remaining demand cannot fit a representable row, the whole
 admission fails before any gas debit. Use a separate direct regrouping step
 when reserving space for future pulses.
 
+For each vapor, the decrease in gas concentration must agree with the
+admitted mass per air volume to within 0.01% of the requested debit.
+For example, subtracting 10⁻²⁵ kg/m³ from 10⁻⁶ kg/m³ leaves the stored
+float64 concentration unchanged. Both native and prepared statistical
+runs reject that step. A prepared run reports the failure at synchronization
+or observation. A longer source interval can make a small debit measurable
+if the process still resolves changes in forcing over that interval.
+
 An external pulse has a supplied mass and leaves the gas inventory untouched.
 The example fits the resolved parcel created above, then adds 100.5 physical
 members carrying dry material and liquid water. The last mass column is water.

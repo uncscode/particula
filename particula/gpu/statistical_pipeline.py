@@ -181,12 +181,13 @@ class StatisticalWorkspace:
         removal = self.zeros(self.gas.concentration.shape)
         invalid = self.zeros(2, wp.int32)
         number = self.zeros(self.boxes)
+        event_mass = self.upload(event)
         demand = [
             self.gas.concentration,
             self.gas.molar_mass,
             self.environment.saturation_ratio,
             self.upload(molecules.astype(np.int32)),
-            self.upload(event),
+            event_mass,
             gas.n_species,
             source.precursor_index,
             int(saturation is not None),
@@ -232,6 +233,18 @@ class StatisticalWorkspace:
             launches
             + [
                 (
+                    kernels.validate_source_debit,
+                    self.boxes,
+                    [
+                        self.gas.concentration,
+                        removal,
+                        event_mass,
+                        admitted,
+                        invalid,
+                        self.failure,
+                    ],
+                ),
+                (
                     _admit_source,
                     self.boxes,
                     [
@@ -250,7 +263,12 @@ class StatisticalWorkspace:
                 (
                     kernels.debit_source,
                     removal.shape,
-                    [self.gas.concentration, removal, invalid, self.failure],
+                    [
+                        self.gas.concentration,
+                        removal,
+                        self.status,
+                        self.failure,
+                    ],
                 ),
             ],
             reset=(invalid, admitted),
