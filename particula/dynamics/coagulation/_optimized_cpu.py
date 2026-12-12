@@ -78,14 +78,16 @@ _GOPAL_CUTOFF_GUARD = 1.0e-12
 # Chahl & Gopalakrishnan (2019) GEV correction constants.
 _CHAHL_C0 = 2.5
 _CHAHL_PHI_MIN = 1.0e-12
-_CHAHL_C3_EPS = 1.0e-12
+# Fall back when the GEV exponent -1/c3 can amplify a rounding error
+# in the base by more than half the available float64 precision.
+_CHAHL_C3_EPS = np.sqrt(np.finfo(np.float64).eps)
 
 # Coulomb potential and repulsion cutoff constants.
 _KINETIC_ENHANCE_MIN = 1.0e-80
 _PHI_LOWER_LIMIT = -200.0
 _PHI_REPULSION_CUTOFF = float(np.log(_KINETIC_ENHANCE_MIN))
 _COULOMB_NUM_SCALE = -(ELEMENTARY_CHARGE_VALUE**2)
-_COULOMB_DEN_CONST = 4.0 * _PI * ELECTRIC_PERMITTIVITY * BOLTZMANN_CONSTANT
+_COULOMB_DEN_SCALE = 4.0 * _PI * ELECTRIC_PERMITTIVITY
 
 
 def validate_algorithm_mode(algorithm_mode: object) -> str:
@@ -294,7 +296,7 @@ def _eval_charged_entries(  # noqa: C901
     v_th: NDArray[np.float64],
     kn0: NDArray[np.float64],
     charge_product: NDArray[np.float64],
-    inv_coulomb_den: float,
+    temperature: float,
 ) -> Optional[NDArray[np.float64]]:
     """Evaluate dimensional charged rates for entries with ``q_i * q_j != 0``.
 
@@ -302,9 +304,11 @@ def _eval_charged_entries(  # noqa: C901
     while guarding ``exp(phi)`` against overflow for arbitrarily large
     attractive ``phi > 709`` and short-circuiting strongly repulsive blocks.
     """
+    # Match get_coulomb_enhancement_ratio's operation order: even a one-ulp
+    # change in phi can shift the Chahl GEV coefficient near its zero.
+    denominator = _COULOMB_DEN_SCALE * sum_r * BOLTZMANN_CONSTANT * temperature
     phi = np.maximum(
-        (charge_product * _COULOMB_NUM_SCALE) * (inv_coulomb_den / sum_r),
-        _PHI_LOWER_LIMIT,
+        (charge_product * _COULOMB_NUM_SCALE) / denominator, _PHI_LOWER_LIMIT
     )
     pos = phi >= 0.0
     if not np.any(pos):
@@ -555,7 +559,7 @@ def _eval_charged_block(
     u_j: NDArray[np.float64],
     q_i: NDArray[np.float64],
     q_j: NDArray[np.float64],
-    inv_coulomb_den: float,
+    temperature: float,
     nz_i: NDArray[np.intp],
     nz_j: NDArray[np.intp],
 ) -> Optional[NDArray[np.float64]]:
@@ -574,7 +578,7 @@ def _eval_charged_block(
 
     if nz_i.size == r_i.shape[0] and nz_j.size == r_j.shape[1]:
         return _eval_charged_entries(
-            model, sum_r, v_th, kn0, q_i * q_j, inv_coulomb_den
+            model, sum_r, v_th, kn0, q_i * q_j, temperature
         )
 
     # Mixed block: fast contiguous neutral evaluation + subgrid overwrite for
@@ -593,7 +597,7 @@ def _eval_charged_block(
         v_th[ix],
         kn0[ix],
         q_i[nz_i] * q_j[:, nz_j],
-        inv_coulomb_den,
+        temperature,
     )
     if charged_vals is None:
         return None
@@ -620,7 +624,7 @@ def _prepare_charged_transport(
 
     Computes per-particle Stokes-Einstein diffusivity ``D_i = k_B T / f_i``
     [m²/s] and thermal speed squared scale ``u_i = k_B T / m_i`` [m²/s²],
-    alongside scalar ``1 / (4 * pi * epsilon_0 * k_B * T)``.
+    alongside scalar temperature [K] for the Coulomb potential.
 
     Returns ``None`` if any input is non-numeric, non-1D, mismatched in length,
     or outside the qualified finite normal range so callers delegate cleanly to
@@ -702,17 +706,14 @@ def _prepare_charged_transport(
     kt = float(BOLTZMANN_CONSTANT) * temp_f
     diffusivity = kt / friction
     thermal_u = kt / m
-    inv_coulomb_den = 1.0 / (_COULOMB_DEN_CONST * temp_f)
     if not (
         np.all(np.isfinite(diffusivity))
         and np.all(diffusivity > 0.0)
         and np.all(np.isfinite(thermal_u))
         and np.all(thermal_u > 0.0)
-        and np.isfinite(inv_coulomb_den)
-        and inv_coulomb_den > 0.0
     ):
         return None
-    return r, diffusivity, thermal_u, q, inv_coulomb_den
+    return r, diffusivity, thermal_u, q, temp_f
 
 
 def charged_kernel_matrix_optimized(
@@ -741,7 +742,7 @@ def charged_kernel_matrix_optimized(
     )
     if prepared is None:
         return None
-    r, d, u, q, inv_coulomb_den = prepared
+    r, d, u, q, temperature = prepared
     n = r.size
 
     if n <= block_size:
@@ -756,7 +757,7 @@ def charged_kernel_matrix_optimized(
             u[None, :],
             q[:, None],
             q[None, :],
-            inv_coulomb_den,
+            temperature,
             nz,
             nz,
         )
@@ -790,7 +791,7 @@ def charged_kernel_matrix_optimized(
             u[None, i0:i1],
             qi,
             q[None, i0:i1],
-            inv_coulomb_den,
+            temperature,
             nz_i,
             nz_i,
         )
@@ -811,7 +812,7 @@ def charged_kernel_matrix_optimized(
                 u[None, j0:j1],
                 qi,
                 q[None, j0:j1],
-                inv_coulomb_den,
+                temperature,
                 nz_i,
                 nz_blocks[bj],
             )
@@ -828,7 +829,7 @@ def charged_kernel_pairs_from_transport(
     d: NDArray[np.float64],
     u: NDArray[np.float64],
     q: NDArray[np.float64],
-    inv_coulomb_den: float,
+    temperature: float,
     first_idx: NDArray[np.intp],
     second_idx: NDArray[np.intp],
 ) -> Optional[NDArray[np.float64]]:
@@ -847,9 +848,7 @@ def charged_kernel_pairs_from_transport(
         return out if np.all(np.isfinite(out)) else None
 
     if bool(np.all(charged)):
-        return _eval_charged_entries(
-            model, sum_r, v_th, kn0, qp, inv_coulomb_den
-        )
+        return _eval_charged_entries(model, sum_r, v_th, kn0, qp, temperature)
 
     out = np.empty(sum_r.shape, dtype=np.float64)
     neut = ~charged
@@ -868,7 +867,7 @@ def charged_kernel_pairs_from_transport(
         v_th[charged],
         kn0[charged],
         qp[charged],
-        inv_coulomb_den,
+        temperature,
     )
     if out_c is None:
         return None
@@ -886,7 +885,7 @@ def charged_kernel_row_from_transport(
     d_all: NDArray[np.float64],
     u_all: NDArray[np.float64],
     q_all: NDArray[np.float64],
-    inv_coulomb_den: float,
+    temperature: float,
 ) -> Optional[NDArray[np.float64]]:
     """Evaluate one charged kernel row against all particles [m³/s]."""
     sum_r = r_one + r_all
@@ -910,9 +909,7 @@ def charged_kernel_row_from_transport(
         return out if np.all(np.isfinite(out)) else None
 
     if bool(np.all(charged)):
-        return _eval_charged_entries(
-            model, sum_r, v_th, kn0, qp, inv_coulomb_den
-        )
+        return _eval_charged_entries(model, sum_r, v_th, kn0, qp, temperature)
 
     out = np.empty(r_all.shape, dtype=np.float64)
     neut = ~charged
@@ -931,7 +928,7 @@ def charged_kernel_row_from_transport(
         v_th[charged],
         kn0[charged],
         qp[charged],
-        inv_coulomb_den,
+        temperature,
     )
     if out_c is None:
         return None
@@ -964,7 +961,7 @@ def build_optimized_charged_pair_evaluator(
     )
     if prepared is None:
         return None
-    r, d, u, q, inv_coulomb_den = prepared
+    r, d, u, q, temperature = prepared
 
     def evaluate_pairs(
         small_index: NDArray[np.int64],
@@ -976,7 +973,7 @@ def build_optimized_charged_pair_evaluator(
             if small_arr.size == 0:
                 return np.empty(0, dtype=np.float64)
             result = charged_kernel_pairs_from_transport(
-                model, r, d, u, q, inv_coulomb_den, small_arr, large_arr
+                model, r, d, u, q, temperature, small_arr, large_arr
             )
             if result is not None:
                 return result
@@ -990,7 +987,7 @@ def build_optimized_charged_pair_evaluator(
         if s_flat.size == 0:
             return np.empty(b_small.shape, dtype=np.float64)
         result = charged_kernel_pairs_from_transport(
-            model, r, d, u, q, inv_coulomb_den, s_flat, l_flat
+            model, r, d, u, q, temperature, s_flat, l_flat
         )
         if result is not None:
             return result.reshape(b_small.shape)

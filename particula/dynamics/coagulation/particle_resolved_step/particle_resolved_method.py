@@ -70,6 +70,11 @@ def _make_bilinear_interpolator(
     validation overhead.
     """
     grid = np.asarray(kernel_radius, dtype=np.float64)
+    if np.shape(kernel) != (grid.size, grid.size):
+        raise ValueError(
+            f"Expected kernel shape ({grid.size}, {grid.size}), "
+            f"got {np.shape(kernel)}"
+        )
     cleaned = np.where(np.isfinite(kernel), kernel, 0.0)
     n_g = grid.size
     g_min = float(grid[0])
@@ -80,14 +85,11 @@ def _make_bilinear_interpolator(
         if not (g_min <= x <= g_max and g_min <= y <= g_max):
             return 0.0
         ix = int(np.searchsorted(grid, x, side="right")) - 1
-        if ix < 0:
-            ix = 0
-        elif ix > n_g - 2:
+        # In-bounds right insertion only needs clipping at the last node.
+        if ix > n_g - 2:
             ix = n_g - 2
         iy = int(np.searchsorted(grid, y, side="right")) - 1
-        if iy < 0:
-            iy = 0
-        elif iy > n_g - 2:
+        if iy > n_g - 2:
             iy = n_g - 2
         # Divide directly by grid span so grid endpoints yield exact 0.0 / 1.0
         # weights matching SciPy's RegularGridInterpolator.
