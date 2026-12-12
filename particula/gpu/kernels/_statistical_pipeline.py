@@ -13,15 +13,43 @@ from particula.gpu.warp_types import WarpParticleData
 _EXACT_CHARGE = wp.constant(wp.int64(2**53))
 _MIN_EXACT_CHARGE = wp.constant(wp.int64(-(2**53)))
 _POOL_LIMIT = wp.constant(wp.float64(2**52))
+_MAX_ORIGIN = wp.constant(wp.int64(2**63 - 1))
 
 
 @wp.struct
 class Edges:
-    """Endpoint pairs and their row, subgroup, draw budget and resolution."""
+    """Endpoint pairs with row, template group, draws, resolution and origin."""
 
     particles: WarpParticleData
     labels: wp.array3d(dtype=wp.int64)
     pools: wp.array2d(dtype=wp.float64)
+
+
+@no_type_check
+@wp.func
+def _collision_group(live: Edges, box: int, slot: int, collision: bool):
+    """Map a persistent origin to a bounded index for finite pair counts.
+
+    Local template groups occupy the first half of the workspace. Exchange
+    writes retained flanks first, so a returning fraction can use its local
+    group even when the two flanks have grown to different masses.
+    """
+    group = live.labels[box, slot, 1]
+    slots = live.labels.shape[1]
+    if group >= wp.int64(0):
+        return int(group)
+    if collision and live.labels[box, slot, 0] == wp.int64(-3):
+        nodes = live.particles
+        for candidate in range(slot):
+            if live.labels[box, candidate, 4] == live.labels[box, slot, 4] and (
+                nodes.population[box, 2 * candidate] > wp.float64(0.0)
+                or nodes.population[box, 2 * candidate + 1] > wp.float64(0.0)
+            ):
+                local_group = live.labels[box, candidate, 1]
+                if local_group >= wp.int64(0):
+                    return int(local_group)
+                return slots + candidate
+    return slots + slot
 
 
 @no_type_check
@@ -34,9 +62,21 @@ def gather(
     effective: wp.array2d(dtype=wp.float64),
     status: wp.array(dtype=wp.int32),
     collision: bool,
+    next_origin: wp.array(dtype=wp.int64),
 ):
     """Integrate flanks for event selection, retaining their origins."""
     box, slot = wp.tid()
+    # Reserve a disjoint range for scatter in launch order. A single
+    # writer and the kernel boundary make this deterministic on replay.
+    if box == 0 and slot == 0:
+        stride = wp.int64(state.count.shape[0]) * wp.int64(state.count.shape[1])
+        if (
+            next_origin[0] < wp.int64(0)
+            or next_origin[0] > _MAX_ORIGIN - stride
+        ):
+            next_origin[0] = wp.int64(-1)
+        else:
+            next_origin[0] += stride
     nodes = live.particles
     left = slot * 2
     first = nodes.population[box, left]
@@ -48,22 +88,7 @@ def gather(
     if total == wp.float64(0.0):
         return
     state.origin[box, slot] = slot
-    group = live.labels[box, slot, 1]
-    # Local subgroup IDs occupy the first half of the collision workspace.
-    # Independent products use their own slot. Transferred flanks share
-    # the first slot of their subgroup, even after compaction.
-    subgroup = state.count.shape[1] + slot
-    if group >= wp.int64(0):
-        subgroup = int(group)
-    elif collision and group < wp.int64(-1):
-        for candidate in range(slot):
-            if live.labels[box, candidate, 1] == group and (
-                nodes.population[box, 2 * candidate] > wp.float64(0.0)
-                or nodes.population[box, 2 * candidate + 1] > wp.float64(0.0)
-            ):
-                subgroup = state.count.shape[1] + candidate
-                break
-    state.subgroup[box, slot] = subgroup
+    state.subgroup[box, slot] = _collision_group(live, box, slot, collision)
     member = left if first > wp.float64(0.0) else left + 1
     state.charge[box, slot] = wp.int64(nodes.charge[box, member])
     wet = wp.float64(0.0)
@@ -101,7 +126,7 @@ def _survive(
     failure: wp.array(dtype=wp.int32),
 ):
     """Preserve shape and composition while changing multiplicity."""
-    for field in range(4):
+    for field in range(live.labels.shape[2]):
         trial.labels[box, slot, field] = live.labels[box, origin, field]
     previous = (
         live.particles.population[box, 2 * origin]
@@ -132,12 +157,31 @@ def _survive(
 
 
 @no_type_check
+@wp.func
+def _check_inventories(
+    live: Edges,
+    box: int,
+    next_origin: wp.int64,
+    failure: wp.array(dtype=wp.int32),
+):
+    """Report exhausted product identifiers or invalid free ion counts."""
+    if next_origin < wp.int64(0):
+        wp.atomic_max(failure, 0, 96)
+    for lane in range(3):
+        if live.pools[box, lane] > _POOL_LIMIT or not wp.isfinite(
+            live.pools[box, lane]
+        ):
+            wp.atomic_max(failure, 0, 92)
+
+
+@no_type_check
 @wp.kernel
 def scatter(
     live: Edges,
     trial: Edges,
     state: Cohorts,
     role: int,
+    next_origin: wp.array(dtype=wp.int64),
     status: wp.array(dtype=wp.int32),
     failure: wp.array(dtype=wp.int32),
 ):
@@ -145,11 +189,7 @@ def scatter(
     box, slot = wp.tid()
     total = state.count[box, slot]
     if slot == 0:
-        for lane in range(3):
-            if live.pools[box, lane] > _POOL_LIMIT or not wp.isfinite(
-                live.pools[box, lane]
-            ):
-                wp.atomic_max(failure, 0, 92)
+        _check_inventories(live, box, next_origin[0], failure)
     if status[box] == 94 or status[box] == 95:
         wp.atomic_max(failure, 0, status[box])
         return
@@ -168,6 +208,14 @@ def scatter(
         trial.labels[box, slot, 1] = wp.int64(-1)
         trial.labels[box, slot, 2] = wp.int64(1)
         trial.labels[box, slot, 3] = wp.int64(1)
+        # The template group sentinel -1 describes provenance only.
+        # Each new point owns a unique origin, including reused slots.
+        trial.labels[box, slot, 4] = (
+            next_origin[0]
+            - wp.int64(state.count.shape[0] - box)
+            * wp.int64(state.count.shape[1])
+            + wp.int64(slot)
+        )
         peak = 2 * slot + 1
         trial.particles.population[box, peak] = total
         trial.particles.charge[box, peak] = wp.float64(charge)
@@ -200,7 +248,7 @@ def debit_source(
 @no_type_check
 @wp.func
 def _transfer_group(edges: Edges, box: int, slot: int):
-    """Scope an original subgroup by donor, retaining keys on later hops."""
+    """Keep the fitted donor address for checkpoint validation."""
     group = edges.labels[box, slot, 1]
     if group < wp.int64(0):
         return group
@@ -220,9 +268,7 @@ def _matches(
     target: int,
 ):
     """Combine only identical charged flanks of matching resolution."""
-    if _transfer_group(live, donor, source) != _transfer_group(
-        trial, receiver, target
-    ):
+    if live.labels[donor, source, 4] != trial.labels[receiver, target, 4]:
         return False
     if live.labels[donor, source, 3] != trial.labels[receiver, target, 3]:
         return False
@@ -274,7 +320,7 @@ def _receive(
     if target >= trial.labels.shape[1]:
         return int(-1)
     if target == used:
-        for field in range(4):
+        for field in range(live.labels.shape[2]):
             trial.labels[receiver, target, field] = live.labels[
                 donor, source, field
             ]

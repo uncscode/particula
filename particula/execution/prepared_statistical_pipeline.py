@@ -239,10 +239,11 @@ def validate_pipeline(saved):
     slots = host.particles.population.shape[1] // 2
     boxes = particles.n_boxes
     expected = (
-        ((boxes, slots, 4), np.int64),
+        ((boxes, slots, 5), np.int64),
         ((boxes, 3), np.float64),
         ((boxes,), np.uint64),
         ((boxes,), np.uint64),
+        ((1,), np.int64),
     )
     for array, (shape, dtype) in zip(saved.side, expected, strict=True):
         if (
@@ -251,7 +252,7 @@ def validate_pipeline(saved):
             or array.dtype != dtype
         ):
             raise ValueError("invalid statistical continuation shape or dtype")
-    labels, pools, keys, _ = saved.side
+    labels, pools, keys, _, next_origin = saved.side
     if (
         not np.array_equal(host.particles.volume, particles.volume)
         or not np.array_equal(
@@ -266,22 +267,22 @@ def validate_pipeline(saved):
         or not np.array_equal(host.gas.name, state.gas.name)
     ):
         raise ValueError("invalid statistical continuation identity")
-    _validate_labels(particles, host.particles, labels, slots)
+    _validate_labels(particles, host.particles, labels, slots, next_origin[0])
     state.gas = host.gas
     state.environment = host.environment
     return state, coupling
 
 
-def _validate_labels(particles, nodes, labels, slots):
+def _validate_labels(particles, nodes, labels, slots, next_origin):
     """Reject invalid origins or different charges on a single live flank."""
-    from particula.particles._statistical.condensation_shape import (
-        _get_condensation_shape,
-    )
+    from particula.particles.statistical_exchange import _get_exchange_packets
 
-    packets = tuple(
-        _get_condensation_shape(box.packet, max_ranks=None)
-        for box in particles.boxes
+    packets = _get_exchange_packets(particles)
+    highest = max(
+        int(packet["exchange_origin"].max(initial=0)) for packet in packets
     )
+    if next_origin <= highest:
+        raise ValueError("invalid statistical product origin counter")
     for index, box in enumerate(particles.boxes):
         occupied = nodes.population[index].reshape(-1, 2) > 0
         live = occupied.any(1)
@@ -292,7 +293,7 @@ def _validate_labels(particles, nodes, labels, slots):
             or np.any(occupied.all(1) & (charge[:, 0] != charge[:, 1]))
         ):
             raise ValueError("invalid statistical endpoint charge")
-        row, group, draws, resolution = labels[index, live].T
+        row, group, draws, resolution, origins = labels[index, live].T
         if np.any(
             (row < -3)
             | (row >= len(box.weight))
@@ -300,6 +301,9 @@ def _validate_labels(particles, nodes, labels, slots):
             | ((group < -1) & (row != -3))
             | (group >= slots)
             | ((group < 0) != (row < 0))
+            | (origins < 0)
+            | (origins >= next_origin)
+            | ((group == -1) & (origins <= highest))
             | (draws < 1)
             | (resolution < 1)
         ):
@@ -307,10 +311,12 @@ def _validate_labels(particles, nodes, labels, slots):
         active_charge = charge[live][
             np.arange(len(row)), (~occupied[live, 0]).astype(int)
         ]
-        _validate_subgroups(packets, index, slots, row, group, active_charge)
+        _validate_subgroups(
+            packets, index, slots, row, group, active_charge, origins
+        )
 
 
-def _validate_subgroups(packets, index, slots, row, group, charge):
+def _validate_subgroups(packets, index, slots, row, group, charge, origins):
     """Check local and transferred flanks against their fitted donors."""
     # A negative key below -1 encodes the original box and subgroup.
     # Exact point products (-1) have no parent in the fitted template.
@@ -325,6 +331,9 @@ def _validate_subgroups(packets, index, slots, row, group, charge):
             np.any(source[selected] >= len(packet["row"]))
             or np.any(packet["row"][source[local]] != row[local])
             or np.any(packet["charge"][source[selected]] != charge[selected])
+            or np.any(
+                packet["exchange_origin"][source[selected]] != origins[selected]
+            )
         ):
             raise ValueError("statistical checkpoint subgroup changed")
 

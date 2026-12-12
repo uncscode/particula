@@ -53,7 +53,13 @@ class StatisticalWorkspace:
         self.gas = session.gas
         self.live = kernels.Edges()
         self.live.particles = session.particles
-        self.live.labels, self.live.pools, self.keys, self.counters = side
+        (
+            self.live.labels,
+            self.live.pools,
+            self.keys,
+            self.counters,
+            self.next_origin,
+        ) = side
         self.trial = _scratch(self.live)
         self.shape = self.live.labels.shape[:2]
         self.boxes, self.slots = self.shape
@@ -99,6 +105,7 @@ class StatisticalWorkspace:
                         self.effective,
                         self.status,
                         name == "collision",
+                        self.next_origin,
                     ],
                 ),
             )
@@ -111,6 +118,7 @@ class StatisticalWorkspace:
                         self.trial,
                         self.state,
                         role,
+                        self.next_origin,
                         self.status,
                         self.failure,
                     ],

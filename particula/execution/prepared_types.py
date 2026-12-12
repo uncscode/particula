@@ -128,7 +128,8 @@ class StatisticalPipelineCheckpoint:
         signature: Ordered process configuration, including sampler limits.
         identity: Box, material, ion and exchange identities.
         template: Detached original statistical rows and their clock origins.
-        side: Live row metadata, free ion counts, keys and random counters.
+        side: Live row and subgroup metadata, free ion counts, random keys,
+            random counters and the next unused product origin.
     """
 
     inner: SimulationCheckpoint
