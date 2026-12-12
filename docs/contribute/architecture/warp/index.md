@@ -99,7 +99,7 @@ result = positions.numpy()
 
 - [NVIDIA Warp GitHub](https://github.com/NVIDIA/warp)
 - [NVIDIA Warp Documentation](https://nvidia.github.io/warp/)
-- [particula Documentation](https://uncscode.github.io/particula/)
+- [particula Documentation](https://particula.science/)
 
 ## Table of Contents
 

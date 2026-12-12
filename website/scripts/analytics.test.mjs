@@ -2,22 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { matchesSite, safeReferrer, startAnalytics } from '../src/components/analytics.mjs';
 
-const site = 'https://uncscode.github.io';
-const base = '/particula/';
+const site = 'https://particula.science';
+const base = '/';
 const location = new URL(site + base + 'studies/?query=private#method');
-test('only a matching origin, project path and GA4 ID enable collection', () => {
+test('only a matching production origin and GA4 ID enable collection', () => {
   assert.ok(matchesSite('G-TEST123', site, base, location));
   for (const id of [undefined, '', 'GTM-CONTAINER']) {
     assert.equal(matchesSite(id, site, base, location), false);
   }
-  for (const url of ['http://localhost:4321/particula/', site + '/other/', site + '/particula-copy/']) {
+  for (const url of ['http://localhost:4321/', 'https://uncscode.github.io/particula/', 'https://www.particula.science/']) {
     assert.equal(matchesSite('G-TEST123', site, base, new URL(url)), false);
   }
 });
 
 test('referrers contain only the external origin or internal documentation path', () => {
   assert.equal(safeReferrer('https://example.org/path?person=x', location, base), 'https://example.org');
-  assert.equal(safeReferrer(site + '/another-project/private', location, base), site);
+  assert.equal(safeReferrer('https://uncscode.github.io/particula/private', location, base), 'https://uncscode.github.io');
   assert.equal(safeReferrer(location.href, location, base), site + base + 'studies/');
   for (const value of ['', 'bad url', 'file:///home/user/document']) {
     assert.equal(safeReferrer(value, location, base), '');

@@ -10,11 +10,11 @@ test('recognizable phrases retrieve the intended scientific subject', () => {
   assert.deepEqual(searchTopics('unfindable-nonsense-xxx'), []);
 });
 test('topic paths and resource links respect the deployment base', () => {
-  assert.equal(topicPath('aerosols'), '/particula/guide/topics/');
-  assert.equal(topicPath('condensation', '/'), '/guide/topics/condensation/');
-  assert.equal(resourcePath('docs/index.md'), '/particula/');
-  assert.equal(resourcePath('docs/guide/gpu/index.md#support'), '/particula/guide/gpu/#support');
-  assert.equal(resourcePath('docs/examples/demo.py'), '/particula/examples/demo/');
+  assert.equal(topicPath('aerosols'), '/guide/topics/');
+  assert.equal(topicPath('condensation', '/preview/'), '/preview/guide/topics/condensation/');
+  assert.equal(resourcePath('docs/index.md'), '/');
+  assert.equal(resourcePath('docs/guide/gpu/index.md#support'), '/guide/gpu/#support');
+  assert.equal(resourcePath('docs/examples/demo.py'), '/examples/demo/');
 });
 test('hierarchy has predictable root, children, and breadcrumbs', () => {
   assert.deepEqual(children('aerosols').map(t => t.id), ['state', 'processes', 'methods', 'applications']);

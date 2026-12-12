@@ -107,13 +107,13 @@ counts so the conclusion can be replayed.
 Use the selected installation’s public `particula.experimental_design` API.
 Use `predict` for the noiseless response and `simulate_experiment` to draw a
 realization with run-specific and shared instrument uncertainties. Keep the
-campaign and run identifiers with each result. The [Python workflow](https://uncscode.github.io/particula/guide/experimental-design/)
+campaign and run identifiers with each result. The [Python workflow](https://particula.science/guide/experimental-design/)
 shows the response contract and how to fit named observations.
 Pass independently generated calibration, reference and alternative scores to
 `calibrate_test(calibration_scores, null_scores, alternative_scores, alpha=0.05)`.
 Read the returned threshold, truth-by-decision table, false-positive rate,
-power and their intervals. The [theory guide](https://uncscode.github.io/particula/theory/methods/experimental-design/)
-derives the paired contrast. The [worked examples](https://uncscode.github.io/particula/studies/examples/experimental-design/)
+power and their intervals. The [theory guide](https://particula.science/theory/methods/experimental-design/)
+derives the paired contrast. The [worked examples](https://particula.science/studies/examples/experimental-design/)
 cover activation, evaporation, collision kernels and reaction pathways.
 
 For a runnable process-swap example, run

@@ -91,7 +91,7 @@ To review the built pages in a browser, start the local preview.
 npm --prefix website run preview -- --port 4321
 ```
 
-Open the address Astro prints, including `/particula/`. To run a second preview,
+Open the address Astro prints. To run a second preview,
 choose another available port. Keep the terminal open during review and press
 Ctrl+C there to stop that preview. Rebuild after editing the sources.
 

@@ -31,8 +31,8 @@ from study_downloads import write_study_zip
 
 SITE = ROOT / "website"
 CONTENT = SITE / "src/content/docs"
-BASE = "/particula/"
-PUBLISHED = "https://uncscode.github.io/particula/"
+BASE = "/"
+PUBLISHED = "https://particula.science/"
 PAGES = sorted(
     str(p.relative_to(ROOT / "docs"))
     for section in ("guide", "studies", "theory", "contribute")
@@ -613,7 +613,7 @@ class Links(HTMLParser):
             self.downloads.add(attrs.get("href"))
         if "id" in attrs:
             self.ids.add(attrs["id"])
-        if tag in {"a", "img", "script", "link"}:
+        if tag in {"a", "img", "script", "link", "iframe"}:
             value = attrs.get("href" if tag in {"a", "link"} else "src")
             if value:
                 self.links.append(value)
@@ -687,17 +687,17 @@ def check_rendered_links(dist, pages):
     for page, parsed in pages.items():
         for href in parsed.links:
             url = urlsplit(href)
-            if (url.scheme or url.netloc) and not (
-                url.netloc == urlsplit(PUBLISHED).netloc
-                and url.path.startswith(BASE)
-            ):
-                continue
-            if url.path.startswith("/"):
-                if not url.path.startswith(BASE):
+            if url.scheme or url.netloc:
+                if url.netloc == "uncscode.github.io" and (
+                    url.path == "/particula"
+                    or url.path.startswith("/particula/")
+                ):
                     errors.append(
-                        f"Wrong base path: {href} in {page.relative_to(dist)}"
+                        f"Old site URL: {href} in {page.relative_to(dist)}"
                     )
+                if url.netloc != urlsplit(PUBLISHED).netloc:
                     continue
+            if url.path.startswith("/"):
                 target = dist / unquote(url.path.removeprefix(BASE))
             else:
                 target = (
@@ -816,6 +816,20 @@ def check_searchable_studies(urls, study_routes):
     return errors
 
 
+def check_sitemaps(dist):
+    """Keep the sitemap index and page locations on the published origin."""
+    errors = []
+    urls = []
+    if not (dist / "sitemap-index.xml").is_file():
+        errors.append("Missing sitemap index")
+    for sitemap in dist.glob("sitemap-*.xml"):
+        for loc in re.findall(r"<loc>(.*?)</loc>", sitemap.read_text()):
+            if not loc.startswith(PUBLISHED):
+                errors.append(f"Unexpected sitemap origin: {loc}")
+            urls.append(loc)
+    return urls, errors
+
+
 def check_discovery(dist, pages, study_routes=()):
     """Inspect actual search fragments and sitemap URLs for retired content."""
     errors = []
@@ -831,8 +845,9 @@ def check_discovery(dist, pages, study_routes=()):
             continue
         urls.append(json.loads(data[len(prefix) :])["url"])
     errors.extend(check_searchable_studies(urls, study_routes))
-    for sitemap in dist.glob("sitemap-*.xml"):
-        urls.extend(re.findall(r"<loc>(.*?)</loc>", sitemap.read_text()))
+    sitemap_urls, sitemap_errors = check_sitemaps(dist)
+    errors.extend(sitemap_errors)
+    urls.extend(sitemap_urls)
     for url in urls:
         path = unquote(urlsplit(url).path).removeprefix(BASE).lstrip("/")
         if path.endswith(".xml"):
@@ -939,6 +954,12 @@ def verify():
     redirected = redirects(dist)
     pages = {p: Links(p.read_text()) for p in dist.rglob("*.html")}
     errors = check_rendered_links(dist, pages)
+    cname = dist / "CNAME"
+    if (
+        not cname.is_file()
+        or cname.read_text().strip() != urlsplit(PUBLISHED).hostname
+    ):
+        errors.append("Published CNAME does not match the website domain")
     errors.extend(api_errors)
     errors.extend(check_inventory(dist, pages))
     studies = (

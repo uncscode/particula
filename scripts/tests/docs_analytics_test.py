@@ -237,7 +237,12 @@ def test_live_entry_point_and_comparison(monkeypatch, tmp_path, capsys):
     )
     core_body = current["reports"]["Sessions"]["request"]
     assert core_body["dimensions"] == []
-    assert core_body["dimensionFilter"] == ga.scope("123")
+    assert core_body["dimensionFilter"]["andGroup"]["expressions"] == [
+        ga.match("streamId", "123"),
+        ga.match("hostName", "particula.science"),
+        ga.match("pagePath", "/", "BEGINS_WITH"),
+    ]
+    assert result["study"] == "/studies/tutorials/first_cpu_workflow/"
     reports = current["reports"]
     assert reports["Land on study and download"]["request"]["dimensionFilter"][
         "andGroup"

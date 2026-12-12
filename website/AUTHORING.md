@@ -172,7 +172,7 @@ npm --prefix website run build
 npm --prefix website run preview -- --port 4321
 ```
 
-Open the printed address under `/particula/` and keep the terminal open
+Open the printed address and keep the terminal open
 during review. Press Ctrl+C to stop the preview.
 
 Pages are generated from current prose/code and saved result bundles. Code is
@@ -193,8 +193,8 @@ when installed distribution metadata differs, it is retained separately as
 `particula-distribution` rather than used to label the executed source.
 
 For styled scientific figures, follow the
-[figure style guide](https://uncscode.github.io/particula/guide/getting-started/figure-styles/) and
-[gallery](https://uncscode.github.io/particula/studies/tutorials/figure_styles/). Use one PNG per
+[figure style guide](https://particula.science/guide/getting-started/figure-styles/) and
+[gallery](https://particula.science/studies/tutorials/figure_styles/). Use one PNG per
 figure for both website themes. Set `"full_canvas": true` in the example
 registry for Particula preset figures. This preserves their physical canvas
 and fingerprints the shared style and layout code. Call `plotting.fit(fig)`
@@ -230,7 +230,7 @@ helpers beside the installed historical engine and runs the original
 ## Maintain the LLM documentation index
 
 `website/public/llms.txt` is a small curated index published at
-`https://uncscode.github.io/particula/llms.txt`. Keep roughly 10–15 direct links
+`https://particula.science/llms.txt`. Keep roughly 10–15 direct links
 to maintained guides, executable Python examples and Particula Helper resources.
 Prefer `https://raw.githubusercontent.com/uncscode/particula/main/` file URLs;
 use the published API Markdown index for generated API documentation. Do not link archives
@@ -245,7 +245,7 @@ separately; a local build does not prove that GitHub Pages has updated.
 
 ## Topic explorer and narrative review
 
-Use the [documentation guide](https://uncscode.github.io/particula/contribute/documentation/) for topic
+Use the [documentation guide](https://particula.science/contribute/documentation/) for topic
 placement and the shared scientific narrative framework. The topic registry is
 `website/topics.json`; local SVGs live in `website/public/topic-icons/`.
 For an illustrated study, set its resource entry’s `tocFigure` to the file path

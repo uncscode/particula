@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.1639372289937455,
-  "package_source_sha256": "17dcd97b45289d3487eb8f296e20b6bf82a3c5172f276c028371e6f4761fed3e",
-  "scientific_source_sha256": "0841a0860ce5a3184ca9c605688b734e140b39aa9503a076a89d3d46d3ffff7a",
+  "elapsed_seconds": 3.541570030999992,
+  "package_source_sha256": "b07904f1bf0e61ae18dcf822a0c53d7114b66d3efda381988c9772a7dbedb313",
+  "scientific_source_sha256": "f7bac21fbffa0b2b94072bd5c6b07a60a7e9d743110551386fd771526f133944",
   "input_sha256": {
     "docs/data/measurement-import/counter.csv": "609eb132dccb456f38b86f189a46a3d3e90f774f8a0d9394314f25d9f9571781",
     "docs/data/measurement-import/mobility.csv": "966f61116b52cdb5b43bf7e48064859cc4c0c3fd43c0a5d03be2609e1c8c0d28",
@@ -12,9 +12,9 @@
   "example": "measurement-import",
   "fingerprint": "86e9697eb7d2e9cb7134e68b0e1768f3d94df7fca47c1726657ba17200665549",
   "source": "docs/studies/examples/measurement_import.py",
-  "revision": "834c1989576ff541f7ff48034787ec003dfeb728",
+  "revision": "e98749413399276571623987538af67be566e1d7",
   "package_dirty": false,
-  "executed_at": "2026-12-06T13:06:36.851355+00:00",
+  "executed_at": "2026-12-12T14:07:21.516432+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -42,7 +42,7 @@
     ]
   ],
   "files": {
-    "source.py": "7ddd0a8a7f1b4d701f11f8e4837a913936d67b818187a4f796507315bbc87b9a",
+    "source.py": "9bdc058eedd63b6bfeb4f1e78e928df537a05deb3081af7971abc97351155cb2",
     "data.json": "976bc6b104cde14bdf6b8c0c3a270b5a7165c27ed62b8364db95c5e625609c42",
     "figure-5-1.png": "ffb0f9d0e6beacdc2c7d3e37473df03e2442bb1cdd1e8c03783a98c981547ee3"
   },

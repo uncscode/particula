@@ -59,7 +59,7 @@ token in the terminal's hidden prompt.
 
 ## Find documentation from an assistant
 
-The [LLM documentation index](https://uncscode.github.io/particula/llms.txt)
+The [LLM documentation index](https://particula.science/llms.txt)
 links directly to maintained Markdown guides, Python examples and helper skills
 in the upstream repository. It follows development `main`; check your installed
 Particula version before using its APIs. This optional index helps assistants

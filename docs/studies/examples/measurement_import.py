@@ -14,7 +14,7 @@
 # scan (26 physical lines in all). Keep the incomplete first counter line and
 # the sizer preamble when copying: the example uses both to interpret the data.
 # To recreate the excerpts, download and extract the
-# [field exports ZIP](https://uncscode.github.io/particula/study-data/measurement-exports.zip).
+# [field exports ZIP](https://particula.science/study-data/measurement-exports.zip).
 # Use `CPC_3010_data/CPC_3010_data_20220709_Jul.csv` for the counter and
 # `SMPS_data/2022-07-07_095151_SMPS.csv` for the sizer.
 #

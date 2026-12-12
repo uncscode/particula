@@ -194,7 +194,7 @@ def test_portable_literature_groups_follow_gallery_across_directories(tmp_path):
     source(tmp_path, literature + "/archive/index.md", "Historical collection")
     first = source(tmp_path, literature + "/archive/first.md")
     second = source(tmp_path, literature + "/second.py")
-    absolute = "https://uncscode.github.io/particula/studies/literature/second/"
+    absolute = "https://particula.science/studies/literature/second/"
     path = tmp_path / gallery
     path.write_text(
         "# Literature analyses\n\n## Measured drops\n\n"

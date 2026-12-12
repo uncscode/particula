@@ -11,10 +11,14 @@ continued seeding. Concentrations are particles per cm3, visible liquid is
 mg/m3, and optical particle sizes are wet diameters. Cloud starts at 2 µm.
 Each file retains the column names and precision of the research calculation.
 
-Downloads: https://uncscode.github.io/particula/study-data/pi-chamber-lidar/
-Append the archive name below to that address. All paths listed below are ZIP
-members unless identified as standalone. Sources and figure values retain
-their full precision. The published graphics live under docs/images/.
+Download the three archives from
+https://particula.science/study-data/pi-chamber-lidar/source-data.zip
+https://particula.science/study-data/pi-chamber-lidar/figure-data.zip
+https://particula.science/study-data/pi-chamber-lidar/supporting-tables.zip
+
+All paths listed below are ZIP members unless identified as standalone.
+Sources and figure values retain their full precision. The published
+graphics live under docs/images/.
 
 source-data.zip
 ---------------
