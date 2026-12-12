@@ -145,7 +145,7 @@ def _dimensionless_over_kn_zero_phi(
     reduce identically to the hard-sphere fit at ``phi == 0``. Model 1
     (Dyachkov 2007) uses its exact ``phi -> 0+`` analytic limit
     ``4*pi*Kn_D / (sqrt(2*pi)*Kn_D + 1/(1 + Kn_D))``. Model 2 (Gatti 2008)
-    uses its exact ``phi == 0`` expression at the clamp ``1e-16``.
+    delegates to the reference when its ``1e-16`` clamp affects the decay.
     """
     if model in (
         MODEL_HARD_SPHERE,
@@ -160,7 +160,12 @@ def _dimensionless_over_kn_zero_phi(
         return result if np.all(np.isfinite(result)) else None
     if model == MODEL_GATTI_2008:
         x = _GATTI_ZERO_COEFF / kn
-        decay = np.exp(-np.minimum(x, 709.0))
+        # At the reference clamp, phi / (1 - exp(-phi)) can round to
+        # ~0.901 rather than unity. Limit the resulting exponent error
+        # to ~1e-12; smaller Kn requires the reference continuum factor.
+        if np.any(x > 1.0e-11):
+            return None
+        decay = np.exp(-x)
         result = _FOUR_PI * kn * (1.0 - (1.0 + x) * decay) + _SQRT_8PI * decay
         return result if np.all(np.isfinite(result)) else None
     return None
