@@ -1,7 +1,7 @@
 """Paired uncertainty for the King Sejong activation spectrum."""
 
 import numpy as np
-import pandas as pd
+import polars as pl
 from scipy.optimize import lsq_linear
 from scripts.antarctic_ccn.model import BANDS, DATA, make_thresholds, responses
 from scripts.antarctic_ccn.recovery import detection_rates
@@ -155,17 +155,20 @@ def calculate():
     weights = test / test.sum(1, keepdims=True)
     full = (weights @ delta)[:, 1]
     missing = (weights @ (observed - salt))[:, 1]
-    effects = pd.read_csv(DATA / "attribution-ranges.csv")
+    effects = pl.read_csv(DATA / "attribution-ranges.csv")
     effects_by_model = {
         ("salt", "unexplained"): missing,
         ("film_common", "uplift"): fraction * full,
         ("maximum", "uplift"): full,
         ("film_common", "unexplained"): missing - fraction * full,
     }
-    for i, r in effects.iterrows():
-        stats = summary(effects_by_model[(r.model, r.outcome)])
-        effects.loc[i, ["point", "sampling_lo", "sampling_hi"]] = list(
-            stats.values()
+    records = effects.to_dicts()
+    for row in records:
+        stats = summary(effects_by_model[(row["model"], row["outcome"])])
+        row.update(
+            point=stats["mean"],
+            sampling_lo=stats["lo95"],
+            sampling_hi=stats["hi95"],
         )
     return dict(
         spectra=spectra,
@@ -173,10 +176,8 @@ def calculate():
         contrasts=contrasts,
         zero_band_refits=int(count_zero),
         seed=SEED,
-        envelope=pd.read_csv(DATA / "calibration-ranges.csv").to_dict(
-            "records"
-        ),
-        effects=effects.to_dict("records"),
+        envelope=pl.read_csv(DATA / "calibration-ranges.csv").to_dicts(),
+        effects=records,
         recovery=detection_rates(),
     )
 
@@ -190,9 +191,12 @@ def export(report):
         ("bands", "size-spreads"),
         ("contrasts", "paired-bias"),
     ]:
-        pd.DataFrame(report[key]).to_csv(
-            dest / f"{file}.csv", index=False, float_format="%.10g"
-        )
+        table = pl.DataFrame(report[key])
+        table.with_columns(
+            pl.col(pl.Float64).map_elements(
+                "{:.10g}".format, return_dtype=pl.String
+            )
+        ).write_csv(dest / f"{file}.csv")
 
 
 if __name__ == "__main__":

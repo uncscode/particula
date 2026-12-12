@@ -57,7 +57,7 @@ Particula checks that every selected name exists in the archive and names a dist
 
 ## Recover the hours shared by the three instruments
 
-With the three CSVs under `data/22008294/`, run the study preparer from the Particula repository root in a Python environment with NumPy and pandas. It checks the original MD5 values and matches observations by timestamp. This produces one row per shared hour so counter and size measurements can be compared for the same air sample period.
+With the three CSVs under `data/22008294/`, run the study preparer from the Particula repository root in a Python environment with NumPy and Polars. It checks the original MD5 values and matches observations by timestamp. This produces one row per shared hour so counter and size measurements can be compared for the same air sample period.
 
 ```bash
 python -m scripts.antarctic_ccn.prepare data/22008294 data/ksj-prepared

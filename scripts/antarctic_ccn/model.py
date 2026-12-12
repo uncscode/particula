@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import polars as pl
 from particula.particles import (
     get_kappa_kohler_critical_dry_diameter,
     get_kelvin_radius,
@@ -33,14 +33,12 @@ class SaltFilm:
 
     def __post_init__(self):
         """Load the salt water-activity curve at the chosen temperature."""
-        table = pd.read_csv(DATA / "activities.csv")
-        table = table[
-            (table.salt == self.salt)
-            & (table.temperature_K == self.temperature)
-        ]
-        self.bounds = (table.ratio.min(), table.ratio.max())
+        table = pl.read_csv(DATA / "activities.csv")
+        table = table.filter(salt=self.salt, temperature_K=self.temperature)
+        ratio = table["ratio"].to_numpy()
+        self.bounds = (ratio.min(), ratio.max())
         self.log_aw = PchipInterpolator(
-            np.log(table.ratio), np.log(table.aw), extrapolate=False
+            np.log(ratio), np.log(table["aw"].to_numpy()), extrapolate=False
         )
         self.sigma = 0.07275 if self.lab else 0.072
         self.water_density = 997.0 if self.lab else 997.1
@@ -179,18 +177,18 @@ def _match_fraction(film, growth, diameter, rh, active):
 
 
 def _salt_activity_tables():
-    water = pd.read_csv(DATA / "water-activity.csv")
+    water = pl.read_csv(DATA / "water-activity.csv")
     fun = []
     limits = []
     for s in ["NaCl", "AS"]:
-        t = water[water.salt == s].sort_values("aw")
-        x = np.log(-np.log(t.aw.values))
+        t = water.filter(salt=s).sort("aw")
+        x = np.log(-np.log(t["aw"].to_numpy()))
         fun.append(
             PchipInterpolator(
                 x[::-1],
-                np.log(t.ratio.values * SALT_DENSITIES[s] / WATER_DENSITY)[
-                    ::-1
-                ],
+                np.log(
+                    t["ratio"].to_numpy() * SALT_DENSITIES[s] / WATER_DENSITY
+                )[::-1],
                 extrapolate=False,
             )
         )
