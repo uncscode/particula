@@ -988,6 +988,26 @@ def test_direct_kernel_reference_mode_uses_reference_implementation(
     assert int(np.sum(aero.particles.population > 0)) < 40
 
 
+@pytest.mark.parametrize("model", CHARGED_MODELS, ids=lambda m: m[0])
+def test_near_neutral_charged_pairs_use_reference_continuum(model):
+    """Preserve reference cancellation for mixed and single-sign batches."""
+    _, model_id, kernel, _ = model
+    radii = np.full(2, 50e-9)
+    masses = (4.0 / 3.0) * np.pi * radii**3 * 1200.0
+    state = (radii, masses, np.array([-3e-8, 3e-8]), 300.0, 101325.0)
+    ref = kernel(*state, algorithm_mode="reference")
+    npt.assert_array_equal(kernel(*state), ref)
+
+    evaluate = build_optimized_charged_pair_evaluator(
+        model_id, *state, lambda i, j: ref[i, j]
+    )
+    assert evaluate is not None
+    for j in (0, 1):
+        npt.assert_array_equal(
+            evaluate(np.array([0]), np.array([j])), ref[0, j]
+        )
+
+
 def test_dyachkov_preserves_small_decay_at_high_knudsen():
     """Strong attraction amplifies even a decay smaller than one ulp at 1."""
     kn = np.array([1e16])
