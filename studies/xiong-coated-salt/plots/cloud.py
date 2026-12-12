@@ -34,19 +34,19 @@ def main():
         ax.grid(axis="y", color="#e2e7e7", linewidth=0.7)
         ax.tick_params(length=3, color="#829397")
     for c, color in COLORS.items():
-        curve = counts[counts.chain == c].sort_values("organic_fraction")
+        curve = counts.filter(chain=c).sort("organic_fraction")
         count.plot(
-            100 * curve.organic_fraction,
-            curve.activated_cm3,
+            100 * curve["organic_fraction"],
+            curve["activated_cm3"],
             color=color,
             marker=MARKERS[c],
             label=f"C{c}",
             lw=1.8,
         )
-        g = profiles[profiles.chain == c]
+        g = profiles.filter(chain=c)
         growth.plot(
-            g.height_m,
-            g.effective_radius_um,
+            g["height_m"],
+            g["effective_radius_um"],
             color=color,
             lw=1.8,
             marker=MARKERS[c],
@@ -79,12 +79,11 @@ def main():
         ("measured", "#243e43", "o", "Measured κ inputs"),
         ("additive", "#a44d21", "s", "Additive κ inputs"),
     ]:
-        data = contrasts.query("source==@label and bins==288").sort_values(
-            "share"
-        )
-        delta = data.set_index("share").delta
+        data = contrasts.filter(source=label, bins=288).sort("share")
+        delta = data["delta"]
+        center = data.filter(share=0.2)["delta"].item()
         optical.plot(
-            [0, *100 * delta.index],
+            [0, *100 * data["share"]],
             [0, *delta],
             color=color,
             linestyle="-" if label == "measured" else "--",
@@ -93,12 +92,12 @@ def main():
             ms=4.5,
             lw=1.8,
         )
-        limit = contrasts.query("share==.2 and source==@label").delta
+        limit = contrasts.filter(share=0.2, source=label)["delta"]
         lo, hi = limit.min(), limit.max()
         optical.errorbar(
             20,
-            delta.loc[0.2],
-            yerr=[[delta.loc[0.2] - lo], [hi - delta.loc[0.2]]],
+            center,
+            yerr=[[center - lo], [hi - center]],
             fmt="none",
             ecolor=color,
             capsize=3,

@@ -10,7 +10,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 
-import pandas as pd
+import polars as pl
 
 
 def locate_archive():
@@ -27,12 +27,11 @@ def compare(host="AS", organic_fraction=0.70):
     """Compare the measured and additive C8 minus C7 mean κ."""
     with ZipFile(locate_archive()) as archive:
         with archive.open("activation.csv") as stream:
-            data = pd.read_csv(stream)
-    matched = data[
-        (data.host == host) & (data.v == organic_fraction)
-    ].set_index("chain")
+            data = pl.read_csv(stream)
+    matched = data.filter(host=host, v=organic_fraction)
     for column, name in [("target", "Measured"), ("published", "Additive")]:
-        c7, c8 = matched.at[7, column], matched.at[8, column]
+        c7 = matched.filter(chain=7)[column].item()
+        c8 = matched.filter(chain=8)[column].item()
         print(f"{name:8}  C7 {c7:.2f}  C8 {c8:.2f}  change {c8 - c7:+.2f}")
 
 

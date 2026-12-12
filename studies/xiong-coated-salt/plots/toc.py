@@ -12,10 +12,8 @@ else:
 
 def main():
     """Draw the three chain means alongside both modeled trends."""
-    measured = (
-        table("activation").query("host=='AS' and v==.7").sort_values("chain")
-    )
-    phase = table("chain_fit").sort_values("chain")
+    measured = table("activation").filter(host="AS", v=0.7).sort("chain")
+    phase = table("chain_fit").sort("chain")
     with plt.style.context("particula.toc"):
         fig = plt.figure()
         fig.text(0.09, 0.90, "Cloud droplet activation", size=12, weight="bold")
@@ -24,8 +22,8 @@ def main():
         x = range(len(measured))
         observed = ax.errorbar(
             x,
-            measured.target,
-            yerr=measured.sd,
+            measured["target"],
+            yerr=measured["sd"],
             fmt="o-",
             color="#243E43",
             ms=4,
@@ -34,7 +32,7 @@ def main():
         )
         (additive,) = ax.plot(
             x,
-            measured.published,
+            measured["published"],
             "s--",
             ms=3.8,
             lw=1,
@@ -42,13 +40,19 @@ def main():
             mfc="#FBF2E3",
         )
         (model,) = ax.plot(
-            x, phase.pred, "^:", ms=4.1, lw=1.2, color="#135963", mfc="#FBF2E3"
+            x,
+            phase["pred"],
+            "^:",
+            ms=4.1,
+            lw=1.2,
+            color="#135963",
+            mfc="#FBF2E3",
         )
         ax.set(
             xlim=(-0.23, 2.23),
             ylim=(0.19, 0.53),
             xticks=list(x),
-            xticklabels=[f"C{n}" for n in measured.chain],
+            xticklabels=[f"C{n}" for n in measured["chain"]],
             yticks=[0.2, 0.3, 0.4, 0.5],
             ylabel="Activation-derived κ",
         )
@@ -77,7 +81,7 @@ def main():
                 "sulfonates at 70% organic volume on sulfate"
             ),
             description=(
-                "At 70 percent organic dry volume, measured activation- "
+                "At 70 percent organic dry volume, measured activation-"
                 "derived kappa is 0.46, 0.24 and 0.28 for C2, C7 and C8. "
                 "Lower kappa means more supersaturation is needed at a "
                 "fixed dry diameter. C2 and C7 activation entered the "
