@@ -34,9 +34,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import particula as par
-from IPython.display import display
+import polars as pl
 from particula import plotting
 from particula.dynamics import get_turbulent_dns_kernel_ao2008
 from particula.dynamics.coagulation.turbulent_dns_kernel.sigma_relative_velocity_ao2008 import (
@@ -58,6 +57,15 @@ particle_radius = radii_um * 1e-6
 fixed_index = np.flatnonzero(radii_um == fixed_radius_um).item()
 turbulent_dissipation = 400 * get_unit_conversion("cm^2/s^3", "m^2/s^3")
 reynolds_lambda = 72.41
+
+
+def display(table):
+    """Show every row and full column labels in scripts and published tables."""
+    with pl.Config(
+        tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=60, tbl_width_chars=130
+    ):
+        print(table)
+
 
 # %% [markdown]
 # ## Calculate the geometric collision rate
@@ -274,7 +282,7 @@ plt.show()
 at_dns = np.searchsorted(radii_um, dns[:, 0])
 published_at_dns = np.interp(dns[:, 0], published[:, 0], published[:, 1])
 particula_at_dns = particula_curve[at_dns]
-errors = pd.DataFrame(
+errors = pl.DataFrame(
     {
         "Radius (µm)": dns[:, 0],
         "DNS (cm³/s)": dns[:, 1],
@@ -283,7 +291,7 @@ errors = pd.DataFrame(
         "Particula vs DNS (%)": 100 * (particula_at_dns / dns[:, 1] - 1),
     }
 )
-display(errors.round(6))
+display(errors.select(pl.all().round(6)))
 
 uniform = np.isclose(published[:, 0] * 4, np.round(published[:, 0] * 4))
 sampled = published[uniform]
