@@ -1,39 +1,39 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.736547956010327,
-  "package_source_sha256": "0384c054652bf313256ee035f243aa3e04637c9a85739794aa2c1acb64da9516",
-  "scientific_source_sha256": "4a482ce55b9e0349f83b48f0d2ffbbb455c26dc1c8eeca6945ab25f5483aa69f",
+  "elapsed_seconds": 3.4125851030003105,
+  "package_source_sha256": "14cf9c23bb5a84f6d1a164b90bcd670efb23df79efce67e4d24c332cd34700b3",
+  "scientific_source_sha256": "8cce92a67d5e7a021a0f5c910a291c2779887fd0a97577b7e90bd84a6bce8b28",
   "input_sha256": {
-    "scripts/antarctic_ccn/analysis.py": "72e3ca4552b6e940b52e3f7236a732fa1e6d0ffedb38c92dfe0b846ccb6b7b74",
-    "scripts/antarctic_ccn/model.py": "89bac6f128211550cdb7ddff562769bd68f397b5bf5007ebb01a83ba8f7c98e4",
-    "scripts/antarctic_ccn/plots.py": "6a052b501934b6d1ddbc0a22084b13e6a5864a1546e291dd855a21b1d2d4fe61",
+    "scripts/antarctic_ccn/analysis.py": "a57e4aafa5a73c72a23a97a0cdd1ee1def7cab3c3e281f652876cdd4db5898ff",
+    "scripts/antarctic_ccn/model.py": "47e190f81b290fd100d43a6595b2fb1d6348506b5c38115f72ed1695775f7842",
+    "scripts/antarctic_ccn/plots.py": "71b394c09a815e5b1275c6ef99b70b56d4535ce2e8861abaa16c71bf844bc53b",
     "docs/data/antarctic-ccn/inputs.npz": "b780eab89377eb2482e65df56f79c92a2ac6d19e55d680a6184b58a9838111bb",
     "docs/data/antarctic-ccn/activities.csv": "42533196582d9fa5ca807601601a09cd334e2f9a0be3a6e1694a10496dd537c1",
     "docs/data/antarctic-ccn/water-activity.csv": "004fedd60893a64a31a8d44aabfc74247abdad0bb73eb4a00b64bd9a684fe379",
     "docs/data/antarctic-ccn/calibration-ranges.csv": "15d31cae284006b51d7a41f2ea61ae8fa381ae3f6a303cd12f0257e3f0bb4e3c",
     "docs/data/antarctic-ccn/attribution-ranges.csv": "df88fef04d3aeb961255c3cb5fa3e54e2d998b24901bb2df7fbc5d0aa23c2d66",
-    "scripts/antarctic_ccn/recovery.py": "65cea0045a6530eceaa07abadb150d76d2ee64af545cf50d803071ae6a9d88f8",
+    "scripts/antarctic_ccn/recovery.py": "0c31cdce3d48f6cc80925b05c256cf26788321adb324802ba64295e53a55c917",
     "docs/data/antarctic-ccn/synthetic-decisions.csv.gz": "6b4876d8c23cc5e9b36561a826f62fb072e64edc3e49ca404a5ab0f16f804be2",
     "particula/particles/properties/kappa_kohler.py": "6acbb2ed3895a22f4e073aa4a48e631e67b4f09205815e2fcc9595dc32c1604a"
   },
   "example": "antarctic-ccn-uncertainty",
-  "fingerprint": "9b0211e58b95f9c63e2d58231ac6f86d89c5529fe5056fca22855efdc4b80a9b",
+  "fingerprint": "bf167d25788fb72b50a3b43acc802a67863abab7410bef0502a993e887f08a2a",
   "source": "docs/studies/literature/antarctic-ccn/uncertainty.py",
-  "revision": "fdc1f943307d0c92e6646e381e5ab1e6dd121b91",
+  "revision": "986af22b5d995f5dda96804ed954671bda1442df",
   "package_dirty": false,
-  "executed_at": "2026-11-28T16:08:19.977124+00:00",
+  "executed_at": "2026-12-12T21:14:28.560602+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1",
-    "particula-distribution": "0.2.14"
+    "warp-lang": "1.11.1"
   },
   "outputs": [
     [],
@@ -55,10 +55,10 @@
   ],
   "files": {
     "source.py": "427a3e99980b4b836b38e5eeb9c4fc38e3593d4e120c62cea76097cbd72dc098",
-    "data.json": "72c31f6d5bb9008a073233ea177e2251f6739817c027bd18603d7d896b889237",
+    "data.json": "454180d3c82daa9981bc7892fd3acda4c4401eafc0bc35a22de769333ff84c11",
     "figure-2-1.png": "2051f4077e4461f6026f8cee1c8005d90f3252ae6f6f242a9995e97d8ea98978",
     "figure-3-1.png": "845ed836e767c646f59d64f1ae77894220b9ae945634500dc28058010e8f13b3",
     "figure-4-1.png": "195c6e803190b36b8257762a7033c506581b79758d86e0991f7ac75a5e00cad8"
   },
-  "simulation_fingerprint": "f24b312f093c53ad73792de068b67cb68befcf30bfcd501e06d1c73cf1721bb2"
+  "simulation_fingerprint": "003630b7dc374d3278aad6ea958980b34f656923e0b904fca2d812854dae23c3"
 }

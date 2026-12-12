@@ -1,6 +1,6 @@
 """Render the three-inch graphical abstract from paired bias intervals."""
 
-import pandas as pd
+import polars as pl
 from matplotlib import pyplot as plt
 from particula.plotting.toc import add_toc_logo, save_toc_svg
 from scripts.antarctic_ccn.plots import IMAGES, INK, RUST, TEAL
@@ -12,11 +12,7 @@ def render():
         IMAGES.parents[2]
         / "website/public/study-data/antarctic-ccn/paired-bias.csv"
     )
-    df = (
-        pd.read_csv(source)
-        .query("contrast=='bias'")
-        .set_index(["model", "metric"])
-    )
+    df = pl.read_csv(source).filter(contrast="bias")
     with plt.style.context("particula.toc"):
         fig = plt.figure()
         fig.text(0.07, 0.90, "King Sejong Station", weight="bold", fontsize=13)
@@ -40,11 +36,10 @@ def render():
             ]
         ):
             y = 2 - i
-            pair_center = (
-                df.xs(key, level="metric")
-                .loc[["salt", "maximum"], "mean"]
-                .mean()
+            pair = df.filter(
+                pl.col("model").is_in(["salt", "maximum"]), metric=key
             )
+            pair_center = pair["mean"].mean()
             ax.annotate(
                 label,
                 (pair_center, y),
@@ -65,9 +60,11 @@ def render():
                     ("maximum", "Full coating", RUST, "D"),
                 ]
             ):
-                r = df.loc[mod, key]
+                r = pair.filter(model=mod).row(0, named=True)
                 pos = y - 0.26 * j
-                ax.plot([r.lo95, r.hi95], [pos, pos], color=color, lw=1.15)
+                ax.plot(
+                    [r["lo95"], r["hi95"]], [pos, pos], color=color, lw=1.15
+                )
                 ax.plot(
                     r["mean"],
                     pos,
@@ -79,7 +76,7 @@ def render():
                 if i == 0:
                     ax.annotate(
                         name,
-                        (r.hi95, pos),
+                        (r["hi95"], pos),
                         xytext=(3, 0),
                         textcoords="offset points",
                         va="center",

@@ -2,10 +2,11 @@
 
 import argparse
 import hashlib
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import polars as pl
 
 
 def prepare(raw, output):
@@ -40,63 +41,89 @@ def prepare(raw, output):
             digest = hashlib.file_digest(fh, "md5").hexdigest()
         if digest != expected:
             raise ValueError(f"Unexpected checksum for {name}")
-    growth = pd.read_csv(paths["htdma"], parse_dates=["date"])
-    spectra = (
-        pd.read_csv(paths["smps"], parse_dates=["date"])
-        .set_index("date")
-        .dropna()
+
+    def read(name):
+        # The archive writes midnight as a date without a time component.
+        stamp = pl.col("date")
+        return pl.read_csv(paths[name], null_values=["NA", "NaN"]).with_columns(
+            pl.when(stamp.str.len_chars() == 10)
+            .then(stamp + " 00:00:00")
+            .otherwise(stamp)
+            .str.to_datetime("%Y-%m-%d %H:%M:%S")
+            .alias("date")
+        )
+
+    growth = read("htdma").filter(
+        pl.col("date").is_between(
+            datetime(2023, 1, 24), datetime(2024, 2, 13), closed="left"
+        )
     )
-    counter = pd.read_csv(paths["ccn"], parse_dates=["date"])
-    counter["sc"] = counter.cloud_sc.str.extract(r"([\d.]+)")[0].astype(float)
-    counter = counter.pivot(
-        index="date", columns="sc", values="measured_CCN_number"
-    ).dropna()
-    growth = growth[
-        growth.date.between("2023-01-24", "2024-02-13", inclusive="left")
-    ].copy()
-    groups = growth.groupby(["date", "size"], sort=True)
-    if not ((groups.size() == 351).all()):
-        raise ValueError("Unexpected archive checksum, shape or coordinate")
-    valid = groups.value.sum().unstack().dropna()
+    spectra = read("smps").drop_nulls()
+    counter = (
+        read("ccn")
+        .with_columns(
+            sc=pl.col("cloud_sc").str.extract(r"([\d.]+)").cast(pl.Float64)
+        )
+        .pivot(on="sc", index="date", values="measured_CCN_number")
+        .drop_nulls()
+    )
+    settings = sorted((c for c in counter.columns if c != "date"), key=float)
+    groups = growth.group_by("date", "size").agg(
+        pl.len(), pl.col("value").sum()
+    )
+    if not (groups["len"] == 351).all():
+        raise ValueError("Expected 351 growth bins per hour and dry size")
+    sizes = ["D035", "D050", "D075", "D110", "D165"]
+    if sorted(groups["size"].unique()) != sizes:
+        raise ValueError("Unexpected dry diameter grid")
+    # Keep complete hours and retain the original growth-bin order within
+    # each (date, size) pair, including repeated growth-factor coordinates.
     hours = (
-        valid.index[(valid > 0).all(axis=1)]
-        .intersection(spectra.index)
-        .intersection(counter.index)
-        .sort_values()
+        groups.filter(pl.col("value") > 0)
+        .group_by("date")
+        .len()
+        .filter(pl.col("len") == len(sizes))
+        .select("date")
+        .join(spectra, on="date", how="semi")
+        .join(counter, on="date", how="semi")
+        .sort("date")
     )
-    part = growth[growth.date.isin(hours)].copy()
-    part["row"] = part.groupby(["date", "size"]).cumcount()
-    matrix = part.pivot(index=["date", "size"], columns="row", values="value")
-    archived = part.pivot(
-        index=["date", "size"], columns="row", values="GF"
-    ).values
-    if not ((archived == archived[0]).all() and len(hours) == 373):
-        raise ValueError("Unexpected archive checksum, shape or coordinate")
-    raw_pdf = matrix.values.reshape(len(hours), 5, -1)
+    if hours.height != 373:
+        raise ValueError("Unexpected number of matched hours")
+    part = growth.join(
+        hours, on="date", how="semi", maintain_order="left"
+    ).sort("date", "size", maintain_order=True)
+    archived = part["GF"].to_numpy().reshape(-1, 351)
     gf = archived[0]
-    if not (np.all(np.diff(gf) >= 0) and np.min(raw_pdf) >= 0):
-        raise ValueError("Unexpected archive checksum, shape or coordinate")
+    raw_pdf = part["value"].to_numpy().reshape(hours.height, len(sizes), 351)
     if not (
-        list(matrix.index.levels[1]) == ["D035", "D050", "D075", "D110", "D165"]
+        (archived == gf).all()
+        and np.all(np.diff(gf) >= 0)
+        and np.min(raw_pdf) >= 0
     ):
-        raise ValueError("Unexpected archive checksum, shape or coordinate")
-    if not (np.array_equal(matrix.index.get_level_values(0)[::5], hours)):
-        raise ValueError("Unexpected archive checksum, shape or coordinate")
+        raise ValueError("Unexpected growth grid or distribution")
+
+    def align(table):
+        return hours.join(
+            table, on="date", how="left", validate="1:1", maintain_order="left"
+        ).drop("date")
+
+    dates = hours["date"].to_numpy().astype("datetime64[s]")
     output.mkdir(exist_ok=True, parents=True)
     np.savez_compressed(
         output / "inputs.npz",
-        dates=hours.to_numpy(dtype="datetime64[s]"),
+        dates=dates,
         sizes=np.array([35.0, 50.0, 75.0, 110.0, 165.0]),
         raw_pdf=raw_pdf,
         gf=gf,
-        diam=spectra.columns.astype(float),
-        density=spectra.loc[hours].values,
-        sc=counter.columns.values,
-        measured=counter.loc[hours].values,
+        diam=np.array(spectra.drop("date").columns, dtype=float),
+        density=align(spectra).to_numpy(),
+        sc=np.array(settings, dtype=float),
+        measured=align(counter).select(settings).to_numpy(),
     )
     print(
         len(hours),
-        len(pd.DatetimeIndex(hours).normalize().unique()),
+        len(np.unique(dates.astype("datetime64[D]"))),
         "hours, local days",
     )
 

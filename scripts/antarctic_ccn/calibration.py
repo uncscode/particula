@@ -5,7 +5,7 @@ from itertools import product
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import polars as pl
 from scipy.optimize import lsq_linear
 from scripts.antarctic_ccn.analysis import FIT, date_weights
 from scripts.antarctic_ccn.model import BANDS, DATA, make_thresholds, responses
@@ -87,9 +87,10 @@ def sweep(output):
                     for i, (lo, hi) in enumerate(BANDS):
                         bands.append((case, lo, hi, *inc[i, :2]))
                     case += 1
-    frame = pd.DataFrame(
+    frame = pl.DataFrame(
         scores,
-        columns=[
+        orient="row",
+        schema=[
             "case",
             "model",
             "train_rmse",
@@ -103,26 +104,35 @@ def sweep(output):
             "ss_offset",
         ],
     )
-    accepted = frame[frame.train_rmse <= frame.train_rmse.min() + 1]
-    common = accepted[accepted.model == "film_common"]
-    selected = pd.DataFrame(
-        bands, columns=["case", "lo_nm", "hi_nm", "rise24", "rise46"]
-    ).merge(common[["case"]])
-    env = selected.groupby(["lo_nm", "hi_nm"])[["rise24", "rise46"]].agg(
-        ["min", "max"]
+    cutoff = frame["train_rmse"].min() + 1
+    accepted = frame.filter(pl.col("train_rmse") <= cutoff)
+    common = accepted.filter(model="film_common")
+    selected = pl.DataFrame(
+        bands,
+        orient="row",
+        schema=["case", "lo_nm", "hi_nm", "rise24", "rise46"],
+    ).join(common.select("case"), on="case", how="semi")
+    env = (
+        selected.group_by("lo_nm", "hi_nm")
+        .agg(
+            rise24_lo=pl.col("rise24").min(),
+            rise24_hi=pl.col("rise24").max(),
+            rise46_lo=pl.col("rise46").min(),
+            rise46_hi=pl.col("rise46").max(),
+        )
+        .sort("lo_nm", "hi_nm")
     )
-    env.columns = ["rise24_lo", "rise24_hi", "rise46_lo", "rise46_hi"]
     output.mkdir(parents=True, exist_ok=True)
-    env.to_csv(output / "calibration-ranges.csv")
-    frame.to_csv(output / "calibration-cases.csv", index=False)
-    effects = pd.read_csv(DATA / "attribution-ranges.csv")
-    for i, r in effects.iterrows():
-        v = accepted.loc[accepted.model == r.model, r.outcome]
-        effects.loc[i, ["compatible_lo", "compatible_hi"]] = [v.min(), v.max()]
-    effects.to_csv(output / "attribution-ranges.csv", index=False)
+    env.write_csv(output / "calibration-ranges.csv")
+    frame.write_csv(output / "calibration-cases.csv")
+    effects = pl.read_csv(DATA / "attribution-ranges.csv").to_dicts()
+    for row in effects:
+        values = accepted.filter(model=row["model"])[row["outcome"]]
+        row.update(compatible_lo=values.min(), compatible_hi=values.max())
+    pl.DataFrame(effects).write_csv(output / "attribution-ranges.csv")
     print(
         f"{case} scenarios, {len(common)} common-film settings, "
-        f"cutoff {frame.train_rmse.min() + 1:.5f}"
+        f"cutoff {cutoff:.5f}"
     )
 
 

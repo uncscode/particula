@@ -4,7 +4,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 
 INK = "#243e43"
 TEAL = "#126878"
@@ -21,7 +21,7 @@ IMAGES = Path(__file__).resolve().parents[2] / "docs/images/antarctic-ccn"
 
 def whisker(ax, x, row, color, marker, label=None):
     """Point estimate and percentile endpoints on one vertical scale."""
-    ax.vlines(x, row.lo95, row.hi95, color=color, lw=1.5)
+    ax.vlines(x, row["lo95"], row["hi95"], color=color, lw=1.5)
     ax.scatter(
         x, row["mean"], s=27, marker=marker, color=color, label=label, zorder=3
     )
@@ -29,7 +29,7 @@ def whisker(ax, x, row, color, marker, label=None):
 
 def spectrum(report):
     """Compare matched hours, retrospective dates and hourly spread."""
-    data = pd.DataFrame(report["spectra"])
+    data = pl.DataFrame(report["spectra"])
     fig, axes = plt.subplots(2, 2, figsize=(10, 7), layout="constrained")
     for ax, (sample, title) in zip(
         axes[0],
@@ -40,18 +40,22 @@ def spectrum(report):
         strict=False,
     ):
         settings = np.arange(1, 6) * 0.2
-        panel = data[data["sample"] == sample].pivot(
-            index="model", columns="metric", values=["mean", "lo95", "hi95"]
-        )
         metrics = ["C2", "C4", "C6", "C8", "C10"]
-        observed = panel.loc["measured"]
-        measured = observed["mean"][metrics].to_numpy()
+        panel = data.filter(sample=sample)
+        ordered = pl.DataFrame({"metric": metrics})
+        observed = ordered.join(
+            panel.filter(model="measured"),
+            on="metric",
+            validate="1:1",
+            maintain_order="left",
+        )
+        measured = observed["mean"].to_numpy()
         ax.errorbar(
             settings,
             measured,
             yerr=[
-                measured - observed["lo95"][metrics].to_numpy(),
-                observed["hi95"][metrics].to_numpy() - measured,
+                measured - observed["lo95"].to_numpy(),
+                observed["hi95"].to_numpy() - measured,
             ],
             fmt="o",
             color=INK,
@@ -66,11 +70,16 @@ def spectrum(report):
         for (key, name, color, _), linestyle in zip(
             STYLE[1:], ["--", "-.", "-"], strict=True
         ):
-            model = panel.loc[key]
+            model = ordered.join(
+                panel.filter(model=key),
+                on="metric",
+                validate="1:1",
+                maintain_order="left",
+            )
             ax.fill_between(
                 settings,
-                model["lo95"][metrics],
-                model["hi95"][metrics],
+                model["lo95"],
+                model["hi95"],
                 color=color,
                 alpha=0.13,
                 linewidth=0,
@@ -78,7 +87,7 @@ def spectrum(report):
             )
             ax.plot(
                 settings,
-                model["mean"][metrics],
+                model["mean"],
                 color=color,
                 linestyle=linestyle,
                 linewidth=2,
@@ -94,11 +103,17 @@ def spectrum(report):
         )
     axes[0, 0].legend(frameon=False, fontsize=8, ncol=2)
     ax = axes[1, 0]
-    held = data[data["sample"] == "held-out"]
+    held = data.filter(sample="held-out")
     for j, (key, _name, color, mark) in enumerate(STYLE):
-        rows = held[held.model == key].set_index("metric")
+        rows = held.filter(model=key)
         for i, m in enumerate(["rise24", "rise46"]):
-            whisker(ax, i + (j - 1.5) * 0.11, rows.loc[m], color, mark)
+            whisker(
+                ax,
+                i + (j - 1.5) * 0.11,
+                rows.filter(metric=m).row(0, named=True),
+                color,
+                mark,
+            )
     ax.set(
         title="Uncertainty in mean rise · held-out dates",
         xticks=[0, 1],
@@ -108,8 +123,8 @@ def spectrum(report):
     )
     ax = axes[1, 1]
     for j, (key, _name, color, mark) in enumerate(STYLE):
-        r = held[(held.model == key) & (held.metric == "C4")].iloc[0]
-        ax.plot([r.hourly_p10, r.hourly_p90], [j, j], color=color, lw=3)
+        r = held.filter(model=key, metric="C4").row(0, named=True)
+        ax.plot([r["hourly_p10"], r["hourly_p90"]], [j, j], color=color, lw=3)
         ax.scatter(r["mean"], j, marker=mark, color=color, zorder=3)
     ax.set(
         title="Hourly spread at 0.4% · held-out dates",
@@ -125,8 +140,8 @@ def spectrum(report):
 
 def size_effects(report):
     """Show paired signed and absolute-bias changes for each band."""
-    bands = pd.DataFrame(report["bands"])
-    env = pd.DataFrame(report["envelope"]).set_index("lo_nm")
+    bands = pl.DataFrame(report["bands"])
+    env = pl.DataFrame(report["envelope"])
     fig, axes = plt.subplots(
         1, 2, figsize=(10, 4.3), layout="constrained", sharex=True
     )
@@ -142,14 +157,12 @@ def size_effects(report):
                 ("rise46", "0.4 → 0.6%", RUST, "D"),
             ]
         ):
-            rows = bands[
-                (bands.metric == metric) & (bands.contrast == key)
-            ].sort_values("lo")
-            for i, (_, r) in enumerate(rows.iterrows()):
+            rows = bands.filter(metric=metric, contrast=key).sort("lo")
+            for i, r in enumerate(rows.iter_rows(named=True)):
                 x = i + (j - 0.5) * 0.28
                 whisker(ax, x, r, color, mk, label if i == 0 else None)
                 if key == "change":
-                    v = env.loc[r.lo]
+                    v = env.filter(lo_nm=r["lo"]).row(0, named=True)
                     ax.plot(
                         [x + 0.07] * 2,
                         [v[metric + "_lo"], v[metric + "_hi"]],
@@ -174,7 +187,7 @@ def size_effects(report):
 def attribution(report):
     """Compare field ranges with labelled synthetic recovery."""
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(10, 4.5), layout="constrained")
-    rows = pd.DataFrame(report["effects"]).set_index(["model", "outcome"])
+    rows = pl.DataFrame(report["effects"])
     labels = [
         "Salt deficit",
         "Fitted film addition",
@@ -189,17 +202,17 @@ def attribution(report):
             ("film_common", "unexplained"),
         ]
     ):
-        r = rows.loc[key]
+        r = rows.filter(model=key[0], outcome=key[1]).row(0, named=True)
         ax.plot(
-            [r.sampling_lo, r.sampling_hi],
+            [r["sampling_lo"], r["sampling_hi"]],
             [i - 0.09] * 2,
             c=TEAL,
             lw=2,
             label="Paired 95% date interval" if not i else None,
         )
-        ax.scatter(r.point, i - 0.09, c=TEAL, s=25)
+        ax.scatter(r["point"], i - 0.09, c=TEAL, s=25)
         ax.plot(
-            [r.compatible_lo, r.compatible_hi],
+            [r["compatible_lo"], r["compatible_hi"]],
             [i + 0.09] * 2,
             c=RUST,
             ls="--",
@@ -214,17 +227,19 @@ def attribution(report):
         ylim=(3.7, -0.45),
     )
     ax.legend(frameon=False, fontsize=8, loc="lower right")
-    recovery = pd.DataFrame(report["recovery"])
+    recovery = pl.DataFrame(report["recovery"])
     for j, (method, color, marker) in enumerate(
         [("empirical", TEAL, "o"), ("gaussian", RUST, "D")]
     ):
-        rr = recovery[recovery.noise == method].sort_values("effect_lo")
-        for i, r in enumerate(rr.itertuples()):
+        rr = recovery.filter(noise=method).sort("effect_lo")
+        for i, r in enumerate(rr.iter_rows(named=True)):
             x = i + (j - 0.5) * 0.12
-            bx.vlines(x, 100 * r.wilson_lo, 100 * r.wilson_hi, color=color)
+            bx.vlines(
+                x, 100 * r["wilson_lo"], 100 * r["wilson_hi"], color=color
+            )
             bx.scatter(
                 x,
-                100 * r.rate,
+                100 * r["rate"],
                 color=color,
                 marker=marker,
                 label=method.capitalize() + " noise" if not i else None,
