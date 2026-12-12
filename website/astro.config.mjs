@@ -18,8 +18,8 @@ function sidebarItem(entry) {
 }
 
 export default defineConfig({
-  site: 'https://uncscode.github.io',
-  base: '/particula',
+  site: 'https://particula.science',
+  base: '/',
   trailingSlash: 'always',
   vite: { plugins: [watchSources()] },
   markdown: {

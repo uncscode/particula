@@ -112,7 +112,7 @@ def source_navigation(items, docs):
         {
             item["label"]: source_navigation(item["items"], docs)
             if "items" in item
-            else "https://uncscode.github.io/particula/api/"
+            else "https://particula.science/api/"
             if item["label"] == "API"
             else source_for_slug(item["slug"], docs)
         }
@@ -369,12 +369,12 @@ def check_search(site, manifest):
     return errors
 
 
-def rendered_target(site, page, path, mount):
-    """Resolve relative and project-site absolute URLs to built files."""
+def rendered_target(site, page, path):
+    """Resolve relative and root-relative URLs to built files."""
     if not path:
         return page
     if path.startswith("/"):
-        path = path.removeprefix(mount + "/").lstrip("/")
+        path = path.lstrip("/")
         target = (site / unquote(path)).resolve()
     else:
         target = (page.parent / unquote(path)).resolve()
@@ -385,7 +385,6 @@ def check_rendered_links(root, site, pages):
     """Catch plugin-produced broken URLs, including notebook Markdown links."""
     errors = []
     cache = {}
-    mount = "/particula"
     for source in sorted(pages):
         page = site / published_path(source.relative_to(root).as_posix())
         if not page.exists():
@@ -395,7 +394,7 @@ def check_rendered_links(root, site, pages):
             url = urlsplit(link)
             if url.scheme or url.netloc:
                 continue
-            target = rendered_target(site, page, url.path, mount)
+            target = rendered_target(site, page, url.path)
             if not target.is_relative_to(site) or not target.is_file():
                 errors.append(
                     f"{source.relative_to(root)}: broken rendered link: {link}"

@@ -36,7 +36,7 @@ A doc bundle is not evidence that every example or device path is qualified.
 Use these for missing material or explicitly requested current information,
 checking compatibility with the selected installed version:
 
-- Documentation: https://uncscode.github.io/particula/guide/
+- Documentation: https://particula.science/guide/
 - Source and version history: https://github.com/uncscode/particula
-- Studies: https://uncscode.github.io/particula/studies/
+- Studies: https://particula.science/studies/
 - Scientific citation: https://doi.org/10.5281/zenodo.6634653

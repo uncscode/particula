@@ -30,9 +30,9 @@ dependencies = [
 dynamic = ["version"]
 
 [project.urls]
-homepage = "https://uncscode.github.io/particula/"
-documentation = "https://uncscode.github.io/particula/guide/"
-"Particula Helper" = "https://uncscode.github.io/particula/guide/agent-plugins/"
+homepage = "https://particula.science/"
+documentation = "https://particula.science/guide/"
+"Particula Helper" = "https://particula.science/guide/agent-plugins/"
 repository = "https://github.com/uncscode/particula"
 
 [project.scripts]

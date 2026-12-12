@@ -5,7 +5,7 @@ const studyFigures = new Map(topics.resources
   .filter((resource) => resource.tocFigure)
   .map(({ source, tocFigure }) => [
     source.replace(/^docs\//, '').replace(/\.py$/, '.md'),
-    '/particula/images/' + tocFigure,
+    '/images/' + tocFigure,
   ]));
 const tocImages = new Set(studyFigures.values());
 
@@ -36,9 +36,13 @@ export default function remarkDocLinks() {
     const source = filename.split(marker)[1];
     function visit(node) {
       if (['link', 'image', 'definition'].includes(node.type) && node.url
-        && /^https?:\/\/uncscode\.github\.io\/particula(?:\/|[?#]|$)/i.test(node.url)) {
+        && /^https?:\/\//i.test(node.url)) {
         const target = new URL(node.url);
-        node.url = target.pathname + target.search + target.hash;
+        if (target.host === 'particula.science') {
+          node.url = target.pathname + target.search + target.hash;
+        } else if (target.host === 'uncscode.github.io' && /^\/particula(?:\/|$)/.test(target.pathname)) {
+          node.url = (target.pathname.slice('/particula'.length) || '/') + target.search + target.hash;
+        }
       }
       if (['link', 'image', 'definition'].includes(node.type) && node.url
         && !/^(?:[a-z]+:|\/|#)/i.test(node.url)) {
@@ -46,7 +50,8 @@ export default function remarkDocLinks() {
         if (match && /\.(?:md|mdx|ipynb)$/.test(match[1])) {
           let target = path.posix.normalize(path.posix.join(path.posix.dirname(source), decodeURI(match[1])));
           target = target.replace(/(?:^|\/)index\.(?:md|mdx)$/, '').replace(/\.(?:md|mdx|ipynb)$/, '');
-          node.url = '/particula/' + target.replace(/^\/+|\/+$/g, '') + '/' + match[2];
+          target = target.replace(/^\/+|\/+$/g, '');
+          node.url = '/' + (target ? target + '/' : '') + match[2];
         }
       }
       // Display a 300 dpi PNG at the same three-inch width as a vector TOC.

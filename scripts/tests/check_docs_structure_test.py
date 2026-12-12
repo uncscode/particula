@@ -210,7 +210,7 @@ def test_rendered_notebook_urls_and_project_mount(tree):
     write(
         site,
         "studies/run/index.html",
-        '<a href="/particula/guide/child/#after">ok</a>',
+        '<a href="/guide/child/#after">ok</a>',
     )
     write(site, "guide/child/index.html", '<h1 id="after">After</h1>')
     assert structure.check_rendered_links(tree, site, {page}) == []

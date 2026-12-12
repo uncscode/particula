@@ -25,7 +25,7 @@ collision crossover. Keep physical boxes intact: particles in different boxes
 cannot collide or compete for the same box's vapor. Independent ensemble
 members can be batched if the selected processes and forcing support it.
 For other processes, layouts or hardware, use timings for that configuration.
-[Single-box measurements](https://uncscode.github.io/particula/studies/benchmarks/prepared-scaling/single-box/) · [Multiple-box measurements](https://uncscode.github.io/particula/studies/benchmarks/prepared-scaling/multiple-boxes/)
+[Single-box measurements](https://particula.science/studies/benchmarks/prepared-scaling/single-box/) · [Multiple-box measurements](https://particula.science/studies/benchmarks/prepared-scaling/multiple-boxes/)
 
 ## Make the local decision
 
@@ -48,7 +48,7 @@ For other processes, layouts or hardware, use timings for that configuration.
    minima so the next research run can reuse the decision. The GPU work-split
    tuner can then compare execution settings at fixed physics and shape.
 
-The [profiling walkthrough](https://uncscode.github.io/particula/guide/gpu/prepared/#profile-and-plot-timings-on-your-own-machine)
-and [downloadable scripts and timing trials](https://uncscode.github.io/particula/study-data/prepared-scaling/particle-scaling.zip)
+The [profiling walkthrough](https://particula.science/guide/gpu/prepared/#profile-and-plot-timings-on-your-own-machine)
+and [downloadable scripts and timing trials](https://particula.science/study-data/prepared-scaling/particle-scaling.zip)
 include plotting and bounded Linux CUDA sweeps. A 90% VRAM sweep measures
 capacity; a backend choice only needs representative production sizes.

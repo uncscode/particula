@@ -22,7 +22,7 @@ We reconstructed 112 wet-diameter bins per cloud from Figure 1b, scaling each ha
 
 Follow three droplets around one of two modeled circulation rolls in the polluted chamber. The diamond marks the counter, which samples droplets at one point. The vertical line marks the lidar beam. Its return here averages 27 sampled heights between 0.30 and 0.70 m. For this illustration we placed the counter 13.5 cm to the side of the beam.
 
-<iframe title="Animated Π Chamber overview with droplet paths, counter size distributions and lidar return" src="/particula/study-data/pi-chamber-lidar/flow-animation/" loading="lazy" height="850" style="display:block;width:100%;border:0"></iframe>
+<iframe title="Animated Π Chamber overview with droplet paths, counter size distributions and lidar return" src="/study-data/pi-chamber-lidar/flow-animation/" loading="lazy" height="850" style="display:block;width:100%;border:0"></iframe>
 
 The dashed and dotted curves show the two steady clouds measured by Yeom et al. The moving curves show how the model responds to a 60-second pulse or to continuous dry-air injection. Watch which droplet sizes become more abundant at the counter as the return along the beam weakens. [Open the animation full size](../../../../website/public/study-data/pi-chamber-lidar/flow-animation/index.html)
 

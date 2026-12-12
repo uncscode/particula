@@ -2,7 +2,7 @@ import graph from '../../topics.json' with { type: 'json' };
 
 export { graph };
 export const topics = new Map(graph.topics.map((topic) => [topic.id, topic]));
-export function topicPath(id, base = '/particula/') {
+export function topicPath(id, base = '/') {
   return `${base.replace(/\/$/, '')}/guide/topics/${id === 'aerosols' ? '' : id + '/'}`;
 }
 export function ancestors(id) {
@@ -19,7 +19,7 @@ export function ancestors(id) {
 export function children(id) {
   return graph.topics.filter((topic) => topic.parent === id).sort((a, b) => a.order - b.order);
 }
-export function resourcePath(source, base = '/particula/') {
+export function resourcePath(source, base = '/') {
   const [file, fragment] = source.split('#');
   let route = file.replace(/^docs\//, '').replace(/(?:^|\/)index\.md$/, '').replace(/\.(?:md|py)$/, '');
   return `${base.replace(/\/$/, '')}/${route}${route ? '/' : ''}${fragment ? '#' + fragment : ''}`;

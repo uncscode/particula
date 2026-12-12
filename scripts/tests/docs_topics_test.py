@@ -94,10 +94,10 @@ def test_topic_associations_link_to_primary_and_related_topics():
     text = docs_topics.page_links(
         runs["gpu-environment-sweep"]["source"],
         docs_topics.load(),
-        "/particula/",
+        "/",
     )
-    assert "/particula/guide/topics/atmosphere/" in text
-    assert "/particula/guide/topics/gpu/" in text
+    assert "/guide/topics/atmosphere/" in text
+    assert "/guide/topics/gpu/" in text
     assert docs_topics.page_links("unmapped", docs_topics.load(), "/") == ""
 
 

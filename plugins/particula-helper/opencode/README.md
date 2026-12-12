@@ -26,7 +26,7 @@ You can also install the extracted `particula-helper-antigravity.zip` folder.
 
 Choose the commands for your host, then start a new session and ask:
 "Use particula-setup to check my project's existing .venv."
-See the [installation and compatibility guide](https://uncscode.github.io/particula/guide/agent-plugins/).
+See the [installation and compatibility guide](https://particula.science/guide/agent-plugins/).
 
 ## Environment and science
 

@@ -14,7 +14,7 @@
 # scan (26 physical lines in all). Keep the incomplete first counter line and
 # the sizer preamble when copying: the example uses both to interpret the data.
 # To recreate the excerpts, download and extract the
-# [field exports ZIP](https://uncscode.github.io/particula/study-data/measurement-exports.zip).
+# [field exports ZIP](https://particula.science/study-data/measurement-exports.zip).
 # Use `CPC_3010_data/CPC_3010_data_20220709_Jul.csv` for the counter and
 # `SMPS_data/2022-07-07_095151_SMPS.csv` for the sizer.
 #
@@ -200,6 +200,12 @@ if __name__ == "__main__":
 # that record gives 20 observations. Converting their count rates to number
 # concentration would require the applicable sample flow. The complete
 # counter log contains 33,267 observations, including 13 repaired records.
+#
+# The tallest point in the spectrum occurs at 20.72 nm, the smallest
+# measured diameter. Its height is 6,103.186 cm⁻³ per decade. That channel
+# spans 1/128 of a decade, so it contributes 47.68 cm⁻³, about 2.2% of
+# the scan total. The peak sits at the lower measurement boundary. This
+# scan cannot locate a maximum at smaller diameters.
 #
 # The 203 channels integrate to 2,168.99816 cm⁻³, within 0.002 cm⁻³ of the
 # printed 2,169.00 cm⁻³. At the export’s printed precision, summing the selected

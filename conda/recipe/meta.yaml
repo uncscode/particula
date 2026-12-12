@@ -48,10 +48,10 @@ test:
     - python scripts/run_release_tests.py --installed --suite examples
 
 about:
-  home: https://uncscode.github.io/particula
+  home: https://particula.science/
   license: MIT
   license_family: MIT
   license_file: license
   summary: a simple, fast, and powerful particle simulator
   dev_url: https://github.com/uncscode/particula
-  doc_url: https://uncscode.github.io/particula/
+  doc_url: https://particula.science/

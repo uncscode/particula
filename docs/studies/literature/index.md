@@ -62,7 +62,7 @@ A delayed source predicts 19 minutes of the 21-minute gap between two chamber is
 Two mechanisms fit the 220 nm β-ocimene residue and predict different losses at 60 nm](evaporation-and-uptake/liu-terpene/index.md)
 
 [![Change in organic mass per sulfate after dilution: the chamber measurement and growth-calibrated fit fall below their starting values. The reversible-pool model and its imidazole-producing variant (IC) both rise.](../../images/glyoxal-chamber/graphical-abstract.svg)\
-After glyoxal dilution, two models predict rising organic mass per sulfate as measurements fall](https://uncscode.github.io/particula/studies/literature/evaporation-and-uptake/glyoxal_chamber/)
+After glyoxal dilution, two models predict rising organic mass per sulfate as measurements fall](https://particula.science/studies/literature/evaporation-and-uptake/glyoxal_chamber/)
 
 [![Warm air passes a fed pentane drop. A short heat-supply bar and a three-times-longer heat-demand bar share the same baseline.](../../images/pendant-evaporation/graphical-abstract.svg)\
 Modeled convection supplies only a third of the heat needed for the reported pentane drop evaporation rate](evaporation-and-uptake/pendant-drop/index.md)

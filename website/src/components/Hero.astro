@@ -31,7 +31,7 @@ const [firstLine, ...rest] = title.split('\n');
         {actions.map(({ text, link, variant, icon, attrs }) => <LinkButton href={link} variant={variant} icon={icon?.name} {...attrs}>{text}</LinkButton>)}
         <nav class="agent-links" aria-label="Agent setup guides">
           {agents.map(({ name, guide, Icon }) => (
-            <a href={`/particula/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
+            <a href={`/guide/agent-plugins/${guide}`} aria-label={`Set up Particula for ${name}`}>
               <Icon width="24" height="24" aria-hidden="true" focusable="false" />
               <span class="agent-name" aria-hidden="true">{name}</span>
             </a>
