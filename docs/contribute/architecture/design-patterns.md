@@ -96,10 +96,11 @@ These rules make grep‑based discovery trivial and help LLMs auto‑suggest the
 
 ## Algorithm modes (`algorithm_mode`)
 
-When a process or GPU kernel provides alternative numerical implementations,
-expose them through a consistent `algorithm_mode` keyword on both public
-process runnables (such as `Coagulation(..., algorithm_mode="optimized")`) and
-concrete GPU configurations (such as `CoagulationMechanismConfig`):
+When a native NumPy CPU or GPU process provides alternative numerical
+implementations, expose them through a consistent `algorithm_mode` keyword on
+public process runnables (such as `Coagulation(..., algorithm_mode="optimized")`),
+standalone CPU kernel/rate helpers, and concrete GPU configurations (such as
+`CoagulationMechanismConfig`):
 
 - **`"optimized"` (default)**: an algebraically equivalent fast implementation
   of the same physical model and sampling law (agreeing within fp64 rounding
@@ -114,8 +115,11 @@ concrete GPU configurations (such as `CoagulationMechanismConfig`):
   named opt-in modes** with preflight domain-of-validity checks rather than
   folded into `"optimized"`.
 
-Prepared plans and checkpoints record non-default `algorithm_mode` selections
-so saved states cannot silently resume under a different numerical path.
+Keep `algorithm_mode` independent of execution backend (native NumPy CPU, Warp
+CPU, or CUDA), physical model, distribution type, and statistical sampling
+algorithm. Both CPU (`CPUSimulation`) and GPU prepared plans/checkpoints record
+`algorithm_mode` selections so saved states cannot silently resume under a
+different numerical path.
 
 ## Future evolution
 

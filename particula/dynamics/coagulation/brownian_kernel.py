@@ -11,6 +11,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from particula import gas, particles
+from particula.dynamics.coagulation._optimized_cpu import (
+    brownian_kernel_optimized,
+    validate_algorithm_mode,
+)
 from particula.util.constants import BOLTZMANN_CONSTANT
 
 
@@ -20,6 +24,8 @@ def get_brownian_kernel(
     g_collection_term_particle: Union[float, NDArray[np.float64]],
     mean_thermal_speed_particle: Union[float, NDArray[np.float64]],
     alpha_collision_efficiency: Union[float, NDArray[np.float64]] = 1.0,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the Brownian coagulation kernel for aerosol particles.
 
@@ -45,6 +51,9 @@ def get_brownian_kernel(
             particles [m/s].
         alpha_collision_efficiency: The collision efficiency of the
             particles [dimensionless].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default, tiled
+            symmetric evaluation without ``np.tile`` copies) or ``"reference"``
+            (original textbook full-matrix formulation).
 
     Returns:
         Square matrix of Brownian coagulation kernel for aerosol particles
@@ -55,6 +64,18 @@ def get_brownian_kernel(
           physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
           Coefficient K12 (with alpha collision efficiency term 13.56).
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        optimized = brownian_kernel_optimized(
+            particle_radius=particle_radius,
+            diffusivity_particle=diffusivity_particle,
+            g_collection_term_particle=g_collection_term_particle,
+            mean_thermal_speed_particle=mean_thermal_speed_particle,
+            alpha_collision_efficiency=alpha_collision_efficiency,
+        )
+        if optimized is not None:
+            return optimized
+    # Reference textbook implementation
     # Convert 1D arrays to 2D square matrices
     # Type narrowing: convert scalar to array if needed for len() compatibility
     diffusivity_arr: NDArray[np.float64] = np.atleast_1d(diffusivity_particle)
@@ -102,6 +123,8 @@ def get_brownian_kernel_via_system_state(
     temperature: float,
     pressure: float,
     alpha_collision_efficiency: Union[float, NDArray[np.float64]] = 1.0,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the Brownian coagulation kernel using system state parameters.
 
@@ -124,6 +147,8 @@ def get_brownian_kernel_via_system_state(
         pressure: The pressure of the air [Pa].
         alpha_collision_efficiency: The collision efficiency of the
             particles [dimensionless].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         Square matrix of Brownian coagulation kernel for aerosol particles
@@ -134,6 +159,7 @@ def get_brownian_kernel_via_system_state(
           physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
           Coefficient K12.
     """
+    mode = validate_algorithm_mode(algorithm_mode)
     (
         particle_diffusivity,
         g_collection_term_particle,
@@ -148,6 +174,7 @@ def get_brownian_kernel_via_system_state(
         g_collection_term_particle=g_collection_term_particle,
         mean_thermal_speed_particle=mean_thermal_speed_particle,
         alpha_collision_efficiency=alpha_collision_efficiency,
+        algorithm_mode=mode,
     )
 
 

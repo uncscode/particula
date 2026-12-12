@@ -52,9 +52,9 @@ Separate physical formulas, state ownership and orchestration. Inspect
 `__init__.py` exports before adding public imports. Concrete-only records and
 helpers are intentional boundaries, including most resident lifecycle APIs.
 
-When a process or GPU kernel offers multiple algorithm implementations, use
-the consistent keyword `algorithm_mode` across public runnables and concrete
-GPU configurations:
+When a native NumPy CPU or GPU process offers multiple algorithm
+implementations, use the consistent keyword `algorithm_mode` across public
+runnables, standalone CPU helpers, and concrete GPU configurations:
 
 - `"optimized"` (default): algebraically equivalent fast implementation of the
   same physical model and sampling law (within fp64 rounding tolerance), with

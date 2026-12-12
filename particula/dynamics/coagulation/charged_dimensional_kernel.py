@@ -7,6 +7,15 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics.coagulation._optimized_cpu import (
+    MODEL_CHAHL_2019,
+    MODEL_DYACHKOV_2007,
+    MODEL_GATTI_2008,
+    MODEL_GOPALAKRISHNAN_2012,
+    MODEL_HARD_SPHERE,
+    charged_kernel_matrix_optimized,
+    validate_algorithm_mode,
+)
 from particula.dynamics.coagulation.charged_dimensionless_kernel import (
     get_coulomb_kernel_chahl2019,
     get_coulomb_kernel_dyachkov2007,
@@ -127,6 +136,8 @@ def get_hard_sphere_kernel_via_system_state(
     particle_charge: Union[float, NDArray[np.float64]],
     temperature: float,
     pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> NDArray[np.float64]:
     """The hard sphere dimensioned coagulation kernel via system state.
 
@@ -145,6 +156,9 @@ def get_hard_sphere_kernel_via_system_state(
         particle_charge: The charge of the particles [C].
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default, tiled
+            symmetric transport-reusing evaluation with automatic fallback to
+            reference) or ``"reference"`` (original textbook path).
 
     Returns:
         The dimensioned coagulation kernel, as a square matrix, of all
@@ -164,7 +178,19 @@ def get_hard_sphere_kernel_via_system_state(
       equation (5) for the hard-sphere fit and its four coefficients.
       https://doi.org/10.1103/PhysRevE.85.026410
     """
-    # get system state properties
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        optimized = charged_kernel_matrix_optimized(
+            MODEL_HARD_SPHERE,
+            particle_radius,
+            particle_mass,
+            particle_charge,
+            temperature,
+            pressure,
+        )
+        if optimized is not None:
+            return optimized
+    # Reference textbook implementation
     (
         coulomb_potential_ratio,
         diffusive_knudsen,
@@ -204,6 +230,8 @@ def get_coulomb_kernel_dyachkov2007_via_system_state(
     particle_charge: Union[float, NDArray[np.float64]],
     temperature: float,
     pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> NDArray[np.float64]:
     """The dimensioned coagulation kernel via Dyachkov (2007).
 
@@ -213,6 +241,8 @@ def get_coulomb_kernel_dyachkov2007_via_system_state(
         particle_charge: The charge of the particles [C].
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         The dimensioned coagulation kernel, as a square matrix,
@@ -235,6 +265,18 @@ def get_coulomb_kernel_dyachkov2007_via_system_state(
       collisionless layer. Physics of Plasmas, 14, 042102.
       https://doi.org/10.1063/1.2713719
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        optimized = charged_kernel_matrix_optimized(
+            MODEL_DYACHKOV_2007,
+            particle_radius,
+            particle_mass,
+            particle_charge,
+            temperature,
+            pressure,
+        )
+        if optimized is not None:
+            return optimized
     (
         coulomb_potential_ratio,
         diffusive_knudsen,
@@ -271,6 +313,8 @@ def get_coulomb_kernel_gatti2008_via_system_state(
     particle_charge: Union[float, NDArray[np.float64]],
     temperature: float,
     pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> NDArray[np.float64]:
     """The dimensioned coagulation kernel via system state using Gatti (2008).
 
@@ -280,6 +324,8 @@ def get_coulomb_kernel_gatti2008_via_system_state(
         particle_charge: The charge of the particles [C].
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         The dimensioned coagulation kernel, as a square matrix,
@@ -302,6 +348,18 @@ def get_coulomb_kernel_gatti2008_via_system_state(
       E - Statistical, Nonlinear, and Soft Matter Physics, 78(4).
       https://doi.org/10.1103/PhysRevE.78.046402
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        optimized = charged_kernel_matrix_optimized(
+            MODEL_GATTI_2008,
+            particle_radius,
+            particle_mass,
+            particle_charge,
+            temperature,
+            pressure,
+        )
+        if optimized is not None:
+            return optimized
     (
         coulomb_potential_ratio,
         diffusive_knudsen,
@@ -338,6 +396,8 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
     particle_charge: Union[float, NDArray[np.float64]],
     temperature: float,
     pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> NDArray[np.float64]:
     """Gopalakrishnan (2012) dimensioned coagulation kernel via system state.
 
@@ -347,6 +407,8 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
         particle_charge: The charge of the particles [C].
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         The dimensioned coagulation kernel, as a square matrix,
@@ -369,6 +431,18 @@ def get_coulomb_kernel_gopalakrishnan2012_via_system_state(
       and Soft Matter Physics, 85(2).
       https://doi.org/10.1103/PhysRevE.85.026410
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        optimized = charged_kernel_matrix_optimized(
+            MODEL_GOPALAKRISHNAN_2012,
+            particle_radius,
+            particle_mass,
+            particle_charge,
+            temperature,
+            pressure,
+        )
+        if optimized is not None:
+            return optimized
     (
         coulomb_potential_ratio,
         diffusive_knudsen,
@@ -405,6 +479,8 @@ def get_coulomb_kernel_chahl2019_via_system_state(
     particle_charge: Union[float, NDArray[np.float64]],
     temperature: float,
     pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> NDArray[np.float64]:
     """Chahl (2019) dimensioned coagulation kernel via system state.
 
@@ -414,6 +490,8 @@ def get_coulomb_kernel_chahl2019_via_system_state(
         particle_charge: The charge of the particles [C].
         temperature: The temperature of the system [K].
         pressure: The pressure of the system [Pa].
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         The dimensioned coagulation kernel, as a square matrix,
@@ -436,6 +514,18 @@ def get_coulomb_kernel_chahl2019_via_system_state(
         Aerosol Science and Technology, 53(8), 933-957.
         https://doi.org/10.1080/02786826.2019.1614522
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        optimized = charged_kernel_matrix_optimized(
+            MODEL_CHAHL_2019,
+            particle_radius,
+            particle_mass,
+            particle_charge,
+            temperature,
+            pressure,
+        )
+        if optimized is not None:
+            return optimized
     (
         coulomb_potential_ratio,
         diffusive_knudsen,

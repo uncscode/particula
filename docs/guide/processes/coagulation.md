@@ -39,6 +39,58 @@ for the Fuchs matching distance and the same-bin pair count. The
 [validation study](../../studies/validation/coagulation/brownian-kernel/index.md)
 compares the alternative kernel conventions and replays the CPU sampler.
 
+## Algorithm modes and execution backends
+
+Coagulation separates **execution backend** from **numerical implementation
+mode**:
+
+- **Native NumPy CPU**: runs directly through `Coagulation.execute(...)`,
+  `Coagulation.rate(...)`, strategy methods, standalone `get_*` kernel
+  functions, and `CPUSimulation` without launching Warp.
+- **Warp CPU (`device="cpu"`)**: runs the Warp kernels compiled for the CPU
+  host via `Coagulation.prepare(..., device="cpu")` or direct
+  `particula.gpu.kernels` calls.
+- **CUDA (`device="cuda:0"`, etc.)**: runs the same Warp kernels on an NVIDIA
+  GPU.
+
+On both native NumPy CPU and Warp GPU execution, `Coagulation` accepts
+`algorithm_mode`:
+
+```python
+import particula as par
+
+charged_strategy = par.dynamics.ChargedCoagulationStrategy(
+    distribution_type="discrete",
+    kernel_strategy=par.dynamics.HardSphereKernelStrategy(),
+)
+coagulation_opt = par.dynamics.Coagulation(
+    coagulation_strategy=charged_strategy,
+    algorithm_mode="optimized",  # default; or "reference"
+)
+```
+
+- **`"optimized"` (default)**: algebraically equivalent fast implementation of
+  the same physical model and sampling law. On native NumPy CPU this reuses
+  per-particle transport properties, evaluates exact zero-charge-product limits
+  for all five charged models (hard sphere, Dyachkov 2007, Gatti 2008,
+  Gopalakrishnan 2012, and Chahl 2019), computes symmetric upper-triangular
+  tiles in L2-cache-friendly blocks to reduce memory allocations, contracts
+  discrete and continuous loss rates without outer-product temporaries,
+  vectorizes direct particle-resolved pair lookups, pre-indexes particle bins,
+  and incrementally updates strictly pairwise statistical kernel rows. Inputs
+  outside the qualified finite normal range automatically fall back to the
+  reference formulation.
+- **`"reference"`**: preserves the original textbook implementation intact for
+  scientific readability, equation-by-equation auditing, and interleaved A/B
+  benchmarking (`scripts/assess_cpu_coagulation.py`).
+
+Standalone NumPy CPU functions (`get_*_via_system_state`,
+`get_brownian_kernel`, `get_coagulation_loss_rate_*`, and
+`get_particle_resolved_coagulation_step`) and built-in Brownian, charged, and
+combined strategy `kernel` methods also accept the keyword-only
+`algorithm_mode` selector. `CPUSimulation` checkpoints record `algorithm_mode`
+so saved states cannot silently resume under a different numerical path.
+
 ## Coagulation with statistical particles
 
 A fitted statistical population carries physical multiplicities and distributions

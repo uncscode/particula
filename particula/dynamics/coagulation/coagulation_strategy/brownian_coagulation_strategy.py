@@ -104,6 +104,8 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
         particle: ParticleData,
         temperature: float,
         pressure: float,
+        *,
+        algorithm_mode: str = "optimized",
     ) -> Union[float, NDArray[np.float64]]:
         """Calculate the dimensioned Brownian coagulation kernel.
 
@@ -116,6 +118,8 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
                 and density or mass data needed for the kernel calculation.
             temperature: System temperature in Kelvin.
             pressure: System pressure in Pascals.
+            algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+                ``"reference"``.
 
         Returns:
             Brownian coagulation kernel values. Shape depends on the
@@ -131,4 +135,5 @@ class BrownianCoagulationStrategy(CoagulationStrategyABC):
             particle_mass=_get_mass(particle),
             temperature=temperature,
             pressure=pressure,
+            algorithm_mode=algorithm_mode,
         )

@@ -783,10 +783,11 @@ class Coagulation(_NativeBatchRunnable):
 
         Args:
             coagulation_strategy: Native coagulation mechanism or combination.
-            algorithm_mode: Implementation mode for device-resident evaluation:
-                ``"optimized"`` (default, algebraically equivalent fast path
-                with per-parcel gas reuse and exact zero-charge-product limits)
-                or ``"reference"`` (textbook per-pair evaluation for
+            algorithm_mode: Implementation mode for native NumPy CPU and
+                device-resident GPU evaluation: ``"optimized"`` (default,
+                algebraically equivalent fast path with per-particle transport
+                reuse, exact zero-charge-product limits, and symmetric tiled
+                evaluation) or ``"reference"`` (textbook implementation for
                 readability, auditing, and exact pre-optimization comparison).
             statistical_flank_intervals: Minimum equal-number subdivisions of
                 each original statistical mass flank.
@@ -901,9 +902,14 @@ class Coagulation(_NativeBatchRunnable):
         if not isinstance(aerosol, Aerosol):
             raise TypeError("Coagulation requires a native Aerosol")
         duration = _native_duration(time_step, sub_steps)
+        use_native_step = (
+            "step" not in vars(self.coagulation_strategy)
+            and type(self.coagulation_strategy).step
+            is CoagulationStrategyABC.step
+        )
         for _ in range(sub_steps):
             particles, _, temperature, pressure = _native_process_state(aerosol)
-            if aerosol.fields.particle_names():
+            if use_native_step or aerosol.fields.particle_names():
                 from .coagulation.coagulation_strategy import (
                     _native_step,
                 )
@@ -914,7 +920,12 @@ class Coagulation(_NativeBatchRunnable):
                     temperature,
                     pressure,
                     duration,
-                    extension_fields=aerosol.fields,
+                    extension_fields=(
+                        aerosol.fields
+                        if aerosol.fields.particle_names()
+                        else None
+                    ),
+                    algorithm_mode=self.algorithm_mode,
                 )
             else:
                 result = self.coagulation_strategy.step(
@@ -948,6 +959,20 @@ class Coagulation(_NativeBatchRunnable):
         if not isinstance(aerosol, Aerosol):
             raise TypeError("Coagulation requires a native Aerosol")
         particles, _, temperature, pressure = _native_process_state(aerosol)
+        if (
+            "net_rate" not in vars(self.coagulation_strategy)
+            and type(self.coagulation_strategy).net_rate
+            is CoagulationStrategyABC.net_rate
+        ):
+            from .coagulation.coagulation_strategy import _native_step
+
+            return _native_step.net_rate_native(
+                self.coagulation_strategy,
+                particles,
+                temperature,
+                pressure,
+                algorithm_mode=self.algorithm_mode,
+            )
         return self.coagulation_strategy.net_rate(
             particle=particles,
             temperature=temperature,

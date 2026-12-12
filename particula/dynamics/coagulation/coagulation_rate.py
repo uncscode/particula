@@ -16,10 +16,16 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.interpolate import RectBivariateSpline  # type: ignore
 
+from particula.dynamics.coagulation._optimized_cpu import (
+    validate_algorithm_mode,
+)
+
 
 def get_coagulation_loss_rate_discrete(
     concentration: Union[float, NDArray[np.float64]],
     kernel: NDArray[np.float64],
+    *,
+    algorithm_mode: str = "optimized",
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the coagulation loss rate via a discrete summation approach.
 
@@ -31,6 +37,9 @@ def get_coagulation_loss_rate_discrete(
     Args:
         concentration: The distribution of particles.
         kernel: The coagulation kernel matrix (NDArray[np.float64]).
+        algorithm_mode: Implementation mode: ``"optimized"`` (default, uses
+            matrix-vector contraction without allocating an outer-product
+            matrix) or ``"reference"`` (original outer-product summation).
 
     Returns:
         The coagulation loss rate (float or NDArray[np.float64]).
@@ -51,6 +60,16 @@ def get_coagulation_loss_rate_discrete(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
           physics, Chapter 13, Equation 13.61.
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        conc_arr = np.asarray(concentration, dtype=np.float64)
+        kern_arr = np.asarray(kernel, dtype=np.float64)
+        if (
+            conc_arr.ndim == 1
+            and kern_arr.ndim == 2
+            and kern_arr.shape == (conc_arr.size, conc_arr.size)
+        ):
+            return conc_arr * (conc_arr @ kern_arr)
     return np.sum(kernel * np.outer(concentration, concentration), axis=0)
 
 
@@ -134,6 +153,8 @@ def get_coagulation_loss_rate_continuous(
     radius: Union[float, NDArray[np.float64]],
     concentration: Union[float, NDArray[np.float64]],
     kernel: NDArray[np.float64],
+    *,
+    algorithm_mode: str = "optimized",
 ) -> Union[float, NDArray[np.float64]]:
     """Calculate the coagulation loss rate via continuous integration.
 
@@ -146,6 +167,9 @@ def get_coagulation_loss_rate_continuous(
         radius: The particle radius array [m].
         concentration: The particle distribution.
         kernel: Coagulation kernel matrix (NDArray[np.float64]).
+        algorithm_mode: Implementation mode: ``"optimized"`` (default, uses
+            trapezoidal quadrature weights with matrix-vector contraction) or
+            ``"reference"`` (original 2D trapezoid array evaluation).
 
     Returns:
         The coagulation loss rate.
@@ -169,6 +193,26 @@ def get_coagulation_loss_rate_continuous(
         - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
           physics, Chapter 13, Equation 13.61.
     """
+    mode = validate_algorithm_mode(algorithm_mode)
+    if mode == "optimized":
+        rad_arr = np.asarray(radius, dtype=np.float64)
+        conc_arr = np.asarray(concentration, dtype=np.float64)
+        kern_arr = np.asarray(kernel, dtype=np.float64)
+        if (
+            rad_arr.ndim == 1
+            and conc_arr.ndim == 1
+            and rad_arr.size == conc_arr.size
+            and rad_arr.size >= 2
+            and kern_arr.ndim == 2
+            and kern_arr.shape == (rad_arr.size, rad_arr.size)
+        ):
+            dr = np.diff(rad_arr)
+            weights = np.empty_like(rad_arr)
+            weights[0] = 0.5 * dr[0]
+            weights[-1] = 0.5 * dr[-1]
+            if rad_arr.size > 2:
+                weights[1:-1] = 0.5 * (dr[:-1] + dr[1:])
+            return conc_arr * (kern_arr @ (conc_arr * weights))
     # concentration (n,) and kernel (n,n)
     # Cast result to handle numpy return type
     # Using type: ignore for np.trapezoid return type compatibility
