@@ -8,6 +8,7 @@ Coagulation dynamics sub-package.
 
 **Modules**
 
+- `particula.dynamics.coagulation._optimized_cpu`
 - `particula.dynamics.coagulation._pair_potential`
 - `particula.dynamics.coagulation._statistical_size_first`
 - `particula.dynamics.coagulation.brownian_kernel`

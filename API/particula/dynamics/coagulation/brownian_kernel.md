@@ -45,7 +45,7 @@ particles. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L282-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L309-L338)
 
 ## particula.dynamics.coagulation.brownian_kernel._g_collection_term
 
@@ -87,7 +87,7 @@ to the radius of the particles. The equation used is:
 > not used in the second edition of the book. When it is used, the values
 > are too small, by about 2x.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L244-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L271-L306)
 
 ## particula.dynamics.coagulation.brownian_kernel._get_brownian_transport
 
@@ -111,7 +111,7 @@ Calculate the Fuchs transport coefficients independently for each member.
 - Brownian diffusivity (m²/s), collection length (m) and mean thermal
 - speed (m/s), each with the input member shape.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L154-L207)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L181-L234)
 
 ## particula.dynamics.coagulation.brownian_kernel._mean_free_path_l
 
@@ -150,14 +150,14 @@ particle dynamics in a fluid. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L210-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L237-L268)
 
 ## particula.dynamics.coagulation.brownian_kernel.get_brownian_kernel
 
 *function*
 
 ```python
-def get_brownian_kernel(particle_radius: Union[float, NDArray[np.float64]], diffusivity_particle: Union[float, NDArray[np.float64]], g_collection_term_particle: Union[float, NDArray[np.float64]], mean_thermal_speed_particle: Union[float, NDArray[np.float64]], alpha_collision_efficiency: Union[float, NDArray[np.float64]] = 1.0) -> Union[float, NDArray[np.float64]]
+def get_brownian_kernel(particle_radius: Union[float, NDArray[np.float64]], diffusivity_particle: Union[float, NDArray[np.float64]], g_collection_term_particle: Union[float, NDArray[np.float64]], mean_thermal_speed_particle: Union[float, NDArray[np.float64]], alpha_collision_efficiency: Union[float, NDArray[np.float64]] = 1.0, *, algorithm_mode: str = 'optimized') -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the Brownian coagulation kernel for aerosol particles.
@@ -182,6 +182,7 @@ used is:
 - `g_collection_term_particle` (`Union[float, NDArray[np.float64]]`) — The collection term for Brownian coagulation [dimensionless].
 - `mean_thermal_speed_particle` (`Union[float, NDArray[np.float64]]`) — The mean thermal speed of the particles [m/s].
 - `alpha_collision_efficiency` (`Union[float, NDArray[np.float64]]`) (default: `1.0`) — The collision efficiency of the particles [dimensionless].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, tiled symmetric evaluation without ``np.tile`` copies) or ``"reference"`` (original textbook full-matrix formulation).
 
 **Returns**
 
@@ -193,14 +194,14 @@ used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12 (with alpha collision efficiency term 13.56).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L17-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L21-L117)
 
 ## particula.dynamics.coagulation.brownian_kernel.get_brownian_kernel_via_system_state
 
 *function*
 
 ```python
-def get_brownian_kernel_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], temperature: float, pressure: float, alpha_collision_efficiency: Union[float, NDArray[np.float64]] = 1.0) -> Union[float, NDArray[np.float64]]
+def get_brownian_kernel_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], temperature: float, pressure: float, alpha_collision_efficiency: Union[float, NDArray[np.float64]] = 1.0, *, algorithm_mode: str = 'optimized') -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the Brownian coagulation kernel using system state parameters.
@@ -224,6 +225,7 @@ particle diffusivity and mean thermal speed. The equation used is:
 - `temperature` (`float`) — The temperature of the air [K].
 - `pressure` (`float`) — The pressure of the air [Pa].
 - `alpha_collision_efficiency` (`Union[float, NDArray[np.float64]]`) (default: `1.0`) — The collision efficiency of the particles [dimensionless].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
@@ -235,4 +237,4 @@ particle diffusivity and mean thermal speed. The equation used is:
 >   physics, Section 13 TABLE 13.1 Fuchs Form of the Brownian Coagulation
 >   Coefficient K12.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L99-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/brownian_kernel.py#L120-L178)

@@ -34,14 +34,14 @@ Get the system state properties for charged particles.
 
 Examples: (This is an internal helper and typically not called directly.)
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L32-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L41-L130)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_chahl2019_via_system_state
 
 *function*
 
 ```python
-def get_coulomb_kernel_chahl2019_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float) -> NDArray[np.float64]
+def get_coulomb_kernel_chahl2019_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, *, algorithm_mode: str = 'optimized') -> NDArray[np.float64]
 ```
 
 Chahl (2019) dimensioned coagulation kernel via system state.
@@ -53,6 +53,7 @@ Chahl (2019) dimensioned coagulation kernel via system state.
 - `particle_charge` (`Union[float, NDArray[np.float64]]`) — The charge of the particles [C].
 - `temperature` (`float`) — The temperature of the system [K].
 - `pressure` (`float`) — The pressure of the system [Pa].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
@@ -76,14 +77,14 @@ References:
     Aerosol Science and Technology, 53(8), 933-957.
     https://doi.org/10.1080/02786826.2019.1614522
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L402-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L476-L556)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_dyachkov2007_via_system_state
 
 *function*
 
 ```python
-def get_coulomb_kernel_dyachkov2007_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float) -> NDArray[np.float64]
+def get_coulomb_kernel_dyachkov2007_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, *, algorithm_mode: str = 'optimized') -> NDArray[np.float64]
 ```
 
 The dimensioned coagulation kernel via Dyachkov (2007).
@@ -95,6 +96,7 @@ The dimensioned coagulation kernel via Dyachkov (2007).
 - `particle_charge` (`Union[float, NDArray[np.float64]]`) — The charge of the particles [C].
 - `temperature` (`float`) — The temperature of the system [K].
 - `pressure` (`float`) — The pressure of the system [Pa].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
@@ -118,14 +120,14 @@ References:
   collisionless layer. Physics of Plasmas, 14, 042102.
   https://doi.org/10.1063/1.2713719
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L201-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L227-L307)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_gatti2008_via_system_state
 
 *function*
 
 ```python
-def get_coulomb_kernel_gatti2008_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float) -> NDArray[np.float64]
+def get_coulomb_kernel_gatti2008_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, *, algorithm_mode: str = 'optimized') -> NDArray[np.float64]
 ```
 
 The dimensioned coagulation kernel via system state using Gatti (2008).
@@ -137,6 +139,7 @@ The dimensioned coagulation kernel via system state using Gatti (2008).
 - `particle_charge` (`Union[float, NDArray[np.float64]]`) — The charge of the particles [C].
 - `temperature` (`float`) — The temperature of the system [K].
 - `pressure` (`float`) — The pressure of the system [Pa].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
@@ -160,14 +163,14 @@ References:
   E - Statistical, Nonlinear, and Soft Matter Physics, 78(4).
   https://doi.org/10.1103/PhysRevE.78.046402
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L268-L332)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L310-L390)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_coulomb_kernel_gopalakrishnan2012_via_system_state
 
 *function*
 
 ```python
-def get_coulomb_kernel_gopalakrishnan2012_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float) -> NDArray[np.float64]
+def get_coulomb_kernel_gopalakrishnan2012_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, *, algorithm_mode: str = 'optimized') -> NDArray[np.float64]
 ```
 
 Gopalakrishnan (2012) dimensioned coagulation kernel via system state.
@@ -179,6 +182,7 @@ Gopalakrishnan (2012) dimensioned coagulation kernel via system state.
 - `particle_charge` (`Union[float, NDArray[np.float64]]`) — The charge of the particles [C].
 - `temperature` (`float`) — The temperature of the system [K].
 - `pressure` (`float`) — The pressure of the system [Pa].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
@@ -202,14 +206,14 @@ References:
   and Soft Matter Physics, 85(2).
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L335-L399)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L393-L473)
 
 ## particula.dynamics.coagulation.charged_dimensional_kernel.get_hard_sphere_kernel_via_system_state
 
 *function*
 
 ```python
-def get_hard_sphere_kernel_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float) -> NDArray[np.float64]
+def get_hard_sphere_kernel_via_system_state(particle_radius: Union[float, NDArray[np.float64]], particle_mass: Union[float, NDArray[np.float64]], particle_charge: Union[float, NDArray[np.float64]], temperature: float, pressure: float, *, algorithm_mode: str = 'optimized') -> NDArray[np.float64]
 ```
 
 The hard sphere dimensioned coagulation kernel via system state.
@@ -230,6 +234,7 @@ converted to the dimensioned kernel.
 - `particle_charge` (`Union[float, NDArray[np.float64]]`) — The charge of the particles [C].
 - `temperature` (`float`) — The temperature of the system [K].
 - `pressure` (`float`) — The pressure of the system [Pa].
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, tiled symmetric transport-reusing evaluation with automatic fallback to reference) or ``"reference"`` (original textbook path).
 
 **Returns**
 
@@ -250,4 +255,4 @@ References:
   equation (5) for the hard-sphere fit and its four coefficients.
   https://doi.org/10.1103/PhysRevE.85.026410
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L124-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/charged_dimensional_kernel.py#L133-L224)

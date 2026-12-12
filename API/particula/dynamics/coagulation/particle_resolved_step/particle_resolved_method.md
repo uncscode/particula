@@ -29,7 +29,7 @@ Calculate coagulation probabilities for sampled particle pairs.
 - (`Union[float, NDArray[np.float64]]`) — Probability (or array of probabilities) that collisions occur during
 - (`Union[float, NDArray[np.float64]]`) — the step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L358-L378)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L742-L762)
 
 ## particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method._final_coagulation_state
 
@@ -54,7 +54,7 @@ remaps merges so each small particle maps to one final large particle.
 
 - (`Tuple[NDArray[np.int64], NDArray[np.int64]]`) — Tuple of ``(small_indices, large_indices)`` with conflicts resolved.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L381-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L765-L799)
 
 ## particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method._interpolate_kernel
 
@@ -80,14 +80,48 @@ extrapolation outside the tabulated radius range.
 - (`RegularGridInterpolator`) — RegularGridInterpolator that maps ``[r_small, r_large]`` pairs to
 - (`RegularGridInterpolator`) — kernel values with safe bounds handling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L327-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L711-L739)
+
+## particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method._make_bilinear_interpolator
+
+*function*
+
+```python
+def _make_bilinear_interpolator(kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64]) -> tuple[Callable[[float, float], float], Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]]
+```
+
+Build exact NumPy scalar and vectorized 2D bilinear interpolators.
+
+Matches ``RegularGridInterpolator(method="linear", bounds_error=False,
+fill_value=0.0)`` on non-finite-cleaned ``kernel`` without per-call SciPy
+validation overhead.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L59-L127)
+
+## particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method._particle_resolved_step_optimized
+
+*function*
+
+```python
+def _particle_resolved_step_optimized(particle_radius: NDArray[np.float64], kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64], volume: float, time_step: float, random_generator: np.random.Generator, kernel_func: Optional[Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]] = None, kernel_index_func: Optional[Callable[[NDArray[np.int64], NDArray[np.int64]], NDArray[np.float64]]] = None, *, exact_pair_rates: Optional[NDArray[np.float64]] = None) -> NDArray[np.int64]
+```
+
+Optimized stochastic coagulation step with identical sampling law.
+
+Pre-groups active particles by bin, tracks consumed donor slots in an
+O(1)-lookup boolean array instead of scanning all particles and calling
+``np.setdiff1d`` on every bin pair, caches clean-bin extrema, and uses a
+zero-overhead NumPy bilinear interpolator. Preserves the exact bin-pair
+order, sorted candidate arrays, and RNG draw sequence of the reference.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L130-L418)
 
 ## particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method.get_particle_resolved_coagulation_step
 
 *function*
 
 ```python
-def get_particle_resolved_coagulation_step(particle_radius: NDArray[np.float64], kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64], volume: float, time_step: float, random_generator: np.random.Generator, kernel_func: Optional[Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]] = None, kernel_index_func: Optional[Callable[[NDArray[np.int64], NDArray[np.int64]], NDArray[np.float64]]] = None, *, exact_pair_rates: Optional[NDArray[np.float64]] = None) -> NDArray[np.int64]
+def get_particle_resolved_coagulation_step(particle_radius: NDArray[np.float64], kernel: NDArray[np.float64], kernel_radius: NDArray[np.float64], volume: float, time_step: float, random_generator: np.random.Generator, kernel_func: Optional[Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]] = None, kernel_index_func: Optional[Callable[[NDArray[np.int64], NDArray[np.int64]], NDArray[np.float64]]] = None, *, exact_pair_rates: Optional[NDArray[np.float64]] = None, algorithm_mode: str = 'optimized') -> NDArray[np.int64]
 ```
 
 Perform one stochastic coagulation step for a particle population.
@@ -107,13 +141,14 @@ indices describe which small particles merged into which large particles.
 - `kernel_func` (`Optional[Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]]`) (default: `None`) — Optional callable for direct kernel evaluation. When provided, it is called with ``(r_small, r_large)`` inputs and should return a 1D array of kernel values.
 - `exact_pair_rates` (`Optional[NDArray[np.float64]]`) (default: `None`) — Optional actual slot-pair matrix for both trial bounds and acceptance, with zero diagonal and units m³/s.
 - `kernel_index_func` (`Optional[Callable[[NDArray[np.int64], NDArray[np.int64]], NDArray[np.float64]]]`) (default: `None`) — Optional callable for direct kernel evaluation using particle indices. When provided, it is called with ``(small_index, large_index)`` arrays and should return a 1D array of kernel values. Takes precedence over ``kernel_func``.
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, pre-indexed bin members and NumPy bilinear interpolation with identical RNG sequence) or ``"reference"`` (original textbook per-bin scan and SciPy ``RegularGridInterpolator``).
 
 **Returns**
 
 - (`NDArray[np.int64]`) — Array of shape ``(n, 2)`` with ``[small_index, large_index]`` pairs
 - (`NDArray[np.int64]`) — describing coagulation events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L57-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L423-L708)
 
 ## particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method.get_particle_resolved_update_step
 
@@ -142,4 +177,4 @@ stored in ``gain``.
 
 - (`Tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]`) — Updated particle radii, loss, and gain arrays after coagulation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L15-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/particle_resolved_method.py#L19-L56)

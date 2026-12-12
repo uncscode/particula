@@ -55,7 +55,7 @@ print(kappa_val)
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L105-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L102-L139)
 
 ## particula.particles.properties.convert_kappa_volumes.get_solute_volume_from_kappa
 
@@ -75,13 +75,13 @@ The relation for κ-Köhler can be written as:
 
 **Parameters**
 
-- `volume_total` (`Union[float, np.ndarray]`) — Volume of the total solution (float or NDArray).
-- `kappa` (`Union[float, np.ndarray]`) — Kappa parameter (float or NDArray).
-- `water_activity` (`Union[float, np.ndarray]`) — Water activity (float or NDArray, 0 < aw ≤ 1).
+- `volume_total` (`Union[float, np.ndarray]`) — Volume of the total solution in m³.
+- `kappa` (`Union[float, np.ndarray]`) — Dimensionless hygroscopicity.
+- `water_activity` (`Union[float, np.ndarray]`) — Dimensionless water activity in [0, 1].
 
 **Returns**
 
-- (`Union[float, np.ndarray]`) — Solute volume (float or NDArray).
+- (`Union[float, np.ndarray]`) — Solute volume in m³ on the broadcast shape of the inputs.
 
 **Examples**
 
@@ -98,7 +98,7 @@ print(v_sol)
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L19-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L19-L58)
 
 ## particula.particles.properties.convert_kappa_volumes.get_water_volume_from_kappa
 
@@ -117,13 +117,13 @@ This uses κ-Köhler-type relations where:
 
 **Parameters**
 
-- `volume_solute` (`Union[float, NDArray[np.float64]]`) — Volume of solute (float or NDArray).
-- `kappa` (`Union[float, NDArray[np.float64]]`) — Kappa parameter (float or NDArray).
-- `water_activity` (`Union[float, NDArray[np.float64]]`) — Water activity (float or NDArray, 0 < aw ≤ 1).
+- `volume_solute` (`Union[float, NDArray[np.float64]]`) — Volume of solute in m³.
+- `kappa` (`Union[float, NDArray[np.float64]]`) — Dimensionless hygroscopicity.
+- `water_activity` (`Union[float, NDArray[np.float64]]`) — Dimensionless water activity in [0, 1]. Values at unity are capped just below unity before computing water volume.
 
 **Returns**
 
-- (`Union[float, NDArray[np.float64]]`) — Water volume (float or NDArray).
+- (`Union[float, NDArray[np.float64]]`) — Water volume in m³ on the broadcast shape of the inputs.
 
 **Examples**
 
@@ -140,7 +140,7 @@ print(v_water)
 >   representation of hygroscopic growth and cloud condensation nucleus
 >   activity." Atmos. Chem. Phys.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L63-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L61-L99)
 
 ## particula.particles.properties.convert_kappa_volumes.get_water_volume_in_mixture
 
@@ -179,4 +179,4 @@ print(v_water)
 >
 > - "Volume Fractions in Mixture Calculations," Standard Chemistry Texts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L145-L177)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/properties/convert_kappa_volumes.py#L142-L174)

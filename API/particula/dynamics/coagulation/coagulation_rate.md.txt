@@ -62,7 +62,7 @@ print(gain_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L178-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L222-L275)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_gain_rate_discrete
 
@@ -112,14 +112,14 @@ print(gain_val)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L57-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L76-L149)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_continuous
 
 *function*
 
 ```python
-def get_coagulation_loss_rate_continuous(radius: Union[float, NDArray[np.float64]], concentration: Union[float, NDArray[np.float64]], kernel: NDArray[np.float64]) -> Union[float, NDArray[np.float64]]
+def get_coagulation_loss_rate_continuous(radius: Union[float, NDArray[np.float64]], concentration: Union[float, NDArray[np.float64]], kernel: NDArray[np.float64], *, algorithm_mode: str = 'optimized') -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the coagulation loss rate via continuous integration.
@@ -134,6 +134,7 @@ the radius grid. The equation is:
 - `radius` (`Union[float, NDArray[np.float64]]`) — The particle radius array [m].
 - `concentration` (`Union[float, NDArray[np.float64]]`) — The particle distribution.
 - `kernel` (`NDArray[np.float64]`) — Coagulation kernel matrix (NDArray[np.float64]).
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, uses trapezoidal quadrature weights with matrix-vector contraction) or ``"reference"`` (original 2D trapezoid array evaluation).
 
 **Returns**
 
@@ -160,14 +161,14 @@ print(loss_cont)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L133-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L152-L219)
 
 ## particula.dynamics.coagulation.coagulation_rate.get_coagulation_loss_rate_discrete
 
 *function*
 
 ```python
-def get_coagulation_loss_rate_discrete(concentration: Union[float, NDArray[np.float64]], kernel: NDArray[np.float64]) -> Union[float, NDArray[np.float64]]
+def get_coagulation_loss_rate_discrete(concentration: Union[float, NDArray[np.float64]], kernel: NDArray[np.float64], *, algorithm_mode: str = 'optimized') -> Union[float, NDArray[np.float64]]
 ```
 
 Calculate the coagulation loss rate via a discrete summation approach.
@@ -181,6 +182,7 @@ summing over all size classes. The equation is:
 
 - `concentration` (`Union[float, NDArray[np.float64]]`) — The distribution of particles.
 - `kernel` (`NDArray[np.float64]`) — The coagulation kernel matrix (NDArray[np.float64]).
+- `algorithm_mode` (`str`) (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, uses matrix-vector contraction without allocating an outer-product matrix) or ``"reference"`` (original outer-product summation).
 
 **Returns**
 
@@ -204,4 +206,4 @@ print(loss)
 > - Seinfeld, J. H., & Pandis, S. N. (2016). Atmospheric chemistry and
 >   physics, Chapter 13, Equation 13.61.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L20-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/coagulation_rate.py#L24-L73)

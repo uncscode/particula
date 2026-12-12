@@ -11,7 +11,7 @@ Evaluate native material encounter laws on wet statistical member states.
 *function*
 
 ```python
-def _eligible_kernel(strategy, members, temperature, pressure, excluded_groups)
+def _eligible_kernel(strategy, members, temperature, pressure, excluded_groups, *, algorithm_mode='optimized')
 ```
 
 Evaluate dispersion only for physically possible weighted encounters.
@@ -19,7 +19,7 @@ Evaluate dispersion only for physically possible weighted encounters.
 Other material laws retain the complete parcel for density-dependent terms.
 A combined kernel can contain a nested dispersion strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L33-L71)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L36-L91)
 
 ## particula.dynamics.coagulation.statistical_kernel._get_weighted_rates
 
@@ -42,14 +42,14 @@ Multiply encounter rates by two nonnegative weights without squaring.
 - Weighted pair rates. Multiplication starts with the factor that offsets
 - the kernel's scale when weights differ greatly in magnitude.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L125-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L158-L177)
 
 ## particula.dynamics.coagulation.statistical_kernel.get_statistical_kernel
 
 *function*
 
 ```python
-def get_statistical_kernel(strategy, member_mass, density, charge, temperature, pressure, *, excluded_groups=None)
+def get_statistical_kernel(strategy, member_mass, density, charge, temperature, pressure, *, excluded_groups=None, algorithm_mode='optimized')
 ```
 
 Return the square encounter matrix for a parcel's wet member states.
@@ -63,13 +63,14 @@ Return the square encounter matrix for a parcel's wet member states.
 - `temperature` — Parcel temperature (K).
 - `pressure` — Parcel pressure (Pa).
 - `excluded_groups` (default: `None`) — Optional subgroup index per cohort, with -1 for unrestricted cohorts. A nonnegative index identifies subgroups with at most one physical member. Dispersion skips the undefined self encounters within such subgroups.
+- `algorithm_mode` (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
 - Pair encounter rates (m³/s), including equal-state encounters.
 - Counts and volume are applied separately by the event sampler.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L74-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L94-L155)
 
 ## particula.dynamics.coagulation.statistical_kernel.validate_statistical_kernel_strategy
 
@@ -90,4 +91,4 @@ Check the encounter law and its controls even in an empty parcel.
 - `TypeError` — If the supplied object is not a coagulation strategy.
 - `ValueError` — If its distribution mode, child laws or controls disagree.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L12-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/statistical_kernel.py#L15-L33)
