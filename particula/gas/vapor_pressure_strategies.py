@@ -227,10 +227,11 @@ class ConstantVaporPressureStrategy(VaporPressureStrategy):
         """Return the constant vapor pressure value.
 
         Args:
-            temperature: Not used.
+            temperature: Temperature in Kelvin. Only its shape is used.
 
         Returns:
-            The constant vapor pressure value in Pascals.
+            Vapor pressure in Pascals on the broadcast shape of the configured
+            pressure and input temperature.
 
         Examples:
             ``` py title="Constant Vapor Pressure Calculation"
@@ -239,8 +240,10 @@ class ConstantVaporPressureStrategy(VaporPressureStrategy):
             )
             ```
         """
-        # repeat the constant value for each element temperature
-        return np.full_like(temperature, self.vapor_pressure)
+        shape = np.broadcast_shapes(
+            np.shape(temperature), np.shape(self.vapor_pressure)
+        )
+        return np.full(shape, self.vapor_pressure, dtype=np.float64)
 
 
 class AntoineVaporPressureStrategy(VaporPressureStrategy):
