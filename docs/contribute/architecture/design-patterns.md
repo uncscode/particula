@@ -94,8 +94,34 @@ Benefits
 
 These rules make grep‑based discovery trivial and help LLMs auto‑suggest the correct object.
 
+## Algorithm modes (`algorithm_mode`)
+
+When a process or GPU kernel provides alternative numerical implementations,
+expose them through a consistent `algorithm_mode` keyword on both public
+process runnables (such as `Coagulation(..., algorithm_mode="optimized")`) and
+concrete GPU configurations (such as `CoagulationMechanismConfig`):
+
+- **`"optimized"` (default)**: an algebraically equivalent fast implementation
+  of the same physical model and sampling law (agreeing within fp64 rounding
+  tolerance), with explicit fallback to the reference formula outside its
+  qualified normal range.
+- **`"reference"`**: the direct, textbook implementation kept intact for
+  scientific readability, equation-by-equation auditing, exact pre-optimization
+  reproduction, and A/B benchmarking.
+- **Approximate or regime-restricted implementations**: methods that change the
+  physical model, trade numerical accuracy for speed, or apply only within a
+  specific concentration, size, or charge regime must be added as **explicitly
+  named opt-in modes** with preflight domain-of-validity checks rather than
+  folded into `"optimized"`.
+
+Prepared plans and checkpoints record non-default `algorithm_mode` selections
+so saved states cannot silently resume under a different numerical path.
+
 ## Future evolution
 
-Performance work (Numba/C++) will follow the “replace the function, keep the interface” rule—strategies will automatically inherit the speed‑ups without further changes.
+Performance work (Warp/Numba/C++) follows the "retain the reference, keep the
+interface" rule—strategies and processes automatically inherit algebraically
+equivalent speed-ups under `algorithm_mode="optimized"` while keeping
+`algorithm_mode="reference"` callable for verification.
 
 ---

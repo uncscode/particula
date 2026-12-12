@@ -11,7 +11,7 @@ from particula.dynamics.coagulation.statistical_coagulation import (
 )
 from particula.gpu.dynamics.van_der_waals import CaptureData
 from particula.gpu.kernels._statistical_coagulation_rate import (
-    pair_statistical_rate,
+    pair_statistical_rate_for_mode,
 )
 
 _DEBIT_TOLERANCE = wp.constant(wp.float64(DEBIT_RELATIVE_TOLERANCE))
@@ -192,6 +192,7 @@ def _propensity(
     forcing: Forcing,
     mask: wp.int32,
     capture: CaptureData,
+    use_optimized: wp.int32,
 ):
     """Return this unordered cohort pair's event intensity (s⁻¹)."""
     first_count = state.count[box, first]
@@ -216,7 +217,7 @@ def _propensity(
         if represented <= wp.float64(1.0):
             return wp.float64(0.0)
         first_weight *= (represented - wp.float64(1.0)) / represented
-    rate = pair_statistical_rate(
+    rate = pair_statistical_rate_for_mode(
         mask,
         race.radius[box, first],
         race.radius[box, second],
@@ -230,6 +231,7 @@ def _propensity(
         forcing.fluid_density[box],
         race.settling_density[box],
         capture,
+        use_optimized,
     )
     return _scaled_pair_rate(
         rate, first_weight, second_weight, forcing.volume[box]
@@ -244,6 +246,7 @@ def row_hazards(
     forcing: Forcing,
     mask: wp.int32,
     capture: CaptureData,
+    use_optimized: wp.int32,
 ):
     """Sum exact upper-triangle intensities using one worker per live row."""
     box, first = wp.tid()
@@ -253,7 +256,15 @@ def row_hazards(
     if state.count[box, first] > wp.float64(0.0):
         for second in range(first, race.extent[box]):
             term = _propensity(
-                box, first, second, state, race, forcing, mask, capture
+                box,
+                first,
+                second,
+                state,
+                race,
+                forcing,
+                mask,
+                capture,
+                use_optimized,
             )
             if not wp.isfinite(term) or term < wp.float64(0.0):
                 wp.atomic_min(race.status, box, -3)
@@ -300,6 +311,7 @@ def _select_pair(
     forcing: Forcing,
     mask: wp.int32,
     capture: CaptureData,
+    use_optimized: wp.int32,
 ):
     """Invert the ordered row and pair CDFs at one event-rate threshold."""
     first = int(-1)
@@ -318,7 +330,15 @@ def _select_pair(
     if first >= 0:
         for slot in range(first, race.extent[box]):
             term = _propensity(
-                box, first, slot, state, race, forcing, mask, capture
+                box,
+                first,
+                slot,
+                state,
+                race,
+                forcing,
+                mask,
+                capture,
+                use_optimized,
             )
             if term > wp.float64(0.0):
                 second = slot
@@ -491,6 +511,7 @@ def select_and_collide(
     forcing: Forcing,
     mask: wp.int32,
     capture: CaptureData,
+    use_optimized: wp.int32,
     key: wp.array(dtype=wp.uint64),
     counter: wp.array(dtype=wp.uint64),
     duration: wp.float64,
@@ -513,7 +534,7 @@ def select_and_collide(
     cursor = counter[box]
     target = _ticket(key[box], cursor) * race.rate[box]
     first, second = _select_pair(
-        box, target, state, race, forcing, mask, capture
+        box, target, state, race, forcing, mask, capture, use_optimized
     )
     if second < 0:
         race.status[box] = -3

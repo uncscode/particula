@@ -81,6 +81,25 @@ both complete rates. Do not add a charged term merely to obtain an allowed
 combination. Mechanisms normalize to the table's order; duplicates and unknown
 identifiers reject before particle access.
 
+`algorithm_mode` accepts `"optimized"` (default) or `"reference"`:
+
+- `"optimized"` computes gas viscosity and molecular mean free path once per
+  parcel (`+16` bytes per box, refreshed on every step, substep, and captured
+  replay), evaluates charged Brownian pair rates from precomputed slot
+  transport properties with exact per-model zero-charge-product limits, and
+  traverses active unordered pairs via an exact upper-triangle bijection. Both
+  upper-bound construction and candidate selection share the same evaluation
+  path, preserving majorant validity bit-for-bit; pairs outside the qualified
+  normal finite range automatically fall back to the reference
+  `charged_kernel_wp`. Across 327,680 pairs spanning 200–320 K and 40–105 kPa,
+  maximum relative difference from `"reference"` is ≤ 1.5 × 10⁻¹⁵.
+- `"reference"` executes the textbook per-slot and per-pair path
+  (`charged_kernel_wp` / `_total_pair_rate`) without per-parcel gas hoisting
+  for scientific readability, auditing, and exact pre-optimization comparison.
+  Prepared simulations record non-default `algorithm_mode` values in their plan
+  and checkpoint metadata so `"reference"` and `"optimized"` checkpoints cannot
+  silently cross-resume.
+
 Only `particle_resolved` is supported. Positive concentration is represented
 count, and must be equal within each physical box, including non-unit counts.
 Unequal weights, discrete populations and continuous PDFs are unsupported.

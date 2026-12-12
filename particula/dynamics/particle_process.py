@@ -773,15 +773,21 @@ class Coagulation(_NativeBatchRunnable):
         self,
         coagulation_strategy: CoagulationStrategyABC,
         *,
+        algorithm_mode: str = "optimized",
         statistical_flank_intervals=1,
         statistical_sampler="full_pairs",
         statistical_max_events=DEFAULT_MAX_EVENTS,
         statistical_max_pair_evaluations=DEFAULT_MAX_PAIR_EVALUATIONS,
     ):
-        """Bind the physical kernel and statistical collision work limits.
+        """Bind the physical kernel, algorithm mode, and statistical limits.
 
         Args:
             coagulation_strategy: Native coagulation mechanism or combination.
+            algorithm_mode: Implementation mode for device-resident evaluation:
+                ``"optimized"`` (default, algebraically equivalent fast path
+                with per-parcel gas reuse and exact zero-charge-product limits)
+                or ``"reference"`` (textbook per-pair evaluation for
+                readability, auditing, and exact pre-optimization comparison).
             statistical_flank_intervals: Minimum equal-number subdivisions of
                 each original statistical mass flank.
             statistical_sampler: "full_pairs" evaluates all active pairs.
@@ -794,7 +800,15 @@ class Coagulation(_NativeBatchRunnable):
                 rate diagnostic. For size_first execution, it bounds proposed
                 collisions per box per substep, including rejections.
         """
+        if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
         self.coagulation_strategy = coagulation_strategy
+        self.algorithm_mode = algorithm_mode
         self.statistical_flank_intervals = statistical_flank_intervals
         self.statistical_sampler = statistical_sampler
         self.statistical_max_events = statistical_max_events

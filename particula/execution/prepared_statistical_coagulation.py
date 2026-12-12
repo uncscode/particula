@@ -37,7 +37,10 @@ def _get_plan(process):
 
     strategy = process.coagulation_strategy
     validate_statistical_kernel_strategy(strategy)
-    plan = _plan_coagulation_mechanisms(strategy)
+    plan = _plan_coagulation_mechanisms(
+        strategy,
+        algorithm_mode=getattr(process, "algorithm_mode", "optimized"),
+    )
     controls = tuple(
         (name, getattr(process, "statistical_" + name))
         for name in ("flank_intervals", "max_events", "max_pair_evaluations")
@@ -190,6 +193,7 @@ class PreparedStatisticalCoagulation(StatisticalSession):
         carrier = WarpStatisticalCoagulation(
             particles,
             sampler=plan.values.get("sampler", "full_pairs"),
+            algorithm_mode=plan.values.get("algorithm_mode", "optimized"),
             stream_keys=stream_keys,
             device=device.native,
             **controls,
@@ -368,9 +372,18 @@ def validate_checkpoint(saved):
         raise ValueError("statistical ledger and outer clock disagree")
     _validate_forcing(saved.gas, saved.environment, n_boxes)
     options = state["options"]
-    sampler = "size_first" if len(options) == 5 else "full_pairs"
+    sampler = (
+        "size_first" if len(options) >= 5 and options[4] == 1 else "full_pairs"
+    )
     if sampler != saved.process.values.get("sampler", "full_pairs"):
         raise ValueError("inconsistent statistical sampler in checkpoint")
+    algorithm_mode = "reference" if len(options) == 6 else "optimized"
+    if algorithm_mode != saved.process.values.get(
+        "algorithm_mode", "optimized"
+    ):
+        raise ValueError(
+            "inconsistent statistical algorithm_mode in checkpoint"
+        )
     if policy is not None and options[3] != policy.max_device_bytes:
         raise ValueError("inconsistent statistical memory ceiling")
     names = ("flank_intervals", "max_events", "max_pair_evaluations")

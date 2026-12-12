@@ -24,6 +24,8 @@ CHARGED_HARD_SPHERE_MECHANISM_FLAG = 2
 SEDIMENTATION_SP2016_MECHANISM_FLAG = 4
 TURBULENT_SHEAR_ST1956_MECHANISM_FLAG = 8
 
+COAGULATION_ALGORITHM_MODES = ("optimized", "reference")
+
 _COAGULATION_MECHANISM_FLAGS = MappingProxyType(
     {
         VAN_DER_WAALS_MECHANISM: VAN_DER_WAALS_MECHANISM_FLAG,
@@ -48,6 +50,11 @@ class CoagulationMechanismConfig:
             Nondefault selection requires the charged mechanism.
         hamaker_constant: Effective dispersion constant across air [J].
         relative_permittivity: Static relative permittivity of both spheres.
+        algorithm_mode: Kernel evaluation mode: ``"optimized"`` (default,
+            per-parcel gas reuse, transport-reusing charged rates with exact
+            zero-charge-product limits, and exact fallback outside its
+            qualified normal range) or ``"reference"`` (textbook per-pair
+            evaluation for readability and exact pre-optimization comparison).
     """
 
     mechanisms: tuple[str, ...] | None = None
@@ -55,6 +62,7 @@ class CoagulationMechanismConfig:
     charged_model: str = "hard_sphere"
     hamaker_constant: float | None = None
     relative_permittivity: float | None = None
+    algorithm_mode: str = "optimized"
 
 
 @dataclass(frozen=True)
@@ -65,6 +73,7 @@ class _ResolvedCoagulationMechanismConfig:
     distribution_type: str
     mask: int
     charged_model: int = 0
+    algorithm_mode: str = "optimized"
 
 
 def _validate_dispersion_config(config, seen):
@@ -84,6 +93,19 @@ def _validate_dispersion_config(config, seen):
         or config.relative_permittivity is not None
     ):
         raise ValueError("dispersion material constants require van_der_waals")
+
+
+def _validate_algorithm_mode(algorithm_mode: object) -> str:
+    """Validate the coagulation kernel algorithm mode."""
+    if (
+        not isinstance(algorithm_mode, str)
+        or algorithm_mode not in COAGULATION_ALGORITHM_MODES
+    ):
+        raise ValueError(
+            "Unknown coagulation algorithm_mode; expected 'optimized' or "
+            "'reference'."
+        )
+    return algorithm_mode
 
 
 def resolve_coagulation_mechanism_config(
@@ -115,6 +137,7 @@ def resolve_coagulation_mechanism_config(
     )
     if config.charged_model not in models:
         raise ValueError("Unknown charged coagulation model")
+    algorithm_mode = _validate_algorithm_mode(config.algorithm_mode)
     mechanisms = config.mechanisms
     if mechanisms is None:
         mechanisms = (BROWNIAN_MECHANISM,)
@@ -155,6 +178,7 @@ def resolve_coagulation_mechanism_config(
         mask=sum(
             _COAGULATION_MECHANISM_FLAGS[item] for item in normalized_mechanisms
         ),
+        algorithm_mode=algorithm_mode,
     )
 
 

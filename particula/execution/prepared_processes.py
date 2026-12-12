@@ -283,10 +283,15 @@ def _plan_coagulation(process: Any, aerosol: Aerosol) -> _ProcessPlan:
             raise ValueError(
                 "Brownian GPU coagulation requires equal active counts"
             )
-    return _plan_coagulation_mechanisms(process.coagulation_strategy)
+    return _plan_coagulation_mechanisms(
+        process.coagulation_strategy,
+        algorithm_mode=getattr(process, "algorithm_mode", "optimized"),
+    )
 
 
-def _plan_coagulation_mechanisms(strategy: Any) -> _ProcessPlan:  # noqa: C901
+def _plan_coagulation_mechanisms(  # noqa: C901
+    strategy: Any, *, algorithm_mode: str = "optimized"
+) -> _ProcessPlan:
     """Freeze native GPU collision laws independently of the sampling method."""
     from particula.dynamics import (
         BrownianCoagulationStrategy,
@@ -360,9 +365,16 @@ def _plan_coagulation_mechanisms(strategy: Any) -> _ProcessPlan:  # noqa: C901
             raise ValueError(
                 "CPU kernel interpolation controls have no GPU equivalent"
             )
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     # Preserve the existing Brownian/charged checkpoint signatures.
     if mechanisms not in (["brownian"], ["charged_hard_sphere"]):
         values["mechanisms"] = tuple(sorted(mechanisms))
+    if algorithm_mode != "optimized":
+        values["algorithm_mode"] = algorithm_mode
     return _ProcessPlan("coagulation", tuple(values.items()))
 
 
@@ -548,6 +560,7 @@ def _get_coagulation_mechanism(plan):
         charged_model=model or "hard_sphere",
         hamaker_constant=plan.values.get("hamaker_constant"),
         relative_permittivity=plan.values.get("relative_permittivity"),
+        algorithm_mode=plan.values.get("algorithm_mode", "optimized"),
     )
 
 
