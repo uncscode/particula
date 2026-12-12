@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import polars as pl
 import warp as wp
 from particula import Aerosol
 from particula.dynamics import Coagulation, TurbulentShearCoagulationStrategy
@@ -156,9 +156,9 @@ def run_case(name, slots, boxes, seed, steps, physical=False):
                         **{f"n{j}": int(bins[j]) for j in range(1, 9)},
                     )
                 )
-    frame = pd.DataFrame(rows)
-    frame["case"] = name
-    frame["slots"] = slots
+    frame = pl.DataFrame(rows).with_columns(
+        case=pl.lit(name), slots=pl.lit(slots)
+    )
     return frame, dict(
         name=name,
         slots=slots,
@@ -173,12 +173,14 @@ def run_case(name, slots, boxes, seed, steps, physical=False):
 def summarize(raw, fine, rng):
     """Resample whole boxes jointly for total number and rare-class counts."""
     rows = []
-    for (name, k), group in pd.concat([raw, fine]).groupby(["case", "K"]):
+    # Bootstrap in key order, preserving box order within keys.
+    groups = pl.concat([raw, fine]).sort("case", "K", maintain_order=True)
+    for (name, k), group in groups.group_by("case", "K", maintain_order=True):
         n = len(group)
-        slots = int(group.slots.iloc[0])
+        slots = int(group["slots"][0])
         values = group[["total", "n8"]].to_numpy() / slots
         avg_tot, avg8 = values.mean(axis=0)
-        counts = int((group.n8 > 0).sum())
+        counts = int((group["n8"] > 0).sum())
         # Joint box bootstrap propagates the fitted clock into the tail ratio.
         bs = values[rng.integers(n, size=(4000, n))].mean(axis=1)
 
@@ -196,14 +198,14 @@ def summarize(raw, fine, rng):
                 boxes=n,
                 total=avg_tot,
                 n8=avg8,
-                n8_count=group.n8.sum(),
+                n8_count=group["n8"].sum(),
                 n8_low=ci8[0],
                 n8_high=ci8[1],
                 matched_constant=matched(avg_tot),
                 ratio=avg8 / matched(avg_tot),
                 ratio_low=cir[0],
                 ratio_high=cir[1],
-                ge8=group.ge8.mean() / slots,
+                ge8=group["ge8"].mean() / slots,
                 with8=counts,
                 detection=counts / n,
                 p_low=interval.low,
@@ -216,21 +218,26 @@ def summarize(raw, fine, rng):
 def threshold_counts(physical, physical_ref, rng):
     """Count all drops reaching the specified minimum mass, per litre."""
     physical_rows = []
-    for (k, group), threshold, minutes in zip(
-        physical.groupby("K"), [4, 8], [16, 90], strict=True
+    for ((k,), group), threshold, minutes in zip(
+        physical.sort("K", maintain_order=True).group_by(
+            "K", maintain_order=True
+        ),
+        [4, 8],
+        [16, 90],
+        strict=True,
     ):
-        reported = physical_ref[
-            (physical_ref.mass_class == threshold)
-            & np.isclose(physical_ref.K, k)
-        ].iloc[0]
+        reported = physical_ref.filter(
+            pl.col("mass_class") == threshold,
+            np.isclose(physical_ref["K"].to_numpy(), k),
+        )["shear_ge"].item()
         count = (
-            group.ge8
+            group["ge8"]
             if threshold == 8
-            else group.total - group.n1 - group.n2 - group.n3
+            else group["total"] - group["n1"] - group["n2"] - group["n3"]
         )
         n = len(count)
         per_litre = DENSITY / 1000
-        samples = count.to_numpy() * per_litre / group.slots.to_numpy()
+        samples = count.to_numpy() * per_litre / group["slots"].to_numpy()
         means = samples[rng.integers(n, size=(4000, n))].mean(axis=1)
         constant_ge = (4 * k / (1 + 4 * k)) ** (threshold - 1) / (1 + 4 * k)
         physical_rows.append(
@@ -243,7 +250,7 @@ def threshold_counts(physical, physical_ref, rng):
                 cuda_per_L=samples.mean(),
                 low_per_L=np.quantile(means, 0.025),
                 high_per_L=np.quantile(means, 0.975),
-                shear_theory_per_L=per_litre * reported.shear_ge,
+                shear_theory_per_L=per_litre * reported,
                 constant_per_L=per_litre * constant_ge,
                 paper_approx_per_L=100,
             )
@@ -268,33 +275,41 @@ def simulate():
         case_info.append(info)
     physical, info = run_case("physical", 1024, 768, 17007, 3, physical=True)
     case_info.append(info)
-    raw = pd.concat(tables, ignore_index=True)
-    fine = raw[raw.case.isin(["large_fine_a", "large_fine_b"])].copy()
-    fine["case"] = "large_fine_pooled"
+    raw = pl.concat(tables)
+    fine = raw.filter(
+        pl.col("case").is_in(["large_fine_a", "large_fine_b"])
+    ).with_columns(case=pl.lit("large_fine_pooled"))
     rng = np.random.default_rng(20261121)
     summary = summarize(raw, fine, rng)
-    reference_rows = pd.DataFrame(
+    reference_rows = pl.DataFrame(
         [row for n in (32, 64, 128) for row in reference(n)]
     )
-    narrow = reference_rows.query("cutoff == 64")
-    wide = reference_rows.query("cutoff == 128")
-    np.testing.assert_allclose(narrow.shear, wide.shear, rtol=1e-10, atol=1e-16)
-    np.testing.assert_allclose(wide.mass_sum, 1, atol=1e-12, rtol=0)
-    physical_ref = pd.DataFrame(reference(128, [960 * CLOCK, 5400 * CLOCK]))
+    narrow = reference_rows.filter(cutoff=64)
+    wide = reference_rows.filter(cutoff=128)
+    np.testing.assert_allclose(
+        narrow["shear"], wide["shear"], rtol=1e-10, atol=1e-16
+    )
+    np.testing.assert_allclose(wide["mass_sum"], 1, atol=1e-12, rtol=0)
+    physical_ref = pl.DataFrame(reference(128, [960 * CLOCK, 5400 * CLOCK]))
     physical_rows = threshold_counts(physical, physical_ref, rng)
-    markers = pd.read_csv(MARKERS)
-    markers["abundance"] = 10 ** ((290 - markers.y_px) * 5 / 563)
-    last = fine.query("K == 0.09")
+    markers = pl.read_csv(MARKERS)
+    markers = markers.with_columns(
+        abundance=10.0 ** ((290 - pl.col("y_px")) * 5 / 563)
+    )
+    last = fine.filter(K=0.09)
     spectrum = (
-        last[[f"n{i}" for i in range(1, 9)]] / last.slots.to_numpy()[:, None]
+        last[[f"n{i}" for i in range(1, 9)]].to_numpy()
+        / last["slots"].to_numpy()[:, None]
     )
     return dict(
         device=wp.get_device("cuda:0").name,
         cases=case_info,
-        reference=reference_rows.to_dict("records"),
-        summary=pd.DataFrame(summary).to_dict("records"),
-        physical=pd.DataFrame(physical_rows).to_dict("records"),
-        markers=markers.to_dict("records"),
-        mean=spectrum.mean().tolist(),
-        halfwidth=(1.96 * spectrum.std() / np.sqrt(len(last))).tolist(),
+        reference=reference_rows.to_dicts(),
+        summary=pl.DataFrame(summary).to_dicts(),
+        physical=pl.DataFrame(physical_rows).to_dicts(),
+        markers=markers.to_dicts(),
+        mean=spectrum.mean(axis=0).tolist(),
+        halfwidth=(
+            1.96 * spectrum.std(axis=0, ddof=1) / np.sqrt(len(last))
+        ).tolist(),
     )

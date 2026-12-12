@@ -5,7 +5,7 @@
 #
 # Start with 600 drops/cm³ and 1.5 g/m³ of water. The turbulent dissipation stays fixed while each merger changes the radii available for the next encounter. Seven CUDA ensembles vary the box volume, seed, time step or observation time. The CPU reference integrates the authors’ discrete mass balance and evaluates the constant-rate solution independently.
 #
-# Use the downloadable ZIP for a standalone run with Particula, Warp, NumPy, SciPy, pandas and Matplotlib. The documentation renderer can also replot its saved numerical results on CPU. Inspect the exact eightfold class at the last time in Figure 2 before comparing it with the paper’s separate cumulative thresholds.
+# Use the downloadable ZIP for a standalone run with Particula, Warp, NumPy, SciPy, Polars and Matplotlib. The documentation renderer can also replot its saved numerical results on CPU. Inspect the exact eightfold class at the last time in Figure 2 before comparing it with the paper’s separate cumulative thresholds.
 
 # %%
 import matplotlib.pyplot as plt
