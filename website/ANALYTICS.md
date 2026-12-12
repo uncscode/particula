@@ -1,9 +1,38 @@
 # Site analytics for Particula maintainers
 
-The **Particula Documentation** GA4 web stream covers
-`https://uncscode.github.io/particula/`. Its public measurement ID is
+Use the **Particula Documentation** GA4 web stream for
+`https://particula.science/`. Its public measurement ID is
 `G-L6FHQY4H4D` and its numeric stream ID is `16437100883`.
 The site uses the Google tag directly. A Tag Manager container is unnecessary.
+
+## Move reporting to particula.science
+
+Before switching hosts, save a final report for the GitHub Pages site.
+Keep the old Search Console property for historical comparisons. Record
+the transition date and check the first complete day on the new host
+before comparing traffic. The local report filters by hostname, so use
+the new collection start date for `--activation`. Replay old snapshots
+with `--replay`. Browser cookies and the Visit analytics preference are
+origin-specific. Returning readers may appear as new users and may need
+to set their preference again.
+
+1. In GA4, open **Admin → Data streams → Particula Documentation** and
+   [edit the stream URL](https://support.google.com/analytics/answer/9304776)
+   to `https://particula.science/`. Keep the same stream, measurement ID
+   and GitHub Actions variable. Check Realtime for events on the new host.
+   Replace old hostname and path filters in dashboards and scheduled reports.
+2. Verify the new URL-prefix property in Search Console. Check that the
+   verification file in `website/public/` is served at the site root.
+   Grant the reporting identity access and point the Search Console
+   connector at the new property. Submit the sitemap index and inspect
+   the homepage and a study. The previous property includes a path, so
+   [Change of Address](https://support.google.com/webmasters/answer/9370220)
+   is unavailable. Check redirects for old links and monitor indexing.
+3. Check Google Ads final URLs, mobile URLs, sitelinks and tracking templates.
+   Replace the old host and project prefix with the new root, preserving
+   the rest of each path, query and fragment. Test the HTTPS destinations
+   directly before sending traffic. Google Ads can reject
+   [cross-domain redirects](https://support.google.com/adspolicy/answer/16428020).
 
 ## Read the GA4 dashboard
 
@@ -94,7 +123,7 @@ limits. Replay works offline using only the Python standard library.
 `--end YYYY-MM-DD` fixes the last complete date. The default is yesterday
 in the property time zone. The first period can be shorter after activation.
 A preceding period is included once both full 28-day windows were collected.
-Use `--study /particula/studies/.../` to examine another worked study.
+Use `--study /studies/.../` to examine another worked study.
 `--method-dimension` selects a compatible alternative share-method API name.
 
 The report ranks pages by views, counts visits as site-wide sessions, and
@@ -109,10 +138,10 @@ and a comparable period before editing.
 ## Track discovery of Particula Helper
 
 In Google Search Console, select the URL-prefix property
-`https://uncscode.github.io/particula/`. After deployment, use the Sitemaps
-report to check the [sitemap index](https://uncscode.github.io/particula/sitemap-index.xml).
+`https://particula.science/`. After deployment, use the Sitemaps
+report to check the [sitemap index](https://particula.science/sitemap-index.xml).
 In the Search results report, filter pages by URLs containing
-`/particula/guide/agent-plugins/`. Review the queries, impressions, and clicks
+`/guide/agent-plugins/`. Review the queries, impressions, and clicks
 for the landing page and each host guide.
 
 In GA4, filter sessions to Organic Search and inspect paths from the homepage

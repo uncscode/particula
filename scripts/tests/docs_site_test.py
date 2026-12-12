@@ -13,8 +13,8 @@ def test_links_use_base_for_complete_site():
     """All migrated links use the local base; fenced code stays untouched."""
     text = "[First run](getting-started/first-simulation.md)\n[Other](processes/wall-loss.md)\n```python\nprint('[x](fake.md)')\n```"
     result = site.rewrite_links(text, "docs/guide/index.md")
-    assert "](/particula/guide/getting-started/first-simulation/)" in result
-    assert "[Other](/particula/guide/processes/wall-loss/)" in result
+    assert "](/guide/getting-started/first-simulation/)" in result
+    assert "[Other](/guide/processes/wall-loss/)" in result
     assert "print('[x](fake.md)')" in result
 
 
@@ -24,7 +24,7 @@ def test_guide_embeds_saved_figure_from_local_result_bundle():
         "![Calibration](../../../website/results/demo/figure-1.png)",
         "docs/guide/processes/demo.md",
     )
-    assert result == "![Calibration](/particula/results/demo/figure-1.png)"
+    assert result == "![Calibration](/results/demo/figure-1.png)"
 
 
 def test_study_table_links_to_the_published_csv():
@@ -33,17 +33,17 @@ def test_study_table_links_to_the_published_csv():
         "[Spectra](../../../../website/public/study-data/demo/spectra.csv)",
         "docs/studies/literature/demo/index.md",
     )
-    assert result == "[Spectra](/particula/study-data/demo/spectra.csv)"
+    assert result == "[Spectra](/study-data/demo/spectra.csv)"
 
 
 def test_figures_are_visible_and_stdout_is_escaped():
     """Figures are visible and stdout is escaped."""
     result = site.output_markdown(
         [{"image": "plot.png"}, {"text": "<script>bad()</script>"}],
-        "/particula/results/demo",
+        "/results/demo",
         "Example",
     )
-    assert '<img src="/particula/results/demo/plot.png"' in result
+    assert '<img src="/results/demo/plot.png"' in result
     assert "&lt;script&gt;" in result
     assert "<details>" not in result
 
@@ -217,7 +217,7 @@ def test_progress_updates_collapse_without_hiding_scientific_results():
             {"text": "\x1b[32m" + progress + "\x1b[0m\nMass conserved: True\n"},
             {"image": "plot.png"},
         ],
-        "/particula/results/demo",
+        "/results/demo",
         "Example",
     )
     assert result.count("<summary>Execution progress</summary>") == 1
@@ -238,15 +238,29 @@ def test_same_site_absolute_links_are_validated_locally(tmp_path):
     target.parent.mkdir()
     target.write_text('<h1 id="known">Guide</h1>')
     page.write_text(
-        '<a href="https://uncscode.github.io/particula/missing/">Missing</a>'
-        '<a href="https://uncscode.github.io/particula/guide/#lost">Lost</a>'
-        '<a href="https://uncscode.github.io/particula/guide/#known">Good</a>'
+        '<a href="https://particula.science/missing/">Missing</a>'
+        '<a href="https://particula.science/guide/#lost">Lost</a>'
+        '<a href="https://particula.science/guide/#known">Good</a>'
     )
     pages = {p: site.Links(p.read_text()) for p in (page, target)}
     errors = site.check_rendered_links(tmp_path, pages)
     assert len(errors) == 2
     assert any("Missing target" in error for error in errors)
     assert any("Missing anchor" in error for error in errors)
+
+
+def test_old_host_and_mounted_assets_cannot_silently_pass(tmp_path):
+    """Catch old project links while allowing sibling GitHub Pages sites."""
+    page = tmp_path / "index.html"
+    links = site.Links(
+        '<a href="https://uncscode.github.io/particula/guide/">Guide</a>'
+        '<a href="https://uncscode.github.io/another-project/">Other</a>'
+        '<iframe src="/particula/study-data/movie.html"></iframe>'
+    )
+    errors = site.check_rendered_links(tmp_path, {page: links})
+    assert len(errors) == 2
+    assert any("Old site URL" in error for error in errors)
+    assert any("Missing target /particula/" in error for error in errors)
 
 
 def test_search_and_sitemaps_reject_redirect_and_archive_pages(tmp_path):
@@ -264,12 +278,13 @@ def test_search_and_sitemaps_reject_redirect_and_archive_pages(tmp_path):
     target.parent.mkdir()
     target.write_text("<html data-particula-redirect></html>")
     (tmp_path / "sitemap-0.xml").write_text(
-        "<urlset><url><loc>https://uncscode.github.io/particula/old/</loc>"
-        "</url></urlset>"
+        "<urlset><url><loc>https://particula.science/old/</loc>"
+        "</url><url><loc>https://example.org/old/</loc></url></urlset>"
     )
     errors = site.check_discovery(
         tmp_path, {target: site.Links(target.read_text())}
     )
+    assert any("Unexpected sitemap origin" in error for error in errors)
     assert any("Archive indexed" in error for error in errors)
     assert any("Redirect indexed" in error for error in errors)
 
@@ -332,7 +347,7 @@ def test_example_links_open_illustrated_page(monkeypatch):
     result = site.rewrite_links(
         "[Tutorial](prepared/example.py)", "docs/examples/gpu/index.md"
     )
-    assert result == "[Tutorial](/particula/examples/gpu/prepared/example/)"
+    assert result == "[Tutorial](/examples/gpu/prepared/example/)"
     assert "downloads" not in result
 
 
@@ -382,7 +397,7 @@ def test_llms_index_checks_published_file_and_repository_targets(
         "# Particula\n\n"
         "- [Guide](https://raw.githubusercontent.com/uncscode/particula/"
         "main/docs/guide.md)\n"
-        "- [API](https://uncscode.github.io/particula/api/)\n"
+        "- [API](https://particula.science/api/)\n"
     )
     source = public / "llms.txt"
     published = dist / "llms.txt"

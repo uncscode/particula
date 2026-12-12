@@ -11,8 +11,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-BASE = "/particula/"
-HOST = "uncscode.github.io"
+BASE = "/"
+HOST = "particula.science"
 STUDY = BASE + "studies/tutorials/first_cpu_workflow/"
 INSTALL = BASE + "guide/getting-started/installation/"
 GUIDE = BASE + "guide/getting-started/first-simulation/"
@@ -577,7 +577,7 @@ def main(argv=None):
         parser.error(
             "Supply --timezone and --activation to define collection coverage."
         )
-    if not re.fullmatch(r"/particula/[\w/-]+/", args.study):
+    if not re.fullmatch(r"/studies/(?:[\w-]+/)+", args.study):
         parser.error(
             "--study must be an exact Particula page path ending in /."
         )

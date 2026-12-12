@@ -29,7 +29,7 @@ Paste this into a chat with the assistant you want to use:
 
 ```text
 Install Particula Agent Skills for this assistant using its official guide:
-https://uncscode.github.io/particula/guide/agent-plugins/
+https://particula.science/guide/agent-plugins/
 Follow the instructions for this host and verify the plugin is available.
 If I need to use a menu or start a new chat, tell me the exact next step.
 ```

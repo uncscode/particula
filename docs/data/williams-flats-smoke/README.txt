@@ -7,7 +7,7 @@ spectra, two heater measurements and elemental ratios to compare aging
 pathways. The CCN and optical measurements provide independent comparisons.
 
 Study and worked figures
-https://uncscode.github.io/particula/studies/literature/williams-flats-smoke/
+https://particula.science/studies/literature/williams-flats-smoke/
 
 Original study and supporting information
 https://doi.org/10.1029/2022GL099175
@@ -16,7 +16,7 @@ Aircraft aerosol data and instrument attribution
 https://doi.org/10.5067/ASDC/FIREXAQ_Aerosol_AircraftInSitu_DC8_Data_1
 
 Compact model, data and replay instructions
-https://uncscode.github.io/particula/study-data/williams-flats-smoke/replay.zip
+https://particula.science/study-data/williams-flats-smoke/replay.zip
 
 The archive's flight-files.csv identifies the original instrument files,
 revisions, source URLs and checksums. Its README.md maps the observations

@@ -55,12 +55,12 @@
   mask: var(--card-icon) center / contain no-repeat;
 }
 :root[data-has-hero] .sl-link-card {
-  [href$="/guide/"] { --card-icon: url('/particula/topic-icons/model.svg'); }
-  [href$="/studies/"] { --card-icon: url('/particula/topic-icons/research.svg'); }
-  [href$="/theory/"] { --card-icon: url('/particula/topic-icons/distribution.svg'); }
-  [href$="/api/"] { --card-icon: url('/particula/topic-icons/custom.svg'); }
-  [href$="/agent-plugins/"] { --card-icon: url('/particula/topic-icons/chip.svg'); }
-  [href$="/contribute/"] { --card-icon: url('/particula/topic-icons/exchange.svg'); }
+  [href$="/guide/"] { --card-icon: url('/topic-icons/model.svg'); }
+  [href$="/studies/"] { --card-icon: url('/topic-icons/research.svg'); }
+  [href$="/theory/"] { --card-icon: url('/topic-icons/distribution.svg'); }
+  [href$="/api/"] { --card-icon: url('/topic-icons/custom.svg'); }
+  [href$="/agent-plugins/"] { --card-icon: url('/topic-icons/chip.svg'); }
+  [href$="/contribute/"] { --card-icon: url('/topic-icons/exchange.svg'); }
 }
 .site-title img { width: auto; height: 1.75rem; }
 .sl-markdown-content details { border: 1px solid var(--sl-color-gray-5); border-radius: .55rem; padding: .8rem 1rem; margin-block: 1.4rem; }

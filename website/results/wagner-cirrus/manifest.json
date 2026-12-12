@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 1.4586942829191685,
-  "package_source_sha256": "3b5c4072c3e961b5a20d579bf6fa458d636bc513426f748bc1ddf913132caa8f",
-  "scientific_source_sha256": "6e20d9c39bdccba77c8367276b8a05f0fc50aa1699a8c816638ca2f50d1389a0",
+  "elapsed_seconds": 1.5298378219999904,
+  "package_source_sha256": "b07904f1bf0e61ae18dcf822a0c53d7114b66d3efda381988c9772a7dbedb313",
+  "scientific_source_sha256": "f7bac21fbffa0b2b94072bd5c6b07a60a7e9d743110551386fd771526f133944",
   "input_sha256": {
-    "website/public/study-data/wagner-cirrus/figure-data.zip": "d80bb4ad99452b530c1d8b3589b8314012c473371e28387157b4793d9b3c2811",
+    "website/public/study-data/wagner-cirrus/figure-data.zip": "1f265fa7f5f716ed8cd5ec256fcb10d62d75cba76d948fcdeb85def07084cc41",
     "studies/wagner-cirrus/README.md": "4663eb835dfddc9c22f7dbce1a72a5c74dc13273b1e3729e04cd04c2ab3e2ee2",
     "studies/wagner-cirrus/analysis.py": "0dc4ab3ac2cd5c1ffb08c623574743350f22cab7736873d65a2e51eaa9d22779",
     "studies/wagner-cirrus/boxes.py": "c3c45d7f781118101d60662c5a4945e8ac0b6afe616e5d003a9b6abd060eee63",
@@ -44,11 +44,11 @@
     "studies/wagner-cirrus/cloud-extension/summarize.py": "b25a62aea3d98aee2f1c0e4a7d8004f62bb0efcc460b14b782693d4405ccd9a7"
   },
   "example": "wagner-cirrus",
-  "fingerprint": "baa8c608e95893e3643f4faf5d9669db6bfb2fdfb07d6bebb013991831845e08",
+  "fingerprint": "0d7cb65ea03b84dab9b4a3da8bc49a7026362458a9f2970d45a8f9efd1a0fdfc",
   "source": "docs/studies/literature/wagner-cirrus/plot.py",
-  "revision": "7123ecd9e32a9a60b00e1090a720406251c8793c",
+  "revision": "e98749413399276571623987538af67be566e1d7",
   "package_dirty": false,
-  "executed_at": "2026-12-05T20:41:55.956505+00:00",
+  "executed_at": "2026-12-12T14:06:49.567461+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -75,7 +75,7 @@
     ]
   ],
   "files": {
-    "figure-4-1.png": "165941398e270b017826f103ede54ef215f2784c5d17a8632aaf8c43107bf326",
-    "source.py": "2c1de4b5af51cc5d05c795b7c548110a38f5769bc1391ed6329f1de32663dffe"
+    "source.py": "2c1de4b5af51cc5d05c795b7c548110a38f5769bc1391ed6329f1de32663dffe",
+    "figure-4-1.png": "165941398e270b017826f103ede54ef215f2784c5d17a8632aaf8c43107bf326"
   }
 }

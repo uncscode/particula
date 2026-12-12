@@ -17,7 +17,7 @@ npm --prefix website run build
 npm --prefix website run preview -- --port 4321
 ```
 
-Open the loopback URL printed by Astro, including the `/particula/` path.
+Open the loopback URL printed by Astro.
 Keep the terminal open while reviewing and press Ctrl+C there to stop the server.
 
 `npm --prefix website run dev` watches authored sources. Verify search with the
@@ -72,4 +72,21 @@ Only successful upstream main builds publish to the existing `gh-pages` branch.
 PRs and merge-queue builds never publish production. Historical migration and
 rollback notes remain in Git history at `4f669de11`.
 
-Site maintainers can [configure GA4 and review traffic reports](ANALYTICS.md).
+## Custom domain
+
+GitHub Pages serves the root of `gh-pages`. Astro copies `public/CNAME` to
+the root of each deployment. Keep it aligned with `site` in `astro.config.mjs`
+and the published URL in `scripts/docs_site.py`. The site uses the domain
+root, including local previews.
+
+Coordinate the first production deployment with the domain owner. Confirm
+organization verification, retain its TXT record and check the repository's
+[Pages settings](https://github.com/uncscode/particula/settings/pages)
+for `particula.science` before pointing DNS to Pages. Replace the parking
+records with [GitHub's apex records and www alias](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+Enable HTTPS enforcement once the certificate is ready. Check the old
+project homepage and a deep link for redirects, then verify the new site's
+assets, search, downloads and `www` redirect.
+
+Follow the [reporting checklist](ANALYTICS.md#move-reporting-to-particulascience)
+for GA4, Search Console and Google Ads.

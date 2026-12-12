@@ -286,10 +286,8 @@ class StudyCatalog:
                 self.errors.append(f"{group.label}: malformed literature card")
                 continue
             url = urlsplit(link[1])
-            if url.netloc == "uncscode.github.io" and url.path.startswith(
-                "/particula/"
-            ):
-                slug = url.path.removeprefix("/particula/").rstrip("/")
+            if url.netloc == "particula.science":
+                slug = url.path.strip("/")
             elif not url.netloc and not url.scheme:
                 target = os.path.normpath(os.path.join(LITERATURE, url.path))
                 slug = route(target)

@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-const site = 'https://uncscode.github.io';
-const base = '/particula/';
+const site = 'https://particula.science';
+const base = '/';
 const study = 'studies/tutorials/first_cpu_workflow/';
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
@@ -38,7 +38,7 @@ try {
       }
       return route.fulfill({ status: 204 });
     }
-    if (['uncscode.github.io', 'preview.test'].includes(url.host) && url.pathname.startsWith(base)) {
+    if ([site, 'https://preview.test'].includes(url.origin) && url.pathname.startsWith(base)) {
       const rel = decodeURIComponent(url.pathname.slice(base.length));
       const path = resolve(dist, rel + (url.pathname.endsWith('/') ? 'index.html' : ''));
       assert.ok(path.startsWith(resolve(dist) + sep));
@@ -50,6 +50,11 @@ try {
     return route.abort();
   });
   await context.addInitScript(() => {
+    // Native downloads can bypass request routing. Keep clicks observable by
+    // analytics and check their destinations against the local build below.
+    document.addEventListener('click', event => {
+      if (event.target.closest?.('a[download]')) event.preventDefault();
+    }, true);
     Object.defineProperty(navigator, 'share', { configurable: true, writable: true, value: undefined });
     Object.defineProperty(navigator, 'clipboard', { configurable: true,
       value: { writeText: async url => { window.copiedURL = url; } } });
@@ -86,7 +91,10 @@ try {
     assert.equal(await page.getByRole('region', { name: 'Analytics preferences' }).count(), 0);
     assert.equal(await toggle.isVisible(), false);
     await page.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer?.some(v => v[0] === 'config'));
+    // Jumping to #python-source can hide the header on downward scroll.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await share.click();
+    assert.equal(await page.evaluate(() => window.copiedURL), site + base + study + '#python-source');
     await page.evaluate(() => { navigator.share = async () => {}; });
     await share.click();
     await page.evaluate(() => { navigator.share = async () => { throw new DOMException('', 'AbortError'); }; });
@@ -96,7 +104,9 @@ try {
       navigator.clipboard.writeText = async () => { throw new DOMException('', 'NotAllowedError'); };
     });
     await share.click();
-    await page.locator('a[download][data-example-format="py"]').first().focus();
+    const python = page.locator('a[download][data-example-format="py"]').first();
+    assert.equal(await python.getAttribute('href'), '/downloads/first-cpu-workflow.py');
+    await python.focus();
     await page.keyboard.press('Enter');
     const events = await actions();
     assert.deepEqual(events.map(([name]) => name), ['share', 'share', 'example_download']);
@@ -104,6 +114,7 @@ try {
     assert.equal(events[2][1].file_name, 'first-cpu-workflow.py');
     const config = await page.evaluate(() => document.querySelector('iframe[hidden]').contentWindow.dataLayer.find(v => v[0] === 'config')[2]);
     assert.equal(config.page_location, site + base + study);
+    assert.equal(config.cookie_path, '/');
     async function waitForHit(name, path) {
       const until = Date.now() + 15000;
       while (Date.now() < until) {
@@ -120,7 +131,9 @@ try {
       assert.equal(hits.filter(h => h.get('en') === 'share').length, 2);
     }
     await page.goto(site + base + bundle, { referer: site + base + study + '?q=PRIVATE' });
-    await page.locator('a[download][data-example-format="zip"]').first().click();
+    const zip = page.locator('a[download][data-example-format="zip"]').first();
+    assert.equal(await zip.getAttribute('href'), '/downloads/pendant-drop-evaporation.zip');
+    await zip.click();
     assert.equal((await actions()).at(-1)[1].file_extension, 'zip');
     if (process.env.GA4_TAG_FILE) {
       const first = await waitForHit('page_view', study);
@@ -161,6 +174,8 @@ try {
         const frame = document.querySelector('iframe[title="Documentation analytics"]')?.contentWindow;
         return frame?.location.href === expected && frame.document.title === document.title;
       }, url);
+      // Topic navigation scrolls the new heading into view.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await share.click();
       const events = await actions();
       const views = events.filter(([name]) => name === 'page_view');
@@ -235,7 +250,7 @@ try {
     await page.waitForFunction(() => document.querySelector('iframe[hidden]')?.contentWindow.dataLayer);
     assert.equal(tags.length, beforeReload + 2);
     assert.deepEqual(errors, []);
-    console.log('Verified default-on collection, menu switch, persistent opt-out, cross-tab updates, sharing and downloads.');
+    console.log('Verified default-on collection, menu switch, persistent opt-out, cross-tab updates, sharing and download clicks.');
     if (process.env.GA4_TAG_FILE) console.log('Verified Google tag payloads with all collection requests intercepted.');
   }
 } finally {

@@ -1,6 +1,6 @@
 # Reproduce the figures and trace the measurements
 
-The pulse figure follows two simulated clouds with the same initial ice water content. At 15 minutes the cloud seeded by freeze-dried particles has less suspended mass and still removes more light from the direct beam. The download contains both time series, the samples bracketing the crossings, digitized particle sizes, transcribed flight-leg measurements and the 15 flight-date comparisons. The full replay retrieves the chamber scans, aircraft records and optical constants from the original archives. [Download the figure and measurement data (ZIP, 5.7 KiB)](../../../../website/public/study-data/wagner-cirrus/figure-data.zip) · [Main study](index.md)
+The pulse figure follows two simulated clouds with the same initial ice water content. At 15 minutes the cloud seeded by freeze-dried particles has less suspended mass and still removes more light from the direct beam. The download contains both time series, the samples bracketing the crossings, digitized particle sizes, transcribed flight-leg measurements and the 15 flight-date comparisons. The full replay retrieves the chamber scans, aircraft records and optical constants from the original archives. [Download the figure and measurement data (ZIP, 5.6 KiB)](../../../../website/public/study-data/wagner-cirrus/figure-data.zip) · [Main study](index.md)
 
 ## Redraw the pulse and graphical abstract
 
@@ -40,4 +40,4 @@ The preparation step selects from the source table the values for `index-knots.c
 
 ## Replay the physics and statistical analysis
 
-Unzip the complete source bundle and open `replay/README.md` for the commands. Its `replay/replay.py` driver supports preparing an empty work directory from the ZIP, rerunning the chamber reference, replaying the aircraft comparison and rebuilding the cloud and instrument ensembles. The source guide lists Python packages, Particula revisions and which steps use CUDA. The archive’s SHA-256 is `d80bb4ad99452b530c1d8b3589b8314012c473371e28387157b4793d9b3c2811`. [Plotting example with the complete ZIP download](plot.py) · [Experimental design](experiment.md)
+Unzip the complete source bundle and open `replay/README.md` for the commands. Its `replay/replay.py` driver supports preparing an empty work directory from the ZIP, rerunning the chamber reference, replaying the aircraft comparison and rebuilding the cloud and instrument ensembles. The source guide lists Python packages, Particula revisions and which steps use CUDA. The archive’s SHA-256 is `1f265fa7f5f716ed8cd5ec256fcb10d62d75cba76d948fcdeb85def07084cc41`. [Plotting example with the complete ZIP download](plot.py) · [Experimental design](experiment.md)

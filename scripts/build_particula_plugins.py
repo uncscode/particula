@@ -227,7 +227,7 @@ def write_github_release_notes(output, manifest, provenance):
         "`sha256sum -c SHA256SUMS` to verify them.\n\n"
         "## Install or refresh\n\n"
         "Use the [assistant installation guides]"
-        "(https://uncscode.github.io/particula/guide/agent-plugins/) "
+        "(https://particula.science/guide/agent-plugins/) "
         "for Codex, Claude, OpenCode and Antigravity. Repository marketplace "
         "installs track their configured branch or tag. Refresh/reinstall "
         "the plugin "
