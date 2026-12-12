@@ -85,6 +85,9 @@ _CHAHL_C3_EPS = np.sqrt(np.finfo(np.float64).eps)
 # Coulomb potential and repulsion cutoff constants.
 _KINETIC_ENHANCE_MIN = 1.0e-80
 _PHI_LOWER_LIMIT = -200.0
+# Near neutrality, 1 - exp(-phi) loses O(eps / abs(phi)) relative precision.
+# Keep that reference arithmetic before the loss approaches 1e-11.
+_PHI_CANCELLATION_GUARD = 1.0e-4
 _PHI_REPULSION_CUTOFF = float(np.log(_KINETIC_ENHANCE_MIN))
 _COULOMB_NUM_SCALE = -(ELEMENTARY_CHARGE_VALUE**2)
 _COULOMB_DEN_SCALE = 4.0 * _PI * ELECTRIC_PERMITTIVITY
@@ -310,6 +313,9 @@ def _eval_charged_entries(  # noqa: C901
     phi = np.maximum(
         (charge_product * _COULOMB_NUM_SCALE) / denominator, _PHI_LOWER_LIMIT
     )
+    # Exact zero-charge products already use the separate neutral limit.
+    if np.any(np.abs(phi) < _PHI_CANCELLATION_GUARD):
+        return None
     pos = phi >= 0.0
     if not np.any(pos):
         return _eval_repulsive_entries(model, sum_r, v_th, kn0, phi)
