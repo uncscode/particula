@@ -52,6 +52,23 @@ Separate physical formulas, state ownership and orchestration. Inspect
 `__init__.py` exports before adding public imports. Concrete-only records and
 helpers are intentional boundaries, including most resident lifecycle APIs.
 
+When a process or GPU kernel offers multiple algorithm implementations, use
+the consistent keyword `algorithm_mode` across public runnables and concrete
+GPU configurations:
+
+- `"optimized"` (default): algebraically equivalent fast implementation of the
+  same physical model and sampling law (within fp64 rounding tolerance), with
+  explicit fallback to the reference formulation outside any qualified normal
+  range.
+- `"reference"`: textbook, literal implementation retained for scientific
+  readability, auditing, exact pre-optimization replay and A/B verification.
+- Future approximate or regime-restricted implementations (e.g. concentration-,
+  size-, or charge-regime closures, or reduced-precision kernels) must use
+  explicitly named opt-in values with preflight domain-of-validity checks
+  rather than silently changing `"optimized"`. Record non-default
+  `algorithm_mode` values in prepared plans and checkpoints so checkpoints
+  cannot silently resume under a different numerical path.
+
 Before changing physical state or execution, read
 [scientific boundaries](scientific-boundaries.md). The checkout's maintained
 `docs/guide/data-model/`, `docs/guide/processes/`, and `docs/guide/gpu/` contain
