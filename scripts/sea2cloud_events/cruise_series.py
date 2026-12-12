@@ -1,11 +1,12 @@
 """Compare held-out 12-hour windows and summarize the full Tangaroa record."""
 
+from datetime import UTC, datetime, timedelta
 from zipfile import ZipFile
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from scripts.sea2cloud_events.process_inverse import (
     OUTPUT,
     ROOT,
@@ -15,9 +16,10 @@ from scripts.sea2cloud_events.process_inverse import (
     optimize,
     physics,
     read,
+    write_table,
 )
 
-ORIGIN = pd.Timestamp("2020-03-19", tz="UTC")
+ORIGIN = datetime(2020, 3, 19, tzinfo=UTC)
 
 
 def archive_series():
@@ -26,53 +28,62 @@ def archive_series():
     with ZipFile(OUTPUT / "tangaroa-counts.zip") as archive:
         for anchor in ("cpc-shift", "psm-shift"):
             with archive.open(anchor + "-pairs.csv") as stream:
-                q = pd.read_csv(stream)
-            q["utc"] = pd.to_datetime(q.utc, format="mixed", utc=True)
-            q["period"] = q.utc.dt.floor("30min")
-            q["hour"] = (q.utc - ORIGIN).dt.total_seconds() / 3600
-            for date, g in q.groupby(q.utc.dt.date):
-                candidate = g[
-                    g.same_tracer_triplet & g.inlet_evidence.eq("VOC candidate")
-                ]
-                clear = candidate[candidate.flag.eq("0x0")]
-                eligible = clear.difference_cm3.between(
-                    0, np.inf
-                ) & clear.step_difference_cm3.between(0, clear.difference_cm3)
+                q = pl.read_csv(stream, infer_schema_length=None)
+            q = q.with_columns(
+                pl.col("utc").str.to_datetime(time_zone="UTC")
+            ).with_columns(
+                period=pl.col("utc").dt.truncate("30m"),
+                hour=(pl.col("utc") - ORIGIN).dt.total_microseconds(),
+                date=pl.col("utc").dt.date(),
+            )
+            # Match the published seconds-to-hours rounding at half bins.
+            q = q.with_columns(
+                hour=pl.Series(q["hour"].to_numpy() / 1e6 / 3600)
+            )
+            for (date,), g in q.group_by("date", maintain_order=True):
+                candidate = g.filter(
+                    pl.col("same_tracer_triplet"),
+                    inlet_evidence="VOC candidate",
+                )
+                clear = candidate.filter(flag="0x0")
+                eligible = (clear["difference_cm3"] >= 0) & clear[
+                    "step_difference_cm3"
+                ].is_between(0, clear["difference_cm3"])
                 daily.append(
                     dict(
                         anchor=anchor,
                         date=date,
                         plateaus=len(g),
                         candidate=len(candidate),
-                        cpc_matched=candidate.difference_cm3.count(),
+                        cpc_matched=candidate["difference_cm3"].count(),
                         clear=len(clear),
                         nested=eligible.sum(),
-                        negative_1_10=(clear.difference_cm3 < 0).sum(),
-                        above500=(clear.difference_cm3 > 500).sum(),
+                        negative_1_10=(clear["difference_cm3"] < 0).sum(),
+                        above500=(clear["difference_cm3"] > 500).sum(),
                         above500_nested=(
-                            (clear.difference_cm3 > 500) & eligible
+                            (clear["difference_cm3"] > 500) & eligible
                         ).sum(),
-                        median_1_3=candidate.step_difference_cm3.median(),
-                        median_clear_1_10=clear.difference_cm3.median(),
+                        median_1_3=candidate["step_difference_cm3"].median(),
+                        median_clear_1_10=clear["difference_cm3"].median(),
                     )
                 )
-            for (period, tag), group in q[q.same_tracer_triplet].groupby(
-                ["period", "inlet_evidence"]
+            pairs = q.filter(pl.col("same_tracer_triplet")).sort(
+                "period", "inlet_evidence", maintain_order=True
+            )
+            for (period, tag), group in pairs.group_by(
+                "period", "inlet_evidence", maintain_order=True
             ):
                 for band, column, rows in (
                     ("1-3", "step_difference_cm3", group),
-                    (
-                        "1-10 clear",
-                        "difference_cm3",
-                        group[group.flag.eq("0x0")],
-                    ),
+                    ("1-10 clear", "difference_cm3", group.filter(flag="0x0")),
                     (
                         "1-10 flagged",
                         "difference_cm3",
-                        group[group.flag.notna() & group.flag.ne("0x0")],
+                        group.filter(pl.col("flag") != "0x0"),
                     ),
                 ):
-                    values = rows[column].dropna()
+                    rows = rows.drop_nulls(column)
+                    values = rows[column]
                     if len(values):
                         hourly.append(
                             dict(
@@ -80,16 +91,14 @@ def archive_series():
                                 period_utc=period,
                                 stream=tag,
                                 band=band,
-                                median_hour=rows.loc[
-                                    values.index, "hour"
-                                ].median(),
+                                median_hour=rows["hour"].median(),
                                 count=len(values),
                                 minimum=values.min(),
                                 median=values.median(),
                                 maximum=values.max(),
                             )
                         )
-    return pd.DataFrame(hourly), pd.DataFrame(daily)
+    return pl.DataFrame(hourly), pl.DataFrame(daily)
 
 
 def rolling(half):
@@ -97,20 +106,20 @@ def rolling(half):
     obs = read("observations")
     acid = read("hourly-acid")
     end = acid[-1, 0]
-    target = half[
-        half.stream.eq("VOC candidate") & half.band.isin(["1-3", "1-10 clear"])
-    ]
+    target = half.filter(
+        pl.col("band").is_in(["1-3", "1-10 clear"]), stream="VOC candidate"
+    )
     rows, instrument, parameters = [], [], []
     for onset in np.arange(12, end, 12):
         stop, start = onset + 12, onset - 12
         training = obs[(obs[:, 0] >= start) & (obs[:, 0] < onset)]
         test = obs[(obs[:, 0] >= onset) & (obs[:, 0] < stop)]
-        raw = target[
-            target.median_hour.between(onset, stop, inclusive="left")
-        ].copy()
-        times = np.r_[test[:, 0], raw.median_hour]
+        raw = target.filter(
+            pl.col("median_hour").is_between(onset, stop, closed="left")
+        )
+        times = np.r_[test[:, 0], raw["median_hour"]]
         cuts = np.r_[
-            np.full(len(test), 10), np.where(raw.band.eq("1-3"), 3, 10)
+            np.full(len(test), 10), np.where(raw["band"].eq("1-3"), 3, 10)
         ]
         tables = exposure_table(*physics(start, onset, "humid Brownian"))
         train = Model(
@@ -131,46 +140,55 @@ def rolling(half):
                 p = optimize(train, y, form)
                 parameters.append([onset, form, len(training), len(test), *p])
                 pred = model.evaluate(p)
-                q = raw.copy()
-                q["model"], q["start_hour"] = form, onset
-                q["pred_cm3"] = pred[len(test) :]
+                q = raw.with_columns(
+                    model=pl.lit(form),
+                    start_hour=pl.lit(onset),
+                    pred_cm3=pl.Series(pred[len(test) :]),
+                )
                 instrument.append(q)
             for t, val in zip(test, pred[: len(test)], strict=True):
                 rows.append([onset, form, *t, val])
-    ts = pd.DataFrame(
-        rows, columns="start_hour model hour low high pred_cm3".split()
+    ts = pl.DataFrame(
+        rows,
+        orient="row",
+        schema="start_hour model hour low high pred_cm3".split(),
     )
-    ts["mid_error"] = ts.pred_cm3 - (ts.low + ts.high) / 2
-    ts["span_error"] = interval_error(
-        ts.pred_cm3.to_numpy(), ts[["low", "high"]].to_numpy()
+    ts = ts.with_columns(
+        mid_error=pl.col("pred_cm3") - (pl.col("low") + pl.col("high")) / 2,
+        span_error=pl.Series(
+            interval_error(
+                ts["pred_cm3"].to_numpy(), ts.select("low", "high").to_numpy()
+            )
+        ),
     )
-    fits = pd.DataFrame(
+    fits = pl.DataFrame(
         parameters,
-        columns=(
+        orient="row",
+        schema=(
             "start_hour model train_bins test_bins vapor_million "
             "initial_thousand "
             "source1_hundreds_per_h source5_hundreds_per_h"
         ).split(),
     )
-    return ts, pd.concat(instrument, ignore_index=True), fits
+    return ts, pl.concat(instrument), fits
 
 
 def figure(half, obs, matched):
     """Plot held-out windows and the two cruise counter bands."""
     fig, axes = plt.subplots(3, 1, figsize=(11, 8), layout="constrained")
     ax = axes[0]
-    data = obs.drop_duplicates("hour")
+    data = obs.unique("hour", keep="first", maintain_order=True)
     ax.vlines(
-        ORIGIN + pd.to_timedelta(data.hour, unit="h"),
-        data.low,
-        data.high,
+        [ORIGIN + timedelta(hours=h) for h in data["hour"]],
+        data["low"],
+        data["high"],
         color=".35",
         lw=2,
         label="Figure 5a span",
     )
     ax.scatter(
-        ORIGIN + pd.to_timedelta(data.hour, unit="h"),
-        (data.low + data.high) / 2,
+        [ORIGIN + timedelta(hours=h) for h in data["hour"]],
+        (data["low"] + data["high"]) / 2,
         s=8,
         color=".35",
     )
@@ -179,11 +197,11 @@ def figure(half, obs, matched):
         ("last midpoint", "#cc7900"),
     ]:
         for j, (_, g) in enumerate(
-            obs[obs.model.eq(form)].groupby("start_hour")
+            obs.filter(model=form).group_by("start_hour", maintain_order=True)
         ):
             ax.plot(
-                ORIGIN + pd.to_timedelta(g.hour, unit="h"),
-                g.pred_cm3,
+                [ORIGIN + timedelta(hours=h) for h in g["hour"]],
+                g["pred_cm3"],
                 ".-",
                 color=color,
                 lw=1,
@@ -193,12 +211,8 @@ def figure(half, obs, matched):
     ax.set_title("Preceding 12 h fit · following 12 h withheld")
     ax.legend(fontsize=8)
     for ax, band in zip(axes[1:], ["1-3", "1-10 clear"], strict=True):
-        q = half[
-            half.stream.eq("VOC candidate")
-            & half.band.eq(band)
-            & half.anchor.eq("cpc-shift")
-        ]
-        t = ORIGIN + pd.to_timedelta(q.median_hour, unit="h")
+        q = half.filter(stream="VOC candidate", band=band, anchor="cpc-shift")
+        t = [ORIGIN + timedelta(hours=h) for h in q["median_hour"]]
         ax.scatter(
             t,
             q["median"],
@@ -206,14 +220,12 @@ def figure(half, obs, matched):
             c="#454545",
             label="Candidate inlet median per sampled half hour",
         )
-        model = matched[
-            matched.anchor.eq("cpc-shift")
-            & matched.band.eq(band)
-            & matched.model.eq("1 nm supply")
-        ]
+        model = matched.filter(
+            anchor="cpc-shift", band=band, model="1 nm supply"
+        )
         ax.scatter(
-            ORIGIN + pd.to_timedelta(model.median_hour, unit="h"),
-            model.pred_cm3,
+            [ORIGIN + timedelta(hours=h) for h in model["median_hour"]],
+            model["pred_cm3"],
             s=11,
             marker="x",
             c="#0072b2",
@@ -229,7 +241,7 @@ def figure(half, obs, matched):
                 if limits[0] < v < limits[1]
             ]
         )
-        ax.set_xlim(ORIGIN, ORIGIN + pd.Timedelta(days=8, hours=8))
+        ax.set_xlim(ORIGIN, ORIGIN + timedelta(days=8, hours=8))
         ax.set_title(
             "Signed PSM steps · 1–3 nm"
             if band == "1-3"
@@ -252,11 +264,19 @@ def run():
     half, daily = archive_series()
     obs, matched, fits = rolling(half)
     np.testing.assert_array_equal(
-        daily.groupby("anchor").plateaus.sum(), [5934, 5934]
+        daily.group_by("anchor")
+        .agg(pl.col("plateaus").sum())["plateaus"]
+        .to_numpy(),
+        [5934, 5934],
     )
-    np.testing.assert_array_less(obs.hour, obs.start_hour + 12)
-    np.testing.assert_equal((obs.hour >= obs.start_hour).all(), True)
-    if not np.isfinite(matched.pred_cm3).all() or (matched.pred_cm3 < 0).any():
+    np.testing.assert_array_less(
+        obs["hour"].to_numpy(), obs["start_hour"].to_numpy() + 12
+    )
+    np.testing.assert_equal((obs["hour"] >= obs["start_hour"]).all(), True)
+    if (
+        not matched["pred_cm3"].is_finite().all()
+        or (matched["pred_cm3"] < 0).any()
+    ):
         raise ValueError("Invalid size-band prediction")
     for key, df in {
         "daily": daily,
@@ -265,9 +285,7 @@ def run():
         "matched": matched,
         "fits": fits,
     }.items():
-        df.to_csv(
-            OUTPUT / f"cruise-{key}.csv", index=False, float_format="%.8g"
-        )
+        write_table(df, OUTPUT / f"cruise-{key}.csv")
     figure(half, obs, matched)
 
 

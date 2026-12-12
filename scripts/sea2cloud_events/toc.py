@@ -1,19 +1,16 @@
 """Render the Sea2Cloud study card from the saved arrival-time comparison."""
 
-import pandas as pd
+import polars as pl
 from scripts.render_literature_tocs import ROOT, dots_svg
 
 
 def graphical_abstract(lead_data):
     """Show the first held-out spectrum after matching the 06:00 size count."""
-    next_bin = lead_data[
-        (lead_data.tau_h == 2)
-        & (lead_data.vapor_million == 1)
-        & (lead_data.hour == 78.5)
-    ].set_index("lead_h")
-    observed = next_bin.loc[0, "observed"]
-    same_time = next_bin.loc[0, "predicted"]
-    earlier = next_bin.loc[1, "predicted"]
+    next_bin = lead_data.filter(tau_h=2, vapor_million=1, hour=78.5)
+    concurrent = next_bin.filter(lead_h=0)
+    observed = concurrent["observed"].item()
+    same_time = concurrent["predicted"].item()
+    earlier = next_bin.filter(lead_h=1)["predicted"].item()
     scale = 195 / max(observed, same_time, earlier)
     graphic = f'''<svg xmlns="http://www.w3.org/2000/svg" width="3in"
   height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
@@ -64,7 +61,7 @@ def graphical_abstract(lead_data):
 
 if __name__ == "__main__":
     graphical_abstract(
-        pd.read_csv(
+        pl.read_csv(
             ROOT / "website/public/study-data/sea2cloud/incoming-size-lead.csv"
         )
     )

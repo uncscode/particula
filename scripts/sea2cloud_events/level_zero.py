@@ -1,22 +1,23 @@
 """Reduce the March 2020 Tangaroa Level 0 counts on their archive UTC clock.
 
-Run from the checkout with Python, NumPy, pandas and matplotlib:
+Run from the checkout with Python, NumPy, Polars and matplotlib:
 python scripts/sea2cloud_events/level_zero.py RAW_DIRECTORY OUTPUT_DIRECTORY
 """
 
 import argparse
 import hashlib
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
+import polars as pl
 from defusedxml import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-EPOCH = pd.Timestamp("2020-03-19", tz="UTC")
+EPOCH = datetime(2020, 3, 19, tzinfo=UTC)
 CPC_BYTES = [118768, 119156, 118914, 118622, 118622, 91316, 119140, 87827]
 
 PACKET_NOTE = """Tangaroa aerosol counter reconstruction, March 2020
@@ -29,7 +30,7 @@ acid forcing are from Salignat et al., doi:10.5194/egusphere-2026-6891.
 Input-audit.json identifies the source files used and their SHA256 digests.
 
 Extract this package. Put the corresponding raw files into one directory.
-With Python 3.12, pandas, matplotlib, NumPy, SciPy and defusedxml installed:
+With Python 3.12, Polars, matplotlib, NumPy, SciPy and defusedxml installed:
 python level_zero.py RAW OUT --history ship-history.json
 
 UTC in archive tables follows timestamp labels. In cpc-shift products the
@@ -51,52 +52,54 @@ curves retain their published time base in every panel.
 
 def psm_steps(path):
     """Summarize contiguous, settled, status-clean portions of flow plateaus."""
-    d = pd.read_csv(path, skiprows=1, header=None)
-    if d.shape[1] != 23 or not d[20].eq("Not Airmodus CPC").all():
+    d = pl.read_csv(path, skip_rows=1, has_header=False)
+    if d.width != 23 or not (d[:, 20] == "Not Airmodus CPC").all():
         raise ValueError(f"Unrecognized A11 format in {path.name}")
-    t = pd.to_datetime(d[0], format="%d.%m.%Y %H:%M:%S", utc=True)
-    if not t.is_monotonic_increasing or not d[2].eq(0).all():
+    t = d[:, 0].str.to_datetime("%d.%m.%Y %H:%M:%S", time_zone="UTC")
+    if not t.is_sorted() or not (d[:, 2] == 0).all():
         raise ValueError("Inspect clock order and cutoff calibration")
-    duplicates = t.duplicated(keep=False)
     dt = t.diff().dt.total_seconds()
     valid = (
-        d[14].eq(1)
-        & d[15].eq(1)
-        & d[18].eq(1)
-        & d[21].eq("0x0000")
-        & d[22].eq("0x0000")
-        & np.isfinite(d[1])
-        & d[1].ge(0)
-        & ~duplicates
+        (d[:, 14] == 1)
+        & (d[:, 15] == 1)
+        & (d[:, 18] == 1)
+        & (d[:, 21] == "0x0000")
+        & (d[:, 22] == "0x0000")
+        & d[:, 1].is_finite()
+        & (d[:, 1] >= 0)
+        & ~t.is_duplicated()
     )
-    mode = pd.Series(
+    mode = pl.Series(
         np.select(
-            [d[3].between(0.95, 1.05), d[3].between(0.08, 0.12)], [1, 3], 0
+            [d[:, 3].is_between(0.95, 1.05), d[:, 3].is_between(0.08, 0.12)],
+            [1, 3],
+            0,
         )
     )
-    group = (mode.ne(mode.shift()) | dt.ne(1)).cumsum()
-    valid &= mode.ne(0) & (
-        t - t.groupby(group).transform("min")
-    ).dt.total_seconds().ge(10)
-    points = pd.DataFrame(dict(utc=t, signal=d[1], cutoff=mode, group=group))
+    group = ((mode != mode.shift()) | (dt != 1)).fill_null(True).cum_sum()
+    points = pl.DataFrame(dict(utc=t, signal=d[:, 1], cutoff=mode, group=group))
+    settled = pl.col("utc") - pl.col("utc").min().over("group") >= pl.duration(
+        seconds=10
+    )
     steps = (
-        points[valid]
-        .groupby("group")
+        points.filter(valid, mode != 0, settled)
+        .group_by("group", maintain_order=True)
         .agg(
-            utc=("utc", "median"),
-            first=("utc", "min"),
-            last=("utc", "max"),
-            nominal_nm=("cutoff", "first"),
-            seconds=("signal", "count"),
-            psm_cm3=("signal", "mean"),
+            utc=pl.col("utc").median(),
+            first=pl.col("utc").min(),
+            last=pl.col("utc").max(),
+            nominal_nm=pl.col("cutoff").first(),
+            seconds=pl.len(),
+            psm_cm3=pl.col("signal").mean(),
         )
+        .drop("group")
+        .filter(pl.col("seconds") >= 30)
     )
-    steps = steps[steps.seconds.ge(30)].copy()
     qc = dict(
         rows=len(d),
-        repeated_rows=int(t.duplicated().sum()),
-        absent_seconds=int(dt.sub(1).clip(lower=0).sum()),
-        usable_seconds=int(steps.seconds.sum()),
+        repeated_rows=len(t) - t.n_unique(),
+        absent_seconds=(dt - 1).clip(lower_bound=0).sum(),
+        usable_seconds=steps["seconds"].sum(),
         steps=len(steps),
     )
     return steps, qc
@@ -104,18 +107,17 @@ def psm_steps(path):
 
 def read_cpc(path):
     """Retain the original status word with every minute reading."""
-    d = pd.read_csv(path, comment="#", header=None, skipinitialspace=True)
-    t = pd.to_datetime(
-        d.iloc[:, :6].set_axis(
-            ["year", "month", "day", "hour", "minute", "second"], axis=1
-        ),
-        utc=True,
+    d = pl.read_csv(
+        path, comment_prefix="#", has_header=False, columns=list(range(8))
     )
-    if t.duplicated().any() or not t.is_monotonic_increasing:
+    t = d.select(pl.datetime(*d.columns[:6], time_zone="UTC")).to_series()
+    if t.is_duplicated().any() or not t.is_sorted():
         raise ValueError(f"Ambiguous CPC timestamps in {path}")
-    if not (np.isfinite(d[6]) & d[6].ge(0)).all():
+    if not (d[:, 6].is_finite() & (d[:, 6] >= 0)).all():
         raise ValueError(f"Invalid CPC concentration in {path}")
-    return pd.DataFrame(dict(cpc_utc=t, cpc_cm3=d[6], flag=d[7]))
+    return pl.DataFrame(
+        dict(cpc_utc=t, cpc_cm3=d[:, 6], flag=d[:, 7].str.strip_chars())
+    )
 
 
 def tracer_windows(path):
@@ -134,141 +136,178 @@ def tracer_windows(path):
             continue
         values = [float(cells[col].findtext("{*}v")) for col in "ABCDEF"]
         times.append(
-            pd.Timestamp(*map(int, values[:5]), tz="UTC")
-            + pd.Timedelta(seconds=values[5])
+            datetime(*map(int, values[:5]), tzinfo=UTC)
+            + timedelta(seconds=values[5])
         )
-    stamps = pd.Series(sorted(times))
-    groups = stamps.diff().dt.total_seconds().gt(210).cumsum()
-    windows = stamps.groupby(groups).agg(["min", "max", "count"])
-    return windows[windows["count"] >= 2]
+    stamps = pl.Series("time", sorted(times))
+    groups = (stamps.diff().dt.total_seconds() > 210).fill_null(False).cum_sum()
+    return (
+        pl.DataFrame({"group": groups, "time": stamps})
+        .group_by("group", maintain_order=True)
+        .agg(
+            start=pl.col("time").min(), end=pl.col("time").max(), count=pl.len()
+        )
+        .filter(pl.col("count") >= 2)
+        .select("start", "end", "count")
+    )
 
 
 def assign_tracers(steps, raw):
     """Tag plateaus contained between consecutive scans on one tracer stream."""
-    steps["inlet_evidence"] = "unresolved"
+    labels = np.full(len(steps), "unresolved", dtype=object)
     for pattern, tag in [
         ("*EXPCONTROLE*.xlsx", "control tank"),
         ("*EXPO3*.xlsx", "ozone tank"),
         ("Sea2Cloud_PTRMS-VOC_Raw*.xlsx", "VOC candidate"),
     ]:
         (path,) = raw.glob(pattern)
-        for start, end, _ in tracer_windows(path).itertuples(index=False):
+        for start, end, _ in tracer_windows(path).iter_rows():
             mask = steps["first"].ge(start) & steps["last"].le(end)
-            if (mask & steps.inlet_evidence.ne("unresolved")).any():
+            if (labels[mask.to_numpy()] != "unresolved").any():
                 raise ValueError("Conflicting PTR-MS inlet labels")
-            steps.loc[mask, "inlet_evidence"] = tag
+            labels[mask.to_numpy()] = tag
+    return steps.with_columns(inlet_evidence=pl.Series(labels.tolist()))
 
 
 def pair_channels(steps, cpc):
     """Keep signed step differences and bounded nearest-minute CPC matches."""
-    high = steps[steps.nominal_nm.eq(1)].copy()
-    low = steps[steps.nominal_nm.eq(3)][["utc", "psm_cm3", "inlet_evidence"]]
+    high = steps.filter(nominal_nm=1)
+    low = steps.filter(nominal_nm=3).select("utc", "psm_cm3", "inlet_evidence")
     for direction in ("backward", "forward"):
-        neighbor = low.rename(columns={k: f"{direction}_{k}" for k in low})
-        high = pd.merge_asof(
-            high,
+        neighbor = low.rename({k: f"{direction}_{k}" for k in low.columns})
+        high = high.join_asof(
             neighbor,
             left_on="utc",
             right_on=f"{direction}_utc",
-            direction=direction,
-            tolerance=pd.Timedelta(seconds=75),
+            strategy=direction,
+            tolerance="75s",
         )
-    span = high.forward_utc - high.backward_utc
-    weight = (high.utc - high.backward_utc) / span
-    interp = high.backward_psm_cm3 + weight * (
-        high.forward_psm_cm3 - high.backward_psm_cm3
+    span = high["forward_utc"] - high["backward_utc"]
+    weight = (
+        high["utc"] - high["backward_utc"]
+    ).dt.total_microseconds() / span.dt.total_microseconds()
+    interp = high["backward_psm_cm3"] + weight * (
+        high["forward_psm_cm3"] - high["backward_psm_cm3"]
     )
-    high["step_difference_cm3"] = high.psm_cm3 - interp
-    high["same_tracer_triplet"] = (
-        high.inlet_evidence.ne("unresolved")
-        & high.inlet_evidence.eq(high.backward_inlet_evidence)
-        & high.inlet_evidence.eq(high.forward_inlet_evidence)
+    label = pl.col("inlet_evidence")
+    high = high.with_columns(
+        step_difference_cm3=high["psm_cm3"] - interp,
+        same_tracer_triplet=(
+            (label != "unresolved")
+            & (label == pl.col("backward_inlet_evidence"))
+            & (label == pl.col("forward_inlet_evidence"))
+        ).fill_null(False),
     )
     for shift, suffix in [(0, ""), (-60, "_early"), (60, "_late")]:
-        high["join_time"] = high.utc + pd.Timedelta(seconds=shift)
-        right = cpc.rename(columns={k: k + suffix for k in cpc})
-        high = pd.merge_asof(
-            high,
-            right,
-            left_on="join_time",
-            right_on="cpc_utc" + suffix,
-            direction="nearest",
-            tolerance=pd.Timedelta(seconds=30),
+        # At a tie the original reconstruction selected the earlier minute.
+        target = high["utc"] + timedelta(seconds=shift)
+        left = pl.DataFrame({"target": target})
+        before, after = [
+            left.join_asof(
+                cpc,
+                left_on="target",
+                right_on="cpc_utc",
+                strategy=direction,
+                tolerance="30s",
+            )
+            for direction in ("backward", "forward")
+        ]
+        choose_before = (
+            after["cpc_utc"].is_null()
+            | ((target - before["cpc_utc"]) <= (after["cpc_utc"] - target))
+        ).fill_null(False)
+        high = high.with_columns(
+            before[k].zip_with(choose_before, after[k]).alias(k + suffix)
+            for k in cpc.columns
+        ).with_columns(
+            (pl.col("psm_cm3") - pl.col("cpc_cm3" + suffix)).alias(
+                "difference_cm3" + suffix
+            )
         )
-        high["difference_cm3" + suffix] = (
-            high.psm_cm3 - high["cpc_cm3" + suffix]
-        )
-    high["nominal_3_10_cm3"] = interp - high.cpc_cm3
+    high = high.with_columns(nominal_3_10_cm3=interp - high["cpc_cm3"])
     np.testing.assert_allclose(
-        high.step_difference_cm3 + high.nominal_3_10_cm3,
-        high.difference_cm3.where(interp.notna()),
+        (high["step_difference_cm3"] + high["nominal_3_10_cm3"]).to_numpy(),
+        np.where(
+            interp.is_not_null(), high["difference_cm3"].to_numpy(), np.nan
+        ),
         rtol=1e-10,
         atol=1e-9,
         equal_nan=True,
     )
-    return high.drop(columns="join_time")
+    return high
 
 
 def _clock_scan(steps, cpc, out):
     """Estimate relative clock lag on non-event days with clear CPC flags."""
-    s = steps[steps.nominal_nm.eq(3)].set_index("utc").psm_cm3
-    c = cpc[cpc.flag.eq("0x0")].set_index("cpc_utc").cpc_cm3
+    s = steps.filter(nominal_nm=3).select("utc", psm=pl.col("psm_cm3"))
+    c = cpc.filter(flag="0x0").select(
+        utc=pl.col("cpc_utc"), cpc=pl.col("cpc_cm3")
+    )
+
+    def reduce_clock(data, resolution):
+        return (
+            data.group_by(pl.col("utc").dt.truncate(f"{resolution}m"))
+            .agg(pl.exclude("utc").median())
+            .sort("utc")
+        )
+
+    def shift(data, minutes):
+        return data.with_columns(pl.col("utc") + timedelta(minutes=minutes))
+
+    def rho(data, channel):
+        return data.select(pl.corr("psm", channel, method="spearman")).item()
+
     rows = []
 
     def score(resolution, offsets):
-        psm = s.resample(f"{resolution}min").median().rename("psm")
-        counter = c.resample(f"{resolution}min").median().rename("cpc")
+        psm = reduce_clock(s, resolution)
+        counter = reduce_clock(c, resolution)
         for minutes in offsets:
-            shifted = counter.shift(minutes, freq="min")
-            paired = pd.concat([psm, shifted], axis=1).dropna()
-            day = paired.index.day
-            for name, mask in [
-                ("non-event", day.isin([20, 21, 23, 24, 25, 26])),
-                ("event days", day.isin([19, 22])),
+            paired = psm.join(shift(counter, minutes), on="utc")
+            day = pl.col("utc").dt.day()
+            for name, days in [
+                ("non-event", [20, 21, 23, 24, 25, 26]),
+                ("event days", [19, 22]),
             ]:
-                matched = paired[mask]
+                matched = paired.filter(day.is_in(days))
                 rows.append(
                     dict(
                         minutes_added_to_cpc=minutes,
                         subset=name,
                         resolution_min=resolution,
                         n=len(matched),
-                        rho=matched.psm.corr(matched.cpc, method="spearman"),
+                        rho=rho(matched, "cpc"),
                     )
                 )
 
     score(5, range(-1440, 1441, 5))
-    coarse = pd.DataFrame(rows).query("subset == 'non-event'")
-    best = int(coarse.loc[coarse.rho.idxmax(), "minutes_added_to_cpc"])
+    coarse = pl.DataFrame(rows).filter(subset="non-event")
+    best = coarse["minutes_added_to_cpc"][coarse["rho"].arg_max()]
     score(1, range(best - 5, best + 6))
-    scores = pd.DataFrame(rows)
-    scores.to_csv(out / "clock-scan.csv", index=False, float_format="%.6f")
-    fine = scores.query("subset == 'non-event' and resolution_min == 1")
-    lag = int(fine.loc[fine.rho.idxmax(), "minutes_added_to_cpc"])
-    # Compare unshifted and aligned clocks on exactly the same PSM samples.
-    p = s.resample("5min").median().rename("psm")
-    baseline = c.resample("5min").median().rename("baseline")
-    shifted = (
-        c.shift(lag, freq="min").resample("5min").median().rename("aligned")
+    scores = pl.DataFrame(rows)
+    scores.write_csv(out / "clock-scan.csv", float_precision=6)
+    fine = scores.filter(subset="non-event", resolution_min=1)
+    lag = fine["minutes_added_to_cpc"][fine["rho"].arg_max()]
+    # Shift before binning for common support, after binning for the scan.
+    common = (
+        reduce_clock(s, 5)
+        .join(reduce_clock(c, 5), on="utc")
+        .join(
+            reduce_clock(shift(c, lag), 5).rename({"cpc": "aligned"}), on="utc"
+        )
     )
-    common = pd.concat([p, baseline, shifted], axis=1).dropna()
-    controls = []
-    for day, group in common.groupby(common.index.day):
-        if len(group) >= 10:
-            controls.append(
-                dict(
-                    day=day,
-                    n=len(group),
-                    raw_rho=group.psm.corr(group.baseline, method="spearman"),
-                    aligned_rho=group.psm.corr(
-                        group.aligned, method="spearman"
-                    ),
-                )
-            )
-    pd.DataFrame(controls).to_csv(
-        out / "clock-common-support.csv", index=False, float_format="%.6f"
+    controls = (
+        common.group_by(pl.col("utc").dt.day().alias("day"))
+        .agg(
+            n=pl.len(),
+            raw_rho=pl.corr("psm", "cpc", method="spearman"),
+            aligned_rho=pl.corr("psm", "aligned", method="spearman"),
+        )
+        .filter(pl.col("n") >= 10)
+        .sort("day")
     )
-    return pd.Timedelta(minutes=lag)
+    controls.write_csv(out / "clock-common-support.csv", float_precision=6)
+    return timedelta(minutes=lag)
 
 
 def report(raw, out, history):
@@ -287,35 +326,30 @@ def report(raw, out, history):
             raise ValueError(f"Incomplete CPC file {path}")
         counter = read_cpc(path)
         metadata[path.name] = dict(
-            rows=len(counter), flags=counter.flag.value_counts().to_dict()
+            rows=len(counter),
+            flags=dict(counter["flag"].value_counts().iter_rows()),
         )
         counters.append(counter)
         inputs.append(path)
-    steps = pd.concat(plates, ignore_index=True)
-    assign_tracers(steps, raw)
-    cpc = pd.concat(counters, ignore_index=True)
+    steps = assign_tracers(pl.concat(plates), raw)
+    cpc = pl.concat(counters)
     high = pair_channels(steps, cpc)
     lag = _clock_scan(steps, cpc, out)
-    shifted_cpc = cpc.copy()
-    shifted_cpc["cpc_utc"] += lag
-    aligned = pair_channels(steps, shifted_cpc)
-    shifted_steps = steps.copy()
-    for col in ["utc", "first", "last"]:
-        shifted_steps[col] -= lag
-    assign_tracers(shifted_steps, raw)
+    aligned = pair_channels(steps, cpc.with_columns(pl.col("cpc_utc") + lag))
+    shifted_steps = assign_tracers(
+        steps.with_columns(pl.col("utc", "first", "last") - lag), raw
+    )
     other_anchor = pair_channels(shifted_steps, cpc)
     for label, data in [("cpc-shift", aligned), ("psm-shift", other_anchor)]:
-        data.to_csv(
-            out / f"{label}-pairs.csv", index=False, float_format="%.6f"
-        )
+        data.write_csv(out / f"{label}-pairs.csv", float_precision=6)
     for path in inputs + sorted(raw.glob("*VOC*.xlsx")):
         record = metadata.setdefault(path.name, {})
         record.update(
             bytes=path.stat().st_size,
             sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
         )
-    steps.to_csv(out / "psm-plateaus.csv", index=False, float_format="%.6f")
-    high.to_csv(out / "psm-cpc-pairs.csv", index=False, float_format="%.6f")
+    steps.write_csv(out / "psm-plateaus.csv", float_precision=6)
+    high.write_csv(out / "psm-cpc-pairs.csv", float_precision=6)
     (out / "input-audit.json").write_text(json.dumps(metadata, indent=2) + "\n")
     for label, data in [
         ("archive", high),
@@ -378,7 +412,7 @@ def event_report(high, out, history, label_clock):
     """Compare the signed observations with published bins and model curves."""
     result = json.loads(history.read_text())
     obs = np.array(result["obs"])
-    hours = (high.utc - EPOCH).dt.total_seconds() / 3600
+    hours = (high["utc"] - EPOCH).dt.total_microseconds() / 3.6e9
     rows = []
     fig, panels = plt.subplots(
         2, 2, figsize=(11, 7.5), sharex="col", layout="constrained"
@@ -386,14 +420,14 @@ def event_report(high, out, history, label_clock):
     for i, event in enumerate(result["events"]):
         start, end = event["start"], event["end"]
         day = 19 + int(start // 24)
-        view = hours.between(start - 12, end + 6)
-        valid = high.flag.eq("0x0")
-        candidate = high.inlet_evidence.eq("VOC candidate")
+        view = hours.is_between(start - 12, end + 6)
+        valid = high["flag"].eq("0x0")
+        candidate = high["inlet_evidence"].eq("VOC candidate")
         ax, detail = panels[:, i]
         for mask, color, label in [
             (valid, "#9aabb2", "All inlets, CPC clear"),
             (
-                candidate & high.flag.eq("0x40"),
+                candidate & high["flag"].eq("0x40"),
                 "#d47a1b",
                 "VOC window, liquid flag",
             ),
@@ -401,8 +435,8 @@ def event_report(high, out, history, label_clock):
         ]:
             selected = view & mask
             ax.scatter(
-                hours[selected] - start,
-                high.difference_cm3[selected],
+                hours.filter(selected) - start,
+                high["difference_cm3"].filter(selected),
                 s=11,
                 color=color,
                 label=label,
@@ -435,11 +469,11 @@ def event_report(high, out, history, label_clock):
             lw=2,
             label="Local formation ceiling",
         )
-        pd.DataFrame(
+        pl.DataFrame(
             dict(hours_since_onset=event_t - start, local_1_3_ceiling_cm3=bound)
-        ).to_csv(
-            out / f"local-1-3-march-{day}.csv", index=False, float_format="%.8g"
-        )
+        ).with_columns(
+            pl.all().map_elements("{:.8g}".format, return_dtype=pl.String)
+        ).write_csv(out / f"local-1-3-march-{day}.csv")
         ax.plot(
             np.array(case["t"]) - start,
             case["local"],
@@ -450,9 +484,12 @@ def event_report(high, out, history, label_clock):
         for a in (detail, ax):
             a.axvspan(0, end - start, color="#efd8aa", alpha=0.30, zorder=0)
             a.axhline(0, color="#777", lw=0.5)
-        sub = view & high.same_tracer_triplet & candidate
+        sub = view & high["same_tracer_triplet"] & candidate
         detail.scatter(
-            hours[sub] - start, high.step_difference_cm3[sub], s=14, c="#137468"
+            hours.filter(sub) - start,
+            high["step_difference_cm3"].filter(sub),
+            s=14,
+            c="#137468",
         )
         ax.set_yscale("symlog", linthresh=10)
         detail.set_yscale("symlog", linthresh=5)
@@ -465,15 +502,15 @@ def event_report(high, out, history, label_clock):
         ]:
             window = hours.ge(a) & hours.lt(b)
             for label, m in [
-                ("all", high.utc.notna()),
+                ("all", high["utc"].is_not_null()),
                 ("VOC candidate", candidate),
-                ("control tank", high.inlet_evidence.eq("control tank")),
-                ("ozone tank", high.inlet_evidence.eq("ozone tank")),
+                ("control tank", high["inlet_evidence"].eq("control tank")),
+                ("ozone tank", high["inlet_evidence"].eq("ozone tank")),
             ]:
                 for flag in ["0x0", "0x40", "0x80", "0xc0"]:
-                    mask = window & m & high.flag.eq(flag)
-                    data = high[mask]
-                    values = data.difference_cm3
+                    mask = window & m & high["flag"].eq(flag)
+                    data = high.filter(mask)
+                    values = data["difference_cm3"]
                     robust = values.gt(500)
                     for suffix in ["_early", "_late"]:
                         robust &= data["flag" + suffix].eq(flag) & data[
@@ -490,7 +527,7 @@ def event_report(high, out, history, label_clock):
                             timing_robust_above=int(robust.sum()),
                             median_cm3=values.median(),
                             max_cm3=values.max(),
-                            max_utc=data.loc[values.idxmax(), "utc"]
+                            max_utc=data["utc"][values.arg_max()]
                             if len(data)
                             else None,
                         )
@@ -521,8 +558,8 @@ def event_report(high, out, history, label_clock):
     )
     fig.savefig(out / f"{label_clock}-events.png", dpi=175)
     plt.close(fig)
-    pd.DataFrame(rows).to_csv(
-        out / f"{label_clock}-comparison.csv", index=False, float_format="%.6f"
+    pl.DataFrame(rows).write_csv(
+        out / f"{label_clock}-comparison.csv", float_precision=6
     )
 
 
