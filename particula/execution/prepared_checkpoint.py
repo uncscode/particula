@@ -178,6 +178,36 @@ def _restore_work_policy(plans, saved):
     return configure_coagulation_work(plans, work_config, policy)
 
 
+def _get_restart_registry(saved, processes, registry):
+    """Select native chemistry bindings only for statistical checkpoints.
+
+    Args:
+        saved: Validated checkpoint envelope.
+        processes: Ordered requested runnables.
+        registry: Optional caller-supplied adapter registrations.
+
+    Returns:
+        Independent registry or None for built-in processes.
+    """
+    if saved.statistical_template is not None and len(processes) == 1:
+        from particula.dynamics.chemistry.process import GasChemistry
+        from particula.dynamics.chemistry.statistical import (
+            StatisticalChemistry,
+        )
+
+        if type(processes[0]) in (GasChemistry, StatisticalChemistry):
+            from particula.dynamics.chemistry.statistical_adapter import (
+                get_chemistry_registry,
+            )
+
+            if registry is not None:
+                raise ValueError(
+                    "statistical chemistry requires native adapters"
+                )
+            return get_chemistry_registry(processes[0])
+    return registry.snapshot() if registry is not None else None
+
+
 def _preflight(processes, saved, backend, device, process_registry=None):
     """Reject schema/configuration/device drift before any allocation/upload."""
     from particula._cpu_batch import duration
@@ -231,9 +261,7 @@ def _preflight(processes, saved, backend, device, process_registry=None):
     _preflight_cpu_session(host.particles, host.gas, host.environment, target)
     from particula.execution.prepared_extensions import plan_extension
 
-    registry = (
-        process_registry.snapshot() if process_registry is not None else None
-    )
+    registry = _get_restart_registry(saved, processes, process_registry)
     plans = tuple(
         plan_extension(registry.resolve(p), p, host)
         if registry is not None and registry.has_type(type(p))
@@ -414,24 +442,49 @@ def _restore_statistical_layout(saved, processes, host, process_registry):
     if saved.statistical_template is None:
         return None
     from particula.dynamics import MassCondensation
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.dynamics.condensation.statistical_condensation import (
         StatisticalCondensationLayout,
     )
 
     if (
         len(processes) != 1
-        or type(processes[0]) is not MassCondensation
+        or type(processes[0])
+        not in (MassCondensation, StatisticalChemistry, GasChemistry)
         or process_registry is not None
     ):
-        raise ValueError("statistical checkpoint requires native condensation")
+        raise ValueError(
+            "statistical checkpoint requires native condensation or chemistry"
+        )
+    process = processes[0]
     statistical_layout = StatisticalCondensationLayout.from_bytes(
-        saved.statistical_template, host.particles
+        saved.statistical_template,
+        host.particles,
+        require_initial=type(process) is GasChemistry,
     )
+    if type(process) in (GasChemistry, StatisticalChemistry):
+        if type(process) is StatisticalChemistry:
+            process.bound.validate_materials(statistical_layout.template)
+        expected = (
+            "rank" if type(process) is StatisticalChemistry else "subgroup"
+        )
+        if (
+            statistical_layout.quadrature != expected
+            or statistical_layout.water_index
+            != statistical_layout.template.n_species
+            or statistical_layout.flank_intervals != 1
+        ):
+            raise ValueError(
+                "statistical chemistry checkpoint quadrature differs"
+            )
+        return statistical_layout
     water_index = processes[0].statistical_water_index
     if water_index is None:
         water_index = statistical_layout.template.n_species
     if (
-        water_index != statistical_layout.water_index
+        statistical_layout.quadrature != "flank"
+        or water_index != statistical_layout.water_index
         or processes[0].statistical_flank_intervals
         != statistical_layout.flank_intervals
     ):

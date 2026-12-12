@@ -256,3 +256,19 @@ def publish(
         ref = w.reference[b, slot]
         if ref > 0 and particles[b, slot, j] / m.pm[j] / ref != w.v[b, 0, i]:
             particles[b, slot, j] = w.v[b, 0, i] * m.pm[j] * ref
+
+
+@no_type_check
+@wp.kernel
+def broadcast_forcing(
+    temperature: wp.array(dtype=wp.float64),
+    volume: wp.array(dtype=wp.float64),
+    slots: int,
+    member_temperature: wp.array(dtype=wp.float64),
+    member_volume: wp.array(dtype=wp.float64),
+):
+    """Copy current temperature (K) and air volume (m³) to each bulk solve."""
+    member = wp.tid()
+    box = member // slots
+    member_temperature[member] = temperature[box]
+    member_volume[member] = volume[box]

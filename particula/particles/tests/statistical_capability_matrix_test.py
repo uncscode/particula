@@ -280,6 +280,27 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
         pipeline.prepare(aero, device="cpu", time_step=0.01)
     verified.add("prepared_coupled_pipeline")
 
+    from particula.dynamics.chemistry.tests.process_test import (
+        state_and_process,
+    )
+    from particula.equilibria import Equilibria, LiquidVaporPartitioningStrategy
+
+    gas_state, chemistry = state_and_process("arrhenius", "rk23")
+    gas_state.particles = StatisticalParticleData.from_resolved(
+        gas_state.particles, species=("core",), capacity=1
+    )
+    with chemistry.prepare(gas_state, device="cpu", time_step=0.1) as owner:
+        assert not owner._plans[0].configuration.capabilities.capture
+    verified.add("gas_chemistry")
+    equilibrium = Equilibria(
+        LiquidVaporPartitioningStrategy(water_activity=0.75)
+    )
+    with pytest.raises(NotImplementedError, match="Equilibria"):
+        equilibrium.execute(aero, 1.0)
+    with pytest.raises(NotImplementedError, match="statistical"):
+        equilibrium.prepare(aero, device="cpu", time_step=1.0)
+    verified.add("statistical_equilibrium")
+
     # Ensure ZERO explicitly_rejected matrix rows were missed!
     assert verified == rejected_keys
 

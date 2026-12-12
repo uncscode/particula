@@ -202,8 +202,10 @@ process adapters):
 | `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
 | `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 | `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
-| `GasChemistry` (RK23 or ROS3) | qualified | pending | pending | pending | qualified | pending | pending |
-| [`StatisticalChemistry`](../processes/resolved-chemistry.md#use-statistical-particles-on-the-cpu) (RK23) | qualified | pending | pending | pending | qualified | pending | pending |
+| `GasChemistry` (RK23 or ROS3) | qualified | qualified | qualified | qualified | qualified | explicitly rejected | qualified |
+| [`StatisticalChemistry`](../processes/resolved-chemistry.md#use-statistical-particles) (RK23) | qualified | qualified | qualified | qualified | qualified | qualified (CUDA) | qualified |
+| [`advance_statistical_ions`](prepared.md#ions-with-statistical-particles) (LF2013) | qualified | qualified | qualified | — | — | — | — |
+| `Equilibria` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | — | — |
 | Coupled `MassCondensation \| Coagulation` (prepared) | qualified (sequential) | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 
 ## Adaptive statistical condensation

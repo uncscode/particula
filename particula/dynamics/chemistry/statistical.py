@@ -88,11 +88,26 @@ class StatisticalBinding:
             tuple(map(int, particles.boxes[0].packet["registry"])),
         )
 
+    def validate_materials(self, particles):
+        """Require the dry material order used when the mechanism was bound.
+
+        Args:
+            particles: Validated statistical population, including its registry.
+        """
+        if (
+            tuple(particles.species) != self.species
+            or tuple(particles.boxes[0].packet["registry"]) != self.registry
+        ):
+            raise ValueError(
+                "statistical material order changed, rebind chemistry"
+            )
+
 
 class StatisticalChemistry(RunnableABC):
     """Integrate bulk reactions and reactive uptake on distinct shape nodes.
 
-    Each box uses one RK23 controller for its gas and wet material masses.
+    NumPy and coupled mechanisms share one RK23 controller per box.
+    Prepared bulk-only mechanisms integrate endpoints independently.
     Storage grows linearly with the distinct positive endpoints. All fitted
     ranks participate, including ranks with identical size but different
     reactant concentrations.
@@ -131,14 +146,7 @@ class StatisticalChemistry(RunnableABC):
         validate_time(start + float(time_step))
         _validate_state(aerosol)
         particles = aerosol.particles
-        if (
-            tuple(particles.species) != self.bound.species
-            or tuple(particles.boxes[0].packet["registry"])
-            != self.bound.registry
-        ):
-            raise ValueError(
-                "statistical material order changed, rebind chemistry"
-            )
+        self.bound.validate_materials(particles)
         writes_gas = "gas.concentration" in self._process.writes
         if writes_gas:
             _validate_gas_writer(aerosol)

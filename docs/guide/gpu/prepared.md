@@ -236,6 +236,63 @@ Its rate assumptions do not guarantee bounds on survival probability.
 The coefficients follow
 [López-Yglesias and Flagan (2013)](https://doi.org/10.1080/02786826.2013.783684).
 
+## Ions with statistical particles
+
+Use the direct ion step for a fitted aerosol at 298.15 K and 101325 Pa.
+Reserve two nonvolatile dry columns for **attached** ion material. Free
+positive ions (150 u), negative ions (90 u) and neutral recombination
+products occupy separate pools outside the statistical rows. This excludes
+them from condensation. Only map condensable gases to ordinary aerosol
+materials. Aerosol–aerosol coagulation runs separately.
+
+For example, if columns 1 and 2 hold the attached positive and negative
+materials, start with empty pools and supply 10 pairs per box per second
+in a 1 cm³ parcel. The source below is per cubic metre of air.
+
+```python
+from particula.dynamics.ions.statistical import (
+    StatisticalIonInventory,
+    advance_statistical_ions,
+)
+
+ions = StatisticalIonInventory.from_particles(
+    aerosol.particles, positive_species=1, negative_species=2
+)
+for _ in range(5):
+    result = advance_statistical_ions(
+        aerosol, ions, 0.1, production_rate=1e7, cleanup=True, device="cuda:0"
+    )
+    ions = result.inventory
+```
+
+Pass the returned inventory to the next interval in the same box and
+material order. For nonempty starting pools, supply `counts` with one
+row per parcel and three physical counts in positive, negative, neutral
+order. Each neutral contains one monomer of each sign. For either polarity,
+initial free ions plus `result.pairs` equal remaining free ions plus
+`result.recombined` plus the corresponding column of `result.attached`.
+Cleanup exports only neutral products and records their count in
+`result.exported`. Attached ions change charge by one elementary charge
+per member and add one monomer mass to the corresponding dry column.
+
+Pair production, LF2013 attachment and opposite-ion recombination compete
+in a continuous-time event simulation. For counts $N_1$ and $N_2$, each
+binary event transfers $w=\min(1,N_1,N_2)$ members at frequency
+$K N_1 N_2/(V w)$ for parcel volume $V$ and rate coefficient $K$. This
+preserves the expected material transfer rate for fractional populations.
+The variance then differs from a unit-event simulation. Each fitted
+flank uses its mean wet mass for attachment. Surviving parents retain
+their original flanks and each changed member enters a point subgroup.
+Use the LF2013 domain and omitted-rate policies described above.
+
+The direct call defaults to NumPy. Warp `"cpu"` and `"cuda:0"` run each
+parcel's event sequence on the selected device and return updated CPU
+state. No prepared ion owner or automatic ion-pool checkpoint is provided.
+Work is limited to 1,024 events per box per call by default. An exhausted
+budget rejects the interval without publishing aerosol or random-stream
+changes. Shorten the interval or raise `max_events` within the workspace
+limit.
+
 ## Paired ion production
 
 `IonPairSource` from `particula.dynamics.ions.source` is an explicit,
