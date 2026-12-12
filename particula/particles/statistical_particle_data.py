@@ -559,6 +559,8 @@ class StatisticalParticleData:
             windows: Candidate maximum/minimum dry-mass ratios per group.
                 Defaults to the cubes of 1.05, 1.10 and 1.20.
             attempts: Direct split/merge attempts per feasible candidate.
+            max_subgroups_per_row: Optional fit limit from 4 to 256. Leave
+                unset for automatic capacity across integer charge classes.
 
         Returns:
             An independent population with a per-box selected mass window and

@@ -109,7 +109,13 @@ class Equilibria(RunnableABC):
             TypeError: If the strategy returns ``None``.
         """
         from particula.box_process import validate_time
+        from particula.particles.statistical_particle_data import (
+            _reject_statistical_dynamics,
+        )
 
+        _reject_statistical_dynamics(
+            getattr(aerosol, "particles", None), "Equilibria"
+        )
         validate_time(time)
         if context is not None:
             raise TypeError("Equilibria does not support CPU box contexts")

@@ -493,9 +493,20 @@ class PreparedSimulation:
                     self._session.particles, sync=False
                 ).copy()
                 if self._statistical_layout is not None:
-                    particles = self._statistical_layout.restore(
-                        particles, self.simulated_time
+                    layout = self._statistical_layout
+                    configuration = getattr(
+                        self._plans[0], "configuration", None
                     )
+                    operation = getattr(configuration, "extension_id", None)
+                    if operation == "particula.gas_chemistry":
+                        # Gas-only chemistry never advances a particle clock.
+                        particles = layout.template.copy()
+                    else:
+                        particles = layout.restore(
+                            particles,
+                            self.simulated_time,
+                            allow_retirement=operation is None,
+                        )
                     fields = None
                 else:
                     fields = (
@@ -831,16 +842,26 @@ def _get_statistical_process(processes, registry):
         Nucleation,
         WallLoss,
     )
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
 
     if (
         len(processes) != 1
         or registry is not None
         or type(processes[0])
-        not in (Coagulation, MassCondensation, Nucleation, WallLoss, Dilution)
+        not in (
+            Coagulation,
+            MassCondensation,
+            Nucleation,
+            WallLoss,
+            Dilution,
+            GasChemistry,
+            StatisticalChemistry,
+        )
     ):
         raise NotImplementedError(
             "statistical particles support one native condensation "
-            "or coagulation process, nucleation, wall loss or dilution"
+            "or coagulation process, nucleation, loss, dilution or chemistry"
         )
     return processes[0]
 
@@ -886,6 +907,39 @@ def _prepare_statistical_owner(
     return PreparedStatisticalSourceLoss.prepare(*args)
 
 
+def _get_statistical_nodes(process, aerosol):
+    """Bind weighted solver coordinates for native node-based processes.
+
+    Args:
+        process: One admitted statistical process.
+        aerosol: Original native statistical state.
+
+    Returns:
+        Layout, detached node aerosol and optional chemistry registry. A
+        missing layout selects the dedicated slot owner instead.
+    """
+    from particula.dynamics import MassCondensation
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+
+    if type(process) in (GasChemistry, StatisticalChemistry):
+        from particula.dynamics.chemistry.statistical_adapter import (
+            get_chemistry_nodes,
+            get_chemistry_registry,
+        )
+
+        layout, nodes = get_chemistry_nodes(process, aerosol)
+        return layout, nodes, get_chemistry_registry(process)
+    if type(process) is MassCondensation:
+        from particula.dynamics.condensation.statistical_condensation import (
+            _get_node_aerosol,
+        )
+
+        layout, nodes = _get_node_aerosol(process, aerosol)
+        return layout, nodes, None
+    return None, aerosol, None
+
+
 def prepare_simulation(
     processes: tuple[Any, ...],
     aerosol: Aerosol,
@@ -929,13 +983,11 @@ def prepare_simulation(
 
     statistical_layout = None
     if isinstance(aerosol.particles, StatisticalParticleData):
-        from particula.dynamics import MassCondensation
-        from particula.dynamics.condensation.statistical_condensation import (
-            _get_node_aerosol,
-        )
-
         process = _get_statistical_process(processes, process_registry)
-        if type(process) is not MassCondensation:
+        statistical_layout, aerosol, process_registry = _get_statistical_nodes(
+            process, aerosol
+        )
+        if statistical_layout is None:
             return _prepare_statistical_owner(
                 process,
                 aerosol,
@@ -948,7 +1000,6 @@ def prepare_simulation(
                 coagulation_work_config,
                 condensation_reduction,
             )
-        statistical_layout, aerosol = _get_node_aerosol(processes[0], aerosol)
     _preflight_cpu_session(
         aerosol.particles, aerosol.gas, aerosol.environment, target
     )

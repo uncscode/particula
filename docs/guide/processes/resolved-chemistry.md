@@ -62,7 +62,7 @@ supplied by the caller. New product columns must already exist, and may
 start at zero mass. Resolved particle counts, charge and inactive slots
 retain their values.
 
-## Use statistical particles on the CPU
+## Use statistical particles
 
 For a statistical aerosol with dry columns `core`, `fresh` and `aged` in
 that order, bind the same version 2 mechanism to the fitted state. Supply
@@ -89,12 +89,43 @@ of reaction sites can be much larger than the number of statistical rows.
 The binding survives changes in occupancy. Rebind after changing dry species
 order, material identifiers, densities or gas metadata.
 
-This CPU path requires float64 gas concentrations and a scalar molar absolute
-tolerance. It integrates reversible reactions kinetically. It does not solve
-an instantaneous equilibrium constraint. For gas-only kinetics, use
-[`GasChemistry`](gas-chemistry.md) with RK23 or ROS3. The particle distribution
-stays unchanged until a particle process such as condensation runs. The
-prepared CUDA and restart example below applies only to resolved particles.
+Use float64 gas concentrations and a scalar molar absolute tolerance.
+Reversible kinetic reactions approach equilibrium over time. The separate
+`Equilibria` runnable rejects statistical inputs because it cannot assign
+phase totals to weighted particles.
+
+### Prepare statistical chemistry on a device
+
+For a fixed outer interval, prepare one process on Warp CPU (`"cpu"`) or
+CUDA. Start from the fitted initial state when comparing with the CPU
+example above. The native binding needs no custom process registry.
+
+```python
+with process.prepare(statistical_aerosol, device="cuda:0", time_step=0.5) as owner:
+    owner.capture()
+    owner.step()
+    owner.update_environment(temperature=301.0)
+    saved = owner.checkpoint()
+
+with process.resume(saved) as owner:
+    owner.step()
+    advanced = owner.snapshot()
+```
+
+On both Warp devices, a purely internal particle mechanism gives each
+distinct endpoint an independent adaptive RK23 controller. These endpoints
+can advance in parallel. They can take different internal steps from the
+NumPy implementation, which uses one common error norm per box. A mechanism
+with gas reactions or uptake always uses a shared controller per box.
+This preserves competition for the finite gas supply. The shared solve
+can be costly for a single parcel with many endpoints.
+
+For gas-only kinetics use [`GasChemistry`](gas-chemistry.md) with RK23 or
+ROS3. This leaves the particle distribution and its clock unchanged.
+Gas-only preparation supports restart and forcing updates. Omit
+`owner.capture()` for gas-only runs and Warp CPU. A subsequent condensation
+process can start from the snapshot. Prepared multi-process statistical
+sequences are currently unsupported.
 
 ## Concentrations and uptake
 
@@ -152,10 +183,18 @@ with chemistry.resume(saved, process_registry=registry) as restored:
     result = restored.snapshot()
 ```
 
+For resolved **bulk-only** mechanisms, register
+`ResolvedChemistryAdapter(independent_bulk=True)` to parallelize adaptive
+integration across particles. The default keeps a common controller per
+parcel. Independent controllers require extra workspace per particle and
+reject mechanisms with a shared gas reaction or reactive uptake. Restore
+a checkpoint with the same adapter setting.
+
 CUDA capture is optional. Each replay can take a different number of adaptive
-trials inside the fixed launches. The checkpoint includes per-box accepted
-and rejected trial counts under `work_counts`. The default 256 MiB scratch
-limit covers six trial vectors, two slot arrays and rates per box. A budget
+trials inside the fixed launches. The checkpoint records accepted and rejected
+trial counts under `work_counts`, per box by default or per slot with
+independent controllers. The 256 MiB scratch limit covers stage vectors,
+geometry, rate arrays and any per-slot forcing and inert gas workspace. A budget
 error during preparation reports the required bytes. A failed interval
 signals device code 110, and an invalid initial geometry or rate signals
 111. Concentrations and masses publish together only after all boxes finish.

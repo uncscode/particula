@@ -1,0 +1,245 @@
+"""Conservation, ion transfer and multi-charge tests on statistical particles."""
+
+from copy import deepcopy
+
+import numpy as np
+import pytest
+import warp as wp
+from particula.dynamics.ions.coagulation import (
+    NEGATIVE_ION_MASS,
+    POSITIVE_ION_MASS,
+)
+from particula.dynamics.ions.statistical import (
+    StatisticalIonInventory,
+    advance_statistical_ions,
+)
+from particula.particles import ParticleData, StatisticalParticleData
+from particula.particles.tests.statistical_capability_matrix_test import (
+    _make_statistical_aerosol,
+)
+from particula.particles.tests.statistical_multicharge_test import (
+    _charge_summary,
+)
+
+
+@pytest.fixture(params=["numpy", "cpu", "cuda:0"])
+def device(request):
+    """Run NumPy and Warp backends independently."""
+    if request.param.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+    return request.param
+
+
+def _parcel(charge=(0,), count=1.0):
+    """Bind a 100 nm core population and two reserved nonvolatile columns."""
+    state = _make_statistical_aerosol()
+    members = len(charge)
+    mass = np.zeros((1, members, 3))
+    if count:
+        mass[0, :, 0] = 1000 * np.pi / 6 * 1e-21
+    source = ParticleData(
+        masses=mass,
+        population=np.full((1, members), float(count)),
+        charge=np.array([charge], dtype=float),
+        density=np.full(3, 1000.0),
+        volume=np.array([1e-12]),
+        distribution_type="particle_resolved",
+    )
+    state.particles = StatisticalParticleData.from_resolved(
+        source,
+        species=("core", "positive", "negative"),
+        capacity=1,
+        buffer_capacity=0,
+        max_subgroups_per_row=16,
+        attempts=0,
+    )
+    return state
+
+
+def _inventory(state, counts):
+    """Return ion counts in positive, negative and neutral order."""
+    return StatisticalIonInventory.from_particles(
+        state.particles, 1, 2, counts=[counts]
+    )
+
+
+def test_fractional_attachment(device):
+    """Four fractional attachments transfer one positive ion with no loss."""
+    state = _parcel(count=0.25)
+    ions = _inventory(state, [1, 0, 0])
+    result = advance_statistical_ions(
+        state, ions, 10000, device=device, max_events=4
+    )
+    np.testing.assert_array_equal(result.inventory.counts, [[0, 0, 0]])
+    np.testing.assert_array_equal(result.attached, [[1, 0]])
+    np.testing.assert_array_equal(ions.counts, [[1, 0, 0]])
+    assert _charge_summary(state.particles) == {4: 0.25}
+    np.testing.assert_allclose(
+        state.particles.species_mass_inventory[0, 1],
+        POSITIVE_ION_MASS,
+        rtol=1e-14,
+        atol=0,
+    )
+
+
+def test_closed_recombination_cleanup(device):
+    """With no aerosols, opposite ions form neutral pairs exported on request."""
+    state = _parcel(count=0)
+    initial = _inventory(state, [4, 3, 2])
+    result = advance_statistical_ions(
+        state, initial, 100, device=device, max_events=3
+    )
+    np.testing.assert_array_equal(result.inventory.counts, [[1, 0, 5]])
+    np.testing.assert_array_equal(result.recombined, [3])
+    neutral = advance_statistical_ions(
+        state, result.inventory, 1, device=device, cleanup=True
+    )
+    np.testing.assert_array_equal(neutral.inventory.counts, [[1, 0, 0]])
+    np.testing.assert_array_equal(neutral.exported, [5])
+    assert state.particles.population.sum() == 0
+
+
+def test_charge_ladder_and_finite_reservoirs(device):
+    """Seven initial charge classes in one row retain each polarity budget."""
+    state = _parcel(charge=tuple(range(-3, 4)), count=10.0)
+    control = deepcopy(state)
+    initial = _inventory(state, [5, 6, 1])
+    counts = state.particles.population.copy()
+    mass = state.particles.species_mass_inventory.copy()
+    controls = dict(production_rate=12e12, max_events=256, cleanup=True)
+    result = advance_statistical_ions(
+        state, initial, 1, device=device, **controls
+    )
+    reference = advance_statistical_ions(control, initial, 1, **controls)
+    assert result.pairs[0] > 0
+    assert result.attached.min() > 0
+    np.testing.assert_allclose(
+        result.inventory.counts, reference.inventory.counts, atol=1e-12
+    )
+    np.testing.assert_allclose(result.attached, reference.attached, atol=1e-12)
+    assert _charge_summary(state.particles) == pytest.approx(
+        _charge_summary(control.particles)
+    )
+    assert len(_charge_summary(state.particles)) > 4
+    np.testing.assert_allclose(state.particles.population, counts, rtol=1e-13)
+    np.testing.assert_allclose(
+        result.inventory.counts[:, :2]
+        + result.attached
+        + result.recombined[:, None],
+        initial.counts[:, :2] + result.pairs[:, None],
+        rtol=1e-13,
+    )
+    np.testing.assert_allclose(result.exported, result.recombined + 1)
+    np.testing.assert_allclose(
+        state.particles.charge_inventory
+        + result.inventory.counts[:, 0]
+        - result.inventory.counts[:, 1],
+        [-1],
+        atol=1e-11,
+        rtol=0,
+    )
+    np.testing.assert_allclose(
+        state.particles.species_mass_inventory[:, 1:] - mass[:, 1:],
+        result.attached * [POSITIVE_ION_MASS, NEGATIVE_ION_MASS],
+        rtol=1e-12,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        state.particles.species_mass_inventory[:, 0],
+        mass[:, 0],
+        rtol=1e-13,
+        atol=0,
+    )
+
+
+def test_failed_ion_interval_is_atomic(device):
+    """Exhausting the event budget cannot publish early events or RNG draws."""
+    state = _parcel(count=0)
+    ions = _inventory(state, [0, 0, 0])
+    original = state.particles.boxes
+    rng = original[0].rng.copy()
+    with pytest.raises(RuntimeError, match="budget"):
+        advance_statistical_ions(
+            state, ions, 1, device=device, production_rate=100e12, max_events=1
+        )
+    assert state.particles.boxes is original
+    np.testing.assert_array_equal(original[0].rng, rng)
+    np.testing.assert_array_equal(ions.counts, 0)
+
+
+def test_independent_waiting_time(device):
+    """Bracket the first attachment with the analytic exponential waiting law."""
+    from particula.dynamics.coagulation.statistical_coagulation import (
+        get_statistical_ticket,
+    )
+    from particula.dynamics.ions.attachment import attachment_coefficient
+
+    state = _parcel(count=2.5)
+    ions = _inventory(state, [1, 0, 0])
+    box = state.particles.boxes[0]
+    seed = np.random.SeedSequence([int(box.rng[0]), state.particles.box_ids[0]])
+    ticket = get_statistical_ticket(
+        seed.generate_state(1, dtype=np.uint64)[0], int(box.rng[1])
+    )
+    frequency = float(attachment_coefficient(50e-9, 0, 1)) * 2.5 / 1e-12
+    wait = -np.log1p(-ticket) / frequency
+    before = advance_statistical_ions(
+        deepcopy(state), ions, wait * (1 - 1e-7), device=device
+    )
+    after = advance_statistical_ions(
+        state, ions, wait * (1 + 1e-7), device=device
+    )
+    np.testing.assert_array_equal(before.attached, [[0, 0]])
+    np.testing.assert_array_equal(after.attached, [[1, 0]])
+    assert _charge_summary(state.particles) == {0: 1.5, 1: 1}
+
+
+def test_growth_between_ion_steps(device):
+    """Only the aerosol grows while free ions remain in their own pools."""
+    from particula.dynamics import CondensationIsothermal, MassCondensation
+    from particula.particles.activity_strategies import ActivityIdealMolar
+    from particula.particles.tests.statistical_capability_matrix_test import (
+        _make_condensation_strategy,
+    )
+
+    state = _parcel(count=2)
+    initial = _inventory(state, [1, 0, 2])
+    result = advance_statistical_ions(state, initial, 100, device=device)
+    strategy = _make_condensation_strategy(CondensationIsothermal)
+    strategy.activity_strategy = ActivityIdealMolar(
+        np.array([0.12, 0.150, 0.090, 0.01801528])
+    )
+    process = MassCondensation(strategy, statistical_water_index=3)
+    inventory = state.particles.species_mass_inventory.copy()
+    if device == "numpy":
+        process.execute(state, 1e-5)
+    else:
+        with process.prepare(state, time_step=1e-5, device=device) as owner:
+            owner.step()
+            state = owner.snapshot()
+    assert state.particles.species_mass_inventory[0, 0] > inventory[0, 0]
+    np.testing.assert_allclose(
+        state.particles.species_mass_inventory[:, 1:],
+        inventory[:, 1:],
+        rtol=1e-13,
+        atol=0,
+    )
+    final = advance_statistical_ions(
+        state, result.inventory, 1, cleanup=True, device=device
+    )
+    np.testing.assert_array_equal(final.exported, [2])
+    assert _charge_summary(state.particles) == {0: 1, 1: 1}
+
+
+def test_invalid_environment_and_pool_identity():
+    """No unsupported forcing or material mapping may silently change rates."""
+    state = _parcel()
+    ions = _inventory(state, [0, 0, 0])
+    with pytest.raises(ValueError, match="distinct"):
+        StatisticalIonInventory.from_particles(state.particles, 1, 1)
+    state.environment.temperature[:] = 298.0
+    with pytest.raises(ValueError, match="LF2013"):
+        advance_statistical_ions(state, ions, 1)
+    state.particles.species = state.particles.species[::-1]
+    with pytest.raises(ValueError, match="original boxes"):
+        advance_statistical_ions(state, ions, 1)
