@@ -6,6 +6,9 @@ from typing import no_type_check
 
 import warp as wp
 
+from particula.dynamics.nucleation.statistical_source import (
+    SOURCE_GAS_DEBIT_RTOL,
+)
 from particula.gpu.kernels._statistical_coagulation import Cohorts
 from particula.gpu.kernels._statistical_loss import _attenuate
 from particula.gpu.warp_types import WarpParticleData
@@ -14,6 +17,7 @@ _EXACT_CHARGE = wp.constant(wp.int64(2**53))
 _MIN_EXACT_CHARGE = wp.constant(wp.int64(-(2**53)))
 _POOL_LIMIT = wp.constant(wp.float64(2**52))
 _MAX_ORIGIN = wp.constant(wp.int64(2**63 - 1))
+_DEBIT_RTOL = wp.constant(wp.float64(SOURCE_GAS_DEBIT_RTOL))
 
 
 @wp.struct
@@ -229,20 +233,56 @@ def scatter(
 
 @no_type_check
 @wp.kernel
-def debit_source(
+def validate_source_debit(
     concentration: wp.array2d(dtype=wp.float64),
     removal: wp.array2d(dtype=wp.float64),
+    event_mass: wp.array(dtype=wp.float64),
+    admitted: wp.array(dtype=wp.float64),
     invalid: wp.array(dtype=wp.int32),
     failure: wp.array(dtype=wp.int32),
 ):
-    """Apply the same gas debit that supplied the admitted source points."""
-    box, lane = wp.tid()
+    """Reject a rounded or unrepresentable gas debit before admitting points.
+
+    Compare the actual change in kg/m³ to the requested debit for every
+    vapor. The kernel boundary keeps all gas lanes unchanged on failure.
+    """
+    box = wp.tid()
     if invalid[0] != 0 or invalid[1] != 0:
         wp.atomic_max(failure, 0, 92)
-    if failure[0] == 0:
-        concentration[box, lane] = wp.max(
-            wp.float64(0.0), concentration[box, lane] - removal[box, lane]
-        )
+        admitted[box] = wp.float64(0.0)
+        return
+    for lane in range(removal.shape[1]):
+        before = concentration[box, lane]
+        requested = removal[box, lane]
+        remaining = before - requested
+        if (
+            not wp.isfinite(remaining)
+            or remaining < wp.float64(0.0)
+            or wp.abs((before - remaining) - requested)
+            > _DEBIT_RTOL * requested
+            or (
+                admitted[box] > wp.float64(0.0)
+                and event_mass[lane] > wp.float64(0.0)
+                and requested == wp.float64(0.0)
+            )
+        ):
+            wp.atomic_max(failure, 0, 97)
+            admitted[box] = wp.float64(0.0)
+            return
+
+
+@no_type_check
+@wp.kernel
+def debit_source(
+    concentration: wp.array2d(dtype=wp.float64),
+    removal: wp.array2d(dtype=wp.float64),
+    status: wp.array(dtype=wp.int32),
+    failure: wp.array(dtype=wp.int32),
+):
+    """Apply the validated debit only for successfully admitted points."""
+    box, lane = wp.tid()
+    if failure[0] == 0 and status[box] == 0:
+        concentration[box, lane] -= removal[box, lane]
 
 
 @no_type_check

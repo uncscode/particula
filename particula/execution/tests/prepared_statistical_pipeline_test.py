@@ -1068,3 +1068,52 @@ def test_checkpoint_product_origin_guard(device):
         process.resume(
             replace(saved, side=(*saved.side[:-1], np.zeros(1, dtype=np.int64)))
         )
+
+
+@pytest.mark.parametrize("inventory", [1e-6, 1e-12])
+def test_source_rejects_unrepresentable_debit(device, inventory):
+    """Reject both a lost debit and one rounded beyond the standalone limit."""
+    from particula.dynamics.nucleation.tests.statistical_source_test import (
+        _scarce_case,
+    )
+
+    source, state, per_event = _scarce_case()
+    state.gas.concentration[0, 1] = inventory
+    debit = per_event[1]
+    observed = inventory - (inventory - debit)
+    assert abs(observed - debit) > 1e-4 * debit
+    with pytest.raises(ValueError, match="representable inventory"):
+        source.execute(state, 0.1)
+    with source.prepare(
+        state, device=device, time_step=0.1, statistical_capacity=4
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        with pytest.raises(ValueError, match="representable inventory"):
+            owner.snapshot()
+        with pytest.raises(RuntimeError, match="fault"):
+            owner.checkpoint()
+
+
+def test_prepared_birth_debits_each_gas_lane(device):
+    """An exactly exhausted co-precursor balances each admitted dry species."""
+    from particula.dynamics.nucleation.tests.statistical_source_test import (
+        _scarce_case,
+    )
+
+    source, state, per_event = _scarce_case()
+    initial = state.gas.concentration.copy()
+    with source.prepare(
+        state, device=device, time_step=1.0, statistical_capacity=4
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        result = owner.snapshot()
+    debit = initial - result.gas.concentration
+    np.testing.assert_allclose(debit[0], 0.75 * per_event, rtol=1e-13, atol=0)
+    np.testing.assert_allclose(
+        result.particles.species_mass_inventory,
+        debit[:, ::-1] * result.particles.volume[:, None],
+        rtol=1e-13,
+        atol=0,
+    )

@@ -27,6 +27,7 @@ from particula.particles.statistical_particle_data import (
 )
 
 DEFAULT_MAXIMUM_SLOT_WEIGHT = np.finfo(np.float64).max
+SOURCE_GAS_DEBIT_RTOL = 1e-4
 
 
 @dataclass(frozen=True)
@@ -550,7 +551,8 @@ def get_depleted_source_gas(gas, removal):
         not np.isfinite(remaining).all()
         or np.any(remaining < 0)
         or np.any(
-            np.abs((gas.concentration - remaining) - removal) > 1e-4 * removal
+            np.abs((gas.concentration - remaining) - removal)
+            > SOURCE_GAS_DEBIT_RTOL * removal
         )
     ):
         raise ValueError("source gas debit is outside representable inventory")
