@@ -63,12 +63,15 @@ class Forcing:
 
 
 @no_type_check
-@wp.kernel
-def member_properties(
-    state: Cohorts, density: wp.array(dtype=wp.float64), race: Race
+@wp.func
+def _member_properties(
+    box: wp.int32,
+    slot: wp.int32,
+    state: Cohorts,
+    density: wp.array(dtype=wp.float64),
+    race: Race,
 ):
     """Calculate wet member mass (kg) and volume-equivalent radius (m)."""
-    box, slot = wp.tid()
     if race.status[box] != 0 or state.count[box, slot] <= wp.float64(0.0):
         return
     mass = wp.float64(0.0)
@@ -91,14 +94,24 @@ def member_properties(
 
 @no_type_check
 @wp.kernel
-def admit_pairs(
+def member_properties(
+    state: Cohorts, density: wp.array(dtype=wp.float64), race: Race
+):
+    """Calculate wet member mass (kg) and volume-equivalent radius (m)."""
+    box, slot = wp.tid()
+    _member_properties(box, slot, state, density, race)
+
+
+@no_type_check
+@wp.func
+def _admit_pairs(
+    box: wp.int32,
     state: Cohorts,
     race: Race,
     pair_budget: wp.int64,
     density_override: wp.float64,
 ):
     """Bound the live upper triangle and obtain its settling density."""
-    box = wp.tid()
     if race.status[box] != 0:
         return
     population = wp.float64(0.0)
@@ -128,6 +141,19 @@ def admit_pairs(
     race.settling_density[box] = density_override
     if density_override < wp.float64(0.0) and live > wp.int64(0):
         race.settling_density[box] = density_sum / wp.float64(live)
+
+
+@no_type_check
+@wp.kernel
+def admit_pairs(
+    state: Cohorts,
+    race: Race,
+    pair_budget: wp.int64,
+    density_override: wp.float64,
+):
+    """Bound the live upper triangle and obtain its settling density."""
+    box = wp.tid()
+    _admit_pairs(box, state, race, pair_budget, density_override)
 
 
 @wp.func
@@ -239,8 +265,10 @@ def _propensity(
 
 
 @no_type_check
-@wp.kernel
-def row_hazards(
+@wp.func
+def _row_hazards(
+    box: wp.int32,
+    first: wp.int32,
     state: Cohorts,
     race: Race,
     forcing: Forcing,
@@ -249,7 +277,6 @@ def row_hazards(
     use_optimized: wp.int32,
 ):
     """Sum exact upper-triangle intensities using one worker per live row."""
-    box, first = wp.tid()
     if race.status[box] != 0:
         return
     total = wp.float64(0.0)
@@ -275,9 +302,23 @@ def row_hazards(
 
 @no_type_check
 @wp.kernel
-def sum_hazards(race: Race):
+def row_hazards(
+    state: Cohorts,
+    race: Race,
+    forcing: Forcing,
+    mask: wp.int32,
+    capture: CaptureData,
+    use_optimized: wp.int32,
+):
+    """Sum exact upper-triangle intensities using one worker per live row."""
+    box, first = wp.tid()
+    _row_hazards(box, first, state, race, forcing, mask, capture, use_optimized)
+
+
+@no_type_check
+@wp.func
+def _sum_hazards(box: wp.int32, race: Race):
     """Sum rows in physical slot order, retaining one intensity per parcel."""
-    box = wp.tid()
     if race.status[box] != 0:
         return
     total = wp.float64(0.0)
@@ -287,6 +328,14 @@ def sum_hazards(race: Race):
         race.status[box] = -3
         return
     race.rate[box] = total
+
+
+@no_type_check
+@wp.kernel
+def sum_hazards(race: Race):
+    """Sum rows in physical slot order, retaining one intensity per parcel."""
+    box = wp.tid()
+    _sum_hazards(box, race)
 
 
 @wp.func
@@ -504,8 +553,9 @@ def _wait_for_event(
 
 
 @no_type_check
-@wp.kernel
-def select_and_collide(
+@wp.func
+def _select_and_collide(
+    box: wp.int32,
     state: Cohorts,
     race: Race,
     forcing: Forcing,
@@ -522,7 +572,6 @@ def select_and_collide(
     Only staged arrays are writable. A positive status finishes this parcel;
     negative codes reject the enclosing transaction without publishing a draw.
     """
-    box = wp.tid()
     if race.status[box] != 0:
         return
     delay = _wait_for_event(box, race, key[box], counter, duration)
@@ -556,6 +605,37 @@ def select_and_collide(
         race.status[box] = 1
 
 
+@no_type_check
+@wp.kernel
+def select_and_collide(
+    state: Cohorts,
+    race: Race,
+    forcing: Forcing,
+    mask: wp.int32,
+    capture: CaptureData,
+    use_optimized: wp.int32,
+    key: wp.array(dtype=wp.uint64),
+    counter: wp.array(dtype=wp.uint64),
+    duration: wp.float64,
+    max_events: wp.int32,
+):
+    """Advance one Gillespie event per box with charge and mass closure."""
+    box = wp.tid()
+    _select_and_collide(
+        box,
+        state,
+        race,
+        forcing,
+        mask,
+        capture,
+        use_optimized,
+        key,
+        counter,
+        duration,
+        max_events,
+    )
+
+
 @wp.kernel
 def validate_forcing(forcing: Forcing, status: wp.array(dtype=wp.int32)):
     """Reject nonphysical or nonfinite parcel forcing before sampling."""
@@ -571,3 +651,68 @@ def validate_forcing(forcing: Forcing, status: wp.array(dtype=wp.int32)):
         or forcing.fluid_density[box] <= wp.float64(0.0)
     ):
         status[box] = -6
+
+
+@no_type_check
+@wp.kernel
+def run_statistical_races(
+    state: Cohorts,
+    density: wp.array(dtype=wp.float64),
+    race: Race,
+    forcing: Forcing,
+    mask: wp.int32,
+    capture: CaptureData,
+    use_optimized: wp.int32,
+    key: wp.array(dtype=wp.uint64),
+    counter: wp.array(dtype=wp.uint64),
+    duration: wp.float64,
+    max_events: wp.int32,
+    pair_budget: wp.int64,
+    density_override: wp.float64,
+):
+    """Run bounded full-pair races without polling the host between events.
+
+    One worker owns a parcel for the interval. The same ordered propensities
+    and ticket draws as the parallel single-process sampler are used.
+    """
+    box = wp.tid()
+    # Evaporation, ion capture and binomial loss can leave internal holes.
+    # The race appends at its live extent and expects a compact prefix.
+    destination = int(0)
+    for slot in range(state.count.shape[1]):
+        if state.count[box, slot] > wp.float64(0.0):
+            if slot != destination:
+                for material in range(state.mass.shape[2]):
+                    state.mass[box, destination, material] = state.mass[
+                        box, slot, material
+                    ]
+                state.count[box, destination] = state.count[box, slot]
+                state.charge[box, destination] = state.charge[box, slot]
+                state.origin[box, destination] = state.origin[box, slot]
+                state.subgroup[box, destination] = state.subgroup[box, slot]
+                state.count[box, slot] = wp.float64(0.0)
+            destination += 1
+    while race.status[box] == 0:
+        for slot in range(state.count.shape[1]):
+            _member_properties(box, slot, state, density, race)
+        _admit_pairs(box, state, race, pair_budget, density_override)
+        for first in range(race.extent[box]):
+            _row_hazards(
+                box, first, state, race, forcing, mask, capture, use_optimized
+            )
+        _sum_hazards(box, race)
+        _select_and_collide(
+            box,
+            state,
+            race,
+            forcing,
+            mask,
+            capture,
+            use_optimized,
+            key,
+            counter,
+            duration,
+            max_events,
+        )
+    if race.status[box] == 1:
+        race.status[box] = 0

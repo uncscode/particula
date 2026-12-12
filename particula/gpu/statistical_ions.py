@@ -202,6 +202,29 @@ def _select_event(
 
 @no_type_check
 @wp.kernel
+def validate_ion_targets(
+    stage: _IonArrays,
+    positive: int,
+    negative: int,
+    status: wp.array(dtype=wp.int32),
+):
+    """Check live cores and LF2013 charges after upstream split operators."""
+    box, slot = wp.tid()
+    if stage.count[box, slot] <= _ZERO:
+        return
+    mass = wp.float64(0.0)
+    for lane in range(stage.mass.shape[2]):
+        if lane != positive and lane != negative:
+            mass += stage.mass[box, slot, lane]
+    if mass <= _ZERO:
+        wp.atomic_max(status, box, 94)
+    charge = stage.charge[box, slot]
+    if charge < wp.int64(-100) or charge > wp.int64(100):
+        wp.atomic_max(status, box, 95)
+
+
+@no_type_check
+@wp.kernel
 def _advance(
     stage: _IonArrays,
     positive: int,
@@ -217,6 +240,8 @@ def _advance(
 ):
     """Simulate one independent ion event race per box."""
     box = wp.tid()
+    if status[box] != 0:
+        return
     elapsed = wp.float64(0.0)
     cursor = stage.counters[box]
     for event_count in range(max_events + 1):

@@ -659,3 +659,62 @@ def validate_resident_communication_request(
     ):
         raise ValueError("communication barrier nodes do not match graph.")
     return request
+
+
+def get_statistical_exchange(particles, configuration, *, device):
+    """Freeze a native closed map for the statistical endpoint barrier.
+
+    Args:
+        particles: Fitted population in positional map order.
+        configuration: Native particle-only fixed-volume communication map.
+        device: Warp device holding the map arrays.
+
+    Returns:
+        Directed physical-ID rates for StatisticalCoupling. The setup read
+        detaches caller-owned arrays before graph capture. Raw resolved
+        communication would discard endpoint geometry and is never used.
+    """
+    import warp as wp
+
+    from particula.gpu.conversion import _validate_device
+    from particula.particles.statistical_exchange import StatisticalExchange
+    from particula.particles.statistical_particle_data import (
+        StatisticalParticleData,
+    )
+
+    if not isinstance(particles, StatisticalParticleData):
+        raise TypeError("statistical communication requires fitted particles")
+    from particula.execution.communication import (
+        CommunicationTransportMode,
+        validate_communication_configuration,
+    )
+    from particula.execution.gpu_session import ResidentDimensions
+
+    particles.validate_representation()
+    dimensions = ResidentDimensions(
+        particles.n_boxes, particles.n_particles, particles.n_species, 0
+    )
+    validated = validate_communication_configuration(
+        configuration, dimensions, _validate_device(wp, device)
+    )
+    graph = validated.communication_map
+    if (
+        graph.transport_mode is not CommunicationTransportMode.PARTICLES
+        or validated.prescribed_volume.final_volumes is not None
+    ):
+        raise NotImplementedError(
+            "statistical exchange requires particle-only fixed volumes"
+        )
+    ids = particles.box_ids
+    edges = tuple(
+        (ids[source], ids[target], float(rate))
+        for source, target, rate, enabled in zip(
+            graph.source_boxes.numpy(),
+            graph.destination_boxes.numpy(),
+            graph.rates.numpy(),
+            graph.enabled.numpy(),
+            strict=True,
+        )
+        if enabled
+    )
+    return StatisticalExchange(edges)

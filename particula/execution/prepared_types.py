@@ -117,3 +117,22 @@ class StatisticalSourceLossCheckpoint:
     initial_time: float
     time_step: float
     completed_steps: int
+
+
+@dataclass(frozen=True)
+class StatisticalPipelineCheckpoint:
+    """Exact continuation for one fixed-capacity statistical cycle.
+
+    Attributes:
+        inner: Canonical endpoint, gas, forcing and time checkpoint.
+        signature: Ordered process configuration, including sampler limits.
+        identity: Box, material, ion and exchange identities.
+        template: Detached original statistical rows and their clock origins.
+        side: Live row metadata, free ion counts, keys and random counters.
+    """
+
+    inner: SimulationCheckpoint
+    signature: tuple
+    identity: tuple
+    template: tuple
+    side: tuple

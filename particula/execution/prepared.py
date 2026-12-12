@@ -26,6 +26,7 @@ from particula.execution import Backend, Device
 from particula.execution.prepared_types import (
     SimulationCheckpoint,
     SimulationDiagnostics,
+    StatisticalPipelineCheckpoint,
 )
 
 
@@ -39,7 +40,8 @@ class PreparedSimulation:
     automatic download. Instances serialize their own operations.
     """
 
-    _chemistry_start_clocks: tuple[float, ...]
+    _particle_start_clocks: tuple[float, ...]
+    _pipeline: Any
     _statistical_layout: Any
     _statistical_particles: Any
     _wp: Any
@@ -173,7 +175,8 @@ class PreparedSimulation:
         result._extension_fields = None
         result._extension_state = {}
         result._host_context = None
-        result._chemistry_start_clocks = ()
+        result._particle_start_clocks = ()
+        result._pipeline = None
         result._statistical_layout = None
         result._statistical_particles = None
         result._stream = wp.Stream(target) if target.is_cuda else None
@@ -204,14 +207,10 @@ class PreparedSimulation:
                     to_warp_statistical_particles,
                 )
 
-                if (
-                    type(plans[0]) is _RegisteredPlan
-                    and plans[0].configuration.extension_id
-                    == "particula.statistical_chemistry"
-                ):
+                if self._statistical_layout.quadrature != "subgroup":
                     # Snapshots and restarts reconstruct each clock from its
                     # original value plus the owner's accumulated duration.
-                    self._chemistry_start_clocks = tuple(
+                    self._particle_start_clocks = tuple(
                         {
                             float(box.clock)
                             for box in self._statistical_layout.template.boxes
@@ -363,8 +362,8 @@ class PreparedSimulation:
         """Report whether owned resources have been released."""
         return self._closed
 
-    def _validate_chemistry_clocks(self) -> None:
-        """Require every particle clock to advance before launching chemistry.
+    def _validate_particle_clocks(self) -> None:
+        """Check particle clocks before launching a shared node step.
 
         A zero-duration call is a no-op. Gas-only mechanisms leave particle
         clocks unchanged. Check the same sums used by snapshot restoration,
@@ -373,14 +372,20 @@ class PreparedSimulation:
         Raises:
             ValueError: A positive interval rounds away or overflows in a box.
         """
-        if not self._chemistry_start_clocks or not self._time_step:
+        if not self._particle_start_clocks or not self._time_step:
             return
         elapsed = float(self._guard.simulated_time)
         next_elapsed = elapsed + self._time_step
-        for start in self._chemistry_start_clocks:
+        for start in self._particle_start_clocks:
             next_clock = start + next_elapsed
             if not isfinite(next_clock) or next_clock <= start + elapsed:
-                raise ValueError("statistical chemistry clock cannot advance")
+                if self._pipeline is not None:
+                    process = "cycle"
+                elif self._statistical_layout.quadrature == "rank":
+                    process = "chemistry"
+                else:
+                    process = "condensation"
+                raise ValueError(f"statistical {process} clock cannot advance")
 
     def step(self) -> None:
         """Advance one frozen process sequence.
@@ -395,7 +400,7 @@ class PreparedSimulation:
             self._require_active()
             if self._operations is None:
                 raise RuntimeError("prepared process plan has not been bound")
-            self._validate_chemistry_clocks()
+            self._validate_particle_clocks()
             token = self._guard.begin_step(self._time_step)
             restored = False
             try:
@@ -486,6 +491,10 @@ class PreparedSimulation:
             14: "crossings require finite, monotonically growing volume",
             90: "GPU process produced invalid field values",
             91: "GPU particle-field event contract violated",
+            92: "statistical event failed: check capacity, forcing or limits",
+            93: "statistical exchange capacity or numeric range exceeded",
+            94: "ion-only particles must reside in the explicit pools",
+            95: "LF2013 requires charges in [-100, 100]",
         }
         if failure == 1 and "condensation" in self._bindings:
             provider = getattr(
@@ -528,20 +537,24 @@ class PreparedSimulation:
                 particles = from_warp_particle_data(
                     self._session.particles, sync=False
                 ).copy()
-                if self._statistical_layout is not None:
-                    layout = self._statistical_layout
-                    configuration = getattr(
-                        self._plans[0], "configuration", None
+                if self._pipeline is not None:
+                    particles = self._pipeline.restore(
+                        particles, self.simulated_time
                     )
-                    operation = getattr(configuration, "extension_id", None)
-                    if operation == "particula.gas_chemistry":
+                    fields = None
+                elif self._statistical_layout is not None:
+                    layout = self._statistical_layout
+                    if layout.quadrature == "subgroup":
                         # Gas-only chemistry never advances a particle clock.
                         particles = layout.template.copy()
                     else:
                         particles = layout.restore(
                             particles,
                             self.simulated_time,
-                            allow_retirement=operation is None,
+                            allow_retirement=any(
+                                plan.family == "condensation"
+                                for plan in self._plans
+                            ),
                         )
                     fields = None
                 else:
@@ -667,6 +680,7 @@ class PreparedSimulation:
                 raise ValueError("supply at least one environment field")
             environment = self._session.environment
             updates = []
+            fields = {}
             for name, value, positive in (
                 ("temperature", temperature, True),
                 ("pressure", pressure, True),
@@ -678,6 +692,9 @@ class PreparedSimulation:
                         value, target.shape, name, positive=positive
                     )
                     updates.append((target, values))
+                    fields[name] = values
+            if self._pipeline is not None:
+                self._pipeline.validate_forcing(self, fields)
             apply_forcing(self, tuple(updates))
 
     def update_gas(self, concentration) -> None:
@@ -699,6 +716,8 @@ class PreparedSimulation:
             values = forcing_array(
                 concentration, target.shape, "concentration", positive=False
             )
+            if self._pipeline is not None:
+                self._pipeline.validate_forcing(self, {}, values)
             apply_forcing(self, ((target, values),))
 
     def ion_source_diagnostics(self):
@@ -787,7 +806,9 @@ class PreparedSimulation:
                 )
             }
 
-    def checkpoint(self) -> SimulationCheckpoint:
+    def checkpoint(
+        self,
+    ) -> SimulationCheckpoint | StatisticalPipelineCheckpoint:
         """Observe and save exact continuation bytes plus frozen configuration.
 
         Unlike a CPU snapshot, this in-memory checkpoint preserves random
@@ -797,7 +818,30 @@ class PreparedSimulation:
         from particula.execution.prepared_checkpoint import checkpoint
 
         with self._lock:
-            return checkpoint(self)
+            saved = checkpoint(self)
+            if self._pipeline is not None:
+                with self._scope():
+                    return self._pipeline.checkpoint(saved)
+            return saved
+
+    @property
+    def ion_inventory(self):
+        """Return a detached snapshot of the statistical ion inventory.
+
+        Returns:
+            A StatisticalIonInventory or None if no inventory is bound.
+            Its counts array has shape (n_boxes, 3) with physical counts
+            of positive ions, negative ions and neutral products, in that
+            order, independent of the dry species order.
+        """
+        with self._lock:
+            self.synchronize()
+            with self._scope():
+                return (
+                    None
+                    if self._pipeline is None
+                    else self._pipeline.inventory()
+                )
 
     @property
     def captured(self) -> bool:
@@ -847,6 +891,7 @@ class PreparedSimulation:
                     self._observers = []
                     self._rollback = None
                     self._diagnostics = None
+                    self._pipeline = None
                     self._statistical_layout = None
                     self._statistical_particles = None
                     self._refresh = None
@@ -867,39 +912,6 @@ class PreparedSimulation:
     def __exit__(self, *_exc: object) -> None:
         """Release resources on normal exit and exceptions."""
         self.close()
-
-
-def _get_statistical_process(processes, registry):
-    """Validate the process families available for a statistical population."""
-    from particula.dynamics import (
-        Coagulation,
-        Dilution,
-        MassCondensation,
-        Nucleation,
-        WallLoss,
-    )
-    from particula.dynamics.chemistry.process import GasChemistry
-    from particula.dynamics.chemistry.statistical import StatisticalChemistry
-
-    if (
-        len(processes) != 1
-        or registry is not None
-        or type(processes[0])
-        not in (
-            Coagulation,
-            MassCondensation,
-            Nucleation,
-            WallLoss,
-            Dilution,
-            GasChemistry,
-            StatisticalChemistry,
-        )
-    ):
-        raise NotImplementedError(
-            "statistical particles support one native condensation "
-            "or coagulation process, nucleation, loss, dilution or chemistry"
-        )
-    return processes[0]
 
 
 def _prepare_statistical_owner(
@@ -943,37 +955,86 @@ def _prepare_statistical_owner(
     return PreparedStatisticalSourceLoss.prepare(*args)
 
 
-def _get_statistical_nodes(process, aerosol):
-    """Bind weighted solver coordinates for native node-based processes.
+def _get_statistical_nodes(processes, aerosol, registry):
+    """Share one fixed set of endpoints across chemistry and condensation.
 
-    Args:
-        process: One admitted statistical process.
-        aerosol: Original native statistical state.
-
-    Returns:
-        Layout, detached node aerosol and optional chemistry registry. A
-        missing layout selects the dedicated slot owner instead.
+    Particle chemistry always requires the full fitted ranks and water last.
+    Gas-only mechanisms leave the template unchanged unless growth is present.
+    Slot-changing operations retain their own dedicated owners.
     """
-    from particula.dynamics import MassCondensation
-    from particula.dynamics.chemistry.process import GasChemistry
-    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+    from particula.dynamics import Coagulation, Dilution, Nucleation, WallLoss
+    from particula.dynamics.chemistry.statistical import _validate_state
+    from particula.dynamics.chemistry.statistical_adapter import (
+        get_chemistry_nodes,
+        get_chemistry_registry,
+    )
+    from particula.dynamics.condensation.statistical_condensation import (
+        _get_node_aerosol,
+    )
+    from particula.execution.prepared_processes import (
+        statistical_node_processes,
+    )
 
-    if type(process) in (GasChemistry, StatisticalChemistry):
-        from particula.dynamics.chemistry.statistical_adapter import (
-            get_chemistry_nodes,
-            get_chemistry_registry,
+    if (
+        len(processes) == 1
+        and registry is None
+        and type(processes[0]) in (Coagulation, Dilution, Nucleation, WallLoss)
+    ):
+        return None, aerosol, None
+    growth, chemistry, gas = statistical_node_processes(processes, registry)
+    adapters = None
+    if chemistry is not None or gas is not None:
+        _validate_state(aerosol)
+        adapters = get_chemistry_registry(chemistry, gas)
+    if growth is None:
+        layout, nodes = get_chemistry_nodes(chemistry or gas, aerosol)
+    else:
+        if chemistry is not None:
+            chemistry.bound.validate_materials(aerosol.particles)
+            if growth.statistical_water_index not in (
+                None,
+                aerosol.particles.n_species,
+            ):
+                raise ValueError(
+                    "statistical particle chemistry requires water last"
+                )
+        layout, nodes = _get_node_aerosol(
+            growth,
+            aerosol,
+            quadrature="rank" if chemistry is not None else "flank",
         )
+    return layout, nodes, adapters
 
-        layout, nodes = get_chemistry_nodes(process, aerosol)
-        return layout, nodes, get_chemistry_registry(process)
-    if type(process) is MassCondensation:
-        from particula.dynamics.condensation.statistical_condensation import (
-            _get_node_aerosol,
+
+def _requires_pipeline(
+    processes, aerosol, statistical_coupling, statistical_capacity, incompatible
+):
+    """Select the shared carrier only for statistical event compositions."""
+    from particula.dynamics import Coagulation, Dilution, Nucleation, WallLoss
+    from particula.particles.statistical_particle_data import (
+        StatisticalParticleData,
+    )
+
+    if not processes:
+        raise ValueError("prepared execution requires at least one process")
+    requested = (
+        statistical_coupling is not None or statistical_capacity is not None
+    )
+    if requested and not isinstance(aerosol.particles, StatisticalParticleData):
+        raise ValueError("statistical controls require StatisticalParticleData")
+    if not isinstance(aerosol.particles, StatisticalParticleData):
+        return False
+    mixed = len(processes) > 1 and any(
+        type(process) in (Coagulation, Dilution, Nucleation, WallLoss)
+        for process in processes
+    )
+    if not (requested or mixed):
+        return False
+    if any(value is not None for value in incompatible):
+        raise NotImplementedError(
+            "statistical pipelines require native fixed-step processes"
         )
-
-        layout, nodes = _get_node_aerosol(process, aerosol)
-        return layout, nodes, None
-    return None, aerosol, None
+    return True
 
 
 def prepare_simulation(
@@ -989,6 +1050,8 @@ def prepare_simulation(
     condensation_reduction: str = "auto",
     coagulation_work_config=None,
     coagulation_subcycling=None,
+    statistical_coupling=None,
+    statistical_capacity=None,
     time: float = 0.0,
 ) -> (
     PreparedSimulation
@@ -1017,15 +1080,37 @@ def prepare_simulation(
         StatisticalParticleData,
     )
 
+    if _requires_pipeline(
+        processes,
+        aerosol,
+        statistical_coupling,
+        statistical_capacity,
+        (process_registry, coagulation_subcycling, coagulation_work_config),
+    ):
+        from particula.execution.prepared_statistical_pipeline import (
+            prepare_pipeline,
+        )
+
+        return prepare_pipeline(
+            processes,
+            aerosol,
+            target,
+            dt,
+            initial_time,
+            root_seed,
+            logical_box_ids,
+            condensation_reduction,
+            statistical_coupling,
+            statistical_capacity,
+        )
     statistical_layout = None
     if isinstance(aerosol.particles, StatisticalParticleData):
-        process = _get_statistical_process(processes, process_registry)
         statistical_layout, aerosol, process_registry = _get_statistical_nodes(
-            process, aerosol
+            processes, aerosol, process_registry
         )
         if statistical_layout is None:
             return _prepare_statistical_owner(
-                process,
+                processes[0],
                 aerosol,
                 target,
                 dt,
@@ -1042,8 +1127,6 @@ def prepare_simulation(
     from particula import _cpu_batch
 
     _cpu_batch.validate(aerosol)
-    if not processes:
-        raise ValueError("prepared execution requires at least one process")
     from particula.execution.prepared_extensions import plan_extension
 
     registry = (

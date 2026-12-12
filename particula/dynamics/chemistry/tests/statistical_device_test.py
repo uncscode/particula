@@ -172,15 +172,11 @@ def test_independent_bulk_resolved(device):
 
 def test_resident_nonuniform_composition(device):
     """Preserve the full endpoint spectrum after nonlinear chemistry."""
-    state, resolved, columns = experiment("bulk", equal=True)
-    split = np.linspace(0.05, 0.95, 144)
-    mixture = np.column_stack(
-        (np.ones_like(split), np.zeros_like(split), split, 1 - split)
+    from particula.dynamics.chemistry.tests.statistical_test import (
+        _get_mixed_bulk,
     )
-    state.particles.masses = np.tile(mixture, (2, 1, 1)) * 1e-18
-    state.particles.population = np.full((2, len(split)), 1e6)
-    state.particles.charge = np.zeros_like(state.particles.population)
-    process = _fit(state, resolved, columns)
+
+    state, process = _get_mixed_bulk()
     with process.prepare(state, device=device, time_step=0.02) as owner:
         owner.step()
         result = owner.snapshot()
@@ -248,3 +244,114 @@ def test_clock_spacing_changes_after_restart(device):
         _check_rejected_clock(owner)
     with process.resume(saved) as resumed:
         _check_rejected_clock(resumed)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_prepared_gas_growth(device, reverse, tmp_path):
+    """Share gas in declared order and resume one accepted particle clock."""
+    from particula.dynamics.chemistry.tests.statistical_test import (
+        _get_gas_growth,
+    )
+    from particula.execution.checkpoint_io import (
+        load_checkpoint,
+        save_checkpoint,
+    )
+
+    state, chemistry, growth = _get_gas_growth()
+    sequence = growth | chemistry if reverse else chemistry | growth
+    initial = state.particles.species_mass_inventory[0, 0]
+    before = state.gas.concentration.sum()
+    with sequence.prepare(state, device=device, time_step=0.01) as owner:
+        owner.step()
+        first = owner.snapshot()
+        owner.update_environment(temperature=300.0)
+        path = tmp_path / "coupled.pcr"
+        save_checkpoint(owner.checkpoint(), path)
+        owner.step()
+        result = owner.snapshot()
+    assert first.particles.species_mass_inventory[0, 0] > initial
+    assert first.particles.boxes[0].clock == 0.01
+    np.testing.assert_allclose(
+        first.gas.concentration[0, 1],
+        state.gas.concentration[0, 1] * np.exp(-0.005),
+        rtol=1e-8,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        first.particles.species_mass_inventory[0, 0] - initial,
+        (before - first.gas.concentration.sum()) * state.particles.volume[0],
+        rtol=1e-5,
+        atol=1e-17,
+    )
+    saved = load_checkpoint(path)
+    with sequence.resume(saved) as resumed:
+        resumed.step()
+        replay = resumed.snapshot()
+    assert replay.particles.boxes[0].clock == 0.02
+    np.testing.assert_array_equal(
+        replay.gas.concentration, result.gas.concentration
+    )
+    np.testing.assert_array_equal(
+        replay.particles.species_mass_inventory,
+        result.particles.species_mass_inventory,
+    )
+    with pytest.raises(ValueError, match="order|configuration"):
+        (chemistry | growth if reverse else growth | chemistry).resume(saved)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_particle_growth_capture(device, reverse, tmp_path):
+    """Replay nonlinear chemistry on the same growth endpoints and wet lanes."""
+    from particula.dynamics.chemistry.tests.statistical_test import (
+        _get_particle_growth,
+    )
+    from particula.execution.checkpoint_io import (
+        load_checkpoint,
+        save_checkpoint,
+    )
+
+    state, resolved, columns = experiment("bulk")
+    state.gas.partitioning[0] = True
+    chemistry = _fit(state, resolved, columns)
+    growth = _get_particle_growth(state, intervals=2)
+    sequence = growth | chemistry if reverse else chemistry | growth
+    path = tmp_path / "coupled-chemistry.pcr"
+    with sequence.prepare(state, device=device, time_step=0.001) as owner:
+        if device.startswith("cuda"):
+            owner.capture()
+        owner.step()
+        owner.update_environment(temperature=[310.0, 301.0])
+        save_checkpoint(owner.checkpoint(), path)
+        owner.run(2)
+        result = owner.snapshot()
+    with sequence.resume(load_checkpoint(path)) as owner:
+        if device.startswith("cuda"):
+            owner.capture()
+        owner.run(2)
+        replay = owner.snapshot()
+    np.testing.assert_array_equal(
+        replay.gas.concentration, result.gas.concentration
+    )
+    for actual, expected in zip(
+        replay.particles.boxes, result.particles.boxes, strict=True
+    ):
+        np.testing.assert_array_equal(
+            actual.packet["node_mass"], expected.packet["node_mass"]
+        )
+        assert actual.clock == expected.clock == 0.003
+    before = state.particles.species_mass_inventory
+    after = result.particles.species_mass_inventory
+    assert np.all(after[:, 1] > before[:, 1])
+    np.testing.assert_allclose(
+        after[:, 1:].sum(1), before[:, 1:].sum(1), rtol=1e-12, atol=0
+    )
+    np.testing.assert_allclose(
+        after[:, 0] - before[:, 0],
+        (state.gas.concentration[:, 0] - result.gas.concentration[:, 0])
+        * state.particles.volume,
+        rtol=2e-9,
+        atol=0,
+    )
+    growth.statistical_water_index = 0
+    with pytest.raises(ValueError, match="water last"):
+        sequence.prepare(state, device=device, time_step=0.001)

@@ -419,16 +419,8 @@ def _validate_statistical_water_index(activity, water_index):
         raise ValueError("statistical water index disagrees with activity")
 
 
-def _get_node_aerosol(process, aerosol):
-    """Construct the solver's statistical-node view with detached gas forcing.
-
-    Args:
-        process: Fixed-step solver with material order and flank resolution.
-        aerosol: Native aggregate containing fitted statistical particles.
-
-    Returns:
-        Shape layout and native aerosol for fixed-step condensation.
-    """
+def _validate_node_aerosol(process, aerosol):
+    """Validate fixed growth inputs and return the liquid water lane."""
     from particula.aerosol_validation import validate_aerosol_structure
 
     validate_aerosol_structure(
@@ -445,10 +437,26 @@ def _get_node_aerosol(process, aerosol):
         raise NotImplementedError(
             "statistical condensation has no extension-field projection"
         )
+    return water_index
+
+
+def _get_node_aerosol(process, aerosol, *, quadrature="flank"):
+    """Construct the solver's statistical-node view with detached gas forcing.
+
+    Args:
+        process: Fixed-step solver with material order and flank resolution.
+        aerosol: Native aggregate containing fitted statistical particles.
+        quadrature: Use "rank" to retain all chemistry ranks in coupled runs.
+
+    Returns:
+        Shape layout and native aerosol for fixed-step condensation.
+    """
+    water_index = _validate_node_aerosol(process, aerosol)
     layout, nodes = StatisticalCondensationLayout.from_particles(
         aerosol.particles,
         water_index=water_index,
         flank_intervals=process.statistical_flank_intervals,
+        quadrature=quadrature,
     )
     return layout, Aerosol(
         particles=nodes,

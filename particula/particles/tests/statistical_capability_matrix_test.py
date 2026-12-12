@@ -269,16 +269,18 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
             assert not hasattr(owner, "capture")
         verified.add(key)
 
-    # 8. prepared_coupled_pipeline -> rejected in prepare()
+    # Full pairs compose on resident endpoints. Size-first remains separate.
     aero = _make_statistical_aerosol()
     cond = MassCondensation(
         _make_condensation_strategy(CondensationIsothermal),
         statistical_water_index=1,
     )
     pipeline = cond | coag
-    with pytest.raises((NotImplementedError, ValueError)):
-        pipeline.prepare(aero, device="cpu", time_step=0.01)
-    verified.add("prepared_coupled_pipeline")
+    with pipeline.prepare(aero, device="cpu", time_step=0.01) as owner:
+        owner.step()
+        assert owner.snapshot().particles.boxes[0].clock == 0.01
+    with pytest.raises(NotImplementedError, match="full_pairs"):
+        (cond | turb_size_first).prepare(aero, device="cpu", time_step=0.01)
 
     from particula.dynamics.chemistry.tests.process_test import (
         state_and_process,

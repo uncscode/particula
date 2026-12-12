@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from particula.execution.prepared_types import (
         SimulationCheckpoint,
         StatisticalCoagulationCheckpoint,
+        StatisticalPipelineCheckpoint,
         StatisticalSourceLossCheckpoint,
     )
 
@@ -57,6 +58,7 @@ if TYPE_CHECKING:
     PreparedCheckpoint: TypeAlias = (
         SimulationCheckpoint
         | StatisticalCoagulationCheckpoint
+        | StatisticalPipelineCheckpoint
         | StatisticalSourceLossCheckpoint
     )
 
@@ -210,6 +212,8 @@ class RunnableABC:
         condensation_reduction: str = "auto",
         coagulation_work_config=None,
         coagulation_subcycling=None,
+        statistical_coupling=None,
+        statistical_capacity=None,
         time: float = 0.0,
     ) -> "PreparedOwner":
         """Upload native state once and prepare supported resident GPU physics.
@@ -219,13 +223,19 @@ class RunnableABC:
             time_step: Fixed duration of each complete process cycle [s].
             backend: Backend.WARP by default; CPU execution uses execute().
             device: Explicit Warp device, default CUDA device zero.
-            root_seed: Root seed for persistent independent process/box streams.
+            root_seed: Seed for persistent random streams. In a coupled
+                statistical cycle, collisions, binomial loss and ion events
+                share one counter per logical box. Fresh preparation resets
+                counters, so choose a new seed for an independent segment.
             logical_box_ids: Optional stable identities in physical box order.
             process_registry: Exact-type custom GPU adapter registrations.
             condensation_reduction: Slot summation mode (auto, serial, chunked).
             coagulation_work_config: Coagulation budgets and maximum parallel
                 pair-search lanes per box (CoagulationWorkConfig).
             coagulation_subcycling: Optional bounded adaptive policy.
+            statistical_coupling: Optional end-of-cycle ions and exchange.
+            statistical_capacity: Fixed flank slots per statistical box,
+                including vacant slots for births, daughters and transfers.
             time: Absolute initial simulation time [s].
 
         Returns:
@@ -251,6 +261,8 @@ class RunnableABC:
             condensation_reduction=condensation_reduction,
             coagulation_work_config=coagulation_work_config,
             coagulation_subcycling=coagulation_subcycling,
+            statistical_coupling=statistical_coupling,
+            statistical_capacity=statistical_capacity,
             time=time,
         )
 
@@ -455,6 +467,8 @@ class RunnableSequence:
         condensation_reduction: str = "auto",
         coagulation_work_config=None,
         coagulation_subcycling=None,
+        statistical_coupling=None,
+        statistical_capacity=None,
         time: float = 0.0,
     ) -> "PreparedOwner":
         """Upload native state once and prepare supported resident GPU physics.
@@ -464,13 +478,19 @@ class RunnableSequence:
             time_step: Fixed duration of each complete process cycle [s].
             backend: Backend.WARP by default; CPU execution uses execute().
             device: Explicit Warp device, default CUDA device zero.
-            root_seed: Root seed for persistent independent process/box streams.
+            root_seed: Seed for persistent random streams. In a coupled
+                statistical cycle, collisions, binomial loss and ion events
+                share one counter per logical box. Fresh preparation resets
+                counters, so choose a new seed for an independent segment.
             logical_box_ids: Optional stable identities in physical box order.
             process_registry: Exact-type custom GPU adapter registrations.
             condensation_reduction: Slot summation mode (auto, serial, chunked).
             coagulation_work_config: Coagulation budgets and maximum parallel
                 pair-search lanes per box (CoagulationWorkConfig).
             coagulation_subcycling: Optional bounded adaptive policy.
+            statistical_coupling: Optional end-of-cycle ions and exchange.
+            statistical_capacity: Fixed flank slots per statistical box,
+                including vacant slots for births, daughters and transfers.
             time: Absolute initial simulation time [s].
 
         Returns:
@@ -496,6 +516,8 @@ class RunnableSequence:
             condensation_reduction=condensation_reduction,
             coagulation_work_config=coagulation_work_config,
             coagulation_subcycling=coagulation_subcycling,
+            statistical_coupling=statistical_coupling,
+            statistical_capacity=statistical_capacity,
             time=time,
         )
 

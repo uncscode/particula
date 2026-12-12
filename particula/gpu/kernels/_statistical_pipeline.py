@@ -1,0 +1,387 @@
+"""Fixed-address transport between statistical endpoints and event cohorts."""
+
+# mypy: disable-error-code="valid-type"
+
+from typing import no_type_check
+
+import warp as wp
+
+from particula.gpu.kernels._statistical_coagulation import Cohorts
+from particula.gpu.kernels._statistical_loss import _attenuate
+from particula.gpu.warp_types import WarpParticleData
+
+_EXACT_CHARGE = wp.constant(wp.int64(2**53))
+_MIN_EXACT_CHARGE = wp.constant(wp.int64(-(2**53)))
+_POOL_LIMIT = wp.constant(wp.float64(2**52))
+
+
+@wp.struct
+class Edges:
+    """Endpoint pairs and their row, subgroup, draw budget and resolution."""
+
+    particles: WarpParticleData
+    labels: wp.array3d(dtype=wp.int64)
+    pools: wp.array2d(dtype=wp.float64)
+
+
+@no_type_check
+@wp.kernel
+def gather(
+    live: Edges,
+    state: Cohorts,
+    point: wp.array2d(dtype=wp.bool),
+    radius: wp.array2d(dtype=wp.float64),
+    effective: wp.array2d(dtype=wp.float64),
+    status: wp.array(dtype=wp.int32),
+    collision: bool,
+):
+    """Integrate flanks for event selection, retaining their origins."""
+    box, slot = wp.tid()
+    nodes = live.particles
+    left = slot * 2
+    first = nodes.population[box, left]
+    second = nodes.population[box, left + 1]
+    total = first + second
+    state.count[box, slot] = total
+    state.origin[box, slot] = -1
+    point[box, slot] = True
+    if total == wp.float64(0.0):
+        return
+    state.origin[box, slot] = slot
+    group = live.labels[box, slot, 1]
+    # Local subgroup IDs occupy the first half of the collision workspace.
+    # Independent products use their own slot. Transferred flanks share
+    # the first slot of their subgroup, even after compaction.
+    subgroup = state.count.shape[1] + slot
+    if group >= wp.int64(0):
+        subgroup = int(group)
+    elif collision and group < wp.int64(-1):
+        for candidate in range(slot):
+            if live.labels[box, candidate, 1] == group and (
+                nodes.population[box, 2 * candidate] > wp.float64(0.0)
+                or nodes.population[box, 2 * candidate + 1] > wp.float64(0.0)
+            ):
+                subgroup = state.count.shape[1] + candidate
+                break
+    state.subgroup[box, slot] = subgroup
+    member = left if first > wp.float64(0.0) else left + 1
+    state.charge[box, slot] = wp.int64(nodes.charge[box, member])
+    wet = wp.float64(0.0)
+    volume = wp.float64(0.0)
+    for lane in range(nodes.masses.shape[2]):
+        low = nodes.masses[box, left, lane]
+        high = nodes.masses[box, left + 1, lane]
+        mass = low * (first / total) + high * (second / total)
+        if first > wp.float64(0.0) and second > wp.float64(0.0) and low != high:
+            point[box, slot] = False
+        state.mass[box, slot, lane] = mass
+        wet += mass
+        volume += mass / nodes.density[lane]
+    if (
+        volume <= wp.float64(0.0)
+        or not wp.isfinite(volume)
+        or not wp.isfinite(total)
+    ):
+        wp.atomic_max(status, box, 1)
+        return
+    radius[box, slot] = wp.cbrt(volume / wp.float64(4.1887902047863905))
+    effective[box, slot] = wet / volume
+
+
+@no_type_check
+@wp.func
+def _survive(
+    live: Edges,
+    trial: Edges,
+    box: int,
+    slot: int,
+    origin: int,
+    total: wp.float64,
+    charge: wp.int64,
+    failure: wp.array(dtype=wp.int32),
+):
+    """Preserve shape and composition while changing multiplicity."""
+    for field in range(4):
+        trial.labels[box, slot, field] = live.labels[box, origin, field]
+    previous = (
+        live.particles.population[box, 2 * origin]
+        + live.particles.population[box, 2 * origin + 1]
+    )
+    for endpoint in range(2):
+        source = 2 * origin + endpoint
+        target = 2 * slot + endpoint
+        before = live.particles.population[box, source]
+        if before > wp.float64(0.0):
+            # An integer binomial survivor count must remain integral for the
+            # next draw. Assign the remainder to the second active endpoint.
+            after = before
+            if previous != total:
+                if endpoint == 0:
+                    after = total * (before / previous)
+                else:
+                    after = total - trial.particles.population[box, 2 * slot]
+            if not wp.isfinite(after) or after <= wp.float64(0.0):
+                wp.atomic_max(failure, 0, 92)
+                return
+            trial.particles.population[box, target] = after
+            trial.particles.charge[box, target] = wp.float64(charge)
+            for lane in range(live.particles.masses.shape[2]):
+                trial.particles.masses[box, target, lane] = (
+                    live.particles.masses[box, source, lane]
+                )
+
+
+@no_type_check
+@wp.kernel
+def scatter(
+    live: Edges,
+    trial: Edges,
+    state: Cohorts,
+    role: int,
+    status: wp.array(dtype=wp.int32),
+    failure: wp.array(dtype=wp.int32),
+):
+    """Scale survivor endpoint counts and append new exact point products."""
+    box, slot = wp.tid()
+    total = state.count[box, slot]
+    if slot == 0:
+        for lane in range(3):
+            if live.pools[box, lane] > _POOL_LIMIT or not wp.isfinite(
+                live.pools[box, lane]
+            ):
+                wp.atomic_max(failure, 0, 92)
+    if status[box] == 94 or status[box] == 95:
+        wp.atomic_max(failure, 0, status[box])
+        return
+    if status[box] != 0 or not wp.isfinite(total) or total < wp.float64(0.0):
+        wp.atomic_max(failure, 0, 92)
+        return
+    if total == wp.float64(0.0):
+        return
+    origin = state.origin[box, slot]
+    charge = state.charge[box, slot]
+    if charge > _EXACT_CHARGE or charge < _MIN_EXACT_CHARGE:
+        wp.atomic_max(failure, 0, 92)
+        return
+    if origin < 0:
+        trial.labels[box, slot, 0] = -wp.int64(role)
+        trial.labels[box, slot, 1] = wp.int64(-1)
+        trial.labels[box, slot, 2] = wp.int64(1)
+        trial.labels[box, slot, 3] = wp.int64(1)
+        peak = 2 * slot + 1
+        trial.particles.population[box, peak] = total
+        trial.particles.charge[box, peak] = wp.float64(charge)
+        for lane in range(live.particles.masses.shape[2]):
+            trial.particles.masses[box, peak, lane] = state.mass[
+                box, slot, lane
+            ]
+        return
+    _survive(live, trial, box, slot, origin, total, charge, failure)
+
+
+@no_type_check
+@wp.kernel
+def debit_source(
+    concentration: wp.array2d(dtype=wp.float64),
+    removal: wp.array2d(dtype=wp.float64),
+    invalid: wp.array(dtype=wp.int32),
+    failure: wp.array(dtype=wp.int32),
+):
+    """Apply the same gas debit that supplied the admitted source points."""
+    box, lane = wp.tid()
+    if invalid[0] != 0 or invalid[1] != 0:
+        wp.atomic_max(failure, 0, 92)
+    if failure[0] == 0:
+        concentration[box, lane] = wp.max(
+            wp.float64(0.0), concentration[box, lane] - removal[box, lane]
+        )
+
+
+@no_type_check
+@wp.func
+def _transfer_group(edges: Edges, box: int, slot: int):
+    """Scope an original subgroup by donor, retaining keys on later hops."""
+    group = edges.labels[box, slot, 1]
+    if group < wp.int64(0):
+        return group
+    return (
+        wp.int64(-2) - wp.int64(box) * wp.int64(edges.labels.shape[1]) - group
+    )
+
+
+@no_type_check
+@wp.func
+def _matches(
+    live: Edges,
+    trial: Edges,
+    donor: int,
+    receiver: int,
+    source: int,
+    target: int,
+):
+    """Combine only identical charged flanks of matching resolution."""
+    if _transfer_group(live, donor, source) != _transfer_group(
+        trial, receiver, target
+    ):
+        return False
+    if live.labels[donor, source, 3] != trial.labels[receiver, target, 3]:
+        return False
+    for endpoint in range(2):
+        left = 2 * source + endpoint
+        right = 2 * target + endpoint
+        if (
+            live.particles.charge[donor, left]
+            != trial.particles.charge[receiver, right]
+        ):
+            return False
+        for lane in range(live.particles.masses.shape[2]):
+            if (
+                live.particles.masses[donor, left, lane]
+                != trial.particles.masses[receiver, right, lane]
+            ):
+                return False
+    return True
+
+
+@no_type_check
+@wp.func
+def _destination(
+    live: Edges, trial: Edges, donor: int, receiver: int, source: int, used: int
+):
+    """Find an exact incoming match or use the next available slot."""
+    target = used
+    if donor != receiver:
+        for candidate in range(used):
+            if _matches(live, trial, donor, receiver, source, candidate):
+                target = candidate
+                break
+    return target
+
+
+@no_type_check
+@wp.func
+def _receive(
+    live: Edges,
+    trial: Edges,
+    donor: int,
+    receiver: int,
+    source: int,
+    used: int,
+    share: wp.float64,
+):
+    """Keep local rows first, adding physical counts from a frozen donor."""
+    target = _destination(live, trial, donor, receiver, source, used)
+    if target >= trial.labels.shape[1]:
+        return int(-1)
+    if target == used:
+        for field in range(4):
+            trial.labels[receiver, target, field] = live.labels[
+                donor, source, field
+            ]
+        if donor != receiver:
+            trial.labels[receiver, target, 0] = wp.int64(-3)
+            trial.labels[receiver, target, 1] = _transfer_group(
+                live, donor, source
+            )
+    for endpoint in range(2):
+        left = 2 * source + endpoint
+        right = 2 * target + endpoint
+        amount = share * live.particles.population[donor, left]
+        updated = trial.particles.population[receiver, right] + amount
+        if not wp.isfinite(updated) or (
+            live.particles.population[donor, left] > wp.float64(0.0)
+            and amount == wp.float64(0.0)
+        ):
+            return int(-1)
+        trial.particles.population[receiver, right] = updated
+        trial.particles.charge[receiver, right] = live.particles.charge[
+            donor, left
+        ]
+        for lane in range(live.particles.masses.shape[2]):
+            trial.particles.masses[receiver, right, lane] = (
+                live.particles.masses[donor, left, lane]
+            )
+    return wp.max(target + 1, used)
+
+
+@no_type_check
+@wp.kernel
+def exchange(
+    live: Edges,
+    trial: Edges,
+    order: wp.array(dtype=wp.int32),
+    matrix: wp.array2d(dtype=wp.float64),
+    failure: wp.array(dtype=wp.int32),
+):
+    """Transfer extensive endpoint and free ion counts without cascading."""
+    receiver = wp.tid()
+    used = int(0)
+    for position in range(-1, order.shape[0]):
+        donor = receiver
+        if position >= 0:
+            donor = order[position]
+            if donor == receiver:
+                continue
+        share = matrix[receiver, donor]
+        if share > wp.float64(0.0):
+            for lane in range(3):
+                trial.pools[receiver, lane] += share * live.pools[donor, lane]
+                if (
+                    not wp.isfinite(trial.pools[receiver, lane])
+                    or trial.pools[receiver, lane] > _POOL_LIMIT
+                ):
+                    wp.atomic_max(failure, 0, 93)
+            for slot in range(live.labels.shape[1]):
+                if live.particles.population[
+                    donor, slot * 2
+                ] + live.particles.population[donor, slot * 2 + 1] > wp.float64(
+                    0.0
+                ):
+                    used = _receive(
+                        live, trial, donor, receiver, slot, used, share
+                    )
+                    if used < 0:
+                        wp.atomic_max(failure, 0, 93)
+                        return
+
+
+@no_type_check
+@wp.kernel
+def attenuate(amount: wp.array2d(dtype=wp.float64), depth: wp.float64):
+    """Dilute a concentration or physical count by the same survival law."""
+    box, lane = wp.tid()
+    amount[box, lane] = _attenuate(amount[box, lane], depth)
+
+
+@no_type_check
+@wp.kernel
+def cleanup(pools: wp.array2d(dtype=wp.float64)):
+    """Export neutral pairs after the positive interval's ion events."""
+    box = wp.tid()
+    pools[box, 2] = wp.float64(0.0)
+
+
+@no_type_check
+@wp.kernel
+def check_domain(
+    precursor: wp.array(dtype=wp.float64),
+    temperature: wp.array(dtype=wp.float64),
+    saturation: wp.array2d(dtype=wp.float64),
+    lane: int,
+    lower: wp.float64,
+    upper: wp.float64,
+    minimum: wp.float64,
+    maximum: wp.float64,
+    ceiling: wp.float64,
+    invalid: wp.array(dtype=wp.int32),
+):
+    """Recheck the birth law after earlier operators change local forcing."""
+    box = wp.tid()
+    if precursor[box] > wp.float64(0.0) and (
+        precursor[box] < lower
+        or precursor[box] > upper
+        or temperature[box] < minimum
+        or temperature[box] > maximum
+        or (ceiling >= wp.float64(0.0) and saturation[box, lane] > ceiling)
+    ):
+        wp.atomic_max(invalid, 0, 1)

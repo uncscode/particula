@@ -1,4 +1,4 @@
-"""Native resident bindings for one statistical chemistry process."""
+"""Resident chemistry bindings for shared statistical particle nodes."""
 
 from dataclasses import replace
 
@@ -44,11 +44,13 @@ class _StatisticalAdapter(ResolvedChemistryAdapter):
         )
 
 
-def get_chemistry_registry(process):
-    """Bind exactly one supported process to its resident kernels.
+def get_chemistry_registry(process, gas=None):
+    """Bind the requested chemistry operations to their resident kernels.
 
     Args:
-        process: Native statistical particle or gas-only chemistry.
+        process: Native statistical particle chemistry or gas kinetics.
+            May be None when only gas kinetics are supplied separately.
+        gas: Optional additional gas kinetics for particle chemistry.
 
     Returns:
         Internal registry for preparing or restoring the requested process.
@@ -62,10 +64,14 @@ def get_chemistry_registry(process):
             StatisticalChemistry,
             _StatisticalAdapter(independent_bulk=independent),
         )
-    elif type(process) is GasChemistry:
-        registry.register(GasChemistry, GasChemistryAdapter())
-    else:
+    elif process is not None and type(process) is not GasChemistry:
         raise TypeError("unsupported statistical chemistry process")
+    if process is None and gas is None:
+        raise TypeError("expected a chemistry process")
+    if gas is not None and type(gas) is not GasChemistry:
+        raise TypeError("expected native gas chemistry")
+    if type(process) is GasChemistry or gas is not None:
+        registry.register(GasChemistry, GasChemistryAdapter())
     return registry
 
 

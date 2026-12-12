@@ -759,6 +759,18 @@ def _validate_shape(packet, species, *, verify_cache=True):
         "total",
         "target",
     }
+    if "exchange_origin" in packet:
+        expected.add("exchange_origin")
+        origin = packet["exchange_origin"]
+        if (
+            not isinstance(origin, np.ndarray)
+            or origin.dtype != np.int64
+            or origin.ndim != 1
+            or np.any(origin < 0)
+            or np.unique(origin).size != origin.size
+            or origin.shape != np.shape(packet.get("row"))
+        ):
+            raise ValueError("invalid statistical exchange subgroup IDs")
     if set(packet) != expected or any(
         not isinstance(value, np.ndarray) or not np.isfinite(value).all()
         for value in packet.values()

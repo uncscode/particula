@@ -122,10 +122,26 @@ can be costly for a single parcel with many endpoints.
 
 For gas-only kinetics use [`GasChemistry`](gas-chemistry.md) with RK23 or
 ROS3. This leaves the particle distribution and its clock unchanged.
-Gas-only preparation supports restart and forcing updates. Omit
-`owner.capture()` for gas-only runs and Warp CPU. A subsequent condensation
-process can start from the snapshot. Prepared multi-process statistical
-sequences are currently unsupported.
+Gas-only preparation supports restart and forcing updates.
+
+### Combine chemistry and condensation
+
+Prepare `(chemistry | growth)` when the chemical products should be
+available for growth in the same interval. Reverse the order to let
+chemistry see the gas remaining after condensation. On Warp CPU and CUDA,
+these processes share the current gas and weighted particle nodes. There
+is no intermediate redraw. A particle clock advances once per complete
+interval. A gas-only step leaves it unchanged.
+
+The prepared sequence accepts at most one each of `GasChemistry`,
+`StatisticalChemistry` and fixed-step `MassCondensation`. Particle chemistry
+retains all distinct composition ranks and requires water in the final
+material lane. Growth uses its configured flank resolution on those ranks.
+Checkpoints require the original process order and material maps. Capture
+on CUDA supports particle chemistry with growth. Leave capture off if
+`GasChemistry` participates. For a cycle including birth or collisions, use a
+[prepared statistical cycle](../gpu/prepared.md#coupled-statistical-cycles)
+or [statistical CPU execution](../getting-started/recording-restart.md#statistical-cpu-cycles).
 
 ## Concentrations and uptake
 

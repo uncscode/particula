@@ -17,6 +17,7 @@ from particula.execution.archive import read_archive, write_archive
 from particula.execution.prepared_types import (
     SimulationCheckpoint,
     StatisticalCoagulationCheckpoint,
+    StatisticalPipelineCheckpoint,
     StatisticalSourceLossCheckpoint,
 )
 
@@ -69,6 +70,7 @@ def _types():
         FieldSpec,
         SimulationCheckpoint,
         StatisticalCoagulationCheckpoint,
+        StatisticalPipelineCheckpoint,
         StatisticalSourceLossCheckpoint,
         ResidentCheckpoint,
         CheckpointPayload,
@@ -173,6 +175,13 @@ def _validate(checkpoint):
     from particula.execution.checkpoint import _preflight_restart
     from particula.execution.checkpoint_extensions import validate_envelope
 
+    if type(checkpoint) is StatisticalPipelineCheckpoint:
+        from particula.execution.prepared_statistical_pipeline import (
+            validate_pipeline,
+        )
+
+        validate_pipeline(checkpoint)
+        return
     if type(checkpoint) is StatisticalSourceLossCheckpoint:
         from particula.execution.prepared_statistical_source_loss import (
             validate_source_loss_checkpoint,
@@ -208,6 +217,9 @@ def save_checkpoint(checkpoint, path, *, compressed=True):
     from particula.execution.checkpoint import _preflight_restart
     from particula.execution.prepared_checkpoint import _host_state
 
+    outer = checkpoint
+    if type(outer) is StatisticalPipelineCheckpoint:
+        checkpoint = outer.inner
     canonical = checkpoint
     if type(checkpoint) is SimulationCheckpoint:
         restart = _preflight_restart(
@@ -223,6 +235,8 @@ def save_checkpoint(checkpoint, path, *, compressed=True):
                 environment=host.environment,
             ),
         )
+    if type(outer) is StatisticalPipelineCheckpoint:
+        canonical = replace(outer, inner=canonical)
     tree = encoder.encode(canonical)
     metadata = {
         "schema": "particula-prepared-restart",
