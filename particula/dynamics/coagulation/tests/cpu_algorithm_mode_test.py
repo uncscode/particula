@@ -984,3 +984,71 @@ def test_direct_kernel_reference_mode_uses_reference_implementation(
         aero, time_step=2.0
     )
     assert int(np.sum(aero.particles.population > 0)) < 40
+
+
+def test_gopalakrishnan_discontinuous_cutoff_preserves_reference_branch():
+    """Inputs within rounding distance of phi=0.5 fall back to reference."""
+    radii = np.array(
+        [5.585696830012316e-8, 5.585696830012316e-8], dtype=np.float64
+    )
+    masses = (4.0 / 3.0) * np.pi * (radii**3) * 1200.0
+    charge = np.array([-1.0, 1.0], dtype=np.float64)
+    temp, press = 299.0, 101325.0
+
+    assert (
+        charged_kernel_matrix_optimized(
+            MODEL_GOPALAKRISHNAN_2012, radii, masses, charge, temp, press
+        )
+        is None
+    )
+    ref = cdk.get_coulomb_kernel_gopalakrishnan2012_via_system_state(
+        radii, masses, charge, temp, press, algorithm_mode="reference"
+    )
+    opt = cdk.get_coulomb_kernel_gopalakrishnan2012_via_system_state(
+        radii, masses, charge, temp, press, algorithm_mode="optimized"
+    )
+    npt.assert_array_equal(opt, ref)
+
+
+def test_bilinear_interpolator_preserves_exact_grid_endpoints_and_rng_state():
+    """Exact grid-node zeros must not leak rounding trials or advance RNG."""
+    radii = np.array([1e-8, 2e-7], dtype=np.float64)
+    kernel = np.array([[1e-15, 0.0], [0.0, 0.0]], dtype=np.float64)
+
+    eval_scalar, eval_array = (
+        particle_resolved_method._make_bilinear_interpolator(kernel, radii)
+    )
+    assert eval_scalar(1e-8, 2e-7) == 0.0
+    assert eval_scalar(2e-7, 1e-8) == 0.0
+    assert eval_scalar(2e-7, 2e-7) == 0.0
+    assert eval_scalar(1e-8, 1e-8) == 1e-15
+    npt.assert_array_equal(
+        eval_array(
+            np.array([1e-8, 2e-7, 2e-7, 1e-8]),
+            np.array([2e-7, 1e-8, 2e-7, 1e-8]),
+        ),
+        np.array([0.0, 0.0, 0.0, 1e-15]),
+    )
+
+    rng_ref = np.random.default_rng(12345)
+    rng_opt = np.random.default_rng(12345)
+    pairs_ref = particle_resolved_method.get_particle_resolved_coagulation_step(
+        particle_radius=radii,
+        kernel=kernel,
+        kernel_radius=radii,
+        volume=1e-12,
+        time_step=1.0,
+        random_generator=rng_ref,
+        algorithm_mode="reference",
+    )
+    pairs_opt = particle_resolved_method.get_particle_resolved_coagulation_step(
+        particle_radius=radii,
+        kernel=kernel,
+        kernel_radius=radii,
+        volume=1e-12,
+        time_step=1.0,
+        random_generator=rng_opt,
+        algorithm_mode="optimized",
+    )
+    npt.assert_array_equal(pairs_opt, pairs_ref)
+    assert rng_opt.bit_generator.state == rng_ref.bit_generator.state

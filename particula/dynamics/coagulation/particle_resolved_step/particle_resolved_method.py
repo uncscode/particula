@@ -74,7 +74,7 @@ def _make_bilinear_interpolator(
     n_g = grid.size
     g_min = float(grid[0])
     g_max = float(grid[-1])
-    inv_span = 1.0 / np.diff(grid)
+    span = np.diff(grid)
 
     def eval_scalar(x: float, y: float) -> float:
         if not (g_min <= x <= g_max and g_min <= y <= g_max):
@@ -89,8 +89,10 @@ def _make_bilinear_interpolator(
             iy = 0
         elif iy > n_g - 2:
             iy = n_g - 2
-        tx = (x - float(grid[ix])) * float(inv_span[ix])
-        ty = (y - float(grid[iy])) * float(inv_span[iy])
+        # Divide directly by grid span so grid endpoints yield exact 0.0 / 1.0
+        # weights matching SciPy's RegularGridInterpolator.
+        tx = (x - float(grid[ix])) / float(span[ix])
+        ty = (y - float(grid[iy])) / float(span[iy])
         v00 = float(cleaned[ix, iy])
         v10 = float(cleaned[ix + 1, iy])
         v01 = float(cleaned[ix, iy + 1])
@@ -107,8 +109,8 @@ def _make_bilinear_interpolator(
             return np.zeros(x.shape, dtype=np.float64)
         ix = np.clip(np.searchsorted(grid, x, side="right") - 1, 0, n_g - 2)
         iy = np.clip(np.searchsorted(grid, y, side="right") - 1, 0, n_g - 2)
-        tx = (x - grid[ix]) * inv_span[ix]
-        ty = (y - grid[iy]) * inv_span[iy]
+        tx = (x - grid[ix]) / span[ix]
+        ty = (y - grid[iy]) / span[iy]
         v00 = cleaned[ix, iy]
         v10 = cleaned[ix + 1, iy]
         v01 = cleaned[ix, iy + 1]

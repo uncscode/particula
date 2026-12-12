@@ -73,6 +73,7 @@ _GOPAL_PHI_THRESHOLD = 0.5
 _GOPAL_MIN_THRESHOLD = 2.5
 _GOPAL_COEFF = 1.598
 _GOPAL_EXP = 1.1709
+_GOPAL_CUTOFF_GUARD = 1.0e-12
 
 # Chahl & Gopalakrishnan (2019) GEV correction constants.
 _CHAHL_C0 = 2.5
@@ -222,7 +223,14 @@ def _gopalakrishnan_attractive_over_kn(
     kn: NDArray[np.float64],
     phi: NDArray[np.float64],
 ) -> Optional[NDArray[np.float64]]:
-    """Evaluate Gopalakrishnan (2012) ``H / Kn_D`` for ``phi >= 0``."""
+    """Evaluate Gopalakrishnan (2012) ``H / Kn_D`` for ``phi >= 0``.
+
+    Returns ``None`` if any pair lies within fp64 rounding distance of the
+    discontinuous ``phi = 0.5`` or ``min_fxn = 2.5`` branch boundaries so
+    callers fall back to exact reference regime decisions.
+    """
+    if np.any(np.abs(phi - _GOPAL_PHI_THRESHOLD) <= _GOPAL_CUTOFF_GUARD):
+        return None
     high_phi = phi > _GOPAL_PHI_THRESHOLD
     if not np.any(high_phi):
         return _hard_sphere_over_kn(kn)
@@ -231,6 +239,8 @@ def _gopalakrishnan_attractive_over_kn(
     k_sub = kn.ravel()[idx_phi]
     p_sub = phi.ravel()[idx_phi]
     min_fxn = np.maximum(np.minimum(k_sub, 1.5 * k_sub / p_sub), 1.0e-16)
+    if np.any(np.abs(min_fxn - _GOPAL_MIN_THRESHOLD) <= _GOPAL_CUTOFF_GUARD):
+        return None
     use_gopal = min_fxn < _GOPAL_MIN_THRESHOLD
     if not np.any(use_gopal):
         return _hard_sphere_over_kn(kn)
