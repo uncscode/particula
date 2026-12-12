@@ -9,6 +9,9 @@ from typing import Any, Dict, Optional, Union
 from particula.abc_factory import StrategyFactoryABC
 from particula.dynamics.wall_loss.wall_loss_builders import (
     ChargedWallLossBuilder,
+    CoupledCylindricalWallLossBuilder,
+    CoupledRectangularWallLossBuilder,
+    CoupledSphericalWallLossBuilder,
     CylindricalWallLossBuilder,
     RectangularWallLossBuilder,
     SphericalWallLossBuilder,
@@ -31,6 +34,8 @@ class WallLossFactory(StrategyFactoryABC):
     Supported strategy types:
         - "spherical": ``SphericalWallLossStrategy`` for spherical chambers.
         - "rectangular": ``RectangularWallLossStrategy`` for box chambers.
+        - "coupled_rectangular", "coupled_spherical", "coupled_cylindrical":
+          absorbing films with a uniform horizontal electric field.
         - "cylindrical": ``CylindricalWallLossStrategy`` for upright cylinders.
         - "charged": ``ChargedWallLossStrategy`` with image-charge
           enhancement and optional electric-field drift; requires geometry
@@ -47,6 +52,9 @@ class WallLossFactory(StrategyFactoryABC):
             "spherical": SphericalWallLossBuilder(),
             "rectangular": RectangularWallLossBuilder(),
             "charged": ChargedWallLossBuilder(),
+            "coupled_cylindrical": CoupledCylindricalWallLossBuilder(),
+            "coupled_rectangular": CoupledRectangularWallLossBuilder(),
+            "coupled_spherical": CoupledSphericalWallLossBuilder(),
             "cylindrical": CylindricalWallLossBuilder(),
         }
 
@@ -57,14 +65,14 @@ class WallLossFactory(StrategyFactoryABC):
 
         Args:
             strategy_type: Strategy name ("spherical", "rectangular",
-                "cylindrical", or "charged").
-            parameters: Optional parameter mapping for the builder. Include
-                geometry keys for the chosen chamber
-                plus optional ``wall_potential`` and ``wall_electric_field``
-                entries, and ``distribution_type`` when needed.
+                "cylindrical", "charged", or a "coupled_" geometry).
+            parameters: Builder settings for geometry, wall_eddy_diffusivity
+                and optional distribution_type. Coupled strategies require
+                field_axis and scalar wall_electric_field. Only "charged"
+                accepts wall_potential and a rectangular field vector.
 
         Returns:
-            result (WallLossStrategy): Built wall loss strategy instance.
+            The configured wall loss strategy.
 
         Raises:
             ValueError: If ``strategy_type`` is unknown or parameters are

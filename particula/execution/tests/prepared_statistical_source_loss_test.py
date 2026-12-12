@@ -265,3 +265,41 @@ def test_prepared_charged_wall_rejects_changed_field_on_resume(device):
         changed.wall_electric_field = (-125.0, 0.0, 0.0)
         with pytest.raises(ValueError, match="original"):
             WallLoss(changed).resume(saved)
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    ["coupled_spherical", "coupled_cylindrical", "coupled_rectangular"],
+)
+def test_prepared_coupled_statistical_wall_restart(device, geometry):
+    """Preserve wet survival, signed charge and field identity across restart."""
+    from copy import deepcopy
+
+    from particula.dynamics import WallLoss
+    from particula.execution.tests.prepared_restart_capture_test import scenario
+
+    _, wall, duration = scenario(geometry)
+    aerosol = _build_test_aerosol(
+        _fit_test_population(_make_singleton_fixture(), capacity=4)
+    )
+    reference = deepcopy(aerosol)
+    wall.execute(reference, duration)
+    with wall.prepare(aerosol, device=device, time_step=duration) as owner:
+        owner.step()
+        for name, loss in wall.last_statistical_sink.items():
+            np.testing.assert_allclose(
+                owner.process_diagnostics()[name], loss, rtol=2e-11, atol=0
+            )
+        checkpoint = owner.checkpoint()
+        with wall.resume(checkpoint) as resumed:
+            owner.step()
+            resumed.step()
+            _assert_continuation_equal(owner.checkpoint(), resumed.checkpoint())
+        for key, value in [
+            ("field_axis", "x"),
+            ("wall_electric_field", 25000.0),
+        ]:
+            changed = deepcopy(wall.wall_loss_strategy)
+            setattr(changed, key, value)
+            with pytest.raises(ValueError, match="original"):
+                WallLoss(changed).resume(checkpoint)

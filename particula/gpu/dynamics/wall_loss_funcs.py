@@ -1,17 +1,9 @@
 """Provide fp64 Warp wall-loss coefficient and private image-charge helpers.
 
-The helpers calculate Crump-Seinfeld spherical and rectangular chamber
-wall-loss coefficients in SI units [s^-1], plus private image-charge enhancement
-image-charge
-enhancement primitives with dimensionless outputs. Coulomb self-potential
-ratios are lower-clipped at -200, while image-charge exponents use the CPU
-diagonal/self-pair absolute-value calculation and clip to [-50, 50]. Private
-Field drift helpers resolve geometry-specific fields, calculate signed drift,
-and
-sanitize charged coefficients. They are composed by the direct fixed-shape
-wall-loss step for nonzero charged slots; zero-charge slots retain its neutral
-coefficient and RNG path. The helpers are device-only and have no public
-Validation contract; direct-step frozen preflight owns input validation.
+Neutral and coupled models use Brownian diffusion and gravitational
+settling. The coupled model includes a uniform horizontal field through
+the same absorbing films. The original charged model retains its image
+enhancement and separate drift. Direct preflight validates the inputs.
 
 Crump, J. G., & Seinfeld, J. H. (1981). Turbulent deposition and
 gravitational sedimentation of an aerosol in a vessel of arbitrary shape.
@@ -27,6 +19,10 @@ https://doi.org/10.1080/02786828308958636
 
 import warp as wp
 
+from particula.dynamics.properties.wall_loss_coefficient import (
+    _FILM_NODES,
+    _FILM_WEIGHTS,
+)
 from particula.gpu.properties import (
     aerodynamic_mobility_wp,
     cunningham_slip_correction_wp,
@@ -38,6 +34,14 @@ from particula.gpu.properties import (
     settling_velocity_stokes_from_transport_wp,
     x_coth_x_wp,
 )
+from particula.util.constants import BOLTZMANN_CONSTANT, ELEMENTARY_CHARGE_VALUE
+
+# Compile the angular quadrature into device code, with no device allocation.
+_FilmVector = wp.types.vector(length=32, dtype=wp.float64)
+_NODES = wp.constant(_FilmVector(*_FILM_NODES))
+_WEIGHTS = wp.constant(_FilmVector(*_FILM_WEIGHTS))
+_KB = wp.constant(wp.float64(BOLTZMANN_CONSTANT))
+_E = wp.constant(wp.float64(ELEMENTARY_CHARGE_VALUE))
 
 # Clip limits mirror the CPU Coulomb-ratio and image-charge authorities.
 _PI = wp.constant(wp.float64(3.141592653589793))
@@ -71,7 +75,7 @@ def spherical_wall_loss_coefficient_wp(
     no public input validation or charged-particle correction.
 
     Args:
-        wall_eddy_diffusivity: Wall eddy diffusivity in m^2/s.
+        wall_eddy_diffusivity: Near-wall eddy coefficient in s⁻¹.
         particle_radius: Particle radius in m.
         particle_density: Particle material density in kg/m^3.
         temperature: Gas temperature in K.
@@ -178,7 +182,7 @@ def rectangle_wall_loss_coefficient_wp(
     input validation or charged-particle correction.
 
     Args:
-        wall_eddy_diffusivity: Wall eddy diffusivity in m^2/s.
+        wall_eddy_diffusivity: Near-wall eddy coefficient in s⁻¹.
         particle_radius: Particle radius in m.
         particle_density: Particle material density in kg/m^3.
         temperature: Gas temperature in K.
@@ -268,6 +272,90 @@ def rectangle_wall_loss_coefficient_from_transport_wp(
             + wp.float64(1.0) / chamber_width
             + x_coth_x_wp(x) / chamber_height
         )
+    )
+
+
+@wp.func
+def _cylindrical_film_speed_wp(
+    speed: wp.float64, drift: wp.float64
+) -> wp.float64:
+    """Average over side normals, resolving the narrow grazing-angle tail."""
+    if drift == wp.float64(0.0):
+        return speed
+    limit = wp.asin(wp.min(wp.float64(1.0), wp.float64(40.0) * speed / drift))
+    residual = wp.float64(0.0)
+    for i in range(32):
+        x = drift * wp.sin(limit * _NODES[i]) / (wp.float64(2.0) * speed)
+        residual += _WEIGHTS[i] * (x_coth_x_wp(x) - x)
+    return (drift + wp.float64(2.0) * speed * limit * residual) / _PI
+
+
+@wp.func
+def coupled_wall_loss_coefficient_from_transport_wp(
+    eddy: wp.float64,
+    radius: wp.float64,
+    density: wp.float64,
+    temperature: wp.float64,
+    viscosity: wp.float64,
+    path: wp.float64,
+    charge: wp.float64,
+    field: wp.float64,
+    geometry: wp.int32,
+    chamber_radius: wp.float64,
+    length: wp.float64,
+    width: wp.float64,
+    height: wp.float64,
+) -> wp.float64:
+    """Return the uniform horizontal field loss [s⁻¹] on absorbing walls.
+
+    The caller validates the scalar inputs and orients the box dimensions
+    along the selected field axis. Unused geometry arguments can be zero.
+
+    Args:
+        eddy: Positive near-wall eddy coefficient [s⁻¹].
+        radius: Positive particle radius [m].
+        density: Positive particle material density [kg/m³].
+        temperature: Positive gas temperature [K].
+        viscosity: Gas dynamic viscosity [Pa s].
+        path: Molecular mean free path [m].
+        charge: Signed number of elementary charges per particle.
+        field: Signed horizontal electric field [V/m].
+        geometry: Sphere (0), rectangular chamber (1) or upright cylinder (2).
+        chamber_radius: Internal radius for a sphere or cylinder [m].
+        length: Box dimension parallel to the field [m].
+        width: Box dimension transverse to the field [m].
+        height: Vertical extent of a box or cylinder [m].
+
+    Returns:
+        Whole-chamber loss coefficient [s⁻¹] for one particle.
+    """
+    slip = cunningham_slip_correction_wp(knudsen_number_wp(path, radius))
+    mobility = aerodynamic_mobility_wp(radius, slip, viscosity)
+    diffusion = diffusion_coefficient_wp(temperature, mobility, _KB)
+    settling = settling_velocity_stokes_from_transport_wp(
+        radius, density, viscosity, path
+    )
+    drift = wp.abs(charge * _E * mobility * field)
+    speed = wp.float64(2.0) * wp.sqrt(eddy * diffusion) / _PI
+    if geometry == 0:
+        # A sphere depends only on the magnitude of the net velocity.
+        scale = wp.max(drift, settling)
+        resultant = wp.float64(0.0)
+        if scale > wp.float64(0.0):
+            ratio = wp.min(drift, settling) / scale
+            resultant = scale * wp.sqrt(wp.float64(1.0) + ratio * ratio)
+        mean = speed * debye_1_wp(resultant / speed) + resultant / wp.float64(
+            4.0
+        )
+        return wp.float64(3.0) * mean / chamber_radius
+    pair = wp.float64(2.0) * speed
+    caps = pair * x_coth_x_wp(settling / pair) / height
+    if geometry == 2:
+        side = _cylindrical_film_speed_wp(speed, drift)
+        return wp.float64(2.0) * side / chamber_radius + caps
+    return (
+        pair * (x_coth_x_wp(drift / pair) / length + wp.float64(1.0) / width)
+        + caps
     )
 
 

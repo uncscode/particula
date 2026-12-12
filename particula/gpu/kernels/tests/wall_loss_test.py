@@ -669,7 +669,7 @@ def test_distribution_fails_before_particle_access() -> None:
         (
             "mode",
             "other",
-            "config.mode must be 'neutral' or 'charged'.",
+            "config.mode must be 'neutral', 'charged', or 'coupled'.",
         ),
     ],
 )

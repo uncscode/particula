@@ -58,6 +58,9 @@ def test_factory_get_builders_contains_expected_keys():
         "rectangular",
         "charged",
         "cylindrical",
+        "coupled_cylindrical",
+        "coupled_rectangular",
+        "coupled_spherical",
     }
 
 

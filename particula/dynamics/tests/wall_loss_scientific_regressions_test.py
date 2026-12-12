@@ -1,8 +1,10 @@
 """Independent limits and transport checks for chamber wall loss."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose
 from particula.dynamics.properties.wall_loss_coefficient import (
+    _absorbing_face_velocities,
     get_rectangle_wall_loss_coefficient,
     get_rectangle_wall_loss_coefficient_via_system_state,
     get_spherical_wall_loss_coefficient,
@@ -10,11 +12,15 @@ from particula.dynamics.properties.wall_loss_coefficient import (
 )
 from particula.dynamics.wall_loss import (
     ChargedWallLossStrategy,
+    CoupledRectangularWallLossStrategy,
+    RectangularWallLossStrategy,
+    WallLossFactory,
     get_charged_wall_loss_rate,
     get_rectangle_wall_loss_rate,
     get_spherical_wall_loss_rate,
 )
 from scipy.constants import R, elementary_charge, g, k
+from scipy.integrate import quad
 
 _TEMPERATURE = 273.15  # K, the reference temperature for air viscosity.
 _VISCOSITY = 1.716e-5  # Pa s, the reference viscosity of air at 273.15 K.
@@ -254,3 +260,229 @@ def test_charged_coefficient_image_enhancement_scales_as_charge_squared_over_rad
         rtol=2e-13,
         atol=0.0,
     )
+
+
+def _film_flux(outward_velocity, u):
+    """Integrate the steady 1-D transport equation from core to wall.
+
+    In fractional film resistance s, J = v*C - u*dC/ds. Integrate with
+    factor exp(-v*s/u) and impose C(0)=1 and C(1)=0. Numerical quadrature
+    avoids the closed-form pair law and evaluates each face independently.
+    """
+    integral, _ = quad(lambda s: np.exp(-outward_velocity * s / u), 0, 1)
+    return u / integral
+
+
+@pytest.mark.parametrize("axis", ["x", "y"])
+@pytest.mark.parametrize("field", [-260.0, 260.0])
+def test_coupled_rectangle_matches_six_independent_films(axis, field):
+    """Use different lengths and a finite settling flux to detect double counts."""
+    dimensions = (1.5, 0.4, 0.7)
+    eddy = 0.12
+    radii = np.array([30, 85, 200]) * 1e-9
+    densities = np.array([1200.0, 1600.0, 980.0])
+    charges = np.array([-1.0, 0.0, 2.0])
+    mobility = _slip_correction(radii, _PRESSURE) / (
+        6 * np.pi * _VISCOSITY * radii
+    )
+    drift = field * elementary_charge * charges * mobility
+    settling = 4 * np.pi / 3 * radii**3 * densities * g * mobility
+    u = 2 * np.sqrt(eddy * k * _TEMPERATURE * mobility) / np.pi
+    low, high = _absorbing_face_velocities(u, drift)
+    expected = []
+    spacing, other = dimensions[:2] if axis == "x" else dimensions[1::-1]
+    for i, speed in enumerate(u):
+        faces = [_film_flux(sign * drift[i], speed) for sign in (-1, 1)]
+        assert_allclose([low[i], high[i]], faces, rtol=2e-14)
+        horizontal = sum(
+            _film_flux(sign * settling[i], speed) for sign in (-1, 1)
+        )
+        expected.append(
+            sum(faces) / spacing
+            + 2 * speed / other
+            + horizontal / dimensions[2]
+        )
+    strategy = CoupledRectangularWallLossStrategy(
+        eddy, dimensions, field_axis=axis, wall_electric_field=field
+    )
+    for sign in (-1, 1):
+        actual = strategy.compute_coefficient_from_arrays(
+            radii, densities, charges * sign, _TEMPERATURE, _PRESSURE
+        )
+        assert_allclose(actual, expected, rtol=3e-14)
+
+
+def test_coupled_zero_and_extreme_drift_limits():
+    """Neutral recovery, small-x expansion and one collecting wall at large x."""
+    dimensions = (0.4, 0.7, 1.5)
+    args = (np.array([30e-9, 200e-9]), np.array([1300.0, 900.0]))
+    neutral = RectangularWallLossStrategy(0.1, dimensions)
+    expected = neutral.loss_coefficient_for_particles(
+        *args, _TEMPERATURE, _PRESSURE
+    )
+    strategy = CoupledRectangularWallLossStrategy(
+        0.1, dimensions, field_axis="y", wall_electric_field=0.0
+    )
+    for field, charge in [(0.0, 2.0), (1500.0, 0.0), (1e-13, -1.0)]:
+        strategy.wall_electric_field = field
+        actual = strategy.compute_coefficient_from_arrays(
+            *args, np.full(2, charge), _TEMPERATURE, _PRESSURE
+        )
+        assert_allclose(actual, expected, rtol=3e-16)
+    u = np.full(3, 1e-5)
+    drift = np.array([2e-10, -1.0, 1.0])
+    low, high = _absorbing_face_velocities(u, drift)
+    assert_allclose(low[0] + high[0], 2e-5 * (1 + 1e-10 / 3), rtol=4e-16)
+    assert_allclose(
+        (low[1:] + high[1:]) / dimensions[1],
+        np.abs(drift[1:]) / dimensions[1],
+        rtol=1e-15,
+    )
+    np.testing.assert_array_equal(low[1:], [1.0, 0.0])
+    np.testing.assert_array_equal(high[1:], [0.0, 1.0])
+
+
+def test_coupled_factory_units_and_backend_boundaries():
+    """Keep the axis and signed scalar field in restart configuration."""
+    from particula.dynamics import WallLoss
+    from particula.execution.cpu_configuration import cpu_process_identity
+    from particula.execution.prepared_processes import _wall_loss_plan
+
+    strategy = WallLossFactory().get_strategy(
+        "coupled_rectangular",
+        {
+            "wall_eddy_diffusivity": 6.0,
+            "wall_eddy_diffusivity_units": "1/min",
+            "chamber_dimensions": (60.0, 80.0, 100.0),
+            "chamber_dimensions_units": "cm",
+            "field_axis": "y",
+            "wall_electric_field": -0.25,
+            "wall_electric_field_units": "kV/m",
+            "distribution_type": "particle_resolved",
+        },
+    )
+    assert isinstance(strategy, CoupledRectangularWallLossStrategy)
+    assert strategy.wall_electric_field == -250.0
+    assert strategy.wall_eddy_diffusivity == pytest.approx(0.1)
+    assert strategy.chamber_dimensions == pytest.approx((0.6, 0.8, 1.0))
+    assert strategy.field_axis == "y"
+    process = WallLoss(strategy)
+    identity = cpu_process_identity(process)
+    strategy.field_axis = "x"
+    assert cpu_process_identity(process) != identity
+    values = _wall_loss_plan(strategy).values
+    assert values["mode"] == "coupled"
+    assert values["field_axis"] == "x"
+    assert values["wall_electric_field"] == -250.0
+
+
+@pytest.mark.parametrize(
+    "axis, field", [("z", 1), ("y", (1, 0, 0)), ("x", np.inf)]
+)
+def test_coupled_rejects_invalid_controls(axis, field):
+    """No vertical field, vector norm, or nonfinite drift is admitted."""
+    with pytest.raises(ValueError, match="field_axis|wall_electric_field"):
+        CoupledRectangularWallLossStrategy(
+            0.1, (1, 1, 1), field_axis=axis, wall_electric_field=field
+        )
+
+
+@pytest.mark.parametrize("geometry", ["spherical", "cylindrical"])
+@pytest.mark.parametrize("field", [0.0, -175.0, 430.0])
+def test_curved_films_against_independent_surface_flux(geometry, field):
+    """Integrate one-face fluxes over all normals, including the cylinder caps."""
+    radius = 120e-9
+    density = 1600.0
+    eddy = 0.025
+    chamber_radius = 0.35
+    height = 0.77
+    mobility = _slip_correction(radius, _PRESSURE) / (
+        6 * np.pi * _VISCOSITY * radius
+    )
+    settling = 4 * np.pi / 3 * radius**3 * density * g * mobility
+    u = 2 * np.sqrt(eddy * k * _TEMPERATURE * mobility) / np.pi
+    parameters = dict(
+        wall_eddy_diffusivity=eddy,
+        chamber_radius=chamber_radius,
+        field_axis="y",
+        wall_electric_field=field,
+    )
+    if geometry == "cylindrical":
+        parameters["chamber_height"] = height
+    model = WallLossFactory().get_strategy("coupled_" + geometry, parameters)
+    charges = np.array([0.0, 1.0, -1.0])
+    args = (np.full(3, radius), np.full(3, density))
+    actual = model.compute_coefficient_from_arrays(
+        *args, charges, _TEMPERATURE, _PRESSURE
+    )
+    expected = []
+    for charge in charges:
+        drift = field * elementary_charge * charge * mobility
+        if geometry == "spherical":
+            # Integrate outward drift in the original gravity frame, without
+            # replacing the two velocities by the magnitude of their sum.
+            def ring(mu, drift=drift):
+                horizontal = drift * np.sqrt(1 - mu**2)
+                return quad(
+                    lambda phi: _film_flux(
+                        horizontal * np.sin(phi) - settling * mu, u
+                    ),
+                    0,
+                    2 * np.pi,
+                    epsabs=1e-17,
+                )[0]
+
+            integral = quad(ring, -1, 1, epsabs=1e-17)[0]
+            expected.append(3 * integral / (4 * np.pi * chamber_radius))
+        else:
+            side = quad(
+                lambda phi, drift=drift: _film_flux(drift * np.sin(phi), u),
+                0,
+                2 * np.pi,
+                epsabs=1e-17,
+            )[0]
+            caps = _film_flux(settling, u) + _film_flux(-settling, u)
+            expected.append(side / (np.pi * chamber_radius) + caps / height)
+    assert_allclose(actual, expected, rtol=5e-13, atol=0)
+    neutral = model.loss_coefficient_for_particles(
+        *args, _TEMPERATURE, _PRESSURE
+    )
+    assert_allclose(actual[0], neutral[0], rtol=1e-14)
+    model.field_axis = "x"
+    model.wall_electric_field = -field
+    reverse = model.compute_coefficient_from_arrays(
+        *args, charges, _TEMPERATURE, _PRESSURE
+    )
+    np.testing.assert_array_equal(actual, reverse)
+
+
+def test_curved_film_grazing_arc_and_projected_area_limits():
+    """Resolve the grazing region through the asymptotic projected-area limit."""
+    from particula.dynamics.properties.wall_loss_coefficient import (
+        _curved_film_speed,
+    )
+
+    x = np.array([1e-9, 1.0, 19.99, 20.01, 1e3, 1e12])
+    u = np.ones_like(x)
+    for cylinder in (True, False):
+        limit = np.pi / 2 if cylinder else 1.0
+
+        def average(value, cylinder=cylinder, limit=limit):
+            def flux(t):
+                local = value * (np.sin(t) if cylinder else t)
+                return local / np.tanh(local) if local else 1.0
+
+            # Split the interval near zero for the narrow grazing region.
+            split = min(50 / value, limit)
+            return (
+                quad(
+                    flux, 0, limit, points=[split], epsrel=1e-13, epsabs=1e-13
+                )[0]
+                / limit
+            )
+
+        actual = _curved_film_speed(u, 2 * x, cylinder=cylinder)
+        assert_allclose(actual, [average(value) for value in x], rtol=5e-13)
+        assert_allclose(
+            actual[-1], x[-1] * (2 / np.pi if cylinder else 0.5), rtol=2e-15
+        )

@@ -1,13 +1,10 @@
 """Apply bounded direct GPU wall loss to fixed particle slots.
 
-This concrete direct-kernel boundary supports particle-resolved neutral and
-charged wall loss. In charged mode, only nonzero charge composes the private
-image-charge enhancement
-image-charge and field drift field-drift coefficient helpers; zero-charge slots
-retain
-the exact neutral coefficient and random-number path. A charged rectangular
-field is caller-owned same-device ``wp.float64`` storage with shape ``(3,)``.
-Only the charged rectangular removal kernel reads it, and it is never mutated.
+Neutral, image-enhanced charged and coupled uniform-field modes share the
+resolved survival and retirement rules. Coupled mode projects a signed scalar
+field onto the surface normals. Zero-charge slots use neutral transport.
+Only the image-enhanced rectangular kernel reads a field vector. It leaves
+the caller's same-device float64 Warp array of shape (3,) unchanged.
 The boundary retains frozen read-only preflight and sequential per-box random
 number generation for eligible fixed slots.
 An omitted RNG sidecar is private and seeded for each successful positive-time
@@ -44,6 +41,7 @@ from particula.gpu.dynamics.wall_loss_funcs import (
     _image_charge_enhancement_wp,
     _resolve_rectangular_electric_field_wp,
     _resolve_spherical_electric_field_wp,
+    coupled_wall_loss_coefficient_from_transport_wp,
     rectangle_wall_loss_coefficient_from_transport_wp,
     spherical_wall_loss_coefficient_from_transport_wp,
 )
@@ -87,33 +85,30 @@ _ELECTRIC_PERMITTIVITY = wp.constant(wp.float64(ELECTRIC_PERMITTIVITY))
 class NeutralWallLossConfig:
     """Define immutable direct wall-loss geometry and charged inputs.
 
-    This concrete-module-only configuration is accepted by the direct validation
-    boundary, which retains frozen field drift preflight. Dimensions are in
-    metres and ``distribution_type`` must remain
-    ``"particle_resolved"``. ``mode`` is ``"neutral"`` or ``"charged"``.
-    Charged execution composes private image-charge enhancement image and field
-    drift drift helpers only for
-    nonzero charges. Import this concrete configuration
-    from ``particula.gpu.kernels.wall_loss``. A charged rectangular electric
-    field is caller-owned device storage and is never replaced or mutated.
+    The coupled mode uses a uniform, signed horizontal field with no image
+    enhancement or potential term. The original charged mode retains its
+    image force and separate drift law, including its caller-owned field
+    vector in rectangular chambers.
 
     Attributes:
-        geometry: ``"spherical"``, ``"rectangular"``, or neutral-only
+        geometry: ``"spherical"``, ``"rectangular"``, or
             ``"cylindrical"`` (closed, upright circular cylinder).
         wall_eddy_diffusivity: Coefficient of near-wall eddy diffusion [s^-1].
         chamber_radius: Positive spherical or cylindrical chamber radius [m].
-        chamber_dimensions: Tuple of three positive rectangular chamber
-            dimensions [m]; required only for rectangular geometry.
-        distribution_type: Required ``"particle_resolved"`` representation
-            selector.
-        mode: ``"neutral"`` or ``"charged"`` execution mode. Zero-charge
-            charged slots retain the neutral coefficient and RNG path.
-        wall_potential: Finite signed wall potential [V].
-        wall_electric_field: Finite signed spherical scalar field [V m^-1], or
-            caller-owned same-device charged rectangular ``wp.float64`` vector
-            with shape ``(3,)`` [V m^-1]. A rectangular vector is invalid in
-            neutral mode and is neither replaced nor mutated in charged mode.
+        chamber_dimensions: Positive length, width and height [m] as a
+            tuple for rectangular geometry only.
+        distribution_type: Required "particle_resolved" representation.
+        mode: "neutral", "charged" or "coupled". Cylinders support neutral
+            and coupled modes. Zero-charge slots use the neutral law.
+        wall_potential: Finite signed potential [V] for charged mode.
+            Coupled mode requires zero.
+        wall_electric_field: Signed scalar [V/m] for coupled mode or a
+            charged sphere. A charged box requires a caller-owned, read-only
+            float64 Warp vector of shape (3,) [V/m] on the particle device.
+            Neutral mode ignores scalar fields.
         chamber_height: Positive cylinder height [m] for cylindrical geometry.
+        field_axis: Required "x" or "y" for coupled mode only. In a box
+            these correspond to length and width, respectively.
     """
 
     geometry: str
@@ -125,6 +120,7 @@ class NeutralWallLossConfig:
     wall_potential: float = 0.0
     wall_electric_field: Any = 0.0
     chamber_height: float | None = None
+    field_axis: str | None = None
 
 
 @wp.kernel  # pragma: no cover - device kernels execute outside Python coverage
@@ -264,6 +260,18 @@ def _validate_charged_field_form(config: NeutralWallLossConfig) -> None:
     """Validate scalar-versus-vector field form without reading Warp fields."""
     _require_finite_real(config.wall_potential, "config.wall_potential")
     field = config.wall_electric_field
+    if config.mode == "coupled":
+        if type(config.field_axis) is not str or config.field_axis not in (
+            "x",
+            "y",
+        ):
+            raise ValueError("coupled field_axis must be 'x' or 'y'.")
+        if config.wall_potential != 0:
+            raise ValueError("coupled wall loss requires zero wall_potential.")
+        _require_finite_real(field, "config.wall_electric_field")
+        return
+    if config.field_axis is not None:
+        raise ValueError("field_axis requires coupled mode.")
     if config.geometry == "spherical" or config.mode == "neutral":
         _require_finite_real(field, "config.wall_electric_field")
     elif not _is_warp_array_like(field):
@@ -277,8 +285,10 @@ def _cylindrical_kernel_config(
     config: NeutralWallLossConfig,
 ) -> NeutralWallLossConfig:
     """Preserve surface-to-volume factors in the neutral Warp kernel."""
-    if config.mode != "neutral":
-        raise ValueError("cylindrical GPU wall loss requires neutral mode.")
+    if config.mode == "charged":
+        raise ValueError(
+            "cylindrical GPU wall loss requires neutral mode or coupled mode."
+        )
     if config.chamber_dimensions is not None:
         raise ValueError("cylindrical config.chamber_dimensions must be None.")
     radius = _require_positive_real(
@@ -287,6 +297,8 @@ def _cylindrical_kernel_config(
     height = _require_positive_real(
         config.chamber_height, "config.chamber_height"
     )
+    if config.mode == "coupled":
+        return config
     # A square of side 2R has the same perimeter-to-area ratio as the
     # cylinder's circular base (2/R). Both have cap area / volume = 1/H.
     return replace(
@@ -312,8 +324,11 @@ def _validate_config(config: Any) -> NeutralWallLossConfig:
     if type(config.mode) is not str or config.mode not in (
         "neutral",
         "charged",
+        "coupled",
     ):
-        raise ValueError("config.mode must be 'neutral' or 'charged'.")
+        raise ValueError(
+            "config.mode must be 'neutral', 'charged', or 'coupled'."
+        )
     _require_positive_real(
         config.wall_eddy_diffusivity,
         "config.wall_eddy_diffusivity",
@@ -322,9 +337,28 @@ def _validate_config(config: Any) -> NeutralWallLossConfig:
         config = _cylindrical_kernel_config(config)
     elif config.chamber_height is not None:
         raise ValueError("config.chamber_height requires cylindrical geometry.")
-    _validate_geometry(config)
+    if type(config.geometry) is not str or config.geometry != "cylindrical":
+        _validate_geometry(config)
     _validate_charged_field_form(config)
     return config
+
+
+def _film_geometry(config: NeutralWallLossConfig) -> tuple:
+    """Orient the first box dimension along the field for the scalar kernel."""
+    radius = float(config.chamber_radius or 0.0)
+    length, width, height = config.chamber_dimensions or (0.0, 0.0, 0.0)
+    geometry = 0 if config.geometry == "spherical" else 1
+    if config.geometry == "cylindrical":
+        geometry = 2
+        # Neutral slots retain the equivalent-square evaluation.
+        length = width = 2 * radius
+        height = float(config.chamber_height or 0.0)
+    elif config.field_axis == "y":
+        length, width = width, length
+    field = (
+        float(config.wall_electric_field) if config.mode == "coupled" else 0.0
+    )
+    return radius, float(length), float(width), float(height), geometry, field
 
 
 def _get_required_field(particles: Any, field: str) -> Any:
@@ -569,6 +603,7 @@ def _wall_loss_remove_impl(  # noqa: C901
     chamber_width: wp.float64,
     chamber_height: wp.float64,
     geometry_mode: wp.int32,
+    field: wp.float64,
     n_particles: wp.int32,
     n_species: wp.int32,
     rng_states: wp.array(dtype=wp.uint32),
@@ -576,7 +611,7 @@ def _wall_loss_remove_impl(  # noqa: C901
     initialize_rng: wp.int32,
     box: wp.int32,
 ) -> None:
-    """Select and clear neutral wall-loss slots in one device launch."""
+    """Clear neutral or coupled wall-loss slots in one device launch."""
     state = rng_states[box]
     has_usable_slot = wp.int32(0)
     dynamic_viscosity = dynamic_viscosity_wp(
@@ -619,7 +654,25 @@ def _wall_loss_remove_impl(  # noqa: C901
             if initialize_rng != wp.int32(0):
                 state = wp.rand_init(rng_seed, box)
         coefficient = wp.float64(0.0)
-        if geometry_mode == wp.int32(0):
+        if field != wp.float64(0.0) and charge[box, particle] != wp.float64(
+            0.0
+        ):
+            coefficient = coupled_wall_loss_coefficient_from_transport_wp(
+                wall_eddy_diffusivity,
+                particle_radius,
+                particle_density,
+                temperature[box],
+                dynamic_viscosity,
+                mean_free_path,
+                charge[box, particle],
+                field,
+                geometry_mode,
+                chamber_radius,
+                chamber_length,
+                chamber_width,
+                chamber_height,
+            )
+        elif geometry_mode == wp.int32(0):
             coefficient = spherical_wall_loss_coefficient_from_transport_wp(
                 wall_eddy_diffusivity,
                 particle_radius,
@@ -943,13 +996,14 @@ def _wall_loss_remove(
     chamber_width: wp.float64,
     chamber_height: wp.float64,
     geometry_mode: wp.int32,
+    field: wp.float64,
     n_particles: wp.int32,
     n_species: wp.int32,
     rng_states: wp.array(dtype=wp.uint32),
     rng_seed: wp.int32,
     initialize_rng: wp.int32,
 ) -> None:
-    """Run neutral wall loss for the direct all-box boundary."""
+    """Run neutral or coupled wall loss for the direct all-box boundary."""
     _wall_loss_remove_impl(
         masses,
         concentration,
@@ -964,6 +1018,7 @@ def _wall_loss_remove(
         chamber_width,
         chamber_height,
         geometry_mode,
+        field,
         n_particles,
         n_species,
         rng_states,
@@ -989,6 +1044,7 @@ def _wall_loss_remove_guarded(
     chamber_width: wp.float64,
     chamber_height: wp.float64,
     geometry_mode: wp.int32,
+    field: wp.float64,
     n_particles: wp.int32,
     n_species: wp.int32,
     rng_states: wp.array(dtype=wp.uint32),
@@ -1013,6 +1069,7 @@ def _wall_loss_remove_guarded(
         chamber_width,
         chamber_height,
         geometry_mode,
+        field,
         n_particles,
         n_species,
         rng_states,
@@ -1038,6 +1095,7 @@ def _wall_loss_remove_selected(
     chamber_width: wp.float64,
     chamber_height: wp.float64,
     geometry_mode: wp.int32,
+    field: wp.float64,
     n_particles: wp.int32,
     n_species: wp.int32,
     rng_states: wp.array(dtype=wp.uint32),
@@ -1045,7 +1103,7 @@ def _wall_loss_remove_selected(
     initialize_rng: wp.int32,
     selected_boxes: wp.array(dtype=wp.int32),
 ) -> None:
-    """Run neutral wall loss once for the selected logical-box lanes."""
+    """Run neutral or coupled wall loss on selected logical boxes."""
     _wall_loss_remove_impl(
         masses,
         concentration,
@@ -1060,6 +1118,7 @@ def _wall_loss_remove_selected(
         chamber_width,
         chamber_height,
         geometry_mode,
+        field,
         n_particles,
         n_species,
         rng_states,
@@ -1380,22 +1439,16 @@ def _prepare_wall_loss_step_gpu(
     initialize_rng: bool = False,
     environment: Any | None = None,
 ) -> _PreparedWallLossCall:
-    """Privately prepare direct neutral or charged wall loss for fixed slots.
+    """Prepare neutral, charged or coupled wall loss for fixed slots.
 
-    The configuration supports particle-resolved neutral and charged wall loss.
-    Charged nonzero slots compose private image-charge enhancement image
-    enhancement and field drift signed
-    Field drift with their neutral coefficient; zero-charge charged slots use
-    the exact neutral coefficient and RNG path. SI inputs are wall eddy
-    diffusivity [m^2 s^-1],
+    The wall eddy coefficient is in s⁻¹. Other SI inputs include
     geometry dimensions [m], potential [V], electric field [V m^-1],
     temperature [K], pressure [Pa], and ``time_step`` [s]. A charged rectangular
     electric-field vector is caller-owned read-only storage; only charged
     rectangular execution reads its three lanes.
-    The matching enqueue helper evaluates neutral coefficients for usable slots
+    The matching enqueue helper evaluates loss coefficients for usable slots
     in positive-time calls after frozen field drift preflight. It applies
-    survival
-    probability ``exp(-k * time_step)`` and clears every mass lane,
+    survival probability exp(-k * time_step) and clears every mass lane,
     concentration, and charge for removed slots. Zero time is a post-preflight
     write-free no-op.
 
@@ -1421,8 +1474,8 @@ def _prepare_wall_loss_step_gpu(
         temperature: Scalar or per-box Warp temperature [K].
         pressure: Scalar or per-box Warp pressure [Pa].
         time_step: Finite nonnegative duration [s].
-        config: Exact concrete geometry, representation, and charged
-            configuration. Rectangular fields remain caller-owned storage.
+        config: Geometry, representation and wall model. A field vector
+            in charged rectangular mode remains caller-owned.
         rng_seed: Unsigned 32-bit seed for private state or an explicit reset.
         rng_states: Optional caller-owned same-device ``uint32`` Warp array
             with shape ``(n_boxes,)``. The array is mutated in place only by
@@ -1502,11 +1555,10 @@ def _prepare_wall_loss_step_gpu(
     if execution_rng_states is None:
         execution_rng_states = wp.empty(n_boxes, dtype=wp.uint32, device=device)
         initialize_rng = True
-    geometry_mode = 0 if validated_config.geometry == "spherical" else 1
     chamber_radius = float(validated_config.chamber_radius or 0.0)
     dimensions = validated_config.chamber_dimensions or (0.0, 0.0, 0.0)
     launch_inputs: tuple[Any, ...]
-    if validated_config.mode == "neutral":
+    if validated_config.mode in ("neutral", "coupled"):
         launch_kernel = _wall_loss_remove
         launch_inputs = (
             particles.masses,
@@ -1517,11 +1569,7 @@ def _prepare_wall_loss_step_gpu(
             pressure_array,
             validated_time_step,
             float(validated_config.wall_eddy_diffusivity),
-            chamber_radius,
-            float(dimensions[0]),
-            float(dimensions[1]),
-            float(dimensions[2]),
-            geometry_mode,
+            *_film_geometry(validated_config),
             n_particles,
             n_species,
             execution_rng_states,
@@ -1618,18 +1666,25 @@ def wall_loss_step_gpu(
     initialize_rng: bool = False,
     environment: Any | None = None,
 ) -> Any:
-    """Prepare and enqueue one direct neutral or charged wall-loss call.
+    """Apply wall loss in place to a resolved Warp population.
+
+    Each representative survives with probability exp(-k * time_step), where
+    k is its loss coefficient [s⁻¹]. Removal clears the full count, all species
+    masses and signed charge. Zero time validates inputs without writing.
 
     Args:
-        particles: Caller-owned fixed-shape Warp particle data.
+        particles: Caller-owned Warp data with counts and charge numbers of
+            shape (boxes, slots) and masses [kg] of shape
+            (boxes, slots, species).
         temperature: Scalar or per-box temperature [K].
         pressure: Scalar or per-box pressure [Pa].
         time_step: Finite nonnegative duration [s].
         config: Concrete geometry and wall-loss configuration.
         rng_seed: Unsigned 32-bit seed for RNG initialization.
-        rng_states: Optional caller-owned per-box RNG state.
+        rng_states: Optional same-device uint32 Warp array of shape (boxes,).
+            Eligible draws advance it in place. Omit for a fresh seeded stream.
         initialize_rng: Whether to reset supplied RNG state before execution.
-        environment: Optional explicit environment source.
+        environment: Optional environment in place of temperature and pressure.
 
     Returns:
         The identical caller-owned particle container after the asynchronous
@@ -1763,14 +1818,10 @@ def _prepare_selected_wall_loss_call(
         float(validated_config.wall_eddy_diffusivity),
     )
     launch_inputs: Any
-    if validated_config.mode == "neutral":
+    if validated_config.mode in ("neutral", "coupled"):
         launch_kernel = _wall_loss_remove_selected
         launch_inputs = common + (
-            float(validated_config.chamber_radius or 0.0),
-            float(dimensions[0]),
-            float(dimensions[1]),
-            float(dimensions[2]),
-            0 if validated_config.geometry == "spherical" else 1,
+            *_film_geometry(validated_config),
             n_particles,
             n_species,
             rng_states,
@@ -1853,148 +1904,16 @@ def wall_loss_selected_boxes_step_gpu(
         ValueError: If selected lanes, particle, environment, configuration,
             or RNG inputs violate the direct-kernel contract.
     """
-    population = particle_distribution_code(particles)
-    if population != PARTICLE_RESOLVED:
-        raise ValueError("native GPU wall loss supports only particle_resolved")
-    validated_config = _validate_config(config)
-    n_boxes, device = _validate_particle_schema(particles)
-    if (
-        not _is_warp_array_like(selected_boxes)
-        or selected_boxes.dtype != wp.int32
-        or selected_boxes.ndim != 1
-        or selected_boxes.shape[0] == 0
-        or str(selected_boxes.device) != str(device)
-    ):
-        raise ValueError(
-            "selected_boxes must be a nonempty same-device int32 array."
-        )
-    # The resident adapter validates selected logical indices before allocating
-    # this private same-device view. Avoid host inspection here so selected
-    # dispatch retains the resident no-readback boundary.
-    _validate_charged_rectangular_field(validated_config, device)
-    _validate_particle_values(particles)
-    from . import _wall_loss_native
-
-    _wall_loss_native.validate_physics(particles)
-    _wall_loss_native.validate_ownership(
-        particles,
-        rng_states,
-        (
-            selected_boxes,
+    return _enqueue_prepared_wall_loss_call(
+        _prepare_selected_wall_loss_call(
+            particles,
             temperature,
             pressure,
-            validated_config.wall_electric_field,
-            getattr(environment, "temperature", None),
-            getattr(environment, "pressure", None),
-            getattr(environment, "saturation_ratio", None),
-        ),
-    )
-    validated_time_step = _validate_time_step(time_step)
-    validate_environment_inputs(
-        temperature,
-        pressure,
-        environment,
-        n_boxes,
-        device,
-        caller_name="wall_loss_selected_boxes_step_gpu",
-    )
-    _validate_rng(rng_seed, rng_states, False, n_boxes, device)
-    if validated_time_step == 0.0:
-        return particles
-    temperature_array, pressure_array = _ensure_environment_arrays(
-        temperature,
-        pressure,
-        environment,
-        n_boxes,
-        device,
-        caller_name="wall_loss_selected_boxes_step_gpu",
-    )
-    temperature_array = _normalize_execution_environment_array(
-        temperature_array, n_boxes
-    )
-    pressure_array = _normalize_execution_environment_array(
-        pressure_array, n_boxes
-    )
-    n_particles = particles.masses.shape[1]
-    n_species = particles.masses.shape[2]
-    dimensions = validated_config.chamber_dimensions or (0.0, 0.0, 0.0)
-    if validated_config.mode == "neutral":
-        wp.launch(
-            _wall_loss_remove_selected,
-            dim=selected_boxes.shape[0],
-            inputs=[
-                particles.masses,
-                particles.population,
-                particles.charge,
-                particles.density,
-                temperature_array,
-                pressure_array,
-                validated_time_step,
-                float(validated_config.wall_eddy_diffusivity),
-                float(validated_config.chamber_radius or 0.0),
-                float(dimensions[0]),
-                float(dimensions[1]),
-                float(dimensions[2]),
-                0 if validated_config.geometry == "spherical" else 1,
-                n_particles,
-                n_species,
-                rng_states,
-                int(rng_seed),
-                0,
-                selected_boxes,
-            ],
-            device=device,
+            time_step,
+            config=config,
+            rng_seed=rng_seed,
+            rng_states=rng_states,
+            selected_boxes=selected_boxes,
+            environment=environment,
         )
-    elif validated_config.geometry == "spherical":
-        wp.launch(
-            _charged_spherical_wall_loss_remove_selected,
-            dim=selected_boxes.shape[0],
-            inputs=[
-                particles.masses,
-                particles.population,
-                particles.charge,
-                particles.density,
-                temperature_array,
-                pressure_array,
-                validated_time_step,
-                float(validated_config.wall_eddy_diffusivity),
-                float(validated_config.chamber_radius or 0.0),
-                float(validated_config.wall_potential),
-                float(validated_config.wall_electric_field),
-                n_particles,
-                n_species,
-                rng_states,
-                int(rng_seed),
-                0,
-                selected_boxes,
-            ],
-            device=device,
-        )
-    else:
-        wp.launch(
-            _charged_rectangular_wall_loss_remove_selected,
-            dim=selected_boxes.shape[0],
-            inputs=[
-                particles.masses,
-                particles.population,
-                particles.charge,
-                particles.density,
-                temperature_array,
-                pressure_array,
-                validated_time_step,
-                float(validated_config.wall_eddy_diffusivity),
-                float(dimensions[0]),
-                float(dimensions[1]),
-                float(dimensions[2]),
-                float(validated_config.wall_potential),
-                validated_config.wall_electric_field,
-                n_particles,
-                n_species,
-                rng_states,
-                int(rng_seed),
-                0,
-                selected_boxes,
-            ],
-            device=device,
-        )
-    return particles
+    )

@@ -4,7 +4,7 @@ Provides builder classes for constructing wall loss strategies with validated
 parameters and unit conversion support.
 """
 
-from typing import Optional
+from typing import Optional, Self
 
 from particula.abc_builder import BuilderABC
 from particula.builder_mixin import (
@@ -15,8 +15,12 @@ from particula.builder_mixin import (
     BuilderWallElectricFieldMixin,
     BuilderWallPotentialMixin,
 )
+from particula.dynamics.wall_loss import _native
 from particula.dynamics.wall_loss.wall_loss_strategies import (
     ChargedWallLossStrategy,
+    CoupledCylindricalWallLossStrategy,
+    CoupledRectangularWallLossStrategy,
+    CoupledSphericalWallLossStrategy,
     CylindricalWallLossStrategy,
     RectangularWallLossStrategy,
     SphericalWallLossStrategy,
@@ -336,4 +340,156 @@ class CylindricalWallLossBuilder(
             self.chamber_radius,
             self.chamber_height,
             self.distribution_type,
+        )
+
+
+class _CoupledFieldBuilder(BuilderABC):
+    """Add a signed horizontal field to a geometry builder."""
+
+    def __init__(self) -> None:
+        """Require an explicit axis and field alongside chamber geometry."""
+        super().__init__()
+        self.required_parameters.extend(["field_axis", "wall_electric_field"])
+        self.field_axis: str | None = None
+        self.wall_electric_field: float | None = None
+
+    def set_field_axis(self, field_axis: str) -> Self:
+        """Select the direction of the uniform field.
+
+        Args:
+            field_axis: "x" or "y", along length or width in a box.
+
+        Returns:
+            This builder with the horizontal axis set.
+
+        Raises:
+            ValueError: If the axis is unsupported.
+        """
+        if not isinstance(field_axis, str) or field_axis not in ("x", "y"):
+            raise ValueError("field_axis must be 'x' or 'y'")
+        self.field_axis = field_axis
+        return self
+
+    def set_wall_electric_field(
+        self, wall_electric_field: float, wall_electric_field_units: str = "V/m"
+    ) -> Self:
+        """Store the signed field along the selected axis in V/m.
+
+        Args:
+            wall_electric_field: Finite scalar, positive along the chosen axis.
+            wall_electric_field_units: Electric field units convertible to V/m.
+
+        Returns:
+            This builder with the converted field.
+
+        Raises:
+            ValueError: If the field is nonfinite or not a real scalar.
+        """
+        _native._scalar(wall_electric_field, "wall_electric_field")
+        if wall_electric_field_units == "V/m":
+            self.wall_electric_field = float(wall_electric_field)
+        else:
+            self.wall_electric_field = float(
+                get_unit_conversion(
+                    wall_electric_field_units, "V/m", wall_electric_field
+                )
+            )
+        return self
+
+
+class CoupledRectangularWallLossBuilder(
+    _CoupledFieldBuilder, RectangularWallLossBuilder
+):
+    """Configure rectangular wall loss in a uniform horizontal field.
+
+    Set length, width and height [m], the near-wall eddy
+    coefficient [s⁻¹], a horizontal field axis and a signed field [V/m].
+    """
+
+    def build(self) -> CoupledRectangularWallLossStrategy:
+        """Build the rectangular strategy with the configured field.
+
+        Raises:
+            ValueError: If a required setting is missing or invalid.
+        """
+        self.pre_build_check()
+        if (
+            self.wall_eddy_diffusivity is None
+            or self.chamber_dimensions is None
+            or self.field_axis is None
+            or self.wall_electric_field is None
+        ):
+            raise ValueError("Required parameters not set.")
+        return CoupledRectangularWallLossStrategy(
+            self.wall_eddy_diffusivity,
+            self.chamber_dimensions,
+            field_axis=self.field_axis,
+            wall_electric_field=self.wall_electric_field,
+            distribution_type=self.distribution_type,
+        )
+
+
+class CoupledSphericalWallLossBuilder(
+    _CoupledFieldBuilder, SphericalWallLossBuilder
+):
+    """Configure spherical wall loss in a uniform horizontal field.
+
+    Set the chamber radius [m], the near-wall eddy
+    coefficient [s⁻¹], a horizontal field axis and a signed field [V/m].
+    """
+
+    def build(self) -> CoupledSphericalWallLossStrategy:
+        """Build the spherical strategy with the configured field.
+
+        Raises:
+            ValueError: If a required setting is missing or invalid.
+        """
+        self.pre_build_check()
+        if (
+            self.wall_eddy_diffusivity is None
+            or self.chamber_radius is None
+            or self.field_axis is None
+            or self.wall_electric_field is None
+        ):
+            raise ValueError("Required parameters not set.")
+        return CoupledSphericalWallLossStrategy(
+            self.wall_eddy_diffusivity,
+            self.chamber_radius,
+            field_axis=self.field_axis,
+            wall_electric_field=self.wall_electric_field,
+            distribution_type=self.distribution_type,
+        )
+
+
+class CoupledCylindricalWallLossBuilder(
+    _CoupledFieldBuilder, CylindricalWallLossBuilder
+):
+    """Configure cylindrical wall loss in a uniform horizontal field.
+
+    Set the chamber radius and height [m], the near-wall eddy
+    coefficient [s⁻¹], a horizontal field axis and a signed field [V/m].
+    """
+
+    def build(self) -> CoupledCylindricalWallLossStrategy:
+        """Build the cylindrical strategy with the configured field.
+
+        Raises:
+            ValueError: If a required setting is missing or invalid.
+        """
+        self.pre_build_check()
+        if (
+            self.wall_eddy_diffusivity is None
+            or self.chamber_radius is None
+            or self.chamber_height is None
+            or self.field_axis is None
+            or self.wall_electric_field is None
+        ):
+            raise ValueError("Required parameters not set.")
+        return CoupledCylindricalWallLossStrategy(
+            self.wall_eddy_diffusivity,
+            self.chamber_radius,
+            self.chamber_height,
+            field_axis=self.field_axis,
+            wall_electric_field=self.wall_electric_field,
+            distribution_type=self.distribution_type,
         )
