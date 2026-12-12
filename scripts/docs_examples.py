@@ -288,6 +288,7 @@ def package_versions(root=ROOT):
     for package in (
         "particula",
         "numpy",
+        "polars",
         "scipy",
         "matplotlib",
         "nbclient",
