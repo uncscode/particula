@@ -45,6 +45,45 @@ _CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {
 }
 
 
+def _unmodified_charged_model_id(
+    strategy: "ChargedCoagulationStrategy",
+) -> int | None:
+    """Return built-in charged model ID only when no physics hook is overridden.
+
+    Checks both class-level method identity (for subclasses) and instance
+    attributes (for monkeypatches) on ``strategy`` and its ``kernel_strategy``.
+    """
+    kernel_strategy = getattr(strategy, "kernel_strategy", None)
+    if not isinstance(kernel_strategy, ChargedKernelStrategyABC):
+        return None
+    model_id = _CHARGED_MODEL_IDS.get(type(kernel_strategy))
+    if model_id is None:
+        return None
+    strategy_cls = type(strategy)
+    if (
+        strategy_cls.diffusive_knudsen
+        is not CoagulationStrategyABC.diffusive_knudsen
+        or strategy_cls.coulomb_potential_ratio
+        is not CoagulationStrategyABC.coulomb_potential_ratio
+        or strategy_cls.friction_factor
+        is not CoagulationStrategyABC.friction_factor
+        or strategy_cls.dimensionless_kernel
+        is not ChargedCoagulationStrategy.dimensionless_kernel
+        or type(kernel_strategy).kernel is not ChargedKernelStrategyABC.kernel
+    ):
+        return None
+    if (
+        "dimensionless" in vars(kernel_strategy)
+        or "kernel" in vars(kernel_strategy)
+        or "diffusive_knudsen" in vars(strategy)
+        or "coulomb_potential_ratio" in vars(strategy)
+        or "friction_factor" in vars(strategy)
+        or "dimensionless_kernel" in vars(strategy)
+    ):
+        return None
+    return model_id
+
+
 class ChargedCoagulationStrategy(CoagulationStrategyABC):
     """Charged Brownian coagulation strategy using a dimensionless kernel.
 
@@ -192,17 +231,10 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
           Science and Technology, 46: 887-899, 2012.
         """
         mode = validate_algorithm_mode(algorithm_mode)
-        model_id = _CHARGED_MODEL_IDS.get(type(self.kernel_strategy))
-        if (
-            mode == "optimized"
-            and model_id is not None
-            and "dimensionless" not in vars(self.kernel_strategy)
-            and "kernel" not in vars(self.kernel_strategy)
-            and "diffusive_knudsen" not in vars(self)
-            and "coulomb_potential_ratio" not in vars(self)
-            and "friction_factor" not in vars(self)
-            and "dimensionless_kernel" not in vars(self)
-        ):
+        model_id = (
+            _unmodified_charged_model_id(self) if mode == "optimized" else None
+        )
+        if model_id is not None:
             optimized = charged_kernel_matrix_optimized(
                 model=model_id,
                 particle_radius=_get_radius(particle),

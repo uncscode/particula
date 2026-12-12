@@ -8,6 +8,7 @@ RNG draws are not rolled back if selection or proposal validation fails.
 """
 
 import logging
+from functools import partial
 from numbers import Integral
 from typing import Any
 
@@ -300,28 +301,37 @@ def _direct_kernel(
     radii = particle.radii[0]
     masses = particle.total_mass[0]
     charges = particle.charge[0]
+    orig_entry = _ORIG_CHARGED_LAWS.get(kernel_type)
+    is_builtin_law = orig_entry is not None and builder is orig_entry[1]
+    reference_builder = (
+        partial(builder, algorithm_mode="reference")
+        if is_builtin_law
+        else builder
+    )
     reference_func = _build_direct_kernel_index_func(
         radii,
         masses,
         charges,
-        builder,
+        reference_builder,
         temp,
         press,
     )
-    if algorithm_mode == "optimized":
-        orig_entry = _ORIG_CHARGED_LAWS.get(kernel_type)
-        if orig_entry is not None and builder is orig_entry[1]:
-            fast_func = build_optimized_charged_pair_evaluator(
-                orig_entry[0],
-                radii,
-                masses,
-                charges,
-                temp,
-                press,
-                reference_func,
-            )
-            if fast_func is not None:
-                return fast_func
+    if (
+        algorithm_mode == "optimized"
+        and orig_entry is not None
+        and builder is orig_entry[1]
+    ):
+        fast_func = build_optimized_charged_pair_evaluator(
+            orig_entry[0],
+            radii,
+            masses,
+            charges,
+            temp,
+            press,
+            reference_func,
+        )
+        if fast_func is not None:
+            return fast_func
     return reference_func
 
 

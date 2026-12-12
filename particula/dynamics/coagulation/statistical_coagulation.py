@@ -352,17 +352,8 @@ def _pairwise_components(strategy):
     if type(strategy).kernel is bcs.BrownianCoagulationStrategy.kernel:
         return (("brownian", -1),)
     if type(strategy).kernel is ccs.ChargedCoagulationStrategy.kernel:
-        ks = getattr(strategy, "kernel_strategy", None)
-        model_id = ccs._CHARGED_MODEL_IDS.get(type(ks))
-        if (
-            model_id is not None
-            and "dimensionless" not in vars(ks)
-            and "kernel" not in vars(ks)
-            and "diffusive_knudsen" not in vars(strategy)
-            and "coulomb_potential_ratio" not in vars(strategy)
-            and "friction_factor" not in vars(strategy)
-            and "dimensionless_kernel" not in vars(strategy)
-        ):
+        model_id = ccs._unmodified_charged_model_id(strategy)
+        if model_id is not None:
             return (("charged", model_id),)
         return None
     if type(strategy).kernel is cmb.CombineCoagulationStrategy.kernel:
