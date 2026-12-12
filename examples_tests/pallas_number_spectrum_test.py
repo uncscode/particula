@@ -6,6 +6,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,3 +48,22 @@ def test_pallas_rendered_spectra_recover_probe_band_totals(monkeypatch):
     finally:
         for figure in figures:
             plt.close(figure)
+
+
+def test_pallas_card_requires_registration_for_both_probes(
+    tmp_path, monkeypatch
+):
+    """The cutoff illustration needs two confirmed registrations."""
+    draw = runpy.run_path(
+        str(ROOT / "studies/pallas-cloud-probes/figures/make_toc.py")
+    )["draw"]
+    monkeypatch.setitem(draw.__globals__, "DOCS", tmp_path)
+    data = tmp_path / "data/pallas-cloud-probes"
+    data.mkdir(parents=True)
+    (data / "method-sizing.csv").write_text(
+        "probe,nm,true_um,mean_um,registered\n"
+        "F,633,11.96875,12.55,1.0\n"
+        "I,633,11.96875,13.42,\n"
+    )
+    with pytest.raises(ValueError, match="illustrated cutoff"):
+        draw()
