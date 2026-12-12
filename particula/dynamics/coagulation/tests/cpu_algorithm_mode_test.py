@@ -861,3 +861,126 @@ def test_cpu_checkpoint_restart_consistency_and_mode_enforcement(
         sim.snapshot().particles.charge, resumed.snapshot().particles.charge
     )
     assert sim.checkpoint().rng == resumed.checkpoint().rng
+
+
+def test_charged_subclass_physics_override_honored_in_optimized_and_statistical():
+    """Class-level overrides on ChargedCoagulationStrategy must not be bypassed."""
+
+    class StickyChargedStrategy(ChargedCoagulationStrategy):
+        def dimensionless_kernel(
+            self, diffusive_knudsen, coulomb_potential_ratio
+        ):
+            return 0.25 * super().dimensionless_kernel(
+                diffusive_knudsen, coulomb_potential_ratio
+            )
+
+    class ScaledFrictionStrategy(ChargedCoagulationStrategy):
+        def friction_factor(self, particle, temperature, pressure):
+            return 2.0 * super().friction_factor(
+                particle, temperature, pressure
+            )
+
+    radii = np.array([20e-9, 50e-9, 100e-9], dtype=np.float64)
+    masses = (4.0 / 3.0) * np.pi * (radii**3) * 1000.0
+    charge = np.array([-2.0, 0.0, 2.0], dtype=np.float64)
+    p = ParticleData(
+        masses=masses[None, :, None],
+        population=np.ones((1, 3), dtype=np.float64),
+        charge=charge[None, :],
+        density=np.array([1000.0]),
+        volume=np.array([1.0]),
+        distribution_type="discrete",
+    )
+
+    base = ChargedCoagulationStrategy("discrete", HardSphereKernelStrategy())
+    sticky = StickyChargedStrategy("discrete", HardSphereKernelStrategy())
+    scaled = ScaledFrictionStrategy("discrete", HardSphereKernelStrategy())
+
+    k_base = base.kernel(p, 298.15, 101325.0, algorithm_mode="reference")
+    k_sticky_opt = sticky.kernel(
+        p, 298.15, 101325.0, algorithm_mode="optimized"
+    )
+    k_sticky_ref = sticky.kernel(
+        p, 298.15, 101325.0, algorithm_mode="reference"
+    )
+    npt.assert_allclose(k_sticky_opt, k_sticky_ref, rtol=0.0, atol=0.0)
+    npt.assert_allclose(k_sticky_opt, 0.25 * k_base, rtol=1e-14, atol=0.0)
+
+    k_scaled_opt = scaled.kernel(
+        p, 298.15, 101325.0, algorithm_mode="optimized"
+    )
+    k_scaled_ref = scaled.kernel(
+        p, 298.15, 101325.0, algorithm_mode="reference"
+    )
+    npt.assert_allclose(k_scaled_opt, k_scaled_ref, rtol=0.0, atol=0.0)
+    assert not np.allclose(k_scaled_opt, k_base, rtol=1e-3, atol=0.0)
+
+    # Statistical caching must also bypass incremental cache for subclasses.
+    resolved = create_resolved_particle_data(
+        masses=masses,
+        density=[1000.0],
+        population=np.full(3, 20.0),
+        charge=charge,
+        volume=1e-11,
+    )
+    stat_init = StatisticalParticleData.from_resolved(
+        resolved, species=("aerosol",), capacity=6, buffer_capacity=6
+    )
+    gas, env = _dummy_gas_env()
+    sticky_res = StickyChargedStrategy(
+        "particle_resolved", HardSphereKernelStrategy()
+    )
+    aero_opt = par.Aerosol(
+        particles=stat_init.copy(), gas=gas.copy(), environment=env.copy()
+    )
+    aero_ref = par.Aerosol(
+        particles=stat_init.copy(), gas=gas.copy(), environment=env.copy()
+    )
+    proc_opt = Coagulation(sticky_res, algorithm_mode="optimized")
+    proc_ref = Coagulation(sticky_res, algorithm_mode="reference")
+    npt.assert_allclose(
+        proc_opt.rate(aero_opt), proc_ref.rate(aero_ref), rtol=0.0, atol=0.0
+    )
+    proc_opt.execute(aero_opt, time_step=0.5)
+    proc_ref.execute(aero_ref, time_step=0.5)
+    npt.assert_allclose(
+        aero_opt.particles.number_density,
+        aero_ref.particles.number_density,
+        rtol=0.0,
+        atol=0.0,
+    )
+
+
+def test_direct_kernel_reference_mode_uses_reference_implementation(
+    monkeypatch,
+):
+    """Direct kernel in reference mode must never invoke optimized kernels."""
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError(
+            "reference mode must not invoke optimized charged kernel"
+        )
+
+    monkeypatch.setattr(cdk, "charged_kernel_matrix_optimized", forbidden)
+    rng = np.random.default_rng(11)
+    radii = np.clip(rng.lognormal(np.log(40e-9), 0.4, size=40), 10e-9, 300e-9)
+    masses = (4.0 / 3.0) * np.pi * (radii**3) * 1000.0
+    charge = rng.choice([-2.0, 0.0, 2.0], size=40)
+    p = ParticleData(
+        masses=masses[None, :, None],
+        population=np.ones((1, 40), dtype=np.float64),
+        charge=charge[None, :],
+        density=np.array([1000.0]),
+        volume=np.array([1e-11]),
+        distribution_type="particle_resolved",
+    )
+    gas, env = _dummy_gas_env()
+    aero = par.Aerosol(particles=p, gas=gas, environment=env)
+    strategy = ChargedCoagulationStrategy(
+        "particle_resolved", HardSphereKernelStrategy(), use_direct_kernel=True
+    )
+    strategy.random_generator = np.random.default_rng(5)
+    Coagulation(strategy, algorithm_mode="reference").execute(
+        aero, time_step=2.0
+    )
+    assert int(np.sum(aero.particles.population > 0)) < 40
