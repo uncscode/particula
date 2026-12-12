@@ -35,9 +35,12 @@ from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_GATTI_2008,
     MODEL_GOPALAKRISHNAN_2012,
     MODEL_HARD_SPHERE,
+    _dimensionless_over_kn_zero_phi,
     _dyachkov_attractive_over_kn,
+    _gatti_attractive_over_kn,
     build_optimized_charged_pair_evaluator,
     charged_kernel_matrix_optimized,
+    is_qualified_charged_particle,
 )
 from particula.dynamics.coagulation.charged_kernel_strategy import (
     ChargedKernelStrategyABC,
@@ -1021,13 +1024,17 @@ def test_dyachkov_preserves_small_decay_at_high_knudsen():
 
 
 def test_gatti_neutral_low_knudsen_preserves_clamped_continuum():
-    """At tiny Kn the neutral clamp materially changes the Gatti decay."""
+    """Out-of-domain tiny mass and direct low-Kn guard both delegate cleanly."""
     state = (np.full(2, 80e-9), np.full(2, 1e-50), np.zeros(2), 300.0, 101325.0)
-    _assert_gatti_reference_fallback(state)
+    _assert_gatti_reference_fallback(state, expect_pair_evaluator=False)
+    assert (
+        _dimensionless_over_kn_zero_phi(MODEL_GATTI_2008, np.array([1e-8]))
+        is None
+    )
 
 
 def test_gatti_high_knudsen_cancellation_uses_reference():
-    """Large Kn amplifies rounding in 1 - (1 + x) exp(-x)."""
+    """Out-of-domain ultra-low pressure and in-domain high-Kn guard fall back."""
     radii = np.full(2, 1e-9)
     masses = (4.0 / 3.0) * np.pi * radii**3 * 1200.0
     state = (
@@ -1037,10 +1044,18 @@ def test_gatti_high_knudsen_cancellation_uses_reference():
         300.0,
         1.2169062857042235e-11,
     )
-    _assert_gatti_reference_fallback(state)
+    _assert_gatti_reference_fallback(state, expect_pair_evaluator=False)
+    kn_high = np.array([1e10])
+    phi = np.array([50.0])
+    assert (
+        _gatti_attractive_over_kn(
+            kn_high, phi, 1.0 + phi, phi / (-np.expm1(-phi))
+        )
+        is None
+    )
 
 
-def _assert_gatti_reference_fallback(state):
+def _assert_gatti_reference_fallback(state, *, expect_pair_evaluator=True):
     """Check matrix and direct-pair fallback against the textbook rate."""
     kernel = cdk.get_coulomb_kernel_gatti2008_via_system_state
     ref = kernel(*state, algorithm_mode="reference")
@@ -1049,8 +1064,43 @@ def _assert_gatti_reference_fallback(state):
     evaluate = build_optimized_charged_pair_evaluator(
         MODEL_GATTI_2008, *state, lambda i, j: ref[i, j]
     )
-    assert evaluate is not None
-    npt.assert_array_equal(evaluate(np.array([0]), np.array([1])), ref[0, 1])
+    if expect_pair_evaluator:
+        assert evaluate is not None
+        npt.assert_array_equal(
+            evaluate(np.array([0]), np.array([1])), ref[0, 1]
+        )
+    else:
+        assert evaluate is None
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        (np.full(2, 1e-12), np.full(2, 1e-20), np.zeros(2), 300.0, 101325.0),
+        (np.full(2, 5.0), np.full(2, 1.0), np.zeros(2), 300.0, 101325.0),
+        (np.full(2, 50e-9), np.full(2, 1e-30), np.zeros(2), 300.0, 101325.0),
+        (np.full(2, 50e-9), np.full(2, 1e8), np.zeros(2), 300.0, 101325.0),
+        (np.full(2, 50e-9), np.full(2, 1e-18), np.full(2, 1e10), 300.0, 1e5),
+        (np.full(2, 50e-9), np.full(2, 1e-18), np.zeros(2), 10.0, 101325.0),
+        (np.full(2, 50e-9), np.full(2, 1e-18), np.zeros(2), 1e6, 101325.0),
+        (np.full(2, 50e-9), np.full(2, 1e-18), np.zeros(2), 300.0, 1e-4),
+        (np.full(2, 50e-9), np.full(2, 1e-18), np.zeros(2), 300.0, 1e10),
+    ],
+)
+def test_outside_physical_qualification_bounds_falls_back_to_reference(state):
+    """Inputs outside documented physical bounds delegate to reference."""
+    assert charged_kernel_matrix_optimized(MODEL_HARD_SPHERE, *state) is None
+    ref = cdk.get_hard_sphere_kernel_via_system_state(
+        *state, algorithm_mode="reference"
+    )
+    opt = cdk.get_hard_sphere_kernel_via_system_state(
+        *state, algorithm_mode="optimized"
+    )
+    npt.assert_array_equal(opt, ref)
+    assert is_qualified_charged_particle(50e-9, 1e-18, 2.0)
+    assert not is_qualified_charged_particle(1e-12, 1e-18, 0.0)
+    assert not is_qualified_charged_particle(50e-9, 1e-30, 0.0)
+    assert not is_qualified_charged_particle(50e-9, 1e-18, 1e10)
 
 
 def test_gopalakrishnan_discontinuous_cutoff_preserves_reference_branch():

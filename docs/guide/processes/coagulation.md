@@ -91,6 +91,55 @@ combined strategy `kernel` methods also accept the keyword-only
 `algorithm_mode` selector. `CPUSimulation` checkpoints record `algorithm_mode`
 so saved states cannot silently resume under a different numerical path.
 
+### Qualified CPU optimization domain and mode differences
+
+For built-in charged coagulation kernels on native NumPy CPU,
+`algorithm_mode="optimized"` runs the fast transport-reusing tiled path inside
+the following physical domain and automatically delegates to `"reference"`
+outside it:
+
+| Quantity | Qualified `"optimized"` range | Units |
+| --- | --- | --- |
+| Particle radius $r$ | $10^{-11} \le r \le 1.0$ | m |
+| Particle mass $m$ | $10^{-27} \le m \le 10^{6}$ | kg |
+| Charge magnitude $|q|$ | $|q| \le 10^{9}$ | elementary charges |
+| Gas temperature $T$ | $50 \le T \le 10^{5}$ | K |
+| Gas pressure $P$ | $10^{-2} \le P \le 10^{9}$ | Pa |
+| Active diffusive Knudsen number $\mathrm{Kn}_D$ | $\mathrm{Kn}_D \le 10^{12}$ | dimensionless |
+
+Even within those bounds, `"optimized"` also falls back to `"reference"`
+automatically in locally ill-conditioned or discontinuous regimes so collision
+rates stay faithful to the reference equations:
+
+- Tiny nonzero Coulomb potentials ($0 < |\phi| < 10^{-4}$, such as small
+  fractional charges where the reference $1 - e^{-\phi}$ factor cancels).
+- Discontinuous regime cutoffs in Gopalakrishnan (2012) ($\phi \approx 0.5$ or
+  $\min(\mathrm{Kn}_D, 1.5\,\mathrm{Kn}_D/\phi) \approx 2.5$).
+- Near-singular generalized extreme value exponents in Chahl (2019)
+  ($|c_3(\phi)| < \sqrt{\varepsilon_{\mathrm{fp64}}}$ near
+  $\phi \approx 16.90065$).
+- Cancellation-dominated Gatti (2008) regimes (very large $\mathrm{Kn}_D$ where
+  $1 - (1 + x)e^{-x}$ approaches floating-point roundoff, or neutral pairs at
+  extremely small $\mathrm{Kn}_D$ where the reference $10^{-16}$ clamp changes
+  the decay).
+
+Where `"optimized"` and `"reference"` can still differ legitimately:
+
+- **Floating-point rounding:** Reordered transport and tiled arithmetic agrees
+  identically for Brownian kernels ($0$ difference) and within $\sim 10^{-14}$
+  relative error for most charged matrices, rising to $\sim 10^{-11}$–$10^{-10}$
+  close to Chahl (2019)'s steep exponent transition.
+- **Shared-seed stochastic draws:** In `particle_resolved` and `statistical`
+  coagulation, a 1-ULP difference in a pair rate can occasionally fall on
+  opposite sides of a uniform RNG acceptance threshold under the same seed,
+  even though both modes sample the same collision law and agree statistically
+  across seeds. Select `algorithm_mode="reference"` when bit-for-bit replay of
+  the unoptimized textbook formulas is required.
+- **Strong repulsion warnings:** For strongly repulsive pairs ($\phi < -184$),
+  `"optimized"` skips unused branches that return $0$ without emitting the
+  divide-by-zero or $\log(0)$ NumPy warnings triggered by masked branches in
+  the reference Gatti and Chahl expressions.
+
 ## Coagulation with statistical particles
 
 A fitted statistical population carries physical multiplicities and distributions

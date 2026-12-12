@@ -37,18 +37,20 @@ MODEL_CHAHL_2019 = 4
 
 DEFAULT_TILE_SIZE = 256
 
-# Qualified normal finite bounds for algebraic transport reuse. Inputs outside
-# these bounds delegate directly to the reference implementation.
-_RADIUS_MIN = 1.0e-15
-_RADIUS_MAX = 1.0e10
-_MASS_MIN = 1.0e-50
-_MASS_MAX = 1.0e50
-_CHARGE_MAX = 1.0e15
-_TEMP_MIN = 1.0e-6
-_TEMP_MAX = 1.0e8
-_PRESS_MIN = 1.0e-12
-_PRESS_MAX = 1.0e15
-_KN_OVERFLOW_GUARD = 1.0e76
+# Qualified physical/numerical domain for algebraic transport reuse on native
+# NumPy CPU. Inputs outside these bounds automatically delegate to the
+# reference implementation so extreme or unphysical regimes stay exact to
+# textbook formulas without silent precision loss.
+_RADIUS_MIN = 1.0e-11  # m (sub-molecular cluster)
+_RADIUS_MAX = 1.0  # m (macroscopic droplet/particle)
+_MASS_MIN = 1.0e-27  # kg (~1 atomic mass unit)
+_MASS_MAX = 1.0e6  # kg
+_CHARGE_MAX = 1.0e9  # elementary charges
+_TEMP_MIN = 50.0  # K (cryogenic gas)
+_TEMP_MAX = 1.0e5  # K (thermal plasma)
+_PRESS_MIN = 1.0e-2  # Pa (high-vacuum dusty plasma, ~75 uTorr)
+_PRESS_MAX = 1.0e9  # Pa (10,000 bar)
+_KN_OVERFLOW_GUARD = 1.0e12  # active diffusive Knudsen number ceiling
 
 _PI = float(np.pi)
 _FOUR_PI = 4.0 * _PI
@@ -619,6 +621,22 @@ def _eval_charged_block(
         return None
     out[ix] = charged_vals
     return out
+
+
+def is_qualified_charged_particle(
+    radius: float,
+    mass: float,
+    charge: float,
+) -> bool:
+    """Return whether a single particle lies inside the optimized domain."""
+    return bool(
+        np.isfinite(radius)
+        and _RADIUS_MIN <= radius <= _RADIUS_MAX
+        and np.isfinite(mass)
+        and _MASS_MIN <= mass <= _MASS_MAX
+        and np.isfinite(charge)
+        and abs(charge) <= _CHARGE_MAX
+    )
 
 
 def _prepare_charged_transport(
