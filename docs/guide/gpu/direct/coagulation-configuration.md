@@ -89,16 +89,17 @@ identifiers reject before particle access.
   transport properties with exact per-model zero-charge-product limits, and
   traverses active unordered pairs via an exact upper-triangle bijection. Both
   upper-bound construction and candidate selection share the same evaluation
-  path, preserving majorant validity bit-for-bit; pairs outside the qualified
-  normal finite range automatically fall back to the reference
-  `charged_kernel_wp`. Across 327,680 pairs spanning 200–320 K and 40–105 kPa,
-  maximum relative difference from `"reference"` is ≤ 1.5 × 10⁻¹⁵.
+  path. Pairs outside the qualified normal finite range fall back to the
+  reference `charged_kernel_wp`. Floating-point rounding can differ between
+  modes, so identical random seeds do not guarantee identical trajectories.
 - `"reference"` executes the textbook per-slot and per-pair path
   (`charged_kernel_wp` / `_total_pair_rate`) without per-parcel gas hoisting
-  for scientific readability, auditing, and exact pre-optimization comparison.
+  for scientific readability, auditing, and comparison.
   Prepared simulations record non-default `algorithm_mode` values in their plan
   and checkpoint metadata so `"reference"` and `"optimized"` checkpoints cannot
-  silently cross-resume.
+  silently cross-resume. For direct statistical runs, an explicit
+  `CoagulationMechanismConfig` must use the same `algorithm_mode` as the
+  `WarpStatisticalCoagulation` instance, including when either uses the default.
 
 Only `particle_resolved` is supported. Positive concentration is represented
 count, and must be equal within each physical box, including non-unit counts.
