@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 9.747928753960878,
-  "package_source_sha256": "5a82a5bc4ee3711a6a3a8a940d08185496dc79113d9f9a19443d810ad1a6a3d5",
-  "scientific_source_sha256": "76aebdd97b3090ec5f8a814fa3f256545c5a82dac458a8e0c180f800f3101507",
+  "elapsed_seconds": 6.887360534998152,
+  "package_source_sha256": "14cf9c23bb5a84f6d1a164b90bcd670efb23df79efce67e4d24c332cd34700b3",
+  "scientific_source_sha256": "8cce92a67d5e7a021a0f5c910a291c2779887fd0a97577b7e90bd84a6bce8b28",
   "input_sha256": {
-    "studies/liu-terpene/viscosity/radial/radial.py": "664337c9c21229f6ff8d1b7b964f18664ed1d0e108b8c5b571debfeff8ad4b1d"
+    "studies/liu-terpene/viscosity/radial/radial.py": "e51e51921530ffd9421e96cb286adcfb9cb5e15792e6a6ea2bf3b45579607170"
   },
   "example": "experimental-design-evaporation",
-  "fingerprint": "f23c64b4ec82746b139562408caa41fdcac2998fe9d77a70d6d7d92eaa6a1f98",
+  "fingerprint": "a89cf8a5d441d7f76c5bc4e9c254bbc361bb221d3cced55fc561a527440164e2",
   "source": "docs/studies/examples/experimental-design/evaporation.py",
-  "revision": "3dbec33c17876f23279c7c74e887707aa3d73b0d",
+  "revision": "eda0e6c5cfb0faa5d84b852e95868196b16d82d2",
   "package_dirty": false,
-  "executed_at": "2026-12-05T17:54:30.949542+00:00",
+  "executed_at": "2026-12-12T21:06:31.277266+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
@@ -40,8 +40,8 @@
   ],
   "files": {
     "source.py": "8ce878066718c102cf529bf92c779a82f7cebee80e7339a06bc33e2ddffeccd4",
-    "data.json": "6ba127198d475788f0f66ee314b0ce5ef6e2aed2324b449211c2b16088016c2b",
+    "data.json": "afdc1a756569f423d566376ef13c7871b8c7348f2aae0f8afe2032f4eec20ac0",
     "figure-4-1.png": "cc482b11606522e809633e5a1594327345d45731f6df5175b0e548851f1159cc"
   },
-  "simulation_fingerprint": "7ff235b62684c6c25579f03c443e779aa7e69e2b162795b19e9034729762b0b3"
+  "simulation_fingerprint": "25e5b72187ded172a363748e7242cc6a894618689b1fcbeb9a4b3e8089026656"
 }
