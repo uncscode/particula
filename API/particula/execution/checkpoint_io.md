@@ -22,7 +22,7 @@ class _Encoder
 
 Encode only known records and immutable/numeric primitive payloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L91-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L93-L135)
 
 ### particula.execution.checkpoint_io._Encoder.arrays
 
@@ -32,7 +32,7 @@ Encode only known records and immutable/numeric primitive payloads.
 arrays = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L98-L98)
 
 ### particula.execution.checkpoint_io._Encoder.blobs
 
@@ -42,7 +42,7 @@ arrays = {}
 blobs = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L99-L99)
 
 ### particula.execution.checkpoint_io._Encoder.__init__
 
@@ -52,7 +52,7 @@ blobs = {}
 def __init__()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L94-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L96-L99)
 
 ### particula.execution.checkpoint_io._Encoder.encode
 
@@ -64,7 +64,7 @@ def encode(value)
 
 Produce a JSON data tree and detached payload tables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L99-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L101-L135)
 
 ## particula.execution.checkpoint_io._decode
 
@@ -74,7 +74,7 @@ Produce a JSON data tree and detached payload tables.
 def _decode(value, arrays, blobs, records, enums, depth=0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L136-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L138-L169)
 
 ## particula.execution.checkpoint_io._record_class
 
@@ -84,7 +84,7 @@ def _decode(value, arrays, blobs, records, enums, depth=0)
 def _record_class(value, records)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L274-L285)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L283-L294)
 
 ## particula.execution.checkpoint_io._types
 
@@ -96,7 +96,7 @@ def _types()
 
 List permitted data constructors explicitly, without dynamic imports.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L23-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L24-L90)
 
 ## particula.execution.checkpoint_io._validate
 
@@ -106,7 +106,7 @@ List permitted data constructors explicitly, without dynamic imports.
 def _validate(checkpoint)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L170-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L172-L193)
 
 ## particula.execution.checkpoint_io.load_checkpoint
 
@@ -121,7 +121,7 @@ Load exact checkpoint bytes without launching kernels or restoring state.
 Pass the result to the original compatible runnable.resume(). Never load an
 analysis file as restart, silently migrate schema, or recreate RNG words.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L236-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L245-L280)
 
 ## particula.execution.checkpoint_io.save_checkpoint
 
@@ -138,4 +138,4 @@ transfers and cannot run in CUDA capture. Unregistered data record types
 fail before touching the destination. Installed package/NumPy/Warp versions
 must match at load; restart also enforces device and process compatibility.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L187-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L196-L242)

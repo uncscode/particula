@@ -50,5 +50,6 @@ helpers remain concrete-only.
 - `particula.dynamics.parcel_trace`
 - `particula.dynamics.particle_process`
 - `particula.dynamics.properties`
+- `particula.dynamics.statistical_loss`
 - `particula.dynamics.statistical_parcel`
 - `particula.dynamics.wall_loss`

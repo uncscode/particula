@@ -464,3 +464,128 @@ def __init__(schema_version: int, runtime: tuple, device: tuple, process: _Proce
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L0-L0)
+
+## particula.execution.prepared_types.StatisticalSourceLossCheckpoint
+
+*class* · *dataclass*
+
+```python
+class StatisticalSourceLossCheckpoint
+```
+
+Exact source or sink continuation, including gas and RNG state.
+
+Gas concentrations are kg/m³ and both clock fields are seconds. Device
+arrays are detached at a committed boundary and preserve slot ordering.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L102-L119)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.completed_steps
+
+*attribute* · *instance attribute*
+
+```python
+completed_steps: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L119-L119)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.device
+
+*attribute* · *instance attribute*
+
+```python
+device: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L112-L112)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.environment
+
+*attribute* · *instance attribute*
+
+```python
+environment: EnvironmentData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L116-L116)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.gas
+
+*attribute* · *instance attribute*
+
+```python
+gas: GasData
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L115-L115)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.initial_time
+
+*attribute* · *instance attribute*
+
+```python
+initial_time: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L117-L117)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.process
+
+*attribute* · *instance attribute*
+
+```python
+process: _ProcessPlan
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L113-L113)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.runtime
+
+*attribute* · *instance attribute*
+
+```python
+runtime: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L111-L111)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.schema_version
+
+*attribute* · *instance attribute*
+
+```python
+schema_version: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L110-L110)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.state
+
+*attribute* · *instance attribute*
+
+```python
+state: tuple[tuple[str, np.ndarray], ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L114-L114)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.time_step
+
+*attribute* · *instance attribute*
+
+```python
+time_step: float
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L118-L118)
+
+### particula.execution.prepared_types.StatisticalSourceLossCheckpoint.__init__
+
+*method*
+
+```python
+def __init__(schema_version: int, runtime: tuple, device: tuple, process: _ProcessPlan, state: tuple[tuple[str, np.ndarray], ...], gas: GasData, environment: EnvironmentData, initial_time: float, time_step: float, completed_steps: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L0-L0)

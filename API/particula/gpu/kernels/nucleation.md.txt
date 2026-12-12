@@ -1162,7 +1162,7 @@ concrete-module-only implementation state, not a public enqueue protocol.
 - `dimensions` (`tuple[int, int, int]`) — Fixed ``(B, N, S)`` dimensions.
 - `device` (`Any`) — Shared active Warp device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3362-L3441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3382-L3461)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.device
 
@@ -1172,7 +1172,7 @@ concrete-module-only implementation state, not a public enqueue protocol.
 device: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3438-L3438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3458-L3458)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.diagnostic_arrays
 
@@ -1182,7 +1182,7 @@ device: Any
 diagnostic_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3422-L3422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3442-L3442)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.dimensions
 
@@ -1192,7 +1192,7 @@ diagnostic_arrays: tuple[Any, ...]
 dimensions: tuple[int, int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3437-L3437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3457-L3457)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.finalized_arrays
 
@@ -1202,7 +1202,7 @@ dimensions: tuple[int, int, int]
 finalized_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3421-L3421)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3441-L3441)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.gas_arrays
 
@@ -1212,7 +1212,7 @@ finalized_arrays: tuple[Any, ...]
 gas_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3414-L3414)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3434-L3434)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.gas_species
 
@@ -1222,7 +1222,7 @@ gas_arrays: tuple[Any, ...]
 gas_species: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3440-L3440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3460-L3460)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.molecule_counts
 
@@ -1232,7 +1232,7 @@ gas_species: int = 0
 molecule_counts: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3419-L3419)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3439-L3439)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.molecule_status
 
@@ -1242,7 +1242,7 @@ molecule_counts: Any
 molecule_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3431-L3431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3451-L3451)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p1_status
 
@@ -1252,7 +1252,7 @@ molecule_status: Any
 p1_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3427-L3427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3447-L3447)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p2_status
 
@@ -1262,7 +1262,7 @@ p1_status: Any
 p2_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3429-L3429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3449-L3449)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p2_work
 
@@ -1272,7 +1272,7 @@ p2_status: Any
 p2_work: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3424-L3424)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3444-L3444)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p3_status
 
@@ -1282,7 +1282,7 @@ p2_work: tuple[Any, ...]
 p3_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3430-L3430)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3450-L3450)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p3_work
 
@@ -1292,7 +1292,7 @@ p3_status: Any
 p3_work: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3425-L3425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3445-L3445)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p4_arrays
 
@@ -1302,7 +1302,7 @@ p3_work: tuple[Any, ...]
 p4_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3423-L3423)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3443-L3443)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p4_final_status
 
@@ -1312,7 +1312,7 @@ p4_arrays: tuple[Any, ...]
 p4_final_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3433-L3433)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3453-L3453)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p4_status
 
@@ -1322,7 +1322,7 @@ p4_final_status: Any
 p4_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3432-L3432)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3452-L3452)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p4_work
 
@@ -1332,7 +1332,7 @@ p4_status: Any
 p4_work: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3426-L3426)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3446-L3446)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.p5_status
 
@@ -1342,7 +1342,7 @@ p4_work: tuple[Any, ...]
 p5_status: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3434-L3434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3454-L3454)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.particle_arrays
 
@@ -1352,7 +1352,7 @@ p5_status: Any
 particle_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3413-L3413)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3433-L3433)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.particle_to_gas
 
@@ -1362,7 +1362,7 @@ particle_arrays: tuple[Any, ...]
 particle_to_gas: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3439-L3439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3459-L3459)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.pipeline_invalid
 
@@ -1372,7 +1372,7 @@ particle_to_gas: Any = None
 pipeline_invalid: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3428-L3428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3448-L3448)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.policy_controls
 
@@ -1382,7 +1382,7 @@ pipeline_invalid: Any
 policy_controls: tuple[int, int]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3418-L3418)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3438-L3438)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.resampling
 
@@ -1392,7 +1392,7 @@ policy_controls: tuple[int, int]
 resampling: _PreparedResamplingCall | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3435-L3435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3455-L3455)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.result
 
@@ -1402,7 +1402,7 @@ resampling: _PreparedResamplingCall | None
 result: tuple[Any, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3412-L3412)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3432-L3432)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.saturation
 
@@ -1412,7 +1412,7 @@ result: tuple[Any, Any]
 saturation: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3416-L3416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3436-L3436)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.scalar_controls
 
@@ -1422,7 +1422,7 @@ saturation: Any
 scalar_controls: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3417-L3417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3437-L3437)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.scaling
 
@@ -1432,7 +1432,7 @@ scalar_controls: tuple[Any, ...]
 scaling: _PreparedRepresentativeVolumeScalingCall | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3436-L3436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3456-L3456)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.scratch_arrays
 
@@ -1442,7 +1442,7 @@ scaling: _PreparedRepresentativeVolumeScalingCall | None
 scratch_arrays: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3420-L3420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3440-L3440)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.temperature
 
@@ -1452,7 +1452,7 @@ scratch_arrays: tuple[Any, ...]
 temperature: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3415-L3415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3435-L3435)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.upstream_failure
 
@@ -1462,7 +1462,7 @@ temperature: Any
 upstream_failure: Any = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3441-L3441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3461-L3461)
 
 ### particula.gpu.kernels.nucleation._PreparedNucleationCall.__init__
 
@@ -1485,7 +1485,7 @@ def _aggregate_p4_preflight_status(invalid: wp.array(dtype=wp.int32), release: w
 Aggregate all exhaustion resolution preflight results into one scalar
 status word.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2526-L2542)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2546-L2562)
 
 ## particula.gpu.kernels.nucleation._aggregate_prepared_status
 
@@ -1497,7 +1497,7 @@ def _aggregate_prepared_status(status: wp.array(dtype=wp.int32), pipeline_invali
 
 Promote any phase-local status lane into the pipeline gate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3311-L3319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3331-L3339)
 
 ## particula.gpu.kernels.nucleation._array
 
@@ -1553,7 +1553,7 @@ Commit exactly the demand planning-owned sidecar fields for one box.
 - `finalized_removal` (`wp.array2d(dtype=wp.float64)`) — demand planning-owned planned-removal sidecar.
 - `diagnostics` (`wp.array(dtype=wp.int32)`) — demand planning-owned gate-code sidecar.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1787-L1832)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1806-L1851)
 
 ## particula.gpu.kernels.nucleation._commit_native_nucleation
 
@@ -1565,7 +1565,7 @@ def _commit_native_nucleation(masses: wp.array3d(dtype=wp.float64), counts: wp.a
 
 Activate unit-count resolved slots and consume full-order gas density.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3677-L3716)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3697-L3736)
 
 ## particula.gpu.kernels.nucleation._commit_nucleation_p5
 
@@ -1578,7 +1578,7 @@ def _commit_nucleation_p5(preflight: _NucleationPreflight, buffers: NucleationEx
 Validate the final exhaustion resolution record and launch one fused
 commit if needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3083-L3154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3103-L3174)
 
 ## particula.gpu.kernels.nucleation._commit_prepared_p3_diagnostics
 
@@ -1591,7 +1591,7 @@ def _commit_prepared_p3_diagnostics(categories: wp.array2d(dtype=wp.int32), free
 Commit fixed-slot management diagnostics only after complete capacity
 staging validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3333-L3359)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3353-L3379)
 
 ## particula.gpu.kernels.nucleation._commit_staged_nucleation_slots
 
@@ -1617,7 +1617,7 @@ overwritten with ``-1``.
 - `selected_slot_indices` (`wp.array2d(dtype=wp.int32)`) — capacity staging output for selectable free-slot indices, shaped ``(B, N)``.
 - `n_particles` (`int`) — Fixed particle capacity ``N`` per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2073-L2114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2093-L2134)
 
 ## particula.gpu.kernels.nucleation._convert_admitted_demand_to_counts
 
@@ -1644,7 +1644,7 @@ management sidecar is written.
 - `invalid` (`wp.array(dtype=wp.int32)`) — Private status counters shared with slot classification.
 - `invalid_index` (`wp.int32`) — Status lane reserved for invalid conversions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2027-L2070)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2047-L2090)
 
 ## particula.gpu.kernels.nucleation._convert_staged_nucleation_counts
 
@@ -1656,7 +1656,19 @@ def _convert_staged_nucleation_counts(accepted_demand: Any, volume: Any, device:
 
 Convert admitted demand to private counts and a shared invalid flag.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2148-L2171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2168-L2191)
+
+## particula.gpu.kernels.nucleation._demand_event_mass
+
+*function*
+
+```python
+def _demand_event_mass(source_mass: wp.array(dtype=wp.float64), species: int, molecules: int, molar_mass: wp.float64)
+```
+
+Use the admitted point's exact kg/event or the resolved kernel's law.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1620-L1630)
 
 ## particula.gpu.kernels.nucleation._disabled_precursor
 
@@ -1700,7 +1712,7 @@ launch.
 - (`Any`) — The original ``(particles, gas)`` containers. Device errors remain in
 - (`Any`) — preparation-owned status arrays until observation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3719-L4131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3739-L4152)
 
 ## particula.gpu.kernels.nucleation._field
 
@@ -1950,7 +1962,7 @@ def _native_source_counts(accepted_counts: wp.array(dtype=wp.int32), counts: wp.
 
 Stage admitted integer counts before native exhaustion scaling.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3665-L3674)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3685-L3694)
 
 ## particula.gpu.kernels.nucleation._no_overlap
 
@@ -2000,7 +2012,7 @@ storage. Writer failures preserve the established no-rollback contract.
 exhaustion operation
 recorded an error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L4134-L4169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L4155-L4190)
 
 ## particula.gpu.kernels.nucleation._orchestrate_nucleation_exhaustion
 
@@ -2046,14 +2058,14 @@ the host, use a CPU fallback, or provide direct-process integration.
 - `ValueError` — If handoffs, policy inputs, sidecars, slot state, or final
 demand capacity are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2655-L2904)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2675-L2924)
 
 ## particula.gpu.kernels.nucleation._plan_demand_work
 
 *function*
 
 ```python
-def _plan_demand_work(concentration: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), saturation: wp.array2d(dtype=wp.float64), molecule_counts: wp.array(dtype=wp.int32), species_count: wp.int32, precursor_index: wp.int32, has_saturation: wp.int32, saturation_lower: wp.float64, coefficient: wp.float64, survival_factor: wp.float64, time_step: wp.float64, kinetic: wp.int32, number_concentration: wp.array(dtype=wp.float64), rate: wp.array(dtype=wp.float64), potential: wp.array(dtype=wp.float64), admitted: wp.array(dtype=wp.float64), removal: wp.array2d(dtype=wp.float64), gate_codes: wp.array(dtype=wp.int32), invalid: wp.array(dtype=wp.int32), upstream_invalid: wp.array(dtype=wp.int32)) -> None
+def _plan_demand_work(concentration: wp.array2d(dtype=wp.float64), molar_mass: wp.array(dtype=wp.float64), saturation: wp.array2d(dtype=wp.float64), molecule_counts: wp.array(dtype=wp.int32), source_mass: wp.array(dtype=wp.float64), species_count: wp.int32, precursor_index: wp.int32, has_saturation: wp.int32, saturation_lower: wp.float64, coefficient: wp.float64, survival_factor: wp.float64, time_step: wp.float64, kinetic: wp.int32, number_concentration: wp.array(dtype=wp.float64), rate: wp.array(dtype=wp.float64), potential: wp.array(dtype=wp.float64), admitted: wp.array(dtype=wp.float64), removal: wp.array2d(dtype=wp.float64), gate_codes: wp.array(dtype=wp.int32), invalid: wp.array(dtype=wp.int32), upstream_invalid: wp.array(dtype=wp.int32)) -> None
 ```
 
 Plan one box of demand planning demand in private device-resident work
@@ -2070,6 +2082,7 @@ caller-owned sidecars, particles, or gas inventory.
 - `concentration` (`wp.array2d(dtype=wp.float64)`) — Gas concentration [kg/m³], shaped ``(B, S)``.
 - `molar_mass` (`wp.array(dtype=wp.float64)`) — Species molar masses [kg/mol], shaped ``(S,)``.
 - `saturation` (`wp.array2d(dtype=wp.float64)`) — Dimensionless saturation ratios shaped ``(B, S)``.
+- `source_mass` (`wp.array(dtype=wp.float64)`) — Optional statistical point masses [kg/event] in gas order. Use the same material vector for demand and slot admission.
 - `molecule_counts` (`wp.array(dtype=wp.int32)`) — Dimensionless molecules per formed event, shaped ``(S,)``.
 - `species_count` (`wp.int32`) — Fixed number of species ``S``.
 - `precursor_index` (`wp.int32`) — Selected precursor species index.
@@ -2087,7 +2100,7 @@ caller-owned sidecars, particles, or gas inventory.
 - `gate_codes` (`wp.array(dtype=wp.int32)`) — Private output for demand planning gate and limiter codes, shaped ``(B,)``.
 - `invalid` (`wp.array(dtype=wp.int32)`) — Private two-lane counters for derived-domain and inventory-safety failures.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1620-L1784)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1633-L1803)
 
 ## particula.gpu.kernels.nucleation._plan_nucleation_demand
 
@@ -2144,7 +2157,7 @@ sidecars, or
 derived demand planning demand are invalid, or inventory cannot be
 made safe.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1835-L1927)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1854-L1946)
 
 ## particula.gpu.kernels.nucleation._plan_nucleation_demand_from_preflight
 
@@ -2160,7 +2173,7 @@ This internal helper keeps the standalone demand planning seam intact while
 allowing the
 public commit boundary to perform input validation exactly once.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1930-L2024)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L1949-L2044)
 
 ## particula.gpu.kernels.nucleation._precursor_status
 
@@ -2269,7 +2282,7 @@ pre-writer; rollback is not promised after a writer-capable launch.
 - `ValueError` — If fixed schemas, identities, controls, or sidecars are
 invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3444-L3662)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3464-L3682)
 
 ## particula.gpu.kernels.nucleation._promote_prepared_invalid_lane
 
@@ -2281,7 +2294,7 @@ def _promote_prepared_invalid_lane(status: wp.array(dtype=wp.int32), lane: wp.in
 
 Promote one invalid-only status lane into the pipeline gate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3322-L3330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3342-L3350)
 
 ## particula.gpu.kernels.nucleation._raise_nucleation_status
 
@@ -2293,7 +2306,7 @@ def _raise_nucleation_status(status: np.ndarray) -> None
 
 Decode the fixed 25-lane nucleation status in scientific phase order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L4172-L4228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L4193-L4249)
 
 ## particula.gpu.kernels.nucleation._real
 
@@ -2332,7 +2345,7 @@ def _reset_prepared_nucleation_status(p1_status: wp.array(dtype=wp.int32), pipel
 
 Reset preparation-owned status and policy work on device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3157-L3192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3177-L3212)
 
 ## particula.gpu.kernels.nucleation._revalidate_p4_particle_state
 
@@ -2345,7 +2358,7 @@ def _revalidate_p4_particle_state(preflight: _NucleationPreflight) -> None
 Revalidate mutable input validation particle storage before exhaustion
 resolution writes or primitives.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2618-L2652)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2638-L2672)
 
 ## particula.gpu.kernels.nucleation._revalidate_p5_storage
 
@@ -2358,7 +2371,7 @@ def _revalidate_p5_storage(preflight: _NucleationPreflight) -> None
 Reject rebound input validation storage before commit's device handoff
 validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3034-L3080)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3054-L3100)
 
 ## particula.gpu.kernels.nucleation._saturation_status
 
@@ -2476,7 +2489,7 @@ def _select_p4_policy(demand: wp.array(dtype=wp.float64), counts: wp.array(dtype
 
 Select all-or-nothing resampling before scaling for one box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2375-L2416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2395-L2436)
 
 ## particula.gpu.kernels.nucleation._stage_nucleation_slots
 
@@ -2518,7 +2531,7 @@ rollback.
 or event conversion does not produce finite, nonnegative, integral
 ``int32`` counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2206-L2306)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2226-L2326)
 
 ## particula.gpu.kernels.nucleation._validate_p4_buffers
 
@@ -2531,7 +2544,7 @@ def _validate_p4_buffers(preflight: _NucleationPreflight, buffers: NucleationExh
 Validate exhaustion resolution and nested slot exhaustion storage before
 any exhaustion resolution writer runs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2545-L2601)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2565-L2621)
 
 ## particula.gpu.kernels.nucleation._validate_p4_final
 
@@ -2544,7 +2557,7 @@ def _validate_p4_final(demand: wp.array(dtype=wp.float64), volume: wp.array(dtyp
 Validate final exhaustion resolution counts before finalized diagnostic
 writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2419-L2443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2439-L2463)
 
 ## particula.gpu.kernels.nucleation._validate_p4_handoff
 
@@ -2557,7 +2570,7 @@ def _validate_p4_handoff(accepted_demand: wp.array(dtype=wp.float64), accepted_c
 Validate immutable demand planning/capacity staging handoffs and
 exhaustion resolution policy inputs per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2309-L2372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2329-L2392)
 
 ## particula.gpu.kernels.nucleation._validate_p5_handoff
 
@@ -2570,7 +2583,7 @@ def _validate_p5_handoff(masses: wp.array3d(dtype=wp.float64), concentration: wp
 Validate exhaustion resolution's final handoff before the sole commit
 writer launches.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2955-L3031)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2975-L3051)
 
 ## particula.gpu.kernels.nucleation._validate_participating_molecule_counts
 
@@ -2582,7 +2595,7 @@ def _validate_participating_molecule_counts(partitioning: wp.array2d(dtype=wp.in
 
 Reject positive molecule counts for non-participating gas lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2907-L2920)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2927-L2940)
 
 ## particula.gpu.kernels.nucleation._validate_prepared_nucleation_p1
 
@@ -2595,7 +2608,7 @@ def _validate_prepared_nucleation_p1(masses: wp.array3d(dtype=wp.float64), conce
 Validate all live input validation payloads and retain ordered error
 lanes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3195-L3308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L3215-L3328)
 
 ## particula.gpu.kernels.nucleation._validate_public_molecule_eligibility
 
@@ -2608,7 +2621,7 @@ def _validate_public_molecule_eligibility(preflight: _NucleationPreflight) -> No
 Validate commit gas-removal eligibility before exhaustion resolution can
 mutate particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2923-L2952)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2943-L2972)
 
 ## particula.gpu.kernels.nucleation._validate_public_p4_inputs
 
@@ -2621,7 +2634,7 @@ def _validate_public_p4_inputs(preflight: _NucleationPreflight, controls: Nuclea
 Validate public exhaustion resolution controls and storage before any
 no-work return.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2604-L2615)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2624-L2635)
 
 ## particula.gpu.kernels.nucleation._validate_sidecars
 
@@ -2663,7 +2676,7 @@ def _validate_staged_nucleation_sidecars(preflight: _NucleationPreflight, finali
 
 Validate exact capacity staging handoff records before staging writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2117-L2145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2137-L2165)
 
 ## particula.gpu.kernels.nucleation._write_current_p4_diagnostics
 
@@ -2676,7 +2689,7 @@ def _write_current_p4_diagnostics(categories: wp.array2d(dtype=wp.int32), free_i
 Write private ascending current free-slot diagnostics for exhaustion
 resolution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2473-L2490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2493-L2510)
 
 ## particula.gpu.kernels.nucleation._write_p4_final
 
@@ -2689,7 +2702,7 @@ def _write_p4_final(demand: wp.array(dtype=wp.float64), volume: wp.array(dtype=w
 Commit finalized exhaustion resolution demand, counts, and ascending
 free-slot prefixes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2446-L2470)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2466-L2490)
 
 ## particula.gpu.kernels.nucleation._write_p4_policy_diagnostics
 
@@ -2702,7 +2715,7 @@ def _write_p4_policy_diagnostics(counts: wp.array(dtype=wp.int32), free_counts: 
 Commit validated private policy selection to exhaustion resolution
 diagnostic sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2507-L2523)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2527-L2543)
 
 ## particula.gpu.kernels.nucleation._write_staged_nucleation_diagnostics
 
@@ -2715,7 +2728,7 @@ def _write_staged_nucleation_diagnostics(preflight: _NucleationPreflight, catego
 Write fixed-slot management classification outputs to the supplied
 diagnostics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2174-L2203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2194-L2223)
 
 ## particula.gpu.kernels.nucleation._write_unscaled_p4_resolution
 
@@ -2728,7 +2741,7 @@ def _write_unscaled_p4_resolution(scaling: wp.array(dtype=wp.int32), resolved_sc
 Set the exhaustion resolution resolved scale to one for unselected policy
 rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2493-L2504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L2513-L2524)
 
 ## particula.gpu.kernels.nucleation.nucleation_step_gpu
 
@@ -2772,4 +2785,4 @@ type.
 state, or a
 finalized handoff is invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L4231-L4298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/nucleation.py#L4252-L4319)

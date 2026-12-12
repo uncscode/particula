@@ -34,6 +34,26 @@ AVAILABLE_TQDM = True
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L32-L32)
 
+## particula.runnable.PreparedCheckpoint
+
+*attribute* · *module attribute*
+
+```python
+PreparedCheckpoint: TypeAlias = SimulationCheckpoint | StatisticalCoagulationCheckpoint | StatisticalSourceLossCheckpoint
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L57-L61)
+
+## particula.runnable.PreparedOwner
+
+*attribute* · *module attribute*
+
+```python
+PreparedOwner: TypeAlias = PreparedSimulation | PreparedStatisticalCoagulation | PreparedStatisticalSourceLoss
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L52-L56)
+
 ## particula.runnable.RunnableABC
 
 *class*
@@ -72,7 +92,7 @@ class CustomProcess(Runnable):
 >
 > - No references available yet.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L49-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L64-L318)
 
 ### particula.runnable.RunnableABC.__or__
 
@@ -102,7 +122,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L282-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L297-L318)
 
 ### particula.runnable.RunnableABC._advance_box
 
@@ -114,7 +134,7 @@ def _advance_box(aerosol, time_step)
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L177-L179)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
 
 ### particula.runnable.RunnableABC._box_worker
 
@@ -126,7 +146,7 @@ def _box_worker(box, boxes, transaction)
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L165-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L180-L182)
 
 ### particula.runnable.RunnableABC._execute_box
 
@@ -138,7 +158,7 @@ def _execute_box(aerosol, time_step, sub_steps=1)
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L181-L183)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
 
 ### particula.runnable.RunnableABC._is_stochastic
 
@@ -150,7 +170,7 @@ def _is_stochastic(aerosol)
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L161-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L176-L178)
 
 ### particula.runnable.RunnableABC._prepare_commit
 
@@ -162,7 +182,7 @@ def _prepare_commit(workers, uses_context)
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L169-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L184-L186)
 
 ### particula.runnable.RunnableABC._rate_box
 
@@ -174,7 +194,7 @@ def _rate_box(aerosol)
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L173-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L188-L190)
 
 ### particula.runnable.RunnableABC._validate_batch
 
@@ -186,7 +206,7 @@ def _validate_batch(aerosol)
 
 Validate process-wide controls before staging boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L154-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L169-L170)
 
 ### particula.runnable.RunnableABC._writer_fields
 
@@ -198,7 +218,7 @@ def _writer_fields(aerosol)
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L157-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L172-L174)
 
 ### particula.runnable.RunnableABC.execute
 
@@ -214,14 +234,14 @@ Contexts own independent logical-box random streams. Completed substeps
 remain committed if a later one fails. Custom subclasses overriding
 this method retain responsibility for their own execution semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L95-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L110-L167)
 
 ### particula.runnable.RunnableABC.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation | PreparedStatisticalCoagulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedOwner
 ```
 
 Upload native state once and prepare supported resident GPU physics.
@@ -242,15 +262,15 @@ Upload native state once and prepare supported resident GPU physics.
 
 **Returns**
 
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — An owned prepared simulation. Use its context manager or close().
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — snapshot() returns detached CPU state for analysis and plotting.
+- (`PreparedOwner`) — An owned prepared simulation. Use its context manager or close().
+- (`PreparedOwner`) — snapshot() returns detached CPU state for analysis and plotting.
 
 **Raises**
 
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L185-L240)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L200-L255)
 
 ### particula.runnable.RunnableABC.rate
 
@@ -262,21 +282,21 @@ def rate(aerosol: Aerosol) -> Any
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L78-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L93-L108)
 
 ### particula.runnable.RunnableABC.resume
 
 *method*
 
 ```python
-def resume(checkpoint: SimulationCheckpoint | StatisticalCoagulationCheckpoint, *, backend: Backend | None = None, device: str | None = None, process_registry=None, retry_subcycling=None) -> PreparedSimulation | PreparedStatisticalCoagulation
+def resume(checkpoint: PreparedCheckpoint, *, backend: Backend | None = None, device: str | None = None, process_registry=None, retry_subcycling=None) -> PreparedOwner
 ```
 
 Resume exact saved state using the same process configuration.
 
 **Parameters**
 
-- `checkpoint` (`SimulationCheckpoint | StatisticalCoagulationCheckpoint`) — Exact continuation returned by a prepared owner.
+- `checkpoint` (`PreparedCheckpoint`) — Exact continuation returned by a prepared owner.
 - `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default.
 - `device` (`str | None`) (default: `None`) — Exact checkpoint device by default; migration rejects.
 - `process_registry` (default: `None`) — Compatible caller-supplied GPU implementations.
@@ -284,8 +304,8 @@ Resume exact saved state using the same process configuration.
 
 **Returns**
 
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — A new owner preserving state, RNG words, timestep and counters.
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — Capture is explicit again; native graph handles are never restored.
+- (`PreparedOwner`) — A new owner preserving state, RNG words, timestep and counters.
+- (`PreparedOwner`) — Capture is explicit again; native graph handles are never restored.
 
 **Raises**
 
@@ -293,7 +313,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L242-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L257-L295)
 
 ## particula.runnable.RunnableSequence
 
@@ -328,7 +348,7 @@ sequence.add_process(AnotherProcess())
 final_aerosol = sequence.execute(aerosol, time_step=2.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L306-L545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L321-L560)
 
 ### particula.runnable.RunnableSequence.processes
 
@@ -338,7 +358,7 @@ final_aerosol = sequence.execute(aerosol, time_step=2.0)
 processes: list[RunnableABC] = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L335-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L350-L350)
 
 ### particula.runnable.RunnableSequence.__init__
 
@@ -352,7 +372,7 @@ Initialize the RunnableSequence.
 
 Sets up an empty list to hold the sequence of Runnable processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L330-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L345-L350)
 
 ### particula.runnable.RunnableSequence.__or__
 
@@ -381,7 +401,7 @@ sequence |= CustomProcess()
 sequence = sequence | AnotherProcess()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L527-L545)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L542-L560)
 
 ### particula.runnable.RunnableSequence._leaf_processes
 
@@ -393,7 +413,7 @@ def _leaf_processes()
 
 Yield grouped process leaves in execution order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L351-L357)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L366-L372)
 
 ### particula.runnable.RunnableSequence.add_process
 
@@ -416,7 +436,7 @@ sequence = RunnableSequence()
 sequence.add_process(CustomProcess())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L337-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L352-L364)
 
 ### particula.runnable.RunnableSequence.execute
 
@@ -451,14 +471,14 @@ final_aerosol = sequence.execute(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L359-L428)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L374-L443)
 
 ### particula.runnable.RunnableSequence.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation | PreparedStatisticalCoagulation
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedOwner
 ```
 
 Upload native state once and prepare supported resident GPU physics.
@@ -479,29 +499,29 @@ Upload native state once and prepare supported resident GPU physics.
 
 **Returns**
 
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — An owned prepared simulation. Use its context manager or close().
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — snapshot() returns detached CPU state for analysis and plotting.
+- (`PreparedOwner`) — An owned prepared simulation. Use its context manager or close().
+- (`PreparedOwner`) — snapshot() returns detached CPU state for analysis and plotting.
 
 **Raises**
 
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L430-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L445-L500)
 
 ### particula.runnable.RunnableSequence.resume
 
 *method*
 
 ```python
-def resume(checkpoint: SimulationCheckpoint | StatisticalCoagulationCheckpoint, *, backend: Backend | None = None, device: str | None = None, process_registry=None, retry_subcycling=None) -> PreparedSimulation | PreparedStatisticalCoagulation
+def resume(checkpoint: PreparedCheckpoint, *, backend: Backend | None = None, device: str | None = None, process_registry=None, retry_subcycling=None) -> PreparedOwner
 ```
 
 Resume exact saved state using the same process configuration.
 
 **Parameters**
 
-- `checkpoint` (`SimulationCheckpoint | StatisticalCoagulationCheckpoint`) — Exact continuation returned by a prepared owner.
+- `checkpoint` (`PreparedCheckpoint`) — Exact continuation returned by a prepared owner.
 - `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default.
 - `device` (`str | None`) (default: `None`) — Exact checkpoint device by default; migration rejects.
 - `process_registry` (default: `None`) — Compatible caller-supplied GPU implementations.
@@ -509,8 +529,8 @@ Resume exact saved state using the same process configuration.
 
 **Returns**
 
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — A new owner preserving state, RNG words, timestep and counters.
-- (`PreparedSimulation | PreparedStatisticalCoagulation`) — Capture is explicit again; native graph handles are never restored.
+- (`PreparedOwner`) — A new owner preserving state, RNG words, timestep and counters.
+- (`PreparedOwner`) — Capture is explicit again; native graph handles are never restored.
 
 **Raises**
 
@@ -518,4 +538,4 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L487-L525)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L502-L540)

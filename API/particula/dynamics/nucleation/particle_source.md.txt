@@ -53,7 +53,7 @@ particle-only lanes included. Legacy residuals use the scaled-domain sum.
 - `representative_volume_scale` (`NDArray[np.float64]`) — Applied representative-volume scale, shape ``(n_boxes,)``.
 - `conservation_residual` (`NDArray[np.float64]`) — Final particle-plus-gas scaled-domain mass residual, shape ``(n_boxes, n_species)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L514-L608)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L530-L624)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.activated_slot_count
 
@@ -63,7 +63,7 @@ particle-only lanes included. Legacy residuals use the scaled-domain sum.
 activated_slot_count: NDArray[np.int32]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L568-L568)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L584-L584)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.conservation_residual
 
@@ -73,7 +73,7 @@ activated_slot_count: NDArray[np.int32]
 conservation_residual: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L572-L572)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L588-L588)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.event_count_units
 
@@ -83,7 +83,7 @@ conservation_residual: NDArray[np.float64]
 event_count_units: str = 'm^-3'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L573-L573)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L589-L589)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.exhaustion_policy_code
 
@@ -93,7 +93,7 @@ event_count_units: str = 'm^-3'
 exhaustion_policy_code: NDArray[np.int32]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L570-L570)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L586-L586)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.gas_admitted_event_count
 
@@ -103,7 +103,7 @@ exhaustion_policy_code: NDArray[np.int32]
 gas_admitted_event_count: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L560-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L576-L576)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.gas_limited_event_count
 
@@ -113,7 +113,7 @@ gas_admitted_event_count: NDArray[np.float64]
 gas_limited_event_count: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L562-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L578-L578)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.gas_mass_removed
 
@@ -123,7 +123,7 @@ gas_limited_event_count: NDArray[np.float64]
 gas_mass_removed: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L566-L566)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L582-L582)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.limiting_species_index
 
@@ -133,7 +133,7 @@ gas_mass_removed: NDArray[np.float64]
 limiting_species_index: NDArray[np.int32]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L565-L565)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L581-L581)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.potential_event_count
 
@@ -143,7 +143,7 @@ limiting_species_index: NDArray[np.int32]
 potential_event_count: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L559-L559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L575-L575)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.released_slot_count
 
@@ -153,7 +153,7 @@ potential_event_count: NDArray[np.float64]
 released_slot_count: NDArray[np.int32]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L569-L569)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L585-L585)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.representation_reduction_event_count
 
@@ -163,7 +163,7 @@ released_slot_count: NDArray[np.int32]
 representation_reduction_event_count: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L563-L563)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L579-L579)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.representative_volume_scale
 
@@ -173,7 +173,7 @@ representation_reduction_event_count: NDArray[np.float64]
 representative_volume_scale: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L571-L571)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L587-L587)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.represented_event_count
 
@@ -183,7 +183,7 @@ representative_volume_scale: NDArray[np.float64]
 represented_event_count: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L561-L561)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L577-L577)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.requested_slot_count
 
@@ -193,7 +193,7 @@ represented_event_count: NDArray[np.float64]
 requested_slot_count: NDArray[np.int32]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L567-L567)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L583-L583)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.residual_event_count
 
@@ -203,7 +203,7 @@ requested_slot_count: NDArray[np.int32]
 residual_event_count: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L564-L564)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L580-L580)
 
 ### particula.dynamics.nucleation.particle_source.FinalizedSourceDiagnostics.__init__
 
@@ -225,7 +225,7 @@ def __post_init__() -> None
 
 Defensively own all finalized diagnostic arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L575-L608)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L591-L624)
 
 ## particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig
 
@@ -258,7 +258,7 @@ match the exhaustion-policy boundary.
 - `diversity_absolute_error` (`float`) — Permitted resampling absolute diversity error.
 - `species_map` (`NucleationSpeciesMap | None`) — Gas and particle lane mapping for the source.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L480-L511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L496-L527)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.species_map
 
@@ -268,7 +268,7 @@ match the exhaustion-policy boundary.
 species_map: NucleationSpeciesMap | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L511-L511)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L527-L527)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.diversity_absolute_error
 
@@ -280,7 +280,7 @@ diversity_absolute_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L443-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L459-L459)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.exhaustion_controls
 
@@ -292,7 +292,7 @@ exhaustion_controls: ExhaustionControls
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L436-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L452-L452)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.maximum_slot_weight
 
@@ -304,7 +304,7 @@ maximum_slot_weight: float
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L434-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L450-L450)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.mean_radius_relative_error
 
@@ -316,7 +316,7 @@ mean_radius_relative_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L441-L441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L457-L457)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.minimum_scale
 
@@ -328,7 +328,7 @@ minimum_scale: NDArray[np.float64]
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L438-L438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L454-L454)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.minimum_volume
 
@@ -340,7 +340,7 @@ minimum_volume: NDArray[np.float64]
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L439-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L455-L455)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.radius_cubed_relative_error
 
@@ -352,7 +352,7 @@ radius_cubed_relative_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L440-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L456-L456)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.requested_scale
 
@@ -364,7 +364,7 @@ requested_scale: NDArray[np.float64]
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L437-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L453-L453)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.source_charge
 
@@ -376,7 +376,7 @@ source_charge: float
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L435-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L451-L451)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.surface_relative_error
 
@@ -388,7 +388,7 @@ surface_relative_error: float = 1.0
 
 Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitControls`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L442-L442)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L458-L458)
 
 ### particula.dynamics.nucleation.particle_source.ParticleSourceCommitConfig.__init__
 
@@ -412,7 +412,7 @@ Inherited from: `particula.dynamics.nucleation.particle_source._SourceCommitCont
 
 Validate commit controls and copy per-box arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L445-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L461-L493)
 
 ## particula.dynamics.nucleation.particle_source.PotentialEventData
 
@@ -628,7 +628,7 @@ class _SourceCommitControls
 
 Validate and own the controls shared by native particle sources.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L430-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L446-L493)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.diversity_absolute_error
 
@@ -638,7 +638,7 @@ Validate and own the controls shared by native particle sources.
 diversity_absolute_error: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L443-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L459-L459)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.exhaustion_controls
 
@@ -648,7 +648,7 @@ diversity_absolute_error: float = 1.0
 exhaustion_controls: ExhaustionControls
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L436-L436)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L452-L452)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.maximum_slot_weight
 
@@ -658,7 +658,7 @@ exhaustion_controls: ExhaustionControls
 maximum_slot_weight: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L434-L434)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L450-L450)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.mean_radius_relative_error
 
@@ -668,7 +668,7 @@ maximum_slot_weight: float
 mean_radius_relative_error: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L441-L441)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L457-L457)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.minimum_scale
 
@@ -678,7 +678,7 @@ mean_radius_relative_error: float = 1.0
 minimum_scale: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L438-L438)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L454-L454)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.minimum_volume
 
@@ -688,7 +688,7 @@ minimum_scale: NDArray[np.float64]
 minimum_volume: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L439-L439)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L455-L455)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.radius_cubed_relative_error
 
@@ -698,7 +698,7 @@ minimum_volume: NDArray[np.float64]
 radius_cubed_relative_error: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L440-L440)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L456-L456)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.requested_scale
 
@@ -708,7 +708,7 @@ radius_cubed_relative_error: float = 1.0
 requested_scale: NDArray[np.float64]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L437-L437)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L453-L453)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.source_charge
 
@@ -718,7 +718,7 @@ requested_scale: NDArray[np.float64]
 source_charge: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L435-L435)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L451-L451)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.surface_relative_error
 
@@ -728,7 +728,7 @@ source_charge: float
 surface_relative_error: float = 1.0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L442-L442)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L458-L458)
 
 ### particula.dynamics.nucleation.particle_source._SourceCommitControls.__init__
 
@@ -750,7 +750,7 @@ def __post_init__() -> None
 
 Validate commit controls and copy per-box arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L445-L477)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L461-L493)
 
 ## particula.dynamics.nucleation.particle_source._is_real_scalar
 
@@ -851,7 +851,7 @@ slots; zero count requests zero slots.
 - `ValueError` — If the derived request count is nonfinite, negative, or
 exceeds fixed particle capacity when ``enforce_capacity`` is true.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L861-L903)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L877-L919)
 
 ## particula.dynamics.nucleation.particle_source._validate_commit_inputs
 
@@ -889,7 +889,7 @@ boundary if validation fails.
 - `ValueError` — If records, schemas, aliasing, physical values, or scaling
 controls violate the source transaction transaction boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L682-L858)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L698-L874)
 
 ## particula.dynamics.nucleation.particle_source._validate_commit_particle_schema
 
@@ -916,7 +916,7 @@ Validate writable, physically valid, non-overlapping source transaction
 - `ValueError` — If field schemas, mutability, aliasing, or physical values
 violate the source transaction transaction boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L611-L679)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L627-L695)
 
 ## particula.dynamics.nucleation.particle_source._validate_gas
 
@@ -964,7 +964,7 @@ Calculate per-box, per-species concentration-weighted particle mass.
 - (`NDArray[np.float64]`) — Particle mass concentration [kg/m³] with shape
 - (`NDArray[np.float64]`) — ``(n_boxes, n_species)``.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L906-L923)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L922-L939)
 
 ## particula.dynamics.nucleation.particle_source.commit_particle_source
 
@@ -1011,7 +1011,7 @@ own read-only arrays. Only caller ``masses``, ``concentration``, ``charge``,
 capacity policy,
 scaling, activation, gas inventory, or conservation are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L926-L1225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L942-L1241)
 
 ## particula.dynamics.nucleation.particle_source.finalize_particle_source
 
@@ -1046,4 +1046,26 @@ mutates inputs or ``gas`` nor accesses particle slots or exhaustion state.
 - `ValueError` — If schemas, physical values, or derived quantities are
 invalid or cannot be made inventory-safe after four ULP corrections.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L295-L427)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L311-L443)
+
+## particula.dynamics.nucleation.particle_source.get_nucleation_event_mass
+
+*function*
+
+```python
+def get_nucleation_event_mass(molecule_counts, molar_mass)
+```
+
+Return per-event species masses [kg] used as exact source-point keys.
+
+**Parameters**
+
+- `molecule_counts` — Molecules of each gas species in one event.
+- `molar_mass` — Species molar masses [kg/mol] in the same order.
+
+**Returns**
+
+- Float64 mass per species. Convert molecules to moles first to match
+- the operation order used for gas demand and slot admission on Warp.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/particle_source.py#L295-L308)

@@ -2377,3 +2377,4 @@ optional saturation field is neither one nor ``None``.
 - `particula.dynamics.nucleation.nucleation_strategies`
 - `particula.dynamics.nucleation.particle_source`
 - `particula.dynamics.nucleation.species_mapping`
+- `particula.dynamics.nucleation.statistical_source`

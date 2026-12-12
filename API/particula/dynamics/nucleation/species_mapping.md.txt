@@ -63,6 +63,29 @@ Detach input sequences and reject ambiguous lane identities.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/species_mapping.py#L23-L53)
 
+## particula.dynamics.nucleation.species_mapping.get_nucleation_source_mass
+
+*function*
+
+```python
+def get_nucleation_source_mass(particle_species, gas, species_map, injection_mass)
+```
+
+Map full gas-lane mass per event into the particle material registry.
+
+**Parameters**
+
+- `particle_species` — Number of mapped particle material columns.
+- `gas` — Full gas inventory in the map's declared order.
+- `species_map` — One-to-one gas-to-particle injection pairs.
+- `injection_mass` — Mass per formed member (kg) or molecule counts for validating participating lanes.
+
+**Returns**
+
+- Material vector with zeros for unparticipating particle species.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/species_mapping.py#L73-L115)
+
 ## particula.dynamics.nucleation.species_mapping.validate_nucleation_mapping
 
 *function*
@@ -73,4 +96,4 @@ def validate_nucleation_mapping(particles: ParticleData, gas: GasData, species_m
 
 Validate alignment and return particle-lane source mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/species_mapping.py#L56-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/species_mapping.py#L56-L70)

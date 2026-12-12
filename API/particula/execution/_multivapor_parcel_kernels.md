@@ -6,6 +6,36 @@ Float64 multivapor parcel kernels and resident trial controller.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L1-L1)
 
+## particula.execution._multivapor_parcel_kernels.AIR_CONDUCTIVITY_INTERCEPT
+
+*attribute* · *module attribute*
+
+```python
+AIR_CONDUCTIVITY_INTERCEPT = wp.constant(wp.float64(4.39))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L41-L41)
+
+## particula.execution._multivapor_parcel_kernels.AIR_CONDUCTIVITY_SCALE
+
+*attribute* · *module attribute*
+
+```python
+AIR_CONDUCTIVITY_SCALE = wp.constant(wp.float64(0.001))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L40-L40)
+
+## particula.execution._multivapor_parcel_kernels.AIR_CONDUCTIVITY_SLOPE
+
+*attribute* · *module attribute*
+
+```python
+AIR_CONDUCTIVITY_SLOPE = wp.constant(wp.float64(0.071))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L42-L42)
+
 ## particula.execution._multivapor_parcel_kernels.Cube
 
 *attribute* · *module attribute*
@@ -15,6 +45,26 @@ Cube = Any
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L21-L21)
+
+## particula.execution._multivapor_parcel_kernels.DIFFUSION_REFERENCE_TEMPERATURE
+
+*attribute* · *module attribute*
+
+```python
+DIFFUSION_REFERENCE_TEMPERATURE = wp.constant(wp.float64(273.15))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L43-L43)
+
+## particula.execution._multivapor_parcel_kernels.DIFFUSION_TEMPERATURE_EXPONENT
+
+*attribute* · *module attribute*
+
+```python
+DIFFUSION_TEMPERATURE_EXPONENT = wp.constant(wp.float64(1.94))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L44-L44)
 
 ## particula.execution._multivapor_parcel_kernels.IntMatrix
 
@@ -94,7 +144,7 @@ ZERO = wp.constant(wp.float64(0.0))
 def accumulate(volume: Vector, dp: Vector, flux: Matrix, counts: Matrix, props: Matrix, scale: Matrix, air: wp.float64, p0: wp.float64, t0: wp.float64, cp: wp.float64, result: Vector, counters: Ints, invalid: Ints)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L195-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L208-L233)
 
 ## particula.execution._multivapor_parcel_kernels.decide
 
@@ -104,7 +154,7 @@ def accumulate(volume: Vector, dp: Vector, flux: Matrix, counts: Matrix, props: 
 def decide(y: Vector, ytrial: Vector, error: Vector, clock: Vector, invalid: Ints, counters: Ints, condition: Ints, rtol: wp.float64, minimum: wp.float64, limit: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L402-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L415-L457)
 
 ## particula.execution._multivapor_parcel_kernels.factor
 
@@ -114,7 +164,7 @@ def decide(y: Vector, ytrial: Vector, error: Vector, clock: Vector, invalid: Int
 def factor(jac: Matrix, pivots: Ints, invalid: Ints)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L329-L351)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L342-L364)
 
 ## particula.execution._multivapor_parcel_kernels.flux_guard
 
@@ -126,7 +176,7 @@ def flux_guard(pressure: Vector, temperature: Vector, vapor: Vector, volume: Vec
 
 Bound heat and mass flux errors about the trial surface solution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L447-L521)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L460-L543)
 
 ## particula.execution._multivapor_parcel_kernels.fluxes
 
@@ -136,7 +186,7 @@ Bound heat and mass flux errors about the trial surface solution.
 def fluxes(pressure: Vector, temperature: Vector, vapor: Vector, volume: Vector, masses: Cube, counts: Matrix, density: Vector, lanes: Ints, props: Matrix, sigma: wp.float64, activities: Cube, free: Matrix, slopes: Matrix, flux: Matrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L132-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L139-L205)
 
 ## particula.execution._multivapor_parcel_kernels.hydro
 
@@ -146,7 +196,7 @@ def fluxes(pressure: Vector, temperature: Vector, vapor: Vector, volume: Vector,
 def hydro(pressure: Vector, temperature: Vector, vapor: Vector, props: Matrix, rd: wp.float64, loading_gw: wp.float64, volume: Vector, dp: Vector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L114-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L121-L136)
 
 ## particula.execution._multivapor_parcel_kernels.linearize
 
@@ -156,7 +206,7 @@ def hydro(pressure: Vector, temperature: Vector, vapor: Vector, props: Matrix, r
 def linearize(base: Vector, f: Vector, delta: Vector, clock: Vector, jac: Matrix, column: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L311-L326)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L324-L339)
 
 ## particula.execution._multivapor_parcel_kernels.mark_base
 
@@ -166,7 +216,7 @@ def linearize(base: Vector, f: Vector, delta: Vector, clock: Vector, jac: Matrix
 def mark_base(invalid: Ints, counters: Ints)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L223-L226)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L236-L239)
 
 ## particula.execution._multivapor_parcel_kernels.perturb
 
@@ -176,7 +226,7 @@ def mark_base(invalid: Ints, counters: Ints)
 def perturb(y: Vector, ytrial: Vector, column: int, delta: Vector, q0: Vector, m0: Matrix, lanes: Ints, scale: Matrix, counts: Matrix, air: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L269-L308)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L282-L321)
 
 ## particula.execution._multivapor_parcel_kernels.rk_error
 
@@ -186,7 +236,7 @@ def perturb(y: Vector, ytrial: Vector, column: int, delta: Vector, q0: Vector, m
 def rk_error(clock: Vector, k1: Vector, k2: Vector, k3: Vector, k4: Vector, error: Vector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L252-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L265-L279)
 
 ## particula.execution._multivapor_parcel_kernels.rk_stage
 
@@ -196,7 +246,7 @@ def rk_error(clock: Vector, k1: Vector, k2: Vector, k3: Vector, k4: Vector, erro
 def rk_stage(y: Vector, clock: Vector, k1: Vector, k2: Vector, k3: Vector, stage: int, output: Vector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L229-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L242-L262)
 
 ## particula.execution._multivapor_parcel_kernels.ros_finish
 
@@ -206,7 +256,7 @@ def rk_stage(y: Vector, clock: Vector, k1: Vector, k2: Vector, k3: Vector, stage
 def ros_finish(y: Vector, k1: Vector, k2: Vector, k3: Vector, ytrial: Vector, error: Vector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L393-L399)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L406-L412)
 
 ## particula.execution._multivapor_parcel_kernels.ros_stage
 
@@ -216,7 +266,7 @@ def ros_finish(y: Vector, k1: Vector, k2: Vector, k3: Vector, ytrial: Vector, er
 def ros_stage(y: Vector, k1: Vector, ytrial: Vector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L387-L390)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L400-L403)
 
 ## particula.execution._multivapor_parcel_kernels.solve
 
@@ -226,7 +276,7 @@ def ros_stage(y: Vector, k1: Vector, ytrial: Vector)
 def solve(jac: Matrix, pivots: Ints, clock: Vector, rhs: Vector, k1: Vector, k2: Vector, stage: int, out: Vector)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L354-L384)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L367-L397)
 
 ## particula.execution._multivapor_parcel_kernels.start
 
@@ -236,7 +286,7 @@ def solve(jac: Matrix, pivots: Ints, clock: Vector, rhs: Vector, k1: Vector, k2:
 def start(clock: Vector, counters: Ints, stop: wp.float64, condition: Ints)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L40-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L47-L51)
 
 ## particula.execution._multivapor_parcel_kernels.trial
 
@@ -246,7 +296,7 @@ def start(clock: Vector, counters: Ints, stop: wp.float64, condition: Ints)
 def trial(clock: Vector, counters: Ints, invalid: Ints, detail: Ints)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L47-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L54-L59)
 
 ## particula.execution._multivapor_parcel_kernels.unpack
 
@@ -256,4 +306,4 @@ def trial(clock: Vector, counters: Ints, invalid: Ints, detail: Ints)
 def unpack(y: Vector, m0: Matrix, q0: Vector, scale: Matrix, lanes: Ints, counts: Matrix, p0: wp.float64, t0: wp.float64, air: wp.float64, pressure: Vector, temperature: Vector, vapor: Vector, masses: Cube, invalid: Ints, detail: Ints, stage: int)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L55-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_multivapor_parcel_kernels.py#L62-L118)

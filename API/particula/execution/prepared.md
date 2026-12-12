@@ -26,7 +26,7 @@ pending work, and ``snapshot`` returns detached CPU data for analysis.
 Closing waits for outstanding work and releases owned storage without an
 automatic download. Instances serialize their own operations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L28-L819)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L31-L822)
 
 ### particula.execution.prepared.PreparedSimulation._adaptive_allocation
 
@@ -36,7 +36,7 @@ automatic download. Instances serialize their own operations.
 _adaptive_allocation: dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L67-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L70-L70)
 
 ### particula.execution.prepared.PreparedSimulation._auxiliary
 
@@ -46,7 +46,7 @@ _adaptive_allocation: dict
 _auxiliary: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L61-L61)
 
 ### particula.execution.prepared.PreparedSimulation._bindings
 
@@ -56,7 +56,7 @@ _auxiliary: dict[str, Any]
 _bindings: dict[str, Any]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L58-L58)
 
 ### particula.execution.prepared.PreparedSimulation._capture
 
@@ -66,7 +66,7 @@ _bindings: dict[str, Any]
 _capture: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L62-L62)
 
 ### particula.execution.prepared.PreparedSimulation._clock
 
@@ -76,7 +76,7 @@ _capture: Any
 _clock: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L64-L64)
 
 ### particula.execution.prepared.PreparedSimulation._closed
 
@@ -86,7 +86,7 @@ _clock: Any
 _closed: bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L44-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L47-L47)
 
 ### particula.execution.prepared.PreparedSimulation._device
 
@@ -96,7 +96,7 @@ _closed: bool
 _device: Device
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L44-L44)
 
 ### particula.execution.prepared.PreparedSimulation._device_failure
 
@@ -106,7 +106,7 @@ _device: Device
 _device_failure: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L57-L57)
 
 ### particula.execution.prepared.PreparedSimulation._diagnostics
 
@@ -116,7 +116,7 @@ _device_failure: Any
 _diagnostics: Callable[[], Any] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L55-L55)
 
 ### particula.execution.prepared.PreparedSimulation._extension_fields
 
@@ -126,7 +126,7 @@ _diagnostics: Callable[[], Any] | None
 _extension_fields: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L65-L65)
 
 ### particula.execution.prepared.PreparedSimulation._extension_state
 
@@ -136,7 +136,7 @@ _extension_fields: Any
 _extension_state: dict[str, dict[str, Any]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L66-L66)
 
 ### particula.execution.prepared.PreparedSimulation._guard
 
@@ -146,7 +146,7 @@ _extension_state: dict[str, dict[str, Any]]
 _guard: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L50-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L53-L53)
 
 ### particula.execution.prepared.PreparedSimulation._host_context
 
@@ -156,7 +156,7 @@ _guard: Any
 _host_context: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L68-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L71-L71)
 
 ### particula.execution.prepared.PreparedSimulation._initial_time
 
@@ -166,7 +166,7 @@ _host_context: Any
 _initial_time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L63-L63)
 
 ### particula.execution.prepared.PreparedSimulation._last_rejection
 
@@ -176,7 +176,7 @@ _initial_time: float
 _last_rejection: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L66-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L69-L69)
 
 ### particula.execution.prepared.PreparedSimulation._last_steps
 
@@ -186,7 +186,7 @@ _last_rejection: Any
 _last_steps: int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L48-L48)
 
 ### particula.execution.prepared.PreparedSimulation._last_time
 
@@ -196,7 +196,7 @@ _last_steps: int
 _last_time: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L49-L49)
 
 ### particula.execution.prepared.PreparedSimulation._lock
 
@@ -206,7 +206,7 @@ _last_time: float
 _lock: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L46-L46)
 
 ### particula.execution.prepared.PreparedSimulation._observers
 
@@ -216,7 +216,7 @@ _lock: Any
 _observers: list[Callable[[], Any]]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L59-L59)
 
 ### particula.execution.prepared.PreparedSimulation._operations
 
@@ -226,7 +226,7 @@ _observers: list[Callable[[], Any]]
 _operations: tuple[Callable[[], None], ...] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L50-L50)
 
 ### particula.execution.prepared.PreparedSimulation._plans
 
@@ -236,7 +236,7 @@ _operations: tuple[Callable[[], None], ...] | None
 _plans: tuple[Any, ...]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L60-L60)
 
 ### particula.execution.prepared.PreparedSimulation._policy_change
 
@@ -246,7 +246,7 @@ _plans: tuple[Any, ...]
 _policy_change: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L65-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L68-L68)
 
 ### particula.execution.prepared.PreparedSimulation._refresh
 
@@ -256,7 +256,7 @@ _policy_change: Any
 _refresh: Callable[[], None] | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L56-L56)
 
 ### particula.execution.prepared.PreparedSimulation._registry
 
@@ -266,7 +266,7 @@ _refresh: Callable[[], None] | None
 _registry: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L49-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L52-L52)
 
 ### particula.execution.prepared.PreparedSimulation._rollback
 
@@ -276,7 +276,7 @@ _registry: Any
 _rollback: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L67-L67)
 
 ### particula.execution.prepared.PreparedSimulation._session
 
@@ -286,7 +286,7 @@ _rollback: Any
 _session: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L51-L51)
 
 ### particula.execution.prepared.PreparedSimulation._statistical_layout
 
@@ -296,7 +296,7 @@ _session: Any
 _statistical_layout: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L41-L41)
 
 ### particula.execution.prepared.PreparedSimulation._statistical_particles
 
@@ -306,7 +306,7 @@ _statistical_layout: Any
 _statistical_particles: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L42-L42)
 
 ### particula.execution.prepared.PreparedSimulation._stream
 
@@ -316,7 +316,7 @@ _statistical_particles: Any
 _stream: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L54-L54)
 
 ### particula.execution.prepared.PreparedSimulation._time_step
 
@@ -326,7 +326,7 @@ _stream: Any
 _time_step: float
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L45-L45)
 
 ### particula.execution.prepared.PreparedSimulation._wp
 
@@ -336,7 +336,7 @@ _time_step: float
 _wp: Any
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L43-L43)
 
 ### particula.execution.prepared.PreparedSimulation.captured
 
@@ -348,7 +348,7 @@ captured: bool
 
 Report whether subsequent steps use this owner's live CUDA graph.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L753-L756)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L756-L759)
 
 ### particula.execution.prepared.PreparedSimulation.closed
 
@@ -360,7 +360,7 @@ closed: bool
 
 Report whether owned resources have been released.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L343-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L346-L348)
 
 ### particula.execution.prepared.PreparedSimulation.completed_steps
 
@@ -372,7 +372,7 @@ completed_steps: int
 
 Return enqueued steps; synchronization establishes device success.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L322-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L325-L330)
 
 ### particula.execution.prepared.PreparedSimulation.current_time
 
@@ -384,7 +384,7 @@ current_time: float
 
 Return absolute enqueued time [s], including the initial time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L338-L340)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L341-L343)
 
 ### particula.execution.prepared.PreparedSimulation.device
 
@@ -396,7 +396,7 @@ device: Device
 
 Return the explicit backend and canonical native device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L312-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L315-L317)
 
 ### particula.execution.prepared.PreparedSimulation.gas_names
 
@@ -408,7 +408,7 @@ gas_names: tuple[str, ...]
 
 Return the fixed full-gas order for updates and analysis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L586-L590)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L589-L593)
 
 ### particula.execution.prepared.PreparedSimulation.simulated_time
 
@@ -420,7 +420,7 @@ simulated_time: float
 
 Return enqueued simulated time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L330-L335)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L333-L338)
 
 ### particula.execution.prepared.PreparedSimulation.time_step
 
@@ -432,7 +432,7 @@ time_step: float
 
 Return the frozen duration of one process sequence, in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L317-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L320-L322)
 
 ### particula.execution.prepared.PreparedSimulation.__enter__
 
@@ -444,7 +444,7 @@ def __enter__() -> PreparedSimulation
 
 Enter an active simulation's explicit ownership scope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L812-L815)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L815-L818)
 
 ### particula.execution.prepared.PreparedSimulation.__exit__
 
@@ -456,7 +456,7 @@ def __exit__(*_exc: object) -> None
 
 Release resources on normal exit and exceptions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L817-L819)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L820-L822)
 
 ### particula.execution.prepared.PreparedSimulation.__init__
 
@@ -468,7 +468,7 @@ def __init__() -> None
 
 Reject direct construction without a validated process plan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L70-L72)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L73-L75)
 
 ### particula.execution.prepared.PreparedSimulation._bind
 
@@ -480,7 +480,7 @@ def _bind(plans: tuple[Any, ...]) -> None
 
 Compile a validated process plan against the owned resident state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L176-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L179-L277)
 
 ### particula.execution.prepared.PreparedSimulation._check_device_failure
 
@@ -492,7 +492,7 @@ def _check_device_failure(failure)
 
 Interpret the compact device status on the owner stream.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L431-L470)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L434-L473)
 
 ### particula.execution.prepared.PreparedSimulation._empty
 
@@ -504,7 +504,7 @@ def _empty(device: Device, time_step: float) -> PreparedSimulation
 
 Create an owner and stream before either upload or exact restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L136-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L139-L177)
 
 ### particula.execution.prepared.PreparedSimulation._fault
 
@@ -516,7 +516,7 @@ def _fault() -> None
 
 Preserve resident fault and graph invalidation semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L298-L309)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L301-L312)
 
 ### particula.execution.prepared.PreparedSimulation._finish_adaptive_step
 
@@ -528,7 +528,7 @@ def _finish_adaptive_step()
 
 Observe status once and restore before releasing a rejected token.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L390-L405)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L393-L408)
 
 ### particula.execution.prepared.PreparedSimulation._require_active
 
@@ -540,7 +540,7 @@ def _require_active() -> None
 
 Reject terminal state before observing or enqueueing anything.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L283-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L286-L294)
 
 ### particula.execution.prepared.PreparedSimulation._scope
 
@@ -552,7 +552,7 @@ def _scope()
 
 Select this owner's device/stream without inter-stream events.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L276-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L279-L284)
 
 ### particula.execution.prepared.PreparedSimulation._upload
 
@@ -564,7 +564,7 @@ def _upload(aerosol: Aerosol, *, device: Device, time_step: float, root_seed: in
 
 Upload preflighted state and own its exact resident binding.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L74-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L77-L137)
 
 ### particula.execution.prepared.PreparedSimulation._wait
 
@@ -576,7 +576,7 @@ def _wait() -> None
 
 Wait only for this simulation's CUDA stream (CPU work is eager).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L293-L296)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L296-L299)
 
 ### particula.execution.prepared.PreparedSimulation.capture
 
@@ -594,7 +594,7 @@ identities stay fixed; forcing updates may change values in place.
 Warp CPU rejects. Warp may instantiate its executable on first replay;
 performance measurements should warm up that replay separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L758-L770)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L761-L773)
 
 ### particula.execution.prepared.PreparedSimulation.checkpoint
 
@@ -610,7 +610,7 @@ Unlike a CPU snapshot, this in-memory checkpoint preserves random
 streams, GPU-only fields and step counters. Resume on the same device
 through the original runnable or an equivalently configured sequence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L740-L750)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L743-L753)
 
 ### particula.execution.prepared.PreparedSimulation.close
 
@@ -622,7 +622,7 @@ def close() -> None
 
 Wait and release owned storage without downloading a final state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L778-L810)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L781-L813)
 
 ### particula.execution.prepared.PreparedSimulation.coagulation_diagnostics
 
@@ -640,7 +640,7 @@ With include_pairs=True the ordered collision log is downloaded. Each
 adaptive pass ends at pair_end_offsets[pass, box]. Entries beyond
 the final offset are unused. This observer never downloads particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L534-L583)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L537-L586)
 
 ### particula.execution.prepared.PreparedSimulation.cohort_diagnostics
 
@@ -656,7 +656,7 @@ Counts partition initial seeds into reached, captured and unresolved.
 Unresolved lineages are censored at the chosen observation end time.
 These are lineage counts, not the number of surviving particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L721-L738)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L724-L741)
 
 ### particula.execution.prepared.PreparedSimulation.crossing_observation
 
@@ -678,7 +678,7 @@ Read cumulative per-box growth and merger counts at the current time.
 - `ValueError` — The observer is absent or a substep violated its
 monotone-growth contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L696-L719)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L699-L722)
 
 ### particula.execution.prepared.PreparedSimulation.diagnostics
 
@@ -695,7 +695,7 @@ Observe detached box/species reductions without downloading slots.
 - (`SimulationDiagnostics`) — SimulationDiagnostics with number, charge and mass concentrations,
 - (`SimulationDiagnostics`) — active-slot counts, forcing, and optional last-step latent energy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L516-L532)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L519-L535)
 
 ### particula.execution.prepared.PreparedSimulation.ion_cleanup_diagnostics
 
@@ -710,7 +710,7 @@ Observe cumulative exported particles and mass [kg, box by species].
 Exported charge is exactly zero by construction. Returned arrays are
 detached; this explicit observation synchronizes the prepared owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L677-L694)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L680-L697)
 
 ### particula.execution.prepared.PreparedSimulation.ion_source_diagnostics
 
@@ -725,7 +725,7 @@ Return cumulative injected pairs and mass [kg] for each box.
 This explicit observation synchronizes and returns detached arrays.
 Mass is extensive, in the native particle species order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L654-L675)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L657-L678)
 
 ### particula.execution.prepared.PreparedSimulation.run
 
@@ -737,7 +737,7 @@ def run(steps: int) -> None
 
 Enqueue a nonnegative integer number of fixed-duration steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L407-L416)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L410-L419)
 
 ### particula.execution.prepared.PreparedSimulation.snapshot
 
@@ -754,7 +754,7 @@ snapshots, including when explicitly targeting Warp CPU. Derived vapor
 pressure and random streams belong to execution/checkpoint state rather
 than the CPU aerosol schema.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L472-L514)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L475-L517)
 
 ### particula.execution.prepared.PreparedSimulation.step
 
@@ -772,7 +772,7 @@ outer step on-device. Fixed steps defer observation.
 A launch failure faults the binding. Earlier writes are not rolled back.
 Asynchronous errors surface at a later synchronization or snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L347-L388)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L350-L391)
 
 ### particula.execution.prepared.PreparedSimulation.synchronize
 
@@ -784,7 +784,7 @@ def synchronize() -> None
 
 Wait for pending work and surface asynchronous execution failures.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L418-L429)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L421-L432)
 
 ### particula.execution.prepared.PreparedSimulation.uncapture
 
@@ -796,7 +796,7 @@ def uncapture() -> None
 
 Wait, release the graph and return to ordinary prepared execution.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L772-L776)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L775-L779)
 
 ### particula.execution.prepared.PreparedSimulation.update_environment
 
@@ -815,7 +815,7 @@ condensation, saturation is derived and cannot be prescribed here.
 This explicit forcing boundary waits for prior work and its uploads.
 Invalid values reject before any resident field is changed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L592-L631)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L595-L634)
 
 ### particula.execution.prepared.PreparedSimulation.update_gas
 
@@ -832,7 +832,7 @@ This explicit boundary waits for pending work, uploads owned values,
 and refreshes derived saturation when condensation supplies its law.
 It leaves particle state and process configuration unchanged.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L633-L652)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L636-L655)
 
 ## particula.execution.prepared._get_statistical_process
 
@@ -844,16 +844,28 @@ def _get_statistical_process(processes, registry)
 
 Validate the process families available for a statistical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L822-L835)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L825-L845)
+
+## particula.execution.prepared._prepare_statistical_owner
+
+*function*
+
+```python
+def _prepare_statistical_owner(process, aerosol, target, dt, initial_time, root_seed, logical_box_ids, subcycling, work_config, reduction)
+```
+
+Prepare an owner for the native statistical slot layout.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L848-L886)
 
 ## particula.execution.prepared.prepare_simulation
 
 *function*
 
 ```python
-def prepare_simulation(processes: tuple[Any, ...], aerosol: Aerosol, *, backend: Backend = Backend.WARP, device: str = 'cuda:0', time_step: float, root_seed: int = 0, logical_box_ids: tuple[str, ...] | None = None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation | PreparedStatisticalCoagulation
+def prepare_simulation(processes: tuple[Any, ...], aerosol: Aerosol, *, backend: Backend = Backend.WARP, device: str = 'cuda:0', time_step: float, root_seed: int = 0, logical_box_ids: tuple[str, ...] | None = None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedSimulation | PreparedStatisticalCoagulation | PreparedStatisticalSourceLoss
 ```
 
 Validate the ordered process plan before uploading native state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L838-L984)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L889-L1035)
