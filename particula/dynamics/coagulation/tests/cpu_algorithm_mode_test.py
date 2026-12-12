@@ -36,6 +36,7 @@ from particula.dynamics.coagulation._optimized_cpu import (
     MODEL_GOPALAKRISHNAN_2012,
     MODEL_HARD_SPHERE,
     _dyachkov_attractive_over_kn,
+    build_optimized_charged_pair_evaluator,
     charged_kernel_matrix_optimized,
 )
 from particula.dynamics.coagulation.charged_kernel_strategy import (
@@ -1021,6 +1022,54 @@ def test_gopalakrishnan_discontinuous_cutoff_preserves_reference_branch():
         radii, masses, charge, temp, press, algorithm_mode="optimized"
     )
     npt.assert_array_equal(opt, ref)
+
+
+def test_chahl_near_zero_gev_coefficient_uses_reference():
+    """Both mixed matrices and attractive-only pairs need the GEV guard."""
+    radii = np.full(2, 1.647001005789802e-9)
+    masses = (4.0 / 3.0) * np.pi * radii**3 * 1200.0
+    state = (radii, masses, np.array([-1.0, 1.0]), 300.0, 101325.0)
+    kernel = cdk.get_coulomb_kernel_chahl2019_via_system_state
+    ref = kernel(*state, algorithm_mode="reference")
+    assert charged_kernel_matrix_optimized(MODEL_CHAHL_2019, *state) is None
+    npt.assert_array_equal(kernel(*state), ref)
+    evaluate = build_optimized_charged_pair_evaluator(
+        MODEL_CHAHL_2019, *state, lambda i, j: ref[i, j]
+    )
+    assert evaluate is not None
+    npt.assert_array_equal(evaluate(np.array([0]), np.array([1])), ref[0, 1])
+
+
+@pytest.mark.parametrize("offset", [-2e-8, 2e-8])
+def test_chahl_preserves_reference_potential_outside_guard(offset):
+    """Check fast-path accuracy on both sides of the GEV singularity."""
+    radii = np.full(2, 1.647001005789802e-9 * (1 + offset / 0.05971))
+    masses = (4.0 / 3.0) * np.pi * radii**3 * 1200.0
+    state = (radii, masses, np.array([-1.0, 1.0]), 300.0, 101325.0)
+    ref = cdk.get_coulomb_kernel_chahl2019_via_system_state(
+        *state, algorithm_mode="reference"
+    )
+    opt = charged_kernel_matrix_optimized(MODEL_CHAHL_2019, *state)
+    assert opt is not None
+    npt.assert_allclose(opt, ref, rtol=1e-11, atol=0.0)
+
+
+@pytest.mark.parametrize("shape", [(3, 3), (2, 1), (2,), (2, 2, 1)])
+def test_bilinear_sampler_rejects_mismatched_kernel_before_rng(shape):
+    """Interpolation requires one scalar rate per radius-grid pair."""
+    grid = np.array([1e-8, 2e-7])
+    rng = np.random.default_rng(123)
+    initial = rng.bit_generator.state
+    with pytest.raises(ValueError, match="kernel shape"):
+        particle_resolved_method.get_particle_resolved_coagulation_step(
+            particle_radius=grid,
+            kernel=np.ones(shape),
+            kernel_radius=grid,
+            volume=1.0,
+            time_step=1.0,
+            random_generator=rng,
+        )
+    assert rng.bit_generator.state == initial
 
 
 def test_bilinear_interpolator_preserves_exact_grid_endpoints_and_rng_state():

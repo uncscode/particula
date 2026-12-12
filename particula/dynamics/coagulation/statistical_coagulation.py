@@ -8,7 +8,6 @@ from numbers import Integral
 import numpy as np
 
 from particula.dynamics.coagulation._optimized_cpu import (
-    _COULOMB_DEN_CONST,
     brownian_kernel_optimized,
     brownian_kernel_row_from_transport,
     charged_kernel_matrix_optimized,
@@ -389,7 +388,6 @@ class _IncrementalPairCache:
         mu,
         mfp,
         kt,
-        inv_coulomb_den,
         kernel,
     ):
         self.components = components
@@ -405,7 +403,6 @@ class _IncrementalPairCache:
         self.mu = mu
         self.mfp = mfp
         self.kt = kt
-        self.inv_coulomb_den = inv_coulomb_den
         self.kernel = kernel
 
     @classmethod
@@ -521,7 +518,6 @@ class _IncrementalPairCache:
                     )
         if not np.isfinite(kernel).all() or np.any(kernel < 0.0):
             return None
-        inv_coulomb_den = 1.0 / (_COULOMB_DEN_CONST * temp_f)
         return cls(
             components,
             density,
@@ -536,7 +532,6 @@ class _IncrementalPairCache:
             mu,
             mfp,
             kt,
-            inv_coulomb_den,
             kernel,
         )
 
@@ -629,7 +624,7 @@ class _IncrementalPairCache:
                         new_d,
                         new_u,
                         new_q,
-                        self.inv_coulomb_den,
+                        self.temperature,
                     )
                     if part is None:
                         return False
