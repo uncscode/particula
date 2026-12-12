@@ -62,6 +62,14 @@ and 674.5 nm channels. Keep the estimate with the station’s coordinates
 and UTC timestamp when matching a grid cell and analysis time.
 [Select a CAMS grid point](../data-model/copernicus.md#select-a-grid-point-for-a-site)
 
+### Compare a model profile with the column observation
+
+If your model supplies layer-mean aerosol extinction, convert each layer to its contribution to vertical optical depth before comparing with the station. Use extinction at the comparison wavelength, the layer thickness in metres and the column above the station. For example, at 550 nm a 500 m layer with extinction of 100 Mm⁻¹ contributes 0.050 to AOD; a 1,500 m layer at 60 Mm⁻¹ adds 0.090. The factor of 10⁻⁶ converts inverse megametres to inverse metres.
+
+These illustrative layers give a dimensionless total of 0.140. If the profile ends at 2 km above the station, that value is only the modeled contribution up to 2 km. To interpret a difference from the station’s estimated 0.1416, check how much aerosol lies above the model top and whether both columns represent the same time. [Population extinction and path geometry](../optics/population-extinction.md)
+
+### Compare the fine and coarse contributions
+
 For fine- and coarse-mode estimates, change the product to SDA while keeping the site, dates and quality level fixed. Read the fields by their original archive names. At the first timestamp the retrieved total AOD is 0.155373, comprising 0.083284 fine-mode and 0.072089 coarse-mode AOD. The SDA total is a spectral fit and can differ from the direct AOD measurement at the nominal 500 nm wavelength.
 
 ```python

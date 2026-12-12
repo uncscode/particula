@@ -21,6 +21,12 @@ A sun photometer, a satellite and a reanalysis can all report dimensionless aero
 | How did the aerosol column vary around the station during an overpass? | A [MAIAC 550 nm retrieval](../data-model/earthdata.md#read-a-550-nm-optical-depth-window) for a satellite pixel. | Select the overpass, retain valid pixels and use their geographic footprints to define the area around the station. |
 | What did the atmospheric analysis estimate there? | [CAMS 550 nm AOD](../data-model/copernicus.md#select-a-grid-point-for-a-site) at a requested analysis time and grid cell. | Record the cell, analysis time and maximum time difference you allow between samples. For an area comparison, aggregate the screened satellite pixels over that cell and retain the number of valid pixels. |
 
+## Match a radar observation to a weather model field
+
+The Phoenix [NEXRAD](nexrad.md) and [HRRR](hrrr.md) walkthroughs cover the same night, but their published samples answer different questions. The last radar ray in the two example volumes was collected at 00:05:32.394 UTC on July 11. The two model wind fields are both valid at 01:00 UTC, more than 54 minutes later. Using the 00:00 initialization instead would give an apparent separation of only 5 minutes 32 seconds.
+
+For a comparison at 01:00 UTC, retrieve radar volumes bracketing that time and use the timestamp of a velocity-bearing ray at the site. Keep the ray time, model valid time and their signed difference in the comparison table. Apply the time tolerance you chose for the event before comparing velocities. Even a close time match still needs a spatial check: the modeled 10 m wind samples near-surface air, while the radar samples scatterers along an elevated beam.
+
 ## Start from a downloaded file
 
 - For a counter log or a mobility-sizer export, [read the two bundled instrument excerpts](../../studies/examples/measurement_import.py) to trace a repaired count rate and reconstruct a scan total. You can run both without an archive account.

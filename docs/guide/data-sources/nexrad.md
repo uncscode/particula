@@ -93,4 +93,18 @@ Both volumes contain 14 sweeps with the same pattern of recorded fields. Reflect
 | 2, 4, 6 | 720 | REF, SW, VEL |
 | 7–14 | 360 | CFP, PHI, REF, RHO, SW, VEL, ZDR |
 
-To pair a velocity sample with a ground observation, choose a sweep carrying `VEL`, locate the ray and range gate above the site, and check the beam height above the surface instrument. Compare the ray’s UTC time with the instrument timestamp. For a wind-speed comparison, project the measured surface wind onto the radar beam direction.
+To pair a velocity sample with a ground observation, choose a sweep carrying `VEL`, locate the ray and range gate above the site, and check the beam height above the surface instrument. Compare the ray’s UTC time with the instrument timestamp.
+
+## Project a station wind onto a radar ray
+
+A station reports the direction the wind comes **from**, clockwise from true north. A ray’s azimuth points **from the radar toward the gate**. Positive NEXRAD radial velocity means motion away from the radar. For horizontal wind speed $S$, wind-from direction $D$, beam azimuth $A$ and local beam elevation $E$, the expected radial component is $-S\cos(D-A)\cos(E)$. Convert degrees to radians before evaluating the cosines. [NOAA wind direction convention](https://www.ndbc.noaa.gov/obsdes.shtml) · [NWS radial velocity sign and geometry](https://training.weather.gov/wdtd/courses/rac/documentation/rac21-velocity.pdf#page=15)
+
+Use a level eastward beam ($A=90°$, $E=0°$) to check the signs before using the measured geometry:
+
+| Station wind at 10 m/s | Motion relative to the eastward beam | Predicted radial velocity |
+| --- | --- | ---: |
+| From west (270°) | Away from radar | +10 m/s |
+| From east (90°) | Toward radar | −10 m/s |
+| From north (0°) | Across the beam | 0 m/s |
+
+The projection assumes the surface wind also describes the horizontal air motion at the gate. Shear between the mast and beam, vertical motion and falling precipitation can all change the measured radial velocity. Use the projected value as a comparison at the ray time and record the height separation with it. A near-zero return on a crosswind ray is consistent with a strong horizontal wind.

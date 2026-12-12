@@ -82,6 +82,12 @@ All six messages select the cell centered at 33.44035° N, 112.05962° W, about 
 | 00:00 UTC forecast, lead 1 h | 4.1055 | 0.9048 | 4.20 | 316.74 |
 | 01:00 UTC analysis, lead 0 h | 5.0781 | 1.8309 | 5.40 | 316.35 |
 
+### Estimate how the wind difference affects short transport
+
+For a parcel displacement, compare the two wind vectors at the common cell. Subtracting wind speeds alone discards the change in direction. Using the tabulated components, the analysis minus forecast difference is (0.9726, 0.9261) m/s along the two grid axes. Its length is 1.34 m/s, whereas the difference between the speed magnitudes is about 1.19 m/s using the unrounded speeds.
+
+As a sensitivity check, hold each vector constant for ten minutes and release both parcels at the same point. Multiplying each component difference by 600 s gives separations of about 584 m and 556 m along the local grid axes, or 806 m horizontally. This calculation isolates the choice of wind field at one point. A trajectory through changing winds requires sampling the fields along its path and accounting for grid orientation.
+
 ## Verify the selections against the complete forecast
 
 For an independent check, download the complete 00:00 UTC forecast once. The following comparison reads each GRIB2 message in file order and selects fields by decoded names and vertical coordinate. It does not use the byte offsets from the inventory.

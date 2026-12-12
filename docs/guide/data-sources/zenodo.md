@@ -74,4 +74,20 @@ with np.load("data/ksj-prepared/inputs.npz") as hourly:
     print(hourly["measured"].shape, hourly["sc"])
 ```
 
+## Decide how much weight each sampling day gets
+
+The published 0.4% mean describes the shared **hours**. Dates with more matched observations contribute more to this mean. To describe a typical sampled **date**, first average within each date, then give the dates equal weight. Run both reductions on the same rows to see how much the sampling schedule matters.
+
+```python
+with np.load("data/ksj-prepared/inputs.npz") as hourly:
+    day = hourly["dates"].astype("datetime64[D]")
+    channel = np.flatnonzero(np.isclose(hourly["sc"], 0.4)).item()
+    ccn = hourly["measured"][:, channel]
+days, counts = np.unique(day, return_counts=True)
+daily_means = np.array([ccn[day == date].mean() for date in days])
+print(counts.min(), counts.max(), ccn.mean(), daily_means.mean())
+```
+
+The selected dates contribute between 1 and 19 hours each. At 0.4% supersaturation the mean over all 373 hours is 107.51 CCN/cm³, while the mean of the 104 daily means is 91.75 CCN/cm³. Both describe periods with shared instrument coverage. Estimating a full-season mean would also require accounting for periods with no matched measurements.
+
 The [source-to-figure instructions](../../../scripts/antarctic_ccn/README.md) connect these hourly arrays to the [Antarctic CCN comparison](../../studies/literature/antarctic-ccn/index.md).

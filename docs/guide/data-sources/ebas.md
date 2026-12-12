@@ -68,6 +68,12 @@ print(f"10–800 nm center-to-center estimate: {estimate:.2f} cm⁻³")
 
 This gives 1,088.31 cm⁻³ between 10 and 800 nm. The estimate excludes particles outside that range and does not extend the outer channels to assumed bin edges.
 
+### Match the reference air volume before comparing concentrations
+
+The 1,088.31 cm⁻³ estimate uses a cubic centimetre of air at the archive’s reference temperature and pressure. If the model reports number per cubic centimetre of air at local conditions, first express both values on the same volume basis. For a fixed particle count in an ideal-gas air sample, multiply the reference concentration by the local-to-reference absolute pressure ratio and the reference-to-local absolute temperature ratio.
+
+For example, a hypothetical model box at 900 hPa and 293.15 K would have an equivalent concentration of `1088.31 * (900 / 1013.25) * (273.15 / 293.15)`, or 900.72 cm⁻³. The same particles occupy more air volume under these conditions. Use the actual conditions for the interval you compare and apply the conversion only once. This correction changes the concentration while retaining the measured 10–800 nm dry mobility-diameter range. Select a comparable size range in the model.
+
 ## Keep flags and changing grids with the measurements
 
 The archive distinguishes a finite value with limited sampling from a missing measurement. On January 16, the 03:00–04:00 UTC interval reports finite values in all 25 bins with flag 390. EBAS classifies these measurements as valid and records that less than 50% of the hourly data were available. Particula’s conservative integration rule excludes any nonzero flag, including 390. In the following hour all 25 bins are missing and carry flag 999. Keep the flags even when the concentration is finite. [EBAS flag definitions](https://ebas-submit.nilu.no/templates/comments/fl_flag)
