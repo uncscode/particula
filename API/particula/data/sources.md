@@ -382,6 +382,354 @@ def __init__(url: str, granule_id: str, collection_id: str, title: str, start: s
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L0-L0)
 
+## particula.data.sources.EbasRecord
+
+*class* · *dataclass*
+
+```python
+class EbasRecord
+```
+
+Re-exported from: `particula.data.sources.ebas`
+
+A DOI-addressed original from the ACTRIS metadata catalog.
+
+**Attributes**
+
+- `doi` (`str`) — HTTPS DOI of a specific EBAS dataset.
+- `facility` (`str`) — ACTRIS facility identifier.
+- `instrument` (`str`) — Selected mobility instrument name.
+- `start` (`str`) — Catalog coverage start in UTC, in ISO format.
+- `end` (`str`) — Catalog coverage end in UTC, in ISO format.
+- `revision` (`str`) — Catalog content revision timestamp.
+- `size_bytes` (`int | None`) — Original NetCDF file size when advertised.
+- `citation` (`str`) — Provider's suggested dataset attribution.
+- `license` (`str`) — Catalog reuse license.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L17-L65)
+
+### particula.data.sources.EbasRecord.citation
+
+*attribute* · *instance attribute*
+
+```python
+citation: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L40-L40)
+
+### particula.data.sources.EbasRecord.doi
+
+*attribute* · *instance attribute*
+
+```python
+doi: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L33-L33)
+
+### particula.data.sources.EbasRecord.end
+
+*attribute* · *instance attribute*
+
+```python
+end: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L37-L37)
+
+### particula.data.sources.EbasRecord.facility
+
+*attribute* · *instance attribute*
+
+```python
+facility: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L34-L34)
+
+### particula.data.sources.EbasRecord.instrument
+
+*attribute* · *instance attribute*
+
+```python
+instrument: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L35-L35)
+
+### particula.data.sources.EbasRecord.license
+
+*attribute* · *instance attribute*
+
+```python
+license: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L41-L41)
+
+### particula.data.sources.EbasRecord.revision
+
+*attribute* · *instance attribute*
+
+```python
+revision: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L38-L38)
+
+### particula.data.sources.EbasRecord.size_bytes
+
+*attribute* · *instance attribute*
+
+```python
+size_bytes: int | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L39-L39)
+
+### particula.data.sources.EbasRecord.start
+
+*attribute* · *instance attribute*
+
+```python
+start: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L36-L36)
+
+### particula.data.sources.EbasRecord.filename
+
+*property*
+
+```python
+filename: str
+```
+
+Return the provider's original NetCDF filename.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L57-L59)
+
+### particula.data.sources.EbasRecord.url
+
+*property*
+
+```python
+url: str
+```
+
+Return the public NILU THREDDS file URL for this DOI.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L62-L65)
+
+### particula.data.sources.EbasRecord.__init__
+
+*method*
+
+```python
+def __init__(doi: str, facility: str, instrument: str, start: str, end: str, revision: str, size_bytes: int | None, citation: str, license: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L0-L0)
+
+### particula.data.sources.EbasRecord.__post_init__
+
+*method*
+
+```python
+def __post_init__() -> None
+```
+
+Validate archive identity before using a saved selection.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L43-L54)
+
+## particula.data.sources.EbasSpectrum
+
+*class* · *dataclass*
+
+```python
+class EbasSpectrum
+```
+
+Re-exported from: `particula.data.sources._ebas_spectrum`
+
+One hourly mobility spectrum with its original sampling conditions.
+
+**Attributes**
+
+- `start` (`datetime`) — Inclusive UTC beginning of the source observation.
+- `end` (`datetime`) — Exclusive UTC end of the observation.
+- `diameter_nm` (`NDArray[np.float64]`) — Mobility-diameter centers in nm, in source channel order.
+- `diameter_bounds_nm` (`NDArray[np.float64] | None`) — Reported lower and upper bin edges in nm, shape (bins, 2), or None when the provider supplies only centers.
+- `dndlog10` (`NDArray[np.float64]`) — Arithmetic-mean dN/dlog10(D) per cubic centimeter, one value per diameter. Missing values are NaN. Finite flagged values retain their original concentrations.
+- `units` (`str`) — Native concentration unit from the distribution variable.
+- `flags` (`NDArray[np.integer]`) — Original integer EBAS codes, shape (bins, flag slots). Zero denotes an unused slot for this product.
+- `bin_metadata` (`tuple[dict, ...]`) — Per-channel metadata for the selected metadata epoch, including inlet and dryer information where supplied.
+- `doi` (`str`) — Persistent identifier of the original file.
+- `citation` (`str`) — Dataset attribution supplied by EBAS.
+- `license` (`str`) — License supplied by EBAS.
+- `station` (`str`) — EBAS station code.
+- `instrument` (`str`) — EBAS instrument name.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L52-L102)
+
+### particula.data.sources.EbasSpectrum.bin_metadata
+
+*attribute* · *instance attribute*
+
+```python
+bin_metadata: tuple[dict, ...]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L84-L84)
+
+### particula.data.sources.EbasSpectrum.citation
+
+*attribute* · *instance attribute*
+
+```python
+citation: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L86-L86)
+
+### particula.data.sources.EbasSpectrum.diameter_bounds_nm
+
+*attribute* · *instance attribute*
+
+```python
+diameter_bounds_nm: NDArray[np.float64] | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L80-L80)
+
+### particula.data.sources.EbasSpectrum.diameter_nm
+
+*attribute* · *instance attribute*
+
+```python
+diameter_nm: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L79-L79)
+
+### particula.data.sources.EbasSpectrum.dndlog10
+
+*attribute* · *instance attribute*
+
+```python
+dndlog10: NDArray[np.float64]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L81-L81)
+
+### particula.data.sources.EbasSpectrum.doi
+
+*attribute* · *instance attribute*
+
+```python
+doi: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L85-L85)
+
+### particula.data.sources.EbasSpectrum.end
+
+*attribute* · *instance attribute*
+
+```python
+end: datetime
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L78-L78)
+
+### particula.data.sources.EbasSpectrum.flags
+
+*attribute* · *instance attribute*
+
+```python
+flags: NDArray[np.integer]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L83-L83)
+
+### particula.data.sources.EbasSpectrum.instrument
+
+*attribute* · *instance attribute*
+
+```python
+instrument: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L89-L89)
+
+### particula.data.sources.EbasSpectrum.license
+
+*attribute* · *instance attribute*
+
+```python
+license: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L87-L87)
+
+### particula.data.sources.EbasSpectrum.start
+
+*attribute* · *instance attribute*
+
+```python
+start: datetime
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L77-L77)
+
+### particula.data.sources.EbasSpectrum.station
+
+*attribute* · *instance attribute*
+
+```python
+station: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L88-L88)
+
+### particula.data.sources.EbasSpectrum.units
+
+*attribute* · *instance attribute*
+
+```python
+units: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L82-L82)
+
+### particula.data.sources.EbasSpectrum.__init__
+
+*method*
+
+```python
+def __init__(start: datetime, end: datetime, diameter_nm: NDArray[np.float64], diameter_bounds_nm: NDArray[np.float64] | None, dndlog10: NDArray[np.float64], units: str, flags: NDArray[np.integer], bin_metadata: tuple[dict, ...], doi: str, citation: str, license: str, station: str, instrument: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L0-L0)
+
+### particula.data.sources.EbasSpectrum.integrated_number
+
+*method*
+
+```python
+def integrated_number() -> float
+```
+
+Sum dN/dlog10(D) times each reported log10 width, in cm⁻³.
+
+**Raises**
+
+- `ValueError` — Bounds are unavailable or a bin is flagged or missing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L91-L102)
+
 ## particula.data.sources.HrrrMessage
 
 *class* · *dataclass*
@@ -1484,6 +1832,36 @@ Download by NASA URL, CMR search asset or single-asset granule ID.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/providers.py#L67-L106)
 
+## particula.data.sources.download_ebas
+
+*function*
+
+```python
+def download_ebas(record: EbasRecord, directory: str | Path, *, expected_sha256: str | None = None) -> Path
+```
+
+Re-exported from: `particula.data.sources.ebas`
+
+Download the original NetCDF and check its DOI, Level 2 and instrument.
+
+**Parameters**
+
+- `record` (`EbasRecord`) — ACTRIS record returned by search_ebas or saved for replay.
+- `directory` (`str | Path`) — Destination directory for the original EBAS filename.
+- `expected_sha256` (`str | None`) (default: `None`) — Optional 64-character digest from a prior retrieval.
+
+**Returns**
+
+- (`Path`) — Verified local file with an adjacent provenance receipt containing
+- (`Path`) — its catalog revision, attribution, native file version and SHA-256.
+
+**Raises**
+
+- `ValueError` — Invalid digest, reader unavailable or wrong science file.
+- `DownloadError` — Transfer or checksum validation failed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L188-L246)
+
 ## particula.data.sources.download_hrrr
 
 *function*
@@ -1871,6 +2249,34 @@ arm_environment_from_fields for arrays decoded by other file readers.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/instruments/arm_met.py#L81-L124)
 
+## particula.data.sources.read_ebas_spectrum
+
+*function*
+
+```python
+def read_ebas_spectrum(path: str | Path, at: str | datetime) -> EbasSpectrum
+```
+
+Re-exported from: `particula.data.sources._ebas_spectrum`
+
+Read one Level 2 Birkenes DMPS spectrum at a timezone-aware instant.
+
+**Parameters**
+
+- `path` (`str | Path`) — Local original EBAS NetCDF file, including its native QC data.
+- `at` (`str | datetime`) — UTC or offset-aware instant within the observation's half-open time bounds. Each file retains its own diameter grid.
+
+**Returns**
+
+- (`EbasSpectrum`) — Arithmetic-mean spectrum, original flags and interval-specific metadata.
+
+**Raises**
+
+- `ValueError` — Missing or ambiguous interval, unsupported data layout,
+invalid grid, or inconsistent metadata.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/_ebas_spectrum.py#L174-L231)
+
 ## particula.data.sources.save_usgs_3dep_selection
 
 *function*
@@ -1902,6 +2308,38 @@ version string (preserve leading zeros). Coordinates are west, south,
 east, north in degrees. Pagination continues as results are consumed.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/earthdata.py#L80-L117)
+
+## particula.data.sources.search_ebas
+
+*function*
+
+```python
+def search_ebas(start: str | datetime, end: str | datetime, *, facility: str = '9cxe', instrument: str = 'NILU_DMPSmodel2_BIR') -> list[EbasRecord]
+```
+
+Re-exported from: `particula.data.sources.ebas`
+
+Discover archived mobility-size files overlapping a half-open interval.
+
+**Parameters**
+
+- `start` (`str | datetime`) — Inclusive timezone-aware start instant.
+- `end` (`str | datetime`) — Exclusive timezone-aware end instant.
+- `facility` (`str`) (default: `'9cxe'`) — ACTRIS facility code. The qualified pilot is Birkenes II.
+- `instrument` (`str`) (default: `'NILU_DMPSmodel2_BIR'`) — Exact EBAS mobility instrument name at the chosen facility.
+
+**Returns**
+
+- (`list[EbasRecord]`) — DOI-sorted records with public original assets and overlapping
+- (`list[EbasRecord]`) — instrument coverage. An empty list means no matching catalog records.
+- (`list[EbasRecord]`) — The downloader verifies Level 2 and the instrument against the file.
+
+**Raises**
+
+- `ValueError` — Invalid interval, facility or instrument.
+- `DownloadError` — Incomplete catalog response or pagination failure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/sources/ebas.py#L113-L185)
 
 ## particula.data.sources.search_nexrad
 
@@ -2042,6 +2480,7 @@ Rehash the complete cache against the packaged manifest offline.
 **Modules**
 
 - `particula.data.sources.__main__`
+- `particula.data.sources._ebas_spectrum`
 - `particula.data.sources._http`
 - `particula.data.sources._s3`
 - `particula.data.sources._usgs_collection`
@@ -2052,6 +2491,7 @@ Rehash the complete cache against the packaged manifest offline.
 - `particula.data.sources.e3sm`
 - `particula.data.sources.earthdata`
 - `particula.data.sources.earthdata_catalog`
+- `particula.data.sources.ebas`
 - `particula.data.sources.hrrr`
 - `particula.data.sources.nexrad`
 - `particula.data.sources.pangaea`
