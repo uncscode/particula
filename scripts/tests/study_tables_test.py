@@ -5,8 +5,13 @@ from datetime import timedelta
 import numpy as np
 import polars as pl
 import pytest
-from scripts.sea2cloud_events.cruise_series import archive_series
-from scripts.sea2cloud_events.level_zero import EPOCH, pair_channels, read_cpc
+from scripts.sea2cloud_events import cruise_series
+from scripts.sea2cloud_events.level_zero import (
+    EPOCH,
+    pair_channels,
+    psm_steps,
+    read_cpc,
+)
 from scripts.shear_drop_spectrum.study import summarize
 
 
@@ -35,6 +40,59 @@ def test_counter_ties_and_missing_brackets():
     assert pairs["flag_late"].to_list() == ["0x40", None]
 
 
+def _psm_file(tmp_path, column, second):
+    """Write a 42-second high-flow step with one missing field."""
+    rows = ["#A11,PSM,"]
+    for i in range(42):
+        row = [
+            f"19.03.2020 00:00:{i:02d}",
+            "5.0",
+            "0.0",
+            "1.0",
+            *(["1"] * 16),
+            "Not Airmodus CPC",
+            "0x0000",
+            "0x0000",
+        ]
+        if i == second:
+            row[column] = ""
+        rows.append(",".join(row))
+    path = tmp_path / "psm.dat"
+    path.write_text("\n".join(rows) + "\n")
+    return path
+
+
+@pytest.mark.parametrize(
+    "column,second,error",
+    [
+        (2, 20, "cutoff calibration"),
+        (20, 20, "A11 format"),
+        (0, 0, "clock order"),
+    ],
+)
+def test_missing_psm_metadata(tmp_path, column, second, error):
+    """A missing required field invalidates even an otherwise usable step."""
+    with pytest.raises(ValueError, match=error):
+        psm_steps(_psm_file(tmp_path, column, second))
+
+
+@pytest.mark.parametrize("column,seconds", [(1, 31), (14, 31), (3, 0)])
+def test_missing_psm_reading(tmp_path, column, seconds):
+    """Exclude bad samples and restart settling if the flow mode is unknown."""
+    steps, audit = psm_steps(_psm_file(tmp_path, column, 20))
+    # Ten seconds settle. A flow gap leaves two sub-30-second fragments.
+    assert audit["usable_seconds"] == seconds
+    assert steps.height == int(seconds > 0)
+
+
+def test_missing_cpc_clock(tmp_path):
+    """A leading null may be sorted but cannot identify a minute."""
+    path = tmp_path / "cpc.csv"
+    path.write_text("2020,3,19,0,,0,5,0x0\n2020,3,19,0,1,0,5,0x0\n")
+    with pytest.raises(ValueError, match="Ambiguous CPC"):
+        read_cpc(path)
+
+
 def test_ambiguous_clock(tmp_path):
     """Duplicate CPC minutes cannot be matched unambiguously."""
     path = tmp_path / "cpc.csv"
@@ -54,7 +112,7 @@ def test_missing_cpc_concentration(tmp_path, first):
 
 def test_replay_cruise_archive():
     """Keep both UTC clocks and all plateaus, including unmatched counts."""
-    half, daily = archive_series()
+    half, daily = cruise_series.archive_series()
     assert half.height == 1464
     assert daily.height == 18
     assert half["period_utc"].dt.minute().unique().sort().to_list() == [0, 30]
@@ -116,3 +174,12 @@ def test_pendant_property_backend():
     assert np.isfinite(state).all() and (state > 0).all()
     assert state[0] == pytest.approx(60.0)
     assert state[-1] == T0
+
+
+@pytest.mark.parametrize("invalid", [None, np.nan, np.inf, -1.0])
+def test_invalid_matched_prediction(invalid):
+    """A missing model value cannot be published as a matched prediction."""
+    obs = pl.DataFrame({"hour": [12.0], "start_hour": [12.0]})
+    matched = pl.DataFrame({"pred_cm3": [0.0, invalid]})
+    with pytest.raises(ValueError, match="Invalid size-band prediction"):
+        cruise_series._validate_predictions(obs, matched)
