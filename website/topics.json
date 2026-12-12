@@ -8539,6 +8539,58 @@
       "start_here": true
     },
     {
+      "source": "docs/studies/literature/titos-snow/index.md",
+      "title": "At the same snow albedo, directional reflection reduced modeled Arctic aerosol cooling",
+      "topic": "optics",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "titos-snow",
+        "runs": [
+          "titos-snow"
+        ],
+        "companions": [
+          "docs/studies/literature/titos-snow/observations.md",
+          "docs/studies/literature/titos-snow/methods.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/optics/surface-and-sensor.md",
+            "label": "How directional reflectance determines surface flux"
+          },
+          {
+            "target": "docs/guide/optics/solar-flux.md",
+            "label": "Set up a spectral column calculation"
+          }
+        ]
+      },
+      "tocFigure": "titos-snow/toc.svg",
+      "tocSource": "docs/studies/literature/titos-snow/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/titos-snow/observations.md",
+      "title": "Low Sun changed which snow model fit the tower measurements",
+      "topic": "optics",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/titos-snow/methods.md",
+      "title": "Reproducing the Arctic aerosol and snow comparison",
+      "topic": "optics",
+      "also": [
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/wagner-cirrus/index.md",
       "title": "In simulated cirrus, the cloud with less ice can still block more light",
       "topic": "parcels",
@@ -8604,6 +8656,16 @@
       "topic": "parcels",
       "also": [
         "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/titos-snow/plot.py",
+      "title": "How viewing angle and solar angle change the snow comparison",
+      "topic": "optics",
+      "also": [
+        "atmosphere"
       ],
       "role": "Studies",
       "start_here": false

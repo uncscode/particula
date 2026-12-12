@@ -2825,6 +2825,21 @@
     ],
     "full_canvas": true
   },
+  "titos-snow": {
+    "title": "How viewing angle and solar angle change the snow comparison",
+    "source": "docs/studies/literature/titos-snow/plot.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/titos-snow/analysis.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/titos-snow/analysis.zip": "analysis.zip"
+    },
+    "invoke": "run_example()",
+    "full_canvas": true
+  },
   "wagner-cirrus": {
     "title": "The clouds switched order in ice mass five minutes before they switched in light attenuation",
     "source": "docs/studies/literature/wagner-cirrus/plot.py",

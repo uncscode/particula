@@ -129,6 +129,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [How much less energy does the modeled summer cloud reflect in a day?](literature/bai-limonene/reflected_energy.py)
 - [How strongly does curvature raise equilibrium vapor pressure?](examples/thermodynamics/particle-properties/particle_surface_tutorial.py)
 - [How two particle sizes share a reactive gas](examples/custom-processes/resolved_reactive_uptake.py)
+- [How viewing angle and solar angle change the snow comparison](literature/titos-snow/plot.py)
 - [How wide is the same puff on a grid and as individual particles?](examples/gas-transport/turbulent_puff.py)
 - [Ion–particle collision kernels](examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation.py)
 - [Map aerosol optical depth over New Mexico](examples/copernicus_aerosol_optical_depth.py)

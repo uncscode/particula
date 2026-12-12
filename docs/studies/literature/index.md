@@ -96,6 +96,17 @@ BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid c
 
 </div>
 
+### Humidified aerosol and sunlight
+
+How does reflection by snow affect the cooling attributed to particles that take up water?
+
+<div class="study-figures">
+
+[![For the March window, aerosol forcing over isotropic snow was about −0.47 W m⁻². Two angular snow models gave −0.16 and +0.02 W m⁻².](../../images/titos-snow/toc.svg)\
+At the same snow albedo, directional reflection reduced modeled Arctic aerosol cooling](titos-snow/index.md)
+
+</div>
+
 ### Activation thresholds and hygroscopicity
 
 What does the supersaturation needed to activate a particle reveal about its composition and water uptake?
@@ -240,6 +251,8 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [Liquid salt mixing widens the winter foothill growth-factor bias at Mt. Hua from +0.54 to +0.72](particle-water-uptake/mt-hua/index.md)
   - [Two reaction pathways fit water uptake in SO₂-aged sea salt](particle-water-uptake/xiong-sea-spray/index.md)
   - [BAT and AIOMFAC both overpredict water activity at all 12 measured citric acid concentrations](particle-water-uptake/citric-acid/index.md)
+- **Humidified aerosol and sunlight**
+  - [At the same snow albedo, directional reflection reduced modeled Arctic aerosol cooling](titos-snow/index.md)
 - **Activation thresholds and hygroscopicity**
   - [One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
   - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
