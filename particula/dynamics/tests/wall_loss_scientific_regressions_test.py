@@ -342,22 +342,34 @@ def test_coupled_zero_and_extreme_drift_limits():
     np.testing.assert_array_equal(high[1:], [0.0, 1.0])
 
 
-def test_coupled_factory_units_and_backend_boundaries():
-    """Keep the axis and signed scalar field in restart configuration."""
+@pytest.mark.parametrize("convert_units", [False, True], ids=["si", "pint"])
+def test_coupled_factory_units_and_backend_boundaries(convert_units):
+    """Check factory units, restart identity and prepared field settings."""
     from particula.dynamics import WallLoss
     from particula.execution.cpu_configuration import cpu_process_identity
     from particula.execution.prepared_processes import _wall_loss_plan
 
-    strategy = WallLossFactory().get_strategy(
-        "coupled_rectangular",
-        {
+    if convert_units:
+        pytest.importorskip("pint")
+        inputs = {
             "wall_eddy_diffusivity": 6.0,
             "wall_eddy_diffusivity_units": "1/min",
             "chamber_dimensions": (60.0, 80.0, 100.0),
             "chamber_dimensions_units": "cm",
-            "field_axis": "y",
             "wall_electric_field": -0.25,
             "wall_electric_field_units": "kV/m",
+        }
+    else:
+        inputs = {
+            "wall_eddy_diffusivity": 0.1,
+            "chamber_dimensions": (0.6, 0.8, 1.0),
+            "wall_electric_field": -250.0,
+        }
+    strategy = WallLossFactory().get_strategy(
+        "coupled_rectangular",
+        {
+            **inputs,
+            "field_axis": "y",
             "distribution_type": "particle_resolved",
         },
     )
