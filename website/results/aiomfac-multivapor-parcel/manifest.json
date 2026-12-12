@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 92.92923031118698,
-  "package_source_sha256": "5cc3e5b6fc19bdbd49f3cce7d1e86d18b696fa6740020fe0dbf3050534acb012",
-  "scientific_source_sha256": "4e1d28c516148326dc04a22bd837c12004b5ef43fcc7bd453e9d3bbc535db5c0",
+  "elapsed_seconds": 97.30585780600086,
+  "package_source_sha256": "30d41d2fae5e6ec9123699e7d1725e7ef656e576261f06cef8aa11fb2ec70e46",
+  "scientific_source_sha256": "e74219dacc852422a7783d2332920b55c8a772717eef66e4e14e90235d12d9a6",
   "input_sha256": {
     "packages/particula-aiomfac/src/particula_aiomfac/__init__.py": "e88f4b703f5f350494efb4e1cd67a024a9b0e154627995bb89beb9fc2b352f9b",
     "packages/particula-aiomfac/src/particula_aiomfac/_condensation.py": "dd8f6cc9b62fc007d306c60882b31395e1e6d6587e10df7fe8c9de1c99ed1e9c",
@@ -21,18 +21,18 @@
     "particula/dynamics/multivapor_parcel.py": "e5b83690b6a1742d592921900d7f56b84968b25775f7b5d8950f69d0f15c745a",
     "particula/dynamics/parcel.py": "fe36b97c0bb3822aea8eab8d95d8663d2918b3b33758e63f9bf0df12a4fe72a8",
     "particula/execution/multivapor_parcel.py": "6d002339c34f2eed298b85ba2301d32a7c3878e0384b4954c412bdf7ae38886e",
-    "particula/execution/_multivapor_parcel_kernels.py": "758db022a7bf99041f8c328a41f738d8ad5beeee91d410e205b2ed593172e8e5"
+    "particula/execution/_multivapor_parcel_kernels.py": "f9af90132c9e746982dc1cf6fc6d4cf4a853fb115afa873a40877d535803dc31"
   },
   "example": "aiomfac-multivapor-parcel",
-  "fingerprint": "c1b92865e943d8bdca4039fa658b298946bfb33d7e67dba6b940b0b1b999780b",
+  "fingerprint": "bbb47249bc02729c533d5e1288dd86463225149aa035b7cbf2cf2128e112f02e",
   "source": "docs/studies/examples/thermodynamics/parcel-experiments/aiomfac_multivapor_parcel.py",
-  "revision": "53b04231a5e72bcd32b6c3fd5e94e712a529f5d9",
+  "revision": "34f52d58461d861fbab9c58f54d0e871d0f8b99a",
   "package_dirty": false,
-  "executed_at": "2026-11-29T13:19:12.744010+00:00",
+  "executed_at": "2026-12-11T23:18:16.248514+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.0",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -48,10 +48,16 @@
     [],
     [
       {
-        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.4\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nModule particula.execution._multivapor_parcel_kernels 73a5956 load on device 'cuda:0' took 11.19 ms  (cached)\nModule particula_aiomfac._condensation 9c44814 load on device 'cuda:0' took 11.80 ms  (cached)\nModule particula_aiomfac._cuda 312c681 load on device 'cuda:0' took 25.27 ms  (cached)\n"
+        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     /tmp/particula-multivapor-native-cuda-20261211\nModule particula.execution._multivapor_parcel_kernels 958bbee load on device 'cuda:0' took 1.59 ms  (cached)\n"
       },
       {
-        "text": "two_vapors maximum species budget errors [1.4062769549308556e-15, 7.504886321635955e-16] maximum first-law residual (K) 2.0398509104069262e-08\nwater_only maximum species budget errors [1.0547077161981418e-15, 0.0] maximum first-law residual (K) 2.0405620415608894e-08\nRK23 refined comparison with Radau {'errors': {'radius': 2.8270033021193797e-06, 'vapor': [2.196721324589256e-09, 6.8804798453436e-07], 'condensed': [2.1967209630634663e-09, 6.880479850034154e-07], 'temperature_K': 1.0784287951537408e-07, 'supersaturation': 8.76213457345898e-09}, 'rtol': 2e-06, 'steps': 409, 'rejections': 22, 'activity_evaluations': 1724, 'warmed_replay_s': 0.7978922287002206, 'setup_s': 0.0030913050286471844, 'segment_observation_readbacks': 300, 'parcel_workspace_bytes': 852, 'process_device_pool_peak_bytes': 16392, 'device': 'NVIDIA GeForce RTX 5060', 'warp': '1.11.1', 'restart_compared': True, 'max_relative_inventory_error': [1.7578461936635694e-16, 1.8762215804089888e-16], 'max_first_law_error_K': 2.0394162025816343e-08}\nROS3 refined comparison with Radau {'errors': {'radius': 2.2637898311472782e-07, 'vapor': [5.021887077752026e-10, 1.9424933538344047e-07], 'condensed': [5.021898311487857e-10, 1.942493358994014e-07], 'temperature_K': 2.4654923436173704e-08, 'supersaturation': 2.0047710158621612e-09}, 'rtol': 2e-06, 'steps': 687, 'rejections': 3, 'activity_evaluations': 6210, 'warmed_replay_s': 2.891821099212393, 'setup_s': 0.005965054035186768, 'segment_observation_readbacks': 300, 'parcel_workspace_bytes': 1268, 'process_device_pool_peak_bytes': 17224, 'device': 'NVIDIA GeForce RTX 5060', 'warp': '1.11.1', 'restart_compared': True, 'max_relative_inventory_error': [1.7578461936635694e-16, 1.8762215804089888e-16], 'max_first_law_error_K': 2.0405928280453622e-08}\n1,500 m ascent; initial RH (%) 81.99999999999999 saturation height (m) 399.96845942625293 peak ambient S (%) 0.42970955343490935 at (m) 422.0\nClass 1 {'height_m': 463.4746092643574, 'critical_radius_um': 7.655770966586911, 'critical_supersaturation_pct': 0.009220309018714323, 'ambient_supersaturation_pct': 0.2920968722278107}\nClass 2 {'height_m': 707.2356154272551, 'critical_radius_um': 13.725963425190066, 'critical_supersaturation_pct': 0.005162073588116742, 'ambient_supersaturation_pct': 0.1679268308922648}\nActivated number fraction 1.0 endpoint LWC (g/m\u00b3) 2.543263607795848 wet radii (\u00b5m) [20.444476874587792, 20.737957818765825] temperature (K) 289.58407560565047\n1,500 m ROS3 maximum radius error 8.481429580875499e-08 activation shifts (m) [0.000562544123454245, 0.002133811942258035]\n1,500 m RK23 maximum radius error 2.7201962462530815e-06 activation shifts (m) [0.0005645819707069677, 0.0021328476756252712]\n"
+        "text": "Module particula_aiomfac._condensation 9c44814 load on device 'cuda:0' took 375.78 ms  (compiled)\n"
+      },
+      {
+        "text": "Module particula_aiomfac._cuda 312c681 load on device 'cuda:0' took 1943.91 ms  (compiled)\n"
+      },
+      {
+        "text": "two_vapors maximum species budget errors [1.4062769549308556e-15, 7.504886321635955e-16] maximum first-law residual (K) 2.0398509104069262e-08\nwater_only maximum species budget errors [1.0547077161981418e-15, 0.0] maximum first-law residual (K) 2.0405620415608894e-08\nRK23 refined comparison with Radau {'errors': {'radius': 2.8282329967987963e-06, 'vapor': [2.2619852317906417e-09, 6.788576484738812e-07], 'condensed': [2.2619848445151523e-09, 6.788576489663894e-07], 'temperature_K': 1.1104810937467846e-07, 'supersaturation': 9.022500524480392e-09}, 'rtol': 2e-06, 'steps': 409, 'rejections': 22, 'activity_evaluations': 1724, 'warmed_replay_s': 0.7922535681427689, 'setup_s': 0.003101253998465836, 'segment_observation_readbacks': 300, 'parcel_workspace_bytes': 852, 'process_device_pool_peak_bytes': 16392, 'device': 'NVIDIA GeForce RTX 5060', 'warp': '1.11.1', 'restart_compared': True, 'max_relative_inventory_error': [1.7578461936635694e-16, 1.8762215804089888e-16], 'max_first_law_error_K': 2.039374935591809e-08}\nROS3 refined comparison with Radau {'errors': {'radius': 2.2614969941159302e-07, 'vapor': [4.6502344462567053e-10, 1.8951429546825786e-07], 'condensed': [4.65024488346848e-10, 1.895142959842188e-07], 'temperature_K': 2.2834854007669492e-08, 'supersaturation': 1.8566790327412264e-09}, 'rtol': 2e-06, 'steps': 689, 'rejections': 3, 'activity_evaluations': 6228, 'warmed_replay_s': 2.8831780449545477, 'setup_s': 0.006007296004099771, 'segment_observation_readbacks': 300, 'parcel_workspace_bytes': 1268, 'process_device_pool_peak_bytes': 17224, 'device': 'NVIDIA GeForce RTX 5060', 'warp': '1.11.1', 'restart_compared': True, 'max_relative_inventory_error': [1.7578461936635694e-16, 1.8762215804089888e-16], 'max_first_law_error_K': 2.0416205614992577e-08}\n1,500 m ascent; initial RH (%) 81.99999999999999 saturation height (m) 399.96845942625293 peak ambient S (%) 0.42970955343490935 at (m) 422.0\nClass 1 {'height_m': 463.4746092643574, 'critical_radius_um': 7.655770966586911, 'critical_supersaturation_pct': 0.009220309018714323, 'ambient_supersaturation_pct': 0.2920968722278107}\nClass 2 {'height_m': 707.2356154272551, 'critical_radius_um': 13.725963425190066, 'critical_supersaturation_pct': 0.005162073588116742, 'ambient_supersaturation_pct': 0.1679268308922648}\nActivated number fraction 1.0 endpoint LWC (g/m\u00b3) 2.543263607795848 wet radii (\u00b5m) [20.444476874587792, 20.737957818765825] temperature (K) 289.58407560565047\n1,500 m ROS3 maximum radius error 8.462637868245082e-08 activation shifts (m) [0.0005630123612831994, 0.0021349940898289788]\n1,500 m RK23 maximum radius error 2.7204280294013117e-06 activation shifts (m) [0.0005648553255355182, 0.0021341513917150223]\n"
       },
       {
         "image": "figure-5-1.png"
@@ -62,10 +68,10 @@
     ]
   ],
   "files": {
-    "figure-5-2.png": "37e18d56514717ecb4016472fd0e5469c44c55a30aa6f5bea3e3efce764a97e0",
+    "source.py": "db597a8b3414c10ba2f2742c8b41a66e408252e0b52187515ef9056128bd9dc0",
+    "data.json": "f7fdeda67930933916ac3f02d9ef85cd47c087966ba873b25c56a59e15eac1a6",
     "figure-5-1.png": "1982ba3d6ebbba12f334a8a8c39e9f3b8b7a43feac374c8aa42acbd67e7f6963",
-    "data.json": "a840ffcbb511a00bafed9cd43a2f3b66937a37dd686ef9bac8ff41255bcbe7a8",
-    "source.py": "db597a8b3414c10ba2f2742c8b41a66e408252e0b52187515ef9056128bd9dc0"
+    "figure-5-2.png": "37e18d56514717ecb4016472fd0e5469c44c55a30aa6f5bea3e3efce764a97e0"
   },
-  "simulation_fingerprint": "93110d5fc6b072d08fd8c5b6fe6c7e5adb4d2f36e693aaa6420dba28ca9f0d3b"
+  "simulation_fingerprint": "75ff5c43afe73fd0a8cb7471e49e7ddbe62c3576ffeced47271c042d1b66a6ab"
 }

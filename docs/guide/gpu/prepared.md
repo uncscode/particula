@@ -481,6 +481,31 @@ change the immutable plan. Gas replacement is an external source or sink: record
 its actual inventory change when checking conservation. Volume remains owned by
 `ParticleData`, not the environment.
 
+### Change one vapor while preserving the other gases
+
+A measured vapor pulse usually changes one column. Start from the current
+diagnostic concentrations so the replacement preserves every other gas and
+box after the preceding physics steps. Given a prepared `simulation` and the
+original `aerosol` used to prepare it, look up water in the original species
+order. Add 2 µg/m³ to box 0 at an observation boundary.
+
+```python
+import numpy as np
+
+water = list(aerosol.gas.name).index("water")
+before = simulation.diagnostics().gas_concentration
+target = before.copy()
+target[0, water] += 2e-9  # kg/m³
+simulation.update_gas(target)
+after = simulation.diagnostics().gas_concentration
+np.testing.assert_allclose(after, target, rtol=1e-14, atol=0)
+```
+
+Read the second diagnostic before advancing time so condensation or dilution
+cannot obscure the pulse. At a current box volume of 0.25 m³ the external
+addition is 5 × 10⁻¹⁰ kg of water. Record that amount in the forcing budget
+before interpreting any subsequent transfer to particles.
+
 Snapshots are independent analysis objects. Editing one cannot change the GPU,
 the initial CPU aerosol or another snapshot. A snapshot alone does not preserve
 random-stream continuation. Checkpoints do; their canonical bytes, rather than

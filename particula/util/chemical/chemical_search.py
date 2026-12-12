@@ -6,6 +6,7 @@ index when that package is unavailable.
 """
 
 from difflib import get_close_matches
+from threading import Lock
 from typing import List
 
 from particula.util.chemical.thermo_import import (
@@ -14,11 +15,8 @@ from particula.util.chemical.thermo_import import (
     get_pubchem_db,
 )
 
-# Single, module-level PubChem DB instance (loaded once) ------------
-_pubchem_db = None
-if CHEMICALS_AVAILABLE and get_pubchem_db is not None:  # pragma: no cover
-    _pubchem_db = get_pubchem_db()
-    _pubchem_db.finish_loading()
+# The optional database is large. Load it on the first identifier lookup.
+_db_lock = Lock()
 
 
 def get_chemical_search(identifier: str) -> str:
@@ -64,6 +62,11 @@ def get_chemical_search(identifier: str) -> str:
         )
     # ---------------------------------------------------------------
 
+    with _db_lock:
+        database = get_pubchem_db() if get_pubchem_db is not None else None
+        if database is not None:
+            database.finish_loading()
+
     # 1. Exact resolution via ``chemicals`` (fast)
     if CAS_from_any is not None:
         try:
@@ -74,8 +77,8 @@ def get_chemical_search(identifier: str) -> str:
             pass
 
     # 2. Fuzzy match
-    if _pubchem_db is not None:
-        candidate_names: List[str] = list(_pubchem_db.name_index.keys())
+    if database is not None:
+        candidate_names: List[str] = list(database.name_index)
         matches = get_close_matches(
             identifier, candidate_names, n=1, cutoff=0.6
         )

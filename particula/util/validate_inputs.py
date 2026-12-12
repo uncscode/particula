@@ -19,6 +19,13 @@ from functools import wraps
 import numpy as np
 
 
+def _reduce_mask(mask, reduction):
+    """A single comparison already determines the reduction of a singleton."""
+    if type(mask) is np.bool_ or (type(mask) is np.ndarray and mask.size == 1):
+        return bool(mask)
+    return reduction(mask)
+
+
 def validate_positive(value, name):
     """Validate that a numeric array or scalar is strictly positive.
 
@@ -29,7 +36,7 @@ def validate_positive(value, name):
     Raises:
         ValueError: If any element is <= 0.
     """
-    if np.any(value <= 0):
+    if _reduce_mask(value <= 0, np.any):
         raise ValueError(f"Argument '{name}' must be positive.")
 
 
@@ -43,7 +50,7 @@ def validate_negative(value, name):
     Raises:
         ValueError: If any element is >= 0.
     """
-    if np.any(value >= 0):
+    if _reduce_mask(value >= 0, np.any):
         raise ValueError(f"Argument '{name}' must be negative.")
 
 
@@ -57,7 +64,7 @@ def validate_nonpositive(value, name):
     Raises:
         ValueError: If any element is > 0.
     """
-    if np.any(value > 0):
+    if _reduce_mask(value > 0, np.any):
         raise ValueError(f"Argument '{name}' must be nonpositive.")
 
 
@@ -71,7 +78,7 @@ def validate_nonnegative(value, name):
     Raises:
         ValueError: If any element is < 0.
     """
-    if np.any(value < 0):
+    if _reduce_mask(value < 0, np.any):
         raise ValueError(f"Argument '{name}' must be nonnegative.")
 
 
@@ -85,7 +92,7 @@ def validate_nonzero(value, name):
     Raises:
         ValueError: If any element is 0.
     """
-    if np.any(value == 0):
+    if _reduce_mask(value == 0, np.any):
         raise ValueError(f"Argument '{name}' must be nonzero.")
 
 
@@ -99,7 +106,7 @@ def validate_finite(value, name):
     Raises:
         ValueError: If any element is inf or NaN.
     """
-    if not np.all(np.isfinite(value)):
+    if not _reduce_mask(np.isfinite(value), np.all):
         raise ValueError(f"Argument '{name}' must be finite (no inf or NaN).")
 
 

@@ -11,6 +11,7 @@ from particula.execution import Backend, Device
 from particula.execution.prepared_types import (
     SimulationCheckpoint,
     StatisticalCoagulationCheckpoint,
+    StatisticalSourceLossCheckpoint,
 )
 
 
@@ -440,9 +441,32 @@ def _restore_statistical_layout(saved, processes, host, process_registry):
     return statistical_layout
 
 
+def _resume_statistical_owner(
+    processes, saved, backend, device, registry, subcycling
+):
+    """Dispatch the exact saved cohort format to its matching carrier."""
+    if isinstance(saved, StatisticalSourceLossCheckpoint):
+        from particula.execution.prepared_statistical_source_loss import (
+            resume_source_loss,
+        )
+
+        return resume_source_loss(
+            processes, saved, backend, device, registry, subcycling
+        )
+    from particula.execution.prepared_statistical_coagulation import (
+        resume_statistical_coagulation,
+    )
+
+    return resume_statistical_coagulation(
+        processes, saved, backend, device, registry, subcycling
+    )
+
+
 def resume_simulation(
     processes: tuple[Any, ...],
-    saved: SimulationCheckpoint | StatisticalCoagulationCheckpoint,
+    saved: SimulationCheckpoint
+    | StatisticalCoagulationCheckpoint
+    | StatisticalSourceLossCheckpoint,
     *,
     backend: Backend = Backend.WARP,
     device: str | None = None,
@@ -453,12 +477,11 @@ def resume_simulation(
     from particula.execution.checkpoint import restart_resident_session
     from particula.execution.prepared import PreparedSimulation
 
-    if isinstance(saved, StatisticalCoagulationCheckpoint):
-        from particula.execution.prepared_statistical_coagulation import (
-            resume_statistical_coagulation,
-        )
-
-        return resume_statistical_coagulation(
+    if isinstance(
+        saved,
+        (StatisticalSourceLossCheckpoint, StatisticalCoagulationCheckpoint),
+    ):
+        return _resume_statistical_owner(
             processes,
             saved,
             backend,
@@ -466,7 +489,6 @@ def resume_simulation(
             process_registry,
             retry_subcycling,
         )
-
     target, dt, plans, host = _preflight(
         processes, saved, backend, device, process_registry
     )

@@ -97,6 +97,8 @@ def _get_class_allocations(
     species_density,
     blend,
     row_budget,
+    *,
+    include_charge=True,
 ):
     """Allocate rows among charge, size and composition classes.
 
@@ -108,6 +110,9 @@ def _get_class_allocations(
         species_density: Dry material densities (kg/m³) in species-column order.
         blend: Dimensionless cloud allocation blend from zero to one.
         row_budget: Available statistical rows in this box.
+        include_charge: Include exact member charge in row class labels. When
+            False, distinct charge states share a size/composition row and are
+            separated into charge-pure subgroups.
 
     Returns:
         Class index per member, normalized member priorities and row count per
@@ -121,11 +126,15 @@ def _get_class_allocations(
     mass, volume = _get_sort_coordinates(species_masses, species_density)
     dry_diameter = np.cbrt(volume * 6 / np.pi)
     wet_diameter = np.cbrt((volume + water_mass / 1000) * 6 / np.pi)
-    label = (
-        member_charge.astype("i8") * 3
-        + ((wet_diameter >= 2e-6).astype(int) + (wet_diameter >= 1e-4))
-        * (water_mass > 0)
-    ) * species_count + species_masses.argmax(1)
+    wet_tier = ((wet_diameter >= 2e-6).astype(int) + (wet_diameter >= 1e-4)) * (
+        water_mass > 0
+    )
+    if include_charge:
+        label = (
+            member_charge.astype("i8") * 3 + wet_tier
+        ) * species_count + species_masses.argmax(1)
+    else:
+        label = wet_tier * species_count + species_masses.argmax(1)
     side = max(2, int(np.ceil(0.001 * member_count)))
     sorted_diameters = np.sort(dry_diameter)
     ratios = (
@@ -269,9 +278,17 @@ def _get_chemistry_split(
 
 
 def _get_chemistry_subgroups(
-    segment, species_masses, species_density, order, counts, split
+    segment,
+    species_masses,
+    species_density,
+    order,
+    counts,
+    split,
+    *,
+    charge=None,
+    max_subgroups_per_row=4,
 ):
-    """Allocate up to four diameter-ordered subgroups per statistical row.
+    """Allocate diameter-ordered and charge-pure subgroups per statistical row.
 
     Args:
         segment: Grouped sum callable accepting values and group start indices.
@@ -282,15 +299,47 @@ def _get_chemistry_subgroups(
         counts: Member counts for consecutive nonempty rows.
         split: Whether to consider dividing a row into two chemistry
             populations.
+        charge: Optional signed elementary charges by source member. When a row
+            contains multiple distinct charge states, subgroups are partitioned
+            by exact charge state so net charge and charge-class counts are
+            preserved without exhausting core rows.
+        max_subgroups_per_row: Upper bound on subgroups per row (at least 4).
 
     Returns:
         Reordered source indices, member counts per occupied subgroup and
-        owning row indices. A chemistry split shares the four positions between
-        populations.
+        owning row indices.
     """
     ordered_masses = species_masses[order]
     row = _get_row_indices(counts)
     weight, volume = _get_sort_coordinates(ordered_masses, species_density)
+    if charge is not None:
+        ordered_charge = np.asarray(charge[order], dtype=np.int64)
+        row_min = np.full(len(counts), np.iinfo(np.int64).max, dtype=np.int64)
+        row_max = np.full(len(counts), np.iinfo(np.int64).min, dtype=np.int64)
+        np.minimum.at(row_min, row, ordered_charge)
+        np.maximum.at(row_max, row, ordered_charge)
+        if np.any(row_min != row_max):
+            # Multi-charge rows: keep every distinct charge state as a pure
+            # subgroup within its owning size/composition row.
+            sort_order = np.lexsort(
+                (np.arange(len(ordered_masses)), volume, ordered_charge, row)
+            )
+            sorted_rows = row[sort_order]
+            sorted_charges = ordered_charge[sort_order]
+            pair_keys = np.column_stack((sorted_rows, sorted_charges))
+            _, first, members_per_subgroup = np.unique(
+                pair_keys, axis=0, return_index=True, return_counts=True
+            )
+            # np.unique with axis=0 sorts rows lexicographically; sort_order is
+            # already lexicographically ordered by (row, charge).
+            subgroup_rows = sorted_rows[first]
+            by_row = np.bincount(subgroup_rows, minlength=len(counts))
+            if np.any(by_row > max_subgroups_per_row):
+                raise ValueError(
+                    f"row charge states ({int(by_row.max())}) exceed "
+                    f"max_subgroups_per_row ({max_subgroups_per_row})"
+                )
+            return order[sort_order], members_per_subgroup, subgroup_rows
     dry_diameter = np.cbrt((6 / np.pi) * volume) * 1e9
     member_count = len(ordered_masses)
     row_count = len(counts)
@@ -416,7 +465,16 @@ def _allocate_window_rows(weight, minimum, capacity, total):
     return allocated_rows
 
 
-def _partition_members(data, species_density, blend, ratio, ranks, budget):
+def _partition_members(
+    data,
+    species_density,
+    blend,
+    ratio,
+    ranks,
+    budget,
+    *,
+    include_charge=True,
+):
     """Partition a resolved box into species-aware rows bounded in dry mass.
 
     Args:
@@ -428,6 +486,7 @@ def _partition_members(data, species_density, blend, ratio, ranks, budget):
             within a row.
         ranks: Per-species empirical mass ranks, shaped (members, species).
         budget: Number of available statistical rows.
+        include_charge: Include exact member charge in row class labels.
 
     Returns:
         Concatenated source member indices, member count per fitted row and the
@@ -438,7 +497,11 @@ def _partition_members(data, species_density, blend, ratio, ranks, budget):
             mass windows.
     """
     group, priority, original_rows = _get_class_allocations(
-        *data, species_density, blend, budget
+        *data,
+        species_density,
+        blend,
+        budget,
+        include_charge=include_charge,
     )
     dry_masses = data[0].sum(1)
     # Each greedy contiguous window supplies a mandatory row and fits within

@@ -257,8 +257,18 @@ in the last column. Observing a draw leaves the physics stream unchanged.
 
 The core and buffer defaults are 512 and 384 rows per box. A box whose active
 slots fit in the core retains exact per-member masses and source weights.
-Larger initial fits require equal positive source weights. A hard window that
-cannot fit the budget raises an error if no candidate is feasible.
+Larger initial fits require equal positive source weights. Multi-charge
+distributions (for example `-5..+5` charge ladders) separate distinct charge
+states into charge-pure subgroups within each size/composition row via
+`max_subgroups_per_row` (defaulting to 4 for neutral and 3-class fits, and
+expanding automatically for wider charge ladders) so core-row capacity is not
+exhausted. Positive row weights and active endpoint multiplicities must remain
+finite and at least `np.finfo(np.float64).tiny`. A hard window that cannot fit
+the budget raises an error if no candidate is feasible.
+
+See the [statistical particle capability matrix](../gpu/support.md#statistical-particle-capability-matrix)
+for the live list of qualified and explicitly rejected process/backend
+combinations.
 
 Use the ordinary `Aerosol` constructor or `AerosolBuilder.set_particles` to
 retain this container. Use `StatisticalParticleDataBuilder` to bind existing
@@ -268,6 +278,9 @@ population checkpoint, including buffered rows and RNG counters. Analysis
 snapshots can be reopened with `checkpoint=False`. Explicit device copies use
 `particula.gpu.to_warp_statistical_particles` and
 `particula.gpu.from_warp_statistical_particles`. The fit also supports
+[birth and emission](../processes/nucleation.md#birth-and-emission-into-statistical-particles),
+[wall deposition](../processes/wall-loss.md#wall-deposition-of-statistical-particles),
+[dilution](../processes/dilution.md#dilution-of-a-statistical-parcel),
 [weighted coagulation](../processes/coagulation.md#coagulation-with-statistical-particles),
 [fixed-step condensation and evaporation](../processes/condensation.md#fixed-steps-with-statistical-particles),
 [adaptive box condensation](../processes/numerical-integration.md#statistical-particles-in-an-adaptive-box)

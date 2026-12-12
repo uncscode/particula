@@ -6,6 +6,31 @@ detached snapshot for analysis. Warp is a declared Particula dependency;
 CUDA requires an available NVIDIA GPU and compatible driver. Device selection
 is explicit. Direct kernels remain available for manual resource control.
 
+## Identify the device before choosing a workflow
+
+Run this check with the Python interpreter that will run your simulation.
+It lists the NVIDIA devices Warp can use in that environment, including
+the alias you can pass to Particula.
+
+```python
+import warp as wp
+
+wp.init()
+devices = wp.get_cuda_devices()
+for device in devices:
+    print(device.alias, device.name)
+if not devices:
+    print("Warp found no CUDA device in this Python environment.")
+```
+
+If the list is empty, use the [first CPU simulation](../getting-started/first-simulation.md)
+to exercise the model on the host, or [diagnose CUDA availability](troubleshooting.md)
+before attempting a GPU run. If Warp lists a device such as `cuda:0`, match your
+particle representation and process to the [support matrix](support.md) before
+allocating state. For a supported process, pass the listed alias to `prepare`.
+A direct-kernel calculation additionally requires you to upload its input arrays
+and decide when to read the updated values back.
+
 | Task | Guide |
 | --- | --- |
 | Run native aerosol processes on CUDA | [Prepared simulations](prepared.md) |

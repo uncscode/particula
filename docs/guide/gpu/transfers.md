@@ -136,19 +136,33 @@ is running. In contrast, `vapor_pressure` is derived GPU-only helper state and
 is intentionally dropped by CPU restore; it is not an alternate concentration
 field or a source of hidden CPU↔Warp synchronization.
 
-Example explicit gas handoff:
+### Verify gas species identity after a round trip
+
+This standalone CUDA example gives the tracer and water different concentrations
+so that interchanging their labels would change an observable. Keep their order
+at upload and use that same sequence when labeling the downloaded columns.
 
 ```python
 import numpy as np
-
+from particula.gas import GasData
 from particula.gpu import from_warp_gas_data, to_warp_gas_data
 
-vapor_pressure = np.array([[2330.0, 120.0]])
-gpu_gas = to_warp_gas_data(
-    gas_data,
-    device="cuda:0",
-    vapor_pressure=vapor_pressure,
+gas_data = GasData(
+    name=["tracer", "water"],
+    molar_mass=np.array([0.10, 0.018]),
+    concentration=np.array([[2e-8, 3e-6]]),  # kg/m³, box by gas species
+    partitioning=np.array([False, True]),
 )
-restored_gas = from_warp_gas_data(gpu_gas, name=gas_data.name)
+gas_names = list(gas_data.name)
+gpu_gas = to_warp_gas_data(
+    gas_data, device="cuda:0", vapor_pressure=np.array([[100.0, 2330.0]]),
+)
+restored_gas = from_warp_gas_data(gpu_gas, name=gas_names)
+assert list(restored_gas.name) == ["tracer", "water"]
+by_name = dict(zip(restored_gas.name, restored_gas.concentration[0], strict=True))
+np.testing.assert_array_equal([by_name["tracer"], by_name["water"]], [2e-8, 3e-6])
 ```
 
+The named concentrations match their respective inputs before any process step.
+Repeat this check when changing the column order in an input file. A list with
+the right length can still label the water concentration as tracer.

@@ -60,6 +60,15 @@ def _temperature(parcel: _Parcel, liquid: F, dz: F):
 
 
 @wp.kernel
+def _single_slope_stage(
+    state: FloatVector, slope: FloatVector, h: F, weight: F, result: FloatVector
+):
+    """Advance an intermediate RK23 stage with its one nonzero coefficient."""
+    i = wp.tid()
+    result[i] = state[i] + h * (weight * slope[i])
+
+
+@wp.kernel
 def _sum_water(state: FloatVector, weights: FloatVector, liquid: FloatVector):
     # Keep this reduction available to the adjoint of each nonlinear stage.
     total = F(0.0)
@@ -352,11 +361,11 @@ class _RK23Stepper(_ParcelStepper):
         if not reuse_first:
             self.rate(state, t, k1, work.q1)
         self.launch(
-            stage, self.width, [state, k1, k1, k1, h, 0.5, 0.0, 0.0], work.s2
+            _single_slope_stage, self.width, [state, k1, h, 0.5], work.s2
         )
         self.rate(work.s2, t + 0.5 * h, k2, work.q2)
         self.launch(
-            stage, self.width, [state, k2, k2, k2, h, 0.75, 0.0, 0.0], work.s3
+            _single_slope_stage, self.width, [state, k2, h, 0.75], work.s3
         )
         self.rate(work.s3, t + 0.75 * h, k3, work.q3)
         self.launch(

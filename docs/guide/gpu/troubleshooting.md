@@ -62,6 +62,30 @@ and check the reported device.
     manual synchronization remains the caller's responsibility before NumPy
     access.
 
+### Diagnose a gas partitioning mask that cannot be restored
+
+A CPU gas container shares one partitioning decision per species across all
+boxes. A device mirror has a row per box. If a download fails after a
+multi-box calculation, inspect the device mask before changing the gas data.
+Given the run's `gpu_gas` and the `gas_names` saved at upload, this host-side
+diagnostic locates every box that disagrees with the first one:
+
+```python
+import numpy as np
+
+mask = gpu_gas.partitioning.numpy()  # explicit download, at least one box
+boxes, species = np.nonzero(mask != mask[0])
+differences = [(int(box), gas_names[column]) for box, column in zip(boxes, species)]
+print(differences)
+```
+
+For rows `[0, 1]` and `[1, 1]` ordered as tracer and water, the result is
+`[(1, 'tracer')]`. If every box should use the same chemistry, trace the
+first unexpected value back to the code that populated or updated the mask.
+If the difference is intentional, retain the per-box values with the device
+results. Selecting the first row for every box would silently change which
+species can partition.
+
 ### Focused reproduction commands
 
 These focused commands provide distinct evidence; none establishes either of

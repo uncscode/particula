@@ -65,13 +65,33 @@ def validate_nucleation_mapping(
         raise ValueError("native nucleation requires particle_resolved storage")
     if particles.n_boxes != 1:
         raise ValueError("native CPU nucleation requires exactly one box")
+    return get_nucleation_source_mass(
+        particles.n_species, gas, species_map, injection_mass
+    )
+
+
+def get_nucleation_source_mass(
+    particle_species, gas, species_map, injection_mass
+):
+    """Map full gas-lane mass per event into the particle material registry.
+
+    Args:
+        particle_species: Number of mapped particle material columns.
+        gas: Full gas inventory in the map's declared order.
+        species_map: One-to-one gas-to-particle injection pairs.
+        injection_mass: Mass per formed member (kg) or molecule counts for
+            validating participating lanes.
+
+    Returns:
+        Material vector with zeros for unparticipating particle species.
+    """
     if not isinstance(species_map, NucleationSpeciesMap):
         raise TypeError("native nucleation requires NucleationSpeciesMap")
     if tuple(gas.name) != species_map.gas_names:
         raise ValueError("gas names must match the expected complete gas order")
     width = len(species_map.gas_names)
     if (
-        gas.concentration.shape != (1, width)
+        gas.concentration.shape != (gas.n_boxes, width)
         or gas.molar_mass.shape != (width,)
         or gas.partitioning.shape != (width,)
         or gas.partitioning.dtype != np.bool_
@@ -80,10 +100,10 @@ def validate_nucleation_mapping(
         raise ValueError(
             "gas and injection shapes must match the complete order"
         )
-    result = np.zeros(particles.n_species, dtype=np.float64)
+    result = np.zeros(particle_species, dtype=np.float64)
     mapped = set()
     for source, target in species_map.gas_to_particle:
-        if target >= particles.n_species:
+        if target >= particle_species:
             raise ValueError("particle species index is out of range")
         mapped.add(source)
         result[target] = injection_mass[source]

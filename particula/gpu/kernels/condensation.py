@@ -312,7 +312,6 @@ class _PreparedCondensationCall:
     staged_arrays: tuple = ()
     committed_transfer: Any = None
     after_substep: Any = None
-    statistical_proposal: Any = None
 
 
 def _read_float64_array(array: Any) -> np.ndarray:
@@ -3294,8 +3293,7 @@ def _advance_fixed_substeps(  # noqa: C901
                 p.failure,
                 substep,
             )
-        proposal = p.statistical_proposal or _mapped_proposal
-        proposal(p, p.kappas, p.work_mass_transfer)
+        _mapped_proposal(p, p.kappas, p.work_mass_transfer)
         wp.launch(
             native_kernels.gate_transfer,
             dim=(n_boxes, n_particles),

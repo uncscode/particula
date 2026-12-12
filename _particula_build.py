@@ -5,19 +5,16 @@ No Git, network, simulation imports or source-tree writes are required.
 
 from __future__ import annotations
 
-import base64
-import csv
 import hashlib
-import io
 import json
 import os
 import tarfile
 import tempfile
-import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
 from flit_core import buildapi as flit
+from flit_core.wheel import WheelBuilder
 from particula_docs import MANIFEST, source_files, source_version
 from scripts.study_downloads import write_study_zip
 
@@ -90,55 +87,29 @@ def stage_docs(root: Path) -> None:
     )
 
 
-def add_locator(wheel: Path, locator: bytes) -> None:
-    """Add the independent lightweight module and its PEP 427 RECORD entry.
+class DocumentationWheel(WheelBuilder):
+    """Include the standalone locator before Flit writes the wheel RECORD."""
 
-    Flit packages one import package. A separate top-level locator is necessary
-    to avoid executing particula.__init__ when reading installed documentation.
-    Preserve every Flit file and its metadata, updating only RECORD.
-    """
-    temporary = wheel.with_suffix(".tmp")
-    with (
-        zipfile.ZipFile(wheel) as original,
-        zipfile.ZipFile(temporary, "w") as out,
-    ):
-        record_name = next(
-            n for n in original.namelist() if n.endswith(".dist-info/RECORD")
+    def copy_module(self):
+        """Write the normal package and locator in a single compression pass."""
+        super().copy_module()
+        self._add_file(
+            self.directory / "particula_docs.py", "particula_docs.py"
         )
-        records = list(
-            csv.reader(io.StringIO(original.read(record_name).decode()))
-        )
-        for entry in original.infolist():
-            if entry.filename != record_name:
-                out.writestr(entry, original.read(entry.filename))
-        entry = zipfile.ZipInfo(
-            "particula_docs.py", original.getinfo(record_name).date_time
-        )
-        entry.compress_type = zipfile.ZIP_DEFLATED
-        entry.external_attr = 0o100644 << 16
-        out.writestr(entry, locator)
-        digest = (
-            base64.urlsafe_b64encode(hashlib.sha256(locator).digest())
-            .rstrip(b"=")
-            .decode()
-        )
-        records.append(
-            ["particula_docs.py", f"sha256={digest}", str(len(locator))]
-        )
-        text = io.StringIO(newline="")
-        csv.writer(text, lineterminator="\n").writerows(records)
-        out.writestr(original.getinfo(record_name), text.getvalue().encode())
-    temporary.replace(wheel)
 
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
-    """Build an ordinary wheel with documentation, without changing checkout."""
+    """Build an ordinary Flit wheel with the bundled docs and locator."""
     output = Path(wheel_directory).resolve()
-    metadata = (
-        str(Path(metadata_directory).resolve()) if metadata_directory else None
-    )
     with staged_source(config_settings) as root:
         stage_docs(root)
-        name = flit.build_wheel(str(output), config_settings, metadata)
-        add_locator(output / name, (root / "particula_docs.py").read_bytes())
-    return name
+        # Publish the finished archive atomically, as Flit's frontend does.
+        with tempfile.TemporaryDirectory(dir=output) as temp:
+            wheel = Path(temp) / "bundle.whl"
+            with wheel.open("wb") as stream:
+                builder = DocumentationWheel.from_ini_path(
+                    root / "pyproject.toml", stream
+                )
+                builder.build()
+            os.replace(wheel, output / builder.wheel_filename)
+    return builder.wheel_filename

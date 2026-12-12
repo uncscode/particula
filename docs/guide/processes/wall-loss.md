@@ -548,3 +548,37 @@ Subclass `WallLossStrategy` in your own code or contribute a new strategy to par
 
 - [Condensation strategies](../../studies/examples/coupled-populations/index.md)
 - [Particle phase examples](../../studies/tutorials/building-an-aerosol/particles/index.md)
+
+## Wall deposition of statistical particles
+
+For a statistical parcel, the chamber law acts on each occupied flank of the
+fitted distribution. It uses the wet radius calculated from the flank's mean
+member masses and material densities. Charged chambers also use that flank's
+signed charge. This approximation resolves size-selective deposition between
+flanks. It samples the coefficient at one representative size within each flank.
+
+The default `WallLoss(strategy, statistical_survival="expected")` multiplies
+each physical multiplicity by `exp(-k * dt)`. A surviving flank retains its
+member masses. When its multiplicity reaches zero it can be retired. Set
+`statistical_survival="binomial"` for stochastic survival of individual physical
+members. This requires integral physical counts in each participating flank.
+A fitted row can have integer total multiplicity and fractional flank counts.
+For a flank with count `n` and survival probability `p`, binomial survival
+has mean `n*p` and variance `n*p*(1-p)`. Expected survival uses no random
+draws. Condensation, fractional coagulation and expected losses can all
+continue from fractional multiplicities. Each positive particle endpoint must carry at least
+`np.finfo(np.float64).tiny` members. A smaller positive survivor rejects the
+substep before any particle or gas update. A count that rounds to zero retires the flank.
+
+Binomial mode admits up to 2⁵³ physical members per flank. To bound sampling
+work on CPU and GPU, a step requires `n * min(p, 1-p) <= 65_536` per flank
+and can draw at most 131,072 rare outcomes there. Exceeding either bound
+rejects the substep with its gas, counts and random counters intact. Shorten
+the time interval when the bound is reached, or use expected survival when
+only the mean trajectory is needed.
+
+After `process.execute(...)`, `process.last_statistical_sink` contains physical
+`number`, `dry_species_mass` [kg, box × species], `water_mass` [kg], and
+signed `charge` in elementary charges. `gas_mass` [kg, box × gas] is zero
+for wall deposition. Values cover the substeps of that execute call.
+[GPU execution and restart](../gpu/support.md#statistical-sources-and-losses)

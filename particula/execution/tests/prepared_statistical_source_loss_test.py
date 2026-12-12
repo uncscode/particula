@@ -1,0 +1,267 @@
+"""Public statistical source and sink ownership, budgets and continuation."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+import warp as wp
+
+from particula.dynamics import Dilution, DilutionStrategy
+from particula.dynamics.tests.native_nucleation_test import fixture, runnable
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+from particula.particles import StatisticalParticleData
+from particula.particles.tests.statistical_particle_data_test import (
+    _build_test_aerosol,
+    _fit_test_population,
+    _make_singleton_fixture,
+)
+
+
+@pytest.fixture(params=["cpu", "cuda:0"])
+def device(request):
+    """Exercise Warp CPU and hardware CUDA whenever available."""
+    if request.param != "cpu" and not wp.is_cuda_available():
+        pytest.skip("physical CUDA unavailable")
+    return request.param
+
+
+def _assert_continuation_equal(left, right):
+    """Compare every source or sink state array and the evolving gas forcing."""
+    assert left.completed_steps == right.completed_steps
+    assert left.process == right.process
+    np.testing.assert_array_equal(
+        left.gas.concentration, right.gas.concentration
+    )
+    for (key, value), (key2, value2) in zip(
+        left.state, right.state, strict=True
+    ):
+        assert key == key2
+        np.testing.assert_array_equal(value, value2, err_msg=key)
+
+
+@pytest.mark.parametrize("mode", ["binomial", "expected"])
+def test_dilution_replay_and_absolute_sink_budget(device, tmp_path, mode):
+    """Dilution must account for flushed gas and reproduce each subsequent draw."""
+    resolved = _make_singleton_fixture()
+    resolved.population[0, :2] = [144, 192]
+    aerosol = _build_test_aerosol(_fit_test_population(resolved, capacity=4))
+    aerosol.gas.concentration[:] = [[2e-6], [5e-6]]
+    process = Dilution(DilutionStrategy(0.125), statistical_survival=mode)
+    before = aerosol.particles
+    with process.prepare(
+        aerosol, device=device, time_step=2, time=18, root_seed=82
+    ) as owner:
+        assert owner.process_diagnostics() is None
+        owner.step()
+        snapshot = owner.snapshot()
+        sink = owner.process_diagnostics()
+        np.testing.assert_allclose(
+            snapshot.particles.population.sum(axis=1) + sink["number"],
+            before.population.sum(axis=1),
+        )
+        np.testing.assert_allclose(
+            snapshot.particles.species_mass_inventory
+            + sink["dry_species_mass"],
+            before.species_mass_inventory,
+            rtol=2e-13,
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            snapshot.gas.concentration,
+            aerosol.gas.concentration * np.exp(-0.25),
+            atol=0,
+        )
+        np.testing.assert_allclose(
+            snapshot.gas.concentration * before.volume[:, None]
+            + sink["gas_mass"],
+            aerosol.gas.concentration * before.volume[:, None],
+            atol=0,
+        )
+        sink["number"][:] = -1
+        assert np.all(owner.process_diagnostics()["number"] >= 0)
+        path = tmp_path / "source-loss.npz"
+        owner.update_gas([4e-6])
+        owner.update_environment(temperature=296)
+        save_checkpoint(owner.checkpoint(), path)
+        saved = load_checkpoint(path)
+        with process.resume(saved, device=device) as copy:
+            assert copy.process_diagnostics() is None
+            assert copy.current_time == 20
+            copy.run(2)
+            owner.run(2)
+            _assert_continuation_equal(owner.checkpoint(), copy.checkpoint())
+        with pytest.raises(ValueError, match="clock"):
+            process.resume(replace(saved, completed_steps=10))
+        with pytest.raises(ValueError, match="original"):
+            Dilution(DilutionStrategy(0.25), statistical_survival=mode).resume(
+                saved
+            )
+
+
+def test_start_empty_source_charge_pulse_and_exact_restart(device, tmp_path):
+    """Mapped gas consumption and external injection use separate mass budgets."""
+    aerosol, config = fixture(capacity=8)
+    process = runnable(aerosol, config)
+    resolved = aerosol.particles
+    resolved.population[:] = 0
+    resolved.masses[:] = 0
+    aerosol.particles = StatisticalParticleData.from_resolved(
+        resolved,
+        species=("A", "B", "inert"),
+        capacity=8,
+        buffer_capacity=4,
+    )
+    with process.prepare(aerosol, device=device, time_step=1) as owner:
+        emitted = np.array([[1e-21, 3e-22, 0.0, 0.0]])
+        owner.emit([1.5], emitted, charge=-2, maximum_slot_weight=2)
+        assert owner.completed_steps == 0
+        pulse = owner.snapshot()
+        np.testing.assert_array_equal(
+            pulse.gas.concentration, aerosol.gas.concentration
+        )
+        np.testing.assert_allclose(pulse.particles.charge_inventory, [-3])
+        owner.step()
+        born = owner.snapshot()
+        assert born.particles.population.sum() > 1.5
+        gas_consumed = (
+            pulse.gas.concentration - born.gas.concentration
+        ) * resolved.volume[:, None]
+        for gas_index, particle_index in config.species_map.gas_to_particle:
+            np.testing.assert_allclose(
+                born.particles.species_mass_inventory[:, particle_index]
+                - pulse.particles.species_mass_inventory[:, particle_index],
+                gas_consumed[:, gas_index],
+                rtol=2e-12,
+                atol=1e-30,
+            )
+        path = tmp_path / "birth.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        with process.resume(load_checkpoint(path)) as resumed:
+            assert resumed.process_diagnostics() is None
+            resumed.step()
+            owner.step()
+            _assert_continuation_equal(owner.checkpoint(), resumed.checkpoint())
+
+
+def test_birth_growth_collision_handoff(device):
+    """A source point can grow, collide and retain its mapped material budgets."""
+    from particula.dynamics import (
+        ActivationNucleationStrategy,
+        BrownianCoagulationStrategy,
+        Coagulation,
+        Nucleation,
+        NucleationSourceConfig,
+    )
+    from particula.dynamics.condensation.tests.statistical_condensation_test import (
+        _make_case,
+        _wet_inventory,
+    )
+    from particula.dynamics.nucleation.nucleation_strategies import (
+        InjectionComposition,
+    )
+    from particula.dynamics.nucleation.species_mapping import (
+        NucleationSpeciesMap,
+    )
+
+    growth, aerosol, resolved = _make_case(pairs=((2, 0),))
+    sample, config = fixture()
+    source = runnable(sample, config)
+    resolved.particles.volume[:] = 1e-12
+    resolved.particles.population[:] = [[12, 20, 10, 8, 6]]
+    aerosol.particles = StatisticalParticleData.from_resolved(
+        resolved.particles,
+        species=("organic",),
+        water_index=1,
+        capacity=8,
+        buffer_capacity=8,
+    )
+    strategy = source.source_config.strategy
+    assert isinstance(strategy, ActivationNucleationStrategy)
+    # Use a stable seed under this vapor forcing so growth retains its charge.
+    strategy = replace(
+        strategy,
+        coefficient=1e-6,
+        injection_composition=InjectionComposition((0, 0, 30000)),
+    )
+    source = Nucleation(
+        NucleationSourceConfig(
+            strategy,
+            2,
+            NucleationSpeciesMap(tuple(aerosol.gas.name), ((2, 0),)),
+        ),
+        source.commit_config,
+    )
+
+    def material(state):
+        """Sum particle and mapped gas mass [kg] for each material."""
+        return (
+            _wet_inventory(state)
+            + state.gas.concentration[:, [2, 1]]
+            * state.particles.volume[:, None]
+        )
+
+    initial = material(aerosol)
+    with source.prepare(aerosol, device=device, time_step=1) as owner:
+        owner.step()
+        born = owner.snapshot()
+    assert born.particles.population.sum() > aerosol.particles.population.sum()
+    with growth.prepare(born, device=device, time_step=1e-4) as owner:
+        owner.step()
+        grown = owner.snapshot()
+    assert np.any(_wet_inventory(grown) != _wet_inventory(born))
+    np.testing.assert_allclose(
+        grown.particles.charge_inventory,
+        born.particles.charge_inventory,
+        atol=1e-12,
+    )
+    np.testing.assert_allclose(material(grown), initial, rtol=2e-12, atol=0)
+    collision = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    with collision.prepare(
+        grown, device=device, time_step=2.0, root_seed=9
+    ) as owner:
+        owner.step()
+        final = owner.snapshot()
+        assert owner.coagulation_diagnostics()["events"][0] > 0
+    assert final.particles.population.sum() < grown.particles.population.sum()
+    np.testing.assert_allclose(material(final), initial, rtol=2e-12, atol=0)
+    np.testing.assert_allclose(
+        final.particles.charge_inventory,
+        born.particles.charge_inventory,
+        atol=1e-12,
+    )
+
+
+def test_prepared_charged_wall_rejects_changed_field_on_resume(device):
+    """Changing the signed field changes the wall law used after restart."""
+    from copy import deepcopy
+
+    from particula.dynamics import WallLoss
+    from particula.dynamics.tests.statistical_loss_test import _wall_strategies
+
+    strategy = next(
+        item
+        for item in _wall_strategies()
+        if getattr(item, "chamber_geometry", None) == "rectangular"
+        and hasattr(item, "wall_electric_field")
+    )
+    strategy = deepcopy(strategy)
+    strategy.wall_electric_field = -125.0
+    wall = WallLoss(strategy)
+    aerosol = _build_test_aerosol(
+        _fit_test_population(_make_singleton_fixture(), capacity=4)
+    )
+    with wall.prepare(aerosol, device=device, time_step=300) as owner:
+        owner.step()
+        assert owner.process_diagnostics()["number"][0] > 0
+        assert not owner.process_diagnostics()["gas_mass"].any()
+        saved = owner.checkpoint()
+        with wall.resume(saved) as restored:
+            owner.step()
+            restored.step()
+            _assert_continuation_equal(
+                owner.checkpoint(), restored.checkpoint()
+            )
+        changed = deepcopy(strategy)
+        changed.wall_electric_field = (-125.0, 0.0, 0.0)
+        with pytest.raises(ValueError, match="original"):
+            WallLoss(changed).resume(saved)

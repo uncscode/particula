@@ -327,6 +327,22 @@ latent energy, and conservation residual. Other subsets and orderings fail
 closed. This migration rule retains old callers without creating a callback API
 or implicit host inspection or transfer.
 
+#### Keep a time series from resident diagnostics
+
+Each scheduled gas-concentration snapshot writes into the device output
+bound to that diagnostic registration. Saving the same output handle after
+several steps gives you several references to one buffer. Once the next
+diagnostic writes, those references all expose its latest sample.
+
+For a host time series, choose the observation steps first. At each one,
+finish the scheduled diagnostic, synchronize its work, and download a copy
+of the registered output before advancing again. Label the copy with that
+step's physical time. To check storage ownership, use two observation times
+with a known gas change in between and confirm that the first saved row
+still contains the earlier concentration. In a public prepared simulation,
+`simulation.diagnostics().gas_concentration` already supplies a detached
+host observation. [Prepared observations](prepared.md#state-forcing-and-observations)
+
 The closed schedule contains exactly these twelve node IDs:
 
 `communication`, `volume_evolution`, `environment_update`, `gas_update`,

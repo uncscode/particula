@@ -267,9 +267,17 @@ def _check_v3_field_schemas(packet, row_count, subgroup_count, species):
     dimensions = _get_packet_dimensions(row_count, subgroup_count, species)
     for key, (kind, axes) in _SCHEMA.items():
         field_array = packet[key]
-        if not isinstance(
-            field_array, np.ndarray
-        ) or field_array.shape != _get_field_shape(dimensions, axes):
+        if not isinstance(field_array, np.ndarray):
+            raise ValueError(f"invalid statistical shape for {key}")
+        if key == "shares":
+            if (
+                field_array.ndim != 3
+                or field_array.shape[0] != row_count
+                or not 3 <= field_array.shape[1] <= 255
+                or field_array.shape[2] != species + 1
+            ):
+                raise ValueError(f"invalid statistical shape for {key}")
+        elif field_array.shape != _get_field_shape(dimensions, axes):
             raise ValueError(f"invalid statistical shape for {key}")
         dtype_ok = (
             field_array.dtype.kind in "iu"
@@ -317,9 +325,12 @@ def _validate_v3_packet(packet, species):
         or np.any(packet["target"] <= 0)
     ):
         raise ValueError("invalid occupied statistical subgroup")
+    max_subgroups = packet["shares"].shape[1] + 1
     by_row = np.bincount(row, minlength=row_count)
-    if np.any((by_row < 1) | (by_row > 4)):
-        raise ValueError("each statistical row requires one to four subgroups")
+    if np.any((by_row < 1) | (by_row > max_subgroups)):
+        raise ValueError(
+            f"each statistical row requires one to {max_subgroups} subgroups"
+        )
     if (
         np.any(packet["free"] < 0)
         or np.any(packet["free"].sum(1, dtype=float) > 1)
@@ -528,6 +539,7 @@ class StatisticalParticleData:
         buffer_capacity=384,
         windows=None,
         attempts=20,
+        max_subgroups_per_row=None,
     ):
         """Fit tagged resolved slots in each box independently.
 
@@ -585,6 +597,14 @@ class StatisticalParticleData:
             or attempts < 0
         ):
             raise ValueError("attempts must be a nonnegative integer")
+        if max_subgroups_per_row is not None and (
+            isinstance(max_subgroups_per_row, bool)
+            or not isinstance(max_subgroups_per_row, Integral)
+            or not 4 <= int(max_subgroups_per_row) <= 256
+        ):
+            raise ValueError(
+                "max_subgroups_per_row must be an integer between 4 and 256"
+            )
         windows = tuple(WINDOWS if windows is None else windows)
         if not windows or not np.isfinite(windows).all() or min(windows) < 1:
             raise ValueError(
@@ -622,6 +642,7 @@ class StatisticalParticleData:
                     capacity,
                     windows,
                     attempts,
+                    max_subgroups_per_row=max_subgroups_per_row,
                 )
                 weight = np.full(len(packet["total"]), weight[0])
             boxes.append(
@@ -909,9 +930,10 @@ def _check_shares(packet, subgroups):
     if "exact_mass" in packet:
         present[:, :-1] = packet["exact_mass"] > 0
     shares = packet["shares"].astype(np.int64)
+    max_subgroups = shares.shape[1] + 1
     last = np.where(present, 65535 - shares.sum(1), 0)
     parts = np.concatenate((shares, last[:, None, :]), axis=1)
-    live = np.arange(4) < subgroups[:, None]
+    live = np.arange(max_subgroups) < subgroups[:, None]
     if (
         np.any(parts[~live])
         or np.any((parts > 0) & ~present[:, None, :])

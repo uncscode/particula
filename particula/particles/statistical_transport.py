@@ -141,6 +141,28 @@ def _get_shape_inventory(packet):
     return packet_ops.get_subgroup_inventory(packet)
 
 
+def _inspect_source_subgroups(sources):
+    """Return max subgroups per row and whether any row holds mixed charges."""
+    max_source_subgroups = 0
+    mixed_charge_rows = False
+    for box in sources:
+        row_arr = box.packet["row"].astype(np.intp)
+        if not len(row_arr):
+            continue
+        max_source_subgroups = max(
+            max_source_subgroups, int(np.bincount(row_arr).max())
+        )
+        charge_arr = box.packet["charge"].astype(np.int64)
+        n_rows_box = len(box.weight)
+        c_min = np.full(n_rows_box, np.iinfo(np.int64).max, dtype=np.int64)
+        c_max = np.full(n_rows_box, np.iinfo(np.int64).min, dtype=np.int64)
+        np.minimum.at(c_min, row_arr, charge_arr)
+        np.maximum.at(c_max, row_arr, charge_arr)
+        if np.any(c_min != c_max):
+            mixed_charge_rows = True
+    return max_source_subgroups, mixed_charge_rows
+
+
 class StatisticalParticleTransport:
     """Direct CPU transport over one or two owned statistical populations.
 
@@ -159,7 +181,7 @@ class StatisticalParticleTransport:
         *,
         boxes=None,
         diameter_ratio=1.10,
-        subgroups_per_row=8,
+        subgroups_per_row=None,
     ):
         """Start a transport session from one or two independent CPU fits.
 
@@ -170,6 +192,8 @@ class StatisticalParticleTransport:
             diameter_ratio: Maximum joint representative dry diameter ratio
                 for a newly mapped or merged row.
             subgroups_per_row: Compact subgroup limit in a newly formed row.
+                Defaults to ``max(8, max_source_subgroups_per_row)`` so
+                multi-charge rows are admitted without truncation.
 
         Returns:
             Independent session owning a copy of each source calibration.
@@ -182,9 +206,14 @@ class StatisticalParticleTransport:
             or not isinstance(diameter_ratio, Real)
             or not np.isfinite(diameter_ratio)
             or diameter_ratio < 1
-            or isinstance(subgroups_per_row, bool)
-            or not isinstance(subgroups_per_row, Integral)
-            or subgroups_per_row < 4
+            or (
+                subgroups_per_row is not None
+                and (
+                    isinstance(subgroups_per_row, bool)
+                    or not isinstance(subgroups_per_row, Integral)
+                    or subgroups_per_row < 4
+                )
+            )
         ):
             raise ValueError(
                 "require diameter ratio >= 1 and at least four subgroups"
@@ -212,6 +241,19 @@ class StatisticalParticleTransport:
             deepcopy(population.boxes[index])
             for population, index in zip(populations, boxes, strict=True)
         )
+        max_source_subgroups, mixed_charge_rows = _inspect_source_subgroups(
+            session._sources
+        )
+        if subgroups_per_row is None:
+            effective_limit = max(8, max_source_subgroups)
+        else:
+            effective_limit = int(subgroups_per_row)
+            if effective_limit < max_source_subgroups:
+                raise ValueError(
+                    f"subgroups_per_row ({effective_limit}) is below source "
+                    f"row occupancy ({max_source_subgroups})"
+                )
+        session._group_charges_in_rows = mixed_charge_rows
         session.species, session._columns = _get_material_map(
             populations, session._sources
         )
@@ -227,7 +269,7 @@ class StatisticalParticleTransport:
             for population in populations
         )
         session._ratio = float(diameter_ratio)
-        session._limit = int(subgroups_per_row)
+        session._limit = effective_limit
         session._source_species = tuple(
             population.species for population in populations
         )
@@ -309,10 +351,13 @@ class StatisticalParticleTransport:
             wet_volume, np.pi / 6 * np.array([2e-6, 1e-4]) ** 3
         ) * (self._water > 0)
         self._cloud = wet_tier > 0
+        class_columns = (
+            (wet_tier, self._masses.argmax(axis=1))
+            if self._group_charges_in_rows
+            else (self._charge, wet_tier, self._masses.argmax(axis=1))
+        )
         self._classes = np.unique(
-            np.column_stack(
-                (self._charge, wet_tier, self._masses.argmax(axis=1))
-            ),
+            np.column_stack(class_columns),
             axis=0,
             return_inverse=True,
         )[1].astype(np.int32)

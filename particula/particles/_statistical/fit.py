@@ -40,7 +40,16 @@ def _get_dry_mass_fraction_cdfs(mass, levels):
     return np.asarray(curves)
 
 
-def _fit_member_groups(data, density, registry, groups, split, rank_delta=None):
+def _fit_member_groups(
+    data,
+    density,
+    registry,
+    groups,
+    split,
+    rank_delta=None,
+    *,
+    max_subgroups_per_row=4,
+):
     """Fit subgroup mass triangles and calibrate composition within each row.
 
     Args:
@@ -54,6 +63,7 @@ def _fit_member_groups(data, density, registry, groups, split, rank_delta=None):
             populations.
         rank_delta: Optional previously calibrated fraction-quantile
             corrections (65, species).
+        max_subgroups_per_row: Upper bound on subgroups per row (at least 4).
 
     Returns:
         Calibrated row packet with subgroup membership, composition ranks,
@@ -68,6 +78,8 @@ def _fit_member_groups(data, density, registry, groups, split, rank_delta=None):
         np.concatenate(groups),
         counts,
         split,
+        charge=charge,
+        max_subgroups_per_row=max_subgroups_per_row,
     )
     packet = _fit_subgroup_triangles(
         mass,
@@ -100,6 +112,9 @@ def _adjust_member_groups(
     labels,
     ratio,
     attempts,
+    *,
+    include_charge=True,
+    max_subgroups_per_row=4,
 ):
     """Refit accepted split/merge proposals while guarding the diameter CDFs.
 
@@ -119,12 +134,16 @@ def _adjust_member_groups(
             within a row.
         attempts: Maximum number of direct split/merge attempts per feasible
             candidate.
+        include_charge: Whether rows are charge-pure boundaries.
+        max_subgroups_per_row: Upper bound on subgroups per row.
 
     Returns:
         The accepted packet after the attempt budget, or the input packet when
         no proposal improves the score.
     """
-    score = _DirectFitObjective(data, packet, ranks, labels, ratio)
+    score = _DirectFitObjective(
+        data, packet, ranks, labels, ratio, include_charge=include_charge
+    )
     metrics, error, observed, _ = score._get_curve_residuals(packet, groups)
     diameter_count = len(score.grid[0])
     sections = [
@@ -157,14 +176,20 @@ def _adjust_member_groups(
                 groups, error, observed, budget, rank_offset=stalls
             )
             if moves:
-                trial = _fit_member_groups(
-                    data,
-                    density,
-                    registry,
-                    proposed,
-                    split,
-                    packet["rank_delta"],
-                )
+                try:
+                    trial = _fit_member_groups(
+                        data,
+                        density,
+                        registry,
+                        proposed,
+                        split,
+                        packet["rank_delta"],
+                        max_subgroups_per_row=max_subgroups_per_row,
+                    )
+                except ValueError as exc:
+                    if "exceed max_subgroups_per_row" in str(exc):
+                        continue
+                    raise
                 trial_metrics, trial_errors, trial_observations, _ = (
                     score._get_curve_residuals(trial, proposed)
                 )
@@ -224,7 +249,16 @@ def _get_calibration_loss(packet, truth, gain, seeds, select_window):
     return np.mean(errors)
 
 
-def _fit_statistical_box(data, density, registry, budget, windows, attempts):
+def _fit_statistical_box(
+    data,
+    density,
+    registry,
+    budget,
+    windows,
+    attempts,
+    *,
+    max_subgroups_per_row=None,
+):
     """Select the mass window and diameter correction for one resolved box.
 
     Args:
@@ -237,6 +271,10 @@ def _fit_statistical_box(data, density, registry, budget, windows, attempts):
             mass.
         attempts: Maximum number of direct split/merge attempts per feasible
             candidate.
+        max_subgroups_per_row: Optional explicit upper bound on subgroups per
+            row (in ``4..256``). Defaults to 4 for neutral/bipolar fits that
+            separate charge by row, or expands automatically to keep
+            multi-charge ladders within the row budget.
 
     Returns:
         Fitted packet, selected maximum mass ratio and diameter correction
@@ -246,84 +284,128 @@ def _fit_statistical_box(data, density, registry, budget, windows, attempts):
     Raises:
         ValueError: No candidate mass window fits the available rows.
     """
-    mass, water, _ = data
+    mass, water, charge = data
     wet_diameter = np.cbrt(6 / np.pi * (mass @ (1 / density) + water / 1000))
     fraction = min(np.mean((wet_diameter >= 2e-6) & (water > 0)) / 0.08, 1.0)
     blend = fraction**2 * (3 - 2 * fraction)
     ranks = rankdata(mass, method="average", axis=0) / len(mass)
     coarse_reference = _get_dry_mass_fraction_cdfs(mass, LEVELS)
     fine_reference = _get_dry_mass_fraction_cdfs(mass, FINE_LEVELS)
-    candidates = []
-    for ratio in windows:
-        try:
-            order, counts, labels = _partition_members(
-                data, density, blend, ratio, ranks, budget
-            )
-        except ValueError as error:
-            if "Infeasible mass windows" in str(error):
-                continue
-            raise
-        groups = np.split(order, counts.cumsum()[:-1])
-        variants = []
-        for split in (False, True):
-            candidate = _fit_member_groups(
-                data, density, registry, groups, split
-            )
-            errors = [
-                np.abs(
-                    _get_dry_mass_fraction_cdfs(
-                        _draw_statistical_members(candidate, draw_seed)[0],
-                        LEVELS,
-                    )
-                    - coarse_reference
-                ).mean()
-                for draw_seed in (27811, 58687)
-            ]
-            variants.append((np.mean(errors), split, candidate))
-        _, split, packet = min(variants, key=lambda candidate: candidate[0])
-        packet = _adjust_member_groups(
-            data,
-            density,
-            registry,
-            groups,
-            split,
-            packet,
-            ranks,
-            labels,
-            ratio,
-            attempts,
-        )
 
-        gain = (
-            min(
+    n_charges = int(np.unique(charge).size)
+    # Multi-charge ladders (>3 distinct charge states) or explicit >4 subgroup
+    # budgets separate charge states into pure subgroups inside each size row
+    # so core row capacity (e.g. 512) is not multiplied by the charge ladder.
+    prefer_subgroup_charge = n_charges > 3 or (
+        max_subgroups_per_row is not None and max_subgroups_per_row > 4
+    )
+    effective_max_subgroups = (
+        int(max_subgroups_per_row)
+        if max_subgroups_per_row is not None
+        else max(4, min(256, n_charges))
+    )
+    charge_modes = (
+        (False, True)
+        if prefer_subgroup_charge
+        else ((True, False) if n_charges > 1 else (True,))
+    )
+    candidates = []
+    for include_charge in charge_modes:
+        mode_max_subgroups = 4 if include_charge else effective_max_subgroups
+        for ratio in windows:
+            try:
+                order, counts, labels = _partition_members(
+                    data,
+                    density,
+                    blend,
+                    ratio,
+                    ranks,
+                    budget,
+                    include_charge=include_charge,
+                )
+            except ValueError as error:
+                if "Infeasible mass windows" in str(
+                    error
+                ) or "insufficient row budget" in str(error):
+                    continue
+                raise
+            groups = np.split(order, counts.cumsum()[:-1])
+            variants = []
+            try:
+                for split in (False, True):
+                    candidate = _fit_member_groups(
+                        data,
+                        density,
+                        registry,
+                        groups,
+                        split,
+                        max_subgroups_per_row=mode_max_subgroups,
+                    )
+                    errors = [
+                        np.abs(
+                            _get_dry_mass_fraction_cdfs(
+                                _draw_statistical_members(candidate, draw_seed)[
+                                    0
+                                ],
+                                LEVELS,
+                            )
+                            - coarse_reference
+                        ).mean()
+                        for draw_seed in (27811, 58687)
+                    ]
+                    variants.append((np.mean(errors), split, candidate))
+            except ValueError as error:
+                if "exceed max_subgroups_per_row" in str(error):
+                    continue
+                raise
+            _, split, packet = min(variants, key=lambda candidate: candidate[0])
+            packet = _adjust_member_groups(
+                data,
+                density,
+                registry,
+                groups,
+                split,
+                packet,
+                ranks,
+                labels,
+                ratio,
+                attempts,
+                include_charge=include_charge,
+                max_subgroups_per_row=mode_max_subgroups,
+            )
+
+            gain = (
+                min(
+                    (
+                        _get_calibration_loss(
+                            packet,
+                            fine_reference,
+                            trial_gain,
+                            (29473, 37241),
+                            False,
+                        ),
+                        -trial_gain,
+                    )
+                    for trial_gain in (0, 0.25, 0.5, 0.75, 1)
+                )[1]
+                * -1
+            )
+            candidates.append(
                 (
                     _get_calibration_loss(
                         packet,
                         fine_reference,
-                        trial_gain,
-                        (29473, 37241),
-                        False,
+                        gain,
+                        (801011, 801017, 801019, 801029),
+                        True,
                     ),
-                    -trial_gain,
-                )
-                for trial_gain in (0, 0.25, 0.5, 0.75, 1)
-            )[1]
-            * -1
-        )
-        candidates.append(
-            (
-                _get_calibration_loss(
+                    ratio,
                     packet,
-                    fine_reference,
                     gain,
-                    (801011, 801017, 801019, 801029),
-                    True,
-                ),
-                ratio,
-                packet,
-                gain,
+                )
             )
-        )
+        if candidates:
+            break
     if not candidates:
         raise ValueError("No feasible mass window for the requested row budget")
     _, ratio, packet, gain = min(

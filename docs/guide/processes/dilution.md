@@ -176,3 +176,21 @@ pytest particula/dynamics/tests/dilution_test.py -q -Werror
 pytest particula/dynamics/tests/dilution_runnable_test.py -q -Werror
 pytest particula/dynamics/tests/dilution_exports_test.py -q -Werror
 ```
+
+## Dilution of a statistical parcel
+
+With `StatisticalParticleData`, the default `Dilution(strategy)` applies the
+same exponential survival factor to every physical multiplicity and every gas
+concentration. Dry and wet member masses stay attached to their surviving
+members. The box volume stays fixed. For example, one half-life removes half
+of every dry species inventory as well as half of each gas inventory. Particle
+endpoints follow the minimum positive count described under wall deposition.
+Gas concentrations follow float64 exponential decay through the subnormal range.
+
+Use `Dilution(strategy, statistical_survival="binomial")` to sample individual
+member survival when each participating flank has an integral count. Gas still
+follows the deterministic dilution law. After a native step, use
+`process.last_statistical_sink["gas_mass"]` to read removed kilograms per box
+and full-gas species. The analogous `dry_species_mass` ledger uses particle
+species order. Divide either by its box volume for kg/m³.
+[Survival modes and particle budgets](wall-loss.md#wall-deposition-of-statistical-particles)

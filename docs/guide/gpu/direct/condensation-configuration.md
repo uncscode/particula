@@ -41,6 +41,39 @@ only water exchanges with the particles. At 273.15 K a standalone refresh
 should return approximately `[100, 611.21]` Pa in the first box. The
 distinct pressures make a swapped model assignment visible before mass moves.
 
+### Test the vapor-pressure assignment at two temperatures
+
+Continue from the [two-species gas round trip](../transfers.md#verify-gas-species-identity-after-a-round-trip)
+with its device gas mirror, `gpu_gas`, and its ordered CPU input, `gas_data`.
+Refresh at freezing and again 10 K warmer before running a condensation step.
+The tracer column should hold its prescribed pressure while the water column
+responds to temperature.
+
+```python
+import warp as wp
+from particula.gpu.kernels.thermodynamics import (
+    ThermodynamicsConfig, refresh_vapor_pressure_gpu,
+)
+
+device = gpu_gas.concentration.device
+config = ThermodynamicsConfig(
+    modes=wp.array([0, 1], dtype=wp.int32, device=device),
+    parameters=wp.array([[100., 0., 0., 0.], [0., 0., 0., 0.]],
+                        dtype=wp.float64, device=device),
+    molar_mass_reference=wp.array(gas_data.molar_mass, dtype=wp.float64, device=device),
+)
+for temperature, water_pa in [(273.15, 611.21), (283.15, 1227.86)]:
+    refresh_vapor_pressure_gpu(
+        config, gpu_gas, wp.array([temperature], dtype=wp.float64, device=device),
+    )
+    np.testing.assert_allclose(gpu_gas.vapor_pressure.numpy()[0],
+                               [100., water_pa], rtol=0, atol=0.05)
+```
+
+A temperature response in the tracer column points to a misplaced model code.
+If both water values stay at the initial upload pressure, check that the
+refresh ran on the gas mirror whose values you downloaded.
+
 `condensation_step_gpu()` requires keyword-only `thermodynamics=` while
 preserving the positional `mass_transfer` slot. Its accepted temperature
 sources are a direct scalar, a direct same-device Warp array with shape

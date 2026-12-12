@@ -72,6 +72,37 @@ assert context.resolve(request) is adapter
 assert adapter.calls == 0
 ```
 
+### Check a combination of requested features
+
+When a calculation needs two capabilities together, test the combination
+before registering the run. A declaration for each feature individually
+does not establish support for using both in the same invocation. With the
+CPU device and process from the preceding example, this local catalogue
+illustrates the distinction using two example capability names.
+
+```python
+from particula.execution import Capability
+
+heat = Capability("latent_heat")
+surface = Capability("variable_surface")
+heat_only = CapabilityRequirements(frozenset({heat}))
+surface_only = CapabilityRequirements(frozenset({surface}))
+together = CapabilityRequirements(frozenset({heat, surface}))
+catalogue = CapabilityMatrix(frozenset({
+    CapabilityDeclaration(device, process, heat_only),
+    CapabilityDeclaration(device, process, surface_only),
+}))
+
+assert catalogue.supports(device, process, heat_only)
+assert catalogue.supports(device, process, surface_only)
+assert not catalogue.supports(device, process, together)
+```
+
+For a run that needs both, look for an adapter with a declaration for that
+exact combination. Retain both requirements when checking runtime and
+device availability. Passing an empty requirement set asks only whether
+the catalogue has any declaration for the process on that device.
+
 ## Availability and fallback boundaries
 
 `particula.execution.availability.resolve_availability()` is concrete-only. Its
