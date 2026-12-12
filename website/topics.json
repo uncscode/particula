@@ -1230,6 +1230,59 @@
   ],
   "resources": [
     {
+      "source": "docs/studies/literature/baker-alpha-pinene/index.md",
+      "title": "Gas signals calibrated on separate NO and HO₂ additions underestimated α-pinene aerosol mass in all three mixtures",
+      "topic": "chambers",
+      "also": [
+        "partitioning",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "baker-alpha-pinene",
+        "runs": [],
+        "companions": [
+          "docs/studies/literature/baker-alpha-pinene/evidence.md",
+          "docs/studies/literature/baker-alpha-pinene/methods.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/gas-chemistry.md",
+            "label": "Gas-phase reaction networks"
+          },
+          {
+            "target": "docs/guide/processes/condensation.md",
+            "label": "Gas–particle mass transfer"
+          }
+        ]
+      },
+      "tocFigure": "baker-alpha-pinene/toc.svg",
+      "tocSource": "scripts/baker_alpha_pinene_toc.py"
+    },
+    {
+      "source": "docs/studies/literature/baker-alpha-pinene/evidence.md",
+      "title": "What changes the interpretation of Baker’s chamber measurements?",
+      "topic": "chambers",
+      "also": [
+        "partitioning",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/baker-alpha-pinene/methods.md",
+      "title": "Data, calculations and reproducibility",
+      "topic": "chambers",
+      "also": [
+        "partitioning",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/validation/material-properties/optical-heating/illuminated_evaporation.py",
       "title": "How illumination warms and evaporates a wet aerosol",
       "topic": "optics",
