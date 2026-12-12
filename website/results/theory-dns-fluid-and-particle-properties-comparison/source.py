@@ -15,26 +15,30 @@
 # %% [markdown]
 # # Fluid and Particle Properties for Cloud Droplet Coagulation
 #
-# This notebook verifies the computations performed by the `Particula` library by comparing its results with those presented in the paper by Ayala et al. (2008). The comparisons focus on key parameters that influence cloud droplet coagulation processes, such as Reynolds number, inertia time, settling velocity, Stokes number, and scaled velocities.
-# **Objective:**
-# - To validate the accuracy of the `Particula` library in computing fluid and particle properties relevant to cloud droplet coagulation.
-# **Reference Tables:**
-# - **Table 2:** Provides values for Reynolds number, inertia time, settling velocity, and correction factors for different particle sizes.
-# - **Table 3:** Includes characteristic scales for cloud droplets, such as Stokes numbers and scaled velocities at various turbulent dissipation rates.
-#
-# **Reference Paper:**
-# Ayala, O., Rosa, B., Wang, L. P., & Grabowski, W. W. (2008). Effects of turbulence on the geometric collision rate of sedimenting droplets. Part 1. Results from direct numerical simulation. *New Journal of Physics*, 10. https://doi.org/10.1088/1367-2630/10/7/075015
-# By conducting this comparison, we aim to ensure that the `Particula` library produces reliable results that align with established literature, which is crucial for accurate simulations in aerosol science and cloud physics.
+# How closely do the inputs to a cloud-droplet collision model reproduce the
+# droplet and flow properties in Ayala et al. (2008)? Table 2 supplies the
+# particle Reynolds numbers and response times for six radii from 10 to 60 µm.
+# Table 3 puts those same droplets in three turbulence conditions. Checking
+# these quantities first helps locate a discrepancy before combining them
+# into a collision kernel. [Ayala et al., Part 1](https://doi.org/10.1088/1367-2630/10/7/075015)
 
 # %%
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import particula as par
-from IPython.display import display
+import polars as pl
 from particula import plotting
 
 plt.style.use("particula.default")
+
+
+def display(table):
+    """Show every row and full column labels in scripts and published tables."""
+    with pl.Config(
+        tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=60, tbl_width_chars=130
+    ):
+        print(table)
+
 
 # %% [markdown]
 # ## Model Equations and Parameters
@@ -143,13 +147,14 @@ particle_settling_velocity = (
 
 # %% [markdown]
 # ### Comparison of Paper Values and Computed Values
-# We compare the values from the paper with the computed values from the Particula library. This includes the Reynolds number, inertia time, and settling velocity.
 # #### Property comparison analysis
-# The plots below show the comparison between the values reported in Ayala et al. (2008) and the values computed using the `Particula` library. The percent errors are also calculated to quantify the discrepancies.
-# - **Reynolds Number (Re_p):** The Reynolds number is a dimensionless quantity representing the ratio of inertial forces to viscous forces acting on the particles. The comparison shows that the computed Reynolds numbers closely match the paper values, with minimal percent errors (typically less than a few percent), indicating accurate modeling of particle-fluid interactions.
-# - **Inertia Time (t_p):** The inertia time signifies how quickly a particle adjusts its velocity relative to the surrounding fluid. The computed inertia times align well with the paper values, validating the correctness of particle inertia calculations in `Particula`.
-# - **Settling Velocity:** This is the terminal velocity at which particles settle under gravity in a quiescent fluid. The computed settling velocities are in good agreement with the paper values, demonstrating accurate calculations of gravitational settling influenced by particle size and fluid properties.
-# Overall, the `Particula` library provides results consistent with established literature, affirming its reliability for simulating particle dynamics in atmospheric studies.
+#
+# Read the plots at a single radius. The reference settling speed is
+# reconstructed from the published particle Reynolds number, the droplet
+# diameter and the air kinematic viscosity. The two reference curves therefore
+# share information. In Particula the Reynolds number uses the iterative drag
+# solution, while the plotted settling speed uses the inertia-based calculation.
+# Their percentage departures from the references can differ at the same radius.
 
 # %%
 # Plot comparison
@@ -230,7 +235,7 @@ percent_error_velocity = (
 percent_error_f_re_p = 100 * (f_re_p - ao2008_f_re_p) / ao2008_f_re_p
 
 # Create DataFrame for Paper Values From Table 2
-paper_values_df = pd.DataFrame(
+paper_values_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "t_p (s)": ao2008_t_p,
@@ -244,7 +249,7 @@ display(paper_values_df)
 
 # print settling velocity in a table format
 # Create DataFrame for Particula Computed Values
-computed_values_df = pd.DataFrame(
+computed_values_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "t_p (s)": particle_inertia_time,
@@ -257,7 +262,7 @@ print("Particula Computed Values")
 display(computed_values_df)
 
 # Create a DataFrame for percent errors
-percent_errors_df = pd.DataFrame(
+percent_errors_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Percent Error in t_p (%)": percent_error_tp,
@@ -477,7 +482,7 @@ plt.show()
 
 # %%
 # Create DataFrame for Paper Values From Table 3 (Stokes Numbers)
-stokes_number_paper_df = pd.DataFrame(
+stokes_number_paper_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "St (10 cm^2/s^3)": st_ao2008[:, 0],
@@ -489,7 +494,7 @@ print("Paper Values From Table 3 (Stokes Numbers)")
 display(stokes_number_paper_df)
 
 # Create DataFrame for Particula Computed Stokes Numbers
-stokes_number_particula_df = pd.DataFrame(
+stokes_number_particula_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "St (10 cm^2/s^3)": stokes_number_10,
@@ -511,7 +516,7 @@ percent_error_stokes_number_400 = (
     100 * (stokes_number_400 - st_ao2008[:, 2]) / st_ao2008[:, 2]
 )
 
-percent_errors_stokes_df = pd.DataFrame(
+percent_errors_stokes_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Percent Error in St (10 cm^2/s^3)": percent_error_stokes_number_10,
@@ -525,7 +530,7 @@ display(percent_errors_stokes_df)
 
 # print ao2008 values
 # Create DataFrame for Paper Values From Table 3 (Scaled Velocities)
-sv_paper_df = pd.DataFrame(
+sv_paper_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Stokes Velocity (10 cm^2/s^3)": sv_ao2008[:, 0],
@@ -538,7 +543,7 @@ display(sv_paper_df)
 
 # print stokes velocity in a table format
 # Create DataFrame for Particula Computed Stokes Velocities
-sv_particula_df = pd.DataFrame(
+sv_particula_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Stokes Velocity (10 cm^2/s^3)": stokes_velocity_10,
@@ -560,7 +565,7 @@ percent_error_sv_400 = (
     100 * (stokes_velocity_400 - sv_ao2008[:, 2]) / sv_ao2008[:, 2]
 )
 
-percent_errors_sv_df = pd.DataFrame(
+percent_errors_sv_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Percent Error in Sv (10 cm^2/s^3)": percent_error_sv_10,
@@ -574,15 +579,20 @@ display(percent_errors_sv_df)
 # %% [markdown]
 # ### Summary of Notebook Comparisons
 #
-# Overall, the comparisons between the computed values from the `Particula` library and the values reported in Ayala et al. (2008) show good agreement. However, there are some errors observed in the calculations:
+# **Which input deserves a closer look?**
 #
-# - **Reynolds Number (Re_p):** The computed Reynolds numbers closely match the paper values, with percent errors typically less than a few percent. The maximum error observed is around 11.5%.
-# - **Inertia Time (t_p):** The computed inertia times align well with the paper values, with percent errors generally below 1.2%. The maximum error observed is around 1.19%.
-# - **Settling Velocity:** The computed settling velocities are in good agreement with the paper values, with percent errors typically less than 2.5%. The maximum error observed is around 2.49%.
-# - **Stokes Number (St):** The computed Stokes numbers show excellent agreement with the paper values across all particle sizes and turbulence levels. The percent errors are generally below 2.25%. The maximum error observed is around 2.24%.
-# - **Stokes Velocity (Sv):** The Stokes velocities also match closely with the paper values, with percent errors typically less than 1.86%. The maximum error observed is around 1.86%.
+# The largest Table 2 discrepancy is the particle Reynolds number at 40 µm.
+# Particula gives 0.947 against the tabulated 0.851, about 11.3% higher.
+# At that radius its settling speed is 17.79 cm/s against the reconstructed
+# 18.25 cm/s, about 2.5% lower. Start with the two drag calculations above
+# if those discrepancies matter for a subsequent collision calculation.
 #
-# These results validate the `Particula` library's capability to simulate particle dynamics accurately, with discrepancies observed in some cases.
+# Table 3 puts the 40 µm droplet near a change in response regime. At
+# 400 cm²/s³ its calculated Stokes number is 1.001 (tabulated 1.014), so
+# its response time is close to the Kolmogorov time. At 10 cm²/s³ it is
+# only 0.158 (tabulated 0.160), and the droplet can respond much faster
+# than that flow timescale. These comparisons check inputs to the kernel.
+# Pair clustering and relative motion require separate comparisons.
 
 # %% [markdown]
 # Return to the [equation and assumptions](../../../theory/dynamics/cloud-droplet-coagulation/droplet-coagulation-kernel-ayala2008.md#fluid-and-particle-timescales) used in this comparison.

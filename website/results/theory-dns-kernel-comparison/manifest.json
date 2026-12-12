@@ -1,30 +1,30 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.430348784007947,
-  "package_source_sha256": "dda9f771d7dba775ec8eff3790eab4f737822d66f62129d589af2ddc615c7e3f",
-  "scientific_source_sha256": "a7e98c2b354bfaeda771f76b298b00c6364276ab0f0d2bd6e62dbe5fe26d4f23",
+  "elapsed_seconds": 2.6098959849987295,
+  "package_source_sha256": "14cf9c23bb5a84f6d1a164b90bcd670efb23df79efce67e4d24c332cd34700b3",
+  "scientific_source_sha256": "8cce92a67d5e7a021a0f5c910a291c2779887fd0a97577b7e90bd84a6bce8b28",
   "input_sha256": {
     "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-dns.csv": "b02675a183672a3878015716ace6e527c3e375209ce6d078a7db5ff2aa52ba49",
     "docs/studies/validation/cloud-droplet-collisions/ayala2008-fig18a-model.csv": "30b2b8a199de7331b488b0799d521dac485a80a7b9013e3575a9ab4989e6befd"
   },
   "example": "theory-dns-kernel-comparison",
-  "fingerprint": "88578824eff54485a3edf737527b03a4b5bbabb7adf7398224750da6dc1863c8",
+  "fingerprint": "c72689445c4b760b17d29445a1cd3222153b105631d39f6cfce8eabd1f0ee861",
   "source": "docs/studies/validation/cloud-droplet-collisions/dns-kernel-comparison.py",
-  "revision": "f6c430b6d954ae40561176d1e4476596a8d27e16",
+  "revision": "986af22b5d995f5dda96804ed954671bda1442df",
   "package_dirty": false,
-  "executed_at": "2026-12-06T20:54:04.044238+00:00",
+  "executed_at": "2026-12-12T21:14:04.254756+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
     "particula": "0.4.1",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1",
-    "particula-distribution": "0.2.14"
+    "warp-lang": "1.11.1"
   },
   "outputs": [
     [],
@@ -36,15 +36,12 @@
     ],
     [
       {
-        "html": "<div>\n<style scoped>\n    .dataframe tbody tr th:only-of-type {\n        vertical-align: middle;\n    }\n\n    .dataframe tbody tr th {\n        vertical-align: top;\n    }\n\n    .dataframe thead th {\n        text-align: right;\n    }\n</style>\n<table border=\"1\" class=\"dataframe\">\n  <thead>\n    <tr style=\"text-align: right;\">\n      <th></th>\n      <th>Radius (\u00b5m)</th>\n      <th>DNS (cm\u00b3/s)</th>\n      <th>Published model (cm\u00b3/s)</th>\n      <th>Particula (cm\u00b3/s)</th>\n      <th>Particula vs DNS (%)</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <th>0</th>\n      <td>10.0</td>\n      <td>0.000577</td>\n      <td>0.000606</td>\n      <td>0.000593</td>\n      <td>2.705468</td>\n    </tr>\n    <tr>\n      <th>1</th>\n      <td>15.0</td>\n      <td>0.000663</td>\n      <td>0.000665</td>\n      <td>0.000648</td>\n      <td>-2.196341</td>\n    </tr>\n    <tr>\n      <th>2</th>\n      <td>20.0</td>\n      <td>0.000662</td>\n      <td>0.000639</td>\n      <td>0.000622</td>\n      <td>-6.117623</td>\n    </tr>\n    <tr>\n      <th>3</th>\n      <td>25.0</td>\n      <td>0.000588</td>\n      <td>0.000478</td>\n      <td>0.000463</td>\n      <td>-21.189848</td>\n    </tr>\n    <tr>\n      <th>4</th>\n      <td>27.5</td>\n      <td>0.000503</td>\n      <td>0.000323</td>\n      <td>0.000312</td>\n      <td>-37.908944</td>\n    </tr>\n    <tr>\n      <th>5</th>\n      <td>30.0</td>\n      <td>0.000337</td>\n      <td>0.000197</td>\n      <td>0.000192</td>\n      <td>-43.107243</td>\n    </tr>\n    <tr>\n      <th>6</th>\n      <td>32.5</td>\n      <td>0.000682</td>\n      <td>0.000423</td>\n      <td>0.000409</td>\n      <td>-39.989279</td>\n    </tr>\n    <tr>\n      <th>7</th>\n      <td>40.0</td>\n      <td>0.001972</td>\n      <td>0.001806</td>\n      <td>0.001751</td>\n      <td>-11.222586</td>\n    </tr>\n    <tr>\n      <th>8</th>\n      <td>50.0</td>\n      <td>0.004600</td>\n      <td>0.004905</td>\n      <td>0.004692</td>\n      <td>1.986130</td>\n    </tr>\n    <tr>\n      <th>9</th>\n      <td>60.0</td>\n      <td>0.009134</td>\n      <td>0.009882</td>\n      <td>0.009566</td>\n      <td>4.724400</td>\n    </tr>\n  </tbody>\n</table>\n</div>"
-      },
-      {
-        "text": "Mean absolute difference from the published curve: 3.44%\n"
+        "text": "shape: (10, 5)\n\u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n\u2502 Radius (\u00b5m) \u2506 DNS (cm\u00b3/s) \u2506 Published model (cm\u00b3/s) \u2506 Particula (cm\u00b3/s) \u2506 Particula vs DNS (%) \u2502\n\u2502 ---         \u2506 ---         \u2506 ---                     \u2506 ---               \u2506 ---                  \u2502\n\u2502 f64         \u2506 f64         \u2506 f64                     \u2506 f64               \u2506 f64                  \u2502\n\u255e\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u256a\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u256a\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u256a\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u256a\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2561\n\u2502 10.0        \u2506 0.000577    \u2506 0.000606                \u2506 0.000593          \u2506 2.705468             \u2502\n\u2502 15.0        \u2506 0.000663    \u2506 0.000665                \u2506 0.000648          \u2506 -2.196341            \u2502\n\u2502 20.0        \u2506 0.000662    \u2506 0.000639                \u2506 0.000622          \u2506 -6.117623            \u2502\n\u2502 25.0        \u2506 0.000588    \u2506 0.000478                \u2506 0.000463          \u2506 -21.189848           \u2502\n\u2502 27.5        \u2506 0.000503    \u2506 0.000323                \u2506 0.000312          \u2506 -37.908944           \u2502\n\u2502 30.0        \u2506 0.000337    \u2506 0.000197                \u2506 0.000192          \u2506 -43.107243           \u2502\n\u2502 32.5        \u2506 0.000682    \u2506 0.000423                \u2506 0.000409          \u2506 -39.989279           \u2502\n\u2502 40.0        \u2506 0.001972    \u2506 0.001806                \u2506 0.001751          \u2506 -11.222586           \u2502\n\u2502 50.0        \u2506 0.0046      \u2506 0.004905                \u2506 0.004692          \u2506 1.98613              \u2502\n\u2502 60.0        \u2506 0.009134    \u2506 0.009882                \u2506 0.009566          \u2506 4.7244               \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2534\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\nMean absolute difference from the published curve: 3.44%\n"
       }
     ]
   ],
   "files": {
-    "figure-3-1.png": "75bae30b1c655e271457325f89cf04273e98e3546eaa702b6efde57363b379a5",
-    "source.py": "97c3e24a4b9cd3e423f6275a938ef7c4ce22bc70387d1200af0a458d31102766"
+    "source.py": "55f712f2ff3eac3fdd69c087c1b0ab4a97dde67baf6cd354163fb2855491e15e",
+    "figure-3-1.png": "75bae30b1c655e271457325f89cf04273e98e3546eaa702b6efde57363b379a5"
   }
 }

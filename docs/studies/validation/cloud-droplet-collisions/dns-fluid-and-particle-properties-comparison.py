@@ -25,12 +25,20 @@
 # %%
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import particula as par
-from IPython.display import display
+import polars as pl
 from particula import plotting
 
 plt.style.use("particula.default")
+
+
+def display(table):
+    """Show every row and full column labels in scripts and published tables."""
+    with pl.Config(
+        tbl_rows=-1, tbl_cols=-1, fmt_str_lengths=60, tbl_width_chars=130
+    ):
+        print(table)
+
 
 # %% [markdown]
 # ## Model Equations and Parameters
@@ -227,7 +235,7 @@ percent_error_velocity = (
 percent_error_f_re_p = 100 * (f_re_p - ao2008_f_re_p) / ao2008_f_re_p
 
 # Create DataFrame for Paper Values From Table 2
-paper_values_df = pd.DataFrame(
+paper_values_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "t_p (s)": ao2008_t_p,
@@ -241,7 +249,7 @@ display(paper_values_df)
 
 # print settling velocity in a table format
 # Create DataFrame for Particula Computed Values
-computed_values_df = pd.DataFrame(
+computed_values_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "t_p (s)": particle_inertia_time,
@@ -254,7 +262,7 @@ print("Particula Computed Values")
 display(computed_values_df)
 
 # Create a DataFrame for percent errors
-percent_errors_df = pd.DataFrame(
+percent_errors_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Percent Error in t_p (%)": percent_error_tp,
@@ -474,7 +482,7 @@ plt.show()
 
 # %%
 # Create DataFrame for Paper Values From Table 3 (Stokes Numbers)
-stokes_number_paper_df = pd.DataFrame(
+stokes_number_paper_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "St (10 cm^2/s^3)": st_ao2008[:, 0],
@@ -486,7 +494,7 @@ print("Paper Values From Table 3 (Stokes Numbers)")
 display(stokes_number_paper_df)
 
 # Create DataFrame for Particula Computed Stokes Numbers
-stokes_number_particula_df = pd.DataFrame(
+stokes_number_particula_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "St (10 cm^2/s^3)": stokes_number_10,
@@ -508,7 +516,7 @@ percent_error_stokes_number_400 = (
     100 * (stokes_number_400 - st_ao2008[:, 2]) / st_ao2008[:, 2]
 )
 
-percent_errors_stokes_df = pd.DataFrame(
+percent_errors_stokes_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Percent Error in St (10 cm^2/s^3)": percent_error_stokes_number_10,
@@ -522,7 +530,7 @@ display(percent_errors_stokes_df)
 
 # print ao2008 values
 # Create DataFrame for Paper Values From Table 3 (Scaled Velocities)
-sv_paper_df = pd.DataFrame(
+sv_paper_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Stokes Velocity (10 cm^2/s^3)": sv_ao2008[:, 0],
@@ -535,7 +543,7 @@ display(sv_paper_df)
 
 # print stokes velocity in a table format
 # Create DataFrame for Particula Computed Stokes Velocities
-sv_particula_df = pd.DataFrame(
+sv_particula_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Stokes Velocity (10 cm^2/s^3)": stokes_velocity_10,
@@ -557,7 +565,7 @@ percent_error_sv_400 = (
     100 * (stokes_velocity_400 - sv_ao2008[:, 2]) / sv_ao2008[:, 2]
 )
 
-percent_errors_sv_df = pd.DataFrame(
+percent_errors_sv_df = pl.DataFrame(
     {
         "Radius (µm)": particle_radius * 1e6,
         "Percent Error in Sv (10 cm^2/s^3)": percent_error_sv_10,
