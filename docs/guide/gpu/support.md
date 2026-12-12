@@ -202,6 +202,8 @@ process adapters):
 | `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
 | `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 | `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
+| `GasChemistry` (RK23 or ROS3) | qualified | pending | pending | pending | qualified | pending | pending |
+| [`StatisticalChemistry`](../processes/resolved-chemistry.md#use-statistical-particles-on-the-cpu) (RK23) | qualified | pending | pending | pending | qualified | pending | pending |
 | Coupled `MassCondensation \| Coagulation` (prepared) | qualified (sequential) | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
 
 ## Adaptive statistical condensation

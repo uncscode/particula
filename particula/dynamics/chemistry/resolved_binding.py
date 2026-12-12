@@ -94,6 +94,28 @@ class ResolvedBinding:
         p, gas = aerosol.particles, aerosol.gas
         if p.distribution_type != "particle_resolved":
             raise ValueError("chemistry requires particle_resolved state")
+        return cls.from_materials(
+            mechanism, gas, p.density, particle_columns, gas_overrides
+        )
+
+    @classmethod
+    def from_materials(
+        cls, mechanism, gas, density, particle_columns, gas_overrides
+    ):
+        """Compile shared gas and wet material metadata without solver nodes.
+
+        Args:
+            mechanism: Version-two particle reaction mechanism.
+            gas: Ordered gas species and molar masses (kg/mol).
+            density: Solver material densities (kg/m³), including inert lanes.
+            particle_columns: Explicit mechanism ID to solver column mapping.
+            gas_overrides: Optional mechanism ID to gas name mapping.
+
+        Returns:
+            Immutable reaction tables in solver column order.
+        """
+        if mechanism.version != 2:
+            raise ValueError("particle chemistry requires version 2")
         names = tuple(gas.name)
         if len(set(names)) != len(names):
             raise ValueError("gas names must be unique")
@@ -107,7 +129,7 @@ class ResolvedBinding:
         overrides = {} if gas_overrides is None else dict(gas_overrides)
         if overrides.keys() - (species.keys() - materials):
             raise ValueError("gas overrides reference unknown species")
-        particle_masses = np.ones(p.n_species)
+        particle_masses = np.ones(len(density))
         n_gas = len(names)
         lanes = _resolve_columns(
             species,
@@ -136,7 +158,7 @@ class ResolvedBinding:
             mechanism,
             names,
             tuple(map(float, gas.molar_mass)),
-            tuple(map(float, p.density)),
+            tuple(map(float, density)),
             tuple(map(float, particle_masses)),
             tuple(lanes),
             layout(net),

@@ -80,7 +80,8 @@ class StatisticalCondensationLayout:
             water_index: Solver material lane for liquid water, default last.
             flank_intervals: Minimum integration intervals per fitted flank.
             quadrature: Node-compression mode: ``"flank"`` (rank-coarsened
-                subgroup flanks, default), ``"subgroup"`` (one node per
+                subgroup flanks, default), ``"rank"`` (all distinct fitted
+                chemistry ranks), ``"subgroup"`` (one node per
                 subgroup), or ``"row"`` (one node per ``(row, charge)`` class).
 
         Returns:
@@ -88,8 +89,10 @@ class StatisticalCondensationLayout:
             pad unequal boxes; all physical node arrays have float64 precision.
         """
         particles.validate_representation()
-        if quadrature not in ("flank", "subgroup", "row"):
-            raise ValueError("quadrature must be 'flank', 'subgroup', or 'row'")
+        if quadrature not in ("flank", "rank", "subgroup", "row"):
+            raise ValueError(
+                "quadrature must be 'flank', 'rank', 'subgroup' or 'row'"
+            )
         if water_index is None:
             water_index = particles.n_species
         if (
@@ -106,8 +109,11 @@ class StatisticalCondensationLayout:
         template = particles.copy()
 
         def _build_packet(raw_packet):
-            shape = _get_condensation_shape(raw_packet)
-            if quadrature != "flank":
+            """Decode one packet, preserving chemistry ranks when requested."""
+            shape = _get_condensation_shape(
+                raw_packet, max_ranks=None if quadrature == "rank" else 1
+            )
+            if quadrature in ("subgroup", "row"):
                 shape = compress_shape_packet(shape, mode=quadrature)
             return _refine_flanks(shape, flank_intervals)
 
