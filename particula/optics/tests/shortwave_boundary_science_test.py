@@ -22,7 +22,12 @@ RTOL = 2e-12
 def test_solar_irradiance_interpolates_nm_and_returns_density_per_m(
     monkeypatch,
 ):
-    """Check both slopes of a piecewise-linear spectrum and its SI Jacobian."""
+    """Check both slopes of a piecewise-linear spectrum and its SI Jacobian.
+
+    The synthetic spectrum uses the density units of the TSIS-1 reference
+    described by Coddington et al. (2021).
+    https://doi.org/10.1029/2020GL091709
+    """
     monkeypatch.setattr(
         solar,
         "_extraterrestrial",
@@ -38,7 +43,11 @@ def test_solar_irradiance_interpolates_nm_and_returns_density_per_m(
 
 
 def test_solar_band_energy_counts_fractional_native_bins(monkeypatch):
-    """Integrate native 1 nm bin means using explicit interval intersections."""
+    """Integrate synthetic 1 nm bin means by wavelength overlap.
+
+    Coddington et al. (2021) describe the TSIS-1 irradiance reference.
+    https://doi.org/10.1029/2020GL091709
+    """
     monkeypatch.setattr(
         solar,
         "_extraterrestrial",
@@ -85,7 +94,12 @@ def test_profile_grid_conserves_layer_depth_and_extends_by_pressure():
 def test_gas_band_equivalent_preserves_solar_weighted_column_transmission(
     monkeypatch,
 ):
-    """At each interface, average transmission across nodes of the same band."""
+    """At each interface, average transmission across nodes of the same band.
+
+    Gasteiger et al. (2014) describe the representative-wavelength method.
+    The manufactured nodes check Particula's solar-weighted vertical limit.
+    https://doi.org/10.1016/j.jqsrt.2014.06.024
+    """
     first_band = [400.0, 600.0]
     second_band = [600.0, 800.0]
     reference = {
@@ -148,12 +162,16 @@ def test_dot_retains_signed_horizontal_projection():
 
 
 def test_land_kernels_match_ross_li_in_two_closed_form_geometries():
-    """Check coincident oblique rays and finite overlap at vertical incidence."""
+    """Check coincident oblique rays and finite overlap at vertical incidence.
+
+    Lucht et al. (2000) give the RossThick and LiSparseReciprocal kernels.
+    https://doi.org/10.1109/36.841980
+    """
     # At equal 60 degree zenith angles in the same direction, xi and the
     # projected shadow separation vanish.
     actual = _land_kernels(np.array([0.5, 1.0]), np.array([0.5, 0.8]), 0.0)
     # For vertical incidence and a 3-4-5 direction, the normalized shadow
-    # separation in the overlap segment is 2/3 (Lucht et al., 2000).
+    # separation in the overlap segment is 2/3.
     angle = np.arctan2(3.0, 4.0)
     segment = np.arccos(2 / 3) - 2 * np.sqrt(5) / 9
     expected_vol = ((np.pi / 2 - angle) * 0.8 + 0.6) / 1.8 - np.pi / 4
@@ -167,7 +185,14 @@ def test_land_kernels_match_ross_li_in_two_closed_form_geometries():
 
 
 def test_shadow_matches_projected_gaussian_tail():
-    """Smith's masking term is the excess projected area of the slope tail."""
+    """Integrate the excess projected area of the normalized slope tail.
+
+    Heitz (2014), equation 69, gives the isotropic Beckmann result.
+    https://jcgt.org/published/0003/02/03/
+
+    Smith (1967) derives the Gaussian rough-surface shadowing model.
+    https://doi.org/10.1109/TAP.1967.1138991
+    """
     cosine = np.array([0.05, 0.2, 0.4])
     variance = 0.05
     expected = []
@@ -188,7 +213,12 @@ def test_shadow_matches_projected_gaussian_tail():
 
 
 def test_ocean_surface_glint_peak_scales_with_total_slope_variance():
-    """At nadir the flat-facet density is inversely proportional to variance."""
+    """At nadir the flat-facet density is inversely proportional to variance.
+
+    Cox and Munk (1954) give the wind-dependent clean-water mean-square
+    slopes used to compute the reference ratio.
+    https://doi.org/10.1364/JOSA.44.000838
+    """
     wavelength = np.array([425.0, 700.0]) * NM
     index = [1.35, 1.32]
     low = ocean_surface(wavelength, wind_speed=3.0, refractive_index=index)
