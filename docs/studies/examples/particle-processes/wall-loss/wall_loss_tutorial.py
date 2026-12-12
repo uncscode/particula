@@ -168,6 +168,13 @@ _ = plot_decay(
 # to the chosen spectrum and chamber dimensions. For a precise geometry
 # comparison, rerun both with the same internal step and refine it until
 # the difference between curves is stable.
+#
+# To add an upright cylinder of the same volume as the sphere, choose
+# radius R and set the height to 0.5236 m³ / (πR²). Pass a
+# `CylindricalWallLossStrategy` with that radius, height and the same
+# mixing coefficient to `run_wall_loss`. For a field experiment, first
+# [check all three geometries](wall_loss_builders_factory.py) with known
+# charges. The neutral runs here cannot reveal an electric field.
 
 # %%
 rectangular_strategy = par.dynamics.RectangularWallLossStrategy(

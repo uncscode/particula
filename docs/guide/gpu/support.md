@@ -239,7 +239,10 @@ device, evaluates native source configuration with host gas and environment,
 and commits mapped gas depletion and particle admission together. A loss
 owner keeps both particle counts and the full gas concentration array on the
 device. Each completed step observes per-box budgets on the host.
-The spherical chamber uses the native Debye-function approximation on each
+[Coupled wall laws](../processes/wall-loss.md#choosing-a-strategy-and-backend)
+use the same signed horizontal field configuration for resolved and statistical
+particles. Expected and binomial statistical survival support all three shapes.
+The original spherical chamber uses the native Debye-function approximation on each
 backend. In a spherical chamber qualification case, native CPU predicted
 0.079% fewer first-hour wall removals than Warp. The CUDA result agreed with
 independent quadrature for the same flank radii.

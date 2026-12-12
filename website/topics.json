@@ -2907,6 +2907,27 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/examples/particle-processes/wall-loss/coupled_wall_fit.py",
+      "title": "Can stronger mixing explain the loss of charged particles?",
+      "topic": "losses-deposition",
+      "also": [],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "examples-processes-wall-loss-coupled-wall-fit",
+        "runs": [
+          "examples-processes-wall-loss-coupled-wall-fit"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/processes/wall-loss.md",
+            "label": "Select a field axis and wall law"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/examples/particle-processes/wall-loss/rectangular_wall_loss_strategy.py",
       "title": "Track removal in a rectangular chamber",
       "topic": "losses-deposition",

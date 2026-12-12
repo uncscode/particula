@@ -164,10 +164,10 @@ class WarpStatisticalLoss:
         """Bind the initial shape geometry and resident extensive inventory.
 
         Args:
-            particles: Native statistical population.
-            device: Explicit Warp execution device.
-            stream_keys: Optional distinct unsigned 64-bit keys for physical
-                member sampling in logical parcel order.
+            particles (StatisticalParticleData): Native statistical population.
+            device (str or wp.Device): Explicit Warp execution device.
+            stream_keys (Sequence[int], optional): One distinct unsigned 64-bit
+                sampling key per box in logical parcel order.
         """
         self._layout = get_loss_layout(particles)
         self.device = str(wp.get_device(device))
@@ -272,16 +272,24 @@ class WarpStatisticalLoss:
         """Advance weighted survivors and atomically remove diluted gas.
 
         Args:
-            process: Configured native WallLoss or Dilution runnable.
-            temperature: Scalar or per-parcel temperature (K).
-            pressure: Scalar or per-parcel pressure (Pa).
-            time_step: Nonnegative physical duration (s).
-            gas_concentration: Resident, mutable fp64 array (box, gas) in kg/m³.
+            process (WallLoss or Dilution): Configured native loss runnable.
+            temperature (float or array): Gas temperature [K], scalar or one
+                value per box. Device arrays must use float64.
+            pressure (float or array): Gas pressure [Pa], scalar or one value
+                per box. Device arrays must use float64.
+            time_step (float): Finite nonnegative duration [s].
+            gas_concentration (wp.array): Contiguous float64 device array of
+                shape (boxes, gases) [kg/m³]. Only dilution modifies it.
 
         Returns:
-            Extensive per-box removed number, dry species mass, water mass,
-            signed charge and gas mass. The particle and gas states are
-            committed only after every box passes all checks.
+            sink (dict): Removed physical number, water mass [kg] and signed
+                charge [elementary charges] per box, plus dry species mass
+                [kg] by box and species and gas mass [kg] by box and gas.
+
+        Raises:
+            ValueError: For invalid forcing, configuration, inventory or
+                unsupported sampling conditions.
+            OverflowError: If a box exhausts its sampling counter.
         """
         duration = _cpu_batch.duration(time_step, 1)
         dilution = validate_process(process)

@@ -439,6 +439,22 @@
     "inputs": [],
     "full_canvas": true
   },
+  "examples-processes-wall-loss-coupled-wall-fit": {
+    "title": "Can stronger mixing explain the loss of charged particles?",
+    "source": "docs/studies/examples/particle-processes/wall-loss/coupled_wall_fit.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nfigure = plot_results(report)\nplt.show()",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
   "examples-processes-wall-loss-rectangular-wall-loss-strategy": {
     "title": "Track removal in a rectangular chamber",
     "source": "docs/studies/examples/particle-processes/wall-loss/rectangular_wall_loss_strategy.py",

@@ -881,6 +881,12 @@ def run_example(device: str = "cpu") -> ExampleRun:
 # inventory change is therefore an open-system response, not conservation error.
 # The checkpoint is then restarted and advanced once more; its forcing must
 # match exactly before that continuation begins.
+#
+# Each box starts with neutral particles and uses a neutral spherical wall.
+# For a field comparison, prescribe signed charges and configure
+# [uniform drift](../../../../guide/gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss)
+# in the wall request. A field alone cannot move uncharged particles.
+# Keep the geometry, axis and field fixed across a restart.
 
 
 # %%

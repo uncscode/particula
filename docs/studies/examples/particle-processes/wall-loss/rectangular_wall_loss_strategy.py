@@ -229,3 +229,9 @@ wall_loss_resolved = par.dynamics.RectangularWallLossStrategy(
 # measurement uncertainty. The [spherical example](spherical_wall_loss_strategy.py)
 # uses different geometry and duration; match those comparison choices explicitly
 # rather than attributing every difference to shape.
+#
+# For charged particles in a uniform horizontal field, use
+# `CoupledRectangularWallLossStrategy`. Set `field_axis="x"` for the first
+# dimension or `"y"` for the second and supply `wall_electric_field` in V/m.
+# The [charged chamber fit](coupled_wall_fit.py) keeps the charge classes
+# separate within each size bin before adding their surviving counts.

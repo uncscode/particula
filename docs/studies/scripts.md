@@ -38,6 +38,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Can Particula reproduce the cavity’s tracer circulation?](validation/prescribed-flow/cavity_replay.py)
 - [Can partitioning explain two measured isomer time histories?](literature/pinic-isomers/isomer_history.py)
 - [Can ship-track nitric acid predict the two marine events?](literature/sea2cloud-events/marine_history.py)
+- [Can stronger mixing explain the loss of charged particles?](examples/particle-processes/wall-loss/coupled_wall_fit.py)
 - [Can the timing of ascent change cloud activation at the same final height?](examples/thermodynamics/parcel-experiments/transient_parcel.py)
 - [Can vapor measurements separate slow diffusion from low volatility?](examples/experimental-design/evaporation.py)
 - [Capture and replay a native CUDA schedule](tutorials/working-with-gpu/resident/gpu_resident_graph_capture.py)
