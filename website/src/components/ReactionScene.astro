@@ -27,15 +27,10 @@ const routes = [
     <circle r="24" fill="currentColor" fill-opacity=".1" />
     {beads.map(([cx, cy]) => <circle {cx} {cy} r="5.5" fill="currentColor" />)}
   </g>)}
-  <g class="annotation" text-anchor="middle">
-    <text x="61" y="227">Precursor</text>
-    <text x="420" y="282">Products</text>
-  </g>
 </svg>
 <style>
   .reaction-scene { display: none; }
   :global([data-scene='pathways']) .reaction-scene { display: block; }
-  .annotation { fill: var(--sl-color-gray-2); font: 17px var(--sl-font); }
   .teal { color: var(--cloud-teal); }
   .gold { color: var(--cloud-dust); }
   .blue { color: var(--cloud-negative); }

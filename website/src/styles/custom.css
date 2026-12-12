@@ -29,9 +29,39 @@
 .hero { padding-block: 3rem 2rem; }
 .hero h1 { letter-spacing: -.045em; line-height: 1.05; max-width: 16ch; }
 .hero .tagline { max-width: 36rem; }
-/* Keep the cloud's wisps visible down the page, without horizontal overflow. */
-:root[data-has-hero] .main-frame { overflow-x: clip; }
+/* Let the dust scroll with the full homepage, including the study carousel. */
+:root[data-has-hero] .main-frame { position: relative; overflow-x: clip; isolation: isolate; }
 :root[data-has-hero] .sl-markdown-content { position: relative; z-index: 1; }
+:root[data-has-hero] .sl-link-card:not(:hover) {
+  background-color: color-mix(in srgb, var(--sl-color-bg) 95%, transparent);
+  border-color: color-mix(in srgb, var(--sl-color-text) 12%, transparent);
+}
+:root[data-has-hero] .sl-link-card {
+  border-radius: .85rem;
+  padding: 1.25rem;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 3%);
+}
+:root[data-has-hero] .sl-link-card a {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+}
+:root[data-has-hero] .sl-link-card a::after {
+  content: '';
+  order: -1;
+  flex: 0 0 1.6rem;
+  height: 1.6rem;
+  background: var(--sl-color-accent);
+  mask: var(--card-icon) center / contain no-repeat;
+}
+:root[data-has-hero] .sl-link-card {
+  [href$="/guide/"] { --card-icon: url('/particula/topic-icons/model.svg'); }
+  [href$="/studies/"] { --card-icon: url('/particula/topic-icons/research.svg'); }
+  [href$="/theory/"] { --card-icon: url('/particula/topic-icons/distribution.svg'); }
+  [href$="/api/"] { --card-icon: url('/particula/topic-icons/custom.svg'); }
+  [href$="/agent-plugins/"] { --card-icon: url('/particula/topic-icons/chip.svg'); }
+  [href$="/contribute/"] { --card-icon: url('/particula/topic-icons/exchange.svg'); }
+}
 .site-title img { width: auto; height: 1.75rem; }
 .sl-markdown-content details { border: 1px solid var(--sl-color-gray-5); border-radius: .55rem; padding: .8rem 1rem; margin-block: 1.4rem; }
 .sl-markdown-content details summary { cursor: pointer; font-weight: 600; }
