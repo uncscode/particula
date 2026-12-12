@@ -164,7 +164,7 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext)
 
 Retain the common collision sampler with optional ion rate work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L567-L672)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L600-L705)
 
 ## particula.execution.prepared_processes._compile_dilution
 
@@ -176,7 +176,7 @@ def _compile_dilution(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the native exponential dilution operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L485-L506)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L518-L539)
 
 ## particula.execution.prepared_processes._compile_process
 
@@ -188,7 +188,7 @@ def _compile_process(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Prepare a built-in through its explicit adapter contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L477-L482)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L510-L515)
 
 ## particula.execution.prepared_processes._compile_wall_loss
 
@@ -200,7 +200,19 @@ def _compile_wall_loss(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Bind the admitted neutral or charged wall-loss operation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L509-L547)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L542-L580)
+
+## particula.execution.prepared_processes._coupled_wall_plan
+
+*function*
+
+```python
+def _coupled_wall_plan(strategy, geometry)
+```
+
+Preserve the physical chamber, axis and signed field for restart.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L388-L405)
 
 ## particula.execution.prepared_processes._get_coagulation_mechanism
 
@@ -212,7 +224,7 @@ def _get_coagulation_mechanism(plan)
 
 Build the native device mechanism from a validated, immutable plan.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L550-L564)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L583-L597)
 
 ## particula.execution.prepared_processes._plan_coagulation
 
@@ -284,10 +296,10 @@ def _wall_loss_plan(strategy, *, statistical=False)
 
 Freeze physical geometry and charge inputs for a native wall strategy.
 
-Statistical kernels accept the native signed scalar field directly;
-resolved rectangular kernels receive the frozen vector form.
+Coupled films preserve the signed scalar and axis on both paths.
+Only the original charged rectangular kernel requires a vector.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L388-L474)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L408-L507)
 
 ## particula.execution.prepared_processes.configure_coagulation_work
 

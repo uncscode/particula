@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.3221969019996322,
+  "package_source_sha256": "b0bbb194dc727369b1060de37f6b2b6964ce7d94a86d6839d48f5bd6f164e656",
+  "scientific_source_sha256": "98e9a1dd8229baf71cbeea8d0603bfde45c9dadad7f0aa28da839c52c44f124a",
+  "input_sha256": {},
+  "example": "examples-processes-wall-loss-coupled-wall-fit",
+  "fingerprint": "654ed30d44eb6929c33b012536397fcc7b0a6fd0a7d91d3bdf15cdde6c82ba7a",
+  "source": "docs/studies/examples/particle-processes/wall-loss/coupled_wall_fit.py",
+  "revision": "be059de3d8451b951eebe6f5ff2804ee2e41eef9",
+  "package_dirty": false,
+  "executed_at": "2026-12-12T17:54:55.734688+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Neutral  k_e = 0.6384 s\u207b\u00b9  withheld total RMSE = 2.75 cm\u207b\u00b3\nCoupled  k_e = 0.0438 s\u207b\u00b9  withheld total RMSE = 0.40 cm\u207b\u00b3\n"
+      },
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "a23285251a4e917af3d944236362cf7be205d7ddcf6f7719e750bde5d6a0c12a",
+    "data.json": "ec60f39fae847b0510e6e99218eb2bf1a0db2465587867a6199b637f7557fe93",
+    "figure-5-1.png": "9043428c76a713bbff4100527399ddbafd6ca76c225b8e865643a08992172795"
+  },
+  "simulation_fingerprint": "d1f01c52a7e4f479a07bfb47beecd9ed77ef4421c7e7eed6770234d367482223"
+}

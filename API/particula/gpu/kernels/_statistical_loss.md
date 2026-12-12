@@ -14,7 +14,7 @@ Resident wet-flank survival, physical-member draws and sink inventories.
 _INVERSE_RESCALE = wp.constant(wp.float64(2.0 ** -512))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L40-L40)
 
 ## particula.gpu.kernels._statistical_loss._LOG_RESCALE
 
@@ -24,7 +24,7 @@ _INVERSE_RESCALE = wp.constant(wp.float64(2.0 ** -512))
 _LOG_RESCALE = wp.constant(wp.float64(512 * log(2.0)))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L39-L39)
 
 ## particula.gpu.kernels._statistical_loss._LOG_TWO
 
@@ -34,7 +34,7 @@ _LOG_RESCALE = wp.constant(wp.float64(512 * log(2.0)))
 _LOG_TWO = wp.constant(wp.float64(0.6931471805599453))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L38-L38)
 
 ## particula.gpu.kernels._statistical_loss._MAX_EXACT
 
@@ -44,7 +44,7 @@ _LOG_TWO = wp.constant(wp.float64(0.6931471805599453))
 _MAX_EXACT = wp.constant(wp.float64(2 ** 53))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L42-L42)
 
 ## particula.gpu.kernels._statistical_loss._MAX_GAPS
 
@@ -54,7 +54,7 @@ _MAX_EXACT = wp.constant(wp.float64(2 ** 53))
 _MAX_GAPS = wp.constant(MAX_BINOMIAL_GAPS)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L41-L41)
 
 ## particula.gpu.kernels._statistical_loss.Chamber
 
@@ -66,7 +66,7 @@ class Chamber
 
 Validated dilution rate or chamber dimensions and electric field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L44-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L45-L60)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.charged
 
@@ -76,7 +76,7 @@ Validated dilution rate or chamber dimensions and electric field.
 charged: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L51-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L52-L52)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.coefficient
 
@@ -86,7 +86,7 @@ charged: wp.int32
 coefficient: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L52-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L53-L53)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.eddy
 
@@ -96,7 +96,7 @@ coefficient: wp.float64
 eddy: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L53-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L54-L54)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.field
 
@@ -106,7 +106,7 @@ eddy: wp.float64
 field: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L59-L59)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.height
 
@@ -116,7 +116,7 @@ field: wp.float64
 height: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L58-L58)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.kind
 
@@ -126,7 +126,7 @@ height: wp.float64
 kind: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L48-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L49-L51)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.length
 
@@ -136,7 +136,7 @@ kind: wp.int32
 length: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L55-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L56-L56)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.radius
 
@@ -146,7 +146,7 @@ length: wp.float64
 radius: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L54-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L55-L55)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.scale
 
@@ -156,7 +156,7 @@ radius: wp.float64
 scale: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L60-L60)
 
 ### particula.gpu.kernels._statistical_loss.Chamber.width
 
@@ -166,7 +166,7 @@ scale: wp.float64
 width: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L56-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L57-L57)
 
 ## particula.gpu.kernels._statistical_loss._attenuate
 
@@ -178,7 +178,7 @@ def _attenuate(value: wp.float64, depth: wp.float64)
 
 Return the remaining quantity at the fp64 limit of survival.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L251-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L272-L283)
 
 ## particula.gpu.kernels._statistical_loss._sample_survival
 
@@ -190,7 +190,7 @@ def _sample_survival(count: wp.float64, depth: wp.float64, key: wp.uint64, start
 
 Sample the independent geometric gaps between rare outcomes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L215-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L236-L269)
 
 ## particula.gpu.kernels._statistical_loss._wall_rate
 
@@ -202,7 +202,7 @@ def _wall_rate(chamber: Chamber, temperature: wp.float64, pressure: wp.float64, 
 
 Return the native wet-member wall coefficient (s⁻¹) for one chamber.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L62-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L63-L148)
 
 ## particula.gpu.kernels._statistical_loss.apply_survival
 
@@ -214,7 +214,7 @@ def apply_survival(count: wp.array2d(dtype=wp.float64), depth: wp.array2d(dtype=
 
 Advance cohort multiplicity and retain per-member material.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L265-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L286-L309)
 
 ## particula.gpu.kernels._statistical_loss.gas_survival
 
@@ -226,7 +226,7 @@ def gas_survival(gas: wp.array2d(dtype=wp.float64), volume: wp.array(dtype=wp.fl
 
 Dilute resident gas and report removed gas mass (kg).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L327-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L348-L371)
 
 ## particula.gpu.kernels._statistical_loss.integrated_loss
 
@@ -238,7 +238,7 @@ def integrated_loss(chamber: Chamber, temperature: wp.array(dtype=wp.float64), p
 
 Evaluate integrated loss for each live flank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L130-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L151-L188)
 
 ## particula.gpu.kernels._statistical_loss.reduce_sink
 
@@ -250,7 +250,7 @@ def reduce_sink(count: wp.array2d(dtype=wp.float64), survivors: wp.array2d(dtype
 
 Sum the lost members, dry/wet materials and elementary charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L291-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L312-L345)
 
 ## particula.gpu.kernels._statistical_loss.reserve_tickets
 
@@ -262,4 +262,4 @@ def reserve_tickets(count: wp.array2d(dtype=wp.float64), depth: wp.array2d(dtype
 
 Reserve nonoverlapping per-cohort ticket ranges in stable slot order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L170-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_statistical_loss.py#L191-L233)

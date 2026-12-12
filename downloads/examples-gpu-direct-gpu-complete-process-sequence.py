@@ -607,6 +607,13 @@ def run_example(device: str = "cpu") -> ExampleRun:
 # lifecycle study adds an active source pulse and a per-process inventory
 # ledger. These before/after panels do not attribute changes to individual
 # processes or claim closed-system conservation in the presence of sinks.
+#
+# The sphere uses `mode="charged"` with a 0.05 V wall potential. Setting
+# the potential to zero still leaves image forces. To isolate a uniform
+# horizontal field, use [direct coupled loss](../../../../guide/gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss)
+# with `mode="coupled"`, `field_axis="x"`, a signed scalar field in V/m
+# and zero potential. Compare runs with the field on and off using the
+# same initial charges and random streams.
 
 
 # %%

@@ -26,6 +26,80 @@ coefficient).
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L1-L1)
 
+## particula.dynamics.properties.wall_loss_coefficient._FILM_NODES
+
+*attribute* · *module attribute*
+
+```python
+_FILM_NODES = _nodes + 1 / 2
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L110-L110)
+
+## particula.dynamics.properties.wall_loss_coefficient._FILM_WEIGHTS
+
+*attribute* · *module attribute*
+
+```python
+_FILM_WEIGHTS = _weights / 2
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L111-L111)
+
+## particula.dynamics.properties.wall_loss_coefficient._absorbing_face_velocities
+
+*function*
+
+```python
+def _absorbing_face_velocities(diffusion_speed: NDArray[np.float64], drift: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]
+```
+
+Return deposition speeds [m/s] on the low and high coordinate faces.
+
+Each absorbing film has resistance 1/u, with u the neutral one-face
+diffusion speed. For outward drift v the steady speed is v/(1-exp(-v/u)).
+Evaluate the collecting face first so even strong drift requires only
+negative exponential arguments. The sum equals |v| coth(|v|/(2u)).
+
+**Parameters**
+
+- `diffusion_speed` (`NDArray[np.float64]`) — Positive neutral speed u [m/s], shape (n,).
+- `drift` (`NDArray[np.float64]`) — Signed velocity toward the high coordinate [m/s], shape (n,).
+
+**Returns**
+
+- (`tuple[NDArray[np.float64], NDArray[np.float64]]`) — Low- and high-face speeds [m/s], each of shape (n,).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L160-L198)
+
+## particula.dynamics.properties.wall_loss_coefficient._curved_film_speed
+
+*function*
+
+```python
+def _curved_film_speed(speed: NDArray[np.float64], velocity: NDArray[np.float64], *, cylinder: bool) -> NDArray[np.float64]
+```
+
+Average the two-face law over opposing curved surface normals [m/s].
+
+For x equal to the absolute normal velocity divided by twice the
+neutral film speed, x*coth(x) splits into projected drift and a residual
+2x/expm1(2x). Beyond x=20 the residual is below 2e-16. Integrating only
+the remaining interval resolves the narrow arc near tangency even at
+very strong drift. Loop over nodes to bound memory for large populations.
+
+**Parameters**
+
+- `speed` (`NDArray[np.float64]`) — Neutral diffusion speed [m/s] for each particle, shape (n,).
+- `velocity` (`NDArray[np.float64]`) — Horizontal drift for a cylinder or resultant of drift and settling for a sphere [m/s], shape (n,).
+- `cylinder` (`bool`) — Average the cylinder side wall if true, else the sphere.
+
+**Returns**
+
+- (`NDArray[np.float64]`) — Mean deposition speeds [m/s], shape (n,).
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L114-L157)
+
 ## particula.dynamics.properties.wall_loss_coefficient.get_cylindrical_wall_loss_coefficient
 
 *function*
@@ -54,7 +128,7 @@ https://doi.org/10.1016/0021-8502(81)90036-7
 
 - (`Union[float, NDArray[np.float64]]`) — First-order loss coefficient [s^-1], broadcast over transport inputs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L321-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L415-L448)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient
 
@@ -105,7 +179,7 @@ References:
   SHAPE. J Aerosol Sci, 12(5).
   https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L107-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L201-L269)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_rectangle_wall_loss_coefficient_via_system_state
 
@@ -144,7 +218,7 @@ are also considered.
 >     SHAPE. In J Aerosol Sct (Vol. 12, Issue 5).
 >     https://doi.org/10.1016/0021-8502(81)90036-7
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L260-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L354-L412)
 
 ## particula.dynamics.properties.wall_loss_coefficient.get_spherical_wall_loss_coefficient
 
@@ -260,4 +334,4 @@ References:
   loss rates in vessels. Aerosol Science and Technology, 2(3), 303-309.
   https://doi.org/10.1080/02786828308958636
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L179-L256)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/properties/wall_loss_coefficient.py#L273-L350)

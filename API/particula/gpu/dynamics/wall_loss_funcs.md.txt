@@ -4,18 +4,10 @@
 
 Provide fp64 Warp wall-loss coefficient and private image-charge helpers.
 
-The helpers calculate Crump-Seinfeld spherical and rectangular chamber
-wall-loss coefficients in SI units [s^-1], plus private image-charge enhancement
-image-charge
-enhancement primitives with dimensionless outputs. Coulomb self-potential
-ratios are lower-clipped at -200, while image-charge exponents use the CPU
-diagonal/self-pair absolute-value calculation and clip to [-50, 50]. Private
-Field drift helpers resolve geometry-specific fields, calculate signed drift,
-and
-sanitize charged coefficients. They are composed by the direct fixed-shape
-wall-loss step for nonzero charged slots; zero-charge slots retain its neutral
-coefficient and RNG path. The helpers are device-only and have no public
-Validation contract; direct-step frozen preflight owns input validation.
+Neutral and coupled models use Brownian diffusion and gravitational
+settling. The coupled model includes a uniform horizontal field through
+the same absorbing films. The original charged model retains its image
+enhancement and separate drift. Direct preflight validates the inputs.
 
 Crump, J. G., & Seinfeld, J. H. (1981). Turbulent deposition and
 gravitational sedimentation of an aerosol in a vessel of arbitrary shape.
@@ -36,7 +28,7 @@ https://doi.org/10.1080/02786828308958636
 _CHARGED_DRIFT_LOWER_GUARD = wp.constant(wp.float64(1e-30))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L47-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L51-L51)
 
 ## particula.gpu.dynamics.wall_loss_funcs._COULOMB_RATIO_LOWER_LIMIT
 
@@ -44,6 +36,16 @@ _CHARGED_DRIFT_LOWER_GUARD = wp.constant(wp.float64(1e-30))
 
 ```python
 _COULOMB_RATIO_LOWER_LIMIT = wp.constant(wp.float64(-200.0))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L48-L48)
+
+## particula.gpu.dynamics.wall_loss_funcs._E
+
+*attribute* · *module attribute*
+
+```python
+_E = wp.constant(wp.float64(ELEMENTARY_CHARGE_VALUE))
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L44-L44)
@@ -56,7 +58,17 @@ _COULOMB_RATIO_LOWER_LIMIT = wp.constant(wp.float64(-200.0))
 _FLOAT64_MAX = wp.constant(wp.float64(1.7976931348623157e+308))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L48-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L52-L52)
+
+## particula.gpu.dynamics.wall_loss_funcs._FilmVector
+
+*attribute* · *module attribute*
+
+```python
+_FilmVector = wp.types.vector(length=32, dtype=wp.float64)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L40-L40)
 
 ## particula.gpu.dynamics.wall_loss_funcs._IMAGE_CHARGE_EXPONENT_LOWER_LIMIT
 
@@ -66,7 +78,7 @@ _FLOAT64_MAX = wp.constant(wp.float64(1.7976931348623157e+308))
 _IMAGE_CHARGE_EXPONENT_LOWER_LIMIT = wp.constant(wp.float64(-50.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L45-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L49-L49)
 
 ## particula.gpu.dynamics.wall_loss_funcs._IMAGE_CHARGE_EXPONENT_UPPER_LIMIT
 
@@ -76,7 +88,27 @@ _IMAGE_CHARGE_EXPONENT_LOWER_LIMIT = wp.constant(wp.float64(-50.0))
 _IMAGE_CHARGE_EXPONENT_UPPER_LIMIT = wp.constant(wp.float64(50.0))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L46-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L50-L50)
+
+## particula.gpu.dynamics.wall_loss_funcs._KB
+
+*attribute* · *module attribute*
+
+```python
+_KB = wp.constant(wp.float64(BOLTZMANN_CONSTANT))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L43-L43)
+
+## particula.gpu.dynamics.wall_loss_funcs._NODES
+
+*attribute* · *module attribute*
+
+```python
+_NODES = wp.constant(_FilmVector(*_FILM_NODES))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L41-L41)
 
 ## particula.gpu.dynamics.wall_loss_funcs._PI
 
@@ -86,7 +118,17 @@ _IMAGE_CHARGE_EXPONENT_UPPER_LIMIT = wp.constant(wp.float64(50.0))
 _PI = wp.constant(wp.float64(3.141592653589793))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L47-L47)
+
+## particula.gpu.dynamics.wall_loss_funcs._WEIGHTS
+
+*attribute* · *module attribute*
+
+```python
+_WEIGHTS = wp.constant(_FilmVector(*_FILM_WEIGHTS))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L42-L42)
 
 ## particula.gpu.dynamics.wall_loss_funcs._combine_charged_wall_loss_coefficient_wp
 
@@ -112,7 +154,7 @@ infinity map to the largest finite float64 value.
 
 - (`wp.float64`) — Finite nonnegative charged wall-loss coefficient in s^-1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L544-L569)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L632-L657)
 
 ## particula.gpu.dynamics.wall_loss_funcs._coulomb_self_potential_ratio_wp
 
@@ -142,7 +184,19 @@ preflight owns validation.
 
 - (`wp.float64`) — Dimensionless self-potential ratio, lower-clipped at -200.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L274-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L362-L402)
+
+## particula.gpu.dynamics.wall_loss_funcs._cylindrical_film_speed_wp
+
+*function*
+
+```python
+def _cylindrical_film_speed_wp(speed: wp.float64, drift: wp.float64) -> wp.float64
+```
+
+Average over side normals, resolving the narrow grazing-angle tail.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L278-L290)
 
 ## particula.gpu.dynamics.wall_loss_funcs._electric_field_drift_from_viscosity_wp
 
@@ -154,7 +208,7 @@ def _electric_field_drift_from_viscosity_wp(particle_radius: wp.float64, particl
 
 Calculate signed electric-field drift from precomputed viscosity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L510-L541)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L598-L629)
 
 ## particula.gpu.dynamics.wall_loss_funcs._electric_field_drift_wp
 
@@ -187,7 +241,7 @@ coefficient composition.
 
 - (`wp.float64`) — Signed electric-field drift contribution in s^-1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L457-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L545-L595)
 
 ## particula.gpu.dynamics.wall_loss_funcs._geometry_scale_wp
 
@@ -215,7 +269,7 @@ scale to match the CPU charged-wall-loss strategy.
 
 - (`wp.float64`) — Characteristic geometry scale in m without a lower-bound guard.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L366-L392)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L454-L480)
 
 ## particula.gpu.dynamics.wall_loss_funcs._image_charge_enhancement_wp
 
@@ -247,7 +301,7 @@ validation; direct-step preflight owns validation.
 
 - (`wp.float64`) — Dimensionless image-charge enhancement factor with a clipped exponent.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L317-L363)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L405-L451)
 
 ## particula.gpu.dynamics.wall_loss_funcs._resolve_rectangular_electric_field_wp
 
@@ -275,7 +329,7 @@ may therefore decrease or reverse the resolved field.
 
 - (`wp.float64`) — Signed resolved electric field in V/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L420-L454)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L508-L542)
 
 ## particula.gpu.dynamics.wall_loss_funcs._resolve_spherical_electric_field_wp
 
@@ -300,7 +354,42 @@ geometry scale. The supplied scalar field remains signed.
 
 - (`wp.float64`) — Signed resolved electric field in V/m.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L395-L417)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L483-L505)
+
+## particula.gpu.dynamics.wall_loss_funcs.coupled_wall_loss_coefficient_from_transport_wp
+
+*function*
+
+```python
+def coupled_wall_loss_coefficient_from_transport_wp(eddy: wp.float64, radius: wp.float64, density: wp.float64, temperature: wp.float64, viscosity: wp.float64, path: wp.float64, charge: wp.float64, field: wp.float64, geometry: wp.int32, chamber_radius: wp.float64, length: wp.float64, width: wp.float64, height: wp.float64) -> wp.float64
+```
+
+Return the uniform horizontal field loss [s⁻¹] on absorbing walls.
+
+The caller validates the scalar inputs and orients the box dimensions
+along the selected field axis. Unused geometry arguments can be zero.
+
+**Parameters**
+
+- `eddy` (`wp.float64`) — Positive near-wall eddy coefficient [s⁻¹].
+- `radius` (`wp.float64`) — Positive particle radius [m].
+- `density` (`wp.float64`) — Positive particle material density [kg/m³].
+- `temperature` (`wp.float64`) — Positive gas temperature [K].
+- `viscosity` (`wp.float64`) — Gas dynamic viscosity [Pa s].
+- `path` (`wp.float64`) — Molecular mean free path [m].
+- `charge` (`wp.float64`) — Signed number of elementary charges per particle.
+- `field` (`wp.float64`) — Signed horizontal electric field [V/m].
+- `geometry` (`wp.int32`) — Sphere (0), rectangular chamber (1) or upright cylinder (2).
+- `chamber_radius` (`wp.float64`) — Internal radius for a sphere or cylinder [m].
+- `length` (`wp.float64`) — Box dimension parallel to the field [m].
+- `width` (`wp.float64`) — Box dimension transverse to the field [m].
+- `height` (`wp.float64`) — Vertical extent of a box or cylinder [m].
+
+**Returns**
+
+- (`wp.float64`) — Whole-chamber loss coefficient [s⁻¹] for one particle.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L293-L359)
 
 ## particula.gpu.dynamics.wall_loss_funcs.rectangle_wall_loss_coefficient_from_transport_wp
 
@@ -312,7 +401,7 @@ def rectangle_wall_loss_coefficient_from_transport_wp(wall_eddy_diffusivity: wp.
 
 Calculate a rectangular coefficient from precomputed gas transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L226-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L230-L275)
 
 ## particula.gpu.dynamics.wall_loss_funcs.rectangle_wall_loss_coefficient_wp
 
@@ -331,7 +420,7 @@ input validation or charged-particle correction.
 
 **Parameters**
 
-- `wall_eddy_diffusivity` (`wp.float64`) — Wall eddy diffusivity in m^2/s.
+- `wall_eddy_diffusivity` (`wp.float64`) — Near-wall eddy coefficient in s⁻¹.
 - `particle_radius` (`wp.float64`) — Particle radius in m.
 - `particle_density` (`wp.float64`) — Particle material density in kg/m^3.
 - `temperature` (`wp.float64`) — Gas temperature in K.
@@ -350,7 +439,7 @@ input validation or charged-particle correction.
 
 - (`wp.float64`) — Neutral particle wall-loss coefficient in s^-1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L156-L223)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L160-L227)
 
 ## particula.gpu.dynamics.wall_loss_funcs.spherical_wall_loss_coefficient_from_transport_wp
 
@@ -362,7 +451,7 @@ def spherical_wall_loss_coefficient_from_transport_wp(wall_eddy_diffusivity: wp.
 
 Calculate a spherical coefficient from precomputed gas transport.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L115-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L119-L157)
 
 ## particula.gpu.dynamics.wall_loss_funcs.spherical_wall_loss_coefficient_wp
 
@@ -381,7 +470,7 @@ no public input validation or charged-particle correction.
 
 **Parameters**
 
-- `wall_eddy_diffusivity` (`wp.float64`) — Wall eddy diffusivity in m^2/s.
+- `wall_eddy_diffusivity` (`wp.float64`) — Near-wall eddy coefficient in s⁻¹.
 - `particle_radius` (`wp.float64`) — Particle radius in m.
 - `particle_density` (`wp.float64`) — Particle material density in kg/m^3.
 - `temperature` (`wp.float64`) — Gas temperature in K.
@@ -398,4 +487,4 @@ no public input validation or charged-particle correction.
 
 - (`wp.float64`) — Neutral particle wall-loss coefficient in s^-1.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L51-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/wall_loss_funcs.py#L55-L116)

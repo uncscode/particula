@@ -1,25 +1,27 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.1452184868976474,
-  "package_source_sha256": "001be23dd50c3f7ba20ddde65465cfc75d611fb3f1a6f0d76564ce3c10c3e81c",
+  "elapsed_seconds": 1.8830012739999802,
+  "package_source_sha256": "39614bab907f2c036afc4d11b8e11f3c9119e7258c555d07ff2b3a1479a9c624",
+  "scientific_source_sha256": "aa387a2e9dfd389457cf606bac2115ed4b602376f753ccb42b09f23d936dbb51",
   "input_sha256": {},
   "example": "examples-processes-wall-loss-wall-loss-builders-factory",
-  "fingerprint": "fd31eb57dd34c1f027d36f5cfe2152ace2133924432645db9d79830493b7dd6e",
-  "source": "docs/examples/processes/wall-loss/wall_loss_builders_factory.py",
-  "revision": "894f603509f47c3f35bbfa7c45f45752136e7d52",
-  "package_dirty": true,
-  "executed_at": "2026-11-16T01:27:31.038289+00:00",
+  "fingerprint": "5f2323db9a6821ee7cea654075f6eb2321eb861792fe2192d4adb68db8757ec4",
+  "source": "docs/studies/examples/particle-processes/wall-loss/wall_loss_builders_factory.py",
+  "revision": "69da5145b876777540724d8b267992ca86f0a4bb",
+  "package_dirty": false,
+  "executed_at": "2026-12-12T17:53:37.238441+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.2.14",
+    "particula": "0.4.1",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1"
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
   },
   "outputs": [
     [],
@@ -32,9 +34,14 @@
       {
         "text": "rectangular dims [m] (1.8, 1.5, 1.2)\ndistribution type particle_resolved\ndiffusivity [1/s] 3.333e-04\n"
       }
+    ],
+    [
+      {
+        "text": "coupled_rectangular [1/s] [5.60593186e-05 1.54340499e-05 5.60593186e-05] zero field [1/s] 1.5434049936564654e-05\ncoupled_spherical [1/s] [1.02194217e-04 1.87578192e-05 1.02194217e-04] zero field [1/s] 1.875781922315761e-05\ncoupled_cylindrical [1/s] [9.24253096e-05 1.87577701e-05 9.24253096e-05] zero field [1/s] 1.8757770129642102e-05\n"
+      }
     ]
   ],
   "files": {
-    "source.py": "54d36af76a651f262a376cb29cd0c5e0fa46d1bdd590cef23ef0e3887375d5a8"
+    "source.py": "7a85db80a5b5d56ee4b7de00c355adb3ba9be8e90c3dc0b36618d896e85af30e"
   }
 }

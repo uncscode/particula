@@ -37,6 +37,11 @@
 # move between gas and particles. The wall eddy parameter is 0.001 s⁻¹.
 # A sampling seed and an explicit wall-loss generator make the configured
 # realization repeatable, not statistically representative by themselves.
+#
+# All cycles share one neutral rectangular wall model. To test
+# [electric drift](../../particle-processes/wall-loss/coupled_wall_fit.py),
+# repeat the full sequence with the same charged seed and the field on
+# or off. Carry surviving charges between cycles along with particle masses.
 
 # %%
 import copy

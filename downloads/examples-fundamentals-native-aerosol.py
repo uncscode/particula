@@ -173,6 +173,11 @@ print("Runnable rate shape (boxes, slots):", box_rates.shape)
 # keep random streams associated with the boxes. Reuse the context to continue
 # those streams; a seed is not a request to restart them on every call. The printed
 # post-loss densities describe this realization, not an ensemble-average loss law.
+#
+# This sphere uses neutral deposition. For a charged aerosol, choose
+# a [wall model](../../../guide/processes/wall-loss.md#choosing-a-strategy-and-backend)
+# that matches the chamber field and keep `distribution_type="particle_resolved"`
+# so each representative retains or loses its entire count.
 
 # %%
 context = par.CPUExecutionContext(

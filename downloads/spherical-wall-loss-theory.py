@@ -16,6 +16,10 @@
 # validate those transport properties. A simpler sum of the limiting rates
 # illustrates why coupling matters: it predicts only 58.242% survival.
 #
+# Here “coupled” refers to settling and diffusion. The particles are
+# neutral. This CUDA comparison does not test the additional
+# [electric drift on curved walls](../../../guide/processes/wall-loss.md#electric-drift-on-curved-walls).
+#
 # Read [native particle data](../../../guide/data-model/index.md) and
 # [prepared CUDA simulations](../../../guide/gpu/prepared.md) first.
 # The full run requires CUDA, takes about two minutes on an RTX 5060, and never

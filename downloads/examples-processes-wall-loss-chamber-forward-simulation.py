@@ -364,3 +364,7 @@ plt.show()
 # separate numerical drift from physical loss. Compare those predictions with
 # size-resolved measurements and independent flow/geometry estimates before
 # attributing an observed change to wall loss or coagulation.
+#
+# The rectangular rate function here assumes neutral deposition. If both
+# charge signs occur at the same size, [compute their survival separately](coupled_wall_fit.py).
+# A mean charge of zero can conceal faster removal of both charged groups.

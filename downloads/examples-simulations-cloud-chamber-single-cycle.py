@@ -74,6 +74,11 @@ np.random.seed(100)  # reproducibility for sampling and wall-loss RNG
 # Keep this geometry distinct from the represented aerosol sample volume set
 # below: one controls the loss coefficients, the other converts particle counts
 # and gas concentration into an extensive inventory.
+#
+# These walls use neutral deposition. For a charged seed in a uniform
+# field, the [coupled box model](../../particle-processes/wall-loss/wall_loss_builders_factory.py)
+# takes the field along the 2 m length (x) or the 1 m width (y). Keep
+# the resolved population type and record the initial particle charges.
 
 # %%
 # Geometry (meters)
