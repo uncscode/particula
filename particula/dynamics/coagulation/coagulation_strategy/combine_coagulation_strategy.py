@@ -15,6 +15,9 @@ from typing import List, Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics.coagulation._optimized_cpu import (
+    validate_algorithm_mode,
+)
 from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
@@ -132,6 +135,7 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
         pressure: float,
         *,
         exclude_self_pairs: bool = False,
+        algorithm_mode: str = "optimized",
     ) -> Union[float, NDArray[np.float64]]:
         """Compute the total coagulation kernel by summing the kernels from all
         underlying strategies.
@@ -142,6 +146,8 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
             temperature: The temperature in Kelvin [K].
             pressure: The pressure in Pascals [Pa].
             exclude_self_pairs: Omit a resolved slot paired with itself.
+            algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+                ``"reference"``, forwarded to child strategies that support it.
 
         Returns:
             float or NDArray[np.float64]: The combined coagulation kernel,
@@ -158,10 +164,11 @@ class CombineCoagulationStrategy(CoagulationStrategyABC):
             # combined_strategy
             ```
         """
+        mode = validate_algorithm_mode(algorithm_mode)
         # Type narrowing: initialize as Union type to match return signature
         combined_kernel: Union[float, NDArray[np.float64]] = 0.0
         for strategy in self.strategies:
-            options = {}
+            options: dict[str, object] = {"algorithm_mode": mode}
             if exclude_self_pairs and "van_der_waals" in _thermal_mechanisms(
                 strategy
             ):

@@ -6,8 +6,22 @@ from typing import Union
 import numpy as np
 from numpy.typing import NDArray
 
+from particula.dynamics.coagulation._optimized_cpu import (
+    MODEL_CHAHL_2019,
+    MODEL_DYACHKOV_2007,
+    MODEL_GATTI_2008,
+    MODEL_GOPALAKRISHNAN_2012,
+    MODEL_HARD_SPHERE,
+    charged_kernel_matrix_optimized,
+    validate_algorithm_mode,
+)
 from particula.dynamics.coagulation.charged_kernel_strategy import (
     ChargedKernelStrategyABC,
+    CoulombDyachkov2007KernelStrategy,
+    CoulombGatti2008KernelStrategy,
+    CoulombGopalakrishnan2012KernelStrategy,
+    CoulumbChahl2019KernelStrategy,
+    HardSphereKernelStrategy,
 )
 from particula.particles.particle_data import ParticleData
 from particula.util.reduced_quantity import get_reduced_self_broadcast
@@ -15,11 +29,20 @@ from particula.util.reduced_quantity import get_reduced_self_broadcast
 from ._native_validation import native_kernel
 from .coagulation_strategy_abc import (
     CoagulationStrategyABC,
+    _get_charge,
     _get_mass,
     _get_radius,
 )
 
 logger = logging.getLogger("particula")
+
+_CHARGED_MODEL_IDS: dict[type[ChargedKernelStrategyABC], int] = {
+    HardSphereKernelStrategy: MODEL_HARD_SPHERE,
+    CoulombDyachkov2007KernelStrategy: MODEL_DYACHKOV_2007,
+    CoulombGatti2008KernelStrategy: MODEL_GATTI_2008,
+    CoulombGopalakrishnan2012KernelStrategy: MODEL_GOPALAKRISHNAN_2012,
+    CoulumbChahl2019KernelStrategy: MODEL_CHAHL_2019,
+}
 
 
 class ChargedCoagulationStrategy(CoagulationStrategyABC):
@@ -132,6 +155,8 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
         particle: ParticleData,
         temperature: float,
         pressure: float,
+        *,
+        algorithm_mode: str = "optimized",
     ) -> Union[float, NDArray[np.float64]]:
         """Compute the dimensioned coagulation kernel for charged particles.
 
@@ -144,6 +169,10 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
                 distribution, density, and concentration data.
             temperature: Float specifying the system temperature (K).
             pressure: Float specifying the system pressure (Pa).
+            algorithm_mode: Implementation mode: ``"optimized"`` (default,
+                algebraically equivalent fast path with per-particle transport
+                reuse, exact zero-charge-product limits, and tiled symmetric
+                evaluation) or ``"reference"`` (textbook step-by-step path).
 
         Returns:
             float or NDArray[np.float64]: The dimensioned coagulation
@@ -162,6 +191,31 @@ class ChargedCoagulationStrategy(CoagulationStrategyABC):
           Regime Collision Kernel from Mean First Passage Times." Aerosol
           Science and Technology, 46: 887-899, 2012.
         """
+        mode = validate_algorithm_mode(algorithm_mode)
+        model_id = _CHARGED_MODEL_IDS.get(type(self.kernel_strategy))
+        if (
+            mode == "optimized"
+            and model_id is not None
+            and "dimensionless" not in vars(self.kernel_strategy)
+            and "kernel" not in vars(self.kernel_strategy)
+            and "diffusive_knudsen" not in vars(self)
+            and "coulomb_potential_ratio" not in vars(self)
+            and "friction_factor" not in vars(self)
+            and "dimensionless_kernel" not in vars(self)
+        ):
+            optimized = charged_kernel_matrix_optimized(
+                model=model_id,
+                particle_radius=_get_radius(particle),
+                particle_mass=_get_mass(particle),
+                particle_charge=_get_charge(particle),
+                temperature=temperature,
+                pressure=pressure,
+            )
+            if optimized is not None:
+                return optimized
+
+        # Reference textbook implementation (also used for custom kernel
+        # strategies and fallback outside the qualified normal range).
         diffusive_knudsen = self.diffusive_knudsen(
             particle=particle, temperature=temperature, pressure=pressure
         )

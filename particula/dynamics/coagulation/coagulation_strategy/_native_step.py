@@ -16,6 +16,15 @@ from numpy.typing import NDArray
 
 from particula.dynamics.coagulation import charged_dimensional_kernel as laws
 from particula.dynamics.coagulation import charged_kernel_strategy as models
+from particula.dynamics.coagulation._optimized_cpu import (
+    MODEL_CHAHL_2019,
+    MODEL_DYACHKOV_2007,
+    MODEL_GATTI_2008,
+    MODEL_GOPALAKRISHNAN_2012,
+    MODEL_HARD_SPHERE,
+    build_optimized_charged_pair_evaluator,
+    validate_algorithm_mode,
+)
 from particula.dynamics.coagulation.particle_resolved_step import (
     particle_resolved_method,
 )
@@ -23,12 +32,38 @@ from particula.particles._population import slot_density, write_binned_density
 from particula.particles.particle_data import ParticleData
 
 from ._native_validation import (
+    _supports_algorithm_mode,
     _thermal_mechanisms,
     positive_scalar,
     validate_controls,
     validate_particle,
     validate_rate_kernel,
 )
+
+# Capture original module-level functions to detect test monkeypatching of
+# charged_dimensional_kernel before using the vectorized direct evaluator.
+_ORIG_CHARGED_LAWS: dict[Any, tuple[int, Any]] = {
+    models.HardSphereKernelStrategy: (
+        MODEL_HARD_SPHERE,
+        laws.get_hard_sphere_kernel_via_system_state,
+    ),
+    models.CoulombDyachkov2007KernelStrategy: (
+        MODEL_DYACHKOV_2007,
+        laws.get_coulomb_kernel_dyachkov2007_via_system_state,
+    ),
+    models.CoulombGatti2008KernelStrategy: (
+        MODEL_GATTI_2008,
+        laws.get_coulomb_kernel_gatti2008_via_system_state,
+    ),
+    models.CoulombGopalakrishnan2012KernelStrategy: (
+        MODEL_GOPALAKRISHNAN_2012,
+        laws.get_coulomb_kernel_gopalakrishnan2012_via_system_state,
+    ),
+    models.CoulumbChahl2019KernelStrategy: (
+        MODEL_CHAHL_2019,
+        laws.get_coulomb_kernel_chahl2019_via_system_state,
+    ),
+}
 
 
 def validate_edges(edges: Any) -> NDArray[np.float64]:
@@ -165,8 +200,73 @@ def _validate_storage(particle: ParticleData, resolved: bool) -> None:
             raise ValueError("native coagulation fields must not alias writers")
 
 
+def _call_strategy_kernel(
+    strategy: Any,
+    particle: ParticleData,
+    temperature: float,
+    pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
+    **options: Any,
+) -> Any:
+    """Call ``strategy.kernel``, forwarding ``algorithm_mode`` if supported."""
+    if _supports_algorithm_mode(strategy):
+        return strategy.kernel(
+            particle=particle,
+            temperature=temperature,
+            pressure=pressure,
+            algorithm_mode=algorithm_mode,
+            **options,
+        )
+    return strategy.kernel(
+        particle=particle,
+        temperature=temperature,
+        pressure=pressure,
+        **options,
+    )
+
+
+def net_rate_native(
+    strategy: Any,
+    particle: ParticleData,
+    temperature: float,
+    pressure: float,
+    *,
+    algorithm_mode: str = "optimized",
+) -> Any:
+    """Evaluate net coagulation rate (gain - loss) for ``algorithm_mode``."""
+    from .coagulation_strategy_abc import CoagulationStrategyABC
+
+    mode = validate_algorithm_mode(algorithm_mode)
+    validate_particle(particle, strategy.distribution_type)
+    kernel = _call_strategy_kernel(
+        strategy,
+        particle,
+        temperature,
+        pressure,
+        algorithm_mode=mode,
+    )
+    kernel_arr = np.atleast_1d(kernel)
+    if (
+        "loss_rate" not in vars(strategy)
+        and type(strategy).loss_rate is CoagulationStrategyABC.loss_rate
+    ):
+        loss_rate = strategy.loss_rate(
+            particle=particle, kernel=kernel_arr, algorithm_mode=mode
+        )
+    else:
+        loss_rate = strategy.loss_rate(particle=particle, kernel=kernel_arr)
+    gain_rate = strategy.gain_rate(particle=particle, kernel=kernel_arr)
+    return gain_rate - loss_rate
+
+
 def _direct_kernel(
-    strategy: Any, particle: ParticleData, temp: float, press: float
+    strategy: Any,
+    particle: ParticleData,
+    temp: float,
+    press: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> Any:
     """Retain the existing charged-model direct callback and fallback policy."""
     if not strategy.use_direct_kernel:
@@ -190,20 +290,39 @@ def _direct_kernel(
             laws.get_coulomb_kernel_chahl2019_via_system_state
         ),
     }
-    builder = mapping.get(type(getattr(strategy, "kernel_strategy", None)))
+    kernel_type = type(getattr(strategy, "kernel_strategy", None))
+    builder = mapping.get(kernel_type)
     if builder is None:
         logging.getLogger("particula").warning(
             "Direct kernel disabled for unsupported kernel strategy."
         )
         return None
-    return _build_direct_kernel_index_func(
-        particle.radii[0],
-        particle.total_mass[0],
-        particle.charge[0],
+    radii = particle.radii[0]
+    masses = particle.total_mass[0]
+    charges = particle.charge[0]
+    reference_func = _build_direct_kernel_index_func(
+        radii,
+        masses,
+        charges,
         builder,
         temp,
         press,
     )
+    if algorithm_mode == "optimized":
+        orig_entry = _ORIG_CHARGED_LAWS.get(kernel_type)
+        if orig_entry is not None and builder is orig_entry[1]:
+            fast_func = build_optimized_charged_pair_evaluator(
+                orig_entry[0],
+                radii,
+                masses,
+                charges,
+                temp,
+                press,
+                reference_func,
+            )
+            if fast_func is not None:
+                return fast_func
+    return reference_func
 
 
 def _merge(
@@ -261,12 +380,17 @@ def _merge(
     np.copyto(particle.charge, charge)
 
 
+_ORIG_PR_STEP = particle_resolved_method.get_particle_resolved_coagulation_step
+
+
 def _density_step(
     strategy: Any,
     particle: ParticleData,
     temperature: float,
     pressure: float,
     time_step: float,
+    *,
+    algorithm_mode: str = "optimized",
 ) -> ParticleData:
     """Stage the existing number update, retaining fixed masses and charge.
 
@@ -274,7 +398,23 @@ def _density_step(
     defects. This accepted PMF/PDF limitation is documented separately from
     the resolved merge's species/charge conservation contract.
     """
-    rate = np.asarray(strategy.net_rate(particle, temperature, pressure))
+    from .coagulation_strategy_abc import CoagulationStrategyABC
+
+    if (
+        "net_rate" not in vars(strategy)
+        and type(strategy).net_rate is CoagulationStrategyABC.net_rate
+    ):
+        rate = np.asarray(
+            net_rate_native(
+                strategy,
+                particle,
+                temperature,
+                pressure,
+                algorithm_mode=algorithm_mode,
+            )
+        )
+    else:
+        rate = np.asarray(strategy.net_rate(particle, temperature, pressure))
     if (
         rate.shape != (particle.n_particles,)
         or not np.issubdtype(rate.dtype, np.number)
@@ -300,8 +440,10 @@ def step_native(  # noqa: C901
     time_step: float,
     *,
     extension_fields=None,
+    algorithm_mode: str = "optimized",
 ) -> ParticleData:
     """Apply an admitted native step without changing process/RNG ownership."""
+    mode = validate_algorithm_mode(algorithm_mode)
     if extension_fields is not None:
         extension_fields.require_additive()
     kind = strategy.distribution_type
@@ -314,7 +456,12 @@ def step_native(  # noqa: C901
     _validate_storage(particle, resolved)
     if not resolved:
         return _density_step(
-            strategy, particle, temperature, pressure, time_step
+            strategy,
+            particle,
+            temperature,
+            pressure,
+            time_step,
+            algorithm_mode=mode,
         )
     validate_bin_controls(
         strategy.particle_resolved_radius,
@@ -349,6 +496,12 @@ def step_native(  # noqa: C901
         strategy.particle_resolved_bins_number,
         strategy.particle_resolved_bins_per_decade,
     )
+    step_fn = particle_resolved_method.get_particle_resolved_coagulation_step
+    mode_kwargs: dict[str, Any] = (
+        {"algorithm_mode": mode}
+        if step_fn is _ORIG_PR_STEP or mode != "optimized"
+        else {}
+    )
     if "van_der_waals" in _thermal_mechanisms(strategy):
         # A single radius can contain opposite charges. Bound each bin pair
         # with the actual pair rates, then sample those same matrix entries.
@@ -356,12 +509,17 @@ def step_native(  # noqa: C901
             raise ValueError(
                 "kernel radius edges must cover every active particle"
             )
-        actual = strategy.kernel(
-            material, temperature, pressure, exclude_self_pairs=True
+        actual = _call_strategy_kernel(
+            strategy,
+            material,
+            temperature,
+            pressure,
+            algorithm_mode=mode,
+            exclude_self_pairs=True,
         )
         if time_step == 0:
             return particle
-        pairs = particle_resolved_method.get_particle_resolved_coagulation_step(
+        pairs = step_fn(
             particle_radius=material.radii[0],
             kernel=actual,
             kernel_radius=edges,
@@ -369,19 +527,29 @@ def step_native(  # noqa: C901
             time_step=scaled_time,
             random_generator=strategy.random_generator,
             exact_pair_rates=actual,
+            **mode_kwargs,
         )
         _merge(particle, active, pairs, extension_fields)
         return particle
     binned = binned_kernel_data(material, edges)
     kernel = validate_rate_kernel(
-        binned, strategy.kernel(binned, temperature, pressure)
+        binned,
+        _call_strategy_kernel(
+            strategy,
+            binned,
+            temperature,
+            pressure,
+            algorithm_mode=mode,
+        ),
     )
     radii = binned.radii[0]
     order = np.argsort(radii)
     radii, kernel = radii[order], kernel[np.ix_(order, order)]
     if np.any(np.diff(radii) <= 0):
         raise ValueError("binned kernel radii must be strictly increasing")
-    direct = _direct_kernel(strategy, material, temperature, pressure)
+    direct = _direct_kernel(
+        strategy, material, temperature, pressure, algorithm_mode=mode
+    )
     if time_step == 0:
         return particle
     point_kernel: Any = None
@@ -395,7 +563,7 @@ def step_native(  # noqa: C901
 
         point_kernel = at_point
 
-    pairs = particle_resolved_method.get_particle_resolved_coagulation_step(
+    pairs = step_fn(
         particle_radius=material.radii[0],
         kernel=kernel,
         kernel_radius=radii,
@@ -404,6 +572,7 @@ def step_native(  # noqa: C901
         random_generator=strategy.random_generator,
         kernel_func=point_kernel,
         kernel_index_func=direct,
+        **mode_kwargs,
     )
     _merge(particle, active, pairs, extension_fields)
     return particle
