@@ -76,8 +76,8 @@ def test_singleton_reference(case):
     assert all(box.clock == 1.5 for box in particles.boxes)
 
 
-def test_nonlinear_mixing_retains_reactant_covariance():
-    """A+B production depends on mean A times B within each member."""
+def _get_mixed_bulk():
+    """Fit a varying reactant split with constant mass and density."""
     state, resolved, columns = experiment("bulk", equal=True)
     particles = state.particles
     fraction = np.linspace(0.05, 0.95, 144)
@@ -92,7 +92,27 @@ def test_nonlinear_mixing_retains_reactant_covariance():
     particles.masses = np.tile(mixture, (2, 1, 1)) * 1e-18
     particles.population = np.full((2, len(fraction)), 1e6)
     particles.charge = np.zeros_like(particles.population)
-    process = _fit(state, resolved, columns)
+    return state, _fit(state, resolved, columns)
+
+
+def _get_particle_growth(state, intervals=1):
+    """Map the first gas to inert core without altering reactant masses."""
+    from particula.particles.activity_strategies import ActivityIdealMolar
+
+    strategy = _make_condensation_strategy(CondensationIsothermal)
+    strategy.molar_mass = state.gas.molar_mass.copy()
+    strategy.activity_strategy = ActivityIdealMolar(
+        np.array([0.02, 0.03, 0.02, 0.01, 0.018])
+    )
+    strategy.species_map = CondensationSpeciesMap(
+        tuple(state.gas.name), ((0, 0),)
+    )
+    return MassCondensation(strategy, statistical_flank_intervals=intervals)
+
+
+def test_nonlinear_mixing_retains_reactant_covariance():
+    """A+B production depends on mean A times B within each member."""
+    state, process = _get_mixed_bulk()
     _, nodes = StatisticalCondensationLayout.from_particles(
         state.particles, quadrature="rank"
     )
@@ -166,8 +186,8 @@ def test_gas_only_preserves_the_fitted_population(method):
     assert state.particles.boxes is boxes
 
 
-def test_gas_chemistry_then_growth():
-    """Sequential condensation consumes the accepted gas concentration."""
+def _get_gas_growth():
+    """Bind a precursor reaction and a single condensable product."""
     state = _make_statistical_aerosol()
     state.gas.molar_mass[1] = state.gas.molar_mass[0]
     state.gas.name[1] = "precursor"
@@ -197,6 +217,12 @@ def test_gas_chemistry_then_growth():
         strategy,
         statistical_water_index=1,
     )
+    return state, chemistry, growth
+
+
+def test_gas_chemistry_then_growth():
+    """Sequential condensation consumes the accepted gas concentration."""
+    state, chemistry, growth = _get_gas_growth()
     initial = state.particles.species_mass_inventory.copy()
     gas = state.gas.concentration.copy()
     (chemistry | growth).execute(state, 0.01)

@@ -345,6 +345,37 @@ resume performs owner-specific configuration and state validation before use.
 These strict compatibility checks do not replace retaining the exact code and
 inputs of a research study, especially with a modified development checkout.
 
+## Statistical CPU cycles
+
+For a fitted aerosol, pass an ordered runnable sequence to
+`particula.execution.cpu_simulation.CPUSimulation`. A cycle stages all
+boxes, gas concentrations, buffers and random counters together. Each
+operator sees the preceding operator's accepted output at the same cycle
+start time. A failure leaves the entire cycle uncommitted. Use
+`update_statistical_forcing` between calls to `step` to change temperature
+(K), pressure (Pa), saturation ratios or full gas concentrations (kg/m³).
+The next CPU checkpoint includes those updates.
+
+To carry an [ion inventory](../gpu/prepared.md#ions-with-statistical-particles)
+automatically, pass `statistical_coupling=StatisticalCoupling(ions=inventory,
+kinetics=StatisticalIonConfig())`. Both classes live in
+`particula.execution.statistical_coupling`. Reserve the two attached-ion
+material columns outside reaction, nucleation and condensation maps.
+Dilution attenuates the separate pools along with the gas. Ion kinetics
+run after the ordered aerosol processes. Omit `kinetics` for passive pools.
+Read `simulation.ion_inventory` for detached free and neutral counts.
+The CPU checkpoint stores these separately from attached material, along
+with the physical box IDs, material registry, kinetics and transfer rates.
+Resume with the original ordered runnable sequence.
+
+For closed [particle exchange](../gpu/support.md#closed-statistical-exchange),
+pass a `StatisticalExchange` as the `exchange` field of `StatisticalCoupling`.
+This final operation transfers aerosol and any remaining ion pools together.
+The clock advances once for the cycle, including a shortened final step.
+
+For fixed-capacity Warp execution with the same ion and exchange controls,
+see [coupled statistical cycles](../gpu/prepared.md#coupled-statistical-cycles).
+
 ## Observe and restart prepared GPU runs
 
 Given a supported `process` and native `aerosol`, explicitly choose downloads:

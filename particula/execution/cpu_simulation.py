@@ -15,6 +15,10 @@ from particula import _cpu_batch
 from particula.aerosol import Aerosol
 from particula.execution.cpu_configuration import cpu_process_identity
 from particula.execution.cpu_context import CPUExecutionContext
+from particula.execution.statistical_coupling import StatisticalCoupling
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
 from particula.runnable import RunnableSequence
 
 
@@ -98,9 +102,39 @@ class CPUSimulation:
         time=0.0,
         root_seed=0,
         box_ids=None,
+        statistical_coupling=None,
     ):
-        """Validate built-in processes and detach state/configuration."""
-        _cpu_batch.validate(aerosol)
+        """Validate built-in processes and detach state/configuration.
+
+        Args:
+            aerosol: Native CPU aerosol at the initial boundary.
+            process: Native runnable or ordered sequence.
+            time_step: Maximum duration per accepted cycle in seconds.
+            time: Initial absolute time in seconds.
+            root_seed: Root of the CPU execution context streams. Statistical
+                particle samplers retain their own checkpointed counters.
+            box_ids: Context stream names in storage order. Statistical boxes
+                default to the string forms of their physical IDs.
+            statistical_coupling: Optional StatisticalCoupling for a fitted
+                population. Ion kinetics precede end-of-cycle exchange.
+        """
+        self._coupling = None
+        if isinstance(
+            getattr(aerosol, "particles", None), StatisticalParticleData
+        ):
+            if statistical_coupling is None:
+                statistical_coupling = StatisticalCoupling()
+            if type(statistical_coupling) is not StatisticalCoupling:
+                raise TypeError("expected StatisticalCoupling")
+            self._coupling = deepcopy(statistical_coupling)
+            if box_ids is None:
+                box_ids = tuple(map(str, aerosol.particles.box_ids))
+        else:
+            if statistical_coupling is not None:
+                raise TypeError(
+                    "statistical coupling requires statistical particles"
+                )
+            _cpu_batch.validate(aerosol)
         leaves = (
             tuple(process._leaf_processes())
             if isinstance(process, RunnableSequence)
@@ -111,6 +145,9 @@ class CPUSimulation:
             raise ValueError(
                 "CPU restart profile requires native built-in runnables"
             )
+        if self._coupling is not None:
+            self._coupling.validate(aerosol, leaves, time_step)
+            self._plans += (self._coupling.identity(aerosol.particles),)
         self._processes = deepcopy(leaves)
         self._state = _cpu_batch.detached(aerosol)
         self._time = _cpu_batch.duration(time, 1)
@@ -144,13 +181,18 @@ class CPUSimulation:
         candidate = _cpu_batch.detached(self._state)
         context = deepcopy(self._context)
         processes = deepcopy(self._processes)
-        for process in processes:
-            result = process.execute(candidate, duration, context=context)
-            if result is not candidate:
-                raise ValueError(
-                    "CPU process replaced native state unexpectedly"
-                )
-        _cpu_batch.validate(candidate)
+        if self._coupling is not None:
+            self._coupling = self._coupling.advance(
+                candidate, processes, context, duration, self.time
+            )
+        else:
+            for process in processes:
+                result = process.execute(candidate, duration, context=context)
+                if result is not candidate:
+                    raise ValueError(
+                        "CPU process replaced native state unexpectedly"
+                    )
+            _cpu_batch.validate(candidate)
         self._state, self._context, self._processes = (
             candidate,
             context,
@@ -162,6 +204,78 @@ class CPUSimulation:
         self.completed_steps += 1
         return self.time
 
+    def update_statistical_forcing(
+        self,
+        *,
+        temperature=None,
+        pressure=None,
+        saturation_ratio=None,
+        concentration=None,
+    ):
+        """Replace statistical box forcing atomically between CPU cycles.
+
+        Args:
+            temperature: Scalar or per-box absolute temperature in K.
+            pressure: Scalar or per-box pressure in Pa.
+            saturation_ratio: Values broadcast to (boxes, gas species).
+            concentration: Full-gas concentrations in kg/m³ in native order.
+
+        Raises:
+            ValueError: Missing, invalid or unsupported forcing. No fields
+                are published when a coupled process rejects the update.
+        """
+        from particula.execution.prepared_updates import forcing_array
+
+        if self._coupling is None:
+            raise ValueError("requires a statistical CPU simulation")
+        if all(
+            value is None
+            for value in (
+                temperature,
+                pressure,
+                saturation_ratio,
+                concentration,
+            )
+        ):
+            raise ValueError("supply at least one forcing field")
+        candidate = _cpu_batch.detached(self._state)
+        for target, value, name, positive in (
+            (
+                candidate.environment.temperature,
+                temperature,
+                "temperature",
+                True,
+            ),
+            (candidate.environment.pressure, pressure, "pressure", True),
+            (
+                candidate.environment.saturation_ratio,
+                saturation_ratio,
+                "saturation_ratio",
+                False,
+            ),
+            (
+                candidate.gas.concentration,
+                concentration,
+                "concentration",
+                False,
+            ),
+        ):
+            if value is not None:
+                target[:] = forcing_array(
+                    value, target.shape, name, positive=positive
+                )
+        self._coupling.validate(candidate, self._processes, self.time_step)
+        self._state = candidate
+
+    @property
+    def ion_inventory(self):
+        """Return detached free and neutral counts, or None without pools."""
+        return (
+            deepcopy(self._coupling.ions)
+            if self._coupling is not None
+            else None
+        )
+
     def snapshot(self):
         """Return detached native accepted state with auxiliary fields."""
         return _cpu_batch.detached(self._state)
@@ -169,8 +283,10 @@ class CPUSimulation:
     def checkpoint(self):
         """Detach native state and RNG bytes between accepted cycles."""
         return CPUCheckpoint(
-            2,
-            pack_native(self._state),
+            3 if self._coupling is not None else 2,
+            self._coupling.pack(self._state)
+            if self._coupling is not None
+            else pack_native(self._state),
             self._plans,
             self.time,
             self.time_step,
@@ -235,7 +351,7 @@ class CPUSimulation:
         if (
             type(checkpoint) is not CPUCheckpoint
             or type(checkpoint.schema_version) is not int
-            or checkpoint.schema_version != 2
+            or checkpoint.schema_version not in (2, 3)
         ):
             raise ValueError("unsupported native CPU checkpoint")
         if (
@@ -243,7 +359,15 @@ class CPUSimulation:
             or checkpoint.completed_steps < 0
         ):
             raise ValueError("invalid accepted step count")
-        state = unpack_native(checkpoint.state)
+        coupling = None
+        if checkpoint.schema_version == 3:
+            if not checkpoint.processes:
+                raise ValueError("missing statistical coupling identity")
+            state, coupling = StatisticalCoupling.unpack(
+                checkpoint.state, checkpoint.processes[-1]
+            )
+        else:
+            state = unpack_native(checkpoint.state)
         owner = cls(
             state,
             process,
@@ -251,6 +375,7 @@ class CPUSimulation:
             time=checkpoint.time,
             root_seed=checkpoint.root_seed,
             box_ids=checkpoint.box_ids,
+            statistical_coupling=coupling,
         )
         if owner._plans != checkpoint.processes:
             raise ValueError(

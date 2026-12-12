@@ -151,8 +151,11 @@ def _freeze(value):
         ):
             # Recomputed from the complete tables at every rate evaluation.
             excluded.add("surface_tension")
+        # Preserve the existing schema-2 keys even when a standalone
+        # statistical call populated these transient ledgers.
+        ledgers = {"last_statistical_sink", "last_statistical_source"}
         attributes = tuple(
-            (name, _freeze(item))
+            (name, None if name in ledgers else _freeze(item))
             for name, item in sorted(vars(value).items())
             if name not in excluded
         )
@@ -171,8 +174,16 @@ def cpu_process_identity(process):
     """Retain native configuration without imposing GPU capability limits."""
     from particula.dynamics.chemistry.process import GasChemistry
     from particula.dynamics.chemistry.resolved import ResolvedChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.dynamics.optical_heating import OpticalHeating
 
+    if type(process) is StatisticalChemistry:
+        return (
+            "statistical_chemistry",
+            process.bound.species,
+            process.bound.registry,
+            cpu_process_identity(process._process),
+        )
     if type(process) in (GasChemistry, ResolvedChemistry, OpticalHeating):
         return (
             process.extension_id,

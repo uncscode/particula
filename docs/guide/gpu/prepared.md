@@ -56,7 +56,8 @@ the full collection of CPU strategies or direct GPU mechanism masks.
 | Seed cohort | `SeedCohort` | Original unit-count seed lineages; first passage before background capture; observes after every physical process. |
 | Diameter crossings | `DiameterCrossings` | Fixed-step Warp CPU, resolved unit counts, monotone isothermal growth, Brownian coagulation and optional wall loss. |
 
-For a fitted statistical population, prepare a single coagulation runnable
+For a fitted statistical population, use a [coupled cycle](#coupled-statistical-cycles)
+or prepare a single coagulation runnable
 with `statistical_sampler="full_pairs"` (default) or `"size_first"` (built-in Brownian).
 See the [statistical sampler work limits and restart rules](support.md#statistical-coagulation).
 
@@ -236,6 +237,111 @@ Its rate assumptions do not guarantee bounds on survival probability.
 The coefficients follow
 [López-Yglesias and Flagan (2013)](https://doi.org/10.1080/02786826.2013.783684).
 
+## Coupled statistical cycles
+
+A prepared statistical cycle can grow newly nucleated particles, collide
+them, remove material and exchange the survivors between boxes in a single
+device step. The order of the runnables determines which particles and
+gases the next operator sees. All boxes advance by one interval. Free-ion
+kinetics and then simultaneous exchange run at the end of that interval.
+
+For a fitted aerosol with at least two boxes, this example transfers 2% of
+the first box and 1% of the second box each second. The air volumes and
+gas stay local. The rates use the physical IDs in the fitted population.
+
+```python
+from particula.dynamics import (
+    BrownianCoagulationStrategy, Coagulation, Dilution, DilutionStrategy,
+)
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+from particula.execution.statistical_coupling import StatisticalCoupling
+from particula.particles.statistical_exchange import StatisticalExchange
+
+first, second = aerosol.particles.box_ids[:2]
+exchange = StatisticalExchange(((first, second, 0.02), (second, first, 0.01)))
+cycle = Coagulation(BrownianCoagulationStrategy("particle_resolved")) | Dilution(
+    DilutionStrategy(0.001)
+)
+with cycle.prepare(
+    aerosol, device="cuda:0", time_step=1.0, root_seed=42,
+    statistical_coupling=StatisticalCoupling(exchange=exchange),
+) as simulation:
+    simulation.capture()
+    simulation.run(3)
+    save_checkpoint(simulation.checkpoint(), "mixed.npz")
+
+with cycle.resume(load_checkpoint("mixed.npz")) as continued:
+    continued.capture()
+    continued.step()
+    after_four_seconds = continued.snapshot()
+```
+
+For Warp CPU, set `device="cpu"` and omit both `capture()` calls. On either
+device, `step()` operates on resident arrays. Use `snapshot()` to download a
+fitted population or `diagnostics()` for bulk concentrations. In this
+shared layout, `active_slots` counts occupied solver endpoints. Several
+endpoints can belong to one statistical row.
+
+### Choose the fixed workspace
+
+Each occupied slot represents a fitted flank or a point. A flank has two
+weighted endpoint masses, each with all dry species followed by liquid
+water. The solver retains all fitted composition ranks. Growth and
+chemistry advance the endpoint masses. Collision, wall and ion rates use
+each flank's mean wet member. Removing members scales both endpoint
+counts. Newly activated points can take part in subsequent operations
+during the same step. A snapshot maps products back to core and buffer
+rows while retaining distinct compositions and charges.
+
+`statistical_capacity` sets the **total flank slots per box**, including
+vacancies. This differs from the number of statistical rows. By default
+the largest initial flank count across boxes is increased by the core
+and buffer row capacities. Set a larger value at preparation if many
+distinct incoming shapes or daughter products must coexist. For example,
+a box starting with 120 flanks has room for 80 more with
+`statistical_capacity=200`. Both endpoint arrays and scratch are fixed
+before recording a graph. The pair budget applies to live flanks.
+
+The shared carrier is selected when a sequence includes an event or loss
+process, or when either statistical option is supplied. Each process family
+may occur once. Use fixed-step condensation, full-pair coagulation, native
+activation or kinetic nucleation, wall loss, dilution and supported
+[chemistry](../processes/resolved-chemistry.md#combine-chemistry-and-condensation).
+Binomial loss requires integer counts on each live flank. The full-pair
+event loop advances one parcel per worker. Its cost grows quadratically
+with occupied flanks per event. Use the standalone sampler for size-first
+selection or adaptive collision subcycling. Gas chemistry precludes graph
+capture. When chemistry changes gas concentrations, saturation-dependent
+nucleation requires a condensation process to refresh saturation, even if
+nucleation runs first in each cycle. Staggered growth and custom extension
+fields lack a shared projection. See [closed exchange](support.md#closed-statistical-exchange)
+for fixed-grid limits.
+
+### Continue a coupled run
+
+Pass `ions=inventory` to `StatisticalCoupling` to carry free positive,
+negative and neutral counts through dilution, exchange and restart.
+Add `kinetics=StatisticalIonConfig()` from the same module for LF2013
+events at 298.15 K and 101325 Pa. Reserve the two attached-material lanes
+as described [below](#ions-with-statistical-particles). Use fixed
+temperature with these kinetics. Read `simulation.ion_inventory` for an
+independent copy of the current pools.
+
+Use `update_environment()` and `update_gas()` between run segments.
+A checkpoint saves gas, forcing, clocks, active and idle slots, the
+transfer map, ion pools and the random counter for each physical box.
+Resume the same ordered sequence on the same device. Capture again after
+resume. Capacity exhaustion, invalid event rates or an exceeded work
+budget fault the device owner. Synchronize before relying on a step.
+Resume an earlier successful checkpoint for exact continuation.
+Changing capacity requires fresh preparation from a fitted state. This
+resets each box's random counter to zero. Reusing the same `root_seed`
+and logical box IDs replays the initial draws, even at a different
+capacity. Choose a distinct seed for an independent segment. Statistical
+collisions, binomial loss and ion events share one counter per box.
+For atomic acceptance of a whole CPU cycle, see
+[statistical CPU cycles](../getting-started/recording-restart.md#statistical-cpu-cycles).
+
 ## Ions with statistical particles
 
 Use the direct ion step for a fitted aerosol at 298.15 K and 101325 Pa.
@@ -287,7 +393,10 @@ Use the LF2013 domain and omitted-rate policies described above.
 
 The direct call defaults to NumPy. Warp `"cpu"` and `"cuda:0"` run each
 parcel's event sequence on the selected device and return updated CPU
-state. No prepared ion owner or automatic ion-pool checkpoint is provided.
+state. The direct GPU call requires explicit inventory handoff.
+[Prepared statistical cycles](#continue-a-coupled-run) and
+[statistical CPU cycles](../getting-started/recording-restart.md#statistical-cpu-cycles)
+can carry and checkpoint these pools automatically.
 Work is limited to 1,024 events per box per call by default. An exhausted
 budget rejects the interval without publishing aerosol or random-stream
 changes. Shorten the interval or raise `max_events` within the workspace
@@ -605,6 +714,9 @@ the executable then.
 For stable random-stream identities, supply a root seed and unique string
 `logical_box_ids`, for example `("chamber-a", "chamber-b")`. Logical box identity
 and process namespace determine streams, independently of physical box order.
+In a [coupled statistical cycle](#coupled-statistical-cycles), collisions,
+binomial loss and ion events share one random counter per logical box.
+Changing their order can change which process receives each draw.
 Checkpoints preserve stream words and counters. Exact continuation is qualified
 on the same device/runtime; cross-device bitwise reproducibility is not promised.
 

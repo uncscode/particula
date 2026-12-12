@@ -1,0 +1,356 @@
+"""Host boundaries of the fixed-capacity statistical endpoint carrier."""
+
+from dataclasses import dataclass, replace
+from numbers import Integral
+from typing import Any
+
+import numpy as np
+
+from particula.aerosol import Aerosol
+from particula.dynamics.coagulation.statistical_coagulation import (
+    _daughter_rows,
+    validate_statistical_cohorts,
+)
+from particula.dynamics.condensation.statistical_condensation import (
+    _validate_node_aerosol,
+)
+from particula.execution._statistical_session import _stream_words
+from particula.execution.statistical_coupling import StatisticalCoupling
+from particula.particles import ParticleData
+from particula.particles._statistical.condensation_shape import (
+    _get_condensation_shape,
+    _get_initial_cloud_allocation,
+    _get_shape_packet,
+    _refine_flanks,
+)
+from particula.particles.statistical_exchange import _group_products
+
+
+def _get_endpoint_intervals(state, growth, collision):
+    """Validate the shared water lane and select the finer solver resolution."""
+    particles = state.particles
+    particles.validate_representation()
+    if growth is not None:
+        water_index = _validate_node_aerosol(growth, state)
+        if (
+            isinstance(water_index, bool)
+            or not isinstance(water_index, Integral)
+            or water_index != particles.n_species
+        ):
+            raise ValueError("coupled statistical processes require water last")
+    intervals = 1
+    for process in (growth, collision):
+        if process is not None:
+            requested = process.statistical_flank_intervals
+            if (
+                isinstance(requested, bool)
+                or not isinstance(requested, Integral)
+                or requested < 1
+            ):
+                raise ValueError("flank intervals must be a positive integer")
+            intervals = max(intervals, int(requested))
+    return intervals
+
+
+def _get_endpoint_packets(particles, intervals, collision, capacity):
+    """Bound the full-rank workspace before subdividing any packet."""
+    limit = np.iinfo(np.int32).max // 2
+    if capacity is None:
+        limit -= particles.capacity + particles.buffer_capacity
+    elif (
+        isinstance(capacity, bool)
+        or not isinstance(capacity, Integral)
+        or not 1 <= capacity <= limit
+    ):
+        raise ValueError(
+            "statistical_capacity must accommodate all fitted flanks"
+        )
+    else:
+        limit = int(capacity)
+    # Check all boxes at the stricter solver resolution before allocating
+    # any subdivisions. Rank compression would underestimate the pair count.
+    shapes = tuple(
+        _get_condensation_shape(box.packet, max_ranks=None)
+        for box in particles.boxes
+    )
+    for shape_packet in shapes:
+        if collision is not None:
+            try:
+                validate_statistical_cohorts(
+                    shape_packet,
+                    intervals,
+                    collision.statistical_max_pair_evaluations,
+                )
+            except OverflowError as error:
+                raise ValueError(
+                    "initial statistical pair budget exceeded"
+                ) from error
+        try:
+            validate_statistical_cohorts(
+                shape_packet, intervals, 0, max_cohorts=limit
+            )
+        except OverflowError as error:
+            raise ValueError(
+                "statistical_capacity must accommodate all fitted flanks"
+            ) from error
+    packets = tuple(_refine_flanks(packet, intervals) for packet in shapes)
+    if capacity is None:
+        capacity = (
+            max(len(packet["edge_group"]) for packet in packets)
+            + particles.capacity
+            + particles.buffer_capacity
+        )
+    return packets, capacity
+
+
+def build_endpoints(state, growth, collision, capacity):
+    """Allocate two physical endpoints per flank with a fixed vacant reserve.
+
+    Args:
+        state: Detached statistical aerosol.
+        growth: Optional fixed-step solver. Liquid water must be last.
+        collision: Optional full-pair process with its own minimum resolution.
+        capacity: Total flank slots per box, including initially idle slots.
+
+    Returns:
+        Native solver workspace and integer metadata for the fitted flanks.
+    """
+    particles = state.particles
+    intervals = _get_endpoint_intervals(state, growth, collision)
+    packets, capacity = _get_endpoint_packets(
+        particles, intervals, collision, capacity
+    )
+    shape = (particles.n_boxes, 2 * int(capacity))
+    masses = np.zeros((*shape, particles.n_species + 1))
+    counts = np.zeros(shape)
+    charge = np.zeros(shape)
+    labels = np.zeros((particles.n_boxes, int(capacity), 4), dtype=np.int64)
+    for index, packet in enumerate(packets):
+        groups = packet["edge_group"]
+        rows = packet["row"][groups]
+        size = len(groups)
+        if np.any((packet["charge"] > 2**53) | (packet["charge"] < -(2**53))):
+            raise ValueError("endpoint charge exceeds exact float64 range")
+        labels[index, :size] = np.column_stack(
+            (rows, groups, packet["draws"], packet["resolution"])
+        )
+        weights = particles.boxes[index].weight[rows]
+        counts[index, : 2 * size] = (
+            packet["node_count"] * weights[:, None]
+        ).ravel()
+        charge[index, : 2 * size] = np.repeat(packet["charge"][groups], 2)
+        masses[index, : 2 * size] = packet["node_mass"].reshape(
+            2 * size, particles.n_species + 1
+        )
+    charge[counts == 0] = 0
+    nodes = ParticleData(
+        masses=masses,
+        population=counts,
+        charge=charge,
+        density=np.r_[particles.density, 1000.0],
+        volume=particles.volume.copy(),
+        distribution_type="particle_resolved",
+    )
+    return Aerosol(
+        particles=nodes,
+        gas=state.gas.copy(),
+        environment=state.environment.copy(),
+    ), labels
+
+
+def _restore_box(particles, index, nodes, labels):
+    """Rebuild native rows from live flanks, retaining each product's role."""
+    box = particles.boxes[index]
+    counts = nodes.population[index].reshape(-1, 2)
+    live = counts.sum(1) > 0
+    counts = counts[live]
+    mass = nodes.masses[index].reshape(-1, 2, particles.n_species + 1)[live]
+    charge = nodes.charge[index].reshape(-1, 2)[live]
+    charge = charge[
+        np.arange(len(counts)), (counts[:, 0] == 0).astype(int)
+    ].astype(np.int64)
+    row, group, draws, resolution = labels[live].T.copy()
+    original = row >= 0
+    retained, local = np.unique(row[original], return_inverse=True)
+    wet = (mass.sum(2) * counts).sum(1)
+    total = counts.sum(1)
+    mean = np.bincount(local, weights=wet[original]) / np.bincount(
+        local, weights=total[original]
+    )
+    # Independent point products use -1. Other negative keys identify
+    # transferred subgroups, each of which can span multiple flanks.
+    keys = group[~original]
+    keys = np.where(keys == -1, np.arange(len(keys)), keys)
+    first_product, product, centers = _group_products(
+        keys, wet[~original], total[~original]
+    )
+    destinations, ids, roles, weights = _daughter_rows(
+        box,
+        retained,
+        centers,
+        particles.capacity,
+        particles.buffer_capacity,
+        mean,
+    )
+    new = len(ids) - len(retained)
+    roles[len(retained) :] *= (-row[~original][first_product[:new]]).astype(
+        np.uint8
+    )
+    row[original] = local
+    row[~original] = destinations[product]
+    # Use a binary row scale, as in the native sink. Dividing by an
+    # arbitrary old weight can turn an integer into a fractional count
+    # on the next binomial draw, even for a single point.
+    largest = np.zeros_like(weights)
+    np.maximum.at(largest, row, total)
+    weights = np.ldexp(np.ones_like(largest), np.frexp(largest)[1] - 1)
+    group[~original] = len(labels) + product
+    pairs, first, edges = np.unique(
+        np.column_stack((row, group)),
+        axis=0,
+        return_index=True,
+        return_inverse=True,
+    )
+    packet = box.packet
+    if not packet.get("controller", False):
+        box.allocation[0] = _get_initial_cloud_allocation(
+            _get_condensation_shape(packet, max_ranks=None), box.weight
+        )
+    box.packet = _get_shape_packet(
+        packet["registry"],
+        packet["rho"],
+        pairs[:, 0],
+        charge[first],
+        edges,
+        mass,
+        counts / weights[row, None],
+        draws,
+        resolution=resolution,
+        controller=True,
+    )
+    box.row_ids, box.role, box.weight = ids, roles, weights
+
+
+@dataclass
+class StatisticalPipeline:
+    """Binding metadata and device continuation arrays.
+
+    Attributes:
+        state: Detached initial fitted template with clock origins.
+        coupling: Frozen map, ion species and kinetic settings.
+        signature: Data-only identity of the ordered process configuration.
+        side: Labels, current pools, RNG keys and counters in box order.
+        source: Detached birth process for forcing-domain validation.
+    """
+
+    state: Any
+    coupling: StatisticalCoupling
+    signature: tuple
+    side: tuple
+    source: Any
+
+    def restore(self, nodes, elapsed):
+        """Download only at observation and advance the physical clocks once."""
+        labels, _, keys, counters = self.side
+        particles = self.state.particles.copy()
+        if not elapsed:
+            # No endpoint transport yet. Preserve the original packet
+            # version, row scales, draw metadata and controller state.
+            return particles
+        for index, (box, metadata, key, counter) in enumerate(
+            zip(
+                particles.boxes,
+                labels.numpy(),
+                keys.numpy(),
+                counters.numpy(),
+                strict=True,
+            )
+        ):
+            _restore_box(particles, index, nodes, metadata)
+            box.clock += elapsed
+            box.rng[:] = key, counter
+        particles.validate_representation()
+        return particles
+
+    def inventory(self):
+        """Return a detached snapshot of the statistical ion inventory.
+
+        Returns:
+            A StatisticalIonInventory or None if no inventory is bound.
+            Its counts array has shape (n_boxes, 3) with physical counts
+            of positive ions, negative ions and neutral products, in that
+            order, independent of the dry species order.
+        """
+        ions = self.coupling.ions
+        return (
+            None
+            if ions is None
+            else replace(ions, counts=self.side[1].numpy().copy())
+        )
+
+    def checkpoint(self, inner):
+        """Pair canonical native bytes with the fixed statistical topology."""
+        from particula.execution.prepared_types import (
+            StatisticalPipelineCheckpoint,
+        )
+
+        return StatisticalPipelineCheckpoint(
+            inner,
+            self.signature,
+            self.coupling.identity(self.state.particles),
+            self.coupling.pack(self.state),
+            tuple(array.numpy().copy() for array in self.side),
+        )
+
+    def validate_forcing(self, owner, updates, concentration=None):
+        """Check changes against current gas and temperature at a barrier.
+
+        A birth law can depend on the preceding gas depletion or heating.
+        Only read the small forcing arrays, never particle state, and only
+        when validating an explicit host update to a source simulation.
+        """
+        if self.coupling.kinetics is not None and (
+            np.any(updates.get("temperature", 298.15) != 298.15)
+            or np.any(updates.get("pressure", 101325.0) != 101325.0)
+        ):
+            raise ValueError("LF2013 requires 298.15 K and 101325 Pa")
+        if self.source is None:
+            return
+        from particula.dynamics.nucleation.statistical_source import (
+            validate_statistical_source,
+        )
+        from particula.gpu.conversion import (
+            from_warp_environment_data,
+            from_warp_gas_data,
+        )
+
+        owner.synchronize()
+        with owner._scope():
+            gas = from_warp_gas_data(
+                owner._session.gas, name=list(self.state.gas.name), sync=False
+            ).copy()
+            environment = from_warp_environment_data(
+                owner._session.environment, sync=False
+            ).copy()
+        for name, values in updates.items():
+            getattr(environment, name)[:] = values
+        if concentration is not None:
+            gas.concentration[:] = concentration
+        validate_statistical_source(
+            self.source,
+            self.state.particles,
+            gas,
+            environment,
+            domain_only=True,
+        )
+
+
+def initial_side(labels, particles, coupling, seed, logical_ids):
+    """Initialize continuation state using stable box identities."""
+    keys = _stream_words(particles, seed, logical_ids, "coagulation")
+    pools = (
+        np.zeros((particles.n_boxes, 3))
+        if coupling.ions is None
+        else coupling.ions.counts
+    )
+    return labels, pools, keys, np.zeros_like(keys)

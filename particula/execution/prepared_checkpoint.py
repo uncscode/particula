@@ -11,6 +11,7 @@ from particula.execution import Backend, Device
 from particula.execution.prepared_types import (
     SimulationCheckpoint,
     StatisticalCoagulationCheckpoint,
+    StatisticalPipelineCheckpoint,
     StatisticalSourceLossCheckpoint,
 )
 
@@ -189,22 +190,17 @@ def _get_restart_registry(saved, processes, registry):
     Returns:
         Independent registry or None for built-in processes.
     """
-    if saved.statistical_template is not None and len(processes) == 1:
-        from particula.dynamics.chemistry.process import GasChemistry
-        from particula.dynamics.chemistry.statistical import (
-            StatisticalChemistry,
+    if saved.statistical_template is not None:
+        from particula.dynamics.chemistry.statistical_adapter import (
+            get_chemistry_registry,
+        )
+        from particula.execution.prepared_processes import (
+            statistical_node_processes,
         )
 
-        if type(processes[0]) in (GasChemistry, StatisticalChemistry):
-            from particula.dynamics.chemistry.statistical_adapter import (
-                get_chemistry_registry,
-            )
-
-            if registry is not None:
-                raise ValueError(
-                    "statistical chemistry requires native adapters"
-                )
-            return get_chemistry_registry(processes[0])
+        _, chemistry, gas = statistical_node_processes(processes, registry)
+        if chemistry is not None or gas is not None:
+            return get_chemistry_registry(chemistry, gas)
     return registry.snapshot() if registry is not None else None
 
 
@@ -441,63 +437,62 @@ def _restore_statistical_layout(saved, processes, host, process_registry):
     """Verify the saved shape binding and requested solver material order."""
     if saved.statistical_template is None:
         return None
-    from particula.dynamics import MassCondensation
-    from particula.dynamics.chemistry.process import GasChemistry
-    from particula.dynamics.chemistry.statistical import StatisticalChemistry
     from particula.dynamics.condensation.statistical_condensation import (
         StatisticalCondensationLayout,
     )
+    from particula.execution.prepared_processes import (
+        statistical_node_processes,
+    )
 
-    if (
-        len(processes) != 1
-        or type(processes[0])
-        not in (MassCondensation, StatisticalChemistry, GasChemistry)
-        or process_registry is not None
-    ):
-        raise ValueError(
-            "statistical checkpoint requires native condensation or chemistry"
-        )
-    process = processes[0]
-    statistical_layout = StatisticalCondensationLayout.from_bytes(
+    growth, chemistry, _ = statistical_node_processes(
+        processes, process_registry
+    )
+    layout = StatisticalCondensationLayout.from_bytes(
         saved.statistical_template,
         host.particles,
-        require_initial=type(process) is GasChemistry,
+        require_initial=growth is None and chemistry is None,
     )
-    if type(process) in (GasChemistry, StatisticalChemistry):
-        if type(process) is StatisticalChemistry:
-            process.bound.validate_materials(statistical_layout.template)
-        expected = (
-            "rank" if type(process) is StatisticalChemistry else "subgroup"
-        )
-        if (
-            statistical_layout.quadrature != expected
-            or statistical_layout.water_index
-            != statistical_layout.template.n_species
-            or statistical_layout.flank_intervals != 1
-        ):
+    expected = "subgroup"
+    water_index = layout.template.n_species
+    intervals = 1
+    if growth is not None:
+        expected = "flank"
+        intervals = growth.statistical_flank_intervals
+        if growth.statistical_water_index is not None:
+            water_index = growth.statistical_water_index
+    if chemistry is not None:
+        chemistry.bound.validate_materials(layout.template)
+        if water_index != layout.template.n_species:
             raise ValueError(
-                "statistical chemistry checkpoint quadrature differs"
+                "statistical particle chemistry requires water last"
             )
-        return statistical_layout
-    water_index = processes[0].statistical_water_index
-    if water_index is None:
-        water_index = statistical_layout.template.n_species
+        expected = "rank"
     if (
-        statistical_layout.quadrature != "flank"
-        or water_index != statistical_layout.water_index
-        or processes[0].statistical_flank_intervals
-        != statistical_layout.flank_intervals
+        layout.quadrature != expected
+        or water_index != layout.water_index
+        or intervals != layout.flank_intervals
     ):
         raise ValueError(
             "statistical checkpoint material order or quadrature differs"
         )
-    return statistical_layout
+    return layout
 
 
 def _resume_statistical_owner(
     processes, saved, backend, device, registry, subcycling
 ):
     """Dispatch the exact saved cohort format to its matching carrier."""
+    if isinstance(saved, StatisticalPipelineCheckpoint):
+        from particula.execution.prepared_statistical_pipeline import (
+            resume_pipeline,
+        )
+
+        if registry is not None or subcycling is not None:
+            raise ValueError(
+                "statistical pipeline requires its original controls"
+            )
+        return resume_pipeline(processes, saved, backend, device)
+
     if isinstance(saved, StatisticalSourceLossCheckpoint):
         from particula.execution.prepared_statistical_source_loss import (
             resume_source_loss,
@@ -519,7 +514,8 @@ def resume_simulation(
     processes: tuple[Any, ...],
     saved: SimulationCheckpoint
     | StatisticalCoagulationCheckpoint
-    | StatisticalSourceLossCheckpoint,
+    | StatisticalSourceLossCheckpoint
+    | StatisticalPipelineCheckpoint,
     *,
     backend: Backend = Backend.WARP,
     device: str | None = None,
@@ -535,7 +531,11 @@ def resume_simulation(
 
     if isinstance(
         saved,
-        (StatisticalSourceLossCheckpoint, StatisticalCoagulationCheckpoint),
+        (
+            StatisticalSourceLossCheckpoint,
+            StatisticalCoagulationCheckpoint,
+            StatisticalPipelineCheckpoint,
+        ),
     ):
         return _resume_statistical_owner(
             processes,

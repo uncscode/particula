@@ -123,23 +123,31 @@ def compose_operations(context: BuiltinPreparationContext, plans, operations):
     return tuple(result)
 
 
-def validate_extension_freshness(plans):
-    """Reject stale saturation consumers if no refresh provider is available."""
+def validate_extension_freshness(plans, *, extensions=()):
+    """Reject stale saturation consumers when no refresh provider exists.
+
+    Args:
+        plans: Native and registered process plans in a repeating cycle.
+        extensions: Additional process configurations with read and write
+            declarations when only part of the cycle uses native plans.
+
+    Raises:
+        ValueError: If a consumer can observe stale saturation ratios.
+    """
     from particula.execution.process_extensions import _RegisteredPlan
 
     if any(plan.family == "condensation" for plan in plans):
         return
     invalidates = {"gas.concentration", "environment.temperature"}
     # The sequence repeats: a writer at the end affects a reader next timestep.
-    dirty = any(
-        type(plan) is _RegisteredPlan
-        and bool(set(plan.configuration.writes) & invalidates)
-        for plan in plans
-    )
+    configurations = [
+        plan.configuration for plan in plans if type(plan) is _RegisteredPlan
+    ]
+    configurations.extend(extensions)
+    dirty = any(set(config.writes) & invalidates for config in configurations)
     custom_reader = any(
-        type(plan) is _RegisteredPlan
-        and "environment.saturation_ratio" in plan.configuration.reads
-        for plan in plans
+        "environment.saturation_ratio" in config.reads
+        for config in configurations
     )
     native_reader = any(
         plan.family == "nucleation"

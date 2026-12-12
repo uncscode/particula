@@ -1,0 +1,931 @@
+"""End-to-end budgets and exact replay for fixed statistical event layouts."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+import warp as wp
+
+from particula.dynamics import (
+    BrownianCoagulationStrategy,
+    Coagulation,
+    Dilution,
+    DilutionStrategy,
+)
+from particula.execution.checkpoint_io import load_checkpoint, save_checkpoint
+from particula.execution.statistical_coupling import (
+    StatisticalCoupling,
+    StatisticalIonConfig,
+)
+from particula.execution.tests.statistical_coupling_test import (
+    _build_test_aerosol,
+    _check_transport,
+    _inventory,
+    _network,
+    _parcel,
+)
+
+
+@pytest.fixture(params=["cpu", "cuda:0"])
+def device(request):
+    """Target a real accelerator when the runtime exposes one."""
+    if request.param.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    return request.param
+
+
+def _capture(owner):
+    """Record without consuming a physical interval or a random draw."""
+    if owner.device.native.startswith("cuda"):
+        owner.capture()
+        assert owner.captured
+
+
+def test_coupled_exchange(device, tmp_path):
+    """Mix independently diluted charged particles and free ion pools."""
+    particles, ions, exchange, matrix = _network()
+    state = _build_test_aerosol(particles)
+    loss = Dilution(DilutionStrategy(0.1))
+    with loss.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(ions, exchange=exchange),
+        statistical_capacity=4,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        _check_transport(
+            particles, owner.snapshot().particles, matrix * np.exp(-0.1)
+        )
+        path = tmp_path / "mix.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        with loss.resume(load_checkpoint(path)) as replay:
+            _capture(replay)
+            replay.run(3)
+            owner.run(3)
+            expected = np.linalg.matrix_power(matrix, 4) * np.exp(-0.4)
+            _check_transport(particles, replay.snapshot().particles, expected)
+            np.testing.assert_allclose(
+                replay.ion_inventory.counts, expected @ ions.counts, rtol=2e-14
+            )
+            for left, right in zip(
+                owner.checkpoint().side, replay.checkpoint().side, strict=True
+            ):
+                np.testing.assert_array_equal(left, right)
+
+
+def test_growth_collision(device):
+    """Preserve mapped dry and liquid mass while sharing both operators."""
+    from particula.dynamics.condensation.tests.statistical_condensation_test import (
+        _make_case,
+        _wet_inventory,
+    )
+
+    growth, state, _ = _make_case(pairs=((2, 0),))
+    events = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+
+    def inventory(aerosol):
+        return (
+            _wet_inventory(aerosol)
+            + aerosol.gas.concentration[:, [2, 1]]
+            * aerosol.particles.volume[:, None]
+        )
+
+    with (growth | events).prepare(
+        state, device=device, time_step=1e-5
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        result = owner.snapshot()
+        np.testing.assert_allclose(
+            inventory(result), inventory(state), rtol=3e-13, atol=0
+        )
+        assert result.particles.boxes[0].clock == 1e-5
+        assert np.any(result.gas.concentration != state.gas.concentration)
+
+
+def test_ion_events(device):
+    """Capture attachment into a formerly idle point with its own counter."""
+    state = _parcel()
+    ions = _inventory(state, [1, 0, 0])
+    with Dilution(DilutionStrategy(0.0)).prepare(
+        state,
+        device=device,
+        time_step=10000,
+        statistical_coupling=StatisticalCoupling(ions, StatisticalIonConfig()),
+    ) as owner:
+        _capture(owner)
+        with pytest.raises(ValueError, match="LF2013"):
+            owner.update_environment(temperature=300)
+        owner.step()
+        assert owner.ion_inventory.counts[0, 0] == 0
+        np.testing.assert_allclose(
+            owner.snapshot().particles.charge_inventory, [1]
+        )
+
+
+def test_buffered_daughters(device, tmp_path):
+    """Match the independent full-pair race and restart with a live buffer."""
+    from particula.execution.tests.prepared_statistical_coagulation_test import (
+        _make_case,
+    )
+
+    collision, state = _make_case()
+    pipeline = collision | Dilution(DilutionStrategy(0.0))
+    controls = dict(device=device, time=20.0, time_step=0.5, root_seed=83)
+    with collision.prepare(state, **controls) as standalone:
+        standalone.step()
+        expected = standalone.snapshot().particles
+    with pipeline.prepare(state, statistical_capacity=48, **controls) as owner:
+        _capture(owner)
+        owner.step()
+        first = owner.snapshot().particles
+        assert 0 < first.population[0].sum() < 36
+        assert np.any(first.boxes[0].role == 1)
+        np.testing.assert_allclose(
+            first.species_mass_inventory,
+            state.particles.species_mass_inventory,
+            rtol=2e-13,
+            atol=0,
+        )
+        np.testing.assert_array_equal(
+            first.population.sum(1), expected.population.sum(1)
+        )
+        np.testing.assert_array_equal(first.boxes[0].rng, expected.boxes[0].rng)
+        path = tmp_path / "live.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        with pipeline.resume(load_checkpoint(path)) as replay:
+            _capture(replay)
+            for run in (owner, replay):
+                run.update_environment(temperature=295.0)
+                run.step()
+            np.testing.assert_array_equal(
+                owner.snapshot().particles.population,
+                replay.snapshot().particles.population,
+            )
+            assert replay.current_time == 21.0
+            for left, right in zip(
+                owner.checkpoint().side, replay.checkpoint().side, strict=True
+            ):
+                np.testing.assert_array_equal(left, right)
+
+
+def test_activated_source(device, tmp_path):
+    """Start empty and recapture with newborns visible to downstream loss."""
+    from particula.dynamics.tests.native_nucleation_test import (
+        fixture,
+        runnable,
+    )
+    from particula.execution.tests.prepared_restart_capture_test import scenario
+    from particula.particles import StatisticalParticleData
+
+    state, config = fixture(capacity=8)
+    source = runnable(state, config)
+    resolved = state.particles
+    resolved.population[:] = 0
+    resolved.masses[:] = 0
+    state.particles = StatisticalParticleData.from_resolved(
+        resolved, species=("A", "B", "inert"), capacity=8, buffer_capacity=4
+    )
+    _, wall, _ = scenario("coupled_spherical")
+    pipeline = (
+        source
+        | Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+        | wall
+        | Dilution(DilutionStrategy(0.1))
+    )
+    with pipeline.prepare(state, device=device, time_step=1e-4) as owner:
+        _capture(owner)
+        with pytest.raises(ValueError, match="validity domain"):
+            owner.update_environment(temperature=500)
+        with pytest.raises(ValueError, match="validity domain"):
+            owner.update_gas(np.ones(4) * 1e8)
+        np.testing.assert_array_equal(
+            owner.snapshot().gas.concentration, state.gas.concentration
+        )
+        owner.step()
+        result = owner.snapshot()
+        assert result.particles.population.sum() > 0
+        assert 2 in result.particles.boxes[0].role
+        path = tmp_path / "source.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        with pipeline.resume(load_checkpoint(path)) as replay:
+            _capture(replay)
+            owner.step()
+            replay.step()
+            np.testing.assert_array_equal(
+                owner.snapshot().particles.population,
+                replay.snapshot().particles.population,
+            )
+            np.testing.assert_array_equal(
+                owner.snapshot().gas.concentration,
+                replay.snapshot().gas.concentration,
+            )
+
+
+def test_pipeline_fault_and_restart_guards(device):
+    """An overfull receiver faults the owner and leaves the input untouched."""
+    particles, ions, exchange, _ = _network()
+    original = particles.copy()
+    state = _build_test_aerosol(particles)
+    loss = Dilution(DilutionStrategy(0.0))
+    with loss.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(ions, exchange=exchange),
+        statistical_capacity=1,
+    ) as owner:
+        saved = owner.checkpoint()
+        _capture(owner)
+        owner.step()
+        with pytest.raises(ValueError, match="exchange capacity"):
+            owner.snapshot()
+        with pytest.raises(RuntimeError, match="fault"):
+            owner.step()
+    _check_transport(original, particles, np.eye(3))
+    with pytest.raises(ValueError, match="configuration"):
+        Dilution(DilutionStrategy(0.4)).resume(saved)
+    with pytest.raises(ValueError, match="continuation"):
+        loss.resume(
+            replace(saved, side=(saved.side[0][:, :0], *saved.side[1:]))
+        )
+    damaged = saved.side[0].copy()
+    damaged[0, 0, 0] = -1
+    with pytest.raises(ValueError, match="labels"):
+        loss.resume(replace(saved, side=(damaged, *saved.side[1:])))
+    with pytest.raises(ValueError, match="statistical_capacity"):
+        loss.prepare(state, device=device, time_step=1, statistical_capacity=0)
+
+
+def test_chemistry_with_mixing(device, tmp_path):
+    """Test nonlinear production on full fitted ranks before each transfer."""
+    from particula.dynamics.chemistry.tests.statistical_test import (
+        _get_mixed_bulk,
+        _get_particle_growth,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state, chemistry = _get_mixed_bulk()
+    state.gas.partitioning[0] = True
+    growth = _get_particle_growth(state)
+    ids = state.particles.box_ids
+    exchange = StatisticalExchange(((ids[0], ids[1], 2e7),))
+    pipeline = growth | chemistry | Dilution(DilutionStrategy(0.1))
+    with pipeline.prepare(
+        state,
+        device=device,
+        time_step=1e-8,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+        statistical_capacity=1024,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        first = owner.snapshot()
+        chemistry.execute(state, 1e-8)
+        expected = (
+            exchange.matrix(ids, 1e-8)
+            @ state.particles.species_mass_inventory[:, 1]
+            * np.exp(-1e-9)
+        )
+        np.testing.assert_allclose(
+            first.particles.species_mass_inventory[:, 1],
+            expected,
+            rtol=1e-6,
+            atol=0,
+        )
+        path = tmp_path / "chemistry.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        with pipeline.resume(load_checkpoint(path)) as replay:
+            _capture(replay)
+            owner.step()
+            replay.step()
+            np.testing.assert_array_equal(
+                owner.snapshot().particles.species_mass_inventory,
+                replay.snapshot().particles.species_mass_inventory,
+            )
+
+
+def test_ordered_cycle(device, tmp_path):
+    """Newborn particles grow before sinking and simultaneous exchange."""
+    from particula.dynamics import Nucleation, NucleationSourceConfig
+    from particula.dynamics.condensation.tests.statistical_condensation_test import (
+        _make_case,
+    )
+    from particula.dynamics.nucleation.nucleation_strategies import (
+        InjectionComposition,
+    )
+    from particula.dynamics.nucleation.species_mapping import (
+        NucleationSpeciesMap,
+    )
+    from particula.dynamics.tests.native_nucleation_test import (
+        fixture,
+        runnable,
+    )
+    from particula.execution.tests.prepared_restart_capture_test import scenario
+    from particula.particles import StatisticalParticleData
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    growth, state, resolved = _make_case(pairs=((2, 0),))
+    sample, config = fixture()
+    source = runnable(sample, config)
+    strategy = replace(
+        source.source_config.strategy,
+        coefficient=1e-6,
+        validity_domain=replace(
+            source.source_config.strategy.validity_domain, saturation=None
+        ),
+        injection_composition=InjectionComposition((0, 0, 30000)),
+    )
+    commit = replace(
+        source.commit_config,
+        requested_scale=np.ones(2),
+        minimum_scale=np.full(2, 0.1),
+        minimum_volume=np.full(2, 0.001),
+    )
+    source = Nucleation(
+        NucleationSourceConfig(
+            strategy, 2, NucleationSpeciesMap(tuple(state.gas.name), ((2, 0),))
+        ),
+        commit,
+    )
+    particles = resolved.particles
+    particles.volume = np.array([1e-12, 2e-12])
+    particles.population = np.array(
+        [[12, 20, 10, 8, 6], [6, 10, 5, 4, 3]], dtype=float
+    )
+    particles.masses = np.concatenate((particles.masses, particles.masses * 2))
+    particles.charge = np.zeros_like(particles.population)
+    state.gas.concentration = np.concatenate(
+        (state.gas.concentration, state.gas.concentration * 0.6)
+    )
+    state.environment.temperature = np.array([298.0, 296.0])
+    state.environment.pressure = np.full(2, 101325.0)
+    state.environment.saturation_ratio = np.ones((2, 3))
+    state.particles = StatisticalParticleData.from_resolved(
+        particles,
+        species=("organic",),
+        water_index=1,
+        capacity=8,
+        buffer_capacity=8,
+    )
+    _, wall, _ = scenario("coupled_spherical")
+    collision = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    sequence = (
+        source | growth | collision | wall | Dilution(DilutionStrategy(0.1))
+    )
+    ids = state.particles.box_ids
+    exchange = StatisticalExchange(
+        ((ids[0], ids[1], 500.0), (ids[1], ids[0], 1000.0))
+    )
+    settings = dict(time_step=1e-4, device=device, statistical_capacity=128)
+    with sequence.prepare(state, **settings) as isolated:
+        isolated.step()
+        before = isolated.snapshot()
+    with sequence.prepare(
+        state,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+        **settings,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        first = owner.snapshot()
+        _check_transport(
+            before.particles, first.particles, exchange.matrix(ids, 1e-4)
+        )
+        assert first.particles.charge_inventory.sum() > 0
+        np.testing.assert_array_equal(
+            first.gas.concentration, before.gas.concentration
+        )
+        path = tmp_path / "cycle.npz"
+        save_checkpoint(owner.checkpoint(), path)
+        with sequence.resume(load_checkpoint(path)) as replay:
+            _capture(replay)
+            for job in (owner, replay):
+                job.update_gas(state.gas.concentration * 0.8)
+                job.update_environment(temperature=[297.0, 302.0])
+                job.step()
+            np.testing.assert_array_equal(
+                owner.snapshot().particles.species_mass_inventory,
+                replay.snapshot().particles.species_mass_inventory,
+            )
+            np.testing.assert_array_equal(
+                owner.snapshot().gas.concentration,
+                replay.snapshot().gas.concentration,
+            )
+
+
+def test_statistical_grid_replay_on_independent_streams():
+    """Reorder boxes and queue simultaneous closed-grid cycles on CUDA."""
+    from contextlib import ExitStack
+
+    from particula.execution.communication import (
+        CommunicationConfiguration,
+        CommunicationMap,
+        CommunicationMapForm,
+        CommunicationTransportMode,
+        PrescribedVolumeUpdate,
+    )
+    from particula.execution.resident_communication import (
+        get_statistical_exchange,
+    )
+
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    device = "cuda:0"
+    particles, ions, _, matrix = _network()
+    loss = Dilution(DilutionStrategy(0.03))
+    jobs = []
+    with ExitStack() as stack:
+        for order in ([0, 1, 2], [1, 2, 0]):
+            local = particles.copy()
+            local.boxes = tuple(particles.boxes[i] for i in order)
+            local.box_ids = tuple(particles.box_ids[i] for i in order)
+            local.volume = particles.volume[order]
+            streams = replace(
+                ions, box_ids=local.box_ids, counts=ions.counts[order]
+            )
+            graph = CommunicationMap(
+                CommunicationMapForm.ARBITRARY_PAIRS,
+                CommunicationTransportMode.PARTICLES,
+                3,
+                wp.array(np.argsort(order), dtype=wp.int32, device=device),
+                wp.array(
+                    np.argsort(order)[[1, 2, 0]], dtype=wp.int32, device=device
+                ),
+                wp.array([1, 1, 1], dtype=wp.int32, device=device),
+                wp.array([0.5, 0.75, 0.125], dtype=wp.float64, device=device),
+            )
+            config = CommunicationConfiguration(
+                graph, PrescribedVolumeUpdate(None), ()
+            )
+            exchange = get_statistical_exchange(local, config, device=device)
+            graph.rates.zero_()
+            job = stack.enter_context(
+                loss.prepare(
+                    _build_test_aerosol(local),
+                    device=device,
+                    time_step=1,
+                    statistical_capacity=4,
+                    statistical_coupling=StatisticalCoupling(
+                        streams, exchange=exchange
+                    ),
+                )
+            )
+            _capture(job)
+            jobs.append((job, order))
+        assert jobs[0][0]._stream != jobs[1][0]._stream
+        for job, _ in jobs:
+            job.run(3)
+        expected = np.linalg.matrix_power(matrix, 3) * np.exp(-0.09)
+        for job, order in jobs:
+            snapshot = job.snapshot().particles
+            np.testing.assert_allclose(
+                snapshot.species_mass_inventory,
+                (expected @ particles.species_mass_inventory)[order],
+                rtol=1e-13,
+                atol=0,
+            )
+            np.testing.assert_allclose(
+                job.ion_inventory.counts,
+                (expected @ ions.counts)[order],
+                rtol=1e-13,
+                atol=0,
+            )
+            assert all(box.clock == 3 for box in snapshot.boxes)
+
+
+def test_collision_budget_fault(device):
+    """Event work bounds fault a prepared cycle before observation."""
+    from particula.execution.tests.prepared_statistical_coagulation_test import (
+        _make_case,
+    )
+
+    process, state = _make_case(max_events=1)
+    with process.prepare(
+        state,
+        device=device,
+        time_step=0.5,
+        root_seed=83,
+        statistical_capacity=48,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        with pytest.raises(ValueError, match="statistical event"):
+            owner.checkpoint()
+        with pytest.raises(RuntimeError, match="fault"):
+            owner.snapshot()
+
+
+def test_exchange_all_material(device):
+    """A depleted donor can accept material again on subsequent cycles."""
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    particles, ions, _, _ = _network()
+    exchange = StatisticalExchange(((51, 12, 1.0), (12, 51, 1.0), (7, 12, 1.0)))
+    loss = Dilution(DilutionStrategy(0.0))
+    matrix = exchange.matrix(particles.box_ids, 1)
+    with loss.prepare(
+        _build_test_aerosol(particles),
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(ions, exchange=exchange),
+        statistical_capacity=4,
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        _check_transport(particles, owner.snapshot().particles, matrix)
+        owner.step()
+        _check_transport(particles, owner.snapshot().particles, matrix @ matrix)
+
+
+def test_full_distributions_after_exchange(device):
+    """Compare all number and species CDF ordinates to a native transfer."""
+    from particula.dynamics.chemistry.tests.statistical_test import (
+        _get_mixed_bulk,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state, chemistry = _get_mixed_bulk()
+    chemistry.execute(state, 1e-8)
+    particles = state.particles
+    particles.boxes[1].weight *= 2.0
+    first, second = particles.box_ids
+    exchange = StatisticalExchange(
+        ((first, second, 0.25), (second, first, 0.125))
+    )
+    expected = particles.copy()
+    with Dilution(DilutionStrategy(0.0)).prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_capacity=1024,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        for _ in range(3):
+            owner.step()
+            exchange.apply(expected, 1.0)
+        actual = owner.snapshot().particles
+    diameter = np.geomspace(30e-9, 1e-6, 101)
+    fraction = np.r_[0.0, np.geomspace(1e-9, 1.0, 151)]
+    for box in range(2):
+        oracle = expected.get_distributions(box, diameter, fraction)
+        result = actual.get_distributions(box, diameter, fraction)
+        for key, values in oracle.items():
+            np.testing.assert_allclose(
+                result[key], values, rtol=3e-12, atol=0, err_msg=key
+            )
+
+
+def test_ion_cleanup_and_restart(device, tmp_path):
+    """Carry attached material and free pools independently through restart."""
+    from particula.dynamics.ions.coagulation import POSITIVE_ION_MASS
+
+    state = _parcel()
+    ions = _inventory(state, [1, 0, 3])
+    sink = Dilution(DilutionStrategy(0.0))
+    config = StatisticalCoupling(ions, StatisticalIonConfig(cleanup=True))
+    with sink.prepare(
+        state, device=device, time_step=10000, statistical_coupling=config
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        path = tmp_path / "ions.npz"
+        save_checkpoint(owner.checkpoint(), path)
+    with sink.resume(load_checkpoint(path)) as replay:
+        _capture(replay)
+        replay.step()
+        np.testing.assert_array_equal(replay.ion_inventory.counts, [[0, 0, 0]])
+        particles = replay.snapshot().particles
+        np.testing.assert_allclose(
+            particles.species_mass_inventory[0, 1],
+            POSITIVE_ION_MASS,
+            rtol=1e-14,
+            atol=0,
+        )
+        np.testing.assert_array_equal(particles.charge_inventory, [1])
+        assert particles.boxes[0].clock == 20000
+
+
+def test_stochastic_sink_replay(device):
+    """Resume a partially lost packet without repeating the first tickets."""
+    state = _parcel(count=200)
+    sink = Dilution(DilutionStrategy(0.5), statistical_survival="binomial")
+    with sink.prepare(
+        state, device=device, time_step=1.0, statistical_capacity=2
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        first = owner.snapshot().particles
+        assert 0 < first.population.sum() < 200
+        assert first.population.sum().is_integer()
+        with sink.resume(owner.checkpoint()) as replay:
+            _capture(replay)
+            replay.step()
+            owner.step()
+            final = replay.snapshot().particles
+            np.testing.assert_array_equal(
+                final.population, owner.snapshot().particles.population
+            )
+            assert final.boxes[0].rng[1] == 200 + first.population.sum()
+
+
+def test_idle_and_full_carrier(device, monkeypatch):
+    """Preserve initial packets and reuse the same arrays on every replay."""
+    from particula.execution.tests.prepared_statistical_coagulation_test import (
+        _make_case,
+    )
+    from particula.particles.statistical_archive import _pack_statistical_state
+
+    collision, state = _make_case()
+    sequence = collision | Dilution(DilutionStrategy(0.0))
+    controls = dict(
+        device=device, time_step=0.5, root_seed=83, statistical_capacity=48
+    )
+
+    def check_packet(expected, actual):
+        """Include unoccupied boxes, labels, controller state and random words."""
+        original, arrays = _pack_statistical_state(expected)
+        restored, other = _pack_statistical_state(actual)
+        assert original == restored
+        assert arrays.keys() == other.keys()
+        for key, values in arrays.items():
+            np.testing.assert_array_equal(values, other[key])
+
+    def reject(*args, **kwargs):
+        """Reject a device allocation or payload download inside a step."""
+        raise AssertionError("unexpected allocation or host observation")
+
+    with sequence.prepare(state, **controls) as owner:
+        check_packet(state.particles, owner.snapshot().particles)
+        _capture(owner)
+        with monkeypatch.context() as guard:
+            guard.setattr(wp.array, "numpy", reject)
+            for name in ("zeros", "empty", "clone", "empty_like", "zeros_like"):
+                guard.setattr(wp, name, reject)
+            owner.step()
+        full = owner.snapshot()
+    assert (
+        np.count_nonzero(full.particles.boxes[0].role)
+        == full.particles.buffer_capacity
+    )
+    assert not full.particles.boxes[1].weight.size
+    with sequence.prepare(full, **controls) as owner:
+        check_packet(full.particles, owner.snapshot().particles)
+        with sequence.resume(owner.checkpoint()) as replay:
+            check_packet(full.particles, replay.snapshot().particles)
+
+
+def _split_population(members=2.0):
+    """Create two identical, independent finite groups with four flanks each."""
+    from particula.particles import StatisticalParticleData
+    from particula.particles._statistical.condensation_shape import (
+        _refine_flanks,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    fit = _one_flank()
+    box = fit.boxes[0]
+    box.weight[:] = members
+    box.packet = _refine_flanks(box.packet, 4)
+    particles = StatisticalParticleData(
+        (box, fit.copy().boxes[0]), fit.species, np.ones(2), 2, 1, (5, 9)
+    )
+    return _build_test_aerosol(particles), StatisticalExchange(
+        ((5, 9, 1.0), (9, 5, 1.0))
+    )
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu", "cuda:0"])
+def test_finite_group_after_exchange(backend):
+    """A two-member group still has exactly one pair after each full transfer."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _process,
+    )
+
+    state, exchange = _split_population()
+    kernel = _process()
+    expected = [-1.0, -1.0]
+    np.testing.assert_allclose(kernel.rate(state), expected)
+    if backend == "numpy":
+        exchange.apply(state.particles, 1.0)
+        np.testing.assert_allclose(kernel.rate(state), expected)
+        return
+    if backend.startswith("cuda") and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    loss = Dilution(DilutionStrategy(0.0))
+    with loss.prepare(
+        state,
+        device=backend,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        np.testing.assert_allclose(kernel.rate(owner.snapshot()), expected)
+        saved = owner.checkpoint()
+        damaged = saved.side[0].copy()
+        # The donor owns just one group. Its second slot is another flank.
+        damaged[0, 0, 1] -= 1
+        with pytest.raises(ValueError, match="subgroup"):
+            loss.resume(replace(saved, side=(damaged, *saved.side[1:])))
+        with loss.resume(saved) as resumed:
+            _capture(resumed)
+            resumed.step()
+            np.testing.assert_allclose(
+                kernel.rate(resumed.snapshot()), expected
+            )
+
+
+def test_collision_after_full_exchange(device):
+    """An inflated post-transfer hazard would trigger a spurious collision."""
+    state, exchange = _split_population()
+    # For seed 5 the second waiting ticket in box 9 gives -log(1-u) = 0.247.
+    # Weighting off-diagonal events by 1/0.5 and diagonal events by 1/0.25
+    # gives integrated hazards of 0.224 for the group and 0.270 for four
+    # unrelated flanks. Both first waits exceed the step.
+    state.particles.volume[:] = 1.15e-14
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    with process.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        root_seed=5,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.run(2)
+        np.testing.assert_array_equal(owner.checkpoint().side[3], [2, 2])
+        np.testing.assert_allclose(
+            owner.snapshot().particles.population.sum(1), [2, 2]
+        )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_saturation_dependency_across_split(reverse, monkeypatch):
+    """Gas writes stale a gated source even at the next cycle boundary."""
+    from particula.dynamics.chemistry import ReactionMechanism
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.tests.mechanism_test import conversion
+    from particula.dynamics.tests.native_nucleation_test import (
+        fixture,
+        runnable,
+    )
+    from particula.execution import prepared_updates
+    from particula.particles import StatisticalParticleData
+
+    state, config = fixture()
+    source = runnable(state, config)
+    state.particles = StatisticalParticleData.from_resolved(
+        state.particles, species=("A", "B", "inert"), capacity=4
+    )
+    mechanism = conversion()
+    del mechanism["species"]["gas:C"]
+    mechanism["reactions"][0].update(
+        reactants={"gas:B": 2}, products={"gas:A": 1}
+    )
+    chemistry = GasChemistry(ReactionMechanism(mechanism).bind(state.gas))
+    sequence = source | chemistry if reverse else chemistry | source
+    with pytest.raises(ValueError, match="thermodynamic refresh provider"):
+        sequence.prepare(state, device="cpu", time_step=1e-4)
+
+    # Reproduce a checkpoint prepared before the complete-cycle check.
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            prepared_updates,
+            "validate_extension_freshness",
+            lambda *args, **kwargs: None,
+        )
+        with sequence.prepare(state, device="cpu", time_step=1e-4) as owner:
+            legacy = owner.checkpoint()
+    with pytest.raises(ValueError, match="thermodynamic refresh provider"):
+        sequence.resume(legacy)
+
+
+@pytest.mark.parametrize("constraint", ["pair budget", "statistical_capacity"])
+def test_preflight_before_refinement(monkeypatch, constraint):
+    """Reject oversized collision or growth geometry before subdivision."""
+    from particula.dynamics.condensation.tests.statistical_condensation_test import (
+        _make_case,
+    )
+    from particula.execution import statistical_endpoints
+
+    def reject(*args, **kwargs):
+        pytest.fail("subdivision ran before the budget check")
+
+    monkeypatch.setattr(statistical_endpoints, "_refine_flanks", reject)
+    growth, state, _ = _make_case(pairs=((2, 0),), compressed=True)
+    growth.statistical_flank_intervals = 10**9
+    events = Coagulation(
+        BrownianCoagulationStrategy("particle_resolved"),
+        statistical_max_pair_evaluations=1,
+    )
+    loss = Dilution(DilutionStrategy(0.0))
+    sequence = growth | (events if constraint == "pair budget" else loss)
+    with pytest.raises(ValueError, match=constraint):
+        sequence.prepare(
+            state, device="cpu", time_step=1e-4, statistical_capacity=128
+        )
+
+
+@pytest.mark.parametrize("invalid", ["ion-only", "LF2013"])
+def test_live_ion_domain_with_empty_pools(device, invalid):
+    """Check particle eligibility before looking at the free pool counts."""
+    from particula.dynamics.ions.statistical import StatisticalIonInventory
+
+    state = _parcel(charge=(101 if invalid == "LF2013" else 0,))
+    ions = StatisticalIonInventory.from_particles(
+        state.particles, 0 if invalid == "ion-only" else 1, 2
+    )
+    with Dilution(DilutionStrategy(0.0)).prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(ions, StatisticalIonConfig()),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        with pytest.raises(ValueError, match=invalid):
+            owner.snapshot()
+
+
+def test_ion_domain_after_collision(device):
+    """Two eligible parents can form a daughter outside the LF2013 table."""
+    state = _parcel(charge=(60,), count=2.0)
+    state.particles.volume[:] = 1e-20
+    ions = _inventory(state, [0, 0, 0])
+    process = Coagulation(BrownianCoagulationStrategy("particle_resolved"))
+    with process.prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_coupling=StatisticalCoupling(ions, StatisticalIonConfig()),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        with pytest.raises(ValueError, match="LF2013"):
+            owner.snapshot()
+
+
+def test_independent_donor_groups(device):
+    """Identical donors sharing a receiver row remain distinct subgroups."""
+    from particula.dynamics.coagulation.tests.statistical_coagulation_test import (
+        _process,
+    )
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state, _ = _split_population(1.0)
+    particles = state.particles
+    particles.capacity = 1
+    particles.buffer_capacity = 0
+    particles.boxes += (particles.copy().boxes[0],)
+    particles.box_ids = (5, 9, 15)
+    particles.volume = np.ones(3)
+    state = _build_test_aerosol(particles)
+    exchange = StatisticalExchange(((5, 15, 1.0), (9, 15, 1.0)))
+    reference = particles.copy()
+    exchange.apply(reference, 1.0)
+    with Dilution(DilutionStrategy(0.0)).prepare(
+        state,
+        device=device,
+        time_step=1.0,
+        statistical_capacity=12,
+        statistical_coupling=StatisticalCoupling(exchange=exchange),
+    ) as owner:
+        _capture(owner)
+        owner.step()
+        for result in (reference, owner.snapshot().particles):
+            packet = result.boxes[2].packet
+            np.testing.assert_array_equal(
+                np.bincount(packet["edge_group"]), [4, 4, 4]
+            )
+            np.testing.assert_allclose(
+                _process().rate(_build_test_aerosol(result)), [0, 0, -3]
+            )
+
+
+def test_exchange_subgroups_survive_repeated_splits():
+    """Rejoining fractions add counts without creating extra collision groups."""
+    from particula.particles.statistical_archive import pack, unpack
+    from particula.particles.statistical_exchange import StatisticalExchange
+
+    state, _ = _split_population()
+    exchange = StatisticalExchange(((5, 9, 0.3), (9, 5, 0.3)))
+    dilution = Dilution(DilutionStrategy(0.02))
+    for step in range(20):
+        dilution.execute(state, 1.0)
+        exchange.apply(state.particles, 1.0)
+        if step == 4:
+            state.particles = unpack(*pack(state.particles))
+        for box in state.particles.boxes:
+            np.testing.assert_array_equal(
+                np.bincount(box.packet["edge_group"]), [4, 4]
+            )
+        np.testing.assert_allclose(
+            state.particles.population.sum(1), 2 * np.exp(-0.02 * (step + 1))
+        )

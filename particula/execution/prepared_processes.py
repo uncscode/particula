@@ -703,3 +703,88 @@ def _compile_coagulation(plan, context: BuiltinPreparationContext):
         _enqueue_prepared_coagulation_call(prepared)
 
     return enqueue
+
+
+def statistical_node_processes(processes, registry):
+    """Select the single shared node layout before uploading any arrays.
+
+    Args:
+        processes: Ordered native statistical runnables.
+        registry: User adapters lack a statistical material projection.
+
+    Returns:
+        Growth, particle chemistry and gas kinetics in canonical binding
+        order. Execution still follows the caller's original sequence.
+    """
+    from particula.dynamics import MassCondensation
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+
+    families = (MassCondensation, StatisticalChemistry, GasChemistry)
+    selected = {type(process): process for process in processes}
+    if (
+        registry is not None
+        or not selected
+        or not selected.keys() <= set(families)
+    ):
+        raise NotImplementedError(
+            "statistical node composition supports native condensation "
+            "and chemistry only"
+        )
+    if len(selected) != len(processes):
+        raise ValueError(
+            "prepared execution supports one occurrence per family"
+        )
+    return tuple(selected.get(family) for family in families)
+
+
+def statistical_capabilities(process):
+    """Return explicit fixed-step support independently of resolved adapters.
+
+    Args:
+        process: A native leaf in a shared statistical endpoint cycle.
+
+    Returns:
+        Device, graph and restart support. Standalone samplers can expose
+        different capabilities from this fixed-address composition.
+    """
+    from particula.dynamics import (
+        Coagulation,
+        Dilution,
+        MassCondensation,
+        Nucleation,
+        WallLoss,
+    )
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+    from particula.dynamics.condensation.condensation_strategies import (
+        CondensationIsothermalStaggered,
+    )
+
+    family = type(process)
+    if (
+        family
+        not in (
+            Coagulation,
+            Dilution,
+            MassCondensation,
+            Nucleation,
+            WallLoss,
+            StatisticalChemistry,
+            GasChemistry,
+        )
+        or (
+            family is Coagulation
+            and process.statistical_sampler != "full_pairs"
+        )
+        or (
+            family is MassCondensation
+            and isinstance(
+                process.condensation_strategy, CondensationIsothermalStaggered
+            )
+        )
+    ):
+        return ProcessCapabilities()
+    return ProcessCapabilities(
+        resident=True, capture=family is not GasChemistry, checkpoint=True
+    )

@@ -199,14 +199,69 @@ process adapters):
 | `MassCondensation(CondensationLatentHeat)` | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
 | `CondensationODE` / `GPUCondensationODE` / `GPUResidentCondensation` | qualified | qualified | qualified | — | qualified | qualified (resident) | qualified |
 | `StatisticalParcelHandoff` (`ParcelRK23`, `ParcelROS3`) | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
-| `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
+| Standalone `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
 | `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
-| `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
+| Standalone `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
 | `GasChemistry` (RK23 or ROS3) | qualified | qualified | qualified | qualified | qualified | explicitly rejected | qualified |
 | [`StatisticalChemistry`](../processes/resolved-chemistry.md#use-statistical-particles) (RK23) | qualified | qualified | qualified | qualified | qualified | qualified (CUDA) | qualified |
 | [`advance_statistical_ions`](prepared.md#ions-with-statistical-particles) (LF2013) | qualified | qualified | qualified | — | — | — | — |
 | `Equilibria` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | — | — |
-| Coupled `MassCondensation \| Coagulation` (prepared) | qualified (sequential) | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| [`StatisticalChemistry` with `MassCondensation`](../processes/resolved-chemistry.md#combine-chemistry-and-condensation) | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
+| [`StatisticalExchange` / `WarpStatisticalExchange`](#closed-statistical-exchange) | qualified | qualified | qualified | — | — | qualified (CUDA) | qualified (in memory) |
+| [Fixed-capacity statistical cycles](prepared.md#coupled-statistical-cycles) with full-pair collisions | qualified | qualified | qualified | qualified | — | qualified (CUDA, excluding gas chemistry) | qualified |
+
+## Closed statistical exchange
+
+`StatisticalExchange` in `particula.particles.statistical_exchange` takes
+directed edges as triples of donor ID, receiver ID and rate in s⁻¹.
+For example, `StatisticalExchange(((51, 12, 0.2), (12, 7, 0.1)))` moves
+20% of box 51 to box 12 and 10% of the **initial** population of box 12
+to box 7 over one second. The transferred counts are extensive. Number
+density in each receiver uses its own air volume. The sum of outgoing
+rates times the step must be at most one for every donor.
+
+Use `exchange.apply(particles, time_step, ions)` for one CPU transfer.
+The call updates the statistical particles and returns a detached ion
+inventory. Attached ion material already travels with each shape. At
+capacity, incoming shapes share nearby rows in wet mass while retaining
+separate composition and charge. Distinct flanks can increase storage
+inside those rows. The transfer leaves gas, air volumes and clocks local.
+
+CPU transfers retain one integer origin per fitted subgroup in the closed
+network. Repeated fractions of the same unchanged flank add their counts
+when they meet again, including after dilution and restart. Refitting
+creates new subgroup identities. Keep the network together when restoring
+its checkpoint.
+
+For evolving parcels, use the
+[prepared statistical cycle](prepared.md#coupled-statistical-cycles).
+To reuse an Eulerian grid map, call
+`get_statistical_exchange(particles, configuration, device="cuda:0")`
+from `particula.execution.resident_communication` and pass the result to
+`StatisticalCoupling(exchange=...)`. The setup step validates enabled
+neighbor or arbitrary directed edges on the selected device, then freezes
+their rates by physical box ID. Only fixed-volume particle maps are
+accepted. Gas transport, parcel motion, surface sources and extension-field
+transport are outside this interface. Donors contribute their post-physics
+flanks and free ion pools simultaneously. Flanks from one fitted subgroup
+retain their shared finite-member collision correction. Identical shapes
+from different donor subgroups still require separate slots. A full
+receiver faults the step. The dense transfer matrix requires storage proportional to the
+square of the box count, so use this path for modest networks.
+
+For repeated transfers of an unchanged source catalog, use
+`WarpStatisticalExchange` from `particula.gpu.statistical_exchange`.
+Its `from_communication` constructor validates an existing particle-only
+`CommunicationConfiguration` with fixed volumes. It freezes enabled
+positional edges to physical IDs during setup. Rebind after changing the
+map or evolving source shapes. A device step moves source fractions and
+optional ion counts on fixed arrays. It stores a dense square matrix of
+parcel contributions, so memory grows quadratically with box count.
+`snapshot()` reconstructs the fitted particles on the host and returns
+them with the ion inventory. `checkpoint()` and `resume()` support
+same-device in-memory continuation. Capture a new graph after resume.
+This operator does not move gas, advect parcel positions, evolve volumes,
+apply surface sources or project extension fields.
 
 ## Adaptive statistical condensation
 

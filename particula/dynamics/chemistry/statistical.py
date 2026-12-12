@@ -113,6 +113,8 @@ class StatisticalChemistry(RunnableABC):
     reactant concentrations.
     """
 
+    _namespace = "statistical_chemistry"
+
     def __init__(self, bound: StatisticalBinding, solver=_DEFAULT_SOLVER):
         """Configure weighted chemistry with prescribed parcel temperature.
 

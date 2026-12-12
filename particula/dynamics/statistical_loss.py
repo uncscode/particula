@@ -324,6 +324,8 @@ def _restore_loss_box(layout, box_index, mass, count, charge, elapsed):
         resolution=packet["resolution"][live],
         controller=True,
     )
+    if "exchange_origin" in packet:
+        restored.packet["exchange_origin"] = packet["exchange_origin"][groups]
     restored.weight = weights
     restored.role = restored.role[rows]
     restored.row_ids = restored.row_ids[rows]
