@@ -8592,6 +8592,169 @@
       "start_here": true
     },
     {
+      "source": "docs/studies/literature/sakurajima-ash/index.md",
+      "title": "Sakurajima’s measured fine ash added only 1.2–1.4 µm to a 125 µm particle in simulated fallout",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "sakurajima-ash",
+        "runs": [
+          "sakurajima-ash"
+        ],
+        "companions": [
+          "docs/studies/literature/sakurajima-ash/grains.md",
+          "docs/studies/literature/sakurajima-ash/ground.md",
+          "docs/studies/literature/sakurajima-ash/ground-archive.md",
+          "docs/studies/literature/sakurajima-ash/ground-plate.md",
+          "docs/studies/literature/sakurajima-ash/methods.md",
+          "docs/studies/literature/sakurajima-ash/plate.md",
+          "docs/studies/literature/sakurajima-ash/encounters.md",
+          "docs/studies/literature/sakurajima-ash/transport.md",
+          "docs/studies/literature/sakurajima-ash/power.md",
+          "docs/studies/literature/sakurajima-ash/replay.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/coagulation.md",
+            "label": "How collision kernels turn encounter rates into particle growth"
+          },
+          {
+            "target": "docs/theory/properties/air-transport.md",
+            "fragment": "air-viscosity",
+            "label": "Air viscosity in the settling calculation"
+          }
+        ]
+      },
+      "tocFigure": "sakurajima-ash/toc.svg",
+      "tocSource": "docs/studies/literature/sakurajima-ash/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/grains.md",
+      "title": "Ground tapes retained a larger share of ash in aggregates",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/ground.md",
+      "title": "Most 250–500 µm detections fell faster than 1.3 m/s in event A",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/ground-archive.md",
+      "title": "Two archived clocks assign different UTC times to the same event A particles",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/ground-plate.md",
+      "title": "The event A ground tape overpredicts coarse laser crossings if all footprints retain their airborne sizes",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/methods.md",
+      "title": "The measured fine ash supplied too little mass for the observed fall speeds",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/plate.md",
+      "title": "Coarse deposits allow occasional collisions that reach the ground size and speed range",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/encounters.md",
+      "title": "A dense coarse grain can carry a small seed into the observed size and speed range",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/transport.md",
+      "title": "The wind fields permit a fast descent without establishing delivery to the ground instrument",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/power.md",
+      "title": "Ground speeds alone leave two origins plausible for large ash",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/replay.md",
+      "title": "Reproduce the Sakurajima comparison",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/sakurajima-ash/plot.py",
+      "title": "How much ash can a falling particle collect at Sakurajima?",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "atmosphere"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/titos-snow/index.md",
       "title": "At the same snow albedo, directional reflection reduced modeled Arctic aerosol cooling",
       "topic": "optics",

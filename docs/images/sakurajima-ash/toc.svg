@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Fine-ash collection during 500 metres of simulated fallout at Sakurajima</title>
+  <desc id="desc">Starting from 125 micrometres, three reconstructions of the measured fine ash give final diameters from 126.2 to 126.4 micrometres. Circles compare that prediction with a 400 micrometre test size chosen from the range of ground deposits. Diameters use the same scale.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g transform="translate(260 14)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+  <!-- A plume drifts from the summit across the sampled layer. -->
+  <path fill="#CAD9D2" d="M71 78Q43 63 60 48Q45 29 67 24Q76 6 101 18Q121 10 138 26Q155 16 172 34Q191 26 205 39Q218 36 228 46Q253 42 268 58Q217 54 177 60Q139 64 103 52Q81 51 86 79Z"/>
+  <path fill="#617679" d="M70 78Q53 65 70 52Q53 40 78 36Q86 22 104 35Q118 29 130 41Q149 33 168 49Q137 48 110 45Q84 39 80 58L83 78Z"/>
+  <path fill="#243E43" d="M0 100L28 92L51 79L65 68L78 72L91 68L116 84L146 95L181 103H0Z"/>
+  <path fill="#617679" d="M0 100L28 92L51 79L65 68L78 72L62 90L71 87L61 103H0Z"/>
+  <path fill="#CAD9D2" d="M0 100L53 97L104 100L158 96L206 101L244 98L300 101V107H0Z"/>
+  <g fill="#243E43">
+    <circle cx="127" cy="61" r="2.1"/><circle cx="147" cy="73" r="1.9"/>
+    <circle cx="168" cy="68" r="2.6"/><circle cx="160" cy="86" r="1.5"/>
+    <circle cx="185" cy="78" r="2"/><circle cx="207" cy="65" r="1.7"/>
+    <circle cx="218" cy="84" r="2.1"/><circle cx="241" cy="74" r="1.5"/>
+    <circle cx="191" cy="91" r="1.5"/><circle cx="257" cy="90" r="1.8"/>
+  </g>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#243E43">
+    <text x="150" y="132" font-size="17" font-weight="bold">125 µm seed · 500 m fall</text>
+    <!-- Diameter scale: 0.24 drawing units per micrometre. -->
+    <circle cx="79" cy="194" r="15.156" fill="#135963"/>
+    <circle cx="222" cy="194" r="48" fill="none" stroke="#A44D21" stroke-width="2.5" stroke-dasharray="7 4"/>
+    <g font-size="18" font-weight="bold">
+      <text x="79" y="263" fill="#135963">126.2–126.4 µm</text>
+      <text x="222" y="263" fill="#A44D21">400 µm</text>
+    </g>
+    <g font-size="15">
+      <text x="79" y="284">Fine ash alone</text>
+      <text x="222" y="284">Test size</text>
+    </g>
+  </g>
+</svg>
