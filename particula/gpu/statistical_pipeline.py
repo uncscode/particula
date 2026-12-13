@@ -130,8 +130,19 @@ class StatisticalWorkspace:
             """Launch the complete stage without allocations or host reads."""
             for array in clear:
                 array.zero_()
-            for kernel, shape, inputs in launches:
-                wp.launch(kernel, shape, inputs=inputs, device=self.device)
+            for launch in launches:
+                if len(launch) == 4:
+                    kernel, shape, inputs, block_dim = launch
+                    wp.launch_tiled(
+                        kernel,
+                        dim=shape,
+                        inputs=inputs,
+                        block_dim=block_dim,
+                        device=self.device,
+                    )
+                else:
+                    kernel, shape, inputs = launch
+                    wp.launch(kernel, shape, inputs=inputs, device=self.device)
             for target, source in zip(live, trial, strict=True):
                 wp.copy(target, source)
 
@@ -277,55 +288,197 @@ class StatisticalWorkspace:
 
     def sink(self, process):
         """Apply member survival and co-dilute gas and free ion inventories."""
+        from particula.gpu.kernels import _statistical_loss_opt as loss_opt
         from particula.gpu.statistical_loss import _chamber
 
         dilution = validate_process(process)
         chamber = _chamber(process, dilution)
+        mode = getattr(process, "algorithm_mode", "optimized")
         depth = self.zeros(self.shape)
         starts = self.zeros(self.shape, wp.uint64)
         stochastic = int(process.statistical_survival == "binomial")
         state = self.state
-        launches = [
-            (
-                loss.integrated_loss,
-                self.shape,
-                [
-                    chamber,
-                    self.environment.temperature,
-                    self.environment.pressure,
-                    self.radius,
-                    self.effective,
-                    state.charge,
-                    state.count,
-                    self.duration,
-                    depth,
-                    self.status,
-                ],
-            )
-        ]
-        if stochastic:
+        if mode == "optimized":
+            gas_transport = self.zeros((self.boxes, 2))
+            c_kind = int(chamber.kind)
+            c_charged = int(chamber.charged)
+            c_field = float(chamber.field)
+            if c_kind == 0:
+                launches = [
+                    (
+                        loss_opt.validate_tp_only,
+                        self.boxes,
+                        [
+                            self.environment.temperature,
+                            self.environment.pressure,
+                            self.status,
+                        ],
+                    )
+                ]
+            else:
+                launches = [
+                    (
+                        loss_opt.loss_gas_transport,
+                        self.boxes,
+                        [
+                            self.environment.temperature,
+                            self.environment.pressure,
+                            gas_transport,
+                            self.status,
+                        ],
+                    )
+                ]
+            if stochastic:
+                launches.extend(
+                    [
+                        (
+                            loss_opt.integrated_loss_from_gas,
+                            self.shape,
+                            [
+                                chamber,
+                                self.environment.temperature,
+                                gas_transport,
+                                self.radius,
+                                self.effective,
+                                state.charge,
+                                state.count,
+                                self.duration,
+                                depth,
+                                self.status,
+                            ],
+                        ),
+                        (
+                            loss.reserve_tickets,
+                            self.boxes,
+                            [
+                                state.count,
+                                depth,
+                                self.counters,
+                                starts,
+                                self.status,
+                            ],
+                        ),
+                        (
+                            loss.apply_survival,
+                            self.shape,
+                            [
+                                state.count,
+                                depth,
+                                self.keys,
+                                starts,
+                                stochastic,
+                                self.status,
+                                state.count,
+                            ],
+                        ),
+                    ]
+                )
+            elif c_kind == 0:
+                depth_val = float(chamber.coefficient) * float(self.duration)
+                surv_factor = (
+                    float(np.exp(-depth_val))
+                    if np.isfinite(depth_val) and 0.0 <= depth_val <= 700.0
+                    else 0.0
+                )
+                launches.append(
+                    (
+                        loss_opt.fused_dilution_expected_loss,
+                        self.shape,
+                        [
+                            state.count,
+                            depth_val,
+                            surv_factor,
+                            state.count,
+                            self.status,
+                        ],
+                    )
+                )
+            elif c_kind == 1 and c_charged == 0 and c_field == 0.0:
+                launches.append(
+                    (
+                        loss_opt.fused_spherical_neutral_expected_loss,
+                        self.shape,
+                        [
+                            float(chamber.eddy),
+                            float(chamber.radius),
+                            self.environment.temperature,
+                            gas_transport,
+                            self.radius,
+                            self.effective,
+                            state.count,
+                            self.duration,
+                            state.count,
+                            self.status,
+                        ],
+                    )
+                )
+            else:
+                launches.append(
+                    (
+                        loss_opt.fused_expected_loss,
+                        self.shape,
+                        [
+                            chamber,
+                            self.environment.temperature,
+                            gas_transport,
+                            self.radius,
+                            self.effective,
+                            state.charge,
+                            state.count,
+                            self.duration,
+                            state.count,
+                            self.status,
+                        ],
+                    )
+                )
+        else:
+            launches = [
+                (
+                    loss.integrated_loss,
+                    self.shape,
+                    [
+                        chamber,
+                        self.environment.temperature,
+                        self.environment.pressure,
+                        self.radius,
+                        self.effective,
+                        state.charge,
+                        state.count,
+                        self.duration,
+                        depth,
+                        self.status,
+                    ],
+                )
+            ]
+            if stochastic:
+                launches.append(
+                    (
+                        loss.reserve_tickets,
+                        self.boxes,
+                        [
+                            state.count,
+                            depth,
+                            self.counters,
+                            starts,
+                            self.status,
+                        ],
+                    )
+                )
             launches.append(
                 (
-                    loss.reserve_tickets,
-                    self.boxes,
-                    [state.count, depth, self.counters, starts, self.status],
+                    loss.apply_survival,
+                    self.shape,
+                    [
+                        state.count,
+                        depth,
+                        self.keys,
+                        starts,
+                        stochastic,
+                        self.status,
+                        state.count,
+                    ],
                 )
             )
-        launches.append(
-            (
-                loss.apply_survival,
-                self.shape,
-                [
-                    state.count,
-                    depth,
-                    self.keys,
-                    starts,
-                    stochastic,
-                    self.status,
-                    state.count,
-                ],
-            )
-        )
         if dilution is not None:
             for amount in (self.gas.concentration, self.live.pools):
                 if amount.size:
@@ -338,7 +491,7 @@ class StatisticalWorkspace:
                     )
         return self.operation("loss", launches)
 
-    def collide(self, process):
+    def collide(self, process):  # noqa: C901
         """Bind the exact weighted full-pair law and per-parcel work bounds."""
         from particula.execution.prepared_processes import (
             _get_coagulation_mechanism,
@@ -350,7 +503,13 @@ class StatisticalWorkspace:
             CaptureData,
             prepare_capture,
         )
+        from particula.gpu.kernels import (
+            _statistical_coagulation_opt as opt_col,
+        )
         from particula.gpu.kernels._coagulation_config import (
+            BROWNIAN_MECHANISM_FLAG,
+            CHARGED_HARD_SPHERE_MECHANISM_FLAG,
+            SEDIMENTATION_SP2016_MECHANISM_FLAG,
             VAN_DER_WAALS_MECHANISM_FLAG,
             resolve_coagulation_mechanism_config,
             validate_coagulation_mechanism_capabilities,
@@ -398,6 +557,325 @@ class StatisticalWorkspace:
         override = (
             -1.0 if plan.values.get("mean_sedimentation_density") else 0.0
         )
+        if resolved.algorithm_mode == "optimized":
+            from particula.gpu.kernels import _statistical_coagulation_v3 as v3
+
+            transport = opt_col.Transport()
+            transport.gas = self.zeros((self.boxes, 6))
+            transport.diffusivity = self.zeros(self.shape)
+            transport.collection_length = self.zeros(self.shape)
+            transport.thermal_speed = self.zeros(self.shape)
+            transport.settling_speed = self.zeros(self.shape)
+            transport.collection_length_sq = self.zeros(self.shape)
+            transport.thermal_speed_sq = self.zeros(self.shape)
+            transport.row_sed_rate = self.zeros(self.shape)
+            col_scratch = self.zeros(self.shape)
+            row_recompute = self.zeros(self.shape, wp.int32)
+            sg_last = self.zeros((self.boxes, 2 * self.slots), wp.int32)
+            slice_sums = self.zeros((self.boxes, opt_col.BOX_BLOCK_DIM))
+            if mask == BROWNIAN_MECHANISM_FLAG:
+                n_rblk = (self.slots + 3) // 4
+                row_launches = [
+                    (
+                        v3.row_hazards_brownian_prefix,
+                        self.shape,
+                        [self.state, race, forcing, transport, sg_last],
+                    ),
+                    (
+                        v3.row_hazards_brownian_4rows_tiled,
+                        [self.boxes, n_rblk],
+                        [self.state, race, forcing, transport, sg_last],
+                        v3.ROW_BLOCK_DIM,
+                    ),
+                    (
+                        v3.row_hazards_brownian_fallback_tiled,
+                        [self.boxes, (self.slots + 15) // 16],
+                        [self.state, race, forcing, transport],
+                        v3.ROW_BLOCK_DIM,
+                    ),
+                ]
+            elif (mask & 0xFF) == CHARGED_HARD_SPHERE_MECHANISM_FLAG:
+                buckets = v3.ChargeBuckets()
+                buckets.slot = self.zeros(self.shape, wp.int32)
+                buckets.radius = self.zeros(self.shape)
+                buckets.diffusivity = self.zeros(self.shape)
+                buckets.thermal_speed_sq = self.zeros(self.shape)
+                buckets.charge = self.zeros(self.shape)
+                buckets.count = self.zeros(self.shape)
+                buckets.offsets = self.zeros((self.boxes, 4), wp.int32)
+                buckets.thread_counts = self.zeros(
+                    (self.boxes, 3 * v3.BOX_BLOCK_DIM), wp.int32
+                )
+                if (mask >> 8) == 2:
+                    gatti_launches = [
+                        (
+                            v3.row_hazards_gatti_prefix,
+                            self.shape,
+                            [self.state, race, forcing, transport, sg_last],
+                        ),
+                        (
+                            v3.row_hazards_gatti_bucketed_tiled,
+                            [self.boxes, self.slots],
+                            [
+                                self.state,
+                                race,
+                                forcing,
+                                transport,
+                                sg_last,
+                                buckets,
+                            ],
+                            v3.ROW_BLOCK_DIM,
+                        ),
+                    ]
+                elif (mask >> 8) == 0:
+                    gatti_launches = [
+                        (
+                            v3.row_hazards_hardsphere_prefix,
+                            self.shape,
+                            [self.state, race, forcing, transport, sg_last],
+                        ),
+                        (
+                            v3.row_hazards_hardsphere_bucketed_tiled,
+                            [self.boxes, self.slots],
+                            [
+                                self.state,
+                                race,
+                                forcing,
+                                transport,
+                                sg_last,
+                                buckets,
+                            ],
+                            v3.ROW_BLOCK_DIM,
+                        ),
+                    ]
+                else:
+                    gatti_launches = [
+                        (
+                            v3.row_hazards_charged_prefix,
+                            self.shape,
+                            [
+                                self.state,
+                                race,
+                                forcing,
+                                mask,
+                                transport,
+                                sg_last,
+                            ],
+                        ),
+                        (
+                            v3.row_hazards_charged_bucketed_tiled,
+                            [self.boxes, self.slots],
+                            [
+                                self.state,
+                                race,
+                                forcing,
+                                mask,
+                                transport,
+                                sg_last,
+                                buckets,
+                            ],
+                            v3.ROW_BLOCK_DIM,
+                        ),
+                    ]
+                row_launches = [
+                    (
+                        v3.pack_charge_buckets_tiled,
+                        [self.boxes],
+                        [self.state, race, transport, buckets],
+                        v3.BOX_BLOCK_DIM,
+                    ),
+                    *gatti_launches,
+                    (
+                        v3.row_hazards_charged_fallback_tiled,
+                        [self.boxes, (self.slots + 15) // 16],
+                        [self.state, race, forcing, mask],
+                        v3.ROW_BLOCK_DIM,
+                    ),
+                ]
+            elif (mask & ~0xD) == 0 and mask != 0:
+                n_rblk = (self.slots + 3) // 4
+                row_launches = [
+                    (
+                        v3.row_hazards_additive_neutral_prefix,
+                        self.shape,
+                        [self.state, race, forcing, mask, transport, sg_last],
+                    ),
+                    (
+                        v3.row_hazards_additive_neutral_4rows_tiled,
+                        [self.boxes, n_rblk],
+                        [self.state, race, forcing, mask, transport, sg_last],
+                        v3.ROW_BLOCK_DIM,
+                    ),
+                    (
+                        v3.row_hazards_general_fallback_tiled,
+                        [self.boxes, (self.slots + 15) // 16],
+                        [
+                            self.state,
+                            race,
+                            forcing,
+                            mask,
+                            capture,
+                            transport,
+                        ],
+                        v3.ROW_BLOCK_DIM,
+                    ),
+                ]
+            else:
+                row_launches = [
+                    (
+                        opt_col.row_hazards_general_tiled,
+                        [self.boxes, self.slots],
+                        [
+                            self.state,
+                            race,
+                            forcing,
+                            mask,
+                            capture,
+                            transport,
+                        ],
+                        opt_col.ROW_BLOCK_DIM,
+                    )
+                ]
+            mean_settling = (
+                mask & SEDIMENTATION_SP2016_MECHANISM_FLAG
+            ) != 0 and override < 0.0
+            is_additive_neutral = (mask & ~0xD) == 0 and mask != 0
+            is_charged_only = (
+                mask & 0xFF
+            ) == CHARGED_HARD_SPHERE_MECHANISM_FLAG
+            if mask == BROWNIAN_MECHANISM_FLAG:
+                loop_launch = (
+                    opt_col.multi_event_brownian_tiled,
+                    [self.boxes],
+                    [
+                        self.state,
+                        self.live.particles.density,
+                        race,
+                        forcing,
+                        transport,
+                        self.keys,
+                        self.counters,
+                        self.duration,
+                        process.statistical_max_events,
+                        process.statistical_max_pair_evaluations,
+                        col_scratch,
+                        row_recompute,
+                        sg_last,
+                        slice_sums,
+                    ],
+                    opt_col.BOX_BLOCK_DIM,
+                )
+            elif is_charged_only:
+                loop_launch = (
+                    v3.multi_event_charged_tiled,
+                    [self.boxes],
+                    [
+                        self.state,
+                        self.live.particles.density,
+                        race,
+                        forcing,
+                        mask,
+                        transport,
+                        self.keys,
+                        self.counters,
+                        self.duration,
+                        process.statistical_max_events,
+                        process.statistical_max_pair_evaluations,
+                        col_scratch,
+                        row_recompute,
+                        sg_last,
+                        slice_sums,
+                    ],
+                    opt_col.BOX_BLOCK_DIM,
+                )
+            elif is_additive_neutral:
+                loop_launch = (
+                    v3.multi_event_additive_neutral_tiled,
+                    [self.boxes],
+                    [
+                        self.state,
+                        self.live.particles.density,
+                        race,
+                        forcing,
+                        mask,
+                        mean_settling,
+                        transport,
+                        self.keys,
+                        self.counters,
+                        self.duration,
+                        process.statistical_max_events,
+                        process.statistical_max_pair_evaluations,
+                        col_scratch,
+                        row_recompute,
+                        sg_last,
+                        slice_sums,
+                    ],
+                    opt_col.BOX_BLOCK_DIM,
+                )
+            else:
+                loop_launch = (
+                    opt_col.pipeline_general_races_tiled,
+                    [self.boxes],
+                    [
+                        self.state,
+                        self.live.particles.density,
+                        race,
+                        forcing,
+                        mask,
+                        capture,
+                        transport,
+                        self.keys,
+                        self.counters,
+                        self.duration,
+                        process.statistical_max_events,
+                        process.statistical_max_pair_evaluations,
+                        override,
+                        col_scratch,
+                        row_recompute,
+                        slice_sums,
+                    ],
+                    opt_col.BOX_BLOCK_DIM,
+                )
+            return self.operation(
+                "collision",
+                [
+                    (
+                        collision.validate_forcing,
+                        self.boxes,
+                        [forcing, self.status],
+                    ),
+                    (
+                        opt_col.pipeline_compact_and_prepare_tiled,
+                        [self.boxes],
+                        [
+                            self.state,
+                            self.live.particles.density,
+                            race,
+                            forcing,
+                            mask,
+                            transport,
+                            process.statistical_max_pair_evaluations,
+                            override,
+                            sg_last,
+                        ],
+                        opt_col.BOX_BLOCK_DIM,
+                    ),
+                    *row_launches,
+                    (
+                        opt_col.sum_hazards_tiled,
+                        [self.boxes],
+                        [race],
+                        opt_col.BOX_BLOCK_DIM,
+                    ),
+                    loop_launch,
+                    (
+                        opt_col.finish_pipeline_status,
+                        self.boxes,
+                        [race],
+                    ),
+                ],
+                reset=(race.events, race.elapsed, race.extent, race.row_rate),
+            )
         inputs = [
             self.state,
             self.live.particles.density,
@@ -448,25 +926,56 @@ class StatisticalWorkspace:
         arrays.density = self.live.particles.density
         arrays.ledger = self.zeros((self.boxes, 4))
         prefix = self.zeros((self.boxes, 2 + 2 * self.slots))
-        inputs = [
-            arrays,
-            *coupling.ions.columns,
-            self.duration,
-            config.production_rate,
-            config.recombination,
-            ("reject", "lower", "upper").index(config.omitted),
-            config.max_events,
-            self.upload(centered_attachment_tables()),
-            prefix,
-            self.status,
-        ]
+        tables = self.upload(centered_attachment_tables())
+        if getattr(config, "algorithm_mode", "optimized") == "optimized":
+            from particula.gpu.kernels import _statistical_ions_opt as ion_opt
+
+            cached_radius = self.zeros(self.shape)
+            cached_attach = self.zeros((*self.shape, 2))
+            slice_w = self.zeros((self.boxes, ion_opt.BLOCK_DIM, 2))
+            super_w = self.zeros((self.boxes, ion_opt.SUPER_DIM, 2))
+            ion_launch = (
+                ion_opt.advance_ions_optimized_tiled,
+                [self.boxes],
+                [
+                    arrays,
+                    *coupling.ions.columns,
+                    self.duration,
+                    config.production_rate,
+                    config.recombination,
+                    ("reject", "lower", "upper").index(config.omitted),
+                    config.max_events,
+                    tables,
+                    prefix,
+                    cached_radius,
+                    cached_attach,
+                    slice_w,
+                    super_w,
+                    self.status,
+                ],
+                ion_opt.BLOCK_DIM,
+            )
+        else:
+            inputs = [
+                arrays,
+                *coupling.ions.columns,
+                self.duration,
+                config.production_rate,
+                config.recombination,
+                ("reject", "lower", "upper").index(config.omitted),
+                config.max_events,
+                tables,
+                prefix,
+                self.status,
+            ]
+            ion_launch = (_advance, self.boxes, inputs)
         launches = [
             (
                 validate_ion_targets,
                 self.shape,
                 [arrays, *coupling.ions.columns, self.status],
             ),
-            (_advance, self.boxes, inputs),
+            ion_launch,
         ]
         if config.cleanup:
             launches.append((kernels.cleanup, self.boxes, [arrays.pools]))

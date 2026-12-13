@@ -30,6 +30,12 @@ from particula.execution.prepared_updates import forcing_array
 
 def _source_loss_plan(process, gas, n_boxes):
     """Bind source chemistry, geometry or dilution rate and survival policy."""
+    algorithm_mode = getattr(process, "algorithm_mode", "optimized")
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     if type(process) is Nucleation:
         plan = source_plan(process, gas.name, n_boxes)
         commit = process.commit_config
@@ -52,6 +58,8 @@ def _source_loss_plan(process, gas, n_boxes):
 
             plan = _wall_loss_plan(process.wall_loss_strategy, statistical=True)
         extra = (("statistical_survival", process.statistical_survival),)
+    if algorithm_mode != "optimized":
+        extra += (("algorithm_mode", algorithm_mode),)
     return _ProcessPlan(plan.family, plan.parameters + extra)
 
 
@@ -104,6 +112,24 @@ class PreparedStatisticalSourceLoss(StatisticalSession):
                 device=self.device.native,
             )
         )
+        self._device_temperature = (
+            None
+            if plan.family == "nucleation"
+            else wp.array(
+                self._environment.temperature,
+                dtype=wp.float64,
+                device=self.device.native,
+            )
+        )
+        self._device_pressure = (
+            None
+            if plan.family == "nucleation"
+            else wp.array(
+                self._environment.pressure,
+                dtype=wp.float64,
+                device=self.device.native,
+            )
+        )
 
     @classmethod
     def prepare(
@@ -152,7 +178,9 @@ class PreparedStatisticalSourceLoss(StatisticalSession):
         words = _stream_words(
             particles, root_seed, logical_box_ids, "wall_loss"
         )
-        kwargs = {}
+        kwargs = {
+            "algorithm_mode": plan.values.get("algorithm_mode", "optimized")
+        }
         if plan.values.get("statistical_survival") == "binomial":
             if plan.family == "dilution":
                 # Domain separation from the wall-loss namespace.
@@ -189,8 +217,8 @@ class PreparedStatisticalSourceLoss(StatisticalSession):
             else:
                 ledger = self._carrier.step(
                     self._process,
-                    self._environment.temperature,
-                    self._environment.pressure,
+                    self._device_temperature,
+                    self._device_pressure,
                     self.time_step,
                     gas_concentration=self._device_gas,
                 )
@@ -264,11 +292,28 @@ class PreparedStatisticalSourceLoss(StatisticalSession):
                 self._device_gas.assign(values)
             self._gas.concentration[:] = values
 
+    def update_environment(
+        self, *, temperature=None, pressure=None, saturation_ratio=None
+    ):
+        """Set temperature [K], pressure [Pa] or saturation ratio [1]."""
+        with self._lock:
+            super().update_environment(
+                temperature=temperature,
+                pressure=pressure,
+                saturation_ratio=saturation_ratio,
+            )
+            if self._device_temperature is not None and temperature is not None:
+                self._device_temperature.assign(self._environment.temperature)
+            if self._device_pressure is not None and pressure is not None:
+                self._device_pressure.assign(self._environment.pressure)
+
     def close(self):
         """Release particle and gas arrays without forcing a host download."""
         with self._lock:
             super().close()
             self._device_gas = None
+            self._device_temperature = None
+            self._device_pressure = None
 
     def checkpoint(self):
         """Save detached state, including committed external pulses."""
@@ -320,6 +365,11 @@ def validate_source_loss_checkpoint(saved):
     n_boxes = _carrier_class(saved.process.family).validate_checkpoint_state(
         state
     )
+    state_mode = "reference" if "algorithm_mode" in state else "optimized"
+    if state_mode != saved.process.values.get("algorithm_mode", "optimized"):
+        raise ValueError(
+            "inconsistent statistical algorithm_mode in checkpoint"
+        )
     _validate_forcing(saved.gas, saved.environment, n_boxes)
     tolerance = min(1e-7, (saved.completed_steps + 1) * np.finfo(float).eps)
     if not np.isclose(state["elapsed"].item(), elapsed, rtol=tolerance, atol=0):

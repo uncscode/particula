@@ -134,6 +134,7 @@ class ResolvedChemistry(BoxProcess):
         solver=_DEFAULT_SOLVER,
         *,
         name="resolved_chemistry",
+        algorithm_mode="optimized",
     ):
         """Select the immutable layout and per-box adaptive controls."""
         if not isinstance(bound, ResolvedBinding) or not isinstance(
@@ -144,8 +145,16 @@ class ResolvedChemistry(BoxProcess):
             raise ValueError(
                 "resolved chemistry requires RK23 and scalar molar atol"
             )
+        if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
         self.bound = bound
         self.solver = solver
+        self.algorithm_mode = algorithm_mode
         writes = ["particles.masses"]
         if GAS in bound.kinds or UPTAKE in bound.kinds:
             writes.append("gas.concentration")
@@ -167,7 +176,7 @@ class ResolvedChemistry(BoxProcess):
     def configuration(self):
         """Return restart identity including densities, mappings and solver."""
         b = self.bound
-        return (
+        base = (
             json.dumps(
                 b.mechanism.to_dict(), sort_keys=True, separators=(",", ":")
             ),
@@ -177,6 +186,9 @@ class ResolvedChemistry(BoxProcess):
             b.density,
             astuple(self.solver),
         )
+        if self.algorithm_mode != "optimized":
+            return (*base, self.algorithm_mode)
+        return base
 
     def validate(self, aerosol):
         """Validate current representation, layout and inventories."""

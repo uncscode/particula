@@ -139,6 +139,9 @@ class StatisticalIonConfig:
         cleanup: Export neutral pairs after recombination.
         omitted: Repulsive-rate policy, reject, lower or upper.
         max_events: Maximum accepted events in each box per interval.
+        algorithm_mode: Implementation mode: ``"optimized"`` (default, cached
+            per-slot radii and attachment rates with block-cooperative prefix
+            evaluation) or ``"reference"`` (textbook per-event recomputation).
     """
 
     production_rate: float = 0.0
@@ -146,6 +149,16 @@ class StatisticalIonConfig:
     cleanup: bool = False
     omitted: str = "reject"
     max_events: int = 1024
+    algorithm_mode: str = "optimized"
+
+    def __post_init__(self):
+        """Validate algorithm_mode immediately at construction."""
+        if not isinstance(
+            self.algorithm_mode, str
+        ) or self.algorithm_mode not in ("optimized", "reference"):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
 
 
 @dataclass(frozen=True)
@@ -193,7 +206,15 @@ class StatisticalCoupling:
                 raise ValueError(
                     "ion kinetics require a bound inventory and controls"
                 )
-            _validate_inputs(state, self.ions, *astuple(self.kinetics))
+            _validate_inputs(
+                state,
+                self.ions,
+                self.kinetics.production_rate,
+                self.kinetics.recombination,
+                self.kinetics.cleanup,
+                self.kinetics.omitted,
+                self.kinetics.max_events,
+            )
         if self.exchange is not None:
             if type(self.exchange) is not StatisticalExchange:
                 raise TypeError("expected a statistical exchange")
@@ -201,12 +222,18 @@ class StatisticalCoupling:
 
     def identity(self, particles):
         """Freeze physical identities and controls independently of counts."""
+        kinetics = None
+        if self.kinetics is not None:
+            raw = astuple(self.kinetics)
+            kinetics = (
+                raw[:-1] if self.kinetics.algorithm_mode == "optimized" else raw
+            )
         return (
             particles.box_ids,
             particles.species,
             tuple(map(int, particles.boxes[0].packet["registry"])),
             self.ions.columns if self.ions is not None else None,
-            astuple(self.kinetics) if self.kinetics is not None else None,
+            kinetics,
             self.exchange.edges if self.exchange is not None else None,
         )
 

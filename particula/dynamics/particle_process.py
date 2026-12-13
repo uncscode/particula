@@ -64,6 +64,16 @@ from .condensation.condensation_strategies import (
 from .wall_loss.wall_loss_strategies import WallLossStrategy
 
 _MAX_NUCLEATION_SUB_STEPS = 10_000
+_ALGORITHM_MODES = ("optimized", "reference")
+
+
+def _validate_algorithm_mode(algorithm_mode: object) -> str:
+    """Validate an implementation mode selector for CPU/GPU execution."""
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        _ALGORITHM_MODES
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
+    return algorithm_mode
 
 
 def _native_process_state(
@@ -362,8 +372,10 @@ class Nucleation(_NativeBatchRunnable):
         self,
         source_config: NucleationSourceConfig,
         commit_config: NucleationCommitConfig,
+        *,
+        algorithm_mode: str = "optimized",
     ) -> None:
-        """Bind immutable source selection and count-based commit controls."""
+        """Bind immutable source selection, mode, and commit controls."""
         if not isinstance(source_config, NucleationSourceConfig):
             raise TypeError("source_config must be NucleationSourceConfig")
         if not isinstance(commit_config, NucleationCommitConfig):
@@ -372,6 +384,7 @@ class Nucleation(_NativeBatchRunnable):
             raise TypeError("native nucleation requires NucleationSpeciesMap")
         self.source_config = source_config
         self.commit_config = commit_config
+        self.algorithm_mode = _validate_algorithm_mode(algorithm_mode)
         self.last_statistical_source = None
 
     def execute(
@@ -582,6 +595,7 @@ class MassCondensation(_NativeBatchRunnable):
         self,
         condensation_strategy: CondensationStrategy,
         *,
+        algorithm_mode: str = "optimized",
         statistical_water_index=None,
         statistical_flank_intervals=1,
     ):
@@ -590,6 +604,11 @@ class MassCondensation(_NativeBatchRunnable):
         Args:
             condensation_strategy: The condensation strategy to use,
                 responsible for calculating mass transfer.
+            algorithm_mode: Implementation mode for device-resident GPU
+                evaluation: ``"optimized"`` (default, fused proposal/gate/bound
+                and block-cooperative tiled reductions with early-exit
+                reconciliation) or ``"reference"`` (textbook multi-stage
+                implementation for auditing and A/B benchmarking).
             statistical_water_index: Optional material lane for liquid water
                 in statistical condensation. By default water follows the dry
                 species. All solver material parameters use this order.
@@ -601,6 +620,7 @@ class MassCondensation(_NativeBatchRunnable):
             result (None): No return value.
         """
         self.condensation_strategy = condensation_strategy
+        self.algorithm_mode = _validate_algorithm_mode(algorithm_mode)
         self.statistical_water_index = statistical_water_index
         self.statistical_flank_intervals = statistical_flank_intervals
 
@@ -1008,18 +1028,24 @@ class WallLoss(_NativeBatchRunnable):
         self,
         wall_loss_strategy: WallLossStrategy,
         *,
+        algorithm_mode: str = "optimized",
         statistical_survival="expected",
     ):
-        """Bind the chamber strategy and statistical physical-survival law.
+        """Bind the chamber strategy, algorithm mode, and survival law.
 
         Args:
             wall_loss_strategy: Chamber geometry and effective loss coefficient.
+            algorithm_mode: Implementation mode: ``"optimized"`` (default,
+                per-box gas transport reuse, fused expected survival, and
+                block-cooperative sink reduction) or ``"reference"`` (textbook
+                per-slot implementation for auditing and A/B benchmarking).
             statistical_survival: "expected" for continuous physical weights or
                 "binomial" for independent survival of integral flank counts.
         """
         from particula.dynamics.statistical_loss import validate_survival
 
         self.wall_loss_strategy = wall_loss_strategy
+        self.algorithm_mode = _validate_algorithm_mode(algorithm_mode)
         self.statistical_survival = validate_survival(statistical_survival)
         self.last_statistical_sink = None
 
@@ -1183,6 +1209,7 @@ class Dilution(_NativeBatchRunnable):
         self,
         dilution_strategy: DilutionStrategyProtocol,
         *,
+        algorithm_mode: str = "optimized",
         statistical_survival="expected",
     ):
         """Initialize the dilution runnable.
@@ -1190,12 +1217,16 @@ class Dilution(_NativeBatchRunnable):
         Args:
             dilution_strategy: Public dilution strategy or compatible custom
                 strategy for native aerosol data.
+            algorithm_mode: Implementation mode: ``"optimized"`` (default,
+                fused expected survival and block-cooperative sink reduction)
+                or ``"reference"`` (textbook implementation).
             statistical_survival: "expected" for fractional survival or
                 "binomial" for independent physical-member survival.
         """
         from particula.dynamics.statistical_loss import validate_survival
 
         self.dilution_strategy = dilution_strategy
+        self.algorithm_mode = _validate_algorithm_mode(algorithm_mode)
         self.statistical_survival = validate_survival(statistical_survival)
         self.last_statistical_sink = None
 

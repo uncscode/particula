@@ -79,14 +79,20 @@ class ResolvedChemistryAdapter:
                 ("sources", b.sources),
                 ("solver", astuple(solver)),
             )
-            + ((("independent_bulk", True),) if self.independent_bulk else ()),
+            + ((("independent_bulk", True),) if self.independent_bulk else ())
+            + (
+                (("algorithm_mode", process.algorithm_mode),)
+                if getattr(process, "algorithm_mode", "optimized")
+                != "optimized"
+                else ()
+            ),
             capabilities=ProcessCapabilities(
                 resident=True, capture=True, checkpoint=True
             ),
             state=(GPUStateSpec("work_counts", (boxes, 2), "int64"),),
         )
 
-    def prepare(self, plan, context):
+    def prepare(self, plan, context):  # noqa: C901
         """Bind native storage and allocate per-box trial workspace."""
         data = plan.values
         target = context.device
@@ -140,6 +146,67 @@ class ResolvedChemistryAdapter:
             (boxes, len(data["kinds"])), dtype=wp.float64, device=target
         )
         w.counts = context.state["work_counts"]
+        algorithm_mode = data.get("algorithm_mode", "optimized")
+        gas_scratch = None
+        molar_vol = None
+        mb_state = None
+        has_uptake = int(any(k == 2 for k in data["kinds"]))
+        use_multiblock = False
+        if algorithm_mode == "optimized":
+            from particula.dynamics.chemistry import (
+                _resolved_device_opt as opt_kernels,
+            )
+
+            if slots > 1:
+                molar_vol = wp.array(
+                    np.asarray(data["pm"], dtype=np.float64)
+                    / np.asarray(data["density"], dtype=np.float64),
+                    dtype=wp.float64,
+                    device=target,
+                )
+                dev_obj = wp.get_device(target)
+                if (
+                    dev_obj.is_cuda
+                    and wp.is_conditional_graph_supported()
+                    and slots >= 1024
+                    and boxes <= 16
+                ):
+                    use_multiblock = True
+                    n_blks = (
+                        slots + opt_kernels.BLOCK_DIM - 1
+                    ) // opt_kernels.BLOCK_DIM
+                    mb_state = {
+                        "n_blks": n_blks,
+                        "elapsed": wp.zeros(
+                            boxes, dtype=wp.float64, device=target
+                        ),
+                        "step": wp.zeros(
+                            boxes, dtype=wp.float64, device=target
+                        ),
+                        "h": wp.zeros(boxes, dtype=wp.float64, device=target),
+                        "attempt": wp.zeros(
+                            boxes, dtype=wp.int32, device=target
+                        ),
+                        "active": wp.zeros(
+                            boxes, dtype=wp.int32, device=target
+                        ),
+                        "valid": wp.zeros(boxes, dtype=wp.int32, device=target),
+                        "norm": wp.zeros(
+                            boxes, dtype=wp.float64, device=target
+                        ),
+                        "accepted": wp.zeros(
+                            boxes, dtype=wp.int32, device=target
+                        ),
+                        "cond": wp.zeros(1, dtype=wp.int32, device=target),
+                        "graph": None,
+                    }
+                    wp.load_module(module=opt_kernels, device=target)
+                else:
+                    gas_scratch = wp.zeros(
+                        (boxes, opt_kernels.BLOCK_DIM, gas.shape[1]),
+                        dtype=wp.float64,
+                        device=target,
+                    )
         inputs = (
             m,
             w,
@@ -153,6 +220,119 @@ class ResolvedChemistryAdapter:
         )
         publish = (m, w, gas, mass, context.failure)
 
+        def _emit_multiblock_step():
+            from particula.dynamics.chemistry import (
+                _resolved_device_opt as opt_kernels,
+            )
+
+            s = mb_state
+            dt_val = wp.float64(context.time_step)
+            wp.launch(
+                opt_kernels.chem_mb_init_box,
+                dim=boxes,
+                inputs=[
+                    m,
+                    w,
+                    gas,
+                    temperature,
+                    dt_val,
+                    s["elapsed"],
+                    s["step"],
+                    s["h"],
+                    s["attempt"],
+                    s["active"],
+                    s["valid"],
+                    s["norm"],
+                    s["cond"],
+                    context.failure,
+                ],
+                device=target,
+            )
+            wp.launch_tiled(
+                opt_kernels.chem_mb_init_slots_tiled,
+                dim=[boxes, s["n_blks"]],
+                inputs=[
+                    m,
+                    w,
+                    mass,
+                    population,
+                    volume,
+                    molar_vol,
+                    has_uptake,
+                    context.failure,
+                ],
+                block_dim=opt_kernels.BLOCK_DIM,
+                device=target,
+            )
+
+            def _mb_body():
+                for stg in (1, 2, 3):
+                    wp.launch(
+                        opt_kernels.chem_mb_gas_stage,
+                        dim=boxes,
+                        inputs=[
+                            m,
+                            w,
+                            s["h"],
+                            s["active"],
+                            s["valid"],
+                            s["cond"],
+                            context.failure,
+                            stg,
+                        ],
+                        device=target,
+                    )
+                    wp.launch_tiled(
+                        opt_kernels.chem_mb_slots_stage_tiled,
+                        dim=[boxes, s["n_blks"]],
+                        inputs=[
+                            m,
+                            w,
+                            molar_vol,
+                            s["h"],
+                            s["active"],
+                            s["valid"],
+                            s["norm"],
+                            stg,
+                            has_uptake,
+                        ],
+                        block_dim=opt_kernels.BLOCK_DIM,
+                        device=target,
+                    )
+                wp.launch(
+                    opt_kernels.chem_mb_decide,
+                    dim=boxes,
+                    inputs=[
+                        m,
+                        w,
+                        dt_val,
+                        s["elapsed"],
+                        s["step"],
+                        s["h"],
+                        s["attempt"],
+                        s["active"],
+                        s["valid"],
+                        s["norm"],
+                        s["accepted"],
+                        s["cond"],
+                        context.failure,
+                    ],
+                    device=target,
+                )
+                wp.launch(
+                    opt_kernels.chem_mb_commit_fsal,
+                    dim=(boxes, width),
+                    inputs=[w, s["accepted"]],
+                    device=target,
+                )
+
+            wp.capture_while(s["cond"], _mb_body)
+
+        if use_multiblock:
+            with wp.ScopedCapture(device=target) as cap:
+                _emit_multiblock_step()
+            mb_state["graph"] = cap.graph
+
         def enqueue():
             """Refresh forcing and publish if all solves succeed."""
             if forcing is not None:
@@ -162,7 +342,48 @@ class ResolvedChemistryAdapter:
                     inputs=forcing,
                     device=target,
                 )
-            wp.launch(kernels.stage, dim=boxes, inputs=inputs, device=target)
+            if algorithm_mode == "optimized":
+                from particula.dynamics.chemistry import (
+                    _resolved_device_opt as opt_kernels,
+                )
+
+                if use_multiblock:
+                    if wp.get_device(target).is_capturing:
+                        _emit_multiblock_step()
+                    else:
+                        wp.capture_launch(mb_state["graph"])
+                elif slots > 1:
+                    wp.launch_tiled(
+                        opt_kernels.stage_optimized_tiled,
+                        dim=[boxes],
+                        inputs=[
+                            m,
+                            w,
+                            gas,
+                            mass,
+                            population,
+                            volume,
+                            temperature,
+                            wp.float64(context.time_step),
+                            gas_scratch,
+                            molar_vol,
+                            has_uptake,
+                            context.failure,
+                        ],
+                        block_dim=opt_kernels.BLOCK_DIM,
+                        device=target,
+                    )
+                else:
+                    wp.launch(
+                        opt_kernels.stage_independent_optimized,
+                        dim=boxes,
+                        inputs=inputs,
+                        device=target,
+                    )
+            else:
+                wp.launch(
+                    kernels.stage, dim=boxes, inputs=inputs, device=target
+                )
             wp.launch(
                 kernels.publish,
                 dim=(boxes, width),
@@ -171,6 +392,23 @@ class ResolvedChemistryAdapter:
             )
 
         resources = inputs if forcing is None else (*inputs, *forcing)
+        if gas_scratch is not None:
+            resources = (*resources, gas_scratch, molar_vol)
+        elif mb_state is not None:
+            resources = (
+                *resources,
+                molar_vol,
+                mb_state["elapsed"],
+                mb_state["step"],
+                mb_state["h"],
+                mb_state["attempt"],
+                mb_state["active"],
+                mb_state["valid"],
+                mb_state["norm"],
+                mb_state["accepted"],
+                mb_state["cond"],
+                mb_state["graph"],
+            )
         return PreparedOperation(
             plan.name, enqueue, resources, plan.capabilities
         )

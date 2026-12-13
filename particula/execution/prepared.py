@@ -1165,6 +1165,7 @@ def prepare_simulation(
         condensation_reduction,
         (*aerosol.particles.masses.shape[:2], len(aerosol.gas.name)),
         device,
+        statistical=(statistical_layout is not None),
     )
     if coagulation_work_config is None and coagulation_subcycling is None:
         coagulation_work_config = default_coagulation_work(

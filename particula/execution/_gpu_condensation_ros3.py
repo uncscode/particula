@@ -101,25 +101,49 @@ class ROS3Stages:
         """Eliminate gas coupling and back-substitute particle increments."""
         inverse = 1.0 / (h * 0.43586652150845899941601945119356)
         owner._invalid.zero_()
-        owner._launch(
-            algebra.solve_gas,
-            owner._shape[0],
-            [
-                self.local,
-                self.gas_column,
-                owner._counts,
-                owner._volume,
-                owner._scale,
-                self.rhs,
-                owner._shape[2],
-                owner._gas_shape[1],
-                self.target,
-                self.source,
-                wp.float64(inverse),
-                result,
-                owner._invalid,
-            ],
-        )
+        if getattr(owner, "algorithm_mode", "optimized") == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            owner._launch_tiled(
+                ode_opt.solve_gas_tiled,
+                [owner._shape[0]],
+                [
+                    self.local,
+                    self.gas_column,
+                    owner._counts,
+                    owner._volume,
+                    owner._scale,
+                    self.rhs,
+                    owner._shape[2],
+                    owner._gas_shape[1],
+                    self.target,
+                    self.source,
+                    wp.float64(inverse),
+                    result,
+                    owner._invalid,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+        else:
+            owner._launch(
+                algebra.solve_gas,
+                owner._shape[0],
+                [
+                    self.local,
+                    self.gas_column,
+                    owner._counts,
+                    owner._volume,
+                    owner._scale,
+                    self.rhs,
+                    owner._shape[2],
+                    owner._gas_shape[1],
+                    self.target,
+                    self.source,
+                    wp.float64(inverse),
+                    result,
+                    owner._invalid,
+                ],
+            )
         owner._launch(
             algebra.solve_remaining,
             owner._size,

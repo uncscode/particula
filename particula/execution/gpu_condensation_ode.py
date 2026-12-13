@@ -33,6 +33,7 @@ from particula.execution.ode import (
 from particula.gpu.kernels import condensation as physics
 from particula.gpu.kernels.thermodynamics import _refresh_vapor_pressure_kernel
 from particula.particles import StatisticalParticleData
+from particula.util.constants import MOLECULAR_WEIGHT_AIR
 
 
 class GPUCondensationODE:
@@ -80,6 +81,7 @@ class GPUCondensationODE:
         forcing=None,
         statistical_water_index=None,
         statistical_flank_intervals=1,
+        algorithm_mode="optimized",
     ):
         """Validate the initial condition and upload fixed transport buffers.
 
@@ -105,6 +107,14 @@ class GPUCondensationODE:
         """
         if method not in ("rk23", "ros3"):
             raise ValueError("native GPU condensation supports rk23 or ros3")
+        if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
+        self.algorithm_mode = algorithm_mode
         if type(strategy) is not CondensationIsothermal:
             raise TypeError(
                 "GPU adaptive rates require isothermal condensation"
@@ -251,6 +261,9 @@ class GPUCondensationODE:
         self._volume = self._array(base.particles.volume)
         self._density = self._array(base.particles.density)
         self._molar = self._array(base.gas.molar_mass)
+        self._sqrt_air_molar = self._array(
+            np.sqrt(MOLECULAR_WEIGHT_AIR / base.gas.molar_mass)
+        )
         self._temperature = self._array(base.environment.temperature)
         self._pressure = self._array(base.environment.pressure)
         self._viscosity = self._array(np.zeros(self._shape[0]))
@@ -303,6 +316,30 @@ class GPUCondensationODE:
                     )
                 self._flux_guard = BoxFluxGuard(self._provider)
             self._provider_stage = 0
+        self._refresh_environment_cache()
+
+    def _refresh_environment_cache(self):
+        """Refresh vapor pressure, viscosity, and mfp from current T and P."""
+        self._launch(
+            _refresh_vapor_pressure_kernel,
+            self._gas_shape,
+            [
+                self._vapor_modes,
+                self._vapor_parameters,
+                self._temperature,
+                self._vapor,
+            ],
+        )
+        self._launch(
+            physics._prepare_environment_properties_kernel,
+            self._shape[0],
+            [
+                self._temperature,
+                self._pressure,
+                self._viscosity,
+                self._mean_free_path,
+            ],
+        )
 
     def _check_ready(self):
         if self._faulted:
@@ -316,6 +353,15 @@ class GPUCondensationODE:
 
     def _launch(self, kernel, dim, inputs):
         wp.launch(kernel, dim=dim, inputs=inputs, device=self.device)
+
+    def _launch_tiled(self, kernel, dim, inputs, block_dim):
+        wp.launch_tiled(
+            kernel,
+            dim=dim,
+            inputs=inputs,
+            block_dim=block_dim,
+            device=self.device,
+        )
 
     def _status(self):
         self.control_readbacks += 1
@@ -346,7 +392,34 @@ class GPUCondensationODE:
 
     def _unpack_trial(self, state):
         """Validate and unpack device coordinates without a physical rate."""
-        self._invalid.zero_()
+        if not (
+            getattr(self, "_device_control", False)
+            and self.algorithm_mode == "optimized"
+        ):
+            self._invalid.zero_()
+        resolved = wp.int32(
+            self._base.particles.distribution_type == "particle_resolved"
+        )
+        if self.algorithm_mode == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            self._launch(
+                ode_opt.unpack_and_check_slots,
+                (self._shape[0], max(self._shape[1], self._gas_shape[1])),
+                [
+                    state,
+                    self._scale,
+                    self._initial_scaled,
+                    self._initial_physical,
+                    self._counts,
+                    self._masses,
+                    self._gas,
+                    self._invalid,
+                    resolved,
+                ],
+            )
+            self._status()
+            return
         self._launch(
             algebra.unpack,
             self._size,
@@ -367,10 +440,7 @@ class GPUCondensationODE:
                 self._masses,
                 self._counts,
                 self._invalid,
-                wp.int32(
-                    self._base.particles.distribution_type
-                    == "particle_resolved"
-                ),
+                resolved,
             ],
         )
         self._status()
@@ -406,31 +476,86 @@ class GPUCondensationODE:
         )
 
     def _rate(self, time, state, result, *, linearize=False):
+        if (
+            self.algorithm_mode == "optimized"
+            and self._provider is None
+            and getattr(self, "_device_control", False)
+        ):
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            if not getattr(self, "_device_control", False):
+                self._invalid.zero_()
+            if self._forcing is not None:
+                temperature, pressure = self._environment(time)
+                self._temperature.assign(np.array(temperature, copy=True))
+                self._pressure.assign(np.array(pressure, copy=True))
+                self._refresh_environment_cache()
+            self.statistics.rate_calls += 1
+            resolved = wp.int32(
+                self._base.particles.distribution_type == "particle_resolved"
+            )
+            self._launch(
+                ode_opt.unpack_rates_and_pack,
+                (self._shape[0], max(self._shape[1], self._gas_shape[1])),
+                [
+                    state,
+                    self._scale,
+                    self._initial_scaled,
+                    self._initial_physical,
+                    self._masses,
+                    self._counts,
+                    self._density,
+                    self._gas,
+                    self._vapor,
+                    self._molar,
+                    self._sqrt_air_molar,
+                    self._tension,
+                    self._surface_density,
+                    self._surface_reference,
+                    self._phases,
+                    self._references,
+                    self._activity_density,
+                    self._kappas,
+                    self._bat_table,
+                    wp.int32(self._plan.values["activity_mode"]),
+                    wp.int32(self._plan.values["water"]),
+                    self._accommodation,
+                    self._diffusion,
+                    self._mean_free_path,
+                    self._temperature,
+                    self._forward,
+                    resolved,
+                    self._mass_rate,
+                    result,
+                    self._invalid,
+                ],
+            )
+            self._launch_tiled(
+                ode_opt.pack_gas_rate_tiled,
+                list(self._gas_shape),
+                [
+                    self._mass_rate,
+                    self._counts,
+                    self._volume,
+                    self._reverse,
+                    self._mass_size,
+                    self._gas_shape[1],
+                    self._scale,
+                    result,
+                    self._invalid,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+            self._status()
+            return
         self._unpack_trial(state)
         if self._forcing is not None:
             temperature, pressure = self._environment(time)
             self._temperature.assign(np.array(temperature, copy=True))
             self._pressure.assign(np.array(pressure, copy=True))
-        self._launch(
-            _refresh_vapor_pressure_kernel,
-            self._gas_shape,
-            [
-                self._vapor_modes,
-                self._vapor_parameters,
-                self._temperature,
-                self._vapor,
-            ],
-        )
-        self._launch(
-            physics._prepare_environment_properties_kernel,
-            self._shape[0],
-            [
-                self._temperature,
-                self._pressure,
-                self._viscosity,
-                self._mean_free_path,
-            ],
-        )
+            self._refresh_environment_cache()
+        elif self.algorithm_mode == "reference":
+            self._refresh_environment_cache()
         if self._provider is not None:
             evaluate = (
                 self._provider.evaluate_direct
@@ -457,6 +582,59 @@ class GPUCondensationODE:
                 self._provider_stage - 1,
             )
             self._status()
+        if self.algorithm_mode == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            self._launch(
+                ode_opt.material_rates_and_pack,
+                self._shape[:2],
+                [
+                    self._masses,
+                    self._counts,
+                    self._density,
+                    self._gas,
+                    self._vapor,
+                    self._molar,
+                    self._sqrt_air_molar,
+                    self._tension,
+                    self._surface_density,
+                    self._surface_reference,
+                    self._phases,
+                    self._references,
+                    self._activity_density,
+                    self._kappas,
+                    self._bat_table,
+                    wp.int32(self._plan.values["activity_mode"]),
+                    wp.int32(self._plan.values["water"]),
+                    self._accommodation,
+                    self._diffusion,
+                    self._mean_free_path,
+                    self._temperature,
+                    self._forward,
+                    self._scale,
+                    self._mass_rate,
+                    result,
+                    self._invalid,
+                ],
+            )
+            self._launch_tiled(
+                ode_opt.pack_gas_rate_tiled,
+                list(self._gas_shape),
+                [
+                    self._mass_rate,
+                    self._counts,
+                    self._volume,
+                    self._reverse,
+                    self._mass_size,
+                    self._gas_shape[1],
+                    self._scale,
+                    result,
+                    self._invalid,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+            self._status()
+            return
         self._material_rates(self._bat_table, self._mass_rate)
         self._launch(
             algebra.pack_rate,
@@ -534,22 +712,44 @@ class GPUCondensationODE:
         self._combine(h, (2 / 9, 1 / 3, 4 / 9), self._candidate)
         self._rate(self.time + h, self._candidate, k4)
         self._norm.zero_()
-        self._launch(
-            algebra.error_norm,
-            self._size,
-            [
-                self._state,
-                self._candidate,
-                k1,
-                k2,
-                k3,
-                k4,
-                self._atol,
-                self._rtol,
-                wp.float64(h),
-                self._norm,
-            ],
-        )
+        if self.algorithm_mode == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            blocks = (self._size + ode_opt.BLOCK_DIM - 1) // ode_opt.BLOCK_DIM
+            self._launch_tiled(
+                ode_opt.error_norm_tiled,
+                [blocks],
+                [
+                    self._state,
+                    self._candidate,
+                    k1,
+                    k2,
+                    k3,
+                    k4,
+                    self._atol,
+                    self._rtol,
+                    wp.float64(h),
+                    self._norm,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+        else:
+            self._launch(
+                algebra.error_norm,
+                self._size,
+                [
+                    self._state,
+                    self._candidate,
+                    k1,
+                    k2,
+                    k3,
+                    k4,
+                    self._atol,
+                    self._rtol,
+                    wp.float64(h),
+                    self._norm,
+                ],
+            )
         self.control_readbacks += 1
         return float(self._norm.numpy()[0])
 

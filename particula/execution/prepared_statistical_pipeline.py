@@ -188,6 +188,16 @@ def prepare_pipeline(
     )
     arrays = initial_side(labels, state.particles, coupling, seed, logical_ids)
     signature = tuple(map(cpu_process_identity, processes))
+    effective_reduction = reduction
+    growth = selected.get(MassCondensation)
+    if (
+        effective_reduction == "auto"
+        and growth is not None
+        and getattr(growth, "algorithm_mode", "optimized") == "optimized"
+        and nodes.particles.n_particles >= 64
+        and wp.get_device(device.native).is_cuda
+    ):
+        effective_reduction = "chunked"
     owner = prepare_simulation(
         native,
         nodes,
@@ -197,7 +207,7 @@ def prepare_pipeline(
         root_seed=seed,
         logical_box_ids=logical_ids,
         process_registry=registry,
-        condensation_reduction=reduction,
+        condensation_reduction=effective_reduction,
     )
     return _attach(owner, state, processes, coupling, arrays, signature)
 

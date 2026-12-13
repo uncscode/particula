@@ -285,6 +285,7 @@ def advance_ion_stage(
     max_events,
     *,
     device,
+    algorithm_mode="optimized",
 ):
     """Advance detached scratch on Warp and download only successful batches.
 
@@ -297,11 +298,19 @@ def advance_ion_stage(
         omitted: LF2013 repulsive-rate policy.
         max_events: Per-parcel work limit.
         device: Explicit Warp CPU or CUDA device.
+        algorithm_mode: Implementation mode: ``"optimized"`` (default, cached
+            per-slot radii/attachment rates and block-cooperative prefix) or
+            ``"reference"`` (textbook single-thread per-event rebuild).
     """
     if not isinstance(device, str) or not (
         device == "cpu" or device.startswith("cuda:")
     ):
         raise ValueError("select numpy, cpu or cuda:N for statistical ions")
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     target = wp.get_device(device)
     arrays = _IonArrays()
     for name, values in vars(stage).items():
@@ -310,23 +319,61 @@ def advance_ion_stage(
     tables = wp.array(centered_attachment_tables(), device=target)
     prefix = wp.empty((boxes, 2 + 2 * slots), dtype=wp.float64, device=target)
     status = wp.zeros(boxes, dtype=wp.int32, device=target)
-    wp.launch(
-        _advance,
-        dim=boxes,
-        inputs=[
-            arrays,
-            *columns,
-            wp.float64(duration),
-            wp.float64(production),
-            wp.float64(recombination),
-            ("reject", "lower", "upper").index(omitted),
-            max_events,
-            tables,
-            prefix,
-            status,
-        ],
-        device=target,
-    )
+    if algorithm_mode == "optimized":
+        from particula.gpu.kernels import _statistical_ions_opt as ion_opt
+
+        cached_radius = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=target
+        )
+        cached_attach = wp.empty(
+            (boxes, slots, 2), dtype=wp.float64, device=target
+        )
+        slice_w = wp.zeros(
+            (boxes, ion_opt.BLOCK_DIM, 2), dtype=wp.float64, device=target
+        )
+        super_w = wp.zeros(
+            (boxes, ion_opt.SUPER_DIM, 2), dtype=wp.float64, device=target
+        )
+        wp.launch_tiled(
+            ion_opt.advance_ions_optimized_tiled,
+            dim=[boxes],
+            inputs=[
+                arrays,
+                *columns,
+                wp.float64(duration),
+                wp.float64(production),
+                wp.float64(recombination),
+                ("reject", "lower", "upper").index(omitted),
+                max_events,
+                tables,
+                prefix,
+                cached_radius,
+                cached_attach,
+                slice_w,
+                super_w,
+                status,
+            ],
+            block_dim=ion_opt.BLOCK_DIM,
+            device=target,
+        )
+    else:
+        wp.launch(
+            _advance,
+            dim=boxes,
+            inputs=[
+                arrays,
+                *columns,
+                wp.float64(duration),
+                wp.float64(production),
+                wp.float64(recombination),
+                ("reject", "lower", "upper").index(omitted),
+                max_events,
+                tables,
+                prefix,
+                status,
+            ],
+            device=target,
+        )
     failures = status.numpy()
     if np.any(failures == 2):
         raise RuntimeError("ion event budget exhausted")

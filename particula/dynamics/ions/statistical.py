@@ -372,6 +372,7 @@ def advance_statistical_ions(
     omitted="reject",
     max_events=1024,
     device="numpy",
+    algorithm_mode="optimized",
 ):
     """Advance ion processes and commit all aerosol boxes together on success.
 
@@ -386,12 +387,19 @@ def advance_statistical_ions(
         omitted: LF2013 repulsive-rate policy, reject, lower or upper.
         max_events: Per-box budget for the combined event race.
         device: "numpy", Warp "cpu" or explicit "cuda:N".
+        algorithm_mode: Implementation mode: ``"optimized"`` (default) or
+            ``"reference"``.
 
     Returns:
         StatisticalIonResult including the inventory for the next interval.
         Aerosol number is unchanged. The ion ledger closes number, charge
         and material transfers. Aerosol-aerosol collisions run separately.
     """
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     duration = _cpu_batch.duration(time_step, 1)
     particles = _validate_inputs(
         aerosol,
@@ -422,7 +430,9 @@ def advance_statistical_ions(
     else:
         from particula.gpu.statistical_ions import advance_ion_stage
 
-        advance_ion_stage(*controls, device=device)
+        advance_ion_stage(
+            *controls, device=device, algorithm_mode=algorithm_mode
+        )
     exported = np.zeros(particles.n_boxes)
     if cleanup and duration:
         exported[:] = stage.pools[:, 2]
