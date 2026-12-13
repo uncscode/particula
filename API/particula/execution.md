@@ -3647,6 +3647,7 @@ invalid.
 - `particula.execution.prepared_processes`
 - `particula.execution.prepared_recording`
 - `particula.execution.prepared_statistical_coagulation`
+- `particula.execution.prepared_statistical_pipeline`
 - `particula.execution.prepared_statistical_source_loss`
 - `particula.execution.prepared_subcycling`
 - `particula.execution.prepared_transfer`
@@ -3664,6 +3665,8 @@ invalid.
 - `particula.execution.split_restart`
 - `particula.execution.splitting`
 - `particula.execution.state_updates`
+- `particula.execution.statistical_coupling`
+- `particula.execution.statistical_endpoints`
 - `particula.execution.thermodynamic_updates`
 - `particula.execution.validation`
 - `particula.execution.values`

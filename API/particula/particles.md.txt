@@ -25,6 +25,7 @@ Import all the particle classes and functions, so they can be accessed from
 - `particula.particles.properties`
 - `particula.particles.slot_management`
 - `particula.particles.statistical_archive`
+- `particula.particles.statistical_exchange`
 - `particula.particles.statistical_particle_data`
 - `particula.particles.statistical_particle_data_builder`
 - `particula.particles.statistical_transport`

@@ -2,7 +2,7 @@
 
 *module*
 
-Native resident bindings for one statistical chemistry process.
+Resident chemistry bindings for shared statistical particle nodes.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L1-L1)
 
@@ -112,24 +112,25 @@ Detach the weighted state before a resident upload.
 - subgroup inventories solely for diagnostics and leave the original
 - fitted packet intact.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L72-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L78-L103)
 
 ## particula.dynamics.chemistry.statistical_adapter.get_chemistry_registry
 
 *function*
 
 ```python
-def get_chemistry_registry(process)
+def get_chemistry_registry(process, gas=None)
 ```
 
-Bind exactly one supported process to its resident kernels.
+Bind the requested chemistry operations to their resident kernels.
 
 **Parameters**
 
-- `process` — Native statistical particle or gas-only chemistry.
+- `process` — Native statistical particle chemistry or gas kinetics. May be None when only gas kinetics are supplied separately.
+- `gas` (default: `None`) — Optional additional gas kinetics for particle chemistry.
 
 **Returns**
 
 - Internal registry for preparing or restoring the requested process.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L47-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical_adapter.py#L47-L75)

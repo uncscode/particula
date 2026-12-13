@@ -14,7 +14,17 @@ Admit external emissions and gas-backed birth into fixed statistical rows.
 DEFAULT_MAXIMUM_SLOT_WEIGHT = np.finfo(np.float64).max
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L28-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L29-L29)
+
+## particula.dynamics.nucleation.statistical_source.SOURCE_GAS_DEBIT_RTOL
+
+*attribute* · *module attribute*
+
+```python
+SOURCE_GAS_DEBIT_RTOL = 0.0001
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L30-L30)
 
 ## particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout
 
@@ -26,7 +36,7 @@ class StatisticalSourceLayout
 
 Original shapes and a fixed workspace of occupied and free rows.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L129-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L131-L272)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.charge
 
@@ -36,7 +46,7 @@ Original shapes and a fixed workspace of occupied and free rows.
 charge: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L139-L139)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.count
 
@@ -46,7 +56,7 @@ charge: np.ndarray
 count: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L135-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L137-L137)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.mass
 
@@ -56,7 +66,7 @@ count: np.ndarray
 mass: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L136-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L138-L138)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.packets
 
@@ -66,7 +76,7 @@ mass: np.ndarray
 packets: tuple
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L136-L136)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.point
 
@@ -76,7 +86,7 @@ packets: tuple
 point: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L138-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L140-L140)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.template
 
@@ -86,7 +96,7 @@ point: np.ndarray
 template: StatisticalParticleData
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L135-L135)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.__init__
 
@@ -116,7 +126,7 @@ Bind preserved flanks and identify points eligible for extra members.
 
 - Detached layout. Vacant rows have zero count and mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L140-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L142-L184)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLayout.restore
 
@@ -139,7 +149,7 @@ Recombine source rows with untouched fitted flanks at an observation.
 
 - Independent validated statistical population.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L184-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L186-L272)
 
 ## particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger
 
@@ -151,7 +161,7 @@ class StatisticalSourceLedger
 
 Admitted number, dry kg, liquid water kg and elementary charge by box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L31-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L33-L40)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger.charge
 
@@ -161,7 +171,7 @@ Admitted number, dry kg, liquid water kg and elementary charge by box.
 charge: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L38-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L40-L40)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger.number
 
@@ -171,7 +181,7 @@ charge: np.ndarray
 number: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L37-L37)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger.species_mass
 
@@ -181,7 +191,7 @@ number: np.ndarray
 species_mass: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L36-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L38-L38)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger.water_mass
 
@@ -191,7 +201,7 @@ species_mass: np.ndarray
 water_mass: np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L37-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L39-L39)
 
 ### particula.dynamics.nucleation.statistical_source.StatisticalSourceLedger.__init__
 
@@ -225,7 +235,7 @@ Allocate exact source points on detached CPU slots in stable row order.
 
 - Candidate count, mass and charge arrays; exhaustion raises atomically.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L270-L323)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L275-L328)
 
 ## particula.dynamics.nucleation.statistical_source._get_formation_rates
 
@@ -249,7 +259,7 @@ Check the formation-law domain and optionally evaluate its rates.
 
 - Potential rates in m⁻³ s⁻¹, or zeros for domain-only admission.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L458-L507)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L463-L512)
 
 ## particula.dynamics.nucleation.statistical_source.emit_statistical_particles
 
@@ -274,7 +284,7 @@ Inject external point particles without gas consumption or elapsed time.
 - Per-box admitted number, dry material mass, water and charge ledger.
 - A full parcel can still accept matching points with available weight.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L326-L358)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L331-L363)
 
 ## particula.dynamics.nucleation.statistical_source.execute_statistical_nucleation
 
@@ -299,7 +309,7 @@ Advance gas-limited formation and publish one atomic substep at a time.
 
 - The aerosol with actual gas debit and source multiplicity committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L556-L638)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L562-L644)
 
 ## particula.dynamics.nucleation.statistical_source.get_depleted_source_gas
 
@@ -326,7 +336,7 @@ Calculate remaining gas concentration before updating the inventory.
 admitted amount. Increasing the source interval can resolve a
 small debit against a large gas inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L529-L553)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L534-L559)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_inputs
 
@@ -350,7 +360,7 @@ Validate and broadcast the external source without changing a parcel.
 
 - Detached arrays of counts, wet member masses and int64 charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L62-L126)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L64-L128)
 
 ## particula.dynamics.nucleation.statistical_source.get_source_ledger
 
@@ -372,7 +382,7 @@ Compute extensive inventories for one admitted point source per box.
 
 - Detached extensive ledger with one entry per physical box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L41-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L43-L61)
 
 ## particula.dynamics.nucleation.statistical_source.get_statistical_nucleation_rate
 
@@ -393,7 +403,7 @@ Read the precursor-dependent potential formation rate for every box.
 
 - Potential rates (m⁻³ s⁻¹), before inventory limitation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L510-L526)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L515-L531)
 
 ## particula.dynamics.nucleation.statistical_source.validate_statistical_source
 
@@ -417,4 +427,4 @@ Check mappings, physical forcing and fixed-capacity source controls.
 
 - Potential formation rates (m⁻³ s⁻¹) evaluated by the native strategy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L361-L455)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/nucleation/statistical_source.py#L366-L460)

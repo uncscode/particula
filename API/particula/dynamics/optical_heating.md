@@ -500,7 +500,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L297-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L309-L330)
 
 ### particula.dynamics.optical_heating.OpticalHeating._advance_box
 
@@ -514,7 +514,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L194-L196)
 
 ### particula.dynamics.optical_heating.OpticalHeating._box_worker
 
@@ -528,7 +528,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L180-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L182-L184)
 
 ### particula.dynamics.optical_heating.OpticalHeating._execute_box
 
@@ -542,7 +542,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L198-L200)
 
 ### particula.dynamics.optical_heating.OpticalHeating._is_stochastic
 
@@ -556,7 +556,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L176-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L178-L180)
 
 ### particula.dynamics.optical_heating.OpticalHeating._prepare_commit
 
@@ -570,7 +570,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L184-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L186-L188)
 
 ### particula.dynamics.optical_heating.OpticalHeating._rate_box
 
@@ -584,7 +584,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L188-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L190-L192)
 
 ### particula.dynamics.optical_heating.OpticalHeating._validate_batch
 
@@ -598,7 +598,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Validate process-wide controls before staging boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L169-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L171-L172)
 
 ### particula.dynamics.optical_heating.OpticalHeating._writer_fields
 
@@ -612,14 +612,14 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L172-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L174-L176)
 
 ### particula.dynamics.optical_heating.OpticalHeating.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedOwner
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, statistical_coupling=None, statistical_capacity=None, time: float = 0.0) -> PreparedOwner
 ```
 
 Inherited from: `particula.runnable.RunnableABC`
@@ -632,12 +632,14 @@ Upload native state once and prepare supported resident GPU physics.
 - `time_step` (`float`) — Fixed duration of each complete process cycle [s].
 - `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default; CPU execution uses execute().
 - `device` (`str`) (default: `'cuda:0'`) — Explicit Warp device, default CUDA device zero.
-- `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
+- `root_seed` (`int`) (default: `0`) — Seed for persistent random streams. In a coupled statistical cycle, collisions, binomial loss and ion events share one counter per logical box. Fresh preparation resets counters, so choose a new seed for an independent segment.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
 - `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
 - `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
+- `statistical_coupling` (default: `None`) — Optional end-of-cycle ions and exchange.
+- `statistical_capacity` (default: `None`) — Fixed flank slots per statistical box, including vacant slots for births, daughters and transfers.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
 **Returns**
@@ -650,7 +652,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L200-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L267)
 
 ### particula.dynamics.optical_heating.OpticalHeating.rate
 
@@ -664,7 +666,7 @@ Inherited from: `particula.runnable.RunnableABC`
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L93-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L95-L110)
 
 ### particula.dynamics.optical_heating.OpticalHeating.resume
 
@@ -697,7 +699,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L257-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L269-L307)
 
 ## particula.dynamics.optical_heating.heating_step
 

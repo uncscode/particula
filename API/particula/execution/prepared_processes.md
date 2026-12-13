@@ -324,3 +324,46 @@ def default_coagulation_work(plans, particles, device)
 Choose a pair-search cap for fresh fixed-step Brownian preparation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L38-L52)
+
+## particula.execution.prepared_processes.statistical_capabilities
+
+*function*
+
+```python
+def statistical_capabilities(process)
+```
+
+Return explicit fixed-step support independently of resolved adapters.
+
+**Parameters**
+
+- `process` — A native leaf in a shared statistical endpoint cycle.
+
+**Returns**
+
+- Device, graph and restart support. Standalone samplers can expose
+- different capabilities from this fixed-address composition.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L741-L790)
+
+## particula.execution.prepared_processes.statistical_node_processes
+
+*function*
+
+```python
+def statistical_node_processes(processes, registry)
+```
+
+Select the single shared node layout before uploading any arrays.
+
+**Parameters**
+
+- `processes` — Ordered native statistical runnables.
+- `registry` — User adapters lack a statistical material projection.
+
+**Returns**
+
+- Growth, particle chemistry and gas kinetics in canonical binding
+- order. Execution still follows the caller's original sequence.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_processes.py#L708-L738)

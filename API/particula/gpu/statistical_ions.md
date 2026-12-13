@@ -200,7 +200,7 @@ def _advance(stage: _IonArrays, positive: int, negative: int, duration: wp.float
 
 Simulate one independent ion event race per box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L203-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L226-L275)
 
 ## particula.gpu.statistical_ions._apply
 
@@ -283,4 +283,16 @@ Advance detached scratch on Warp and download only successful batches.
 - `max_events` — Per-parcel work limit.
 - `device` — Explicit Warp CPU or CUDA device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L253-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L278-L344)
+
+## particula.gpu.statistical_ions.validate_ion_targets
+
+*function*
+
+```python
+def validate_ion_targets(stage: _IonArrays, positive: int, negative: int, status: wp.array(dtype=wp.int32))
+```
+
+Check live cores and LF2013 charges after upstream split operators.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L203-L223)

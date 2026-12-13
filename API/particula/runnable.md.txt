@@ -39,10 +39,10 @@ AVAILABLE_TQDM = True
 *attribute* · *module attribute*
 
 ```python
-PreparedCheckpoint: TypeAlias = SimulationCheckpoint | StatisticalCoagulationCheckpoint | StatisticalSourceLossCheckpoint
+PreparedCheckpoint: TypeAlias = SimulationCheckpoint | StatisticalCoagulationCheckpoint | StatisticalPipelineCheckpoint | StatisticalSourceLossCheckpoint
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L57-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L58-L63)
 
 ## particula.runnable.PreparedOwner
 
@@ -52,7 +52,7 @@ PreparedCheckpoint: TypeAlias = SimulationCheckpoint | StatisticalCoagulationChe
 PreparedOwner: TypeAlias = PreparedSimulation | PreparedStatisticalCoagulation | PreparedStatisticalSourceLoss
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L52-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L53-L57)
 
 ## particula.runnable.RunnableABC
 
@@ -92,7 +92,7 @@ class CustomProcess(Runnable):
 >
 > - No references available yet.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L64-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L66-L330)
 
 ### particula.runnable.RunnableABC.__or__
 
@@ -122,7 +122,7 @@ combined_process = process1 | process2
 final_aerosol = combined_process.execute(aerosol, time_step=1.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L297-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L309-L330)
 
 ### particula.runnable.RunnableABC._advance_box
 
@@ -134,7 +134,7 @@ def _advance_box(aerosol, time_step)
 
 Dispatch one staged interval through the native extension seam.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L192-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L194-L196)
 
 ### particula.runnable.RunnableABC._box_worker
 
@@ -146,7 +146,7 @@ def _box_worker(box, boxes, transaction)
 
 Create isolated hook state for a single box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L180-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L182-L184)
 
 ### particula.runnable.RunnableABC._execute_box
 
@@ -158,7 +158,7 @@ def _execute_box(aerosol, time_step, sub_steps=1)
 
 Execute the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L196-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L198-L200)
 
 ### particula.runnable.RunnableABC._is_stochastic
 
@@ -170,7 +170,7 @@ def _is_stochastic(aerosol)
 
 Report whether this process requires independent box streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L176-L178)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L178-L180)
 
 ### particula.runnable.RunnableABC._prepare_commit
 
@@ -182,7 +182,7 @@ def _prepare_commit(workers, uses_context)
 
 Prepare a non-failing diagnostics publisher before numeric writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L184-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L186-L188)
 
 ### particula.runnable.RunnableABC._rate_box
 
@@ -194,7 +194,7 @@ def _rate_box(aerosol)
 
 Evaluate the single-box numerical building block.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L188-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L190-L192)
 
 ### particula.runnable.RunnableABC._validate_batch
 
@@ -206,7 +206,7 @@ def _validate_batch(aerosol)
 
 Validate process-wide controls before staging boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L169-L170)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L171-L172)
 
 ### particula.runnable.RunnableABC._writer_fields
 
@@ -218,7 +218,7 @@ def _writer_fields(aerosol)
 
 Declare numeric destinations for transactional publication.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L172-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L174-L176)
 
 ### particula.runnable.RunnableABC.execute
 
@@ -234,14 +234,14 @@ Contexts own independent logical-box random streams. Completed substeps
 remain committed if a later one fails. Custom subclasses overriding
 this method retain responsibility for their own execution semantics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L110-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L112-L169)
 
 ### particula.runnable.RunnableABC.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedOwner
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, statistical_coupling=None, statistical_capacity=None, time: float = 0.0) -> PreparedOwner
 ```
 
 Upload native state once and prepare supported resident GPU physics.
@@ -252,12 +252,14 @@ Upload native state once and prepare supported resident GPU physics.
 - `time_step` (`float`) — Fixed duration of each complete process cycle [s].
 - `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default; CPU execution uses execute().
 - `device` (`str`) (default: `'cuda:0'`) — Explicit Warp device, default CUDA device zero.
-- `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
+- `root_seed` (`int`) (default: `0`) — Seed for persistent random streams. In a coupled statistical cycle, collisions, binomial loss and ion events share one counter per logical box. Fresh preparation resets counters, so choose a new seed for an independent segment.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
 - `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
 - `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
+- `statistical_coupling` (default: `None`) — Optional end-of-cycle ions and exchange.
+- `statistical_capacity` (default: `None`) — Fixed flank slots per statistical box, including vacant slots for births, daughters and transfers.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
 **Returns**
@@ -270,7 +272,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L200-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L202-L267)
 
 ### particula.runnable.RunnableABC.rate
 
@@ -282,7 +284,7 @@ def rate(aerosol: Aerosol) -> Any
 
 Evaluate detached box hooks and retain a leading box axis.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L93-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L95-L110)
 
 ### particula.runnable.RunnableABC.resume
 
@@ -313,7 +315,7 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L257-L295)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L269-L307)
 
 ## particula.runnable.RunnableSequence
 
@@ -348,7 +350,7 @@ sequence.add_process(AnotherProcess())
 final_aerosol = sequence.execute(aerosol, time_step=2.0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L321-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L333-L582)
 
 ### particula.runnable.RunnableSequence.processes
 
@@ -358,7 +360,7 @@ final_aerosol = sequence.execute(aerosol, time_step=2.0)
 processes: list[RunnableABC] = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L350-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L362-L362)
 
 ### particula.runnable.RunnableSequence.__init__
 
@@ -372,7 +374,7 @@ Initialize the RunnableSequence.
 
 Sets up an empty list to hold the sequence of Runnable processes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L345-L350)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L357-L362)
 
 ### particula.runnable.RunnableSequence.__or__
 
@@ -401,7 +403,7 @@ sequence |= CustomProcess()
 sequence = sequence | AnotherProcess()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L542-L560)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L564-L582)
 
 ### particula.runnable.RunnableSequence._leaf_processes
 
@@ -413,7 +415,7 @@ def _leaf_processes()
 
 Yield grouped process leaves in execution order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L366-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L378-L384)
 
 ### particula.runnable.RunnableSequence.add_process
 
@@ -436,7 +438,7 @@ sequence = RunnableSequence()
 sequence.add_process(CustomProcess())
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L352-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L364-L376)
 
 ### particula.runnable.RunnableSequence.execute
 
@@ -471,14 +473,14 @@ final_aerosol = sequence.execute(
 )
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L374-L443)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L386-L455)
 
 ### particula.runnable.RunnableSequence.prepare
 
 *method*
 
 ```python
-def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, time: float = 0.0) -> PreparedOwner
+def prepare(aerosol: Aerosol, *, time_step: float, backend: Backend | None = None, device: str = 'cuda:0', root_seed: int = 0, logical_box_ids=None, process_registry=None, condensation_reduction: str = 'auto', coagulation_work_config=None, coagulation_subcycling=None, statistical_coupling=None, statistical_capacity=None, time: float = 0.0) -> PreparedOwner
 ```
 
 Upload native state once and prepare supported resident GPU physics.
@@ -489,12 +491,14 @@ Upload native state once and prepare supported resident GPU physics.
 - `time_step` (`float`) — Fixed duration of each complete process cycle [s].
 - `backend` (`Backend | None`) (default: `None`) — Backend.WARP by default; CPU execution uses execute().
 - `device` (`str`) (default: `'cuda:0'`) — Explicit Warp device, default CUDA device zero.
-- `root_seed` (`int`) (default: `0`) — Root seed for persistent independent process/box streams.
+- `root_seed` (`int`) (default: `0`) — Seed for persistent random streams. In a coupled statistical cycle, collisions, binomial loss and ion events share one counter per logical box. Fresh preparation resets counters, so choose a new seed for an independent segment.
 - `logical_box_ids` (default: `None`) — Optional stable identities in physical box order.
 - `process_registry` (default: `None`) — Exact-type custom GPU adapter registrations.
 - `condensation_reduction` (`str`) (default: `'auto'`) — Slot summation mode (auto, serial, chunked).
 - `coagulation_work_config` (default: `None`) — Coagulation budgets and maximum parallel pair-search lanes per box (CoagulationWorkConfig).
 - `coagulation_subcycling` (default: `None`) — Optional bounded adaptive policy.
+- `statistical_coupling` (default: `None`) — Optional end-of-cycle ions and exchange.
+- `statistical_capacity` (default: `None`) — Fixed flank slots per statistical box, including vacant slots for births, daughters and transfers.
 - `time` (`float`) (default: `0.0`) — Absolute initial simulation time [s].
 
 **Returns**
@@ -507,7 +511,7 @@ Upload native state once and prepare supported resident GPU physics.
 - `ValueError` — If process physics or state cannot be represented.
 - `RuntimeError` — If the requested runtime/device is unavailable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L445-L500)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L457-L522)
 
 ### particula.runnable.RunnableSequence.resume
 
@@ -538,4 +542,4 @@ Resume exact saved state using the same process configuration.
 current population cannot be admitted (e.g. unequal Brownian
 counts after a later process injected new particles).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L502-L540)
+[View source](https://github.com/uncscode/particula/blob/main/particula/runnable.py#L524-L562)

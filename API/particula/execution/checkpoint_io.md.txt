@@ -22,7 +22,7 @@ class _Encoder
 
 Encode only known records and immutable/numeric primitive payloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L106-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L108-L150)
 
 ### particula.execution.checkpoint_io._Encoder.arrays
 
@@ -32,7 +32,7 @@ Encode only known records and immutable/numeric primitive payloads.
 arrays = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L111-L111)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L113-L113)
 
 ### particula.execution.checkpoint_io._Encoder.blobs
 
@@ -42,7 +42,7 @@ arrays = {}
 blobs = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L114-L114)
 
 ### particula.execution.checkpoint_io._Encoder.__init__
 
@@ -52,7 +52,7 @@ blobs = {}
 def __init__(cpu_only=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L109-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L111-L114)
 
 ### particula.execution.checkpoint_io._Encoder.encode
 
@@ -64,7 +64,7 @@ def encode(value)
 
 Produce a JSON data tree and detached payload tables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L114-L148)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L116-L150)
 
 ## particula.execution.checkpoint_io._cpu_records
 
@@ -76,7 +76,7 @@ def _cpu_records()
 
 Allow only native state, CPU controllers and their field descriptors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L25-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L26-L47)
 
 ## particula.execution.checkpoint_io._decode
 
@@ -86,7 +86,7 @@ Allow only native state, CPU controllers and their field descriptors.
 def _decode(value, arrays, blobs, records, enums, depth=0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L151-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L153-L184)
 
 ## particula.execution.checkpoint_io._record_class
 
@@ -96,7 +96,7 @@ def _decode(value, arrays, blobs, records, enums, depth=0)
 def _record_class(value, records)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L296-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L310-L321)
 
 ## particula.execution.checkpoint_io._types
 
@@ -108,7 +108,7 @@ def _types(cpu_only=False)
 
 Select a fixed allowlist from the caller, never from archive contents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L49-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L50-L105)
 
 ## particula.execution.checkpoint_io._validate
 
@@ -118,7 +118,7 @@ Select a fixed allowlist from the caller, never from archive contents.
 def _validate(checkpoint)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L185-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L187-L215)
 
 ## particula.execution.checkpoint_io.load_checkpoint
 
@@ -133,7 +133,7 @@ Load exact checkpoint bytes without launching kernels or restoring state.
 Pass the result to the original compatible runnable.resume(). Never load an
 analysis file as restart, silently migrate schema, or recreate RNG words.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L258-L293)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L272-L307)
 
 ## particula.execution.checkpoint_io.save_checkpoint
 
@@ -150,4 +150,4 @@ transfers and cannot run in CUDA capture. Unregistered data record types
 fail before touching the destination. Installed package/NumPy/Warp versions
 must match at load; restart also enforces device and process compatibility.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L209-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L218-L269)

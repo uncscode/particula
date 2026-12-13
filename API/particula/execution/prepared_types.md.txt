@@ -465,6 +465,86 @@ def __init__(schema_version: int, runtime: tuple, device: tuple, process: _Proce
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L0-L0)
 
+## particula.execution.prepared_types.StatisticalPipelineCheckpoint
+
+*class* · *dataclass*
+
+```python
+class StatisticalPipelineCheckpoint
+```
+
+Exact continuation for one fixed-capacity statistical cycle.
+
+**Attributes**
+
+- `inner` (`SimulationCheckpoint`) — Canonical endpoint, gas, forcing and time checkpoint.
+- `signature` (`tuple`) — Ordered process configuration, including sampler limits.
+- `identity` (`tuple`) — Box, material, ion and exchange identities.
+- `template` (`tuple`) — Detached original statistical rows and their clock origins.
+- `side` (`tuple`) — Live row and subgroup metadata, free ion counts, random keys, random counters and the next unused product origin.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L122-L139)
+
+### particula.execution.prepared_types.StatisticalPipelineCheckpoint.identity
+
+*attribute* · *instance attribute*
+
+```python
+identity: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L137-L137)
+
+### particula.execution.prepared_types.StatisticalPipelineCheckpoint.inner
+
+*attribute* · *instance attribute*
+
+```python
+inner: SimulationCheckpoint
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L135-L135)
+
+### particula.execution.prepared_types.StatisticalPipelineCheckpoint.side
+
+*attribute* · *instance attribute*
+
+```python
+side: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L139-L139)
+
+### particula.execution.prepared_types.StatisticalPipelineCheckpoint.signature
+
+*attribute* · *instance attribute*
+
+```python
+signature: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L136-L136)
+
+### particula.execution.prepared_types.StatisticalPipelineCheckpoint.template
+
+*attribute* · *instance attribute*
+
+```python
+template: tuple
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L138-L138)
+
+### particula.execution.prepared_types.StatisticalPipelineCheckpoint.__init__
+
+*method*
+
+```python
+def __init__(inner: SimulationCheckpoint, signature: tuple, identity: tuple, template: tuple, side: tuple) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_types.py#L0-L0)
+
 ## particula.execution.prepared_types.StatisticalSourceLossCheckpoint
 
 *class* · *dataclass*

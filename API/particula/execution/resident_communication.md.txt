@@ -780,6 +780,30 @@ Return the concrete registry type without an import cycle.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/resident_communication.py#L47-L55)
 
+## particula.execution.resident_communication.get_statistical_exchange
+
+*function*
+
+```python
+def get_statistical_exchange(particles, configuration, *, device)
+```
+
+Freeze a native closed map for the statistical endpoint barrier.
+
+**Parameters**
+
+- `particles` — Fitted population in positional map order.
+- `configuration` — Native particle-only fixed-volume communication map.
+- `device` — Warp device holding the map arrays.
+
+**Returns**
+
+- Directed physical-ID rates for StatisticalCoupling. The setup read
+- detaches caller-owned arrays before graph capture. Raw resolved
+- communication would discard endpoint geometry and is never used.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/resident_communication.py#L664-L720)
+
 ## particula.execution.resident_communication.setup_prepared_resident_communication
 
 *function*

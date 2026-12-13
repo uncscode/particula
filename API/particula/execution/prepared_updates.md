@@ -50,6 +50,29 @@ Own finite physical host values with scalar/species/box broadcasting.
 def validate_extension_freshness(plans)
 ```
 
-Reject stale saturation consumers if no refresh provider is available.
+Check native and registered plans for a missing saturation refresh.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L126-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L126-L145)
+
+## particula.execution.prepared_updates.validate_saturation_dependencies
+
+*function*
+
+```python
+def validate_saturation_dependencies(configurations, *, native_reader, native_writer)
+```
+
+Reject stale saturation in a repeating cycle without a refresh.
+
+**Parameters**
+
+- `configurations` — Chemistry or extension read and write declarations.
+- `native_reader` — Whether nucleation checks a saturation interval.
+- `native_writer` — Whether dilution or nucleation can change the gas.
+
+**Raises**
+
+- `ValueError` — If saturation can become stale before a consumer runs,
+including across the boundary between consecutive cycles.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_updates.py#L148-L173)
