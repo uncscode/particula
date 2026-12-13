@@ -28,6 +28,7 @@ from particula.dynamics.chemistry.resolved_device import (
     R,
     Stages,
 )
+from particula.gpu.kernels._tiled_status import block_status
 
 wp.set_module_options({"enable_backward": False})
 
@@ -417,8 +418,7 @@ def stage_optimized_tiled(  # noqa: C901
 ):
     """Block-cooperative 256-thread 1-pass FSAL RK23 for coupled chemistry."""
     b, tid = wp.tid()
-    entry_fail = wp.tile_sum(wp.tile(failure[0] if tid == 0 else int(0)))[0]
-    if entry_fail != 0:
+    if block_status(failure, 0, tid) != 0:
         return
     bdim = wp.block_dim()
     ng = m.gm.shape[0]
@@ -672,8 +672,7 @@ def chem_mb_init_slots_tiled(  # noqa: C901
 ):
     """Multi-block init of particle slots and initial FSAL k1 across all SMs."""
     b, blk, tid = wp.tid()
-    entry_fail = wp.tile_sum(wp.tile(failure[0] if tid == 0 else int(0)))[0]
-    if entry_fail != 0:
+    if block_status(failure, 0, tid) != 0:
         return
     bdim = wp.block_dim()
     n_slots = particles.shape[1]
@@ -856,14 +855,9 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
 ):
     """Multi-block 1-pass slot stage, reactions, and stage-3 error norm."""
     b, blk, tid = wp.tid()
-    entry_ok = wp.tile_sum(
-        wp.tile(
-            int(1)
-            if (tid == 0 and active_arr[b] != 0 and valid_arr[b] != 0)
-            else int(0)
-        )
-    )[0]
-    if entry_ok == 0:
+    if active_arr[b] == 0:
+        return
+    if block_status(valid_arr, b, tid) == 0:
         return
     bdim = wp.block_dim()
     n_slots = w.reference.shape[1]
@@ -965,7 +959,7 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
 
     any_bad = wp.tile_sum(wp.tile(bad))[0]
     if tid == 0 and any_bad != 0:
-        valid_arr[b] = 0
+        wp.atomic_min(valid_arr, b, 0)
     if has_uptake != 0:
         if single_uptake_src >= 0:
             b_dg = wp.tile_sum(wp.tile(dg_loc))[0]

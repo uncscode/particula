@@ -45,6 +45,7 @@ from particula.gpu.kernels._statistical_coagulation_rate import (
     dynamic_viscosity_wp,
     molecule_mean_free_path_wp,
 )
+from particula.gpu.kernels._tiled_status import block_status
 from particula.gpu.kernels.coagulation import (
     _checked_positive_finite_add,
     _sanitize_positive_finite,
@@ -545,7 +546,7 @@ def row_hazards_brownian_tiled(  # noqa: C901
 ):
     """Block-per-row Brownian upper-triangle hazards with hoisted registers."""
     box, first, tid = wp.tid()
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     if first >= extent:
@@ -642,7 +643,7 @@ def row_hazards_charged_tiled(  # noqa: C901
 ):
     """Specialized register-hoisted block-per-row charged Brownian hazards."""
     box, first, tid = wp.tid()
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     if first >= extent:
@@ -767,7 +768,7 @@ def row_hazards_general_tiled(
 ):
     """Block-per-row general upper-triangle hazards using cached transport."""
     box, first, tid = wp.tid()
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     if first >= extent:
@@ -1719,7 +1720,7 @@ def general_select_and_collide_tiled(  # noqa: C901
     bdim = wp.block_dim()
     if tid == 0:
         event_meta[box, 5] = wp.int32(0)
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     mean_settling = (
@@ -2222,13 +2223,14 @@ def pipeline_general_races_tiled(  # noqa: C901
                 col_scratch,
                 slice_sums,
             )
-        if race.status[box] == 0:
-            o1 = state.origin[box, first]
-            sg1 = state.subgroup[box, first] if o1 >= 0 else wp.int32(-1)
-            o2 = state.origin[box, second]
-            sg2 = state.subgroup[box, second] if o2 >= 0 else wp.int32(-1)
-
+        # The selected column is already block-uniform. Only the writer
+        # should read the parent metadata that compaction can overwrite.
+        if second >= 0:
             if tid == 0:
+                o1 = state.origin[box, first]
+                sg1 = state.subgroup[box, first] if o1 >= 0 else wp.int32(-1)
+                o2 = state.origin[box, second]
+                sg2 = state.subgroup[box, second] if o2 >= 0 else wp.int32(-1)
                 (
                     _fn_unused,
                     _sn_unused,
@@ -2258,9 +2260,7 @@ def pipeline_general_races_tiled(  # noqa: C901
                     counter,
                     row_recompute,
                 )
-            _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
-
-            if race.status[box] == 0:
+            if block_status(race.status, box, tid) == 0:
                 new_extent = race.extent[box]
                 if new_extent == 0:
                     if tid == 0:

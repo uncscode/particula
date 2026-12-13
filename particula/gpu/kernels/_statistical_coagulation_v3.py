@@ -54,6 +54,7 @@ from particula.gpu.kernels._statistical_coagulation_rate import (
     _REF_VISCOSITY,
     _SUTHERLAND,
 )
+from particula.gpu.kernels._tiled_status import block_status
 from particula.gpu.kernels.coagulation import _sanitize_positive_finite
 
 wp.set_module_options({"enable_backward": False})
@@ -447,7 +448,7 @@ def row_hazards_brownian_fallback_tiled(  # noqa: C901
 ):
     """Exact fallback pass (16 rows/block) for rare rows with row_rate < 0."""
     box, rgrp, tid = wp.tid()
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     base = rgrp * 16
@@ -1380,7 +1381,7 @@ def row_hazards_charged_fallback_tiled(  # noqa: C901
 ):
     """Exact fallback pass (16 rows/block) for rare charged rows < 0."""
     box, rgrp, tid = wp.tid()
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     base = rgrp * 16
@@ -1945,7 +1946,7 @@ def row_hazards_general_fallback_tiled(  # noqa: C901
 ):
     """Exact fallback pass (16 rows/block) for rare general rows < 0."""
     box, rgrp, tid = wp.tid()
-    if race.status[box] != 0:
+    if block_status(race.status, box, tid) != 0:
         return
     extent = race.extent[box]
     base = rgrp * 16

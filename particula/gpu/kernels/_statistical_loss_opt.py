@@ -15,6 +15,7 @@ from typing import no_type_check
 import warp as wp
 
 from particula.gpu.kernels import _statistical_loss as slk
+from particula.gpu.kernels._tiled_status import block_status
 from particula.gpu.properties.gas_properties import (
     dynamic_viscosity_wp,
     molecule_mean_free_path_wp,
@@ -572,10 +573,7 @@ def fused_dilution_expected_loss_and_sink_tiled(  # noqa: C901
 ):
     """Fused grid-stride expected dilution and single-pass sink reduction."""
     box, blk, tid = wp.tid()
-    entry_status = wp.tile_sum(
-        wp.tile(status[box] if tid == 0 else wp.int32(0))
-    )[0]
-    if entry_status != 0:
+    if block_status(status, box, tid) != 0:
         return
     bdim = wp.block_dim()
     n = count.shape[1]
@@ -689,10 +687,7 @@ def fused_spherical_neutral_expected_loss_and_sink_tiled(  # noqa: C901
 ):
     """Fused grid-stride spherical wall loss and single-pass sink reduction."""
     box, blk, tid = wp.tid()
-    entry_status = wp.tile_sum(
-        wp.tile(status[box] if tid == 0 else wp.int32(0))
-    )[0]
-    if entry_status != 0:
+    if block_status(status, box, tid) != 0:
         return
     bdim = wp.block_dim()
     n = count.shape[1]
@@ -806,7 +801,7 @@ def reduce_sink_tiled(
 ):
     """Block-cooperative sink reduction for number, masses, and charge."""
     box, field, tid = wp.tid()
-    if status[box] != 0:
+    if block_status(status, box, tid) != 0:
         return
     bdim = wp.block_dim()
     n = count.shape[1]
