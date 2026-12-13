@@ -208521,13 +208521,12 @@ par.particles.get_collision_radius_sr1992(1.5, 1.2)
 def get_collision_radius_tt2012(fractal_dimension: float, number_of_particles: float, gyration_radius: Union[NDArray[np.float64], float], radius_monomer: float) -> Union[NDArray[np.float64], float]
 ```
 
-Calculate the collision radius using the tt2012 model.
+Calculate the effective radius for two identical fractal aggregates.
 
-This function uses fitting parameters α₁, α₂ based on the fractal
-dimension (d_f) and number of monomers (N). The collision radius
-(R_c) is derived in multiple steps, ultimately returning:
-
-- R_c = (radius_s_ii) / 2
+Thajudeen et al. (2012), Eqs. 21 and 22, fit a continuum
+Smoluchowski radius for an aggregate pair. The equal-aggregate
+case uses the sum of two identical single-aggregate radii inside
+the power law and divides the resulting pair radius by two.
 
 **Parameters**
 
@@ -208544,8 +208543,8 @@ dimension (d_f) and number of monomers (N). The collision radius
 
 ``` py title="Example"
 import particula as par
-par.particles.get_collision_radius_tt2012(2.5, 100, 1.5, 0.1)
-# 2.034...
+par.particles.get_collision_radius_tt2012(1.8, 16, 48e-9, 12e-9)
+# 5.07e-08 m
 ```
 
 > **References**

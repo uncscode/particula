@@ -231,12 +231,19 @@ if __name__ == "__main__":
     plot_results(simulate())
 
 # %% [markdown]
-# Tighter relative calibration changes the design decision. At a drift SD of
-# 0.06, increasing from two to eight runs raises power from about 37% to 45%.
-# Reducing drift to 0.015 at eight runs raises power to about 98%. False
-# positives still occur in roughly 5–6% of fresh hard-sphere campaigns. A
-# strict 5% ceiling would require a more conservative threshold and fresh
-# validation before adopting the design.
+# ## Check whether more runs can resolve the signal
+#
+# Even with eight runs, the expected shift in the log-loss contrast (0.136)
+# falls below the detection threshold (0.146) at a channel drift SD of 0.06.
+# Each run shares the same calibration error. Averaging more runs reduces
+# readout noise but leaves that error intact. Going from two runs to eight
+# raises power from 37% to just 45%.
+#
+# Check the drift with paired reference scans before scheduling more runs.
+# At a drift SD of 0.015, the eight-run threshold drops to 0.059 and power
+# reaches 98%. This design also flags 561 of 10,000 fresh hard-sphere
+# campaigns. A strict 5% false-positive ceiling would require a more
+# conservative threshold and fresh validation.
 #
 # This inference rests on a common size-independent dilution and a stable
 # collector bath. A size-dependent inlet loss could imitate the paired
