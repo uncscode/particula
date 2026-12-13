@@ -125,7 +125,7 @@ Storage grows linearly with the distinct positive endpoints. All fitted
 ranks participate, including ranks with identical size but different
 reactant concentrations.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L106-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L106-L200)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry._namespace
 
@@ -142,10 +142,20 @@ _namespace = 'statistical_chemistry'
 *attribute* · *instance attribute*
 
 ```python
-_process = ResolvedChemistry(bound.reactions, solver)
+_process = ResolvedChemistry(bound.reactions, solver, algorithm_mode=algorithm_mode)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L128-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L144-L146)
+
+### particula.dynamics.chemistry.statistical.StatisticalChemistry.algorithm_mode
+
+*attribute* · *instance attribute*
+
+```python
+algorithm_mode = algorithm_mode
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L143-L143)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry.bound
 
@@ -155,14 +165,14 @@ _process = ResolvedChemistry(bound.reactions, solver)
 bound = bound
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L127-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L142-L142)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry.__init__
 
 *method*
 
 ```python
-def __init__(bound: StatisticalBinding, solver=_DEFAULT_SOLVER)
+def __init__(bound: StatisticalBinding, solver=_DEFAULT_SOLVER, *, algorithm_mode='optimized')
 ```
 
 Configure weighted chemistry with prescribed parcel temperature.
@@ -171,8 +181,9 @@ Configure weighted chemistry with prescribed parcel temperature.
 
 - `bound` (`StatisticalBinding`) — Material mapping from ReactionMechanism.bind_statistical.
 - `solver` (default: `_DEFAULT_SOLVER`) — RK23 controls with a scalar molar absolute tolerance.
+- `algorithm_mode` (default: `'optimized'`) — ``"optimized"`` (default, block-cooperative FSAL RK23 on GPU) or ``"reference"`` (single-thread-per-box RK23).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L118-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L118-L146)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry.execute
 
@@ -197,7 +208,7 @@ Advance the gas and particle inventories together across all boxes.
 - Original aerosol with all successful substeps committed. A failed
 - substep leaves every box at the previous accepted boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L130-L182)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/statistical.py#L148-L200)
 
 ### particula.dynamics.chemistry.statistical.StatisticalChemistry.__or__
 

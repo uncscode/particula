@@ -23,7 +23,7 @@ Source pulses are instantaneous. The most recent operation's extensive
 ledger is available through process_diagnostics(). Use checkpoint() to
 preserve forcing, slot order and stochastic continuation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L71-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L79-L334)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._device_gas
 
@@ -33,7 +33,27 @@ preserve forcing, slot order and stochastic continuation.
 _device_gas = None if plan.family == 'nucleation' else wp.array(self._gas.concentration, dtype=wp.float64, device=self.device.native)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L98-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L106-L114)
+
+### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._device_pressure
+
+*attribute* · *instance attribute*
+
+```python
+_device_pressure = None if plan.family == 'nucleation' else wp.array(self._environment.pressure, dtype=wp.float64, device=self.device.native)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L124-L132)
+
+### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._device_temperature
+
+*attribute* · *instance attribute*
+
+```python
+_device_temperature = None if plan.family == 'nucleation' else wp.array(self._environment.temperature, dtype=wp.float64, device=self.device.native)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L115-L123)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._last_ledger
 
@@ -43,7 +63,7 @@ _device_gas = None if plan.family == 'nucleation' else wp.array(self._gas.concen
 _last_ledger = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L97-L97)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L105-L105)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._plan
 
@@ -53,7 +73,7 @@ _last_ledger = None
 _plan = plan
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L103-L103)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._process
 
@@ -63,7 +83,7 @@ _plan = plan
 _process = deepcopy(process)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L96-L96)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L104-L104)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._carrier
 
@@ -221,7 +241,7 @@ def __init__(carrier, plan, process, gas, environment, time_step, initial_time, 
 
 Bind detached forcing and process settings to a resident carrier.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L80-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L88-L132)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss._snapshot_gas
 
@@ -233,7 +253,7 @@ def _snapshot_gas()
 
 Download current full-gas concentrations at observation time.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L246-L251)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L274-L279)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.checkpoint
 
@@ -245,7 +265,7 @@ def checkpoint()
 
 Save detached state, including committed external pulses.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L273-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L318-L334)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.close
 
@@ -257,7 +277,7 @@ def close()
 
 Release particle and gas arrays without forcing a host download.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L267-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L310-L316)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.emit
 
@@ -280,7 +300,7 @@ Add an external pulse on a source owner without advancing the clock.
 
 - Detached external-source ledger in absolute per-box units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L212-L244)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L240-L272)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.prepare
 
@@ -306,7 +326,7 @@ Validate and upload a fitted population for a fixed-step process.
 
 - A detached owner ready to take its first complete step.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L108-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L134-L204)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.process_diagnostics
 
@@ -323,7 +343,7 @@ external emission commits. A rejected operation retains the previous
 observation. Physical inventories and the random continuation belong
 to the checkpoint.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L200-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L228-L238)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.step
 
@@ -335,7 +355,19 @@ def step()
 
 Advance all boxes and record the accepted source or sink ledger.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L178-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L206-L226)
+
+### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.update_environment
+
+*method*
+
+```python
+def update_environment(temperature=None, pressure=None, saturation_ratio=None)
+```
+
+Set temperature [K], pressure [Pa] or saturation ratio [1].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L295-L308)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.update_gas
 
@@ -347,7 +379,7 @@ def update_gas(concentration)
 
 Replace full-gas concentrations [kg/m³] at a committed boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L253-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L281-L293)
 
 ### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.__enter__
 
@@ -433,20 +465,6 @@ Wait for the selected Warp device at an observation boundary.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L152-L156)
 
-### particula.execution.prepared_statistical_source_loss.PreparedStatisticalSourceLoss.update_environment
-
-*method*
-
-```python
-def update_environment(temperature=None, pressure=None, saturation_ratio=None)
-```
-
-Inherited from: `particula.execution._statistical_session.StatisticalSession`
-
-Set temperature [K], pressure [Pa] or saturation ratio [1].
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L168-L193)
-
 ## particula.execution.prepared_statistical_source_loss._carrier_class
 
 *function*
@@ -457,7 +475,7 @@ def _carrier_class(family)
 
 Resolve the native Warp carrier for a validated process signature.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L58-L68)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L66-L76)
 
 ## particula.execution.prepared_statistical_source_loss._source_loss_plan
 
@@ -469,7 +487,7 @@ def _source_loss_plan(process, gas, n_boxes)
 
 Bind source chemistry, geometry or dilution rate and survival policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L31-L55)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L31-L63)
 
 ## particula.execution.prepared_statistical_source_loss.resume_source_loss
 
@@ -481,7 +499,7 @@ def resume_source_loss(processes, saved, backend, device, registry, subcycling)
 
 Restore a source or sink on its original device and process law.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L330-L361)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L380-L411)
 
 ## particula.execution.prepared_statistical_source_loss.validate_source_loss_checkpoint
 
@@ -501,4 +519,4 @@ Validate the carrier arrays, process signature and elapsed clocks.
 
 - Host continuation arrays, validated before device allocation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L292-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_source_loss.py#L337-L377)

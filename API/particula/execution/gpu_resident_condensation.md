@@ -29,7 +29,7 @@ callbacks are rejected; callers may update environment at segment bounds.
 Tolerances and physical units match GPUCondensationODE. CUDA conditional
 graph support (Toolkit and driver >=12.4) is required.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L14-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L14-L847)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._accepted
 
@@ -39,7 +39,7 @@ graph support (Toolkit and driver >=12.4) is required.
 _accepted = self._array(np.zeros(1, dtype=np.int32), wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L78-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L80-L80)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._condition
 
@@ -79,7 +79,17 @@ _counters = self._array(np.zeros(5, dtype=np.int32), wp.int32)
 _device_control = True
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L87-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L90-L90)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._fsal_init_calls
+
+*attribute* · *instance attribute*
+
+```python
+_fsal_init_calls = 0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L96-L96)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._graph
 
@@ -89,7 +99,27 @@ _device_control = True
 _graph = capture.graph
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L94-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L107-L107)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._invalid
+
+*attribute* · *instance attribute*
+
+```python
+_invalid = self._sticky_invalid
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L79-L79)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._one_f64
+
+*attribute* · *instance attribute*
+
+```python
+_one_f64 = self._array([1.0])
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L81-L81)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._physical_atol
 
@@ -109,7 +139,7 @@ _physical_atol = self._array(np.concatenate((self._tolerance(kwargs.get('particl
 _ros3 = BlockROS3Stages(self, pairs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L85-L85)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L88-L88)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._sticky_invalid
 
@@ -121,6 +151,16 @@ _sticky_invalid = self._array(np.zeros(1, dtype=np.int32), wp.int32)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L75-L77)
 
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._use_fsal_rk23
+
+*attribute* · *instance attribute*
+
+```python
+_use_fsal_rk23 = self.algorithm_mode == 'optimized' and method == 'rk23' and self._provider is None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L91-L95)
+
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.control_readbacks
 
 *attribute* · *instance attribute*
@@ -129,7 +169,7 @@ _sticky_invalid = self._array(np.zeros(1, dtype=np.int32), wp.int32)
 control_readbacks = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L108-L108)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._atol
 
@@ -141,7 +181,7 @@ _atol = self._array(absolute)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L200-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L210-L210)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._base
 
@@ -153,7 +193,7 @@ _base = _cpu_batch.detached(aerosol)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L140-L140)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._candidate
 
@@ -165,7 +205,7 @@ _candidate = self._array(np.zeros(self._size))
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L202-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L212-L212)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._faulted
 
@@ -177,7 +217,7 @@ _faulted = False
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L154-L154)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L164-L164)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._forcing
 
@@ -189,7 +229,7 @@ _forcing = forcing
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L143-L143)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._gas_shape
 
@@ -201,7 +241,7 @@ _gas_shape = aerosol.gas.concentration.shape
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L158-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L168-L168)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._host_initial_physical
 
@@ -213,7 +253,7 @@ _host_initial_physical = physical.copy()
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L194-L194)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L204-L204)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._host_initial_scaled
 
@@ -225,7 +265,7 @@ _host_initial_scaled = physical / self._host_scale
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L195-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L205-L205)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._host_scale
 
@@ -237,7 +277,7 @@ _host_scale = np.concatenate((np.broadcast_to(np.maximum(aerosol.particles.masse
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L161-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L171-L182)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._initial_physical
 
@@ -249,7 +289,7 @@ _initial_physical = self._array(self._host_initial_physical)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L196-L196)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L206-L206)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._initial_scaled
 
@@ -261,19 +301,7 @@ _initial_scaled = self._array(self._host_initial_scaled)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L197-L197)
-
-### particula.execution.gpu_resident_condensation.GPUResidentCondensation._invalid
-
-*attribute* · *instance attribute*
-
-```python
-_invalid = self._array(np.zeros(1, dtype=np.int32), wp.int32)
-```
-
-Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L205-L205)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L207-L207)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._layout_time
 
@@ -285,7 +313,7 @@ _layout_time = self._time
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L141-L141)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L151-L151)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._mass_size
 
@@ -297,7 +325,7 @@ _mass_size = aerosol.particles.masses.size
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L159-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L169-L169)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._norm
 
@@ -309,7 +337,7 @@ _norm = self._array(np.zeros(1))
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L206-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L216-L216)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._plan
 
@@ -321,7 +349,7 @@ _plan = plan_adaptive_condensation(self._strategy, self._base)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L144-L144)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._rates
 
@@ -333,7 +361,7 @@ _rates = tuple((self._array(np.zeros(self._size)) for _ in range(4)))
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L204-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L214-L214)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._rtol
 
@@ -345,7 +373,7 @@ _rtol = self._array(np.full(self._size, relative))
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L201-L201)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L211-L211)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._scale
 
@@ -357,7 +385,7 @@ _scale = self._array(self._host_scale)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L199-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L209-L209)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._shape
 
@@ -369,7 +397,7 @@ _shape = aerosol.particles.masses.shape
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L157-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L167-L167)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._size
 
@@ -381,7 +409,7 @@ _size = self._mass_size + aerosol.gas.concentration.size
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L160-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L170-L170)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._stage
 
@@ -393,7 +421,7 @@ _stage = self._array(np.zeros(self._size))
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L203-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L213-L213)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._state
 
@@ -405,7 +433,7 @@ _state = self._array(self._host_initial_scaled)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L198-L198)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L208-L208)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._statistical_layout
 
@@ -417,7 +445,7 @@ _statistical_layout = None
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L112-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L122-L122)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._strategy
 
@@ -429,7 +457,7 @@ _strategy = deepcopy(strategy)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L131-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L141-L141)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._time
 
@@ -441,7 +469,19 @@ _time = AdaptiveSolver._scalar(time, 'time', positive=False)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L140-L140)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L150-L150)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation.algorithm_mode
+
+*attribute* · *instance attribute*
+
+```python
+algorithm_mode = algorithm_mode
+```
+
+Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L117-L117)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.device
 
@@ -453,7 +493,7 @@ device = wp.get_device(device)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L155-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L165-L165)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.device_storage_bytes
 
@@ -465,7 +505,7 @@ device_storage_bytes = 0
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L193-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L203-L203)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.last_error
 
@@ -477,7 +517,7 @@ last_error = None
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L152-L152)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L162-L162)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.max_step
 
@@ -489,7 +529,7 @@ max_step = AdaptiveSolver._scalar(max_step, 'max_step')
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L143-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L153-L153)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.max_trials
 
@@ -501,7 +541,7 @@ max_trials = max_trials
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L149-L149)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L159-L159)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.method
 
@@ -513,7 +553,7 @@ method = method
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L160-L160)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.min_step
 
@@ -525,7 +565,7 @@ min_step = AdaptiveSolver._scalar(min_step, 'min_step')
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L142-L142)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L152-L152)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.next_step
 
@@ -537,7 +577,7 @@ next_step = AdaptiveSolver._scalar(first_step, 'first_step')
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L144-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L154-L154)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.statistics
 
@@ -549,7 +589,7 @@ statistics = StepStatistics()
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L222-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L232-L232)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.time
 
@@ -563,7 +603,7 @@ Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
 Return the accepted shared physical time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L557-L559)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L757-L759)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.__init__
 
@@ -575,7 +615,7 @@ def __init__(aerosol, strategy, *, device, method='ros3', **kwargs)
 
 Upload fixed-shape buffers and capture the adaptive trial loop.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L29-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L29-L108)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._device_trial
 
@@ -587,7 +627,7 @@ def _device_trial()
 
 Build a trial without acceptance, host scalar reads or uploads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L104-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L119-L616)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._export_to_session
 
@@ -599,7 +639,7 @@ def _export_to_session(session)
 
 Commit accepted physical masses/gas to the same event buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L327-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L830-L834)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._iteration
 
@@ -609,7 +649,19 @@ Commit accepted physical masses/gas to the same event buffers.
 def _iteration()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L186-L211)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L618-L689)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._rate_calls_for_trials
+
+*method*
+
+```python
+def _rate_calls_for_trials(trials)
+```
+
+Return actual rate evaluations performed across resident trials.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L691-L701)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._reset_coordinates
 
@@ -621,7 +673,7 @@ def _reset_coordinates(time, first_step)
 
 Reset scaled coordinates and control using device state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L296-L325)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L798-L828)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._reset_from_session
 
@@ -633,7 +685,7 @@ def _reset_from_session(session, time, first_step)
 
 Import event buffers on device at a complete split boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L265-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L767-L779)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._status
 
@@ -643,7 +695,7 @@ Import event buffers on device at a complete split boundary.
 def _status()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L97-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L110-L117)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.advance
 
@@ -655,7 +707,7 @@ def advance(bound)
 
 Reach an explicit observation/forcing bound [s] entirely on CUDA.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L213-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L703-L761)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.restart_controller
 
@@ -672,7 +724,7 @@ Physical state and accepted time are retained; per-interval statistics
 reset. This matches a split flow's fresh-controller policy without
 downloading or re-uploading physical state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L279-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L781-L796)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.snapshot
 
@@ -684,7 +736,7 @@ def snapshot()
 
 Explicitly download accepted native state and current environment.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L333-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L836-L847)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation.step
 
@@ -696,7 +748,7 @@ def step(bound)
 
 Advance to the bound, including all internal accepted steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L261-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_resident_condensation.py#L763-L765)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._activity_failure
 
@@ -708,7 +760,7 @@ def _activity_failure()
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L328-L331)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L374-L377)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._allocate_physics
 
@@ -720,7 +772,7 @@ def _allocate_physics()
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L245-L305)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L255-L319)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._array
 
@@ -732,7 +784,7 @@ def _array(values, dtype=wp.float64)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L238-L243)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L248-L253)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._begin_activity_trial
 
@@ -744,7 +796,7 @@ def _begin_activity_trial()
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L519-L522)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L697-L700)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._check_ready
 
@@ -756,7 +808,7 @@ def _check_ready()
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L307-L315)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L344-L352)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._combine
 
@@ -768,7 +820,7 @@ def _combine(h, coefficients, output)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L506-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L684-L695)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._environment
 
@@ -780,7 +832,7 @@ def _environment(time)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L333-L345)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L379-L391)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._launch
 
@@ -792,7 +844,19 @@ def _launch(kernel, dim, inputs)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L317-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L354-L355)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._launch_tiled
+
+*method*
+
+```python
+def _launch_tiled(kernel, dim, inputs, block_dim)
+```
+
+Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L357-L364)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._material_rates
 
@@ -804,7 +868,7 @@ def _material_rates(activities, dest)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L378-L406)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L448-L476)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._rate
 
@@ -816,7 +880,21 @@ def _rate(time, state, result, *, linearize=False)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L408-L504)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L478-L682)
+
+### particula.execution.gpu_resident_condensation.GPUResidentCondensation._refresh_environment_cache
+
+*method*
+
+```python
+def _refresh_environment_cache()
+```
+
+Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
+
+Refresh vapor pressure, viscosity, and mfp from current T and P.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L321-L342)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._restore_snapshot
 
@@ -839,7 +917,7 @@ Restore a statistical packet using only accepted physical state.
 - Detached aerosol in the input representation. Each statistical
 - parcel clock advances by the accepted elapsed time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L636-L653)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L836-L853)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._step
 
@@ -853,7 +931,7 @@ Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
 Advance within one smooth forcing interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L568-L615)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L768-L815)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._tolerance
 
@@ -865,7 +943,7 @@ def _tolerance(value, shape, name)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L225-L236)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L235-L246)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._trial
 
@@ -877,7 +955,7 @@ def _trial(h)
 
 Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L524-L554)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L702-L754)
 
 ### particula.execution.gpu_resident_condensation.GPUResidentCondensation._unpack_trial
 
@@ -891,4 +969,4 @@ Inherited from: `particula.execution.gpu_condensation_ode.GPUCondensationODE`
 
 Validate and unpack device coordinates without a physical rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L347-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L393-L446)

@@ -23,7 +23,27 @@ use the selected Warp device. Control scalars synchronize each outer step.
 snapshot() downloads a fitted population, while checkpoint() also saves the
 exact slot order and random counters needed to continue a collision race.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L85-L312)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L85-L344)
+
+### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._device_pressure
+
+*attribute* · *instance attribute*
+
+```python
+_device_pressure = wp.array(self._environment.pressure, dtype=wp.float64, device=self.device.native)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L125-L129)
+
+### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._device_temperature
+
+*attribute* · *instance attribute*
+
+```python
+_device_temperature = wp.array(self._environment.temperature, dtype=wp.float64, device=self.device.native)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L120-L124)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation._diagnostics
 
@@ -221,7 +241,7 @@ def __init__(carrier, plan, gas, environment, time_step, initial_time, completed
 
 Bind the sampler to detached forcing and a physical clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L94-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L94-L137)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.checkpoint
 
@@ -233,7 +253,19 @@ def checkpoint()
 
 Download exact ledger arrays at a committed step for restart.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L289-L312)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L321-L344)
+
+### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.close
+
+*method*
+
+```python
+def close()
+```
+
+Release resident carrier and forcing arrays without downloads.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L301-L306)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.coagulation_diagnostics
 
@@ -248,7 +280,7 @@ Return per-box events and accepted durations [s] for the last step.
 A newly prepared or resumed owner has no local step history.
 Values cover the full outer step, including all accepted subcycles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L276-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L308-L319)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.prepare
 
@@ -277,7 +309,7 @@ Validate and upload a fresh, detached collision population.
 
 - An owner with detached forcing and resident collision cohorts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L129-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L139-L220)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.step
 
@@ -293,7 +325,19 @@ Subdivision uses the largest proposal rate across boxes and targets
 half the applicable work limits in expectation. A realized overflow or
 exhausted policy discards the outer candidate, including its RNG draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L212-L274)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L222-L284)
+
+### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.update_environment
+
+*method*
+
+```python
+def update_environment(temperature=None, pressure=None, saturation_ratio=None)
+```
+
+Set temperature [K], pressure [Pa] or saturation ratio [1].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L286-L299)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.__enter__
 
@@ -351,20 +395,6 @@ Return detached gas forcing in full species order.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L204-L206)
 
-### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.close
-
-*method*
-
-```python
-def close()
-```
-
-Inherited from: `particula.execution._statistical_session.StatisticalSession`
-
-Release the owned device arrays without downloading a snapshot.
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L208-L211)
-
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.run
 
 *method*
@@ -406,20 +436,6 @@ Inherited from: `particula.execution._statistical_session.StatisticalSession`
 Wait for the selected Warp device at an observation boundary.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L152-L156)
-
-### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.update_environment
-
-*method*
-
-```python
-def update_environment(temperature=None, pressure=None, saturation_ratio=None)
-```
-
-Inherited from: `particula.execution._statistical_session.StatisticalSession`
-
-Set temperature [K], pressure [Pa] or saturation ratio [1].
-
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L168-L193)
 
 ### particula.execution.prepared_statistical_coagulation.PreparedStatisticalCoagulation.update_gas
 
@@ -493,7 +509,7 @@ def resume_statistical_coagulation(processes, saved, backend, device, registry, 
 
 Restore the exact ledger, random counters, pair law and clock.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L397-L449)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L429-L481)
 
 ## particula.execution.prepared_statistical_coagulation.validate_checkpoint
 
@@ -514,4 +530,4 @@ Validate statistical restart metadata and arrays on the host.
 - Validated cohort arrays and optional subcycling policy. Exact device
 - identity and current runnable compatibility are tested at resume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L315-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_coagulation.py#L347-L426)

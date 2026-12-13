@@ -455,7 +455,7 @@ Check the LF2013 forcing, ion binding, kinetic rates and work limit.
 *function*
 
 ```python
-def advance_statistical_ions(aerosol, inventory, time_step, *, production_rate=0.0, recombination=1.7e-12, cleanup=False, omitted='reject', max_events=1024, device='numpy')
+def advance_statistical_ions(aerosol, inventory, time_step, *, production_rate=0.0, recombination=1.7e-12, cleanup=False, omitted='reject', max_events=1024, device='numpy', algorithm_mode='optimized')
 ```
 
 Advance ion processes and commit all aerosol boxes together on success.
@@ -471,6 +471,7 @@ Advance ion processes and commit all aerosol boxes together on success.
 - `omitted` (default: `'reject'`) — LF2013 repulsive-rate policy, reject, lower or upper.
 - `max_events` (default: `1024`) — Per-box budget for the combined event race.
 - `device` (default: `'numpy'`) — "numpy", Warp "cpu" or explicit "cuda:N".
+- `algorithm_mode` (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default) or ``"reference"``.
 
 **Returns**
 
@@ -478,4 +479,4 @@ Advance ion processes and commit all aerosol boxes together on success.
 - Aerosol number is unchanged. The ion ledger closes number, charge
 - and material transfers. Aerosol-aerosol collisions run separately.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L364-L452)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/ions/statistical.py#L364-L462)

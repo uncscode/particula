@@ -171,6 +171,7 @@ Return a detached, normalized representation for interchange.
 
 **Modules**
 
+- `particula.dynamics.chemistry._resolved_device_opt`
 - `particula.dynamics.chemistry.adapter`
 - `particula.dynamics.chemistry.binding`
 - `particula.dynamics.chemistry.catalog`

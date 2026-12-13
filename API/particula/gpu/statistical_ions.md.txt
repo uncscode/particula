@@ -267,7 +267,7 @@ Ensure the signed count or mass change survives float64 rounding.
 *function*
 
 ```python
-def advance_ion_stage(stage, columns, duration, production, recombination, omitted, max_events, *, device)
+def advance_ion_stage(stage, columns, duration, production, recombination, omitted, max_events, *, device, algorithm_mode='optimized')
 ```
 
 Advance detached scratch on Warp and download only successful batches.
@@ -282,8 +282,9 @@ Advance detached scratch on Warp and download only successful batches.
 - `omitted` — LF2013 repulsive-rate policy.
 - `max_events` — Per-parcel work limit.
 - `device` — Explicit Warp CPU or CUDA device.
+- `algorithm_mode` (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, cached per-slot radii/attachment rates and block-cooperative prefix) or ``"reference"`` (textbook single-thread per-event rebuild).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L278-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/statistical_ions.py#L278-L391)
 
 ## particula.gpu.statistical_ions.validate_ion_targets
 

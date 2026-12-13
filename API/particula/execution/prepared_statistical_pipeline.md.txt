@@ -62,7 +62,7 @@ def _validate_labels(particles, nodes, labels, slots, next_origin)
 
 Reject invalid origins or different charges on a single live flank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L260-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L270-L310)
 
 ## particula.execution.prepared_statistical_pipeline._validate_subgroups
 
@@ -74,7 +74,7 @@ def _validate_subgroups(packets, index, slots, row, group, charge, origins)
 
 Check local and transferred flanks against their fitted donors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L303-L322)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L313-L332)
 
 ## particula.execution.prepared_statistical_pipeline.prepare_pipeline
 
@@ -86,7 +86,7 @@ def prepare_pipeline(processes, aerosol, device, dt, time, seed, logical_ids, re
 
 Prepare shared endpoint state once, including dormant event slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L159-L202)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L159-L212)
 
 ## particula.execution.prepared_statistical_pipeline.resume_pipeline
 
@@ -98,7 +98,7 @@ def resume_pipeline(processes, saved, backend, device)
 
 Restore canonical primaries and event counters on the exact device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L325-L344)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L335-L354)
 
 ## particula.execution.prepared_statistical_pipeline.validate_pipeline
 
@@ -110,4 +110,4 @@ def validate_pipeline(saved)
 
 Validate metadata against authoritative resident bytes before upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L205-L257)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_statistical_pipeline.py#L215-L267)

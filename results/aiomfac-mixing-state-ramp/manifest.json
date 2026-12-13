@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 321.45652896699903,
-  "package_source_sha256": "9845d99af6ca2d77949249e84fe1b77d73b0fdc660f269cf296202a4b8b58459",
-  "scientific_source_sha256": "870ca44fe536e0913e744751e2247fc267efaecb044d54b293e95c0275598d97",
+  "elapsed_seconds": 361.1265933399991,
+  "package_source_sha256": "8f6712bf5e5b4e37a44c1c97dc3015a31ee34abcc1790e0fc1c6b57a0b67b792",
+  "scientific_source_sha256": "021d5f7515eea84208bc2f6ab63a9e79498b33de88254b5bf7984f20d3e355cf",
   "input_sha256": {
     "studies/aiomfac-mixing-state/ramp.py": "fa84ae9ccea820c3472b71dc3910b39beececd8a544abf67eb4d224faab6ae2c",
     "studies/aiomfac-mixing-state/equilibrium.py": "2215632ee39a2c411c5a244c9778ee095fdbce1bb4f01894b2d1d297a7e2a121",
@@ -25,22 +25,22 @@
     "packages/particula-aiomfac/src/particula_aiomfac/reciprocal.py": "0b77c6107daac50490dcc86613919be68bf3515721299a4d28dbc1a3d8c3467d",
     "particula/dynamics/condensation/condensation_strategies.py": "d974865fb45426564af84939aead0cf003c222b63871e1c351e080923d247cfa",
     "particula/execution/_adaptive_condensation_physics.py": "25c0c6a32a5031dfd9647c65dfee79c673d9b91980bb9b4336192d968ff9d2bb",
-    "particula/execution/gpu_resident_condensation.py": "a61e6f75cc8eca1742acd4651953081ae10db480ab0d636f1b834c0565b3a0e7",
+    "particula/execution/gpu_resident_condensation.py": "029d3bbb50e3ad2d6df127e35b22d1b4b34ea763ae23776b687b72ca7f1b2872",
     "particula/gpu/kernels/_condensation_native.py": "bab9e9deafb0fcef784ecea3d17dabaec9928a5cccf41494d6fdb351ed3fffcd",
     "particula/gpu/kernels/_population_validation.py": "4e9c2c10fdeeadffd73e9d4cb910ad46062c43f3f2b33efb64062b7987f5baa7",
-    "particula/gpu/kernels/condensation.py": "6569bbdbae68116cc3db5465809feac3185af294d3c8c074a58634729817fd87",
+    "particula/gpu/kernels/condensation.py": "28271656f21cc745a9806cf95d9d7cb8deaaa58294b9156fd2cdb81769d13341",
     "particula/particles/prepared_activity.py": "04b1be37d8a9de2bb5dbef8c1d491306a6124dae70589dc1af7c8e287cb100b4"
   },
   "example": "aiomfac-mixing-state-ramp",
-  "fingerprint": "33e11413f95b9171ed510e174054736f90a960b6050cb968940b8dc4ed08cce8",
+  "fingerprint": "b09b09f5c02e0ef1789429c9f0c7c1de2cddd8381819c454160adb35d8dc0a2f",
   "source": "docs/studies/examples/thermodynamics/equilibria/aiomfac_mixing_state_ramp.py",
-  "revision": "ca35288da92a7b88a255092deced8fe429e05e9d",
-  "package_dirty": false,
-  "executed_at": "2026-12-12T18:58:54.304669+00:00",
+  "revision": "a8ff8e71b99bfed18172ff2a7b3de547d7fdd154",
+  "package_dirty": true,
+  "executed_at": "2026-12-13T15:14:43.614108+00:00",
   "device": "cuda:0: NVIDIA GeForce RTX 5060",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -57,19 +57,19 @@
     [],
     [
       {
-        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nModule particula_aiomfac._condensation 9c44814 load on device 'cuda:0' took 6.66 ms  (cached)\nModule particula_aiomfac._cuda_phases e3fbe67 load on device 'cuda:0' took 13.32 ms  (cached)\n"
+        "text": "Warp 1.11.1 initialized:\n   CUDA Toolkit 12.9, Driver 13.5\n   Devices:\n     \"cpu\"      : \"CPU\"\n     \"cuda:0\"   : \"NVIDIA GeForce RTX 5060\" (8 GiB, sm_120, mempool enabled)\n   Kernel cache:\n     ~/.cache/warp/1.11.1\nModule particula_aiomfac._condensation 9c44814 load on device 'cuda:0' took 0.71 ms  (cached)\n"
       },
       {
-        "text": "Module particula.gpu.kernels.condensation 14a649a load on device 'cuda:0' took 7.00 ms  (cached)\nModule particula.gpu.kernels.condensation 2c7d291 load on device 'cuda:0' took 6.81 ms  (cached)\nModule particula.gpu.kernels.environment e11375e load on device 'cuda:0' took 0.42 ms  (cached)\nModule particula.gpu.kernels._condensation_native 354bfec load on device 'cuda:0' took 1.18 ms  (cached)\nModule particula.gpu.kernels.thermodynamics 563d292 load on device 'cuda:0' took 0.48 ms  (cached)\nModule particula.execution.prepared_guards 5366864 load on device 'cuda:0' took 0.51 ms  (cached)\nModule particula.gpu.kernels.condensation c7ee7df load on device 'cuda:0' took 3.99 ms  (cached)\n"
+        "text": "Module particula_aiomfac._cuda_phases e3fbe67 load on device 'cuda:0' took 7623.58 ms  (cached)\n"
       },
       {
-        "text": "Module particula.gpu.kernels.condensation 57dfed0 load on device 'cuda:0' took 522.05 ms  (cached)\nModule particula.gpu.kernels.condensation 90d906f load on device 'cuda:0' took 4.03 ms  (cached)\nModule particula.gpu.kernels._condensation_native 6810d06 load on device 'cuda:0' took 1.77 ms  (cached)\nModule particula.gpu.kernels.condensation ad1042e load on device 'cuda:0' took 4.47 ms  (cached)\nModule particula.gpu.kernels._condensation_parallel e1c32d8 load on device 'cuda:0' took 3.60 ms  (cached)\nModule particula.gpu.kernels._condensation_parallel 78c2c8b load on device 'cuda:0' took 4.52 ms  (cached)\nModule particula.gpu.kernels.condensation 988653c load on device 'cuda:0' took 4.35 ms  (cached)\nModule particula.gpu.kernels._condensation_native 84b8bd7 load on device 'cuda:0' took 5.98 ms  (cached)\nModule particula.gpu.kernels._condensation_parallel c23a90a load on device 'cuda:0' took 3.16 ms  (cached)\nModule particula.gpu.kernels._condensation_parallel 0ab75ea load on device 'cuda:0' took 4.13 ms  (cached)\nModule particula.gpu.kernels._condensation_parallel 127d4da load on device 'cuda:0' took 3.23 ms  (cached)\nModule particula.gpu.kernels.condensation 6eb1df8 load on device 'cuda:0' took 5.28 ms  (cached)\nModule particula.gpu.kernels.condensation c2ff18f load on device 'cuda:0' took 5.43 ms  (cached)\nModule particula.gpu.kernels.condensation 04fd3c4 load on device 'cuda:0' took 1.67 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels.condensation 14a649a load on device 'cuda:0' took 0.43 ms  (cached)\nModule particula.gpu.kernels.condensation 2c7d291 load on device 'cuda:0' took 0.39 ms  (cached)\nModule particula.gpu.kernels.environment e11375e load on device 'cuda:0' took 0.40 ms  (cached)\nModule particula.gpu.kernels._condensation_native 354bfec load on device 'cuda:0' took 0.47 ms  (cached)\nModule particula.gpu.kernels._condensation_opt ab95f64 load on device 'cuda:0' took 1.53 ms  (cached)\nModule particula.gpu.kernels.thermodynamics 563d292 load on device 'cuda:0' took 0.55 ms  (cached)\nModule particula.execution.prepared_guards 5366864 load on device 'cuda:0' took 0.60 ms  (cached)\nModule particula.gpu.kernels.condensation c7ee7df load on device 'cuda:0' took 0.46 ms  (cached)\nModule particula.gpu.kernels.condensation 57dfed0 load on device 'cuda:0' took 0.55 ms  (cached)\n"
       },
       {
-        "text": "Module particula.gpu.kernels._condensation_native 374cc9c load on device 'cuda:0' took 1560.68 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels._condensation_native 0b3345a load on device 'cuda:0' took 2085.82 ms  (cached)\n"
       },
       {
-        "text": "Module particula.gpu.kernels.condensation 6c645a6 load on device 'cuda:0' took 502.70 ms  (cached)\n"
+        "text": "Module particula.gpu.kernels.condensation 5d8470e load on device 'cuda:0' took 527.90 ms  (compiled)\n"
       },
       {
         "text": "1000 onsets bracketed between samples, 0 already split at the first sample, 0 never observed to split.\nFirst detections span 84.50\u201385.75% RH. Largest interval width is 0.25 percentage points.\n14 first splits between 86.00 and 85.75% RH, including ID 54 with 19.3% retained salt.\n25 first splits between 84.75 and 84.50% RH, including ID 42 with 35.0% retained salt.\nMaximum relative water-budget residual 9.10e-16.\nIndependent equilibrium cloud points span 85.13\u201386.21% RH.\n0 phase-count differences in 33,000 per-particle sample checks.\n"
@@ -87,10 +87,10 @@
   ],
   "files": {
     "source.py": "03b5d9e614cf652a32ec5bb956bdd89499e805de04b76a0a30f40519ed76d613",
-    "data.json": "9851fc3d201739d494d30396f39dd8672d8acc65707adea8a120a7866fc17ae4",
+    "data.json": "72fe668335ec759db7a6b89546e14b4c7d53681f8237d95c3940a5e65dd42ce2",
     "figure-6-1.png": "239050a635781cef91a7f4652b762b697ddefd4a46df96651426ffd28cecf58d",
     "figure-6-2.png": "0e63403edce1582ae212914131e8e4d7993e66aa17be49e0eb709bf1cedadd6b",
-    "figure-6-3.png": "f40a597150af1ef3674b5ae816bfa7d0c5ba6a7253fa6b36deffc1506e7281be"
+    "figure-6-3.png": "db3d9b992ba16bb5bdd90667dcc2b81edec67a5c19c94838bb91afd9e020401f"
   },
-  "simulation_fingerprint": "d6e040a6b4931f60662a8a7534358bb720fb4420967000743b5de40f4bf1ae95"
+  "simulation_fingerprint": "9a9773e20baa9a449fe02bde735f869bf36a5b616c5acafd659321867e6ff8ed"
 }

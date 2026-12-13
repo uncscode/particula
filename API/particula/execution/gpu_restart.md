@@ -24,7 +24,17 @@ Schema 6 stores the native initial condition in ``base``. Schema 7 adds
 the statistical node layout and its binding time (s) to that base so
 restored observations retain parcel shapes and clocks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L25-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L25-L53)
+
+### particula.execution.gpu_restart.GPUCondensationCheckpoint.algorithm_mode
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+algorithm_mode: str = 'optimized'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L53-L53)
 
 ### particula.execution.gpu_restart.GPUCondensationCheckpoint.atol
 
@@ -221,7 +231,7 @@ time: float
 *method*
 
 ```python
-def __init__(schema_version: int, runtime: tuple, device: tuple, base: tuple, configuration: object, state: np.ndarray, scale: np.ndarray, rtol: np.ndarray, atol: np.ndarray, time: float, method: str, next_step: float, min_step: float, max_step: float, max_trials: int, last_error: float | None, statistics: StepStatistics, control_readbacks: int, forcing: EnvironmentForcing | None) -> None
+def __init__(schema_version: int, runtime: tuple, device: tuple, base: tuple, configuration: object, state: np.ndarray, scale: np.ndarray, rtol: np.ndarray, atol: np.ndarray, time: float, method: str, next_step: float, min_step: float, max_step: float, max_trials: int, last_error: float | None, statistics: StepStatistics, control_readbacks: int, forcing: EnvironmentForcing | None, algorithm_mode: str = 'optimized') -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L0-L0)
@@ -234,7 +244,7 @@ def __init__(schema_version: int, runtime: tuple, device: tuple, base: tuple, co
 def _device_identity(device)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L59-L66)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L60-L67)
 
 ## particula.execution.gpu_restart._runtime
 
@@ -244,7 +254,7 @@ def _device_identity(device)
 def _runtime()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L55-L56)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L56-L57)
 
 ## particula.execution.gpu_restart._validate
 
@@ -256,7 +266,7 @@ def _validate(saved)
 
 Validate all host state before allocation or archive replacement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L104-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L106-L152)
 
 ## particula.execution.gpu_restart._validate_arrays
 
@@ -268,7 +278,7 @@ def _validate_arrays(saved, base)
 
 Check scaled arrays and native inventory before any device upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L153-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L155-L215)
 
 ## particula.execution.gpu_restart._validate_controls
 
@@ -280,7 +290,7 @@ def _validate_controls(saved)
 
 Check the accepted clock, controller limits and work history.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L216-L241)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L218-L251)
 
 ## particula.execution.gpu_restart.checkpoint_gpu_condensation
 
@@ -292,7 +302,7 @@ def checkpoint_gpu_condensation(owner)
 
 Explicitly download an accepted adaptive checkpoint outside capture.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L69-L101)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L70-L103)
 
 ## particula.execution.gpu_restart.load_gpu_checkpoint
 
@@ -304,7 +314,7 @@ def load_gpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Load validated adaptive host data without creating a device owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L310-L327)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L321-L338)
 
 ## particula.execution.gpu_restart.resume_gpu_condensation
 
@@ -316,7 +326,7 @@ def resume_gpu_condensation(saved, strategy, *, device)
 
 Restore exact coordinates and controller on the same explicit device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L244-L288)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L254-L299)
 
 ## particula.execution.gpu_restart.save_gpu_checkpoint
 
@@ -328,4 +338,4 @@ def save_gpu_checkpoint(checkpoint, path, *, compressed=True)
 
 Atomically store downloaded adaptive state as non-executable data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L291-L307)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L302-L318)

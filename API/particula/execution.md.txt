@@ -3576,6 +3576,7 @@ invalid.
 - `particula.execution._condensation_device_control`
 - `particula.execution._condensation_jacobian`
 - `particula.execution._condensation_ode_kernels`
+- `particula.execution._condensation_ode_opt`
 - `particula.execution._condensation_reservoirs`
 - `particula.execution._condensation_ros3_kernels`
 - `particula.execution._discovery_measurements`
