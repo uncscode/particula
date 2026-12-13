@@ -308,8 +308,9 @@ def _stage_and_evaluate_tiled(  # noqa: C901
                         w.v[b, target, m.columns[term]] += (
                             wp.float64(m.coefficients_net[term]) * flux
                         )
-    for g in range(ng):
-        gas_scratch[b, tid, g] = zero
+    if has_uptake != 0:
+        for g in range(ng):
+            gas_scratch[b, tid, g] = zero
     if wp.tile_sum(wp.tile(bad))[0] != 0:
         return wp.int32(0)
 
@@ -416,7 +417,8 @@ def stage_optimized_tiled(  # noqa: C901
 ):
     """Block-cooperative 256-thread 1-pass FSAL RK23 for coupled chemistry."""
     b, tid = wp.tid()
-    if failure[0] != 0:
+    entry_fail = wp.tile_sum(wp.tile(failure[0] if tid == 0 else int(0)))[0]
+    if entry_fail != 0:
         return
     bdim = wp.block_dim()
     ng = m.gm.shape[0]
@@ -447,7 +449,9 @@ def stage_optimized_tiled(  # noqa: C901
             w.v[b, 0, gi] = gas[b, gi] / m.gm[gi]
 
     # 2) Parallel particle reference, weights, and initial molar state
-    inv_vol = one / volume[b]
+    vol_b = volume[b]
+    inv_vol = one / vol_b
+    use_inv_vol = wp.isfinite(inv_vol)
     slot = tid
     while slot < n_slots:
         ref = zero
@@ -456,7 +460,11 @@ def stage_optimized_tiled(  # noqa: C901
         if (ref > zero) != (counts[b, slot] > zero) or not wp.isfinite(ref):
             bad_init = wp.int32(1)
         w.reference[b, slot] = ref
-        w.weights[b, slot] = counts[b, slot] * inv_vol
+        w.weights[b, slot] = (
+            counts[b, slot] * inv_vol
+            if use_inv_vol
+            else counts[b, slot] / vol_b
+        )
         base = ng + slot * ns
         if ref > zero:
             for j in range(ns):
@@ -657,12 +665,15 @@ def chem_mb_init_slots_tiled(  # noqa: C901
     counts: wp.array2d(dtype=wp.float64),
     volume: wp.array(dtype=wp.float64),
     molar_vol: wp.array(dtype=wp.float64),
+    gas_partials: wp.array3d(dtype=wp.float64),
     has_uptake: int,
+    single_uptake_src: int,
     failure: wp.array(dtype=int),
 ):
     """Multi-block init of particle slots and initial FSAL k1 across all SMs."""
     b, blk, tid = wp.tid()
-    if failure[0] != 0:
+    entry_fail = wp.tile_sum(wp.tile(failure[0] if tid == 0 else int(0)))[0]
+    if entry_fail != 0:
         return
     bdim = wp.block_dim()
     n_slots = particles.shape[1]
@@ -671,11 +682,15 @@ def chem_mb_init_slots_tiled(  # noqa: C901
     n_rxn = m.kinds.shape[0]
     zero = wp.float64(0.0)
     one = wp.float64(1.0)
-    inv_vol = one / volume[b]
+    vol_b = volume[b]
+    inv_vol = one / vol_b
+    use_inv_vol = wp.isfinite(inv_vol)
 
     slot = blk * bdim + tid
     dg_loc = zero
-    dg_src = int(-1)
+    area_saved = zero
+    w_slot_saved = zero
+    slot_ok = int(0)
     if slot < n_slots:
         ref = zero
         for j in range(ns):
@@ -684,7 +699,11 @@ def chem_mb_init_slots_tiled(  # noqa: C901
             wp.atomic_max(failure, 0, 111)
         else:
             w.reference[b, slot] = ref
-            w_slot = counts[b, slot] * inv_vol
+            w_slot = (
+                counts[b, slot] * inv_vol
+                if use_inv_vol
+                else counts[b, slot] / vol_b
+            )
             w.weights[b, slot] = w_slot
             base = ng + slot * ns
             ratio = zero
@@ -701,11 +720,14 @@ def chem_mb_init_slots_tiled(  # noqa: C901
                 if bad_slot != 0 or not wp.isfinite(ratio) or ratio <= zero:
                     wp.atomic_max(failure, 0, 110)
                 else:
+                    slot_ok = int(1)
                     inv_ratio = one / ratio
                     area = zero
                     if has_uptake != 0:
                         rad = wp.cbrt((ref * ratio) * _INV_SPHERE)
                         area = _FOUR_PI * rad * rad
+                        area_saved = area
+                        w_slot_saved = w_slot
                     inv_ref = one / ref
                     for r in range(n_rxn):
                         kind = m.kinds[r]
@@ -727,11 +749,8 @@ def chem_mb_init_slots_tiled(  # noqa: C901
                         elif kind == 2:
                             src = m.sources[r]
                             extent = w.rates[b, r] * area * w.v[b, 1, src]
-                            if dg_src == -1 or dg_src == src:
-                                dg_src = src
+                            if single_uptake_src >= 0:
                                 dg_loc -= w_slot * extent
-                            else:
-                                wp.atomic_add(w.v, b, 2, src, -w_slot * extent)
                             flux = extent * inv_ref
                             for term in range(m.offsets[r], m.offsets[r + 1]):
                                 j = m.columns[term] - ng
@@ -746,10 +765,25 @@ def chem_mb_init_slots_tiled(  # noqa: C901
                     w.v[b, 1, base + j] = zero
                     w.v[b, 2, base + j] = zero
     if has_uptake != 0:
-        b_dg = wp.tile_sum(wp.tile(dg_loc))[0]
-        src_any = wp.tile_max(wp.tile(dg_src))[0]
-        if tid == 0 and src_any >= 0 and b_dg != zero:
-            wp.atomic_add(w.v, b, 2, src_any, b_dg)
+        if single_uptake_src >= 0:
+            b_dg = wp.tile_sum(wp.tile(dg_loc))[0]
+            if tid == 0:
+                gas_partials[b, blk, single_uptake_src] = b_dg
+        else:
+            for gi in range(ng):
+                dg_g = zero
+                if slot_ok != 0:
+                    for r in range(n_rxn):
+                        if m.kinds[r] == 2 and m.sources[r] == gi:
+                            dg_g -= (
+                                w_slot_saved
+                                * w.rates[b, r]
+                                * area_saved
+                                * w.v[b, 1, gi]
+                            )
+                b_dg = wp.tile_sum(wp.tile(dg_g))[0]
+                if tid == 0:
+                    gas_partials[b, blk, gi] = b_dg
 
 
 @no_type_check
@@ -811,16 +845,25 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
     m: Network,
     w: Stages,
     molar_vol: wp.array(dtype=wp.float64),
+    gas_partials: wp.array3d(dtype=wp.float64),
     h_arr: wp.array(dtype=wp.float64),
     active_arr: wp.array(dtype=wp.int32),
     valid_arr: wp.array(dtype=wp.int32),
     norm_arr: wp.array(dtype=wp.float64),
     stg: int,
     has_uptake: int,
+    single_uptake_src: int,
 ):
     """Multi-block 1-pass slot stage, reactions, and stage-3 error norm."""
     b, blk, tid = wp.tid()
-    if active_arr[b] == 0 or valid_arr[b] == 0:
+    entry_ok = wp.tile_sum(
+        wp.tile(
+            int(1)
+            if (tid == 0 and active_arr[b] != 0 and valid_arr[b] != 0)
+            else int(0)
+        )
+    )[0]
+    if entry_ok == 0:
         return
     bdim = wp.block_dim()
     n_slots = w.reference.shape[1]
@@ -835,7 +878,9 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
     slot = blk * bdim + tid
     bad = int(0)
     dg_loc = zero
-    dg_src = int(-1)
+    area_saved = zero
+    w_slot_saved = zero
+    slot_ok = int(0)
     norm_loc = zero
     if slot < n_slots:
         base = ng + slot * ns
@@ -863,13 +908,16 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
             if not wp.isfinite(ratio) or ratio <= zero:
                 bad = 1
             else:
+                slot_ok = int(1)
                 inv_ratio = one / ratio
                 area = zero
                 if has_uptake != 0:
                     rad = wp.cbrt((ref * ratio) * _INV_SPHERE)
                     area = _FOUR_PI * rad * rad
+                    area_saved = area
                 inv_ref = one / ref
                 w_slot = w.weights[b, slot]
+                w_slot_saved = w_slot
                 for r in range(n_rxn):
                     kind = m.kinds[r]
                     if kind == 1:
@@ -889,11 +937,8 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
                     elif kind == 2:
                         src = m.sources[r]
                         extent = w.rates[b, r] * area * w.v[b, 1, src]
-                        if dg_src == -1 or dg_src == src:
-                            dg_src = src
+                        if single_uptake_src >= 0:
                             dg_loc -= w_slot * extent
-                        else:
-                            wp.atomic_add(w.v, b, target, src, -w_slot * extent)
                         flux = extent * inv_ref
                         for term in range(m.offsets[r], m.offsets[r + 1]):
                             j = m.columns[term] - ng
@@ -922,14 +967,50 @@ def chem_mb_slots_stage_tiled(  # noqa: C901
     if tid == 0 and any_bad != 0:
         valid_arr[b] = 0
     if has_uptake != 0:
-        b_dg = wp.tile_sum(wp.tile(dg_loc))[0]
-        src_any = wp.tile_max(wp.tile(dg_src))[0]
-        if tid == 0 and src_any >= 0 and b_dg != zero:
-            wp.atomic_add(w.v, b, target, src_any, b_dg)
+        if single_uptake_src >= 0:
+            b_dg = wp.tile_sum(wp.tile(dg_loc))[0]
+            if tid == 0:
+                gas_partials[b, blk, single_uptake_src] = b_dg
+        else:
+            for gi in range(ng):
+                dg_g = zero
+                if slot_ok != 0:
+                    for r in range(n_rxn):
+                        if m.kinds[r] == 2 and m.sources[r] == gi:
+                            dg_g -= (
+                                w_slot_saved
+                                * w.rates[b, r]
+                                * area_saved
+                                * w.v[b, 1, gi]
+                            )
+                b_dg = wp.tile_sum(wp.tile(dg_g))[0]
+                if tid == 0:
+                    gas_partials[b, blk, gi] = b_dg
     if stg == 3:
         b_norm = wp.tile_max(wp.tile(norm_loc))[0]
         if tid == 0 and b_norm > zero:
             wp.atomic_max(norm_arr, b, b_norm)
+
+
+@no_type_check
+@wp.kernel
+def chem_mb_reduce_gas_partials(
+    w: Stages,
+    gas_partials: wp.array3d(dtype=wp.float64),
+    active_arr: wp.array(dtype=wp.int32),
+    valid_arr: wp.array(dtype=wp.int32),
+    failure: wp.array(dtype=int),
+    n_blks: int,
+    target: int,
+):
+    """Deterministically sum per-block uptake gas derivatives in block order."""
+    b, gi = wp.tid()
+    if failure[0] != 0 or active_arr[b] == 0 or valid_arr[b] == 0:
+        return
+    acc = wp.float64(0.0)
+    for blk in range(n_blks):
+        acc += gas_partials[b, blk, gi]
+    w.v[b, target, gi] += acc
 
 
 @no_type_check

@@ -572,3 +572,84 @@ def test_rebind_reordered_materials(device):
         rtol=4e-8,
         atol=1e-32,
     )
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_optimized_chemistry_subnormal_volume_and_workspace_cap(device):
+    """Subnormal parcel volume preserves parity and workspace_bytes is enforced."""
+    wp = pytest.importorskip("warp")
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+
+    vals = {}
+    for mode in ("reference", "optimized"):
+        state, old, _ = experiment("uptake")
+        state.particles.volume[:] = 1e-310
+        state.particles.population[:, :2] = 1e-298
+        proc = ResolvedChemistry(old.bound, old.solver, algorithm_mode=mode)
+        owner, _ = owner_for(state, proc, device, 0.02)
+        with owner as sim:
+            sim.step()
+            vals[mode] = sim.snapshot().gas.concentration[:, -1]
+    np.testing.assert_allclose(vals["optimized"], vals["reference"], rtol=1e-12)
+
+    state_up, proc_up, _ = experiment("uptake")
+    boxes, slots, ns = state_up.particles.masses.shape
+    ng = len(proc_up.bound.gas_names)
+    ref_bytes = (
+        8
+        * boxes
+        * (6 * (ng + slots * ns) + 2 * slots + len(proc_up.bound.kinds))
+    )
+    with pytest.raises(ValueError, match="scratch bytes"):
+        ResolvedChemistryAdapter(workspace_bytes=ref_bytes).plan(
+            proc_up, state_up
+        )
+
+    # Pure bulk mechanisms should not pay for the uptake gas reduction scratch.
+    state_bulk, proc_bulk, _ = experiment("bulk")
+    boxes_b, slots_b, ns_b = state_bulk.particles.masses.shape
+    ng_b = len(proc_bulk.bound.gas_names)
+    ref_bulk = (
+        8
+        * boxes_b
+        * (
+            6 * (ng_b + slots_b * ns_b)
+            + 2 * slots_b
+            + len(proc_bulk.bound.kinds)
+        )
+    )
+    bulk_cap = ref_bulk + 8 * ns_b + 8
+    ResolvedChemistryAdapter(workspace_bytes=bulk_cap).plan(
+        proc_bulk, state_bulk
+    )
+
+
+@pytest.mark.cuda
+def test_multiblock_cuda_uptake_is_bitwise_deterministic():
+    """CUDA multiblock uptake produces identical bits across repeated runs."""
+    wp = pytest.importorskip("warp")
+    if not wp.is_cuda_available():
+        pytest.skip("CUDA device unavailable")
+    state, proc, _ = experiment("uptake")
+    rng = np.random.default_rng(179)
+    n_slots = 1024
+    state.particles.masses = np.tile(
+        state.particles.masses[:, :1, :], (1, n_slots, 1)
+    ) * rng.lognormal(0.0, 0.5, (2, n_slots, 1))
+    state.particles.population = 1e9 * rng.lognormal(0.0, 1.0, (2, n_slots))
+    state.particles.charge = np.zeros((2, n_slots))
+
+    snapshots = []
+    for _ in range(4):
+        owner, _ = owner_for(state, proc, "cuda:0", 0.2)
+        with owner as sim:
+            sim.step()
+            snapshots.append(sim.snapshot())
+    for snap in snapshots[1:]:
+        np.testing.assert_array_equal(
+            snap.gas.concentration, snapshots[0].gas.concentration
+        )
+        np.testing.assert_array_equal(
+            snap.particles.masses, snapshots[0].particles.masses
+        )
