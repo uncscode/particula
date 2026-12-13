@@ -54,6 +54,7 @@ Expose prepared simulation types without loading optional runtimes.
 
 - `particula._array_validation`
 - `particula._cpu_batch`
+- `particula._doctor`
 - `particula.abc_builder`
 - `particula.abc_factory`
 - `particula.activity`
@@ -197,6 +198,70 @@ is invalid.
 implementation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/_cpu_batch.py#L58-L92)
+
+---
+
+# particula._doctor
+
+*module*
+
+Read-only environment diagnostics for the Particula command line.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L1-L1)
+
+## particula._doctor._OPTIONAL
+
+*attribute* · *module attribute*
+
+```python
+_OPTIONAL = {'plot': ('matplotlib', 'matplotlib', 'particula[plot]'), 'units': ('pint', 'pint', 'particula[data]'), 'tables': ('polars', 'polars', 'particula[data]'), 'aiomfac': ('particula_aiomfac', 'particula-aiomfac', 'particula[aiomfac]'), 'thermo': ('thermo', 'thermo', 'thermo'), 'ebas': ('netCDF4', 'netCDF4', 'particula[ebas]'), 'hrrr': ('eccodes', 'eccodes', 'particula[hrrr]'), 'terrain': ('rasterio', 'rasterio', 'particula[terrain]'), 'auth': ('keyring', 'keyring', 'particula[auth]'), 'warp': ('warp', 'warp-lang', 'warp-lang')}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L15-L26)
+
+## particula._doctor._check
+
+*function*
+
+```python
+def _check(module, distribution, install)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L36-L60)
+
+## particula._doctor._version
+
+*function*
+
+```python
+def _version(distribution)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L29-L33)
+
+## particula._doctor.report
+
+*function*
+
+```python
+def report()
+```
+
+Inspect imports without initializing a GPU or installing.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L63-L83)
+
+## particula._doctor.run
+
+*function*
+
+```python
+def run(as_json)
+```
+
+Return 1 for broken imports or inconsistent versions, 0 otherwise.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/_doctor.py#L86-L105)
 
 ---
 
@@ -28812,6 +28877,16 @@ Command-line access to the same chemistry catalog used by Python studies.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L1-L1)
 
+## particula.dynamics.chemistry.catalog.cli._chem
+
+*function*
+
+```python
+def _chem(args, parser)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L67-L115)
+
 ## particula.dynamics.chemistry.catalog.cli.main
 
 *function*
@@ -28820,9 +28895,9 @@ Command-line access to the same chemistry catalog used by Python studies.
 def main(argv=None)
 ```
 
-Run particula chem import, search, show or export.
+Run environment diagnostics or a chemistry catalog command.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L12-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/chemistry/catalog/cli.py#L12-L64)
 
 ---
 
@@ -93422,6 +93497,7 @@ invalid.
 - `particula.execution._multivapor_parcel_kernels`
 - `particula.execution._ros3_coefficients`
 - `particula.execution._statistical_session`
+- `particula.execution._warp_runtime`
 - `particula.execution.adapters`
 - `particula.execution.analysis_io`
 - `particula.execution.archive`
@@ -95792,6 +95868,28 @@ def _validate_forcing(gas, environment, n_boxes)
 Check forcing shapes, dtypes and physical bounds before upload.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_statistical_session.py#L21-L51)
+
+---
+
+# particula.execution._warp_runtime
+
+*module*
+
+Defer the Warp dependency to explicit prepared execution requests.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_warp_runtime.py#L1-L1)
+
+## particula.execution._warp_runtime.require_warp
+
+*function*
+
+```python
+def require_warp()
+```
+
+Import Warp without selecting a device or hiding import failures.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_warp_runtime.py#L4-L15)
 
 ---
 
@@ -98646,7 +98744,7 @@ detached before writing. Loading enforces a declared uncompressed byte budget.
 _FORMAT = 'particula-array-archive'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L21-L21)
 
 ## particula.execution.archive._decode_array
 
@@ -98668,7 +98766,7 @@ Validate NPY dimensions against actual bytes before allocating arrays.
 def _json_bytes(value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L23-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L24-L27)
 
 ## particula.execution.archive._json_load
 
@@ -98678,7 +98776,7 @@ def _json_bytes(value)
 def _json_load(data)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L39-L45)
 
 ## particula.execution.archive._numeric
 
@@ -98688,7 +98786,7 @@ def _json_load(data)
 def _numeric(array)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L47-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L48-L54)
 
 ## particula.execution.archive._read_payloads
 
@@ -98710,7 +98808,7 @@ Validate every named payload without extracting files.
 def _unique_object(pairs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L29-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L30-L36)
 
 ## particula.execution.archive.read_archive
 
@@ -98741,7 +98839,7 @@ A failure before os.replace leaves an existing destination unchanged.
 Parent directories must already exist. Compression occurs on host outside
 simulation execution/capture. blobs stores immutable checkpoint bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L56-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L57-L136)
 
 ---
 
@@ -101063,7 +101161,7 @@ class _Encoder
 
 Encode only known records and immutable/numeric primitive payloads.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L93-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L106-L148)
 
 ### particula.execution.checkpoint_io._Encoder.arrays
 
@@ -101073,7 +101171,7 @@ Encode only known records and immutable/numeric primitive payloads.
 arrays = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L98-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L111-L111)
 
 ### particula.execution.checkpoint_io._Encoder.blobs
 
@@ -101083,17 +101181,17 @@ arrays = {}
 blobs = {}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L112-L112)
 
 ### particula.execution.checkpoint_io._Encoder.__init__
 
 *method*
 
 ```python
-def __init__()
+def __init__(cpu_only=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L96-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L109-L112)
 
 ### particula.execution.checkpoint_io._Encoder.encode
 
@@ -101105,7 +101203,19 @@ def encode(value)
 
 Produce a JSON data tree and detached payload tables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L101-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L114-L148)
+
+## particula.execution.checkpoint_io._cpu_records
+
+*function*
+
+```python
+def _cpu_records()
+```
+
+Allow only native state, CPU controllers and their field descriptors.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L25-L46)
 
 ## particula.execution.checkpoint_io._decode
 
@@ -101115,7 +101225,7 @@ Produce a JSON data tree and detached payload tables.
 def _decode(value, arrays, blobs, records, enums, depth=0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L138-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L151-L182)
 
 ## particula.execution.checkpoint_io._record_class
 
@@ -101125,19 +101235,19 @@ def _decode(value, arrays, blobs, records, enums, depth=0)
 def _record_class(value, records)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L283-L294)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L296-L307)
 
 ## particula.execution.checkpoint_io._types
 
 *function*
 
 ```python
-def _types()
+def _types(cpu_only=False)
 ```
 
-List permitted data constructors explicitly, without dynamic imports.
+Select a fixed allowlist from the caller, never from archive contents.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L24-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L49-L103)
 
 ## particula.execution.checkpoint_io._validate
 
@@ -101147,7 +101257,7 @@ List permitted data constructors explicitly, without dynamic imports.
 def _validate(checkpoint)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L172-L193)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L185-L206)
 
 ## particula.execution.checkpoint_io.load_checkpoint
 
@@ -101162,7 +101272,7 @@ Load exact checkpoint bytes without launching kernels or restoring state.
 Pass the result to the original compatible runnable.resume(). Never load an
 analysis file as restart, silently migrate schema, or recreate RNG words.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L245-L280)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L258-L293)
 
 ## particula.execution.checkpoint_io.save_checkpoint
 
@@ -101179,7 +101289,7 @@ transfers and cannot run in CUDA capture. Unregistered data record types
 fail before touching the destination. Installed package/NumPy/Warp versions
 must match at load; restart also enforces device and process compatibility.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L196-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L209-L255)
 
 ---
 
@@ -103293,7 +103403,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Read CPU restart data; resume separately with matching physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L189-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L189-L224)
 
 ## particula.execution.cpu_restart.resume_condensation
 
@@ -122951,7 +123061,7 @@ def prepare_simulation(processes: tuple[Any, ...], aerosol: Aerosol, *, backend:
 
 Validate the ordered process plan before uploading native state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L979-L1122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared.py#L979-L1124)
 
 ---
 
@@ -123313,7 +123423,7 @@ def resume_simulation(processes: tuple[Any, ...], saved: SimulationCheckpoint | 
 
 Restore owned arrays and counters on the exact checkpoint device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L518-L626)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_checkpoint.py#L518-L629)
 
 ---
 
@@ -211316,7 +211426,7 @@ print(degF)
 >
 > - Pint documentation: https://pint.readthedocs.io/
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L33-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L42-L111)
 
 ## particula.util.get_values_of_dict
 
@@ -212309,17 +212419,19 @@ print(converted_value)
 ReturnType = Union[float, np.ndarray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L39-L39)
 
-## particula.util.convert_units.unit_registry
+## particula.util.convert_units.__getattr__
 
-*attribute* · *module attribute*
+*function*
 
 ```python
-unit_registry: Optional[pint.UnitRegistry] = pint.UnitRegistry()
+def __getattr__(name: str)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L25-L25)
+Keep the shared registry accessible without importing Pint at startup.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L23-L36)
 
 ## particula.util.convert_units.get_unit_conversion
 
@@ -212372,7 +212484,7 @@ print(degF)
 >
 > - Pint documentation: https://pint.readthedocs.io/
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L33-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L42-L111)
 
 ---
 

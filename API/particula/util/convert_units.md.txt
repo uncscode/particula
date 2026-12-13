@@ -30,17 +30,19 @@ print(converted_value)
 ReturnType = Union[float, np.ndarray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L30-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L39-L39)
 
-## particula.util.convert_units.unit_registry
+## particula.util.convert_units.__getattr__
 
-*attribute* · *module attribute*
+*function*
 
 ```python
-unit_registry: Optional[pint.UnitRegistry] = pint.UnitRegistry()
+def __getattr__(name: str)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L25-L25)
+Keep the shared registry accessible without importing Pint at startup.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L23-L36)
 
 ## particula.util.convert_units.get_unit_conversion
 
@@ -93,4 +95,4 @@ print(degF)
 >
 > - Pint documentation: https://pint.readthedocs.io/
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L33-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L42-L111)

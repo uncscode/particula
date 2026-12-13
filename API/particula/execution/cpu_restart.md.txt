@@ -224,7 +224,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Read CPU restart data; resume separately with matching physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L189-L215)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L189-L224)
 
 ## particula.execution.cpu_restart.resume_condensation
 

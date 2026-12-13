@@ -710,7 +710,7 @@ print(degF)
 >
 > - Pint documentation: https://pint.readthedocs.io/
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L33-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/convert_units.py#L42-L111)
 
 ## particula.util.get_values_of_dict
 

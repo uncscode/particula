@@ -3586,6 +3586,7 @@ invalid.
 - `particula.execution._multivapor_parcel_kernels`
 - `particula.execution._ros3_coefficients`
 - `particula.execution._statistical_session`
+- `particula.execution._warp_runtime`
 - `particula.execution.adapters`
 - `particula.execution.analysis_io`
 - `particula.execution.archive`

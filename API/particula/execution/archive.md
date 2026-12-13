@@ -19,7 +19,7 @@ detached before writing. Loading enforces a declared uncompressed byte budget.
 _FORMAT = 'particula-array-archive'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L21-L21)
 
 ## particula.execution.archive._decode_array
 
@@ -41,7 +41,7 @@ Validate NPY dimensions against actual bytes before allocating arrays.
 def _json_bytes(value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L23-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L24-L27)
 
 ## particula.execution.archive._json_load
 
@@ -51,7 +51,7 @@ def _json_bytes(value)
 def _json_load(data)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L38-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L39-L45)
 
 ## particula.execution.archive._numeric
 
@@ -61,7 +61,7 @@ def _json_load(data)
 def _numeric(array)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L47-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L48-L54)
 
 ## particula.execution.archive._read_payloads
 
@@ -83,7 +83,7 @@ Validate every named payload without extracting files.
 def _unique_object(pairs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L29-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L30-L36)
 
 ## particula.execution.archive.read_archive
 
@@ -114,4 +114,4 @@ A failure before os.replace leaves an existing destination unchanged.
 Parent directories must already exist. Compression occurs on host outside
 simulation execution/capture. blobs stores immutable checkpoint bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L56-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L57-L136)
