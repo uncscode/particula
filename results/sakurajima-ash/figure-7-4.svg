@@ -1,0 +1,270 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="921.6pt" height="486pt" viewBox="0 0 921.6 486" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.7, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 486  L 921.6 486  L 921.6 0  L 0 0  z " style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 109.2456 364.5  L 296.2584 364.5  L 296.2584 111.78  L 109.2456 111.78  z " style="fill: #f4f7f8"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <path d="M 152.208 364.5  L 152.208 111.78  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_2">
+      <defs>
+       <path id="mde218b4514" d="M 0 0  L 0 3.5  " style="stroke: #18303d; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#mde218b4514" x="152.208" y="364.5" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #18303d" x="152.208" y="378.338594" transform="rotate(-0 152.208 378.338594)">−400</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_3">
+      <path d="M 202.752 364.5  L 202.752 111.78  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#mde218b4514" x="202.752" y="364.5" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #18303d" x="202.752" y="378.338594" transform="rotate(-0 202.752 378.338594)">−200</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <path d="M 253.296 364.5  L 253.296 111.78  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#mde218b4514" x="253.296" y="364.5" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #18303d" x="253.296" y="378.338594" transform="rotate(-0 253.296 378.338594)">0</text>
+     </g>
+    </g>
+    <g id="text_4">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #18303d" x="202.752" y="391.80875" transform="rotate(-0 202.752 391.80875)">East of ground site (m)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_7">
+      <path d="M 109.2456 336.7008  L 296.2584 336.7008  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8">
+      <defs>
+       <path id="mb879a262fc" d="M 0 0  L -3.5 0  " style="stroke: #18303d; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#mb879a262fc" x="109.2456" y="336.7008" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: end; fill: #18303d" x="102.2456" y="340.120097" transform="rotate(-0 102.2456 340.120097)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_9">
+      <path d="M 109.2456 286.1568  L 296.2584 286.1568  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10">
+      <g>
+       <use xlink:href="#mb879a262fc" x="109.2456" y="286.1568" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: end; fill: #18303d" x="102.2456" y="289.576097" transform="rotate(-0 102.2456 289.576097)">200</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_11">
+      <path d="M 109.2456 235.6128  L 296.2584 235.6128  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_12">
+      <g>
+       <use xlink:href="#mb879a262fc" x="109.2456" y="235.6128" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: end; fill: #18303d" x="102.2456" y="239.032097" transform="rotate(-0 102.2456 239.032097)">400</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_13">
+      <path d="M 109.2456 185.0688  L 296.2584 185.0688  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_14">
+      <g>
+       <use xlink:href="#mb879a262fc" x="109.2456" y="185.0688" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_8">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: end; fill: #18303d" x="102.2456" y="188.488097" transform="rotate(-0 102.2456 188.488097)">600</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_15">
+      <path d="M 109.2456 134.5248  L 296.2584 134.5248  " clip-path="url(#pec98575b2a)" style="fill: none; stroke: #ffffff; stroke-width: 1.3; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_16">
+      <g>
+       <use xlink:href="#mb879a262fc" x="109.2456" y="134.5248" style="fill: #18303d; stroke: #18303d; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_9">
+      <text style="font-size: 9px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: end; fill: #18303d" x="102.2456" y="137.944097" transform="rotate(-0 102.2456 137.944097)">800</text>
+     </g>
+    </g>
+    <g id="text_10">
+     <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #18303d" x="78.987163" y="238.14" transform="rotate(-90 78.987163 238.14)">North of ground site (m)</text>
+    </g>
+   </g>
+   <g id="PathCollection_1">
+    <defs>
+     <path id="mdb0bb79e7c" d="M 0 4.1833  C 1.109424 4.1833 2.173559 3.742521 2.95804 2.95804  C 3.742521 2.173559 4.1833 1.109424 4.1833 0  C 4.1833 -1.109424 3.742521 -2.173559 2.95804 -2.95804  C 2.173559 -3.742521 1.109424 -4.1833 0 -4.1833  C -1.109424 -4.1833 -2.173559 -3.742521 -2.95804 -2.95804  C -3.742521 -2.173559 -4.1833 -1.109424 -4.1833 0  C -4.1833 1.109424 -3.742521 2.173559 -2.95804 2.95804  C -2.173559 3.742521 -1.109424 4.1833 0 4.1833  z " style="stroke: #235d81"/>
+    </defs>
+    <g clip-path="url(#pec98575b2a)">
+     <use xlink:href="#mdb0bb79e7c" x="145.552019" y="134.468054" style="fill: #235d81; stroke: #235d81"/>
+    </g>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(157.552019 141.628523)">Earlier aircraft</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(157.552019 152.826335)">14:35–14:39</text>
+   </g>
+   <g id="PathCollection_2">
+    <g clip-path="url(#pec98575b2a)">
+     <use xlink:href="#mdb0bb79e7c" x="227.430414" y="257.378433" style="fill: #235d81; stroke: #235d81"/>
+    </g>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(124.430414 262.538902)">Later aircraft</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(124.430414 273.736715)">14:49–14:55</text>
+   </g>
+   <g id="PathCollection_3">
+    <defs>
+     <path id="m302fd2b8af" d="M -4.1833 4.1833  L 4.1833 4.1833  L 4.1833 -4.1833  L -4.1833 -4.1833  z " style="stroke: #235d81"/>
+    </defs>
+    <g clip-path="url(#pec98575b2a)">
+     <use xlink:href="#m302fd2b8af" x="253.296" y="336.7008" style="fill: #235d81; stroke: #235d81"/>
+    </g>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(118.296 338.861269)">Arimura ground site</text>
+    <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(118.296 350.059081)">Tape 14:55–14:56</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_3">
+    <path d="M 380.233728 192.4074  L 619.035034 192.4074  Q 625.360896 192.4074 625.360896 188.15004  L 625.360896 116.1297  Q 625.360896 111.87234 619.035034 111.87234  L 380.233728 111.87234  Q 373.907866 111.87234 373.907866 116.1297  L 373.907866 188.15004  Q 373.907866 192.4074 380.233728 192.4074  z " clip-path="url(#p7716d8dc88)" style="fill: #fbf2ec; stroke: #984821; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 645.392794 192.4074  L 886.30272 192.4074  Q 892.628582 192.4074 892.628582 188.15004  L 892.628582 116.1297  Q 892.628582 111.87234 886.30272 111.87234  L 645.392794 111.87234  Q 639.066931 111.87234 639.066931 116.1297  L 639.066931 188.15004  Q 639.066931 192.4074 645.392794 192.4074  z " clip-path="url(#p7716d8dc88)" style="fill: #edf6f2; stroke: #126959; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 449.818214 301.32486  L 820.40832 301.32486  Q 826.734182 301.32486 826.734182 297.0675  L 826.734182 236.04534  Q 826.734182 231.78798 820.40832 231.78798  L 449.818214 231.78798  Q 443.492352 231.78798 443.492352 236.04534  L 443.492352 297.0675  Q 443.492352 301.32486 449.818214 301.32486  z " clip-path="url(#p7716d8dc88)" style="fill: #edf3f7; stroke: #235d81; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="372.3264" y="88.10208" transform="rotate(-0 372.3264 88.10208)">Two histories can give the same ground crossing</text>
+   </g>
+   <g id="text_15">
+    <text style="font-weight: 700; font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #984821" x="386.55959" y="134.725759" transform="rotate(-0 386.55959 134.725759)">Already large on entry</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(386.55959 154.897935)">Arrives from above or the side.</text>
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(386.55959 167.649992)">May have aggregated earlier.</text>
+   </g>
+   <g id="text_17">
+    <text style="font-weight: 700; font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #126959" x="651.718656" y="134.725759" transform="rotate(-0 651.718656 134.725759)">Grows during the last 500 m</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(651.718656 154.897935)">Smaller entrants collect ash or</text>
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(651.718656 167.649992)">merge and cross the size threshold.</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 500.684058 195.672734  Q 541.016 212.807223 579.495703 229.154813  " style="fill: none; stroke-dasharray: 5.4,5.4; stroke-dashoffset: 0; stroke: #586f7c; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 575.436385 224.38806  L 579.495703 229.154813  L 573.24671 229.542216  z " style="fill: #586f7c; stroke-dasharray: 5.4,5.4; stroke-dashoffset: 0; stroke: #586f7c; stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 765.893252 195.76459  Q 730.790871 212.807767 697.498848 228.971965  " style="fill: none; stroke-dasharray: 5.4,5.4; stroke-dashoffset: 0; stroke: #586f7c; stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 703.759414 229.044871  L 697.498848 228.971965  L 701.313512 224.007256  z " style="fill: #586f7c; stroke-dasharray: 5.4,5.4; stroke-dashoffset: 0; stroke: #586f7c; stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="text_19">
+    <text style="font-weight: 700; font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #235d81" x="456.144077" y="254.641399" transform="rotate(-0 456.144077 254.641399)">Ground at Arimura</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(456.144077 274.813575)">Laser disdrometer measures size and speed.</text>
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(456.144077 287.565632)">Tape records footprints after impact.</text>
+   </g>
+   <g id="text_21">
+    <text style="font-weight: 700; font-size: 12.7px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="380.233728" y="321.19254" transform="rotate(-0 380.233728 321.19254)">Proposed measurements along one moving fallout streak</text>
+   </g>
+   <g id="text_22">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #126959" x="380.233728" y="342.83412" transform="rotate(-0 380.233728 342.83412)">Inflow</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="443.492352" y="342.83412" transform="rotate(-0 443.492352 342.83412)">Image intact coarse ash entering from above and the sides.</text>
+   </g>
+   <g id="text_24">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #126959" x="380.233728" y="371.92608" transform="rotate(-0 380.233728 371.92608)">Transit</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="443.492352" y="371.92608" transform="rotate(-0 443.492352 371.92608)">Measure wind and travel time. Check loss and fragmentation.</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 700; font-size: 10.8px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #126959" x="380.233728" y="401.01804" transform="rotate(-0 380.233728 401.01804)">Outflow</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 10.4px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="443.492352" y="401.01804" transform="rotate(-0 443.492352 401.01804)">Repeat calibrated size, speed and flux imaging at ground level.</text>
+   </g>
+  </g>
+  <g id="text_28">
+   <text style="font-weight: 700; font-size: 23px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="36.864" y="26.73" transform="rotate(-0 36.864 26.73)">Where could the large ash have formed?</text>
+  </g>
+  <g id="text_29">
+   <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="36.864" y="50.544" transform="rotate(-0 36.864 50.544)">Sakurajima  ·  Dry event A  ·  11 November 2023  ·  Times in JST</text>
+  </g>
+  <g id="text_30">
+   <text style="font-weight: 700; font-size: 15px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="36.864" y="88.938" transform="rotate(-0 36.864 88.938)">Observed sampling locations</text>
+  </g>
+  <g id="text_31">
+   <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(36.864 426.905414)">Aircraft tapes sampled near 584 m above sea level.</text>
+   <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(36.864 440.657707)">The later flight also counted 0.35–40 µm grains,</text>
+   <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', sans-serif; fill: #18303d" transform="translate(36.864 454.41)">about 330 m horizontally from the ground site.</text>
+  </g>
+  <g id="text_32">
+   <text style="font-size: 8.7px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #18303d" x="372.3264" y="453.438" transform="rotate(-0 372.3264 453.438)">Dashed arrows are possible histories. The aircraft and ground instruments sampled different particles.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pec98575b2a">
+   <rect x="109.2456" y="111.78" width="187.0128" height="252.72"/>
+  </clipPath>
+  <clipPath id="p7716d8dc88">
+   <rect x="372.3264" y="75.33" width="527.1552" height="354.78"/>
+  </clipPath>
+ </defs>
+</svg>
