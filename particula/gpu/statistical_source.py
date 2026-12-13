@@ -174,13 +174,17 @@ def _admit_source_tiled(  # noqa: C901
             if hit >= slots:
                 keep_going = int(0)
             else:
-                old = count[box, hit]
-                added = wp.min(demand, limit - old)
+                # Only lane zero reads and updates the winning slot. Publish
+                # its deposit before any warp can start the next search.
+                deposit = zero
                 if tid == 0:
-                    count[box, hit] = old + added
+                    old = count[box, hit]
+                    deposit = wp.min(demand, limit - old)
+                    count[box, hit] = old + deposit
                     charge[box, hit] = source_charge[box]
                     for material in range(mass.shape[2]):
                         mass[box, hit, material] = member_mass[box, material]
+                added = wp.tile_sum(wp.tile(deposit))[0]
                 decrement = -added - rounding
                 remaining = demand + decrement
                 rounding = (remaining - demand) - decrement
