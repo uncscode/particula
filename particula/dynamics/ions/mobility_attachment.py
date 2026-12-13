@@ -137,13 +137,13 @@ def mobility_attachment(
     ion_sign,
     ion_radius=0.25e-9,
 ):
-    """Deprecated alias scheduled for removal in Particula 0.5.0.
+    """Deprecated alias for the mobility-based attachment coefficient.
 
     Use ``get_ion_attachment_coefficient_via_mobility``.
     """
     warnings.warn(
-        "mobility_attachment is deprecated and will be removed in Particula "
-        "0.5.0. Use get_ion_attachment_coefficient_via_mobility instead.",
+        "mobility_attachment is deprecated. "
+        "Use get_ion_attachment_coefficient_via_mobility instead.",
         DeprecationWarning,
         stacklevel=2,
     )

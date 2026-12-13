@@ -26,7 +26,7 @@ Choose [standard](../getting-started/installation/index.md) for CPU
 research. If an NVIDIA device is visible and your workflow needs Warp,
 choose [standard with GPU support](../gpu/index.md#install-warp-for-your-project).
 Use `--cpu-only` to skip the driver probe. Restricted visibility can make
-the result inconclusive. The current 0.4.1 release uses the older extras
+the result inconclusive. Particula 0.4.1 uses the older extras
 listed in the installation guide.
 
 For an existing project, preserve its requirements. Run the default

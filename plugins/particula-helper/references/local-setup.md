@@ -43,7 +43,7 @@ drivers or change system Python.
 
 ## Choose one installation path
 
-**Profile release, once available.** For a fresh aerosol research environment
+**Particula 0.5.0 or later.** For a fresh aerosol research environment
 use the version guard below. The bundled `requirements.txt` requests this
 same CPU profile. Standard includes plotting, Pint, Polars, tqdm and the
 separately distributed GPL-3.0-or-later AIOMFAC backend.

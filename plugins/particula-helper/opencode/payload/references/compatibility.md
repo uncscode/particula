@@ -27,7 +27,7 @@ error 2.5e-9, with the existing 1e-6 helper tolerance unchanged.
   default CPU condensation starter conserved number and passed its total
   mass check with maximum relative error 7.9e-16. This used the 0.4.x
   fallback in [local setup](local-setup.md). The bundled requirements
-  target the upcoming standard profile.
+  target the standard profile in Particula 0.5.0 and later.
 - GPU execution is not qualified by this plugin's CPU smoke tests.
 
 ## Host boundaries

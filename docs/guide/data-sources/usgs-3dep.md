@@ -8,8 +8,8 @@ To locate an aerosol inlet or lidar profile relative to the ground, start with
 the local bare-earth elevation and its vertical datum. This walkthrough retrieves
 the one-arc-second tile covering Glendale, Arizona, from The National Map.
 Both search and download are open. The base Particula installation provides the
-archive commands. Raster inspection also uses the `terrain` extra, installable
-from a development checkout with `python -m pip install -e ".[terrain]"`.
+archive commands. To inspect the rasters, install the `terrain` extra with
+`python -m pip install "particula[terrain]>=0.5.0"`.
 [USGS 3DEP product description](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
 
 ## Preview the study domain

@@ -35,13 +35,14 @@ project's `.venv` directory.
 python -m pip --version
 ```
 
-For **0.5.0 and later, once published**, install the recommended research tools.
+For **Particula 0.5.0 or later**, install the recommended research tools.
 
 ```bash
 python -m pip install "particula[standard]>=0.5.0"
 ```
 
-For **the current PyPI release (0.4.1)**, use this command instead.
+If your project needs **0.4.x** or your package index does not yet
+offer 0.5.0, use this command instead. It also installs Warp.
 
 ```bash
 python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
@@ -68,8 +69,8 @@ moving from 0.4.x to 0.5.0. To remove Particula, run
 
 ## Develop Particula from source
 
-To try the research profile before release, run the following command from
-the development checkout root with a separate environment active.
+To work on the source, activate a separate environment and run these
+commands from the repository root.
 
 ```bash
 python -m pip install -e ".[standard]"

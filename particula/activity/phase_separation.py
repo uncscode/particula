@@ -298,7 +298,7 @@ def get_bat_alpha_phase_fraction(
     return np.where(separation_activity_array == 0, 1.0, fraction)
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 organic_water_single_phase = _deprecated_alias(
     "organic_water_single_phase", get_organic_water_miscibility_threshold
 )

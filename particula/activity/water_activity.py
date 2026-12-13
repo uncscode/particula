@@ -257,7 +257,7 @@ def get_bat_phases_at_water_activity(
     return FixedWaterActivityResult(activities_alpha, activities_beta, q_alpha)
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 biphasic_water_activity_point = _deprecated_alias(
     "biphasic_water_activity_point", get_bat_biphasic_water_activity
 )

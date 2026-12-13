@@ -15,13 +15,14 @@ conda create -n particula --override-channels -c conda-forge python=3.12 pip
 conda activate particula
 ```
 
-For **0.5.0 and later, once published**, use the standard research profile.
+For **Particula 0.5.0 or later**, use the standard research profile.
 
 ```bash
 python -m pip install "particula[standard]>=0.5.0"
 ```
 
-For **the current PyPI release (0.4.1)**, use this command instead.
+If your project needs **0.4.x** or your package index does not yet
+offer 0.5.0, use this command instead. It also installs Warp.
 
 ```bash
 python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm

@@ -41,7 +41,7 @@ def get_gibbs_free_energy_of_mixing(
     return gibbs_ideal, gibbs_real
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 gibbs_free_energy = _deprecated_alias(
     "gibbs_free_energy", get_gibbs_free_energy_of_mixing
 )

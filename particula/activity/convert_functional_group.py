@@ -99,7 +99,7 @@ def get_bat_hydroxyl_equivalent_descriptors(
     return oxygen2carbon + delta_oxygen, molar_mass_ratio + delta_mass
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 convert_to_oh_equivalent = _deprecated_alias(
     "convert_to_oh_equivalent", get_bat_hydroxyl_equivalent_descriptors
 )

@@ -6,22 +6,22 @@ Use Python 3.12 or newer in a project environment. If you need one,
 follow the [pip](pip.md), [uv](uv.md) or [Conda](conda.md) instructions.
 Choose **one** of these commands for a new research project.
 
-**Particula 0.5.0 and later, once published** — the recommended `standard`
-installation includes plotting, unit conversions, measurement processing
-and the AIOMFAC activity model. It runs on the CPU without a GPU driver.
+For **Particula 0.5.0 or later**, start with `standard`. It includes
+plotting, unit conversions, measurement processing and the AIOMFAC activity
+model. It runs on the CPU without a GPU driver.
 
 ```bash
 python -m pip install "particula[standard]>=0.5.0"
 ```
 
-**Current PyPI release (0.4.1)** — use the existing extras while the new
-profiles are in development. This release also installs Warp.
+If your project needs **0.4.x** or your package index does not yet
+offer 0.5.0, use the older extras instead. This also installs Warp.
 
 ```bash
 python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
 ```
 
-**Development checkout** — to try the new profiles before release, run
+To work from a **development checkout**, run
 `python -m pip install -e ".[standard]"` from the repository root.
 
 [Run the first CPU simulation](../first-simulation.md) and look for
@@ -30,10 +30,9 @@ directly. No notebook or kernel setup is needed.
 
 ## Choose a profile
 
-All selections use the same `import particula`. These options describe
-the development checkout and the planned 0.5.0 release. Keep the version
-constraint on PyPI commands because pip can warn about an unknown extra
-and still install an older release.
+All selections use the same `import particula`. These profiles require
+Particula 0.5.0 or later. Keep the version constraint on PyPI commands
+because pip can warn about an unknown extra and still install an older release.
 
 | Selection | When to use it |
 | --- | --- |
@@ -73,8 +72,15 @@ Before changing a working project, check the interpreter, version and package pa
 python -c "import sys, particula; print(sys.executable, particula.__version__, particula.__file__)"
 ```
 
+In 0.5.0, a bare `particula` install gives you the native CPU library.
+For a study that plots results or imports measurements, use
+`particula[standard]>=0.5.0`. The migrated studies use Polars for tables.
+If your own scripts import pandas, declare it directly in your project.
+For chemical property lookups, use `particula[standard,thermo]>=0.5.0`.
+The property backend brings in pandas indirectly.
+
 If you previously relied on Warp being installed automatically, add `gpu` to
-your project's requirements when moving to 0.5.0. Once released, use
+your project's requirements when moving to 0.5.0. Use
 `python -m pip install "particula[standard,gpu]>=0.5.0"` for research or
 `python -m pip install "particula[gpu]>=0.5.0"` for a minimal Warp environment.
 Follow the [GPU checks](../../gpu/index.md) before requesting CUDA.
@@ -87,13 +93,19 @@ supply notebook execution tools. If you maintain notebooks or refresh the
 documentation, use the [contributor setup](../../../contribute/setup.md).
 Existing notebook environments can stay in place.
 
-In the development checkout and from 0.5.0, inspect the selected environment
-with the following commands. In a [uv environment](uv.md) without pip,
-use `uv pip check --python .venv` for the first command.
+After upgrading to 0.5.0, check the active environment.
 
 ```bash
 python -m pip check
 particula doctor
+```
+
+If you followed the [uv instructions](uv.md), run these checks from the
+project folder instead. Both commands select the same environment.
+
+```bash
+uv pip check --python .venv
+uv run --no-project --python .venv particula doctor
 ```
 
 Check the interpreter and source paths. Missing optional features are normal

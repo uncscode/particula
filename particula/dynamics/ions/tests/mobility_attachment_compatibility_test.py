@@ -17,8 +17,8 @@ def test_legacy_mobility_attachment_warns_and_forwards(kwargs):
     with pytest.warns(
         DeprecationWarning,
         match=(
-            r"mobility_attachment is deprecated and will be removed in Particula "
-            r"0\.5\.0\. Use get_ion_attachment_coefficient_via_mobility instead\."
+            r"mobility_attachment is deprecated\. "
+            r"Use get_ion_attachment_coefficient_via_mobility instead\."
         ),
     ) as caught:
         actual = mobility_attachment(*inputs, **kwargs)

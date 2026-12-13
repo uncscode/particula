@@ -86,7 +86,7 @@ __all__ = [
     "get_bat_hydroxyl_equivalent_descriptors",
     "get_molar_mass_from_ratio",
     "get_molar_mass_ratio",
-    # Compatibility aliases scheduled for removal in 0.5.0
+    # Deprecated compatibility aliases
     "bat_activity_coefficients",
     "bat_blending_weights",
     "coefficients_c",
