@@ -7,7 +7,7 @@ import warp as wp
 
 from particula.dynamics.chemistry import resolved_device as kernels
 from particula.dynamics.chemistry.binding import _sparse_stoichiometry
-from particula.dynamics.chemistry.resolved_binding import BULK
+from particula.dynamics.chemistry.resolved_binding import BULK, UPTAKE
 from particula.execution.extension_registry import (
     PreparedOperation,
     ProcessCapabilities,
@@ -46,6 +46,22 @@ class ResolvedChemistryAdapter:
             extra = 8 * boxes * (len(b.gas_names) + 2)
         width = len(b.gas_names) + slots * ns
         required = extra + 8 * boxes * (6 * width + 2 * slots + len(b.kinds))
+        algorithm_mode = getattr(process, "algorithm_mode", "optimized")
+        if algorithm_mode == "optimized" and slots > 1:
+            block_dim = 256
+            has_uptake_plan = any(kind == UPTAKE for kind in b.kinds)
+            ng = len(b.gas_names)
+            required += 8 * ns  # molar_vol
+            single_extra = 8 * boxes * block_dim * ng if has_uptake_plan else 8
+            mb_extra = 0
+            if slots >= 1024 and boxes <= 16:
+                n_blks = (slots + block_dim - 1) // block_dim
+                mb_extra = (
+                    52 * boxes
+                    + 4
+                    + (8 * boxes * n_blks * ng if has_uptake_plan else 8)
+                )
+            required += max(single_extra, mb_extra)
         if (
             type(self.workspace_bytes) is not int
             or self.workspace_bytes < required
@@ -150,7 +166,15 @@ class ResolvedChemistryAdapter:
         gas_scratch = None
         molar_vol = None
         mb_state = None
-        has_uptake = int(any(k == 2 for k in data["kinds"]))
+        uptake_sources = {
+            int(src)
+            for k, src in zip(data["kinds"], data["sources"], strict=True)
+            if k == UPTAKE
+        }
+        has_uptake = int(bool(uptake_sources))
+        single_uptake_src = (
+            next(iter(uptake_sources)) if len(uptake_sources) == 1 else -1
+        )
         use_multiblock = False
         if algorithm_mode == "optimized":
             from particula.dynamics.chemistry import (
@@ -175,8 +199,16 @@ class ResolvedChemistryAdapter:
                     n_blks = (
                         slots + opt_kernels.BLOCK_DIM - 1
                     ) // opt_kernels.BLOCK_DIM
+                    gas_partials = wp.zeros(
+                        (boxes, n_blks, gas.shape[1])
+                        if has_uptake
+                        else (1, 1, 1),
+                        dtype=wp.float64,
+                        device=target,
+                    )
                     mb_state = {
                         "n_blks": n_blks,
+                        "gas_partials": gas_partials,
                         "elapsed": wp.zeros(
                             boxes, dtype=wp.float64, device=target
                         ),
@@ -203,7 +235,9 @@ class ResolvedChemistryAdapter:
                     wp.load_module(module=opt_kernels, device=target)
                 else:
                     gas_scratch = wp.zeros(
-                        (boxes, opt_kernels.BLOCK_DIM, gas.shape[1]),
+                        (boxes, opt_kernels.BLOCK_DIM, gas.shape[1])
+                        if has_uptake
+                        else (1, 1, 1),
                         dtype=wp.float64,
                         device=target,
                     )
@@ -258,12 +292,29 @@ class ResolvedChemistryAdapter:
                     population,
                     volume,
                     molar_vol,
+                    s["gas_partials"],
                     has_uptake,
+                    single_uptake_src,
                     context.failure,
                 ],
                 block_dim=opt_kernels.BLOCK_DIM,
                 device=target,
             )
+            if has_uptake:
+                wp.launch(
+                    opt_kernels.chem_mb_reduce_gas_partials,
+                    dim=(boxes, gas.shape[1]),
+                    inputs=[
+                        w,
+                        s["gas_partials"],
+                        s["active"],
+                        s["valid"],
+                        context.failure,
+                        s["n_blks"],
+                        2,
+                    ],
+                    device=target,
+                )
 
             def _mb_body():
                 for stg in (1, 2, 3):
@@ -289,16 +340,33 @@ class ResolvedChemistryAdapter:
                             m,
                             w,
                             molar_vol,
+                            s["gas_partials"],
                             s["h"],
                             s["active"],
                             s["valid"],
                             s["norm"],
                             stg,
                             has_uptake,
+                            single_uptake_src,
                         ],
                         block_dim=opt_kernels.BLOCK_DIM,
                         device=target,
                     )
+                    if has_uptake:
+                        wp.launch(
+                            opt_kernels.chem_mb_reduce_gas_partials,
+                            dim=(boxes, gas.shape[1]),
+                            inputs=[
+                                w,
+                                s["gas_partials"],
+                                s["active"],
+                                s["valid"],
+                                context.failure,
+                                s["n_blks"],
+                                stg + 2,
+                            ],
+                            device=target,
+                        )
                 wp.launch(
                     opt_kernels.chem_mb_decide,
                     dim=boxes,
