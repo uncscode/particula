@@ -184,3 +184,36 @@ def test_binary_bat_resident_against_direct_cpu(cuda, method):
                 rtol=3e-4,
                 atol=1e-27,
             )
+
+
+@pytest.mark.parametrize("method", ["rk23", "ros3"])
+def test_resident_rate_calls_reflect_algorithm_mode(cuda, method):
+    """Optimized FSAL RK23 and analytic ROS3 report actual evaluation counts."""
+    initial, strategy = material_case(3)
+    controls = dict(
+        method=method,
+        first_step=0.05,
+        max_step=0.05,
+        rtol=1e-8,
+        particle_atol=1e-27,
+        gas_atol=1e-16,
+    )
+    opt = GPUResidentCondensation(
+        initial, strategy, device=cuda, algorithm_mode="optimized", **controls
+    )
+    ref = GPUResidentCondensation(
+        initial, strategy, device=cuda, algorithm_mode="reference", **controls
+    )
+    opt.advance(0.05)
+    ref.advance(0.05)
+    opt_trials = opt.statistics.accepted + opt.statistics.rejected
+    ref_trials = ref.statistics.accepted + ref.statistics.rejected
+    if method == "rk23":
+        assert opt.statistics.rate_calls == 1 + 3 * opt_trials
+        assert ref.statistics.rate_calls == 4 * ref_trials
+    else:
+        assert opt.statistics.rate_calls == 2 * opt_trials
+        assert (
+            ref.statistics.rate_calls == (2 + 4 * ref._ros3.width) * ref_trials
+        )
+    assert opt.statistics.rate_calls < ref.statistics.rate_calls
