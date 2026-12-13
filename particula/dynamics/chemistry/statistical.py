@@ -115,17 +115,35 @@ class StatisticalChemistry(RunnableABC):
 
     _namespace = "statistical_chemistry"
 
-    def __init__(self, bound: StatisticalBinding, solver=_DEFAULT_SOLVER):
+    def __init__(
+        self,
+        bound: StatisticalBinding,
+        solver=_DEFAULT_SOLVER,
+        *,
+        algorithm_mode="optimized",
+    ):
         """Configure weighted chemistry with prescribed parcel temperature.
 
         Args:
             bound: Material mapping from ReactionMechanism.bind_statistical.
             solver: RK23 controls with a scalar molar absolute tolerance.
+            algorithm_mode: ``"optimized"`` (default, block-cooperative FSAL
+                RK23 on GPU) or ``"reference"`` (single-thread-per-box RK23).
         """
         if not isinstance(bound, StatisticalBinding):
             raise TypeError("expected a statistical chemistry binding")
+        if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
         self.bound = bound
-        self._process = ResolvedChemistry(bound.reactions, solver)
+        self.algorithm_mode = algorithm_mode
+        self._process = ResolvedChemistry(
+            bound.reactions, solver, algorithm_mode=algorithm_mode
+        )
 
     def execute(
         self, aerosol, time_step, sub_steps=1, *, context=None, time=0.0

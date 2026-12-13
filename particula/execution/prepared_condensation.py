@@ -285,6 +285,12 @@ def plan_condensation(
             )
     if latent is not None and any(value > 1e9 for value in latent):
         raise ValueError("GPU latent heat must not exceed 1e9 J/kg")
+    algorithm_mode = getattr(process, "algorithm_mode", "optimized")
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     return _ProcessPlan(
         "condensation",
         tuple(
@@ -313,12 +319,17 @@ def plan_condensation(
                 **({"bat_table": bat_table} if bat_table is not None else {}),
                 references=references,
                 latent=latent,
+                **(
+                    {"algorithm_mode": algorithm_mode}
+                    if algorithm_mode != "optimized"
+                    else {}
+                ),
             ).items()
         ),
     )
 
 
-def configure_reduction(plans, mode, shape, device):
+def configure_reduction(plans, mode, shape, device, *, statistical=False):
     """Freeze the summation order in built-in condensation checkpoints."""
     if mode not in ("auto", "serial", "chunked"):
         raise ValueError(
@@ -331,7 +342,21 @@ def configure_reduction(plans, mode, shape, device):
                     default_reduction,
                 )
 
-                mode = default_reduction(shape, device)
+                if (
+                    statistical
+                    and plan.values.get("algorithm_mode", "optimized")
+                    == "optimized"
+                    and shape[1] >= 64
+                ):
+                    import warp as wp
+
+                    mode = (
+                        "chunked"
+                        if wp.get_device(device).is_cuda
+                        else default_reduction(shape, device)
+                    )
+                else:
+                    mode = default_reduction(shape, device)
             fixed = replace(
                 plan, parameters=(*plan.parameters, ("reduction", mode))
             )
@@ -440,6 +465,7 @@ def compile_condensation(
         scratch_buffers=resources.scratch_buffers,
         species_binding=species_binding,
         reduction=config.get("reduction", legacy),
+        algorithm_mode=config.get("algorithm_mode", "optimized"),
         surface_tension=array(config["tensions"]),
         mass_accommodation=array(config["accommodation"]),
         diffusion_coefficient_vapor=array(config["diffusion"]),

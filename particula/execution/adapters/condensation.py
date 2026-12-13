@@ -372,6 +372,7 @@ class WarpCondensationState:
     mass_accommodation: object | None = None
     diffusion_coefficient_vapor: object | None = None
     reduction: str | None = None
+    algorithm_mode: str = "optimized"
 
     def __post_init__(self) -> None:
         """Perform ordered metadata and writable-output ownership validation.
@@ -932,6 +933,8 @@ class WarpCondensationExecutionAdapter:
         )
         if p2_state.reduction is not None:
             call_kwargs["reduction"] = p2_state.reduction
+        if p2_state.algorithm_mode != "optimized":
+            call_kwargs["algorithm_mode"] = p2_state.algorithm_mode
         if prepare is None or enqueue is None:
             return _PreparedWarpCondensationBinding(
                 state,

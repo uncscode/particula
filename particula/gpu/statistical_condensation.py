@@ -33,6 +33,7 @@ class WarpStatisticalCondensation:
         device,
         water_index=None,
         flank_intervals=1,
+        algorithm_mode="optimized",
     ):
         """Upload statistically weighted triangle endpoints once.
 
@@ -41,7 +42,18 @@ class WarpStatisticalCondensation:
             device: Explicit Warp device identifier.
             water_index: Liquid water material lane, default last.
             flank_intervals: Minimum intervals per original triangle flank.
+            algorithm_mode: Kernel evaluation mode: ``"optimized"`` (default,
+                fused proposal/gate/bound and block-cooperative reductions) or
+                ``"reference"`` (textbook multi-stage kernels).
         """
+        if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
+        self.algorithm_mode = algorithm_mode
         self.resident = to_warp_statistical_particles(particles, device=device)
         self._layout, nodes = StatisticalCondensationLayout.from_particles(
             particles, water_index=water_index, flank_intervals=flank_intervals
@@ -68,8 +80,30 @@ class WarpStatisticalCondensation:
         """
         from particula.gpu.kernels.condensation import condensation_step_gpu
 
+        mode = options.pop("algorithm_mode", self.algorithm_mode)
+        if not isinstance(mode, str) or mode not in ("optimized", "reference"):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
+        if mode != self.algorithm_mode:
+            raise ValueError(
+                "step algorithm_mode must match carrier algorithm_mode"
+            )
+        if (
+            "reduction" not in options
+            and mode == "optimized"
+            and self.nodes.masses.shape[1] >= 64
+            and wp.get_device(self.nodes.masses.device).is_cuda
+        ):
+            options["reduction"] = "chunked"
         _, transferred = condensation_step_gpu(
-            self.nodes, gas, temperature, pressure, time_step, **options
+            self.nodes,
+            gas,
+            temperature,
+            pressure,
+            time_step,
+            algorithm_mode=mode,
+            **options,
         )
         self._elapsed += time_step
         return self, transferred

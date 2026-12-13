@@ -117,6 +117,16 @@ class PreparedStatisticalCoagulation(StatisticalSession):
         )
         self._policy = policy
         self._diagnostics = None
+        self._device_temperature = wp.array(
+            self._environment.temperature,
+            dtype=wp.float64,
+            device=self.device.native,
+        )
+        self._device_pressure = wp.array(
+            self._environment.pressure,
+            dtype=wp.float64,
+            device=self.device.native,
+        )
         if (
             policy
             and carrier.get_workspace_bytes(self._physics["mechanism_config"])
@@ -222,8 +232,8 @@ class PreparedStatisticalCoagulation(StatisticalSession):
                 self._initial_time + (self.completed_steps + 1) * self.time_step
             )
             forcing = (
-                self._environment.temperature,
-                self._environment.pressure,
+                self._device_temperature,
+                self._device_pressure,
             )
             policy = self._policy
             durations = []
@@ -272,6 +282,28 @@ class PreparedStatisticalCoagulation(StatisticalSession):
                 self._carrier = candidate
             self._completed_steps += 1
             self._diagnostics = (events, tuple(durations))
+
+    def update_environment(
+        self, *, temperature=None, pressure=None, saturation_ratio=None
+    ):
+        """Set temperature [K], pressure [Pa] or saturation ratio [1]."""
+        with self._lock:
+            super().update_environment(
+                temperature=temperature,
+                pressure=pressure,
+                saturation_ratio=saturation_ratio,
+            )
+            if temperature is not None:
+                self._device_temperature.assign(self._environment.temperature)
+            if pressure is not None:
+                self._device_pressure.assign(self._environment.pressure)
+
+    def close(self):
+        """Release resident carrier and forcing arrays without downloads."""
+        with self._lock:
+            super().close()
+            self._device_temperature = None
+            self._device_pressure = None
 
     def coagulation_diagnostics(self):
         """Return per-box events and accepted durations [s] for the last step.

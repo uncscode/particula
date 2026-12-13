@@ -312,6 +312,8 @@ class _PreparedCondensationCall:
     staged_arrays: tuple = ()
     committed_transfer: Any = None
     after_substep: Any = None
+    algorithm_mode: str = "optimized"
+    sqrt_air_over_molar_mass: Any = None
 
 
 def _read_float64_array(array: Any) -> np.ndarray:
@@ -2340,6 +2342,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     thermal_work: Any | None = None,
     species_binding: CondensationSpeciesBinding | None = None,
     reduction: str = "auto",
+    algorithm_mode: str = "optimized",
 ) -> _PreparedCondensationCall:
     """Validate and bind a fixed four-substep condensation device call.
 
@@ -2545,6 +2548,11 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     _validate_particle_arrays(particles, n_boxes, n_particles, n_species)
 
     device = particles.masses.device
+    if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
     if reduction == "auto":
         reduction = parallel_kernels.default_reduction(
             (n_boxes, n_particles, n_gas), device
@@ -2998,6 +3006,18 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             device=device,
         )
 
+    sqrt_air_molar = None
+    if algorithm_mode == "optimized" and n_gas > 0:
+        from particula.gpu.kernels import _condensation_opt as cond_opt
+
+        sqrt_air_molar = wp.empty(n_gas, dtype=wp.float64, device=device)
+        wp.launch(
+            cond_opt._prepare_sqrt_air_molar_kernel,
+            dim=n_gas,
+            inputs=[gas.molar_mass, sqrt_air_molar],
+            device=device,
+        )
+
     call = _PreparedCondensationCall(
         particles,
         gas,
@@ -3052,6 +3072,8 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             if reduction == "chunked" and n_particles > 0 and n_gas > 0
             else None
         ),
+        algorithm_mode=algorithm_mode,
+        sqrt_air_over_molar_mass=sqrt_air_molar,
     )
 
     if activity_surface is None or activity_surface.provider is None:
@@ -3211,6 +3233,16 @@ def _advance_fixed_substeps(  # noqa: C901
     from particula.gpu.kernels.ion_condensation import gate_ion_condensation
 
     p = prepared
+    if (
+        p.algorithm_mode == "optimized"
+        and p.flux_guard is None
+        and p.parallel_reductions is not None
+    ):
+        from particula.gpu.kernels._condensation_opt import (
+            advance_fixed_substeps_optimized,
+        )
+
+        return advance_fixed_substeps_optimized(p)
     n_boxes, n_particles, n_species = p.dimensions
     n_gas = p.gas_species_count
     wp.launch(
@@ -3447,6 +3479,8 @@ def condensation_step_gpu(
     energy_transfer: Any | None = None,
     thermal_work: Any | None = None,
     species_binding: CondensationSpeciesBinding | None = None,
+    reduction: str = "auto",
+    algorithm_mode: str = "optimized",
 ) -> tuple[Any, Any]:
     """Validate a direct call, then enqueue its prepared device sequence.
 
@@ -3510,6 +3544,8 @@ def condensation_step_gpu(
         energy_transfer=energy_transfer,
         thermal_work=thermal_work,
         species_binding=species_binding,
+        reduction=reduction,
+        algorithm_mode=algorithm_mode,
     )
     result = _enqueue_prepared_condensation_call(call)
     if call.provider is not None and int(call.failure.numpy()[0]):

@@ -75,7 +75,10 @@ class GPUResidentCondensation(GPUCondensationODE):
         self._sticky_invalid = self._array(
             np.zeros(1, dtype=np.int32), wp.int32
         )
+        if self.algorithm_mode == "optimized":
+            self._invalid = self._sticky_invalid
         self._accepted = self._array(np.zeros(1, dtype=np.int32), wp.int32)
+        self._one_f64 = self._array([1.0])
         if method == "ros3":
             pairs = tuple(
                 (s, t)
@@ -85,9 +88,18 @@ class GPUResidentCondensation(GPUCondensationODE):
             self._ros3 = BlockROS3Stages(self, pairs)
             self._ros3.h = self._control
         self._device_control = True
+        self._use_fsal_rk23 = (
+            self.algorithm_mode == "optimized"
+            and method == "rk23"
+            and self._provider is None
+        )
         # Compile the exact trial body out of capture; this never commits state.
         self._device_trial()
         wp.load_module(module=control, device=self.device)
+        if self.algorithm_mode == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            wp.load_module(module=ode_opt, device=self.device)
         wp.synchronize_device(self.device)
         with wp.ScopedCapture(device=self.device) as capture:
             wp.capture_while(self._condition, self._iteration)
@@ -97,12 +109,431 @@ class GPUResidentCondensation(GPUCondensationODE):
     def _status(self):
         if not self._device_control:
             return super()._status()
+        if self.algorithm_mode == "optimized":
+            return
         self._launch(
             control.accumulate_invalid, 1, [self._invalid, self._sticky_invalid]
         )
 
-    def _device_trial(self):
+    def _device_trial(self):  # noqa: C901
         """Build a trial without acceptance, host scalar reads or uploads."""
+        if self.algorithm_mode == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            blocks = (self._size + ode_opt.BLOCK_DIM - 1) // ode_opt.BLOCK_DIM
+            if self.method == "rk23":
+                if self._use_fsal_rk23:
+                    resolved = wp.int32(
+                        self._base.particles.distribution_type
+                        == "particle_resolved"
+                    )
+                    slot_dim = (
+                        self._shape[0],
+                        max(self._shape[1], self._gas_shape[1]),
+                    )
+                    for coefficients, output, rate in (
+                        ((0.5, 0.0, 0.0), self._stage, self._rates[1]),
+                        ((0.0, 0.75, 0.0), self._stage, self._rates[2]),
+                    ):
+                        self._launch(
+                            ode_opt.rk_stage_and_rates,
+                            slot_dim,
+                            [
+                                self._state,
+                                *self._rates[:3],
+                                self._control,
+                                *(wp.float64(v) for v in coefficients),
+                                output,
+                                self._scale,
+                                self._initial_scaled,
+                                self._initial_physical,
+                                self._masses,
+                                self._counts,
+                                self._density,
+                                self._gas,
+                                self._vapor,
+                                self._molar,
+                                self._sqrt_air_molar,
+                                self._tension,
+                                self._surface_density,
+                                self._surface_reference,
+                                self._phases,
+                                self._references,
+                                self._activity_density,
+                                self._kappas,
+                                self._bat_table,
+                                wp.int32(self._plan.values["activity_mode"]),
+                                wp.int32(self._plan.values["water"]),
+                                self._accommodation,
+                                self._diffusion,
+                                self._mean_free_path,
+                                self._temperature,
+                                self._forward,
+                                resolved,
+                                self._mass_rate,
+                                rate,
+                                self._invalid,
+                            ],
+                        )
+                        self._launch_tiled(
+                            ode_opt.pack_gas_rate_tiled,
+                            list(self._gas_shape),
+                            [
+                                self._mass_rate,
+                                self._counts,
+                                self._volume,
+                                self._reverse,
+                                self._mass_size,
+                                self._gas_shape[1],
+                                self._scale,
+                                rate,
+                                self._invalid,
+                            ],
+                            ode_opt.BLOCK_DIM,
+                        )
+                    if self._gas_shape[1] <= ode_opt.BLOCK_DIM:
+                        slot_blocks = (
+                            max(self._shape[1], 1) + ode_opt.BLOCK_DIM - 1
+                        ) // ode_opt.BLOCK_DIM
+                        self._launch_tiled(
+                            ode_opt.rk_stage_and_rates_stage3_err_tiled,
+                            [self._shape[0], slot_blocks],
+                            [
+                                self._state,
+                                *self._rates[:3],
+                                self._control,
+                                self._candidate,
+                                self._scale,
+                                self._initial_scaled,
+                                self._initial_physical,
+                                self._atol,
+                                self._rtol,
+                                self._masses,
+                                self._counts,
+                                self._density,
+                                self._gas,
+                                self._vapor,
+                                self._molar,
+                                self._sqrt_air_molar,
+                                self._tension,
+                                self._surface_density,
+                                self._surface_reference,
+                                self._phases,
+                                self._references,
+                                self._activity_density,
+                                self._kappas,
+                                self._bat_table,
+                                wp.int32(self._plan.values["activity_mode"]),
+                                wp.int32(self._plan.values["water"]),
+                                self._accommodation,
+                                self._diffusion,
+                                self._mean_free_path,
+                                self._temperature,
+                                self._forward,
+                                resolved,
+                                self._mass_rate,
+                                self._rates[3],
+                                self._norm,
+                                self._invalid,
+                            ],
+                            ode_opt.BLOCK_DIM,
+                        )
+                        self._launch_tiled(
+                            ode_opt.pack_gas_rate_and_err_tiled,
+                            list(self._gas_shape),
+                            [
+                                self._mass_rate,
+                                self._counts,
+                                self._volume,
+                                self._reverse,
+                                self._mass_size,
+                                self._gas_shape[1],
+                                self._scale,
+                                self._state,
+                                self._candidate,
+                                *self._rates[:3],
+                                self._atol,
+                                self._rtol,
+                                self._control,
+                                self._rates[3],
+                                self._norm,
+                                self._invalid,
+                            ],
+                            ode_opt.BLOCK_DIM,
+                        )
+                        return
+                    self._launch(
+                        ode_opt.rk_stage_and_rates,
+                        slot_dim,
+                        [
+                            self._state,
+                            *self._rates[:3],
+                            self._control,
+                            wp.float64(2.0 / 9.0),
+                            wp.float64(1.0 / 3.0),
+                            wp.float64(4.0 / 9.0),
+                            self._candidate,
+                            self._scale,
+                            self._initial_scaled,
+                            self._initial_physical,
+                            self._masses,
+                            self._counts,
+                            self._density,
+                            self._gas,
+                            self._vapor,
+                            self._molar,
+                            self._sqrt_air_molar,
+                            self._tension,
+                            self._surface_density,
+                            self._surface_reference,
+                            self._phases,
+                            self._references,
+                            self._activity_density,
+                            self._kappas,
+                            self._bat_table,
+                            wp.int32(self._plan.values["activity_mode"]),
+                            wp.int32(self._plan.values["water"]),
+                            self._accommodation,
+                            self._diffusion,
+                            self._mean_free_path,
+                            self._temperature,
+                            self._forward,
+                            resolved,
+                            self._mass_rate,
+                            self._rates[3],
+                            self._invalid,
+                        ],
+                    )
+                    self._launch_tiled(
+                        ode_opt.pack_gas_rate_tiled,
+                        list(self._gas_shape),
+                        [
+                            self._mass_rate,
+                            self._counts,
+                            self._volume,
+                            self._reverse,
+                            self._mass_size,
+                            self._gas_shape[1],
+                            self._scale,
+                            self._rates[3],
+                            self._invalid,
+                        ],
+                        ode_opt.BLOCK_DIM,
+                    )
+                else:
+                    self._rate(self.time, self._state, self._rates[0])
+                    for coefficients, output, rate in (
+                        ((0.5, 0, 0), self._stage, self._rates[1]),
+                        ((0, 0.75, 0), self._stage, self._rates[2]),
+                        (
+                            (2 / 9, 1 / 3, 4 / 9),
+                            self._candidate,
+                            self._rates[3],
+                        ),
+                    ):
+                        self._launch(
+                            control.rk_stage,
+                            self._size,
+                            [
+                                self._state,
+                                *self._rates[:3],
+                                self._control,
+                                *(wp.float64(v) for v in coefficients),
+                                output,
+                            ],
+                        )
+                        self._rate(self.time, output, rate)
+                self._launch_tiled(
+                    ode_opt.rk_error_tiled,
+                    [blocks],
+                    [
+                        self._state,
+                        self._candidate,
+                        *self._rates,
+                        self._atol,
+                        self._rtol,
+                        self._control,
+                        self._norm,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
+                return
+            stages = self._ros3
+            use_fused_lin = (
+                self._provider is None
+                and self._plan.values["activity_mode"] != 2
+            )
+            use_1d_fused = use_fused_lin and stages.width == 1
+            if use_fused_lin:
+                stages.linearize_fused_device(self, invert_1d=use_1d_fused)
+            else:
+                stages.linearize(self)
+            first, second, third = stages.increments
+            slot_dim = (
+                self._shape[0],
+                max(self._shape[1], self._gas_shape[1]),
+            )
+            resolved = wp.int32(
+                self._base.particles.distribution_type == "particle_resolved"
+            )
+            for stage, rate, result in (
+                (1, self._rates[0], first),
+                (2, self._rates[1], second),
+                (3, self._rates[1], third),
+            ):
+                if stage == 1 and use_1d_fused:
+                    stages.solve_from_eliminated(
+                        self, result, stage=1, rhs=self._rates[0]
+                    )
+                else:
+                    if stage == 1:
+                        stages.factorize_only(self)
+                    self._launch(
+                        ode_opt.ros_rhs_and_eliminate,
+                        slot_dim,
+                        [
+                            rate,
+                            first,
+                            second,
+                            self._control,
+                            stage,
+                            stages.rhs,
+                            stages.inverse,
+                            stages.gas_column,
+                            stages.targets,
+                            self._shape[2],
+                            self._gas_shape[1],
+                            self._shape[1],
+                            1 if stage == 1 else 0,
+                            stages.response,
+                            stages.particular,
+                        ],
+                    )
+                    stages.solve_from_eliminated(self, result, stage=stage)
+                if stage == 1:
+                    if self._provider is None:
+                        self._launch(
+                            ode_opt.rk_stage_and_rates,
+                            slot_dim,
+                            [
+                                self._state,
+                                first,
+                                first,
+                                first,
+                                self._one_f64,
+                                wp.float64(1.0),
+                                wp.float64(0.0),
+                                wp.float64(0.0),
+                                self._stage,
+                                self._scale,
+                                self._initial_scaled,
+                                self._initial_physical,
+                                self._masses,
+                                self._counts,
+                                self._density,
+                                self._gas,
+                                self._vapor,
+                                self._molar,
+                                self._sqrt_air_molar,
+                                self._tension,
+                                self._surface_density,
+                                self._surface_reference,
+                                self._phases,
+                                self._references,
+                                self._activity_density,
+                                self._kappas,
+                                self._bat_table,
+                                wp.int32(self._plan.values["activity_mode"]),
+                                wp.int32(self._plan.values["water"]),
+                                self._accommodation,
+                                self._diffusion,
+                                self._mean_free_path,
+                                self._temperature,
+                                self._forward,
+                                resolved,
+                                self._mass_rate,
+                                self._rates[1],
+                                self._invalid,
+                            ],
+                        )
+                        self._launch_tiled(
+                            ode_opt.pack_gas_rate_tiled,
+                            list(self._gas_shape),
+                            [
+                                self._mass_rate,
+                                self._counts,
+                                self._volume,
+                                self._reverse,
+                                self._mass_size,
+                                self._gas_shape[1],
+                                self._scale,
+                                self._rates[1],
+                                self._invalid,
+                            ],
+                            ode_opt.BLOCK_DIM,
+                        )
+                    else:
+                        self._launch(
+                            ros.stage_state,
+                            self._size,
+                            [self._state, first, self._stage],
+                        )
+                        self._rate(self.time, self._stage, self._rates[1])
+            if (
+                self._provider is None
+                and self._gas_shape[1] <= ode_opt.BLOCK_DIM
+            ):
+                slot_blocks = (
+                    max(self._shape[1], 1) + ode_opt.BLOCK_DIM - 1
+                ) // ode_opt.BLOCK_DIM
+                resolved = wp.int32(
+                    self._base.particles.distribution_type
+                    == "particle_resolved"
+                )
+                self._launch_tiled(
+                    ode_opt.ros_finish_and_check_tiled,
+                    [self._shape[0], slot_blocks],
+                    [
+                        self._state,
+                        first,
+                        second,
+                        third,
+                        self._atol,
+                        self._rtol,
+                        self._scale,
+                        self._initial_scaled,
+                        self._initial_physical,
+                        self._counts,
+                        self._masses,
+                        self._gas,
+                        resolved,
+                        self._candidate,
+                        self._norm,
+                        self._invalid,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
+            else:
+                self._launch_tiled(
+                    ode_opt.ros_finish_tiled,
+                    [blocks],
+                    [
+                        self._state,
+                        first,
+                        second,
+                        third,
+                        self._atol,
+                        self._rtol,
+                        self._candidate,
+                        self._norm,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
+                if self._provider is None:
+                    self._unpack_trial(self._candidate)
+                else:
+                    self._rate(self.time, self._candidate, self._rates[1])
+            return
         if self.method == "rk23":
             self._rate(self.time, self._state, self._rates[0])
             for coefficients, output, rate in (
@@ -185,6 +616,52 @@ class GPUResidentCondensation(GPUCondensationODE):
 
     def _iteration(self):
         self._begin_activity_trial()
+        if self.algorithm_mode == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            self._device_trial()
+            self._launch(
+                ode_opt.decide_opt,
+                1,
+                [
+                    self._control,
+                    self._norm,
+                    self._sticky_invalid,
+                    self._accepted,
+                    self._condition,
+                    self._counters,
+                    self.max_trials,
+                ],
+            )
+            if self._use_fsal_rk23:
+                self._launch(
+                    ode_opt.commit_candidate_fsal,
+                    self._size,
+                    [
+                        self._state,
+                        self._candidate,
+                        self._rates[0],
+                        self._rates[3],
+                        self._accepted,
+                        self._control,
+                        self._sticky_invalid,
+                        self._norm,
+                    ],
+                )
+            else:
+                self._launch(
+                    ode_opt.commit_and_prepare_trial,
+                    self._size,
+                    [
+                        self._state,
+                        self._candidate,
+                        self._accepted,
+                        self._control,
+                        self._sticky_invalid,
+                        self._norm,
+                    ],
+                )
+            return
         self._launch(
             control.begin_trial,
             1,
@@ -218,12 +695,27 @@ class GPUResidentCondensation(GPUCondensationODE):
             raise ValueError("bound precedes accepted time")
         if bound == self.time:
             return self.time
+        if self.algorithm_mode == "optimized":
+            self._refresh_environment_cache()
         self._launch(
             control.set_bound,
             1,
             [self._control, self._condition, self._counters, wp.float64(bound)],
         )
         try:
+            if self.algorithm_mode == "optimized":
+                self._launch(
+                    control.begin_trial,
+                    1,
+                    [
+                        self._control,
+                        self._sticky_invalid,
+                        self._norm,
+                        self._accepted,
+                    ],
+                )
+            if self._use_fsal_rk23:
+                self._rate(self.time, self._state, self._rates[0])
             wp.capture_launch(self._graph)
             metadata = self._control.numpy()
             counters = self._counters.numpy()

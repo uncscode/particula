@@ -21,9 +21,13 @@ from particula.gpu.dynamics.van_der_waals import (
     prepare_capture,
 )
 from particula.gpu.kernels import _statistical_coagulation as kernels
+from particula.gpu.kernels import _statistical_coagulation_opt as opt_kernels
 from particula.gpu.kernels import _statistical_size_first as sized
 from particula.gpu.kernels._coagulation_config import (
+    BROWNIAN_MECHANISM_FLAG,
+    CHARGED_HARD_SPHERE_MECHANISM_FLAG,
     COAGULATION_ALGORITHM_MODES,
+    SEDIMENTATION_SP2016_MECHANISM_FLAG,
     VAN_DER_WAALS_MECHANISM_FLAG,
     CoagulationMechanismConfig,
     resolve_coagulation_mechanism_config,
@@ -382,6 +386,7 @@ class WarpStatisticalCoagulation:
         self._elapsed = 0.0
         self.last_events = np.zeros(boxes, np.int32)
         self._live_slots = int((host["count"] > 0).sum(axis=1).max())
+        self._opt_cache = None
 
     def _layout_options(self):
         """Bind size-first shapes against linear cohort storage."""
@@ -485,6 +490,7 @@ class WarpStatisticalCoagulation:
         result._state = _clone_cohorts(self._state)
         result._counter = wp.clone(self._counter)
         result.last_events = self.last_events.copy()
+        result._opt_cache = None
         return result
 
     def _field(self, value, name):
@@ -510,6 +516,31 @@ class WarpStatisticalCoagulation:
             device=self.device,
         )
 
+    def _field_into(self, value, name, target):
+        """Bind fp64 forcing reusing preallocated target for host inputs."""
+        if isinstance(value, wp.array):
+            if (
+                value.dtype != wp.float64
+                or value.shape != (self.n_boxes,)
+                or str(value.device) != self.device
+            ):
+                raise ValueError(
+                    f"{name} requires one fp64 device value per box"
+                )
+            return value
+        raw = np.asarray(value)
+        if raw.dtype.kind not in "fiu" or raw.shape not in (
+            (),
+            (self.n_boxes,),
+        ):
+            raise ValueError(f"{name} must be numeric and scalar or per-box")
+        target.assign(
+            np.ascontiguousarray(
+                np.broadcast_to(raw, (self.n_boxes,)), dtype=np.float64
+            )
+        )
+        return target
+
     def _prepare(
         self,
         temperature,
@@ -518,6 +549,9 @@ class WarpStatisticalCoagulation:
         turbulent_dissipation,
         fluid_density,
         settling_density,
+        *,
+        reuse_race=None,
+        reuse_cache=None,
     ):
         """Bind forcing, scratch and a native kernel."""
         config, resolved = self._resolve_mechanism(mechanism_config)
@@ -540,32 +574,61 @@ class WarpStatisticalCoagulation:
                 "settling_density requires a nonnegative density or 'mean'"
             )
         forcing = kernels.Forcing()
-        forcing.temperature = self._field(temperature, "temperature")
-        forcing.pressure = self._field(pressure, "pressure")
-        forcing.dissipation = self._field(
-            turbulent_dissipation, "turbulent_dissipation"
-        )
-        forcing.fluid_density = self._field(fluid_density, "fluid_density")
+        if reuse_cache is not None:
+            forcing.temperature = self._field_into(
+                temperature, "temperature", reuse_cache["f_temp"]
+            )
+            forcing.pressure = self._field_into(
+                pressure, "pressure", reuse_cache["f_press"]
+            )
+            forcing.dissipation = self._field_into(
+                turbulent_dissipation,
+                "turbulent_dissipation",
+                reuse_cache["f_diss"],
+            )
+            forcing.fluid_density = self._field_into(
+                fluid_density, "fluid_density", reuse_cache["f_fluid"]
+            )
+        else:
+            forcing.temperature = self._field(temperature, "temperature")
+            forcing.pressure = self._field(pressure, "pressure")
+            forcing.dissipation = self._field(
+                turbulent_dissipation, "turbulent_dissipation"
+            )
+            forcing.fluid_density = self._field(fluid_density, "fluid_density")
         forcing.volume = self._volume
-        race = kernels.Race()
-        for name in ("status", "events", "extent"):
-            setattr(
-                race,
-                name,
-                wp.zeros(self.n_boxes, dtype=wp.int32, device=self.device),
-            )
-        for name in ("elapsed", "rate", "settling_density"):
-            setattr(
-                race,
-                name,
-                wp.zeros(self.n_boxes, dtype=wp.float64, device=self.device),
-            )
-        for name in ("radius", "wet_mass", "row_rate", "subgroup_count"):
-            setattr(
-                race,
-                name,
-                wp.empty(self._shape[:2], dtype=wp.float64, device=self.device),
-            )
+        if reuse_race is not None:
+            race = reuse_race
+            race.status.zero_()
+            race.events.zero_()
+            race.extent.zero_()
+            race.elapsed.zero_()
+            race.rate.zero_()
+            race.settling_density.zero_()
+        else:
+            race = kernels.Race()
+            for name in ("status", "events", "extent"):
+                setattr(
+                    race,
+                    name,
+                    wp.zeros(self.n_boxes, dtype=wp.int32, device=self.device),
+                )
+            for name in ("elapsed", "rate", "settling_density"):
+                setattr(
+                    race,
+                    name,
+                    wp.zeros(
+                        self.n_boxes, dtype=wp.float64, device=self.device
+                    ),
+                )
+            for name in ("radius", "wet_mass", "row_rate", "subgroup_count"):
+                setattr(
+                    race,
+                    name,
+                    wp.empty(
+                        self._shape[:2], dtype=wp.float64, device=self.device
+                    ),
+                )
         wp.launch(
             kernels.validate_forcing,
             self.n_boxes,
@@ -586,6 +649,371 @@ class WarpStatisticalCoagulation:
             1 if resolved.algorithm_mode == "optimized" else 0
         )
         return race, forcing, mask, capture, density_override, use_optimized
+
+    def _get_opt_scratch(self, shape):
+        """Allocate or reuse device scratch for algorithm_mode='optimized'."""
+        boxes, slots, _ = shape
+        cache = getattr(self, "_opt_cache", None)
+        if cache is not None and cache["shape"] == shape:
+            return cache
+        device = self.device
+        transport = opt_kernels.Transport()
+        transport.gas = wp.empty((boxes, 6), dtype=wp.float64, device=device)
+        transport.diffusivity = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        transport.collection_length = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        transport.thermal_speed = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        transport.settling_speed = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        transport.collection_length_sq = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        transport.thermal_speed_sq = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        transport.row_sed_rate = wp.zeros(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        race = kernels.Race()
+        for name in ("status", "events", "extent"):
+            setattr(race, name, wp.zeros(boxes, dtype=wp.int32, device=device))
+        for name in ("elapsed", "rate", "settling_density"):
+            setattr(
+                race, name, wp.zeros(boxes, dtype=wp.float64, device=device)
+            )
+        for name in ("radius", "wet_mass", "row_rate", "subgroup_count"):
+            setattr(
+                race,
+                name,
+                wp.empty((boxes, slots), dtype=wp.float64, device=device),
+            )
+        staged = kernels.Cohorts()
+        for field, dtype in _FIELDS.items():
+            setattr(
+                staged,
+                field,
+                wp.zeros(
+                    shape if field == "mass" else (boxes, slots),
+                    dtype=wp.dtype_from_numpy(dtype),
+                    device=device,
+                ),
+            )
+        cache = {
+            "shape": shape,
+            "transport": transport,
+            "race": race,
+            "staged": staged,
+            "staged_counter": wp.empty(boxes, dtype=wp.uint64, device=device),
+            "col_scratch": wp.empty(
+                (boxes, slots), dtype=wp.float64, device=device
+            ),
+            "row_recompute": wp.empty(
+                (boxes, slots), dtype=wp.int32, device=device
+            ),
+            "sg_last": wp.empty((boxes, slots), dtype=wp.int32, device=device),
+            "slice_sums": wp.empty(
+                (boxes, opt_kernels.BOX_BLOCK_DIM),
+                dtype=wp.float64,
+                device=device,
+            ),
+            "event_meta": wp.empty((boxes, 6), dtype=wp.int32, device=device),
+            "step_summary": wp.empty((boxes, 3), dtype=wp.int32, device=device),
+            "f_temp": wp.empty(boxes, dtype=wp.float64, device=device),
+            "f_press": wp.empty(boxes, dtype=wp.float64, device=device),
+            "f_diss": wp.empty(boxes, dtype=wp.float64, device=device),
+            "f_fluid": wp.empty(boxes, dtype=wp.float64, device=device),
+            "charge_buckets": None,
+            "envelope": self._envelope_for(shape)
+            if self.sampler == "size_first"
+            else None,
+        }
+        self._opt_cache = cache
+        return cache
+
+    def _get_charge_buckets(self, cache):
+        """Lazily allocate packed charge-sign buckets for charged kernels."""
+        buckets = cache.get("charge_buckets")
+        if buckets is not None:
+            return buckets
+        from particula.gpu.kernels import _statistical_coagulation_v3 as v3
+
+        boxes, slots, _ = cache["shape"]
+        device = self.device
+        buckets = v3.ChargeBuckets()
+        buckets.slot = wp.empty((boxes, slots), dtype=wp.int32, device=device)
+        buckets.radius = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        buckets.diffusivity = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        buckets.thermal_speed_sq = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        buckets.charge = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        buckets.count = wp.empty(
+            (boxes, slots), dtype=wp.float64, device=device
+        )
+        buckets.offsets = wp.zeros((boxes, 4), dtype=wp.int32, device=device)
+        buckets.thread_counts = wp.zeros(
+            (boxes, 3 * v3.BOX_BLOCK_DIM), dtype=wp.int32, device=device
+        )
+        cache["charge_buckets"] = buckets
+        return buckets
+
+    def _envelope_for(self, shape):
+        """Allocate size-first envelope buffers for the requested shape."""
+        result = sized.Envelope()
+        boxes, slots, _ = shape
+        result.bin_index = wp.empty(
+            (boxes, slots), dtype=wp.int32, device=self.device
+        )
+        result.maxima = wp.empty(
+            (boxes, sized.BIN_COUNT, 5), dtype=wp.float64, device=self.device
+        )
+        result.cumulative = wp.empty(
+            (boxes, sized.BIN_COUNT**2), dtype=wp.float64, device=self.device
+        )
+        result.radius_range = wp.empty(
+            (boxes, 2), dtype=wp.float64, device=self.device
+        )
+        tiles = (slots + sized.TILE_SLOTS - 1) // sized.TILE_SLOTS
+        result.tile_prefix = wp.empty(
+            (boxes, sized.BIN_COUNT, tiles),
+            dtype=wp.float64,
+            device=self.device,
+        )
+        result.proposals = wp.zeros(boxes, dtype=wp.int32, device=self.device)
+        return result
+
+    def _rates_optimized(
+        self,
+        state,
+        race,
+        forcing,
+        mask,
+        capture,
+        density_override,
+        cache,
+        row_dim,
+    ):
+        """Evaluate occupied upper-triangle pair hazards via tiled kernels."""
+        boxes = self.n_boxes
+        transport = cache["transport"]
+        sg_last = cache["sg_last"]
+        if row_dim > 0:
+            wp.launch(
+                kernels.member_properties,
+                (boxes, row_dim),
+                inputs=[state, self._density, race],
+                device=self.device,
+            )
+        wp.launch_tiled(
+            opt_kernels.admit_pairs_tiled,
+            dim=[boxes],
+            inputs=[
+                state,
+                race,
+                self.max_pair_evaluations,
+                density_override,
+                sg_last,
+            ],
+            block_dim=opt_kernels.BOX_BLOCK_DIM,
+            device=self.device,
+        )
+        wp.launch(
+            opt_kernels.prepare_gas_transport,
+            boxes,
+            inputs=[forcing, race, mask, transport],
+            device=self.device,
+        )
+        if row_dim > 0:
+            wp.launch(
+                opt_kernels.prepare_member_transport,
+                (boxes, row_dim),
+                inputs=[state, race, forcing, mask, transport],
+                device=self.device,
+            )
+            if mask == BROWNIAN_MECHANISM_FLAG:
+                from particula.gpu.kernels import (
+                    _statistical_coagulation_v3 as v3,
+                )
+
+                n_rblk = (row_dim + 3) // 4
+                wp.launch(
+                    v3.row_hazards_brownian_prefix,
+                    (boxes, row_dim),
+                    inputs=[state, race, forcing, transport, sg_last],
+                    device=self.device,
+                )
+                wp.launch_tiled(
+                    v3.row_hazards_brownian_4rows_tiled,
+                    dim=[boxes, n_rblk],
+                    inputs=[state, race, forcing, transport, sg_last],
+                    block_dim=v3.ROW_BLOCK_DIM,
+                    device=self.device,
+                )
+                wp.launch_tiled(
+                    v3.row_hazards_brownian_fallback_tiled,
+                    dim=[boxes, (row_dim + 15) // 16],
+                    inputs=[state, race, forcing, transport],
+                    block_dim=v3.ROW_BLOCK_DIM,
+                    device=self.device,
+                )
+            elif (mask & 0xFF) == CHARGED_HARD_SPHERE_MECHANISM_FLAG:
+                from particula.gpu.kernels import (
+                    _statistical_coagulation_v3 as v3,
+                )
+
+                buckets = self._get_charge_buckets(cache)
+                wp.launch_tiled(
+                    v3.pack_charge_buckets_tiled,
+                    dim=[boxes],
+                    inputs=[state, race, transport, buckets],
+                    block_dim=v3.BOX_BLOCK_DIM,
+                    device=self.device,
+                )
+                if (mask >> 8) == 2:
+                    wp.launch(
+                        v3.row_hazards_gatti_prefix,
+                        (boxes, row_dim),
+                        inputs=[state, race, forcing, transport, sg_last],
+                        device=self.device,
+                    )
+                    wp.launch_tiled(
+                        v3.row_hazards_gatti_bucketed_tiled,
+                        dim=[boxes, row_dim],
+                        inputs=[
+                            state,
+                            race,
+                            forcing,
+                            transport,
+                            sg_last,
+                            buckets,
+                        ],
+                        block_dim=v3.ROW_BLOCK_DIM,
+                        device=self.device,
+                    )
+                elif (mask >> 8) == 0:
+                    wp.launch(
+                        v3.row_hazards_hardsphere_prefix,
+                        (boxes, row_dim),
+                        inputs=[state, race, forcing, transport, sg_last],
+                        device=self.device,
+                    )
+                    wp.launch_tiled(
+                        v3.row_hazards_hardsphere_bucketed_tiled,
+                        dim=[boxes, row_dim],
+                        inputs=[
+                            state,
+                            race,
+                            forcing,
+                            transport,
+                            sg_last,
+                            buckets,
+                        ],
+                        block_dim=v3.ROW_BLOCK_DIM,
+                        device=self.device,
+                    )
+                else:
+                    wp.launch(
+                        v3.row_hazards_charged_prefix,
+                        (boxes, row_dim),
+                        inputs=[state, race, forcing, mask, transport, sg_last],
+                        device=self.device,
+                    )
+                    wp.launch_tiled(
+                        v3.row_hazards_charged_bucketed_tiled,
+                        dim=[boxes, row_dim],
+                        inputs=[
+                            state,
+                            race,
+                            forcing,
+                            mask,
+                            transport,
+                            sg_last,
+                            buckets,
+                        ],
+                        block_dim=v3.ROW_BLOCK_DIM,
+                        device=self.device,
+                    )
+                wp.launch_tiled(
+                    v3.row_hazards_charged_fallback_tiled,
+                    dim=[boxes, (row_dim + 15) // 16],
+                    inputs=[state, race, forcing, mask],
+                    block_dim=v3.ROW_BLOCK_DIM,
+                    device=self.device,
+                )
+            elif (mask & ~0xD) == 0 and mask != 0:
+                from particula.gpu.kernels import (
+                    _statistical_coagulation_v3 as v3,
+                )
+
+                n_rblk = (row_dim + 3) // 4
+                wp.launch(
+                    v3.row_hazards_additive_neutral_prefix,
+                    (boxes, row_dim),
+                    inputs=[state, race, forcing, mask, transport, sg_last],
+                    device=self.device,
+                )
+                wp.launch_tiled(
+                    v3.row_hazards_additive_neutral_4rows_tiled,
+                    dim=[boxes, n_rblk],
+                    inputs=[state, race, forcing, mask, transport, sg_last],
+                    block_dim=v3.ROW_BLOCK_DIM,
+                    device=self.device,
+                )
+                wp.launch_tiled(
+                    v3.row_hazards_general_fallback_tiled,
+                    dim=[boxes, (row_dim + 15) // 16],
+                    inputs=[state, race, forcing, mask, capture, transport],
+                    block_dim=v3.ROW_BLOCK_DIM,
+                    device=self.device,
+                )
+            else:
+                wp.launch_tiled(
+                    opt_kernels.row_hazards_general_tiled,
+                    dim=[boxes, row_dim],
+                    inputs=[state, race, forcing, mask, capture, transport],
+                    block_dim=opt_kernels.ROW_BLOCK_DIM,
+                    device=self.device,
+                )
+        wp.launch_tiled(
+            opt_kernels.sum_hazards_tiled,
+            dim=[boxes],
+            inputs=[race],
+            block_dim=opt_kernels.BOX_BLOCK_DIM,
+            device=self.device,
+        )
+
+    def _copy_state_into(self, target, shape):
+        """Copy live cohorts into preallocated staging storage."""
+        boxes, previous, materials = self._shape
+        if self._shape == shape:
+            for field in _FIELDS:
+                wp.copy(getattr(target, field), getattr(self._state, field))
+            return
+        for field in _FIELDS:
+            source = getattr(self._state, field)
+            dest = getattr(target, field)
+            dest.zero_()
+            lanes = materials if field == "mass" else 1
+            for box in range(boxes):
+                wp.copy(
+                    dest,
+                    source,
+                    dest_offset=box * shape[1] * lanes,
+                    src_offset=box * previous * lanes,
+                    count=previous * lanes,
+                )
 
     def _rates(
         self,
@@ -629,15 +1057,12 @@ class WarpStatisticalCoagulation:
             return self
         staged = copy(self)
         boxes, slots, materials = self._shape
+        budget = min(self.max_events, self.max_pair_evaluations)
+        needed = self._live_slots + budget
+        if needed <= slots:
+            return self
         low = slots
-        high = min(
-            _MAX_INT,
-            max(
-                slots,
-                self._live_slots
-                + min(self.max_events, self.max_pair_evaluations),
-            ),
-        )
+        high = min(_MAX_INT, max(slots, needed + budget))
         while low < high:
             midpoint = (low + high + 1) // 2
             staged._shape = (boxes, midpoint, materials)
@@ -753,6 +1178,47 @@ class WarpStatisticalCoagulation:
         Returns:
             Per-parcel rates (s⁻¹). Size-first includes rejected candidates.
         """
+        if self.algorithm_mode == "optimized":
+            cache = self._get_opt_scratch(self._shape)
+            context = self._prepare(
+                temperature,
+                pressure,
+                mechanism_config,
+                turbulent_dissipation,
+                fluid_density,
+                settling_density,
+                reuse_race=cache["race"],
+                reuse_cache=cache,
+            )
+            race, forcing, mask, capture, density_override, _ = context
+            if self.sampler == "size_first":
+                wp.launch_tiled(
+                    opt_kernels.size_first_proposal_rate_tiled,
+                    dim=[self.n_boxes],
+                    inputs=[
+                        self._state,
+                        self._density,
+                        race,
+                        forcing,
+                        cache["transport"],
+                        cache["envelope"],
+                    ],
+                    block_dim=opt_kernels.BOX_BLOCK_DIM,
+                    device=self.device,
+                )
+            else:
+                self._rates_optimized(
+                    self._state,
+                    race,
+                    forcing,
+                    mask,
+                    capture,
+                    density_override,
+                    cache,
+                    self._live_slots,
+                )
+            _check_status(race.status.numpy())
+            return race.rate.numpy()
         context = self._prepare(
             temperature,
             pressure,
@@ -796,6 +1262,31 @@ class WarpStatisticalCoagulation:
         Returns:
             Per-parcel event rates (s⁻¹) on the host.
         """
+        if self.algorithm_mode == "optimized":
+            cache = self._get_opt_scratch(self._shape)
+            context = self._prepare(
+                temperature,
+                pressure,
+                mechanism_config,
+                turbulent_dissipation,
+                fluid_density,
+                settling_density,
+                reuse_race=cache["race"],
+                reuse_cache=cache,
+            )
+            race, forcing, mask, capture, density_override, _ = context
+            self._rates_optimized(
+                self._state,
+                race,
+                forcing,
+                mask,
+                capture,
+                density_override,
+                cache,
+                self._live_slots,
+            )
+            _check_status(race.status.numpy())
+            return race.rate.numpy()
         context = self._prepare(
             temperature,
             pressure,
@@ -866,6 +1357,18 @@ class WarpStatisticalCoagulation:
         ):
             raise ValueError("statistical coagulation clock cannot advance")
         staged = self._stage_owner()
+        if self.algorithm_mode == "optimized":
+            return self._step_optimized(
+                staged,
+                temperature,
+                pressure,
+                time_step,
+                elapsed,
+                mechanism_config,
+                turbulent_dissipation,
+                fluid_density,
+                settling_density,
+            )
         context = staged._prepare(
             temperature,
             pressure,
@@ -926,6 +1429,264 @@ class WarpStatisticalCoagulation:
             self._live_slots = int(race.extent.numpy().max())
         self._shape = staged._shape
         self.last_events = race.events.numpy()
+        self._state, self._counter, self._elapsed = state, counter, elapsed
+        return self
+
+    def _step_optimized(
+        self,
+        staged,
+        temperature,
+        pressure,
+        time_step,
+        elapsed,
+        mechanism_config,
+        turbulent_dissipation,
+        fluid_density,
+        settling_density,
+    ):
+        """Advance all boxes atomically via transport-reusing tiled kernels."""
+        cache = self._get_opt_scratch(staged._shape)
+        context = staged._prepare(
+            temperature,
+            pressure,
+            mechanism_config,
+            turbulent_dissipation,
+            fluid_density,
+            settling_density,
+            reuse_race=cache["race"],
+            reuse_cache=cache,
+        )
+        race, forcing, mask, capture, density_override, _ = context
+        state = cache["staged"]
+        counter = cache["staged_counter"]
+        self._copy_state_into(state, staged._shape)
+        wp.copy(counter, self._counter)
+        transport = cache["transport"]
+        if self.sampler == "size_first":
+            envelope = cache["envelope"]
+            envelope.proposals.zero_()
+            wp.launch_tiled(
+                opt_kernels.size_first_device_loop_tiled,
+                dim=[self.n_boxes],
+                inputs=[
+                    state,
+                    self._density,
+                    race,
+                    forcing,
+                    transport,
+                    envelope,
+                    self._key,
+                    counter,
+                    float(time_step),
+                    self.max_events,
+                    self.max_pair_evaluations,
+                    self._live_slots,
+                    cache["row_recompute"],
+                    cache["slice_sums"],
+                ],
+                block_dim=opt_kernels.BOX_BLOCK_DIM,
+                device=self.device,
+            )
+            from particula.gpu.kernels import _statistical_coagulation_v3 as v3
+
+            wp.launch_tiled(
+                v3.collect_step_summary_tiled,
+                dim=[self.n_boxes],
+                inputs=[state, race, cache["step_summary"]],
+                block_dim=v3.BOX_BLOCK_DIM,
+                device=self.device,
+            )
+            summary = cache["step_summary"].numpy()
+            _check_status(summary[:, 0])
+            self._live_slots = int(summary[:, 2].max())
+            events_out = summary[:, 1].copy()
+        else:
+            row_dim = min(staged._shape[1], self._live_slots)
+            staged._rates_optimized(
+                state,
+                race,
+                forcing,
+                mask,
+                capture,
+                density_override,
+                cache,
+                row_dim,
+            )
+            mean_settling = (
+                mask & SEDIMENTATION_SP2016_MECHANISM_FLAG
+            ) != 0 and density_override < 0.0
+            is_additive_neutral = (mask & ~0xD) == 0 and mask != 0
+            is_charged_only = (
+                mask & 0xFF
+            ) == CHARGED_HARD_SPHERE_MECHANISM_FLAG
+            if (
+                mask == BROWNIAN_MECHANISM_FLAG
+                or is_charged_only
+                or is_additive_neutral
+            ):
+                from particula.gpu.kernels import (
+                    _statistical_coagulation_v3 as v3,
+                )
+
+                if mask == BROWNIAN_MECHANISM_FLAG:
+                    loop_k = opt_kernels.multi_event_brownian_tiled
+                    loop_inputs = [
+                        state,
+                        self._density,
+                        race,
+                        forcing,
+                        transport,
+                        self._key,
+                        counter,
+                        float(time_step),
+                        self.max_events,
+                        self.max_pair_evaluations,
+                        cache["col_scratch"],
+                        cache["row_recompute"],
+                        cache["sg_last"],
+                        cache["slice_sums"],
+                    ]
+                elif is_charged_only:
+                    loop_k = v3.multi_event_charged_tiled
+                    loop_inputs = [
+                        state,
+                        self._density,
+                        race,
+                        forcing,
+                        mask,
+                        transport,
+                        self._key,
+                        counter,
+                        float(time_step),
+                        self.max_events,
+                        self.max_pair_evaluations,
+                        cache["col_scratch"],
+                        cache["row_recompute"],
+                        cache["sg_last"],
+                        cache["slice_sums"],
+                    ]
+                else:
+                    loop_k = v3.multi_event_additive_neutral_tiled
+                    loop_inputs = [
+                        state,
+                        self._density,
+                        race,
+                        forcing,
+                        mask,
+                        mean_settling,
+                        transport,
+                        self._key,
+                        counter,
+                        float(time_step),
+                        self.max_events,
+                        self.max_pair_evaluations,
+                        cache["col_scratch"],
+                        cache["row_recompute"],
+                        cache["sg_last"],
+                        cache["slice_sums"],
+                    ]
+                wp.launch_tiled(
+                    loop_k,
+                    dim=[self.n_boxes],
+                    inputs=loop_inputs,
+                    block_dim=opt_kernels.BOX_BLOCK_DIM,
+                    device=self.device,
+                )
+                wp.launch_tiled(
+                    v3.collect_step_summary_tiled,
+                    dim=[self.n_boxes],
+                    inputs=[state, race, cache["step_summary"]],
+                    block_dim=v3.BOX_BLOCK_DIM,
+                    device=self.device,
+                )
+                summary = cache["step_summary"].numpy()
+                _check_status(summary[:, 0])
+                self._live_slots = int(summary[:, 2].max())
+                events_out = summary[:, 1].copy()
+            else:
+                batch = 1 if mean_settling else 8
+                while True:
+                    for _ in range(batch):
+                        wp.launch_tiled(
+                            opt_kernels.general_select_and_collide_tiled,
+                            dim=[self.n_boxes],
+                            inputs=[
+                                state,
+                                self._density,
+                                race,
+                                forcing,
+                                mask,
+                                capture,
+                                transport,
+                                self._key,
+                                counter,
+                                float(time_step),
+                                self.max_events,
+                                self.max_pair_evaluations,
+                                density_override,
+                                cache["col_scratch"],
+                                cache["row_recompute"],
+                                cache["sg_last"],
+                                cache["slice_sums"],
+                                cache["event_meta"],
+                            ],
+                            block_dim=opt_kernels.BOX_BLOCK_DIM,
+                            device=self.device,
+                        )
+                        if mean_settling:
+                            staged._rates_optimized(
+                                state,
+                                race,
+                                forcing,
+                                mask,
+                                capture,
+                                density_override,
+                                cache,
+                                staged._shape[1],
+                            )
+                        else:
+                            wp.launch_tiled(
+                                opt_kernels.general_post_update_tiled,
+                                dim=[self.n_boxes],
+                                inputs=[
+                                    state,
+                                    race,
+                                    forcing,
+                                    mask,
+                                    capture,
+                                    transport,
+                                    cache["row_recompute"],
+                                    cache["event_meta"],
+                                ],
+                                block_dim=opt_kernels.BOX_BLOCK_DIM,
+                                device=self.device,
+                            )
+                    status = race.status.numpy()
+                    _check_status(status)
+                    if np.all(status == 1):
+                        break
+                from particula.gpu.kernels import (
+                    _statistical_coagulation_v3 as v3,
+                )
+
+                wp.launch_tiled(
+                    v3.collect_step_summary_tiled,
+                    dim=[self.n_boxes],
+                    inputs=[state, race, cache["step_summary"]],
+                    block_dim=v3.BOX_BLOCK_DIM,
+                    device=self.device,
+                )
+                summary = cache["step_summary"].numpy()
+                self._live_slots = int(summary[:, 2].max())
+                events_out = summary[:, 1].copy()
+        # Swap staged state into live carrier; keep cache arrays distinct.
+        if self._shape == staged._shape:
+            cache["staged"] = self._state
+            cache["staged_counter"] = self._counter
+        else:
+            self._opt_cache = None
+        self._shape = staged._shape
+        self.last_events = events_out
         self._state, self._counter, self._elapsed = state, counter, elapsed
         return self
 

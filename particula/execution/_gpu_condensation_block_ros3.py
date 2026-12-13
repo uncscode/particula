@@ -59,52 +59,97 @@ class BlockROS3Stages(ROS3Stages):
         self._factorized = False
         owner.statistics.jacobian_calls += 1
         owner._rate(owner.time, owner._state, owner._rates[0])
-        for column, (source, target) in enumerate(self.pairs):
-            for gas_column, derivative in enumerate(
-                (self.local, self.gas_column)
-            ):
-                owner._launch(
-                    algebra.perturb,
-                    owner._size,
-                    [
-                        owner._state,
-                        owner._scale,
-                        owner._counts,
-                        owner._shape[2],
-                        owner._gas_shape[1],
-                        target,
-                        source,
-                        gas_column,
-                        self.plus,
-                        self.minus,
-                        self.span,
-                    ],
-                )
-                owner._rate(
-                    owner.time, self.plus, owner._rates[2], linearize=True
-                )
-                owner._rate(
-                    owner.time, self.minus, owner._rates[3], linearize=True
-                )
-                owner._launch(
-                    block.extract,
-                    self.particular.shape,
-                    [
-                        owner._rates[2],
-                        owner._rates[3],
-                        self.span,
-                        owner._counts,
-                        self.targets,
-                        self.sources,
-                        owner._shape[2],
-                        owner._gas_shape[1],
-                        column,
-                        gas_column,
-                        derivative,
-                        owner._invalid,
-                    ],
-                )
-                owner._status()
+        if (
+            getattr(owner, "algorithm_mode", "reference") == "optimized"
+            and owner._provider is None
+        ):
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            owner._launch(
+                ode_opt.fused_block_jacobian,
+                owner._shape[:2],
+                [
+                    owner._state,
+                    owner._scale,
+                    owner._initial_scaled,
+                    owner._initial_physical,
+                    owner._masses,
+                    owner._counts,
+                    owner._density,
+                    owner._gas,
+                    owner._vapor,
+                    owner._molar,
+                    owner._sqrt_air_molar,
+                    owner._tension,
+                    owner._surface_density,
+                    owner._surface_reference,
+                    owner._phases,
+                    owner._references,
+                    owner._activity_density,
+                    owner._kappas,
+                    owner._bat_table,
+                    wp.int32(owner._plan.values["activity_mode"]),
+                    wp.int32(owner._plan.values["water"]),
+                    owner._accommodation,
+                    owner._diffusion,
+                    owner._mean_free_path,
+                    owner._temperature,
+                    owner._forward,
+                    self.targets,
+                    self.sources,
+                    self.local,
+                    self.gas_column,
+                    owner._invalid,
+                ],
+            )
+            owner._status()
+        else:
+            for column, (source, target) in enumerate(self.pairs):
+                for gas_column, derivative in enumerate(
+                    (self.local, self.gas_column)
+                ):
+                    owner._launch(
+                        algebra.perturb,
+                        owner._size,
+                        [
+                            owner._state,
+                            owner._scale,
+                            owner._counts,
+                            owner._shape[2],
+                            owner._gas_shape[1],
+                            target,
+                            source,
+                            gas_column,
+                            self.plus,
+                            self.minus,
+                            self.span,
+                        ],
+                    )
+                    owner._rate(
+                        owner.time, self.plus, owner._rates[2], linearize=True
+                    )
+                    owner._rate(
+                        owner.time, self.minus, owner._rates[3], linearize=True
+                    )
+                    owner._launch(
+                        block.extract,
+                        self.particular.shape,
+                        [
+                            owner._rates[2],
+                            owner._rates[3],
+                            self.span,
+                            owner._counts,
+                            self.targets,
+                            self.sources,
+                            owner._shape[2],
+                            owner._gas_shape[1],
+                            column,
+                            gas_column,
+                            derivative,
+                            owner._invalid,
+                        ],
+                    )
+                    owner._status()
         self.partial.zero_()
         if owner._forcing is not None:
             delta = np.sqrt(np.finfo(float).eps) * max(abs(owner.time), 1.0)
@@ -132,6 +177,186 @@ class BlockROS3Stages(ROS3Stages):
                         self.partial,
                     ],
                 )
+
+    def linearize_fused_device(self, owner, *, invert_1d: bool = False):
+        """Fused unpack, rates, analytic Jacobian, and optional 1D elim."""
+        from particula.execution import _condensation_ode_opt as ode_opt
+
+        self._factorized = invert_1d
+        owner.statistics.jacobian_calls += 1
+        owner.statistics.rate_calls += 1
+        if invert_1d:
+            owner.statistics.factorizations += 1
+        resolved = wp.int32(
+            owner._base.particles.distribution_type == "particle_resolved"
+        )
+        slot_dim = (
+            owner._shape[0],
+            max(owner._shape[1], owner._gas_shape[1]),
+        )
+        owner._launch(
+            ode_opt.unpack_rates_and_analytic_jacobian,
+            slot_dim,
+            [
+                owner._state,
+                owner._scale,
+                owner._initial_scaled,
+                owner._initial_physical,
+                owner._masses,
+                owner._counts,
+                owner._density,
+                owner._gas,
+                owner._vapor,
+                owner._molar,
+                owner._sqrt_air_molar,
+                owner._tension,
+                owner._surface_density,
+                owner._surface_reference,
+                owner._phases,
+                owner._references,
+                owner._activity_density,
+                owner._kappas,
+                owner._bat_table,
+                wp.int32(owner._plan.values["activity_mode"]),
+                wp.int32(owner._plan.values["water"]),
+                owner._accommodation,
+                owner._diffusion,
+                owner._mean_free_path,
+                owner._temperature,
+                owner._forward,
+                self.targets,
+                self.reverse_target,
+                resolved,
+                wp.int32(1 if invert_1d else 0),
+                self.h,
+                owner._mass_rate,
+                owner._rates[0],
+                self.local,
+                self.gas_column,
+                self.inverse,
+                self.response,
+                self.particular,
+                owner._invalid,
+            ],
+        )
+        owner._launch_tiled(
+            ode_opt.pack_gas_rate_tiled,
+            list(owner._gas_shape),
+            [
+                owner._mass_rate,
+                owner._counts,
+                owner._volume,
+                owner._reverse,
+                owner._mass_size,
+                owner._gas_shape[1],
+                owner._scale,
+                owner._rates[0],
+                owner._invalid,
+            ],
+            ode_opt.BLOCK_DIM,
+        )
+
+    def factorize_only(self, owner):
+        """Factorize particle blocks once per trial using device step h."""
+        owner.statistics.factorizations += 1
+        owner._launch(
+            block.invert_local,
+            self.local.shape[0],
+            [
+                self.local,
+                self.h,
+                self.augmented,
+                self.inverse,
+                owner._invalid,
+            ],
+        )
+        owner._status()
+        self._factorized = True
+
+    def solve_from_eliminated(self, owner, result, *, stage=1, rhs=None):
+        """Assemble Schur complement and back-substitute after elimination."""
+        from particula.execution import _condensation_ode_opt as ode_opt
+
+        rhs_vec = self.rhs if rhs is None else rhs
+        if self.width == 1:
+            source_gas, target_mat = self.pairs[0]
+            owner._launch_tiled(
+                ode_opt.assemble_and_solve_schur_1d_tiled,
+                [owner._shape[0]],
+                [
+                    self.local,
+                    self.response,
+                    self.particular,
+                    owner._counts,
+                    owner._volume,
+                    owner._scale,
+                    rhs_vec,
+                    target_mat,
+                    source_gas,
+                    owner._shape[2],
+                    owner._gas_shape[1],
+                    self.h,
+                    stage,
+                    self.schur,
+                    result,
+                    owner._invalid,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+        else:
+            owner._launch_tiled(
+                ode_opt.assemble_schur_tiled,
+                [owner._shape[0], self.width, self.width + 1],
+                [
+                    self.local,
+                    self.response,
+                    self.particular,
+                    owner._counts,
+                    owner._volume,
+                    owner._scale,
+                    rhs_vec,
+                    self.targets,
+                    self.sources,
+                    owner._shape[2],
+                    owner._gas_shape[1],
+                    self.h,
+                    self.schur,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+            owner._launch(
+                block.solve_reservoirs,
+                owner._shape[0],
+                [
+                    self.schur,
+                    self.sources,
+                    owner._mass_size,
+                    owner._gas_shape[1],
+                    result,
+                    owner._invalid,
+                ],
+            )
+        owner._launch(
+            block.back_substitute,
+            owner._size,
+            [
+                self.response,
+                self.particular,
+                rhs_vec,
+                self.targets,
+                self.sources,
+                self.reverse_target,
+                self.reverse_source,
+                owner._shape[1],
+                owner._shape[2],
+                owner._gas_shape[1],
+                self.h,
+                result,
+                owner._invalid,
+            ],
+        )
+        owner.statistics.linear_solves += 1
+        owner._status()
 
     def solve(self, owner, h, result):
         """Factor once per trial and solve each stage on device."""
@@ -163,46 +388,70 @@ class BlockROS3Stages(ROS3Stages):
                 self.particular,
             ],
         )
-        owner._launch(
-            reservoirs.assemble_parts,
-            (
-                owner._shape[0],
-                self.width,
-                (self.width + 1) * self.parts.shape[2],
-            ),
-            [
-                self.local,
-                self.response,
-                self.particular,
-                owner._counts,
-                owner._volume,
-                owner._scale,
-                self.rhs,
-                self.targets,
-                self.sources,
-                owner._shape[2],
-                owner._gas_shape[1],
-                int(
-                    owner._base.particles.distribution_type
-                    == "particle_resolved"
+        if getattr(owner, "algorithm_mode", "optimized") == "optimized":
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            owner._launch_tiled(
+                ode_opt.assemble_schur_tiled,
+                [owner._shape[0], self.width, self.width + 1],
+                [
+                    self.local,
+                    self.response,
+                    self.particular,
+                    owner._counts,
+                    owner._volume,
+                    owner._scale,
+                    self.rhs,
+                    self.targets,
+                    self.sources,
+                    owner._shape[2],
+                    owner._gas_shape[1],
+                    self.h,
+                    self.schur,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+        else:
+            owner._launch(
+                reservoirs.assemble_parts,
+                (
+                    owner._shape[0],
+                    self.width,
+                    (self.width + 1) * self.parts.shape[2],
                 ),
-                self.h,
-                self.parts,
-            ],
-        )
-        owner._launch(
-            reservoirs.finish_schur,
-            self.schur.shape,
-            [
-                self.parts,
-                self.rhs,
-                self.sources,
-                owner._mass_size,
-                owner._gas_shape[1],
-                self.h,
-                self.schur,
-            ],
-        )
+                [
+                    self.local,
+                    self.response,
+                    self.particular,
+                    owner._counts,
+                    owner._volume,
+                    owner._scale,
+                    self.rhs,
+                    self.targets,
+                    self.sources,
+                    owner._shape[2],
+                    owner._gas_shape[1],
+                    int(
+                        owner._base.particles.distribution_type
+                        == "particle_resolved"
+                    ),
+                    self.h,
+                    self.parts,
+                ],
+            )
+            owner._launch(
+                reservoirs.finish_schur,
+                self.schur.shape,
+                [
+                    self.parts,
+                    self.rhs,
+                    self.sources,
+                    owner._mass_size,
+                    owner._gas_shape[1],
+                    self.h,
+                    self.schur,
+                ],
+            )
         owner._launch(
             block.solve_reservoirs,
             owner._shape[0],
