@@ -65,6 +65,23 @@ def test_resident_fractional_birth_then_emission_and_restart(device, law):
     )
 
 
+def test_split_source_fills_matching_then_vacant_slots(device):
+    """Every warp must advance the same remaining demand after each deposit."""
+    _, aerosol, _ = _scarce_case(capacity=4, buffer=0)
+    owner = WarpStatisticalSource(aerosol.particles, device=device)
+    mass = [1e-19, 0, 0]
+    owner.emit(2, mass, charge=1, maximum_slot_weight=1)
+    np.testing.assert_array_equal(
+        owner.checkpoint_state()["count"][0, :2], [1, 1]
+    )
+    owner.emit(0.5, mass, charge=1, maximum_slot_weight=1)
+    owner.emit(1.5, mass, charge=1, maximum_slot_weight=1)
+    np.testing.assert_array_equal(
+        owner.checkpoint_state()["count"][0, :4], [1] * 4
+    )
+    np.testing.assert_array_equal(owner.to_cpu().charge_inventory, [4])
+
+
 def test_source_overflow_preserves_resident_state_and_gas(device):
     """A capped parcel cannot publish vapor removal without admitting its point."""
     proc, aerosol, _ = _scarce_case(capacity=1, buffer=0)
