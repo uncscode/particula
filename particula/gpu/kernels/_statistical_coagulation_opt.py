@@ -148,7 +148,11 @@ def _fill_box_gas(
         ds = wp.float64(4.0) * _PI * _PERMITTIVITY * _BOLTZMANN * temp
         qs = _CHARGE * _CHARGE
         if (
-            ds > wp.float64(1.0e-100)
+            wp.isfinite(mu)
+            and mu > wp.float64(0.0)
+            and wp.isfinite(mfp)
+            and mfp > wp.float64(0.0)
+            and ds > wp.float64(1.0e-100)
             and ds < wp.float64(1.0e100)
             and qs > wp.float64(1.0e-100)
             and qs < wp.float64(1.0e100)
@@ -851,7 +855,7 @@ def _parallel_compact_and_insert(  # noqa: C901
     # Compact flags: bit 0 = first_zero, bit 1 = second_zero, bit 2 = ok.
     flags_pick = wp.int32(0)
     first_new_pick = first
-    second_new_pick = second
+    second_new_pick = wp.int32(-1) if second == first else second
     daughter_pick = wp.int32(-1)
     transfer_pick = wp.float64(0.0)
     dq_pick = wp.int64(0)
@@ -1325,8 +1329,13 @@ def multi_event_brownian_tiled(  # noqa: C901
     total_pop = wp.tile_sum(wp.tile(pop_loc))[0]
     total_live = wp.tile_sum(wp.tile(live_loc))[0]
     since_refresh = wp.int32(0)
+    keep_running = wp.tile_sum(
+        wp.tile(
+            wp.int32(1) if (tid == 0 and race.status[box] == 0) else wp.int32(0)
+        )
+    )[0]
 
-    while race.status[box] == 0:
+    while keep_running != 0:
         extent = race.extent[box]
         target_pick = wp.float64(0.0)
         delay_pick = wp.float64(0.0)
@@ -1670,7 +1679,13 @@ def multi_event_brownian_tiled(  # noqa: C901
                             race.status[box] = -3
                         else:
                             race.rate[box] = tot_rate
-                    _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
+        keep_running = wp.tile_sum(
+            wp.tile(
+                wp.int32(1)
+                if (tid == 0 and race.status[box] == 0)
+                else wp.int32(0)
+            )
+        )[0]
 
 
 @no_type_check
@@ -2139,8 +2154,13 @@ def pipeline_general_races_tiled(  # noqa: C901
         s += bdim
     total_pop = wp.tile_sum(wp.tile(pop_loc))[0]
     total_live = wp.tile_sum(wp.tile(live_loc))[0]
+    keep_running = wp.tile_sum(
+        wp.tile(
+            wp.int32(1) if (tid == 0 and race.status[box] == 0) else wp.int32(0)
+        )
+    )[0]
 
-    while race.status[box] == 0:
+    while keep_running != 0:
         extent = race.extent[box]
         target_pick = wp.float64(0.0)
         delay_pick = wp.float64(0.0)
@@ -2312,7 +2332,13 @@ def pipeline_general_races_tiled(  # noqa: C901
                             race.status[box] = -3
                         else:
                             race.rate[box] = tot_rate
-                    _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
+        keep_running = wp.tile_sum(
+            wp.tile(
+                wp.int32(1)
+                if (tid == 0 and race.status[box] == 0)
+                else wp.int32(0)
+            )
+        )[0]
 
 
 @no_type_check
@@ -2464,14 +2490,19 @@ def size_first_device_loop_tiled(  # noqa: C901
 
     n_tiles = envelope.tile_prefix.shape[2]
     full_rebuild = wp.int32(1)
+    keep_running = wp.tile_sum(
+        wp.tile(
+            wp.int32(1) if (tid == 0 and race.status[box] == 0) else wp.int32(0)
+        )
+    )[0]
 
-    while race.status[box] == 0:
+    while keep_running != 0:
         extent = race.extent[box]
         if extent == 0:
             if tid == 0:
                 race.rate[box] = wp.float64(0.0)
                 race.status[box] = 1
-            _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
+            keep_running = wp.int32(0)
         else:
             active_tiles = (extent + _TILE_SLOTS - 1) // _TILE_SLOTS
             if full_rebuild != 0:
@@ -2829,6 +2860,13 @@ def size_first_device_loop_tiled(  # noqa: C901
                 full_rebuild = wp.tile_sum(
                     wp.tile(next_rebuild_pick if tid == 0 else wp.int32(0))
                 )[0]
+            keep_running = wp.tile_sum(
+                wp.tile(
+                    wp.int32(1)
+                    if (tid == 0 and race.status[box] == 0)
+                    else wp.int32(0)
+                )
+            )[0]
 
 
 @no_type_check

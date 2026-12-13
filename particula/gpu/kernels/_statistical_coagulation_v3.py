@@ -2554,8 +2554,13 @@ def multi_event_additive_neutral_tiled(  # noqa: C901
     total_pop = wp.tile_sum(wp.tile(pop_loc))[0]
     total_live = wp.tile_sum(wp.tile(live_loc))[0]
     since_refresh = wp.int32(0)
+    keep_running = wp.tile_sum(
+        wp.tile(
+            wp.int32(1) if (tid == 0 and race.status[box] == 0) else wp.int32(0)
+        )
+    )[0]
 
-    while race.status[box] == 0:
+    while keep_running != 0:
         extent = race.extent[box]
         target_pick = wp.float64(0.0)
         delay_pick = wp.float64(0.0)
@@ -3097,7 +3102,13 @@ def multi_event_additive_neutral_tiled(  # noqa: C901
                             race.status[box] = -3
                         else:
                             race.rate[box] = tot_rate
-                    _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
+        keep_running = wp.tile_sum(
+            wp.tile(
+                wp.int32(1)
+                if (tid == 0 and race.status[box] == 0)
+                else wp.int32(0)
+            )
+        )[0]
 
 
 @no_type_check
@@ -3137,8 +3148,13 @@ def multi_event_charged_tiled(  # noqa: C901
     total_pop = wp.tile_sum(wp.tile(pop_loc))[0]
     total_live = wp.tile_sum(wp.tile(live_loc))[0]
     since_refresh = wp.int32(0)
+    keep_running = wp.tile_sum(
+        wp.tile(
+            wp.int32(1) if (tid == 0 and race.status[box] == 0) else wp.int32(0)
+        )
+    )[0]
 
-    while race.status[box] == 0:
+    while keep_running != 0:
         extent = race.extent[box]
         target_pick = wp.float64(0.0)
         delay_pick = wp.float64(0.0)
@@ -3507,4 +3523,10 @@ def multi_event_charged_tiled(  # noqa: C901
                             race.status[box] = -3
                         else:
                             race.rate[box] = tot_rate
-                    _ = wp.tile_sum(wp.tile(wp.int32(0)))[0]
+        keep_running = wp.tile_sum(
+            wp.tile(
+                wp.int32(1)
+                if (tid == 0 and race.status[box] == 0)
+                else wp.int32(0)
+            )
+        )[0]

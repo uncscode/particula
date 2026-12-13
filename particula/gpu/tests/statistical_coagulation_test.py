@@ -356,3 +356,112 @@ def test_inexact_fractional_cross_debit_rolls_back(device):
         )
     for name, array in owner.checkpoint_state().items():
         np.testing.assert_array_equal(array, before[name], err_msg=name)
+
+
+def test_depleted_self_collision_matches_reference_hazard_and_budget(device):
+    """Depleting a self-colliding cohort must not double-count its daughter."""
+    import math
+
+    mask = (1 << 64) - 1
+
+    def ticket(key, counter):
+        bits = (key + (counter + 1) * 0x9E3779B97F4A7C15) & mask
+        bits = ((bits ^ (bits >> 30)) * 0xBF58476D1CE4E5B9) & mask
+        bits = ((bits ^ (bits >> 27)) * 0x94D049BB133111EB) & mask
+        return (((bits ^ (bits >> 31)) >> 12) + 0.5) / float(1 << 52)
+
+    for counts, key in (((8.0, 1.5), 172), ((1.5, 8.0), 1)):
+        particles = _population(counts)
+        common = dict(
+            device=device,
+            stream_keys=[key, 999999],
+            max_events=1,
+            max_pair_evaluations=64,
+        )
+        ref = WarpStatisticalCoagulation(
+            particles, algorithm_mode="reference", **common
+        )
+        counter0 = int(ref._counter.numpy()[0])
+        rate0 = ref.total_propensity(290.0, 1e5)[0]
+        t1 = -math.log1p(-ticket(key, counter0)) / rate0
+        ref.step(290.0, 1e5, t1 * (1.0 + 1e-6))
+        post_rate = ref.total_propensity(290.0, 1e5)[0]
+
+        opt = WarpStatisticalCoagulation(
+            particles, algorithm_mode="optimized", **common
+        )
+        opt.step(290.0, 1e5, t1 * (1.0 + 1e-6))
+        np.testing.assert_allclose(
+            opt._opt_cache["race"].rate.numpy()[0], post_rate, rtol=1e-12
+        )
+
+        t_tight = t1 + 0.99 * (
+            -math.log1p(-ticket(key, counter0 + 2)) / post_rate
+        )
+        run_ref = WarpStatisticalCoagulation(
+            particles, algorithm_mode="reference", **common
+        )
+        run_opt = WarpStatisticalCoagulation(
+            particles, algorithm_mode="optimized", **common
+        )
+        run_ref.step(290.0, 1e5, t_tight)
+        run_opt.step(290.0, 1e5, t_tight)
+        np.testing.assert_array_equal(run_opt.last_events, run_ref.last_events)
+
+
+def test_charged_hard_sphere_mfp_underflow_matches_reference(device):
+    """Underflowing mean free path falls back to the reference zero hazard."""
+    from particula.gpu.kernels._coagulation_config import (
+        CoagulationMechanismConfig,
+    )
+
+    fit = _population((8.0, 1.5))
+    fit.boxes[0].packet["charge"][:] = 0
+    for mode in ("reference", "optimized"):
+        owner = WarpStatisticalCoagulation(
+            fit, device=device, algorithm_mode=mode
+        )
+        cfg = CoagulationMechanismConfig(
+            mechanisms=("charged_hard_sphere",), algorithm_mode=mode
+        )
+        np.testing.assert_array_equal(
+            owner.total_propensity(1e-10, 1e308, mechanism_config=cfg),
+            [0.0, 0.0],
+        )
+
+
+def test_optimized_workspace_bytes_accounts_for_scratch(device):
+    """Optimized coagulation budgets cached transport, tile and bucket scratch."""
+    from particula.gpu.kernels._coagulation_config import (
+        CoagulationMechanismConfig,
+    )
+
+    fit = _population((8.0, 1.5))
+    ref = WarpStatisticalCoagulation(
+        fit, device=device, max_pair_evaluations=16, algorithm_mode="reference"
+    )
+    opt = WarpStatisticalCoagulation(
+        fit, device=device, max_pair_evaluations=16, algorithm_mode="optimized"
+    )
+    assert opt.workspace_bytes > ref.workspace_bytes
+    with pytest.raises(MemoryError):
+        WarpStatisticalCoagulation(
+            fit,
+            device=device,
+            max_pair_evaluations=16,
+            algorithm_mode="optimized",
+            max_workspace_bytes=ref.workspace_bytes,
+        )
+    cfg = CoagulationMechanismConfig(
+        mechanisms=("charged_hard_sphere",), algorithm_mode="optimized"
+    )
+    assert opt.get_workspace_bytes(cfg) > opt.workspace_bytes
+    tight = WarpStatisticalCoagulation(
+        fit,
+        device=device,
+        max_pair_evaluations=16,
+        algorithm_mode="optimized",
+        max_workspace_bytes=opt.workspace_bytes,
+    )
+    with pytest.raises(MemoryError):
+        tight.total_propensity(290.0, 1e5, mechanism_config=cfg)

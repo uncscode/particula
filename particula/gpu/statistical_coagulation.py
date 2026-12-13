@@ -422,8 +422,11 @@ class WarpStatisticalCoagulation:
     def workspace_bytes(self):
         """Peak planned device array bytes for ordinary thermal mechanisms."""
         base = _workspace_bytes(*self._shape)
+        boxes, slots, _ = self._shape
+        if self.algorithm_mode == "optimized":
+            # Cached transport, row/subgroup/tile scratch, and forcing fields.
+            base += boxes * (72 * slots + 8 * opt_kernels.BOX_BLOCK_DIM + 116)
         if self.sampler == "size_first":
-            boxes, slots, _ = self._shape
             tiles = (slots + sized.TILE_SLOTS - 1) // sized.TILE_SLOTS
             base += boxes * (
                 16
@@ -464,12 +467,17 @@ class WarpStatisticalCoagulation:
         config, resolved = self._resolve_mechanism(mechanism_config)
         extra = 0
         if resolved.mask & VAN_DER_WAALS_MECHANISM_FLAG:
-            extra = DISTANCES.nbytes * (
+            extra += DISTANCES.nbytes * (
                 1
                 + 3
                 * (RATIO_INTERVALS + 1)
                 * (config.relative_permittivity != 1)
             )
+        if self.algorithm_mode == "optimized" and (
+            resolved.mask & CHARGED_HARD_SPHERE_MECHANISM_FLAG
+        ):
+            boxes, slots, _ = self._shape
+            extra += boxes * (44 * slots + 12 * opt_kernels.BOX_BLOCK_DIM + 16)
         return self.workspace_bytes + extra
 
     def _upload(self, fields):
@@ -1218,7 +1226,7 @@ class WarpStatisticalCoagulation:
                     self._live_slots,
                 )
             _check_status(race.status.numpy())
-            return race.rate.numpy()
+            return race.rate.numpy().copy()
         context = self._prepare(
             temperature,
             pressure,
@@ -1286,7 +1294,7 @@ class WarpStatisticalCoagulation:
                 self._live_slots,
             )
             _check_status(race.status.numpy())
-            return race.rate.numpy()
+            return race.rate.numpy().copy()
         context = self._prepare(
             temperature,
             pressure,

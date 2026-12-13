@@ -221,3 +221,28 @@ def test_large_count_and_volume_preserve_rate(device, scale):
     with pytest.raises(FloatingPointError, match="precision"):
         owner.step(290.0, 1e5, 100.0 / expected)
     _compare_ledger(start, owner.checkpoint_state())
+
+
+def test_rate_queries_do_not_alias_cached_buffer_and_empty_box_completes(
+    device,
+):
+    """Consecutive rate queries return detached arrays and empty boxes finish."""
+    owner = WarpStatisticalCoagulation(
+        _population((11.75, 7.25)),
+        device=device,
+        sampler="size_first",
+        algorithm_mode="optimized",
+    )
+    exact = owner.total_propensity(290.0, 1e5)
+    expected = exact.copy()
+    upper = owner.proposal_rate(290.0, 1e5)
+    assert not np.shares_memory(exact, upper)
+    np.testing.assert_array_equal(exact, expected)
+    assert upper[0] > exact[0] > 0.0
+
+    empty = _population((0.25, 0.5))
+    empty_owner = WarpStatisticalCoagulation(
+        empty, device=device, sampler="size_first", algorithm_mode="optimized"
+    )
+    empty_owner.step(290.0, 1e5, 1.0)
+    np.testing.assert_array_equal(empty_owner.last_events, [0, 0])
