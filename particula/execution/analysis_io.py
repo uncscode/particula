@@ -140,7 +140,37 @@ def _validate_header(metadata):
     return metadata["science"]
 
 
+def _validate_statistical_metadata(science, dimensions):
+    """Require ordered material and physical box IDs on bulk-only records."""
+    species = science.get("dry_species")
+    if (
+        not isinstance(species, list)
+        or not species
+        or len(species) != dimensions["material"]
+        or any(
+            not isinstance(name, str) or not name.strip() for name in species
+        )
+        or len(set(species)) != len(species)
+        or any(
+            "slot" in OBSERVABLES[name][2]
+            for name in science.get("observables", {})
+            if name in OBSERVABLES
+        )
+    ):
+        raise ValueError("invalid statistical population metadata")
+    for name, axis in (("material_registry", "material"), ("box_ids", "box")):
+        values = science.get(name)
+        if (
+            not isinstance(values, list)
+            or len(values) != dimensions[axis]
+            or any(type(value) is not int or value < 0 for value in values)
+            or len(set(values)) != len(values)
+        ):
+            raise ValueError("invalid statistical identity metadata")
+
+
 def _validate_science(science):
+    """Validate analysis axes and species order and return measure units."""
     dimensions = science["dimensions"]
     if (
         set(dimensions) != {"box", "slot", "material", "gas"}
@@ -169,6 +199,9 @@ def _validate_science(science):
         "discrete": "m^-3",
         "continuous_pdf": "m^-4",
     }
+    if science["distribution_type"] == "statistical_particle":
+        _validate_statistical_metadata(science, dimensions)
+        measure_units["statistical_particle"] = "count"
     if science["distribution_type"] not in measure_units:
         raise ValueError("invalid population measure")
     _validate_species(science, dimensions)

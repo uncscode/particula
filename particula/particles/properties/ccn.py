@@ -1,4 +1,4 @@
-"""Equilibrium CCN spectra of dry material in discrete or resolved particles."""
+"""Equilibrium CCN spectra for discrete, resolved and statistical particles."""
 
 from dataclasses import dataclass
 from operator import index
@@ -82,9 +82,13 @@ class CCNConfig:
 
     def bind(self, boxes, materials, distribution):
         """Validate population and material axes and expand per-box inputs."""
-        if distribution not in ("discrete", "particle_resolved"):
+        if distribution not in (
+            "discrete",
+            "particle_resolved",
+            "statistical_particle",
+        ):
             raise ValueError(
-                "CCN sampling requires discrete or resolved counts"
+                "CCN sampling requires statistical, discrete or resolved counts"
             )
         water = self.water_index
         if water is not None and water >= materials:
@@ -177,12 +181,28 @@ def _evaluate(
 
 
 def evaluate_ccn(state, config: CCNConfig) -> CCNResult:
-    """Evaluate CCN number [m⁻³] and dry thresholds [m] on a snapshot."""
+    """Evaluate CCN number [m⁻³] and dry thresholds [m] on a snapshot.
+
+    For statistical particles specify water_index equal to the dry species
+    count. Mixed critical diameters correspond to weighted chemistry nodes,
+    including inactive padding, with no individual particle identity.
+    """
     return _sample_state(state, config, None)
 
 
 def _sample_state(state, config, fixed):
+    """Evaluate an accepted snapshot with optional cached critical sizes."""
+    from particula.particles import StatisticalParticleData
+
     particles = state.particles
+    if isinstance(particles, StatisticalParticleData):
+        from particula.particles.statistical_observations import (
+            get_observation_nodes,
+        )
+
+        if config.water_index != particles.n_species:
+            raise ValueError("statistical CCN requires the final water lane")
+        particles = get_observation_nodes(particles)
     particles.validate_representation()
     return _evaluate(
         particles.masses,

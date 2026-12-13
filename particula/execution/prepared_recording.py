@@ -40,6 +40,47 @@ def _ready(simulation):
         raise ValueError("physical-time recording requires a positive timestep")
 
 
+def _statistical_water_lane(simulation):
+    """Return the resident node water column or None for ordinary storage."""
+    if simulation._pipeline is not None:
+        return simulation._pipeline.state.particles.n_species
+    if simulation._statistical_layout is not None:
+        return simulation._statistical_layout.water_index
+    return None
+
+
+def _observation_profile(simulation):
+    """Identify the physical axes and quadrature behind nonlinear samples.
+
+    Read immutable host metadata. The caller holds the prepared owner's lock.
+    Ordinary populations keep their original history schema.
+    """
+    from particula.execution.recording import _statistical_identity
+
+    if type(simulation) is PreparedSimulation:
+        water = _statistical_water_lane(simulation)
+        if water is None:
+            return {}
+        if simulation._pipeline is not None:
+            particles = simulation._pipeline.state.particles
+            quadrature = "rank"
+        else:
+            layout = simulation._statistical_layout
+            particles = layout.template
+            quadrature = layout.quadrature
+    else:
+        particles = simulation._state.particles
+        if particles.distribution_type != "statistical_particle":
+            return {}
+        water = particles.n_species
+        quadrature = "rank"
+    return dict(
+        _statistical_identity(particles),
+        water_index=water,
+        quadrature=quadrature,
+    )
+
+
 def _time(simulation):
     # Derive observation labels from the integer step index, not a repeated
     # floating-point sum. This gives stable labels after exact restart.
@@ -143,6 +184,11 @@ class PreparedObserver:
                 name: getattr(values, _REDUCED[name])
                 for name in self.recorder.variables
             }
+            water = _statistical_water_lane(simulation)
+            if water is not None and "particle_mass_density" in row:
+                row["particle_mass_density"] = np.delete(
+                    row["particle_mass_density"], water, axis=1
+                )
             for name, value in row.items():
                 if np.any(value < 0) or (
                     name in ("volume", "temperature", "pressure")

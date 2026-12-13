@@ -93,3 +93,33 @@ How much mixing information is actually lost in a less extreme case? We repeated
 A separate binary BAT test asks whether the vapor supply can sustain growth. For a 95 nm organic-rich mode at 0.35% supersaturation, with an initial organic vapor concentration of 10 µg/m³, 1,000 particles/cm³ left 8.48 µg/m³ in the gas after 5 s. At 10,000 particles/cm³ just 1.96 µg/m³ remained. Relative particle organic mass gain fell from 131% to 69%. Water supersaturation was prescribed in both cases. Extending this result to cloud droplet number would also require a parcel history and a water budget. [Finite-reservoir results](https://raw.githubusercontent.com/uncscode/particula/main/docs/data/thermodynamics/ccn-retrieval/bat-finite-ambient.csv)
 
 Report the observable with the fitted κ: dry mobility distribution, calibrated supersaturation bracket, residence history, optical criterion, inversion equation, fitted sizes and held-out sizes. For volatile or mixed aerosol, add what was measured about vapor availability and size-resolved composition. Those details let the next researcher decide whether the coefficient can predict their activation curve, their subsaturated growth, or both. [Methods, numerical checks and reproduction commands](../../studies/literature/particle-water-uptake/ccn-retrieval/index.md)
+
+## Sample statistical particles
+
+Use `evaluate_ccn(state, config)` on a CPU snapshot with
+`water_index=state.particles.n_species`. For example, two dry materials with
+κ of 0.01 and 0.6 at 0.2% supersaturation use
+`CCNConfig(saturation_ratios=(1.002,), water_index=2, material_kappa=(0.01, 0.6, 0))`.
+The last entry excludes liquid water from the dry-volume average. Each
+mixed-composition critical diameter belongs to a weighted integration node.
+Compare the summed activated number per m³ across settings. A bulk CCN
+history cannot recover the original masses for a new scan.
+
+`CCNObserver` samples the owner's live nodes. A prepared growth solver
+may place water at a different index. Use that solver's material order and
+water index, including zero κ for water. The saved profile identifies the
+quadrature, dry materials, water column and physical boxes. Standalone
+prepared source, loss and coagulation owners require an explicit snapshot
+for these measurements. For live CCN or optical histories, select a
+[coupled prepared owner](../gpu/prepared.md#coupled-statistical-cycles)
+with `statistical_coupling=StatisticalCoupling()` at preparation.
+
+For a dry size counter, `get_counter_response` in
+`particula.particles.statistical_observations` integrates the fitted dry
+diameter CDF over bins open on the left and closed on the right. Supply
+diameter edges (m), detection probabilities by channel and bin, and
+`flow` (m³/s). The result gives expected counts per second by box and
+channel, without counting noise. The counter integrates continuously within
+each fitted size interval. CCN activation tests the weighted nodes against
+the critical diameter, so even a common κ can give a different count near
+a sharp cutoff.

@@ -641,17 +641,17 @@ def _get_cut_moments(outer, change, intercept, gradient):
     )
 
 
-def _get_shape_cdfs(packet, diameter, fraction, weights):
-    """Integrate continuously along deformed flanks at inclusive thresholds.
+def _get_shape_size_moments(packet, diameter, weights):
+    """Integrate each flank before combining physical counts or dry masses.
 
     Args:
-        packet: Advected shape packet in local dry material order.
-        diameter: Dry diameter thresholds (m).
-        fraction: Dry mass fraction thresholds.
-        weights: Physical multiplicity per subgroup in the requested parcel.
+        packet: Evolved statistical shape in dry material order.
+        diameter: Inclusive dry size thresholds (m).
+        weights: Physical multiplicity per subgroup.
 
     Returns:
-        Extensive number and species mass (kg) CDFs in native diagnostic order.
+        Dry outer mass and mass change (kg per member), physical counts,
+        cumulative probabilities and first moments by flank and threshold.
     """
     outer, change, count = _get_edge_geometry(packet)
     outer, change = outer[:, :-1], change[:, :-1]
@@ -666,6 +666,25 @@ def _get_shape_cdfs(packet, diameter, fraction, weights):
         intercept,
         gradient,
     )
+    return outer, change, count, probability, first
+
+
+def _get_shape_cdfs(packet, diameter, fraction, weights):
+    """Integrate continuously along deformed flanks at inclusive thresholds.
+
+    Args:
+        packet: Advected shape packet in local dry material order.
+        diameter: Dry diameter thresholds (m).
+        fraction: Dry mass fraction thresholds.
+        weights: Physical multiplicity per subgroup in the requested parcel.
+
+    Returns:
+        Extensive number and species mass (kg) CDFs in native diagnostic order.
+    """
+    outer, change, count, probability, first = _get_shape_size_moments(
+        packet, diameter, weights
+    )
+    intercept, gradient = _get_number_density(packet["node_count"])
     size = outer.T @ (count[:, None] * probability) + change.T @ (
         count[:, None] * first
     )

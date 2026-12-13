@@ -221,62 +221,69 @@ def get_mie_efficiencies(
         with np.errstate(over="raise", invalid="raise", divide="raise"):
             x = 2 * np.pi * r * medium / wave
             coefficients = get_mie_coefficients(m / medium, x)
-            a, b = coefficients.electric, coefficients.magnetic
-            n = np.arange(1, a.shape[-1] + 1, dtype=np.float64)
-            factor = np.divide(
-                2.0,
-                x * x,
-                out=np.zeros_like(x),
-                where=coefficients.term_count > 0,
-            )
-            ext = factor * np.sum((2 * n + 1) * (a + b).real, axis=-1)
-            sca = factor * np.sum(
-                (2 * n + 1) * (abs(a) ** 2 + abs(b) ** 2), axis=-1
-            )
-            adjacent = np.sum(
-                (n[:-1] * (n[:-1] + 2) / (n[:-1] + 1))
-                * (
-                    a[..., :-1] * a[..., 1:].conj()
-                    + b[..., :-1] * b[..., 1:].conj()
-                ).real,
-                axis=-1,
-            )
-            cross = np.sum(
-                (2 * n + 1) / (n * (n + 1)) * (a * b.conj()).real, axis=-1
-            )
-            g = np.divide(
-                2 * factor * (adjacent + cross),
-                sca,
-                out=np.zeros_like(sca),
-                where=sca > 0,
-            )
-            back = (
-                factor
-                / 2
-                * abs(np.sum((2 * n + 1) * (-1.0) ** n * (a - b), axis=-1)) ** 2
-            )
-            absorption = ext - sca
-            # Lossless absorption is exactly zero; avoid cancellation.
-            absorption = np.where(m.imag == 0, 0.0, absorption)
-            ext = np.where(m.imag == 0, sca, ext)
-            outputs = (ext, sca, absorption, g, back, ext - g * sca)
-            if any(np.any(~np.isfinite(value)) for value in outputs):
-                raise RuntimeError("Nonfinite Mie efficiencies")
-            roundoff = 64 * np.finfo(np.float64).eps
-            tolerance = roundoff * np.maximum(abs(ext), sca)
-            if (
-                np.any(absorption < -tolerance)
-                or np.any(ext < 0)
-                or np.any(abs(g) > 1 + roundoff)
-            ):
-                raise RuntimeError(
-                    "Unphysical Mie efficiencies beyond roundoff"
-                )
-            ext = np.where(absorption < 0, sca, ext)
-            absorption = np.maximum(absorption, 0)
-            g = np.clip(g, -1, 1)
-            return MieEfficiencies(
-                ext, sca, absorption, g, back, ext - g * sca, sca > 0
-            )
+            return _get_efficiencies(coefficients, x, m.imag == 0)
     except (FloatingPointError, OverflowError, ZeroDivisionError) as error:
         raise RuntimeError("Mie efficiency arithmetic is unresolved") from error
+
+
+def _get_efficiencies(coefficients, x, lossless):
+    """Reduce spherical multipoles to passive efficiencies and asymmetry.
+
+    Args:
+        coefficients: Padded electric and magnetic scattering coefficients.
+        x: External size parameter for each broadcast case.
+        lossless: Mask for spheres with no absorbing material.
+
+    Returns:
+        Dimensionless efficiencies with the order axis removed.
+    """
+    a, b = coefficients.electric, coefficients.magnetic
+    n = np.arange(1, a.shape[-1] + 1, dtype=np.float64)
+    factor = np.divide(
+        2.0,
+        x * x,
+        out=np.zeros_like(x),
+        where=coefficients.term_count > 0,
+    )
+    ext = factor * np.sum((2 * n + 1) * (a + b).real, axis=-1)
+    sca = factor * np.sum((2 * n + 1) * (abs(a) ** 2 + abs(b) ** 2), axis=-1)
+    adjacent = np.sum(
+        (n[:-1] * (n[:-1] + 2) / (n[:-1] + 1))
+        * (
+            a[..., :-1] * a[..., 1:].conj() + b[..., :-1] * b[..., 1:].conj()
+        ).real,
+        axis=-1,
+    )
+    cross = np.sum((2 * n + 1) / (n * (n + 1)) * (a * b.conj()).real, axis=-1)
+    g = np.divide(
+        2 * factor * (adjacent + cross),
+        sca,
+        out=np.zeros_like(sca),
+        where=sca > 0,
+    )
+    back = (
+        factor
+        / 2
+        * abs(np.sum((2 * n + 1) * (-1.0) ** n * (a - b), axis=-1)) ** 2
+    )
+    absorption = ext - sca
+    # Lossless absorption is exactly zero; avoid cancellation.
+    absorption = np.where(lossless, 0.0, absorption)
+    ext = np.where(lossless, sca, ext)
+    outputs = (ext, sca, absorption, g, back, ext - g * sca)
+    if any(np.any(~np.isfinite(value)) for value in outputs):
+        raise RuntimeError("Nonfinite Mie efficiencies")
+    roundoff = 64 * np.finfo(np.float64).eps
+    tolerance = roundoff * np.maximum(abs(ext), sca)
+    if (
+        np.any(absorption < -tolerance)
+        or np.any(ext < 0)
+        or np.any(abs(g) > 1 + roundoff)
+    ):
+        raise RuntimeError("Unphysical Mie efficiencies beyond roundoff")
+    ext = np.where(absorption < 0, sca, ext)
+    absorption = np.maximum(absorption, 0)
+    g = np.clip(g, -1, 1)
+    return MieEfficiencies(
+        ext, sca, absorption, g, back, ext - g * sca, sca > 0
+    )

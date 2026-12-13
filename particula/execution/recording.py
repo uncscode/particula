@@ -39,6 +39,32 @@ OBSERVABLES = {
 }
 
 
+def _statistical_identity(particles):
+    """Identify ordered dry materials and physical boxes in a history."""
+    return {
+        "dry_species": list(particles.species),
+        "box_ids": list(particles.box_ids),
+        "material_registry": list(
+            map(int, particles.boxes[0].packet["registry"])
+        ),
+    }
+
+
+def _validate_statistical_observables(state, variables):
+    """Require bulk reads and reject slot histories without stable identity."""
+    from particula.aerosol_validation import validate_aerosol_structure
+
+    validate_aerosol_structure(state.particles, state.gas, state.environment)
+    state.particles.validate_representation()
+    state.environment.__post_init__()
+    if any("slot" in OBSERVABLES[name][2] for name in variables):
+        raise ValueError("statistical histories do not have persistent slots")
+    if state.fields.specs:
+        raise NotImplementedError(
+            "statistical histories do not project custom fields"
+        )
+
+
 class Recorder:
     """Collect selected detached observations with explicit storage limits.
 
@@ -97,7 +123,8 @@ class Recorder:
         """Append one accepted native observation; equal-time resume is a no-op.
 
         All metadata, shapes and storage limits validate before append. Layout
-        changes require a new recorder; widths do not imply species order.
+        changes require a new recorder. Statistical mass densities include
+        dry materials only. Statistical slots have no persistent identity.
         """
         time = _cpu_batch.duration(time, 1)
         if self.last_time is not None:
@@ -105,46 +132,7 @@ class Recorder:
                 raise ValueError("observation time must not move backwards")
             if time == self.last_time:
                 return
-        _cpu_batch.validate(state)
-        particle = state.particles
-        metadata = {
-            "gas_names": list(state.gas.name),
-            "distribution_type": particle.distribution_type,
-            "gas_molar_mass_kg_mol": state.gas.molar_mass.tolist(),
-            "gas_partitioning": state.gas.partitioning.tolist(),
-            "radius_grid_m": (
-                None
-                if particle.radius_grid is None
-                else particle.radius_grid.tolist()
-            ),
-            "material_density_kg_m3": particle.density.tolist(),
-            "dimensions": {
-                "box": particle.n_boxes,
-                "slot": particle.masses.shape[1],
-                "material": particle.n_species,
-                "gas": len(state.gas.name),
-            },
-            "observables": {
-                name: {
-                    "unit": OBSERVABLES[name][1],
-                    "axes": ["time", *OBSERVABLES[name][2]],
-                }
-                for name in self.variables
-            },
-        }
-        metadata["population_storage"] = "extensive"
-        if "particle_population" in metadata["observables"]:
-            metadata["observables"]["particle_population"]["unit"] = (
-                "m^-1"
-                if particle.distribution_type == "continuous_pdf"
-                else "count"
-            )
-        if "particle_concentration" in metadata["observables"]:
-            metadata["observables"]["particle_concentration"]["unit"] = {
-                "particle_resolved": "count",
-                "discrete": "m^-3",
-                "continuous_pdf": "m^-4",
-            }[particle.distribution_type]
+        metadata = self._get_metadata(state)
         if self._metadata is not None and metadata != self._metadata:
             raise ValueError("observation layout or species provenance changed")
         row = {}
@@ -157,6 +145,58 @@ class Recorder:
                 raise ValueError("observations must be finite")
             row[name] = value
         self._append(time, metadata, row)
+
+    def _get_metadata(self, state):
+        """Check layout and record stable material and physical box order."""
+        from particula.particles import StatisticalParticleData
+
+        particle = state.particles
+        statistical = isinstance(particle, StatisticalParticleData)
+        if statistical:
+            _validate_statistical_observables(state, self.variables)
+        else:
+            _cpu_batch.validate(state)
+        metadata = {
+            "gas_names": list(state.gas.name),
+            "distribution_type": particle.distribution_type,
+            "gas_molar_mass_kg_mol": state.gas.molar_mass.tolist(),
+            "gas_partitioning": state.gas.partitioning.tolist(),
+            "radius_grid_m": (
+                None
+                if statistical or particle.radius_grid is None
+                else particle.radius_grid.tolist()
+            ),
+            "material_density_kg_m3": particle.density.tolist(),
+            "dimensions": {
+                "box": particle.n_boxes,
+                "slot": particle.n_particles,
+                "material": particle.n_species,
+                "gas": len(state.gas.name),
+            },
+            "observables": {
+                name: {
+                    "unit": OBSERVABLES[name][1],
+                    "axes": ["time", *OBSERVABLES[name][2]],
+                }
+                for name in self.variables
+            },
+        }
+        metadata["population_storage"] = "extensive"
+        if statistical:
+            metadata.update(_statistical_identity(particle))
+        if "particle_population" in metadata["observables"]:
+            metadata["observables"]["particle_population"]["unit"] = (
+                "m^-1"
+                if particle.distribution_type == "continuous_pdf"
+                else "count"
+            )
+        if "particle_concentration" in metadata["observables"]:
+            metadata["observables"]["particle_concentration"]["unit"] = {
+                "particle_resolved": "count",
+                "discrete": "m^-3",
+                "continuous_pdf": "m^-4",
+            }[particle.distribution_type]
+        return metadata
 
     def _append(self, time, metadata, row):
         """Append native/reduced values through one atomic boundary."""

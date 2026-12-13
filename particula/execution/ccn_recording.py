@@ -34,7 +34,10 @@ class CCNObserver:
         """Bind a frozen configuration and reserve capacity for compact rows."""
         from particula.execution.cpu_simulation import CPUSimulation
         from particula.execution.prepared import PreparedSimulation
-        from particula.execution.prepared_recording import _ready
+        from particula.execution.prepared_recording import (
+            _observation_profile,
+            _ready,
+        )
 
         if not isinstance(config, CCNConfig):
             raise TypeError("CCNObserver requires a CCNConfig")
@@ -46,15 +49,15 @@ class CCNObserver:
         if self._capacity < 1 or self._max_bytes < 1:
             raise ValueError("CCN batch_size and max_bytes must be positive")
         if isinstance(simulation, CPUSimulation):
-            p = simulation._state.particles
-            boxes, materials, distribution = (
-                p.n_boxes,
-                p.n_species,
-                p.distribution_type,
-            )
+            particles = simulation._state.particles
+            profile = _observation_profile(simulation)
+            boxes = particles.n_boxes
+            materials = particles.n_species + int(bool(profile))
+            distribution = particles.distribution_type
         elif type(simulation) is PreparedSimulation:
             with simulation._lock:
                 _ready(simulation)
+                profile = _observation_profile(simulation)
                 device_p = simulation._session.particles
                 boxes, _, materials = device_p.masses.shape
                 distribution = {1: "discrete", 3: "particle_resolved"}.get(
@@ -64,6 +67,12 @@ class CCNObserver:
             raise TypeError(
                 "CCN recording requires a CPU or prepared simulation"
             )
+        if profile:
+            distribution = "statistical_particle"
+            if config.water_index != profile["water_index"]:
+                raise ValueError(
+                    "statistical CCN requires the solver water lane"
+                )
         common, length = config.bind(boxes, materials, distribution)
         self._fixed = None
         if (
@@ -75,6 +84,7 @@ class CCNObserver:
                 common[:, None], config.saturation_ratios, length[:, None]
             )
         self._metadata = {
+            **profile,
             "schema": "equilibrium-ccn-v1",
             "configuration": asdict(config),
             "distribution_type": distribution,
@@ -212,6 +222,21 @@ def read_ccn_history(path, *, max_bytes=128 << 20):
         )
     ):
         raise ValueError("Invalid CCN units or dimension metadata")
+    if metadata["distribution_type"] == "statistical_particle":
+        from particula.execution.analysis_io import (
+            _validate_statistical_metadata,
+        )
+
+        _validate_statistical_metadata(
+            metadata,
+            {"box": metadata["boxes"], "material": metadata["materials"] - 1},
+        )
+        if (
+            config.water_index is None
+            or metadata.get("water_index") != config.water_index
+            or metadata.get("quadrature") not in ("rank", "flank", "subgroup")
+        ):
+            raise ValueError("invalid statistical CCN profile")
     config.bind(
         metadata["boxes"], metadata["materials"], metadata["distribution_type"]
     )

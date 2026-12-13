@@ -153,15 +153,30 @@ def get_population_optics(
         totals = [
             np.sum(v * arrays[-1], axis=particle_axis) for v in arrays[:5]
         ]
-        extinction, scattering = totals[:2]
+        weighted_g = np.sum(
+            arrays[1] * arrays[-2] * arrays[-1], axis=particle_axis
+        )
+    return _get_bulk_properties(totals, weighted_g)
+
+
+def _get_bulk_properties(totals, weighted_g):
+    """Normalize albedo and asymmetry after all coefficients are summed.
+
+    Args:
+        totals: Five additive optical coefficients in m⁻¹ in cross-section
+            order, with the particle axis reduced.
+        weighted_g: Sum of scattering coefficients times asymmetry (m⁻¹).
+
+    Returns:
+        PopulationOptics with masks for undefined intensive properties.
+    """
+    extinction, scattering = totals[:2]
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         albedo = np.divide(
             scattering,
             extinction,
             out=np.zeros_like(scattering),
             where=extinction > 0,
-        )
-        weighted_g = np.sum(
-            arrays[1] * arrays[-2] * arrays[-1], axis=particle_axis
         )
         bulk_g = np.divide(
             weighted_g,
