@@ -4,7 +4,11 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 from particula import Aerosol
-from particula.dynamics.optical_heating import HeatingPhysics, OpticalHeating
+from particula.dynamics.optical_heating import (
+    HeatingPhysics,
+    OpticalHeating,
+    heating_step,
+)
 from particula.execution.cpu_simulation import CPUSimulation
 from particula.gas import EnvironmentData, GasData
 from particula.gas.vapor_pressure_strategies import WaterBuckStrategy
@@ -308,3 +312,88 @@ def test_resident_failed_batch_does_not_publish(
             )
             for name, buffer in owner._extension_fields.arrays.items():
                 npt.assert_array_equal(buffer.numpy(), initial.fields[name])
+
+
+def test_passive_grey_emissivity_bounds():
+    """A passive grey surface emits at most as much as a blackbody.
+
+    OpenStax (2016), University Physics Vol. 2, §1.6, defines the
+    dimensionless emissivity on [0, 1]. The endpoints and out-of-range
+    inputs are synthetic.
+    https://openstax.org/books/university-physics-volume-2/pages/1-6-mechanisms-of-heat-transfer
+    """
+    assert HeatingPhysics(emissivity=0.0).emissivity == 0.0
+    assert HeatingPhysics(emissivity=1.0).emissivity == 1.0
+    for inadmissible in (-0.01, 1.01):
+        with pytest.raises(ValueError, match="Invalid optical heating"):
+            HeatingPhysics(emissivity=inadmissible)
+
+
+def test_radiation_warms_dry_spheres_below_the_radiative_bath():
+    """Verify signed net radiation against a manufactured warm-bath root.
+
+    OpenStax (2016), University Physics Vol. 2, Eq. 1.10, gives net
+    grey-body exchange. CODATA 2022 gives the radiation constant below.
+    The synthetic continuum spheres have no liquid
+    water. Balance sensible warming with inward radiation when the gas
+    matches the final particle temperature and the light is off.
+    https://openstax.org/books/university-physics-volume-2/pages/1-6-mechanisms-of-heat-transfer
+    https://physics.nist.gov/cgi-bin/cuu/Value?sigma
+    """
+    radii = np.array([4e-6, 8e-6])
+    target = 300.0
+    bath = 325.0
+    step = 1e-3
+    emissivity = 0.75
+    # CODATA 2022 sigma in W m^-2 K^-4, rounded to ten significant digits.
+    sigma = 5.670374419e-8
+    radiated = (
+        step * 4 * np.pi * radii**2 * emissivity * sigma * (target**4 - bath**4)
+    )
+    solute = (4 / 3) * np.pi * radii**3 * 1600
+    heat_capacity = solute * 1500
+    new, loss, ledger = heating_step(
+        radii,
+        np.zeros(2),
+        solute,
+        np.zeros(2),
+        np.zeros(2),
+        target + radiated / heat_capacity,
+        target,
+        0.0,
+        MOLAR_WATER,
+        step,
+        HeatingPhysics(emissivity=emissivity, radiation_temperature=bath),
+    )
+    npt.assert_allclose(new, target, rtol=0, atol=2e-10)
+    npt.assert_array_equal(loss, 0)
+    npt.assert_allclose(ledger[2], radiated, rtol=3e-10, atol=0)
+    npt.assert_allclose(ledger[4], -radiated, rtol=3e-10, atol=0)
+
+
+def test_optical_heating_is_invariant_to_represented_volume():
+    """Replicating the same synthetic suspension leaves intensive budgets fixed.
+
+    At fixed radius and composition the extensive transfer is the sum of
+    each per-particle transfer times its represented count. Replicating
+    count and volume by the same factor leaves the transfer per m³ fixed.
+    """
+    reference, heating = illuminated_state()
+    replica, replica_heating = illuminated_state()
+    replica.particles.population[:] *= 3
+    replica.particles.volume[:] *= 3
+    initial_gas = reference.gas.concentration.copy()
+    for state, process in ((reference, heating), (replica, replica_heating)):
+        process.advance(state, time=0.0, time_step=DT, context=None)
+    assert reference.gas.concentration[0, 1] > initial_gas[0, 1]
+    assert reference.fields[heating.energy_fields[0]][0] > 0
+    npt.assert_allclose(
+        replica.gas.concentration - initial_gas,
+        reference.gas.concentration - initial_gas,
+        rtol=3e-13,
+        atol=0,
+    )
+    for field in heating.energy_fields:
+        npt.assert_allclose(
+            replica.fields[field], reference.fields[field], rtol=3e-13, atol=0
+        )
