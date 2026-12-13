@@ -113,7 +113,8 @@ def _open_import(root: Path, manifest: dict) -> Measurement:
 def _sync(path: Path) -> None:
     if os.name == "nt" and path.is_dir():
         return
-    descriptor = os.open(path, os.O_RDONLY)
+    # Windows needs write access to flush newly created Parquet and JSON files.
+    descriptor = os.open(path, os.O_RDWR if os.name == "nt" else os.O_RDONLY)
     try:
         os.fsync(descriptor)
     finally:
