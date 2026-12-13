@@ -93,3 +93,21 @@ Prague-Suchdol example, the model overpredicts held-out 700 nm scattering
 in one sampling window and underpredicts it in another. A good fit at the
 input wavelengths can therefore coexist with error at a new wavelength.
 [Measured fits and their held-out comparisons](../../studies/validation/material-properties/optical-integration.md)
+
+## Differentiate a fixed statistical quadrature
+
+Use `get_observation_nodes` from
+`particula.particles.statistical_observations` to obtain detached wet
+spheres. For each fixed box and wavelength, pass radii, absolute complex
+indices and `nodes.population / nodes.volume[:, None]` as the number density
+weights to `BulkOpticsAdjoint`. Use contiguous Warp arrays of shape
+(group, node), with float64 radii (m) and weights (m⁻³) and vec2d indices
+(n, k). Provide one wavelength per group and repeat each box for each
+wavelength. At fixed radii and indices the derivative
+of extinction with respect to a node's number density equals its extinction
+cross section.
+
+This derivative covers the smooth homogeneous optical calculation. It
+does not propagate through the CPU node conversion, initial fit, sorting,
+regrouping, discrete particle events or CCN threshold decisions. Repeat
+the forward calculation to evaluate changes that alter those choices.

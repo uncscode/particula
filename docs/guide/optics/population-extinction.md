@@ -104,3 +104,33 @@ it is not total flux transmission through a multiply scattering cloud.
 [kg/m³], returning m²/kg with a validity mask for zero-density cases.
 
 To include light scattered back into the radiation field, continue to [solar flux through a parcel or column](solar-flux.md).
+
+## Choose a statistical optical model
+
+Use `population_optics(particles, config)` on a statistical snapshot.
+Each wet sphere contributes its cross section times its represented count
+divided by box volume. Supply `species_index` in dry material order followed
+by liquid water. The default `statistical_quadrature="rank"` retains the
+stored chemistry ranks. For a faster comparison use `"subgroup"`, which
+evaluates one mean composition and mass per subgroup. Check absorption and
+scattering separately because averaging composition can change both.
+Both statistical paths process wavelength and particle blocks and sum
+the coefficients before computing albedo and scattering-weighted asymmetry.
+The number of evaluation nodes can approach the resolved population size
+when a fit retains many distinct chemistry ranks.
+
+By default the spheres are homogeneous. For a concentric core of dry
+material 0, use `population_optics(particles, config, core_material=0)`.
+All other materials, including water, form a Lorentz–Lorenz mixed shell.
+This CPU calculation also accepts resolved particles with a species table.
+The [Aden–Kerker solution](https://doi.org/10.1063/1.1699834) matches
+electromagnetic fields at the core and outer surfaces. A vanishing core or
+shell recovers a homogeneous sphere.
+
+For coated particles the direct numerical solver requires an outer size
+parameter at most 50 and a core size parameter at least 10⁻⁵. Both use
+the surrounding medium. The imaginary part of each relative refractive
+index times the corresponding size parameter must stay at or below 30
+for the core and 3 for the shell. The solver rejects cases outside these
+bounds. Use [column radiation](solar-flux.md#heat-statistical-air-parcels)
+to translate absorption into an air heating rate.

@@ -8,6 +8,7 @@ from particula.optics.cross_sections import get_cross_sections
 from particula.optics.mie import get_mie_efficiencies
 from particula.optics.population import (
     PopulationOptics,
+    _get_bulk_properties,
     get_population_optics,
 )
 from particula.particles._population import number_density_weights
@@ -49,7 +50,7 @@ def mix_refractive_index(index, volume_fraction):
 
 @dataclass(frozen=True, init=False)
 class OpticalConfig:
-    """Prescribed optical inputs for homogeneous spheres.
+    """Prescribed sphere indices for homogeneous or layered population optics.
 
     Wavelengths are ordered vacuum wavelengths [m]. Supply an absolute
     particle index (scalar or per wavelength), or a species index table
@@ -149,6 +150,8 @@ def particle_optics(particles, config):
     for the optical calculation. Discrete and resolved sizes come from
     material mass and density. Continuous PDFs use their explicit nodes.
     """
+    if particles.distribution_type == "statistical_particle":
+        raise ValueError("use population_optics for statistical particles")
     particles.validate_representation()
     config.validate_materials(particles.n_species)
     active = particles.population > 0
@@ -185,8 +188,46 @@ def particle_optics(particles, config):
     return efficiency, get_cross_sections(efficiency, radius)
 
 
-def population_optics(particles, config) -> PopulationOptics:
-    """Evaluate live CPU particle state into (box, wavelength) results."""
+def population_optics(
+    particles, config, *, core_material=None, statistical_quadrature="rank"
+) -> PopulationOptics:
+    """Evaluate number-weighted wet optics on a CPU snapshot.
+
+    Args:
+        particles: Native population. Statistical observations integrate
+            weighted nodes, with liquid water after dry species.
+        config: OpticalConfig with absolute indices and wavelengths (m).
+        core_material: Optional material index for a concentric core. All
+            remaining materials form a Lorentz–Lorenz mixed shell. Requires
+            species indices and resolved or statistical particle masses.
+        statistical_quadrature: Use rank to retain stored chemistry variation
+            or subgroup to evaluate one mean per statistical subgroup.
+
+    Returns:
+        PopulationOptics with coefficients (m⁻¹) by box and wavelength.
+    """
+    statistical = particles.distribution_type == "statistical_particle"
+    if statistical:
+        if core_material is not None and core_material == particles.n_species:
+            raise ValueError("the statistical core must be a dry material")
+        from particula.particles.statistical_observations import (
+            get_observation_nodes,
+        )
+
+        particles = get_observation_nodes(
+            particles, quadrature=statistical_quadrature
+        )
+    elif statistical_quadrature != "rank":
+        raise ValueError(
+            "statistical quadrature requires statistical particles"
+        )
+    if statistical or core_material is not None:
+        return _get_tiled_optics(particles, config, core_material)
+    return _get_homogeneous_optics(particles, config)
+
+
+def _get_homogeneous_optics(particles, config):
+    """Reduce native homogeneous spheres over the weighted particle axis."""
     with np.errstate(over="ignore", invalid="ignore"):
         weights = number_density_weights(particles)
     if not np.all(np.isfinite(weights)):
@@ -210,3 +251,72 @@ def population_optics(particles, config) -> PopulationOptics:
     return get_population_optics(
         cross, efficiency.asymmetry, weights[:, None, :]
     )
+
+
+def _get_tiled_optics(particles, config, core_material):
+    """Limit material mixing and multipole workspace for resolved nodes.
+
+    Args:
+        particles: Resolved slots or statistical quadrature nodes.
+        config: Spectrum with vacuum wavelengths (m) and absolute indices.
+        core_material: Core column, or None for homogeneous mixing.
+
+    Returns:
+        PopulationOptics with intensities normalized after tile reduction.
+    """
+    from particula.optics.core_shell import _get_core_shell_optics
+    from particula.particles.particle_data import ParticleData
+
+    particles.validate_representation()
+    config.validate_materials(particles.n_species)
+    if particles.distribution_type != "particle_resolved":
+        raise ValueError("expected statistical or resolved particles")
+
+    def evaluate(nodes, spectrum):
+        """Sum weighted optical coefficients within one bounded tile."""
+        if core_material is None:
+            return _get_homogeneous_optics(nodes, spectrum)
+        return _get_core_shell_optics(nodes, spectrum, core_material)
+
+    active = particles.population > 0
+    radius = np.max(particles.radii, where=active, initial=0.0)
+    size = 2 * np.pi * radius * config.medium_index / config.wavelength[0]
+    if not np.isfinite(size) or size > 10000:
+        raise ValueError("size parameter exceeds the Mie domain")
+    max_order = int(np.ceil(size + 4.05 * np.cbrt(size) + 2))
+    cases = min(1024, 65536 // max_order)
+    waves = len(config.wavelength)
+    if particles.n_boxes * particles.n_particles * waves <= cases:
+        return evaluate(particles, config)
+    sums = np.zeros((6, particles.n_boxes, waves))
+    width = min(32, cases)
+    for start in range(0, waves, width):
+        band = slice(start, start + width)
+        spectrum = OpticalConfig(
+            config.wavelength[band],
+            medium_index=config.medium_index,
+            particle_index=None
+            if config.particle_index is None
+            else config.particle_index[band],
+            species_index=None
+            if config.species_index is None
+            else config.species_index[band],
+        )
+        slots = cases // len(spectrum.wavelength)
+        for box in range(particles.n_boxes):
+            for first in range(0, particles.n_particles, slots):
+                indices = (slice(box, box + 1), slice(first, first + slots))
+                nodes = ParticleData(
+                    masses=particles.masses[indices],
+                    population=particles.population[indices],
+                    charge=particles.charge[indices],
+                    density=particles.density,
+                    volume=particles.volume[box : box + 1],
+                    distribution_type="particle_resolved",
+                )
+                partial = evaluate(nodes, spectrum)
+                sums[:5, box, band] += np.stack(partial[:5])[:, 0]
+                sums[5, box, band] += (
+                    partial.scattering[0] * partial.asymmetry[0]
+                )
+    return _get_bulk_properties(sums[:5], sums[5])

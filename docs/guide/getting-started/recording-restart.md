@@ -442,3 +442,21 @@ Preserve study outputs separately from published documentation bundles. The
 [first CPU experiment](../../studies/tutorials/first_cpu_workflow.py)
 demonstrates plotting and an exact future-state check after restart; its
 publication retains compact plot data rather than full particle states.
+
+## Record a statistical population
+
+Use `Recorder.record(time, state)` on a snapshot. For a coupled prepared
+run, bind `PreparedObserver(owner, recorder, download="diagnostics")` and
+call `observer.record()` at accepted steps. Binding takes one snapshot.
+Subsequent diagnostic downloads transfer only reductions and forcing.
+The `particle_mass_density` array contains **dry** material in kg/m³ of air.
+Both recording paths exclude the separate liquid-water inventory. Check
+`metadata["science"]` for `dry_species`, `material_registry` and `box_ids`
+when matching a saved analysis to a reference.
+
+A statistical row can split, merge or receive new material. Neither download
+mode supports slot histories. `SeedCohort` and `DiameterCrossings` require
+individual resolved identities. A change in the number above a threshold
+cannot identify which particles crossed it. Custom fields lack a statistical
+projection. Keep a checkpoint for exact continuation and a snapshot for
+[additional CCN settings](../processes/ccn-retrieval.md#sample-statistical-particles).

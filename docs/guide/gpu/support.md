@@ -212,6 +212,21 @@ process adapters):
 | [`StatisticalExchange` / `WarpStatisticalExchange`](#closed-statistical-exchange) | qualified | qualified | qualified | — | — | qualified (CUDA) | qualified (in memory) |
 | [Fixed-capacity statistical cycles](prepared.md#coupled-statistical-cycles) with full-pair collisions | qualified | qualified | qualified | qualified | — | qualified (CUDA, excluding gas chemistry) | qualified |
 
+### Observing statistical particles
+
+The coupled prepared owner supports [bulk diagnostics](../getting-started/recording-restart.md#record-a-statistical-population),
+[CCN scans](../processes/ccn-retrieval.md#sample-statistical-particles),
+[homogeneous optical histories](../optics/optical-history.md#record-statistical-particle-optics)
+and [resident shortwave fluxes](../optics/solar-flux.md#heat-statistical-air-parcels)
+on Warp CPU and CUDA. Sample between accepted steps. Standalone statistical
+source, loss and coagulation owners support snapshot analysis. Select
+a coupled owner to bind live observers to those processes.
+
+Use an explicit CPU snapshot for the dry counter response, concentric
+core-shell optics and layer heating tendencies. The fixed-node optical
+adjoint covers the homogeneous optical model on Warp CPU and CUDA.
+It does not differentiate fitting or particle events.
+
 ## Closed statistical exchange
 
 `StatisticalExchange` in `particula.particles.statistical_exchange` takes

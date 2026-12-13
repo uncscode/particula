@@ -11,6 +11,7 @@ from particula.particles._statistical.condensation_shape import (
     _draw_shape_members,
     _get_node_inventory,
     _get_shape_cdfs,
+    _get_shape_size_moments,
     _sum_by_group,
     _validate_shape,
 )
@@ -347,6 +348,39 @@ def _get_exact_distributions(
         species_by_size=species_by_size,
         species_by_fraction=species_by_fraction,
     )
+
+
+def get_diameter_bin_counts(packet, edges, row_weights):
+    """Accumulate physical counts in right-closed dry diameter bins.
+
+    Difference each local CDF before weighting so abundant smaller groups
+    cannot erase the contribution of a rare large group by cancellation.
+
+    Args:
+        packet: Validated fitted, singleton or evolved statistical box.
+        edges: Increasing diameter edges (m).
+        row_weights: Physical multiplicity by occupied row.
+
+    Returns:
+        Physical particle counts for consecutive pairs of edges.
+    """
+    kind = get_packet_kind(packet)
+    if kind == "exact":
+        indices = np.searchsorted(edges, packet["target"], side="left")
+        return np.bincount(
+            indices, weights=row_weights, minlength=len(edges) + 1
+        )[1:-1]
+    weights = row_weights[packet["row"]]
+    if kind == "shape":
+        _, _, weights, cumulative, _ = _get_shape_size_moments(
+            packet, edges, weights
+        )
+    else:
+        # Omit the species axes when requesting only the number integral.
+        cumulative = _get_subgroup_cdfs(
+            packet, (edges, np.empty((0, 0))), species_weighted=False
+        )[:, : len(edges)]
+    return weights @ np.maximum(np.diff(cumulative, axis=1), 0)
 
 
 def get_packet_distributions(

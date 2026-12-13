@@ -90,7 +90,8 @@ class OpticalHistory:
             )
         return gas_names.index(self.water_vapor)
 
-    def _bind(self, boxes, distribution):
+    def _bind(self, boxes, distribution, profile):
+        """Reject continuation with a changed box, material or optical axis."""
         humidity = {}
         if self.water_vapor is not None:
             humidity["relative_humidity"] = {
@@ -103,6 +104,7 @@ class OpticalHistory:
         metadata = json.dumps(
             {
                 **self.config.metadata(),
+                **profile,
                 "version": 1,
                 "axes": ["time", "box", "wavelength"],
                 "boxes": boxes,
@@ -247,7 +249,10 @@ class OpticalObserver:
         """Allocate bounded observation storage for this owner."""
         from particula.execution.cpu_simulation import CPUSimulation
         from particula.execution.prepared import PreparedSimulation
-        from particula.execution.prepared_recording import _ready
+        from particula.execution.prepared_recording import (
+            _observation_profile,
+            _ready,
+        )
 
         if not isinstance(history, OpticalHistory) or not isinstance(
             history.config, OpticalConfig
@@ -267,8 +272,13 @@ class OpticalObserver:
         if isinstance(simulation, CPUSimulation):
             particles = simulation._state.particles
             self._water_lane = history._water_lane(simulation._state.gas.name)
-            history.config.validate_materials(particles.n_species)
-            history._bind(particles.n_boxes, particles.distribution_type)
+            profile = _observation_profile(simulation)
+            history.config.validate_materials(
+                particles.n_species + int(bool(profile))
+            )
+            history._bind(
+                particles.n_boxes, particles.distribution_type, profile
+            )
         elif type(simulation) is PreparedSimulation:
             from particula.optics.gpu.state import DeviceOpticalBatch
 
@@ -290,7 +300,10 @@ class OpticalObserver:
                         coefficient_capacity,
                         water_lane=water_lane,
                     )
-                history._bind(particles.masses.shape[0], distribution)
+                profile = _observation_profile(simulation)
+                if profile:
+                    distribution = "statistical_particle"
+                history._bind(particles.masses.shape[0], distribution, profile)
         else:
             raise TypeError(
                 "Optical recording requires CPUSimulation or PreparedSimulation"

@@ -103,3 +103,14 @@ enough for the simulated size range to bound the Mie workspace. An
 insufficient capacity raises an error when the batch is checked.
 For an independent check, save a few aerosol snapshots and reconstruct the
 [population extinction](population-extinction.md) at the same times and wavelengths.
+
+## Record statistical particle optics
+
+`OpticalObserver` records homogeneous spheres on native CPU and coupled
+prepared Warp runs. CPU sampling integrates all stored ranks. Prepared
+sampling uses the resident nodes and their solver material order, including
+the liquid-water lane. Check the recorded `quadrature`, `water_index`,
+`dry_species` and `box_ids` before comparing records. For gas-only prepared
+chemistry the resident nodes are subgroup means, even though a snapshot
+retains the full fit. Use a CPU snapshot for
+[core-shell optics](population-extinction.md#choose-a-statistical-optical-model).

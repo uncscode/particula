@@ -197,3 +197,26 @@ compares prepared transfer time across different numbers of columns.
 For particle cross sections and the population properties used in these
 layers, see [Optical calculations](index.md). To predict how an illuminated
 particle changes temperature and loses water, see [Optical heating](optical-heating.md).
+
+## Heat statistical air parcels
+
+Use `get_statistical_heating` from `particula.dynamics.statistical_heating`
+on CPU with a statistical population, an optical configuration, solar input
+and surface. Supply descending `interface_height` values in metres and
+each physical box ID once in `layer_box_ids`, top first. Supply volumetric
+air `heat_capacity` (J m⁻³ K⁻¹) in storage order. The model assumes one
+uniform aerosol layer per box with immediate local heat transfer to air.
+
+Fluxes follow the interfaces. The loss of net downward flux across each
+layer, integrated over wavelength and divided by layer thickness, gives
+`power_density` (W/m³). Both power and `temperature_rate` (K/s) follow
+box storage order. For explicit feedback between CPU cycles, pass
+`temperature=temperature + dt * result.temperature_rate` to
+`update_statistical_forcing`, with the forcing interval `dt` in seconds.
+Refresh any prescribed saturation ratios consistently with the updated
+temperature. The calculation leaves the snapshot unchanged. It does not
+track individual droplet temperatures or evaporate water.
+
+For homogeneous spheres on a coupled prepared owner, `ResidentShortwave`
+uses live weighted nodes on Warp CPU or CUDA. Its `box_indices` are
+positional indices. Map physical IDs to those positions before binding.
