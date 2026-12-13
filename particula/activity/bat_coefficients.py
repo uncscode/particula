@@ -85,5 +85,5 @@ def get_bat_fit_coefficient(
     ) + fit_values_array[2] * np.exp(fit_values_array[3] * molar_mass_ratio)
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 coefficients_c = _deprecated_alias("coefficients_c", get_bat_fit_coefficient)

@@ -58,7 +58,7 @@ from particula.box_process import BoxProcess, FunctionProcess, BoxContext
 import logging
 from particula.logger_setup import setup
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 
 # Libraries leave logging configuration and output destinations to callers.
 logger = logging.getLogger("particula")

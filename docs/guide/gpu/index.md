@@ -8,7 +8,7 @@ available for manual resource control.
 
 ## Install Warp for your project
 
-For **0.5.0 and later, once published**, add Warp to the research profile
+For **Particula 0.5.0 or later**, add Warp to the research profile
 in the environment where you will run the simulation.
 
 ```bash
@@ -18,7 +18,7 @@ python -m pip install "particula[standard,gpu]>=0.5.0"
 Use `particula[gpu]>=0.5.0` for a minimal installation or
 `particula[full,gpu]>=0.5.0` for archive readers too. From a development
 checkout, use `python -m pip install -e ".[standard,gpu]"`.
-The current [0.4.1 release](../getting-started/installation/index.md)
+The [0.4.1 release](../getting-started/installation/index.md)
 already includes Warp.
 
 Prepared execution and direct kernels need Warp even for `device="cpu"`.

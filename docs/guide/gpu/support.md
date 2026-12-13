@@ -4,7 +4,7 @@ Use [prepared simulations](prepared.md) for the native CPU aerosol → resident
 CUDA computation → CPU analysis workflow. Direct kernels and the concrete
 resident interfaces remain available for callers who need explicit resource
 control. [Install the GPU extra](index.md#install-warp-for-your-project)
-for Warp CPU and CUDA execution on the development checkout or from 0.5.0.
+for Warp CPU and CUDA execution with Particula 0.5.0 or later.
 The 0.4.1 release includes Warp by default. A CUDA request requires an
 available device and compatible driver. There is no automatic CPU fallback.
 

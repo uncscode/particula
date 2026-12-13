@@ -86,7 +86,7 @@ def get_molar_mass_from_ratio(
     return molar_mass
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 to_molar_mass_ratio = _deprecated_alias(
     "to_molar_mass_ratio", get_molar_mass_ratio
 )

@@ -116,7 +116,7 @@ def _calculate_blending_weights(
     return blending_weights
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 bat_blending_weights = _deprecated_alias(
     "bat_blending_weights", get_bat_blending_weights
 )

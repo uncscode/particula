@@ -289,7 +289,7 @@ def _calculate_gibbs_mix_single(
     return gibbs_mix, derivative_gibbs
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 gibbs_of_mixing = _deprecated_alias(
     "gibbs_of_mixing", get_bat_excess_gibbs_energy_and_derivative
 )

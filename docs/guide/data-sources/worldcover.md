@@ -8,7 +8,7 @@ Where might exposed land supply dust west of Phoenix, Arizona? In a small area n
 
 ## Select and retain the 2021 classification
 
-From the development checkout, run `python -m pip install -e ".[terrain]"` to read the GeoTIFFs. The 0.4.1 release predates the WorldCover reader. The map is available without an archive account. Specify the bounding box as west, south, east and north in decimal degrees. This box fits inside one three-degree tile. The archive also contains a 2020 map made with a different classification algorithm, so keep the observation year and algorithm version with the data. [WorldCover access and versions](https://esa-worldcover.org/en/data-access)
+To read the GeoTIFFs, run `python -m pip install "particula[terrain]>=0.5.0"`. The 0.4.1 release predates the WorldCover reader. The map is available without an archive account. Specify the bounding box as west, south, east and north in decimal degrees. This box fits inside one three-degree tile. The archive also contains a 2020 map made with a different classification algorithm, so keep the observation year and algorithm version with the data. [WorldCover access and versions](https://esa-worldcover.org/en/data-access)
 
 ```python
 from particula.data.sources import download_worldcover, search_worldcover, verify_download

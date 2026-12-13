@@ -12,6 +12,13 @@ measurements and field observations.
 | Import counter logs and mobility spectra, compare sampling windows, and replay a calibrated product | [Instrument measurements](https://particula.science/guide/data-model/measurements/) · [Campaign alignment](https://particula.science/guide/data-model/measurement-collections/) · [Calibration and processing](https://particula.science/guide/data-model/measurement-processing/) |
 
 <!-- RECENT_NEWS_START -->
+## Recent news
+
+- **Particula 0.5.0** introduces [installation profiles](https://particula.science/guide/getting-started/installation/).
+  Start with `python -m pip install "particula[standard]>=0.5.0"` for aerosol
+  research. Bare installs use the native CPU library. Add `gpu` for Warp.
+  The guide includes a 0.4.1 fallback if your package index lacks 0.5.0.
+
 <!-- RECENT_NEWS_END -->
 
 ## Installation

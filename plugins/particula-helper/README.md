@@ -33,7 +33,8 @@ See the [installation and compatibility guide](https://particula.science/guide/a
 Reuse the user's selected Python 3.12+ environment. For a fresh installation,
 follow [local setup](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/local-setup.md) to inspect driver visibility,
 choose a profile and verify the result. The starter `requirements.txt` requests
-`particula[standard]>=0.5.0` once published. While using 0.4.x, install
+`particula[standard]>=0.5.0`. If your index only offers 0.4.1 or the project
+requires 0.4.x, install
 `python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm`
 in a compatible new environment. The older wheel requires Warp.
 

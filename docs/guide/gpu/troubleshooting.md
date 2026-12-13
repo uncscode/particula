@@ -2,7 +2,7 @@
 
 ## Check the Python environment
 
-Run `particula doctor` in the development checkout or from 0.5.0. If Warp
+Run `particula doctor` with Particula 0.5.0 or later. If Warp
 is missing, [add the GPU extra](index.md#install-warp-for-your-project).
 A successful Warp import only verifies that Python can load it. Use the
 checks below to test device visibility and execution separately. On 0.4.1,

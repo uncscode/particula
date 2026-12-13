@@ -1,4 +1,4 @@
-"""Verify the old activity names forward with the 0.5.0 removal warning."""
+"""Verify the old activity names forward with a deprecation warning."""
 
 from importlib import import_module
 
@@ -145,8 +145,7 @@ def test_deprecated_activity_name_warns_and_forwards(
         result = old(*args, **kwargs)
     assert len(caught) == 1
     assert str(caught[0].message) == (
-        f"{old_name} is deprecated and will be removed in Particula 0.5.0. "
-        f"Use {new_name} instead."
+        f"{old_name} is deprecated. Use {new_name} instead."
     )
     assert caught[0].filename == __file__
     assert_equal(result, expected)

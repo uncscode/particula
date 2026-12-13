@@ -12,8 +12,7 @@ _R = TypeVar("_R")
 def _warn_renamed(legacy_name: str, replacement_name: str) -> None:
     """Warn at the site that called the deprecated activity function."""
     warnings.warn(
-        f"{legacy_name} is deprecated and will be removed in Particula 0.5.0. "
-        f"Use {replacement_name} instead.",
+        f"{legacy_name} is deprecated. Use {replacement_name} instead.",
         DeprecationWarning,
         stacklevel=3,
     )
@@ -31,8 +30,5 @@ def _deprecated_alias(
         return replacement(*args, **kwargs)
 
     wrapper.__name__ = wrapper.__qualname__ = legacy_name
-    wrapper.__doc__ = (
-        f"Deprecated alias for ``{replacement_name}``. "
-        "Scheduled for removal in Particula 0.5.0."
-    )
+    wrapper.__doc__ = f"Deprecated alias for ``{replacement_name}``."
     return wrapper

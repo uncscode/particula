@@ -53,8 +53,8 @@ The functional API returns both activities, both mass fractions and both activit
 ### Activity function names
 
 Use the `get_` names in new code. The old names forward to the same
-calculations and emit a `DeprecationWarning` when called. They are scheduled
-for removal in Particula **0.5.0**.
+calculations and emit a `DeprecationWarning` when called. Particula 0.5.0
+retains these aliases for existing scripts.
 
 | Old name | Replacement |
 | --- | --- |

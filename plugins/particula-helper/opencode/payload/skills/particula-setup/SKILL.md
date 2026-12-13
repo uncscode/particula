@@ -11,8 +11,8 @@ description: "Set up and inspect a local Particula Python environment; use for i
    missing plotting dependency can leave a working core install with
    `starter_ready` false. Preserve the user's environment and constraints.
 2. Read `../../references/local-setup.md` for the release check, commands and
-   current 0.4.x fallback. For a new research environment choose
-   `particula[standard]>=0.5.0` once published. Before installation run the
+   0.4.1 fallback. For a new research environment choose
+   `particula[standard]>=0.5.0` when available. Before installation run the
    Helper doctor with `--preinstall` in the target environment. For an explicit
    CPU request use `--cpu-only` instead. Choose `standard,gpu` for a compatible
    visible NVIDIA device and a workload that can use it. A restricted probe

@@ -131,7 +131,7 @@ def get_bat_activity_coefficients(
     )
 
 
-# Compatibility aliases scheduled for removal in Particula 0.5.0.
+# Deprecated compatibility aliases
 bat_activity_coefficients = _deprecated_alias(
     "bat_activity_coefficients", get_bat_activity_coefficients
 )

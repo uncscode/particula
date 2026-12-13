@@ -8,13 +8,14 @@ project environment with Python 3.12.
 uv venv --python 3.12 .venv
 ```
 
-For **0.5.0 and later, once published**, install the recommended research profile.
+For **Particula 0.5.0 or later**, install the recommended research profile.
 
 ```bash
 uv pip install --python .venv "particula[standard]>=0.5.0"
 ```
 
-For **the current PyPI release (0.4.1)**, use this command instead.
+If your project needs **0.4.x** or your package index does not yet
+offer 0.5.0, use this command instead. It also installs Warp.
 
 ```bash
 uv pip install --python .venv "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
@@ -40,6 +41,6 @@ upgrading a project that uses Warp. Remove Particula with
 
 ## Work from a checkout
 
-To try the development research profile, run
+To install the research profile from source, run
 `uv pip install --python .venv -e ".[standard]"` from the checkout root.
 For test tools, see the [contributor setup](../../../contribute/setup.md).
