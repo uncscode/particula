@@ -2862,6 +2862,21 @@
     ],
     "full_canvas": true
   },
+  "sakurajima-ash": {
+    "title": "How much ash can a falling particle collect at Sakurajima?",
+    "source": "docs/studies/literature/sakurajima-ash/plot.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/sakurajima-ash/analysis.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/sakurajima-ash/analysis.zip": "analysis.zip"
+    },
+    "invoke": "run_example(vector=True)",
+    "full_canvas": true
+  },
   "titos-snow": {
     "title": "How viewing angle and solar angle change the snow comparison",
     "source": "docs/studies/literature/titos-snow/plot.py",

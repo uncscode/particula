@@ -1,0 +1,30 @@
+# The event A ground tape overpredicts coarse laser crossings if all footprints retain their airborne sizes
+
+During the minute that the event A ground tape was open, six footprints measured 250 to less than 400 µm when we included both dark and midgrey deposits. Their number per unit area would give 46 crossings of the laser disdrometer. The disdrometer recorded five valid crossings on the campaign clock that agrees with published Fig. 3. Matching 441 timestamped campaign detections to S2 gives an elapsed-time origin of 14:03:17.748 JST. A longer archive export identifies the same objects 460.252 s later and gives four valid crossings in the tape minute. The discrepancy challenges using the broad mask as a census of intact airborne objects for event A. The same mapping gives 76 crossings against 80 in dry event B. In C its agreement depends on the ground clock. [Thivet et al., Figs. 3 and 6](https://doi.org/10.1038/s41598-026-45460-x) · [S5 ground-tape images, pp. 9–10, 35–36 and 65–66](https://static-content.springer.com/esm/art%3A10.1038%2Fs41598-026-45460-x/MediaObjects/41598_2026_45460_MOESM5_ESM.pdf) · [LPM clock and filtering](ground.md)
+
+| Ground tape, JST | Counted tape area (mm²) | 250–<400 µm footprints | Beam-equivalent count (counting-only 95% interval on mean) | Valid laser crossings | Raw crossings |
+|---|---:|---:|---:|---:|---:|
+| A, 14:55–14:56 | 592 | 6 | 46.2 (17.0–100.6) | 5 / 4 (short / long campaign export) | 5 / 5 |
+| B, 10:05–10:20 | 422 | 7 | 75.7 (30.4–155.9) | 80 (campaign), 77 (figure) | 87 / 84 |
+| C, 13:11–13:15 | 618 | 11 | 81.1 (40.5–145.2) | 182 (campaign), 87 (figure) | 210 / 95 |
+
+The comparison uses simultaneous ground windows and scales counts by the ratio of instrument areas. We used the standard Thies beam dimensions, 228 × 20 mm, giving a nominal 4560 mm². A 2% change in this area changes the predicted count by 2%. Event A's six deposits occur across all four quarters of the field (2, 1, 2 and 1). Before the campaign records were matched, a histogram-based time reconstruction gave five A crossings and a session-start assumption gave three. Shifting the histogram reconstruction by ±60 seconds gave 3–9. Both directly matched A archive clocks preserve the large tape–beam discrepancy. For C, the campaign archive and the Fig. 3 reconstruction differ by about 231 seconds, spanning an intense change in the ground count rate. The nominal session-start assumption would give 91 and 72 crossings in B and C, respectively. The tape and beam intercepted different particles at nearby points. Spatial clustering, rebound, spreading, coincidence, size response and sampling times can therefore contribute to the discrepancy. [Beam geometry and unit-to-unit variation](https://hess.copernicus.org/articles/22/2811/2018/) · [Sakurajima LPM methods](https://doi.org/10.1038/s41598-022-08711-1) · Clock estimates and sensitivities (`ground-plate.csv`)
+
+## Accounting for spread improves the A comparison but changes transfer to B and C
+
+Applying the three diameter factors already used in the airborne calculation shows how easily a footprint can move between size classes. Event B changes in the opposite direction from A at smaller intact-to-footprint diameter ratios because larger deposits enter the target interval. These records give no universal diameter correction. [Airborne footprint inversion](plate.md) · All event, mask, diameter and clock scenarios (`ground-plate.csv`)
+
+| Fixed response scenario | A beam-equivalent crossings | B | C |
+|---|---:|---:|---:|
+| Dark and midgrey, intact diameter = footprint diameter | 46.2 | 75.7 | 81.1 |
+| Dark and midgrey, intact diameter = 0.75 × footprint diameter | 7.7 | 140.6 | 125.4 |
+| Dark and midgrey, intact diameter = 0.50 × footprint diameter | 0 | 151.4 | 59.0 |
+| Dark only, intact diameter = footprint diameter | 7.7 | 0 | 22.1 |
+
+With equal homogeneous flux and perfect detection in both devices, two independent Poisson counts conditional on their combined count split binomially in proportion to sampled area. For A the two-sided exact probability of a split at least as discrepant as six tape deposits and five beam crossings is 0.00063. This tests the combined observation assumptions. It cannot identify a capture probability or fit an impact-spreading factor. Broad mask and unit diameter agree with B under either clock. The C tape gives 81 beam-equivalent crossings, close to 87 on the Fig. 3 clock but fewer than half the 182 on the campaign clock. The ground test consequently qualifies the optimistic A airborne joint size–speed result, which depends on treating a few large patches as intact dense projectiles. Whether the ground response applies to the elevated sampler remains unknown. Exact conditional tests (`ground-plate.csv`)
+
+**Image registration and replay.** We repeated the UAS mask and scale procedure independently for each ground overview. All three raw images have a 1000 µm bar. Matching raw-image and mask centroids gave 122, 61 and 135 matched deposits, respectively, with median errors of 0.60–0.64 original pixels. The positive count is the number of connected objects whose area-equivalent diameter lies within 250, 400) µm after applying the stated factor and whose centroid meets the original 100-pixel edge guard. The table uses a half-open diameter range. Counts at exactly 400 µm are tabulated separately for each clock. The interval in the first table rescales exact Poisson limits on the tape count alone. The binomial comparison allows counting variation in both instruments. Dark plus midgrey thresholds 180 and 210 give the same counts for the unit diameter scenario. [Extraction and comparisons (`ground_plate.py`)
+
+Run `python ground.py`, then `python ground_plate.py /path/to/S5.pdf` from the replay directory. It uses NumPy, SciPy, Pillow, Polars, the archive’s `ground.py` and `coarse_plate.py`, and Poppler's `pdfimages`. The input is the same archived S5 PDF verified in the [airborne-plate replay](plate.md). The sole output is `ground-plate.csv`.
+
+[Return to the Sakurajima study](index.md) · [Download the scripts and regenerate the tables](replay.md)
