@@ -4801,6 +4801,38 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
+      "title": "Track statistical particles between two boxes",
+      "topic": "representations-construction",
+      "also": [
+        "cpu",
+        "losses-dilution"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "statistical-particle-exchange",
+        "runs": [
+          "statistical-particle-exchange"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/data-model/construction.md",
+            "label": "How to use this"
+          },
+          {
+            "target": "docs/guide/getting-started/recording-restart.md",
+            "label": "How to use this"
+          },
+          {
+            "target": "docs/guide/processes/dilution.md",
+            "label": "How to use this"
+          }
+        ]
+      }
+    },
+    {
       "source": "docs/studies/tutorials/first_cpu_workflow.py",
       "title": "Run, save and resume a closed aerosol growth experiment",
       "topic": "cpu",

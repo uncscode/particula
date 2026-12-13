@@ -152,6 +152,51 @@ class Aerosol(Generic[_ParticleT]):
         """
         validate_aerosol_structure(particles, gas, environment)
         particles.validate_representation()
+        self._bind_data(particles, gas, environment)
+
+    @staticmethod
+    def _from_restored_statistical(
+        particles: StatisticalParticleData,
+        gas: GasData,
+        environment: EnvironmentData,
+    ) -> "Aerosol[StatisticalParticleData]":
+        """Bind the newly validated result of a statistical layout restore.
+
+        Only the prepared snapshot path may pass its detached restore result
+        here, before exposing it to any caller. The restore loop checks the
+        boxes as it computes their moments. Rebuilding those moments during
+        ordinary construction would repeat the full diameter quadrature.
+
+        Args:
+            particles: Freshly restored and validated statistical boxes.
+            gas: Detached gas data in the prepared species order.
+            environment: Detached forcing for the same boxes.
+
+        Returns:
+            An independent CPU snapshot with empty extension fields.
+
+        Raises:
+            ValueError: The container dimensions disagree.
+        """
+        validate_aerosol_structure(particles, gas, environment)
+        snapshot: Aerosol[StatisticalParticleData] = Aerosol.__new__(Aerosol)
+        snapshot._fields = None
+        snapshot._bind_data(particles, gas, environment)
+        return snapshot
+
+    def _bind_data(
+        self, particles: _ParticleT, gas: GasData, environment: EnvironmentData
+    ) -> None:
+        """Check extension fields before publishing a validated triple.
+
+        Args:
+            particles: Validated particle representation.
+            gas: Gas data matching the particles and environment.
+            environment: Forcing with compatible box and gas axes.
+
+        Raises:
+            ValueError: Existing extension fields do not match the layout.
+        """
         dimensions = field_dimensions(particles, gas)
         fields = self._fields
         if fields is None or not fields.specs:

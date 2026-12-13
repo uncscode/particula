@@ -118,6 +118,14 @@ def main():
                 timestep=1.0,
                 updraft=1.0,
             )
+    # Exercise the fitted representation with and without Warp installed.
+    exchange = runpy.run_path(
+        str(
+            TUTORIAL.parent
+            / "building-an-aerosol/statistical_particle_exchange.py"
+        )
+    )
+    exchange["simulate"]()
     tutorial = runpy.run_path(str(TUTORIAL))
     report = tutorial["simulate"](directory)
     initial, _ = tutorial["build_case"]()

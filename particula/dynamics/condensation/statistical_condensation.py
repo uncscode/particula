@@ -398,6 +398,7 @@ class StatisticalCondensationLayout:
         particles.capacity = self.template.capacity
         particles.buffer_capacity = self.template.buffer_capacity
         particles.box_ids = self.template.box_ids
+        particles._validate_population(boxes_validated=True)
         return particles
 
     def get_row_rates(self, rates):

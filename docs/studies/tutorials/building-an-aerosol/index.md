@@ -16,4 +16,5 @@ Begin with the population measure. Per-particle mass, number density, and repres
 - [Change a model state without losing its meaning](native_state_access.py)
 - [Gas and environment](gas/index.md)
 - [Particle populations](particles/index.md)
+- [Track statistical particles between two boxes](statistical_particle_exchange.py)
 <!-- STUDY_LIST_END -->

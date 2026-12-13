@@ -398,6 +398,18 @@ class StatisticalParticleData:
             ValueError: Box IDs, materials, capacities, volumes or any packet
                 field violate the statistical storage contract.
         """
+        self._validate_population(boxes_validated=False)
+
+    def _validate_population(self, *, boxes_validated):
+        """Check shared metadata and consistency across statistical boxes.
+
+        Args:
+            boxes_validated: True only when the restore loop has already
+                checked each detached box, including physical multiplicities.
+
+        Raises:
+            ValueError: Invalid metadata, box state or material ordering.
+        """
         if (
             not self.boxes
             or not self.species
@@ -439,7 +451,10 @@ class StatisticalParticleData:
         ):
             raise ValueError("box IDs must be distinct nonnegative integers")
         for box in self.boxes:
-            box.validate(self.n_species, self.capacity, self.buffer_capacity)
+            if not boxes_validated:
+                box.validate(
+                    self.n_species, self.capacity, self.buffer_capacity
+                )
             if not all(
                 np.array_equal(
                     box.packet[field_name], self.boxes[0].packet[field_name]

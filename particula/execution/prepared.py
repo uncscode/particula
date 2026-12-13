@@ -28,6 +28,9 @@ from particula.execution.prepared_types import (
     SimulationDiagnostics,
     StatisticalPipelineCheckpoint,
 )
+from particula.particles.statistical_particle_data import (
+    StatisticalParticleData,
+)
 
 
 class PreparedSimulation:
@@ -519,13 +522,17 @@ class PreparedSimulation:
                 "prepared nucleation failed; dependent work stopped"
             )
 
-    def snapshot(self) -> Aerosol:
+    def snapshot(self) -> Aerosol | Aerosol[StatisticalParticleData]:
         """Download detached native CPU state, preserving names and measures.
 
         Snapshot arrays never alias initial state, resident state, or earlier
         snapshots, including when explicitly targeting Warp CPU. Derived vapor
         pressure and random streams belong to execution/checkpoint state rather
         than the CPU aerosol schema.
+
+        Returns:
+            An independent aerosol with the original particle representation.
+            Fitted statistical particles retain their rows and material order.
         """
         from particula.gpu.conversion import (
             from_warp_environment_data,
@@ -539,6 +546,14 @@ class PreparedSimulation:
                 particles = from_warp_particle_data(
                     self._session.particles, sync=False
                 ).copy()
+                gas = from_warp_gas_data(
+                    self._session.gas,
+                    name=list(self._session.metadata.gas_names),
+                    sync=False,
+                ).copy()
+                environment = from_warp_environment_data(
+                    self._session.environment, sync=False
+                ).copy()
                 if self._pipeline is not None:
                     particles = self._pipeline.restore(
                         particles, self.simulated_time
@@ -550,13 +565,16 @@ class PreparedSimulation:
                         # Gas-only chemistry never advances a particle clock.
                         particles = layout.template.copy()
                     else:
-                        particles = layout.restore(
+                        restored = layout.restore(
                             particles,
                             self.simulated_time,
                             allow_retirement=any(
                                 plan.family == "condensation"
                                 for plan in self._plans
                             ),
+                        )
+                        return Aerosol._from_restored_statistical(
+                            restored, gas, environment
                         )
                     fields = None
                 else:
@@ -568,14 +586,8 @@ class PreparedSimulation:
                 return Aerosol(
                     fields=fields,
                     particles=particles,
-                    gas=from_warp_gas_data(
-                        self._session.gas,
-                        name=list(self._session.metadata.gas_names),
-                        sync=False,
-                    ).copy(),
-                    environment=from_warp_environment_data(
-                        self._session.environment, sync=False
-                    ).copy(),
+                    gas=gas,
+                    environment=environment,
                 )
 
     def diagnostics(self) -> SimulationDiagnostics:

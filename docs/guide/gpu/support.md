@@ -188,29 +188,56 @@ resolved storage.
 
 ## Statistical particle capability matrix
 
-The tracked capability matrix (`particula.particles._statistical.capabilities`)
-is kept synchronized with preflight guards (`_reject_statistical_dynamics` and
-process adapters):
+Choose a process and execution mode together. **Qualified** applies to the
+configuration named in the row. **Explicitly rejected** means preflight
+refuses the configuration. **Pending** means qualification is incomplete.
+A dash means that the operation does not apply to this path.
+
+CPU uses native NumPy. Warp CPU and CUDA use Warp kernels. Prepared refers
+to a device owner. Capture requires CUDA. A checkpoint
+continues the corresponding solver and its random streams. An observation
+between steps is separate from capture and restart.
 
 | Process & strategy | CPU | Warp CPU | CUDA | Prepared | Adaptive | Capture | Checkpoint |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `StatisticalParticleData` / `to_warp_statistical_particles` | qualified | qualified | qualified | — | — | pending | qualified |
-| `StatisticalParticleTransport` / `WarpStatisticalParticleTransport` | qualified | qualified | qualified | — | — | pending | qualified |
-| `MassCondensation(CondensationIsothermal)` | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
+| `StatisticalParticleData / to_warp_statistical_particles` | qualified | qualified | qualified | — | — | pending | qualified |
+| `StatisticalParticleTransport / WarpStatisticalParticleTransport` | qualified | qualified | qualified | — | — | pending | qualified |
+| `MassCondensation(CondensationIsothermal)` | qualified | qualified | qualified | qualified | — | qualified | qualified |
 | `MassCondensation(CondensationIsothermalStaggered)` | qualified | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
-| `MassCondensation(CondensationLatentHeat)` | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
-| `CondensationODE` / `GPUCondensationODE` / `GPUResidentCondensation` | qualified | qualified | qualified | — | qualified | qualified (resident) | qualified |
-| `StatisticalParcelHandoff` (`ParcelRK23`, `ParcelROS3`) | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
-| Standalone `Coagulation` (`particle_resolved` kernels: `full_pairs`; Brownian `size_first`) | qualified | qualified | qualified | qualified | qualified (subcycling) | explicitly rejected | qualified |
-| `Coagulation` (`discrete`/`continuous_pdf` or non-Brownian `size_first`) | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
-| Standalone `Nucleation`, `WallLoss`, `Dilution` | qualified | qualified | qualified | qualified (single process) | — | explicitly rejected | qualified |
-| `GasChemistry` (RK23 or ROS3) | qualified | qualified | qualified | qualified | qualified | explicitly rejected | qualified |
-| [`StatisticalChemistry`](../processes/resolved-chemistry.md#use-statistical-particles) (RK23) | qualified | qualified | qualified | qualified | qualified | qualified (CUDA) | qualified |
-| [`advance_statistical_ions`](prepared.md#ions-with-statistical-particles) (LF2013) | qualified | qualified | qualified | — | — | — | — |
+| `MassCondensation(CondensationLatentHeat)` | qualified | qualified | qualified | qualified | — | qualified | qualified |
+| `CondensationODE / GPUCondensationODE / GPUResidentCondensation` | qualified | qualified | qualified | — | qualified | qualified | qualified |
+| `StatisticalParcelHandoff(ParcelRK23 / ParcelROS3)` | qualified | explicitly rejected | qualified | — | qualified | qualified | pending |
+| `Coagulation(particle_resolved kernels — full_pairs; Brownian size_first)` | qualified | qualified | qualified | qualified | qualified | explicitly rejected | qualified |
+| `Coagulation(discrete/continuous_pdf or non-Brownian size_first)` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | explicitly rejected | explicitly rejected |
+| `Nucleation` | qualified | qualified | qualified | qualified | — | explicitly rejected | qualified |
+| `WallLoss` | qualified | qualified | qualified | qualified | — | explicitly rejected | qualified |
+| `Dilution` | qualified | qualified | qualified | qualified | — | explicitly rejected | qualified |
+| `GasChemistry (RK23 or ROS3)` | qualified | qualified | qualified | qualified | qualified | explicitly rejected | qualified |
+| `StatisticalChemistry (RK23)` | qualified | qualified | qualified | qualified | qualified | qualified | qualified |
+| `advance_statistical_ions (LF2013)` | qualified | qualified | qualified | — | — | — | — |
 | `Equilibria` | explicitly rejected | explicitly rejected | explicitly rejected | explicitly rejected | — | — | — |
-| [`StatisticalChemistry` with `MassCondensation`](../processes/resolved-chemistry.md#combine-chemistry-and-condensation) | qualified | qualified | qualified | qualified | — | qualified (CUDA) | qualified |
-| [`StatisticalExchange` / `WarpStatisticalExchange`](#closed-statistical-exchange) | qualified | qualified | qualified | — | — | qualified (CUDA) | qualified (in memory) |
-| [Fixed-capacity statistical cycles](prepared.md#coupled-statistical-cycles) with full-pair collisions | qualified | qualified | qualified | qualified | — | qualified (CUDA, excluding gas chemistry) | qualified |
+| `StatisticalChemistry + MassCondensation` | qualified | qualified | qualified | qualified | — | qualified | qualified |
+| `StatisticalExchange / WarpStatisticalExchange` | qualified | qualified | qualified | — | — | qualified | qualified |
+| `Fixed-step statistical endpoints with full-pair collisions` | qualified | qualified | qualified | qualified | — | qualified | qualified |
+| `Bulk, CCN and homogeneous optics in coupled cycles` | qualified | qualified | qualified | qualified | — | — | — |
+| `Dry counter, concentric spheres and air heating` | qualified | — | — | — | — | — | — |
+| `SeedCohort / DiameterCrossings` | explicitly rejected | — | — | — | — | — | — |
+
+Read standalone processes and coupled cycles separately. For example,
+standalone dilution cannot be captured, but a supported fixed-step cycle
+with dilution can. Standalone coagulation supports subcycling. The
+[fixed-step coupled cycle](prepared.md#coupled-statistical-cycles) requires
+full-pair collisions. Adding gas chemistry to that cycle disables capture.
+The adaptive condensation capture entry applies to the resident solver.
+[WarpStatisticalExchange](#closed-statistical-exchange) resumes in memory
+on the same device. For disk restart with exchange on CPU, checkpoint
+the [whole simulation](../getting-started/recording-restart.md#statistical-cpu-cycles).
+
+For reactive runs, check [statistical chemistry](../processes/resolved-chemistry.md#use-statistical-particles),
+[condensation coupling](../processes/resolved-chemistry.md#combine-chemistry-and-condensation)
+and [free ion inventories](prepared.md#ions-with-statistical-particles).
+Check support before building a long run. A successful fit alone cannot
+establish that all selected processes can advance that representation.
 
 ### Observing statistical particles
 
