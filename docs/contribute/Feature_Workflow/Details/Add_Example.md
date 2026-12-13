@@ -6,7 +6,11 @@ workload of scientific simulations and record their longer runtime explicitly.
 
 ## Native construction and process ownership
 
-Install the repository checkout (`python -m pip install -e ".[extra]"`).
+Use the [documentation environment](../../documentation.md#check-the-change)
+to refresh and capture example outputs. Also run the downloaded script in
+a clean research environment with its declared requirements. From the
+checkout root, `python -m pip install -e ".[standard]"` covers ordinary
+CPU studies. Add `gpu` for Warp examples and `thermo` for property lookup.
 Construct native `Aerosol` from `ParticleData`, `GasData`
 and `EnvironmentData`; use process-owned physics and explicit species maps.
 Start with [native state access and replacement](../../../guide/data-model/ownership.md)

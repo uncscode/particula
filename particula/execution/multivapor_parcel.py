@@ -11,7 +11,6 @@ from dataclasses import asdict, dataclass, fields
 from time import perf_counter
 
 import numpy as np
-import warp as wp
 
 from particula import __version__
 from particula.dynamics.multivapor_parcel import (
@@ -21,7 +20,7 @@ from particula.dynamics.multivapor_parcel import (
     multivapor_trajectory,
 )
 from particula.dynamics.parcel import ParcelRK23, ParcelROS3
-from particula.execution import _multivapor_parcel_kernels as k
+from particula.execution._warp_runtime import require_warp
 from particula.execution.archive import read_archive, write_archive
 from particula.particles.prepared_activity import provider_identity
 from particula.util.constants import STANDARD_GRAVITY
@@ -105,6 +104,12 @@ class ResidentMultiVaporParcel:
             or not np.isfinite(updraft)
         ):
             raise ValueError("invalid output timestep or constant updraft")
+        # Importing the checkpoint types must also work in a CPU-only study.
+        wp = require_warp()
+        from particula.execution import _multivapor_parcel_kernels
+
+        self._wp = wp
+        self._kernels = _multivapor_parcel_kernels
         self.device = wp.get_device(device)
         if not self.device.is_cuda or not wp.is_conditional_graph_supported():
             raise ValueError(
@@ -218,12 +223,12 @@ class ResidentMultiVaporParcel:
         )
 
     def _launch(self, kernel, n, *inputs):
-        wp.launch(kernel, dim=n, inputs=list(inputs), device=self.device)
+        self._wp.launch(kernel, dim=n, inputs=list(inputs), device=self.device)
 
     def _unpack(self, state, stage):
         p = self.initial
         self._launch(
-            k.unpack,
+            self._kernels.unpack,
             1,
             state,
             self._m0,
@@ -245,7 +250,7 @@ class ResidentMultiVaporParcel:
 
     def _fluxes(self):
         self._launch(
-            k.fluxes,
+            self._kernels.fluxes,
             self.nclass,
             self.pressure,
             self.temp,
@@ -275,7 +280,7 @@ class ResidentMultiVaporParcel:
             self.masses, self._counts, self.temp, self.invalid, stage=stage
         )
         self._launch(
-            k.hydro,
+            self._kernels.hydro,
             1,
             self.pressure,
             self.temp,
@@ -289,7 +294,7 @@ class ResidentMultiVaporParcel:
         self._fluxes()
         if hybrid and not linearize:
             self._launch(
-                k.flux_guard,
+                self._kernels.flux_guard,
                 self.nclass,
                 self.pressure,
                 self.temp,
@@ -315,7 +320,7 @@ class ResidentMultiVaporParcel:
             )
             self._fluxes()
         self._launch(
-            k.accumulate,
+            self._kernels.accumulate,
             1,
             self.vol,
             self.dp,
@@ -334,7 +339,7 @@ class ResidentMultiVaporParcel:
 
     def _trial(self):
         self._launch(
-            k.trial,
+            self._kernels.trial,
             1,
             self.clock,
             self.counters,
@@ -346,10 +351,12 @@ class ResidentMultiVaporParcel:
             self._rate(self.y, self.f0, 1)
             if self.jac_base is not self.f0:
                 self._rate(self.y, self.jac_base, 1, linearize=True)
-            self._launch(k.mark_base, 1, self.invalid, self.counters)
+            self._launch(
+                self._kernels.mark_base, 1, self.invalid, self.counters
+            )
             for j in range(self.n):
                 self._launch(
-                    k.perturb,
+                    self._kernels.perturb,
                     self.n,
                     self.y,
                     self.trial,
@@ -364,7 +371,7 @@ class ResidentMultiVaporParcel:
                 )
                 self._rate(self.trial, self.fr, 2 + j, linearize=True)
                 self._launch(
-                    k.linearize,
+                    self._kernels.linearize,
                     self.n,
                     self.jac_base,
                     self.fr,
@@ -373,9 +380,11 @@ class ResidentMultiVaporParcel:
                     self.jac,
                     j,
                 )
-            self._launch(k.factor, 1, self.jac, self.pivots, self.invalid)
             self._launch(
-                k.solve,
+                self._kernels.factor, 1, self.jac, self.pivots, self.invalid
+            )
+            self._launch(
+                self._kernels.solve,
                 1,
                 self.jac,
                 self.pivots,
@@ -386,10 +395,10 @@ class ResidentMultiVaporParcel:
                 1,
                 a,
             )
-            self._launch(k.ros_stage, self.n, self.y, a, self.trial)
+            self._launch(self._kernels.ros_stage, self.n, self.y, a, self.trial)
             self._rate(self.trial, self.fr, 2 + self.n)
             self._launch(
-                k.solve,
+                self._kernels.solve,
                 1,
                 self.jac,
                 self.pivots,
@@ -401,7 +410,7 @@ class ResidentMultiVaporParcel:
                 b,
             )
             self._launch(
-                k.solve,
+                self._kernels.solve,
                 1,
                 self.jac,
                 self.pivots,
@@ -413,15 +422,24 @@ class ResidentMultiVaporParcel:
                 c,
             )
             self._launch(
-                k.ros_finish, self.n, self.y, a, b, c, self.trial, self.error
+                self._kernels.ros_finish,
+                self.n,
+                self.y,
+                a,
+                b,
+                c,
+                self.trial,
+                self.error,
             )
             self._rate(self.trial, self.fr, 3 + self.n)
         else:
             self._rate(self.y, a, 1)
-            self._launch(k.mark_base, 1, self.invalid, self.counters)
+            self._launch(
+                self._kernels.mark_base, 1, self.invalid, self.counters
+            )
             for stage, rate in ((1, b), (2, c), (3, d)):
                 self._launch(
-                    k.rk_stage,
+                    self._kernels.rk_stage,
                     self.n,
                     self.y,
                     self.clock,
@@ -432,12 +450,21 @@ class ResidentMultiVaporParcel:
                     self.trial,
                 )
                 self._rate(self.trial, rate, stage + 1)
-            self._launch(k.rk_error, self.n, self.clock, a, b, c, d, self.error)
+            self._launch(
+                self._kernels.rk_error,
+                self.n,
+                self.clock,
+                a,
+                b,
+                c,
+                d,
+                self.error,
+            )
 
     def _iteration(self):
         self._trial()
         self._launch(
-            k.decide,
+            self._kernels.decide,
             1,
             self.y,
             self.trial,
@@ -462,7 +489,7 @@ class ResidentMultiVaporParcel:
                 self.device.alias,
                 self.device.name,
                 self.device.arch,
-                wp.__version__,
+                self._wp.__version__,
                 str(self.device.uuid),
             ),
             method=type(self.controls).__name__,
@@ -504,9 +531,14 @@ class ResidentMultiVaporParcel:
             raise ValueError("parcel segment end must advance time")
         before = perf_counter()
         self._launch(
-            k.start, 1, self.clock, self.counters, float(stop), self.cond
+            self._kernels.start,
+            1,
+            self.clock,
+            self.counters,
+            float(stop),
+            self.cond,
         )
-        wp.capture_launch(self.graph)
+        self._wp.capture_launch(self.graph)
         self.last_counts = tuple(int(x) for x in self.counters.numpy())
         self.boundary_readbacks += 1
         self.replay_seconds += perf_counter() - before

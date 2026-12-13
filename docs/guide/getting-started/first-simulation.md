@@ -10,18 +10,32 @@ checks an exact restart at five minutes. Its published page includes the plots.
 Start with Python 3.12 or newer and an active virtual environment. On the
 [worked example page](../../studies/tutorials/first_cpu_workflow.py), download
 the Python script and save it as `first_cpu_workflow.py`. From the directory
-where you saved it, install Particula and run the example:
+where you saved it, check that you have the [research tools](installation/index.md).
+If you already installed them, skip directly to running the script.
+
+For **0.5.0 and later, once published**, install standard.
 
 ```bash
-python -m pip install "particula>=0.3.5"
+python -m pip install "particula[standard]>=0.5.0"
+```
+
+For **the current PyPI release (0.4.1)**, use this command instead.
+
+```bash
+python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
+```
+
+Run the downloaded script with the same Python interpreter.
+
+```bash
 python first_cpu_workflow.py
 ```
 
-If you are working from a repository checkout, run its matching package and
-example together from the repository root:
+If you are testing the development checkout, run the matching package and
+example together from the repository root instead.
 
 ```bash
-python -m pip install -e .
+python -m pip install -e ".[standard]"
 python docs/studies/tutorials/first_cpu_workflow.py
 ```
 
@@ -32,9 +46,10 @@ use `organic-10.restart` with the restart instructions on this page.
 The `organic-20` files belong to the higher-vapor run. Paths are relative to
 the directory where you launched Python.
 
-If Matplotlib is installed, the script also saves
-`growth.png`. To add the graph to a run, install the plotting extra with
-`python -m pip install "particula[plot]>=0.3.5"` and rerun the script.
+With the research tools, open `first-cpu-results/growth.png` to compare
+the two cases. A core installation can run the calculation and check the
+restart without Matplotlib. To add just the figure, run
+`python -m pip install "particula[plot]>=0.4.1"` and repeat the script.
 The publication pipeline uses temporary storage and retains only compact plot
 data, never the full restart files.
 

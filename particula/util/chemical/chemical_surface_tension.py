@@ -55,7 +55,7 @@ def get_chemical_surface_tension(
     if Chemical is None:
         raise ImportError(
             "The 'thermo' package is required for vapor pressure calculations."
-            "Please install it using 'pip install thermo'."
+            'Please install it using pip install "particula[thermo]".'
         )
 
     temps = np.asarray(temperature, dtype=np.float64)

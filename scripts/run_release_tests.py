@@ -293,7 +293,7 @@ def main() -> int:
                 "-m",
                 "pip",
                 "install",
-                str(wheel),
+                f"{wheel}[gpu]" if args.suite != "examples" else str(wheel),
                 "pytest",
             ],
             check=True,

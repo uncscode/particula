@@ -11,11 +11,15 @@ Use the tested Node **26.13.0** and Python **3.12** environment:
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -e '.[extra]' -e ./packages/particula-aiomfac -r website/requirements.txt
+.venv/bin/python -m pip install -e '.[data,thermo,gpu]' -e ./packages/particula-aiomfac -r website/requirements.txt
 npm --prefix website ci
 npm --prefix website run build
 npm --prefix website run preview -- --port 4321
 ```
+
+The site environment includes a kernel for capturing example output.
+[Research installations](../docs/guide/getting-started/installation/index.md)
+can run the Python scripts directly without that tooling.
 
 Open the loopback URL printed by Astro.
 Keep the terminal open while reviewing and press Ctrl+C there to stop the server.

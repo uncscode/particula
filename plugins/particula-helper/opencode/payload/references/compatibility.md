@@ -7,9 +7,8 @@ differ from the installed distribution metadata; inspect both.
 ## Numerical evidence
 
 The current starters use native Aerosol, ParticleData, GasData and
-EnvironmentData. Use an installation with the 0.3.0 native APIs as described
-in local-setup.md (a selected checkout when these APIs are not yet released); the older release evidence below is historical, not a claim
-that this script still supports that facade API. Native default 1 s/100-step
+EnvironmentData. Use [local setup](local-setup.md) to choose a compatible
+release. The older 0.2.x facade lacks these APIs. Native default 1 s/100-step
 smokes passed: condensation total-mass error 7.9e-16, coagulation particle-mass
 error 2.5e-9, with the existing 1e-6 helper tolerance unchanged.
 
@@ -23,8 +22,12 @@ error 2.5e-9, with the existing 1e-6 helper tolerance unchanged.
   error was about 1.3%. Its cause is not established. Preserve the failure;
   do not loosen conservation tolerance or call arbitrary coagulation runs
   validated. Use condensation for first-run instructions.
-- `requirements.txt` pins plotting dependencies only. CI smoke tests verify
-  the current native source checkout; no new release compatibility is claimed.
+- In a fresh Linux environment with the published Particula 0.4.1 wheel,
+  Python 3.12.12, NumPy 2.5.5, SciPy 1.18.1 and Matplotlib 3.11.2, the
+  default CPU condensation starter conserved number and passed its total
+  mass check with maximum relative error 7.9e-16. This used the 0.4.x
+  fallback in [local setup](local-setup.md). The bundled requirements
+  target the upcoming standard profile.
 - GPU execution is not qualified by this plugin's CPU smoke tests.
 
 ## Host boundaries

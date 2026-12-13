@@ -3,8 +3,10 @@
 Use [prepared simulations](prepared.md) for the native CPU aerosol → resident
 CUDA computation → CPU analysis workflow. Direct kernels and the concrete
 resident interfaces remain available for callers who need explicit resource
-control. Warp is a declared package dependency. CUDA availability is a separate
-hardware/runtime requirement; requesting CUDA never selects Warp CPU silently.
+control. [Install the GPU extra](index.md#install-warp-for-your-project)
+for Warp CPU and CUDA execution on the development checkout or from 0.5.0.
+The 0.4.1 release includes Warp by default. A CUDA request requires an
+available device and compatible driver. There is no automatic CPU fallback.
 
 ## Check a process plan before choosing CUDA
 
@@ -41,7 +43,7 @@ recheck the count constraint after any step that introduces new particles.
 | Native CUDA capture | `capture()`, then ordinary `step/run` | Non-advancing capture; fixed bindings; fresh capture after resume. |
 | Direct kernels | Supported process-specific fixed-shape interfaces | Caller owns transfers, scratch, species bindings and RNG sidecars. |
 | Continuous adaptive condensation | Multi-material RK23/ROS3 with ideal, κ, binary BAT and optional direct AIOMFAC activities and surface phases | `GPUCondensationODE` uses host control; `GPUResidentCondensation` uses native CUDA conditional graphs for adaptation. |
-| Direct AIOMFAC condensation | Fixed-step and adaptive neutral exchange from the full dissolved composition with `particula[aiomfac]` | Explicit analytical material map, inert lanes, finite vapor reservoirs and same-device restart. [Two-vapor example](../../studies/examples/thermodynamics/activity/aiomfac_closed_box.py) |
+| Direct AIOMFAC condensation | Fixed-step and adaptive neutral exchange from the full dissolved composition with `particula[aiomfac,gpu]` on profile-capable builds | Explicit analytical material map, inert lanes, finite vapor reservoirs and same-device restart. [Two-vapor example](../../studies/examples/thermodynamics/activity/aiomfac_closed_box.py) |
 | Sparse AIOMFAC neutral activities | Fixed-step box condensation, host or resident RK23 and ROS3 boxes, and resident RK23 and ROS3 multi-vapor parcels | Select `evaluation="hybrid"` and a matching `table`. Stage fluxes use guarded lookup. ROS3 evaluates the physical Jacobian with direct CUDA activities. [Measured accuracy, timings and activation](../../studies/validation/condensation/aiomfac-sparse/index.md) |
 | Multi-vapor rising parcel | Explicit wet classes, finite vapor mixing ratios and shared surface heat balance through `run_parcel` | Constant updraft, continuum transport, unit accommodation and resident RK23/ROS3. [Parcel example](../../studies/examples/thermodynamics/parcel-experiments/aiomfac_multivapor_parcel.py) |
 | Coupled adaptive simulation | `GPUCoupledSimulation(..., resident=True)` | Fixed event schedule and persistent RNG; device-only stage handoff, explicit observations and boundary restart. |

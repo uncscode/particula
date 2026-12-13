@@ -12,7 +12,7 @@ import json
 import platform
 import sys
 from contextlib import redirect_stdout
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import PackageNotFoundError, metadata, version
 
 
 def driver_visibility():
@@ -90,6 +90,14 @@ def main(argv=None):
             report["packages"][name] = version(name)
         except PackageNotFoundError:
             report["packages"][name] = None
+    # Source checkouts and released builds can share a version during staging.
+    extras = []
+    if report["packages"]["particula"]:
+        extras = metadata("particula").get_all("Provides-Extra", [])
+    report["profile_extras"] = sorted(extras)
+    report["supports_profiles"] = {"standard", "gpu", "thermo", "full"}.issubset(
+        extras
+    )
     try:
         par = importlib.import_module("particula")
         report["particula_source"] = str(par.__file__)

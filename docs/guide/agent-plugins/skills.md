@@ -12,7 +12,7 @@ to request a particular workflow by name. [Install Particula Helper](index.md).
 
 | Skill | What the assistant uses it for |
 | --- | --- |
-| `particula-setup` | Check the selected interpreter, package versions, and plotting support. |
+| `particula-setup` | Check the interpreter and installed capabilities, choose a research setup and verify CUDA when requested. |
 | `particula-guide` | Explain a physical process, an equation, or a Particula API. |
 | `particula-build` | Turn a research question into a simulation with explicit inputs. |
 | `particula-run` | Execute a study and save its results. |

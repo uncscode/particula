@@ -52,11 +52,19 @@ checkout available the next time Python starts.
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --python .venv -e ".[dev,extra]"
+uv pip install --python .venv -e ".[dev,full,gpu,thermo]"
 uv run --no-project --python .venv python -m pytest particula/tests/import_test.py -q
 ```
 
 The last command exercises the package imports with the checkout’s Python.
+The full source suites need scientific dependencies as well as `dev` tools.
+Here `full` supplies research and provider packages, `gpu` supplies Warp for
+kernel tests, and `thermo` supplies property lookups and pulls in pandas.
+A CUDA run requires a compatible NVIDIA device. For documentation refreshes,
+use the [site environment](documentation.md#check-the-change) with its
+pinned tools. The [research setup](../guide/getting-started/installation/index.md)
+runs ordinary study scripts without installing a notebook kernel.
+
 For interactive work, select this environment in your editor. See the
 [installation guide](../guide/getting-started/installation/pip.md) for
 shell-specific activation commands.

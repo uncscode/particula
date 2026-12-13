@@ -221,13 +221,15 @@ def test_isolated_workers_propagate_suites_failures_and_keep_separate_logs(
     )
 
 
-@pytest.mark.parametrize("suite_args", ([], ["--suite", "examples"]))
+@pytest.mark.parametrize(
+    "suite_args", ([], ["--suite", "examples"], ["--suite", "coupled-cpu"])
+)
 @pytest.mark.parametrize("mode", ("worker", "installed", "wheel"))
 def test_cli_propagates_selected_suite_and_failure_status(
     release, source, tmp_path, monkeypatch, suite_args, mode
 ):
     """All entry paths retain the selected gate and its failing exit status."""
-    suite = "examples" if suite_args else "package"
+    suite = suite_args[-1] if suite_args else "package"
     workspace = tmp_path / "inputs"
     args = ["runner", "--source", str(source), *suite_args]
     if mode == "worker":
@@ -275,6 +277,7 @@ def test_cli_propagates_selected_suite_and_failure_status(
         assert "--no-deps" in commands[0]
         assert commands[0][-1] == str(source)
         assert commands[1][2:4] == ["pip", "install"]
+        assert commands[1][4].endswith("[gpu]") == (suite != "examples")
         assert commands[2][1] == "-I"
         assert commands[2][-2:] == ["--suite", suite]
         assert commands[2][commands[2].index("--source") + 1] == str(source)

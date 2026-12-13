@@ -15,8 +15,12 @@ For mixtures that can use a simpler activity model, see the
 
 ## AIOMFAC in native isothermal condensation
 
-Install Particula with its optional backend using
-`python -m pip install "particula[aiomfac]"`. The backend source distribution
+The [standard and full profiles](../../getting-started/installation/index.md#choose-a-profile)
+include the separate GPL-3.0-or-later `particula-aiomfac` backend.
+For just the model and Particula core, use
+`python -m pip install "particula[aiomfac]>=0.4.1"`.
+[Add Warp](../../gpu/index.md#install-warp-for-your-project) for accelerated
+workflows that require it. The backend source distribution
 also includes instructions for installing the paired development wheels and an
 executable example for a closed water inventory.
 

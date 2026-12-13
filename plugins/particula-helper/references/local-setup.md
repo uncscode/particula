@@ -1,26 +1,149 @@
-# Local execution
-The plugin contains skills and supporting Python scripts, not an MCP server. A compatible host must expose local Python execution and file tools. Uploading a ZIP does not connect web/mobile chat to your computer. No API key or hosted server is needed for these scripts.
+# Set up the selected Python environment
 
-Use an existing suitable environment where possible. These native starters require a Particula installation containing the 0.3.0 native
-data APIs. They do not run against the older 0.2.x facade-only API. For a new
-project, use Python 3.12 or newer. Use a compatible published wheel when available;
-if the needed native APIs have not been released, install the selected checkout:
+Use a host with local Python and file access. Installing Helper alone leaves
+the computer's Python packages unchanged. The scripts need no API key or
+hosted service. Work in the user's project directory and resolve the Helper
+path from the installed skill. The examples below use a POSIX shell and an
+activated Python 3.12+ environment.
+
+## Inspect before installing
+
+Reuse the selected environment. Only for a new project without an environment,
+run `python -m venv .venv` and `source .venv/bin/activate`. On Windows activate
+with `.venv\Scripts\Activate.ps1` in PowerShell and set `$HELPER` to the
+extracted directory. In a POSIX shell, set the path and inspect the interpreter.
 
 ```sh
-python -m venv .venv
-.venv/bin/python -m pip install -r /absolute/path/to/particula-helper/requirements.txt
-.venv/bin/python -m pip install -e /absolute/path/to/native-particula-checkout
-.venv/bin/python /absolute/path/to/particula-helper/scripts/doctor.py
-.venv/bin/python /absolute/path/to/particula-helper/scripts/run_example.py --process condensation --output ./runs/condensation-001
+HELPER=/absolute/path/to/particula-helper
+python "$HELPER/scripts/doctor.py"
 ```
-On Windows use `.venv\Scripts\python.exe` in place of `.venv/bin/python`. Substitute the actual extracted package path. An existing output directory is intentionally rejected; choose a new run name.
 
-Once a compatible release is published, `python -m pip install particula`
-can replace the editable-install step. Check the actual installed version and
-APIs before running examples. `python -m particula_docs --json` locates the
-matching local documentation without a checkout or simulation imports; see
-[sources](sources.md) for search commands and older-release fallback.
+The default check leaves the GPU alone. A nonzero exit can mean the plotted
+starter lacks prerequisites. An empty environment has no Particula import. Read the JSON even in an empty environment.
+Compare `executable`, `packages`, `particula_source` and
+`particula_source_version`. Resolve conflicting paths or a broken import
+before adding packages. Check `supports_profiles` and `profile_extras` in
+the installed distribution. A development checkout can share a version
+number with an older release. Declared extras describe what the distribution
+offers. Verify installed capabilities separately.
 
-The pinned starter depends on Python/platform wheel availability. For another Python/platform use a separately resolved environment and revalidate it; never change the user's research environment silently.
+Before a fresh installation, check visibility where the code will run.
+For an explicit CPU request, replace `--preinstall` with `--cpu-only` to skip
+the driver probe.
 
-Two starter processes are provided: condensation and Brownian coagulation. Other Particula processes are handled through the design/run skills using verified version-specific code. GPU execution is not tested or enabled by the starter.
+```sh
+python "$HELPER/scripts/doctor.py" --preinstall
+```
+
+Use `candidate_profile` as guidance. A visible NVIDIA device can justify
+adding Warp for a supported workload. If visibility is restricted, record
+it as unknown. A driver check cannot prove a kernel runs. Honor a minimal
+installation or a requested backend over the suggestion. Never install
+drivers or change system Python.
+
+## Choose one installation path
+
+**Profile release, once available.** For a fresh aerosol research environment
+use the version guard below. The bundled `requirements.txt` requests this
+same CPU profile. Standard includes plotting, Pint, Polars, tqdm and the
+separately distributed GPL-3.0-or-later AIOMFAC backend.
+
+```sh
+python -m pip install "particula[standard]>=0.5.0"
+```
+
+For supported acceleration, substitute `particula[standard,gpu]>=0.5.0`.
+Warp supports prepared Warp CPU and CUDA work. Intel macOS lacks a matching
+Warp wheel. Apple silicon Warp CPU support does not provide CUDA.
+
+**Published 0.4.x path.** If the profile release is unavailable or the
+project needs 0.4.x, use the published research dependencies below in a
+fresh environment compatible with Warp. This also works when Helper arrives
+before the library release. The 0.4.1 wheel requires Warp even for native
+CPU work. For a strict no-Warp request, report that limitation.
+
+```sh
+python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
+```
+
+**Selected development checkout only.** From a checkout that declares
+the new extras, install `python -m pip install -e ".[standard]"` or use
+`".[standard,gpu]"`. Use that same checkout for later additions. Never
+switch a researcher to development code without their direction.
+
+### Adapt to the task
+
+| Need | Selection on a profile-capable distribution |
+| --- | --- |
+| Native CPU simulation, SI inputs and restart | Plain `particula` |
+| Warp without the research tools | `particula[gpu]` |
+| One extra capability | `plot`, `data`, `aiomfac`, `ebas`, `hrrr`, `terrain` or `auth` |
+| Standard with archive readers, terrain and credential storage | `particula[full]` or `particula[full,gpu]` |
+| External chemical property lookup | Add `thermo` to the chosen selection, for example `particula[standard,thermo]` |
+
+Use Polars for study tables. The property backend can install pandas
+indirectly. It is separate from standard and full. Credential storage
+support leaves accounts and tokens untouched. Run study scripts directly
+with Python and leave existing notebook environments intact.
+
+In an existing released environment, respect its lock file and add only a
+missing capability. For example, after confirming the installed release
+offers `gpu`, keep the same version when adding it.
+
+```sh
+VERSION=$(python -c 'from importlib.metadata import version; print(version("particula"))')
+python -m pip install "particula[gpu]==$VERSION"
+```
+
+Verify the same release and source after adding an extra. Pip may warn
+about an unknown extra and still succeed. Changing selections
+does not uninstall older dependencies. Use a fresh environment to check
+whether a smaller selection works alone.
+
+## Verify capabilities and outputs
+
+Use the project’s package manager and lock file. For a uv environment
+without pip, use `uv pip install --python .venv` with the selected requirement
+and `uv pip check --python .venv`. Activate that environment or use
+`uv run --no-project --python .venv` for the other checks.
+
+Run these checks using the same interpreter. See [sources](sources.md) for
+how to search the matching documentation.
+
+```sh
+python -m pip check
+python "$HELPER/scripts/doctor.py"
+python -m particula_docs --json
+particula --help
+```
+
+When the CLI lists `doctor`, run `particula doctor --json`. Check each
+capability required for the task. A missing optional dependency is valid on
+core. Investigate a broken import or version mismatch. On published 0.4.1
+use the Helper report and direct imports instead, for example
+`python -c "import matplotlib, pint, polars, particula_aiomfac, tqdm"`.
+
+For CUDA work run the explicit device check in the target execution
+environment.
+
+```sh
+python "$HELPER/scripts/doctor.py" --verify-cuda
+```
+
+Require exit code zero, `cuda.status` equal to `verified`, a named device
+and a synchronized sum of 256. Report a failed verification before any
+requested CUDA run. Check process support and use the
+[backend timing guidance](cpu-gpu-timing.md) when the choice is open.
+
+For a CPU starter with plotting, require `starter_ready` and choose a new
+output directory. The script rejects existing directories.
+
+```sh
+python "$HELPER/scripts/run_example.py" --process condensation --output ./runs/condensation-001
+```
+
+Check `run.json` for completion, finite nonnegative values, number
+conservation and a passing total mass balance. Inspect `time_series.csv`,
+`distribution.csv` and `result.png`. The second CPU starter uses
+`--process coagulation`. See [compatibility](compatibility.md) for the
+limits of these numerical checks.

@@ -39,9 +39,9 @@ editable install) see the
 
    | Tool | Command | Instructions |
    |------|----------|---------|
-   | **uv (fast, minimal)** | `uv venv --python 3.12 .venv`<br>`source .venv/bin/activate`<br>`uv pip install -e ".[dev,extra]"` | [uv setup guide](../guide/getting-started/installation/uv.md) |
-   | **pip + venv** | `python -m venv .venv`<br>`source .venv/bin/activate`<br>`pip install -e ".[dev,extra]"` | [pip setup guide](../guide/getting-started/installation/pip.md) |
-   | **conda** | `conda create -n particula-dev python=3.12 pip`<br>`conda activate particula-dev`<br>`pip install -e ".[dev,extra]"` | [conda setup guide](../guide/getting-started/installation/conda.md) |
+   | **uv (fast, minimal)** | `uv venv --python 3.12 .venv`<br>`source .venv/bin/activate`<br>`uv pip install -e ".[dev,full,gpu,thermo]"` | [uv setup guide](../guide/getting-started/installation/uv.md) |
+   | **pip + venv** | `python -m venv .venv`<br>`source .venv/bin/activate`<br>`pip install -e ".[dev,full,gpu,thermo]"` | [pip setup guide](../guide/getting-started/installation/pip.md) |
+   | **conda** | `conda create -n particula-dev python=3.12 pip`<br>`conda activate particula-dev`<br>`pip install -e ".[dev,full,gpu,thermo]"` | [conda setup guide](../guide/getting-started/installation/conda.md) |
 
 5. **Verify installation** from the checkout root. Run the focused import tests and check that the documentation locator prints the checkout’s docs directory.
    ```bash
@@ -55,7 +55,7 @@ editable install) see the
 
 | Step | What you do | Why |
 |------|-------------|-----|
-| 1 | **Fork → Clone → Set up `.venv` → `pip install -e ".[dev,extra]"`** | Gives you a local, editable checkout with all dev tools. |
+| 1 | **Fork → Clone → Set up `.venv` → `pip install -e ".[dev,full,gpu,thermo]"`** | Gives you a local, editable checkout with all dev tools. |
 | 2 | **Sync with upstream**<br>(keeps your `main` current) | Avoids merge conflicts later. |
 | 3 | **Discuss your feature** | Helps us understand your goals and avoid duplication of effort. |
 | 4 | **Theory → Code → Test → Examples** | Adds value without breaking existing functionality. |
@@ -164,10 +164,9 @@ Your contribution is now part of **Particula**—thank you!
 > Any warning promoted to an error (via `-Werror`) or other failure marks the PR ❌. Click **“Details →”** beside the failing job to view logs, fix locally, push again, and the checks will re‑run automatically.
 >
 > **GPU validation note:** See the [GPU support guide](../guide/gpu/support.md)
-> for Warp-targeted validation. Focused Warp CPU runs are the
-> default supported path, CUDA runs are optional/local/manual only, and
-> missing-Warp or missing-CUDA cases should surface as expected skips rather
-> than CI failures. For targeted local runs, use marker selection such as
+> for Warp-targeted validation. Install `gpu` for Warp CPU tests and full
+> suite collection. CUDA-specific tests can skip on CPU-only builders.
+> Verify CUDA behavior on a compatible device. For targeted local runs, use marker selection such as
 > `-m "warp and gpu_parity"` or `-m "warp and cuda"`.
 
 ---

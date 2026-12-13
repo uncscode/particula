@@ -13,14 +13,18 @@ guide and code disagree; report the discrepancy rather than silently changing
 physics to fit a stale description. Historical records are evidence for their
 recorded revision, not current requirements.
 
-Use the selected interpreter; prefer an existing `.venv` when appropriate.
-Development installation is `python -m pip install -e '.[dev,extra]'` when setup
-is requested. Never replace an existing research environment to satisfy this
-skill. Check the active branch and worktree and preserve unrelated changes.
+Use the selected interpreter and prefer an existing project `.venv`.
+For a profile-capable checkout, install contributor tooling with
+`python -m pip install -e '.[dev]'`. For the full source test suites, use
+`python -m pip install -e '.[dev,full,gpu,thermo]'` on a supported platform.
+Use the separate website requirements for pinned example refreshes.
+Check the selected checkout's extras before using these commands on an
+older branch. Preserve existing research environments, the active branch
+and unrelated changes.
 Use CodeGraph first for code navigation when the checkout provides it; otherwise
 use ordinary source search. No retired agent workflow tools are required.
 
-The 0.3.0 source tree requires Python 3.12+. `particula/__init__.py` owns
+The current source tree requires Python 3.12+. `particula/__init__.py` owns
 `__version__`; Flit reads it dynamically. Plugin versions are independent.
 A local version change or passing local tests does not publish a release.
 Merging a library version increase to upstream `main` runs release validation,

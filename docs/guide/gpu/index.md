@@ -2,9 +2,28 @@
 
 Start with the [prepared simulation workflow](prepared.md): construct a native
 CPU aerosol, upload once, evolve supported processes on CUDA, and download a
-detached snapshot for analysis. Warp is a declared Particula dependency;
-CUDA requires an available NVIDIA GPU and compatible driver. Device selection
-is explicit. Direct kernels remain available for manual resource control.
+detached snapshot for analysis. CUDA requires an available NVIDIA GPU and
+compatible driver. Device selection is explicit. Direct kernels remain
+available for manual resource control.
+
+## Install Warp for your project
+
+For **0.5.0 and later, once published**, add Warp to the research profile
+in the environment where you will run the simulation.
+
+```bash
+python -m pip install "particula[standard,gpu]>=0.5.0"
+```
+
+Use `particula[gpu]>=0.5.0` for a minimal installation or
+`particula[full,gpu]>=0.5.0` for archive readers too. From a development
+checkout, use `python -m pip install -e ".[standard,gpu]"`.
+The current [0.4.1 release](../getting-started/installation/index.md)
+already includes Warp.
+
+Prepared execution and direct kernels need Warp even for `device="cpu"`.
+Warp CPU can run on Apple silicon. Intel macOS lacks a compatible Warp
+wheel. Native CPU calculations in the new profiles run without Warp.
 
 ## Identify the device before choosing a workflow
 

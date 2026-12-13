@@ -33,6 +33,7 @@ def test_failed_pr54_recipe_is_rejected_with_missing_inputs(checker, tmp_path):
     report = json.loads((tmp_path / "contract.json").read_text())
     assert set(report["differences"]) == {
         "requirements.run",
+        "test.requires",
         "test.source_files",
         "test.commands",
     }
@@ -57,7 +58,8 @@ def test_corrected_external_handoff_passes_despite_release_metadata(
     external = tmp_path / "external.yaml"
     # Runtime requirement order does not affect parity.
     contract = contract.replace(
-        "    - warp-lang\n    - pyyaml", "    - pyyaml\n    - warp-lang"
+        "    - typing_extensions >=4.5.0\n    - pyyaml",
+        "    - pyyaml\n    - typing_extensions >=4.5.0",
     )
     external.write_text(recipe[:start] + contract + recipe[end:])
     assert checker.check_contract(MIRROR, external, tmp_path / "evidence")
@@ -209,6 +211,7 @@ def test_cli_failure_and_evidence(tmp_path, use_failed_recipe):
     if use_failed_recipe:
         assert set(report["differences"]) == {
             "requirements.run",
+            "test.requires",
             "test.source_files",
             "test.commands",
         }
@@ -287,7 +290,7 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
     if case in {"old_recipe", "legacy"}:
         expected_differences.update(("test.source_files", "test.commands"))
     if case == "old_recipe":
-        expected_differences.add("requirements.run")
+        expected_differences.update(("requirements.run", "test.requires"))
     assert set(report["differences"]) == expected_differences
     assert ("::warning::" in result.stdout) is (drift and allow_drift)
     if external.exists():

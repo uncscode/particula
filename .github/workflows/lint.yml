@@ -37,7 +37,7 @@ jobs:
 
     - name: Install type-checking dependencies
       if: ${{ matrix.linter == 'mypy' }}
-      run: python -m pip install -e ".[dev,data]"
+      run: python -m pip install -e ".[dev,data,gpu]"
 
     - name: Lint with ruff
       if: ${{ matrix.linter == 'ruff' }}

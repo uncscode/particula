@@ -24,13 +24,13 @@ requirements:
     - numpy >=2.0.0
     - scipy >=1.14.0
     - typing_extensions >=4.5.0
-    - warp-lang
     - pyyaml
 
 test:
   requires:
     - python {{ python_min }}
     - pytest
+    - warp-lang >=1.11
     - pip
   source_files:
     - particula

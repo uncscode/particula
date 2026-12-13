@@ -17,7 +17,7 @@ include saved outputs that are not embedded in the Python sources.
 
 ## Documentation and studies
 
-- [Installation](https://raw.githubusercontent.com/uncscode/particula/main/docs/guide/getting-started/installation/index.md): Choose an installation method.
+- [Installation](https://raw.githubusercontent.com/uncscode/particula/main/docs/guide/getting-started/installation/index.md): Choose a research profile, check the current 0.4.1 fallback and migrate an existing Warp environment.
 - [First simulation](https://raw.githubusercontent.com/uncscode/particula/main/docs/guide/getting-started/first-simulation.md): Build and run a small simulation.
 - [Data model](https://raw.githubusercontent.com/uncscode/particula/main/docs/guide/data-model/index.md): Native state, species and population semantics.
 - [Processes](https://raw.githubusercontent.com/uncscode/particula/main/docs/guide/processes/index.md): Supported physical processes.

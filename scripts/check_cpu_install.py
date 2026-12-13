@@ -1,4 +1,4 @@
-"""Compare the installed wheel before and after removing only Warp.
+"""Compare isolated GPU and native core installs of one candidate wheel.
 
 Run with python -I in a disposable environment. The first run leaves a
 reference report and a real prepared archive for the second run.
@@ -88,7 +88,7 @@ def check_missing_warp(initial, process, prepared):
 
 
 def main():
-    """Check the current base wheel or the controlled core fixture."""
+    """Check a minimal GPU wheel or its independent core installation."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--without-warp", action="store_true")
@@ -105,6 +105,19 @@ def main():
     with npt.assert_raises_regex(ImportError, "thermo"):
         get_chemical_stp_properties("water")
     check_chemistry()
+    # The native AIOMFAC parcel study imports these CUDA types at startup.
+    from particula.dynamics.parcel import ParcelRK23
+    from particula.execution.multivapor_parcel import ResidentMultiVaporParcel
+
+    if args.without_warp:
+        with npt.assert_raises_regex(RuntimeError, "particula\\[gpu"):
+            ResidentMultiVaporParcel(
+                None,
+                device="cuda:0",
+                adaptive=ParcelRK23(),
+                timestep=1.0,
+                updraft=1.0,
+            )
     tutorial = runpy.run_path(str(TUTORIAL))
     report = tutorial["simulate"](directory)
     initial, _ = tutorial["build_case"]()
