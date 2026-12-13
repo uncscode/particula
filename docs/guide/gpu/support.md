@@ -384,3 +384,43 @@ float64 gas concentration matrix with shape (boxes, gas species). To switch
 between statistical source, growth, collision and loss owners, take a native
 snapshot and pass it to the next process. That handoff transfers fitted slots.
 [Particle sources](../processes/nucleation.md#birth-and-emission-into-statistical-particles) · [Wall deposition](../processes/wall-loss.md#wall-deposition-of-statistical-particles) · [Dilution](../processes/dilution.md#dilution-of-a-statistical-parcel)
+
+## Statistical GPU algorithm modes and edge behavior
+
+Statistical GPU runnables, direct carriers, and adaptive condensation owners
+accept `algorithm_mode="optimized"` (default) or `"reference"`. Both modes
+target the same physical models, conservation laws, and sampling distributions:
+
+- `"optimized"` fuses stage evaluations, reuses parcel-level gas transport and
+  incremental row/slice rates, uses FSAL RK23 and analytic local Jacobians in
+  adaptive ROS3 condensation, and runs deterministic multi-block reductions for
+  large resolved-chemistry boxes on CUDA.
+- `"reference"` retains the literal textbook kernels for auditing, A/B parity
+  checks, and exact pre-optimization replay.
+
+Keep these implementation edges in mind when choosing a mode or sizing workloads:
+
+- **Dry-seed κ-Köhler startup in adaptive ROS3:** For a dry seed with zero
+  liquid water mass (`water_vol == 0`) and positive κ-weighted solute volume,
+  the optimized analytic Jacobian sets the local water-activity derivative to
+  zero at the initial boundary point rather than the one-sided right derivative.
+  The adaptive ROS3 error controller still enforces the requested `rtol`/`atol`
+  tolerances on the converged trajectory, though initial step-size selection can
+  differ from `"reference"` at exact zero water. Select
+  `algorithm_mode="reference"` if you need identical dry-seed startup Jacobian
+  entries.
+- **Multi-row split statistical sources:** Optimized `WarpStatisticalSource`
+  uses a single-row fast path when an emission fits in one matching or vacant
+  point slot. When a single call must split across many point rows (for example,
+  filling thousands of slots at `maximum_slot_weight=1.0`), the tiled fallback
+  produces identical admitted slots and counts but scans remaining slots per
+  row (quadratic in split row count) and can be slower than `"reference"`.
+- **Workspace budgets and checkpoints:** Optimized coagulation and resolved
+  chemistry include their cached transport and reduction scratch in preflight
+  `workspace_bytes` / `max_workspace_bytes` checks. Adaptive GPU condensation
+  checkpoints persist `algorithm_mode` directly; prepared GPU plans and
+  checkpoints record non-default (`"reference"`) modes and reject cross-mode
+  resume within the same runtime version. Native CPU checkpoints for runnables
+  whose NumPy path does not branch on `algorithm_mode` (`MassCondensation`,
+  `WallLoss`, `Dilution`, `Nucleation`) keep identical CPU identities across
+  modes.
