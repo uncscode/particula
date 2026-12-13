@@ -1,24 +1,24 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 12.386814449004305,
-  "package_source_sha256": "063e6bb12dfd3ce6a19f56cf3b94a70622f4d5970cc6f2aba76f018657587998",
-  "scientific_source_sha256": "99c350dcb8ec58acc02b887b09ee74b1cdd13ebed7519a894c74a190710143f1",
+  "elapsed_seconds": 3.0900733119924553,
+  "package_source_sha256": "8f6712bf5e5b4e37a44c1c97dc3015a31ee34abcc1790e0fc1c6b57a0b67b792",
+  "scientific_source_sha256": "021d5f7515eea84208bc2f6ab63a9e79498b33de88254b5bf7984f20d3e355cf",
   "input_sha256": {
     "particula/particles/statistical_exchange.py": "7b71ce3d49f479d66c3e1d0b3262d8fd5cbbf70d9bd4f05bf9c5721a6c5cae9c",
-    "particula/execution/statistical_coupling.py": "8e39411bc5c1aa440c298c3c43cd2f1e6363afdba60ae85aa664de623a1cf6a9",
+    "particula/execution/statistical_coupling.py": "ed460ebb6c6f3e21b363dda3f5eccb5785b631abea115408bd54061f49f18dc7",
     "particula/particles/statistical_particle_data.py": "34407efecee3fcd4c9a15d0d62d8b78c13d043029194136f821638b33789d79a"
   },
   "example": "statistical-particle-exchange",
-  "fingerprint": "e7657091081551ad9369b9983e98edcbe9916dd8d50ef8f761b355be45e703c4",
+  "fingerprint": "e44fd81a3cafed467642a61128a9ca629c26447cb4930a2ecc78321c675b0be8",
   "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
-  "revision": "23f163037c9dd5898cb7ee837467d2a113db27ff",
+  "revision": "a8ff8e71b99bfed18172ff2a7b3de547d7fdd154",
   "package_dirty": true,
-  "executed_at": "2026-12-13T02:40:50.233717+00:00",
+  "executed_at": "2026-12-13T15:08:27.664248+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.4.1",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
@@ -46,5 +46,5 @@
     "data.json": "dc5a9f1d87ff96d9d47760f03d07e23f70d4fc5bd22d8ea0895619ca3624683b",
     "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
   },
-  "simulation_fingerprint": "2ab87e6326426276f793e41247dedf581c329056ca546a149b43fc4396cf66cf"
+  "simulation_fingerprint": "ee0355f70bd0848b1352f259a05b142be05e90f07c776c8078749ea0d5a77e02"
 }
