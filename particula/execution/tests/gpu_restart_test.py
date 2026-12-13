@@ -210,3 +210,34 @@ def test_bat_restart_preserves_table_and_rejects_changed_organic(
     strategy.activity_strategy = ActivityBAT(0.2, 0.51, 1400.0)
     with pytest.raises(ValueError, match="physics differs"):
         resume_gpu_condensation(saved, strategy, device=device)
+
+
+@pytest.mark.parametrize("algorithm_mode", ["reference", "optimized"])
+def test_restart_preserves_algorithm_mode_and_rejects_invalid(
+    device, tmp_path, algorithm_mode
+):
+    """Adaptive GPU restart preserves algorithm_mode and rejects invalid modes."""
+    initial, strategy = case()
+    owner = GPUCondensationODE(
+        initial,
+        strategy,
+        device=device,
+        method="ros3",
+        algorithm_mode=algorithm_mode,
+    )
+    run_until(owner, 0.001)
+    saved = checkpoint_gpu_condensation(owner)
+    assert saved.algorithm_mode == algorithm_mode
+    path = tmp_path / f"mode-{algorithm_mode}.pcr"
+    save_gpu_checkpoint(saved, path)
+    loaded = load_gpu_checkpoint(path)
+    assert loaded.algorithm_mode == algorithm_mode
+    restored = resume_gpu_condensation(loaded, strategy, device=device)
+    assert restored.algorithm_mode == algorithm_mode
+    run_until(owner, 0.003)
+    run_until(restored, 0.003)
+    assert_same(owner, restored)
+    with pytest.raises(ValueError, match="algorithm_mode"):
+        resume_gpu_condensation(
+            replace(loaded, algorithm_mode="invalid"), strategy, device=device
+        )

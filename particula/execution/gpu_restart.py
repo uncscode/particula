@@ -50,6 +50,7 @@ class GPUCondensationCheckpoint:
     statistics: StepStatistics
     control_readbacks: int
     forcing: EnvironmentForcing | None
+    algorithm_mode: str = "optimized"
 
 
 def _runtime():
@@ -98,6 +99,7 @@ def checkpoint_gpu_condensation(owner):
         replace(owner.statistics),
         owner.control_readbacks,
         forcing,
+        owner.algorithm_mode,
     )
 
 
@@ -217,6 +219,14 @@ def _validate_controls(saved):
     """Check the accepted clock, controller limits and work history."""
     if saved.method not in ("rk23", "ros3"):
         raise ValueError("adaptive GPU restart supports rk23 or ros3")
+    if type(saved.algorithm_mode) is not str or saved.algorithm_mode not in (
+        "optimized",
+        "reference",
+    ):
+        raise ValueError(
+            "adaptive GPU restart requires algorithm_mode 'optimized' or "
+            "'reference'"
+        )
     AdaptiveSolver._scalar(saved.time, "time", positive=False)
     for name in ("min_step", "max_step", "next_step"):
         AdaptiveSolver._scalar(getattr(saved, name), name)
@@ -274,6 +284,7 @@ def resume_gpu_condensation(saved, strategy, *, device):
         max_step=saved.max_step,
         max_trials=saved.max_trials,
         forcing=saved.forcing,
+        algorithm_mode=saved.algorithm_mode,
     )
     # Constructor arithmetic is only preflight/setup. These exact saved values
     # remain the continuation authority, including the tolerance roundoff bits.

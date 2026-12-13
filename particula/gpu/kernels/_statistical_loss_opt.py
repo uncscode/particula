@@ -407,7 +407,7 @@ def fused_dilution_expected_loss(
     if c <= wp.float64(0.0):
         survivors[box, slot] = wp.float64(0.0)
         return
-    if not wp.isfinite(depth_val) or depth_val < wp.float64(0.0):
+    if wp.isnan(depth_val) or depth_val < wp.float64(0.0):
         wp.atomic_min(status, box, -2)
         return
     if depth_val == wp.float64(0.0):
@@ -572,7 +572,10 @@ def fused_dilution_expected_loss_and_sink_tiled(  # noqa: C901
 ):
     """Fused grid-stride expected dilution and single-pass sink reduction."""
     box, blk, tid = wp.tid()
-    if status[box] != 0:
+    entry_status = wp.tile_sum(
+        wp.tile(status[box] if tid == 0 else wp.int32(0))
+    )[0]
+    if entry_status != 0:
         return
     bdim = wp.block_dim()
     n = count.shape[1]
@@ -592,7 +595,7 @@ def fused_dilution_expected_loss_and_sink_tiled(  # noqa: C901
         c = count[box, slot]
         if c <= zero:
             survivors[box, slot] = zero
-        elif not wp.isfinite(depth_val) or depth_val < zero:
+        elif wp.isnan(depth_val) or depth_val < zero:
             bad = 1
         else:
             if depth_val == zero:
@@ -686,7 +689,10 @@ def fused_spherical_neutral_expected_loss_and_sink_tiled(  # noqa: C901
 ):
     """Fused grid-stride spherical wall loss and single-pass sink reduction."""
     box, blk, tid = wp.tid()
-    if status[box] != 0:
+    entry_status = wp.tile_sum(
+        wp.tile(status[box] if tid == 0 else wp.int32(0))
+    )[0]
+    if entry_status != 0:
         return
     bdim = wp.block_dim()
     n = count.shape[1]

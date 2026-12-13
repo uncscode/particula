@@ -256,3 +256,23 @@ def test_diluted_gas_keeps_subnormal_precision(device, depth):
         rtol=1e-13,
         atol=0,
     )
+
+
+def test_expected_dilution_overflow_depth_matches_reference(device):
+    """Positive overflow of k * dt maps to complete removal in both modes."""
+    results = {}
+    for mode in ("reference", "optimized"):
+        owner = WarpStatisticalLoss(
+            _population(), device=device, algorithm_mode=mode
+        )
+        process = Dilution(
+            DilutionStrategy(1e308),
+            algorithm_mode=mode,
+            statistical_survival="expected",
+        )
+        gas = wp.array(np.ones((2, 2)), device=device)
+        results[mode] = owner.step(
+            process, 290.0, 1e5, 2.0, gas_concentration=gas
+        )["number"]
+    np.testing.assert_array_equal(results["optimized"], results["reference"])
+    np.testing.assert_array_equal(results["optimized"], [3.75, 0.0])
