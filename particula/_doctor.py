@@ -17,6 +17,7 @@ _OPTIONAL = {
     "tables": ("polars", "polars", "particula[data]"),
     "aiomfac": ("particula_aiomfac", "particula-aiomfac", "particula[aiomfac]"),
     "thermo": ("thermo", "thermo", "particula[thermo]"),
+    "earthcare": ("h5py", "h5py", "particula[earthcare]"),
     "ebas": ("netCDF4", "netCDF4", "particula[ebas]"),
     "hrrr": ("eccodes", "eccodes", "particula[hrrr]"),
     "terrain": ("rasterio", "rasterio", "particula[terrain]"),

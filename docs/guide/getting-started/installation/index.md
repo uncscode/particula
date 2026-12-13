@@ -38,11 +38,11 @@ because pip can warn about an unknown extra and still install an older release.
 | --- | --- |
 | `particula[standard]` | Run aerosol studies, plot with Matplotlib, convert units with Pint, process measurements with Polars, display progress with tqdm and calculate [AIOMFAC activities](../../processes/activity/aiomfac.md). |
 | `particula` | Work entirely in SI units with native CPU simulations, chemistry, analysis and restart. Core requires NumPy, SciPy, typing extensions and PyYAML. |
-| `particula[full]` | Add [EBAS](../../data-sources/ebas.md), [HRRR](../../data-sources/hrrr.md), [terrain](../../data-sources/usgs-3dep.md) and optional system credential storage to standard. |
+| `particula[full]` | Add [EarthCARE](../../data-sources/earthcare.md), [EBAS](../../data-sources/ebas.md), [HRRR](../../data-sources/hrrr.md), [terrain](../../data-sources/usgs-3dep.md) and optional system credential storage to standard. |
 | `particula[gpu]` | Add Warp to core for prepared simulations and kernels on Warp CPU or compatible NVIDIA CUDA hardware. Combine with `standard` or `full` for plotting and research tools. |
 | `particula[thermo]` | Look up chemical properties with thermo and chemicals. These dependencies bring in pandas. Choose `standard,thermo` for studies that need both. |
 
-For one feature, choose `plot`, `data`, `aiomfac`, `ebas`, `hrrr`, `terrain`
+For one feature, choose `plot`, `data`, `aiomfac`, `earthcare`, `ebas`, `hrrr`, `terrain`
 or `auth`. For example, `particula[standard,hrrr]` adds the ecCodes reader
 to standard. The separate `particula-aiomfac` distribution is licensed under
 GPL-3.0-or-later. Installing readers or a credential backend does not create

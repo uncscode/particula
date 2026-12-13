@@ -90,6 +90,26 @@ def _parser() -> argparse.ArgumentParser:
     zenodo.add_argument("directory", type=Path)
     zenodo.add_argument("filenames", nargs="+")
     zenodo.set_defaults(handler=_zenodo)
+    profiles = commands.add_parser(
+        "earthcare-search", help="list paired ESA ATLID frames"
+    )
+    profiles.add_argument("start")
+    profiles.add_argument("end")
+    profiles.add_argument(
+        "--bbox",
+        type=float,
+        nargs=4,
+        required=True,
+        metavar=("WEST", "SOUTH", "EAST", "NORTH"),
+    )
+    profiles.set_defaults(handler=_earthcare)
+    download = commands.add_parser(
+        "earthcare-download", help="retrieve one saved ATLID pair"
+    )
+    download.add_argument("selection", type=Path, help="earthcare-search JSON")
+    download.add_argument("extinction_id", help="full A-EBD product ID")
+    download.add_argument("directory", type=Path)
+    download.set_defaults(handler=_earthcare)
     sizes = commands.add_parser(
         "ebas-search", help="list archived mobility spectra"
     )
@@ -307,6 +327,24 @@ def _zenodo(args):
             args.identifier, args.filenames, args.directory
         ):
             print(path)
+
+
+def _earthcare(args):
+    if args.command == "earthcare-search":
+        pairs = sources.search_earthcare(args.start, args.end, bbox=args.bbox)
+        print(json.dumps([asdict(pair) for pair in pairs], indent=2))
+        return
+    selection = json.loads(args.selection.read_text(encoding="utf-8"))
+    if not isinstance(selection, list):
+        raise ValueError("Expected a list of EarthCARE pairs.")
+    pairs = [sources.EarthcarePair.from_dict(item) for item in selection]
+    matches = [
+        p for p in pairs if p.extinction.product_id == args.extinction_id
+    ]
+    if len(matches) != 1:
+        raise ValueError("Select one EarthCARE extinction ID from the search.")
+    for path in sources.download_earthcare(matches[0], args.directory):
+        print(path)
 
 
 def _ebas(args):

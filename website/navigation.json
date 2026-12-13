@@ -196,6 +196,10 @@
             "slug": "guide/data-sources/zenodo"
           },
           {
+            "label": "EarthCARE ATLID profiles",
+            "slug": "guide/data-sources/earthcare"
+          },
+          {
             "label": "EBAS mobility-size spectra",
             "slug": "guide/data-sources/ebas"
           },
