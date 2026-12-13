@@ -174,3 +174,57 @@ def test_direct_statistical_carrier_closes_mapped_vapor_budget(device):
             np.testing.assert_allclose(
                 delta_p, -delta_g, rtol=1e-11, atol=1e-24
             )
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+def test_snapshot_builds_each_moment_once(device, monkeypatch):
+    """Check one integration per changed box and detached, validated results."""
+    wp = pytest.importorskip("warp")
+    if device == "cuda:0" and not wp.is_cuda_available():
+        pytest.skip("physical CUDA unavailable")
+    from particula import Aerosol
+    from particula.particles._statistical import condensation_shape
+
+    process, initial, _ = _make_case(compressed=True, pairs=((2, 0),))
+    with process.prepare(initial, device=device, time_step=2e-5) as owner:
+        owner.step()
+        integrations = []
+        integrate = condensation_shape._get_shape_packet
+
+        def record_integration(*args, **kwargs):
+            """Count moment evaluations in restore and cache validation."""
+            integrations.append(1)
+            return integrate(*args, **kwargs)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(engine, "_get_shape_packet", record_integration)
+            patch.setattr(
+                condensation_shape, "_get_shape_packet", record_integration
+            )
+            first = owner.snapshot()
+        assert len(integrations) == first.particles.n_boxes
+        first.particles.validate_representation()
+        packet = first.particles.boxes[0].packet
+        original = packet["target"].copy()
+        packet["target"][:] = -1.0
+        with pytest.raises(ValueError, match="inconsistent statistical shape"):
+            Aerosol(
+                particles=first.particles,
+                gas=first.gas,
+                environment=first.environment,
+            )
+        second = owner.snapshot()
+        np.testing.assert_array_equal(
+            second.particles.boxes[0].packet["target"], original
+        )
+        assert second.fields is not first.fields
+        assert not second.fields.specs
+
+
+def test_restore_checks_shared_box_metadata():
+    """Reject corrupt volumes even when every individual box is valid."""
+    process, initial, _ = _make_case(compressed=True)
+    layout, nodes = engine._get_node_aerosol(process, initial)
+    layout.template.volume[0] = 0.0
+    with pytest.raises(ValueError, match="finite positive volume"):
+        layout.restore(nodes.particles, 0.0)

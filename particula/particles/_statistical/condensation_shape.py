@@ -172,7 +172,12 @@ def _get_node_inventory(packet):
     Returns:
         Kilograms by subgroup and material, including liquid water.
     """
-    mass = (packet["node_mass"] * packet["node_count"][:, :, None]).sum(1)
+    # A flank has exactly two endpoints. Keep their original addition
+    # order without allocating a third axis for the weighted masses.
+    endpoints = packet["node_mass"]
+    counts = packet["node_count"]
+    mass = endpoints[:, 0] * counts[:, 0, None]
+    mass += endpoints[:, 1] * counts[:, 1, None]
     return _sum_by_group(packet["edge_group"], mass, len(packet["row"]))
 
 

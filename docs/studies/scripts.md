@@ -172,6 +172,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [The lucky few: growth, charging and background capture](examples/coupled-populations/charged-aerosols/gpu_lucky_few.py)
 - [Track a gas reaction through a chamber pulse](examples/custom-processes/native_gas_chemistry.py)
 - [Track removal in a rectangular chamber](examples/particle-processes/wall-loss/rectangular_wall_loss_strategy.py)
+- [Track statistical particles between two boxes](tutorials/building-an-aerosol/statistical_particle_exchange.py)
 - [Turn measurements into particle state](tutorials/building-an-aerosol/particles/particle_data.py)
 - [Water activity of Mt. Hua ion mixtures](literature/particle-water-uptake/mt-hua/mixture_activity.py)
 - [Water and organic exchange in a closed box](examples/thermodynamics/activity/aiomfac_closed_box.py)

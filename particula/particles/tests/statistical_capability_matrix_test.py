@@ -1,4 +1,8 @@
-"""Live preflight verification for the tracked statistical capability matrix."""
+"""Verify the statistical capability matrix against preflight and the guide.
+
+Unsupported ordinary-particle paths use ``_reject_statistical_dynamics``.
+Process adapters may impose narrower strategy and execution requirements.
+"""
 
 import numpy as np
 import pytest
@@ -303,7 +307,19 @@ def test_every_explicitly_rejected_matrix_entry_fails_cleanly_at_preflight():
         equilibrium.prepare(aero, device="cpu", time_step=1.0)
     verified.add("statistical_equilibrium")
 
-    # Ensure ZERO explicitly_rejected matrix rows were missed!
+    from particula.execution.cohort import SeedCohort
+    from particula.execution.crossings import DiameterCrossings
+
+    state = _make_statistical_aerosol()
+    before = state.particles.species_mass_inventory.copy()
+    for observer in (SeedCohort(0, 1), DiameterCrossings()):
+        with pytest.raises(ValueError, match="resolved"):
+            observer._validate_batch(state)
+    np.testing.assert_array_equal(
+        state.particles.species_mass_inventory, before
+    )
+    verified.add("individual_observations")
+
     assert verified == rejected_keys
 
 
@@ -318,3 +334,41 @@ def test_docs_reflect_capability_matrix_and_pruned_rate_mode():
     assert "Statistical particle capability matrix" in support_md
     assert "rank-coarsened subgroup-level quadrature" in condensation_md
     assert "max_subgroups_per_row" in construction_md
+
+
+def test_documented_statistical_capabilities_match_preflight_matrix():
+    """Compare every guide cell with its strategy, including pending cases."""
+    guide = (documentation_path() / "guide/gpu/support.md").read_text()
+    section = guide.split("## Statistical particle capability matrix", 1)[1]
+    table = [
+        line
+        for line in section.split("###", 1)[0].splitlines()
+        if line.startswith("|")
+    ]
+    axes = (
+        "cpu",
+        "warp_cpu",
+        "cuda",
+        "prepared",
+        "adaptive",
+        "capture",
+        "checkpoint",
+    )
+    header = [
+        cell.strip().lower().replace(" ", "_")
+        for cell in table[0].strip("|").split("|")
+    ]
+    assert tuple(header[1:]) == axes
+    expected = []
+    for entry in STATISTICAL_CAPABILITY_MATRIX:
+        statuses = [getattr(entry, axis).replace("_", " ") for axis in axes]
+        strategy = entry.strategy.replace(" | ", " + ")
+        expected.append([f"`{strategy}`", *statuses])
+    cells = [
+        [
+            "not applicable" if value.strip() == "—" else value.strip()
+            for value in line.strip("|").split("|")
+        ]
+        for line in table[2:]
+    ]
+    assert cells == expected

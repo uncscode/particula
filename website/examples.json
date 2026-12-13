@@ -995,6 +995,27 @@
     "plot_inputs": [],
     "full_canvas": true
   },
+  "statistical-particle-exchange": {
+    "title": "Track statistical particles between two boxes",
+    "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [],
+    "invoke": "report = simulate()\nfigure = plot_results(report)",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nfigure = plot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true,
+    "science_inputs": [
+      "particula/particles/statistical_exchange.py",
+      "particula/execution/statistical_coupling.py",
+      "particula/particles/statistical_particle_data.py"
+    ]
+  },
   "first-cpu-workflow": {
     "title": "Run, save and resume a closed aerosol growth experiment",
     "source": "docs/studies/tutorials/first_cpu_workflow.py",

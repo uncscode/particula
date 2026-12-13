@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 12.386814449004305,
+  "package_source_sha256": "063e6bb12dfd3ce6a19f56cf3b94a70622f4d5970cc6f2aba76f018657587998",
+  "scientific_source_sha256": "99c350dcb8ec58acc02b887b09ee74b1cdd13ebed7519a894c74a190710143f1",
+  "input_sha256": {
+    "particula/particles/statistical_exchange.py": "7b71ce3d49f479d66c3e1d0b3262d8fd5cbbf70d9bd4f05bf9c5721a6c5cae9c",
+    "particula/execution/statistical_coupling.py": "8e39411bc5c1aa440c298c3c43cd2f1e6363afdba60ae85aa664de623a1cf6a9",
+    "particula/particles/statistical_particle_data.py": "34407efecee3fcd4c9a15d0d62d8b78c13d043029194136f821638b33789d79a"
+  },
+  "example": "statistical-particle-exchange",
+  "fingerprint": "e7657091081551ad9369b9983e98edcbe9916dd8d50ef8f761b355be45e703c4",
+  "source": "docs/studies/tutorials/building-an-aerosol/statistical_particle_exchange.py",
+  "revision": "23f163037c9dd5898cb7ee837467d2a113db27ff",
+  "package_dirty": true,
+  "executed_at": "2026-12-13T02:40:50.233717+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.4.1",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Organic mass fraction rises from 12.5% to 46.3%\nAll inventory checks and the 60 s restart comparison passed.\n"
+      },
+      {
+        "image": "figure-5-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "1b58b3c167610150db00cae3215b4e7508d17f2ff5b42dd80ab54b3ede1da343",
+    "data.json": "dc5a9f1d87ff96d9d47760f03d07e23f70d4fc5bd22d8ea0895619ca3624683b",
+    "figure-5-1.png": "d31fb4bbae3101c72e30ffbf7ec9f8552748225344b0f9fe754ece956f75e7c8"
+  },
+  "simulation_fingerprint": "2ab87e6326426276f793e41247dedf581c329056ca546a149b43fc4396cf66cf"
+}

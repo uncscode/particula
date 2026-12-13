@@ -213,6 +213,13 @@ publication.
 
 ## Statistical particle storage
 
+The [two-box tutorial](../../studies/tutorials/building-an-aerosol/statistical_particle_exchange.py)
+shows how to compress a resolved population, transfer particles between
+two fixed-volume boxes, check each species mass and resume from a CPU
+checkpoint. Choose statistical particles for population distributions and
+bulk chemistry. Keep resolved particles for individual histories or
+diameter crossing times.
+
 Fit a tagged resolved population with `StatisticalParticleData.from_resolved`.
 Supply the dry material names in particle-column order. If the input includes
 liquid water, identify its column explicitly. The fitter preserves water and
@@ -265,6 +272,28 @@ expanding automatically for wider charge ladders) so core-row capacity is not
 exhausted. Positive row weights and active endpoint multiplicities must remain
 finite and at least `np.finfo(np.float64).tiny`. A hard window that cannot fit
 the budget raises an error if no candidate is feasible.
+
+When moving a resolved workflow to statistical particles, keep the represented
+air volumes and dry material order fixed. Use the fit as a new initial state.
+A resolved checkpoint still resumes the resolved solver. Prepare a fresh
+simulation after changing the representation, core capacity or buffer size.
+
+- Set `capacity` to control the initial row budget and `buffer_capacity` for
+  additional rows. Neither sets the number of internal integration nodes.
+- Each value in `windows` limits the ratio of the largest to the smallest
+  dry mass in a group. The default fit compares `1.05**3`, `1.10**3` and
+  `1.20**3`. Set `attempts` to change the budget of 20 direct split and
+  merge attempts per feasible candidate.
+- Keep the particle registry and physical box IDs with the data. Treat the
+  fitted packet as internal storage. For a new diagnostic, use the cumulative
+  distributions above or the [recording interface](../getting-started/recording-restart.md#record-a-statistical-population).
+
+Before a long run, compare the normalized CDF of each dry species with the
+same curve from the resolved input. A fit can conserve the entire mass of a
+trace species and still place it in particles with different compositions.
+If cloud activation matters, also compare the fraction of particles that
+activate at each supersaturation of interest. Repeat these checks after
+changing the row budget or mass window.
 
 See the [statistical particle capability matrix](../gpu/support.md#statistical-particle-capability-matrix)
 for the live list of qualified and explicitly rejected process/backend
