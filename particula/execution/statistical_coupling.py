@@ -93,6 +93,34 @@ def _validate_leaf(process, state):
         )
 
 
+def _validate_saturation(processes, refresh_available):
+    """Check all chemistry and source dependencies before splitting a cycle."""
+    from particula.execution.prepared_updates import (
+        validate_saturation_dependencies,
+    )
+
+    if refresh_available:
+        return
+    chemistry = [
+        process._process if type(process) is StatisticalChemistry else process
+        for process in processes
+        if type(process) in (GasChemistry, StatisticalChemistry)
+    ]
+    gated = any(
+        type(process) is Nucleation
+        and process.source_config.strategy.validity_domain.saturation
+        is not None
+        for process in processes
+    )
+    validate_saturation_dependencies(
+        chemistry,
+        native_reader=gated,
+        native_writer=any(
+            type(process) in (Dilution, Nucleation) for process in processes
+        ),
+    )
+
+
 def _advance_clocks(particles, clocks, duration):
     """Reject a positive physical step lost to overflow or roundoff."""
     for box, start in zip(particles.boxes, clocks, strict=True):
@@ -135,13 +163,22 @@ class StatisticalCoupling:
     kinetics: StatisticalIonConfig | None = None
     exchange: StatisticalExchange | None = None
 
-    def validate(self, state, processes, duration):
-        """Validate native process types, ion identities and transfer bounds."""
+    def validate(self, state, processes, duration, *, refresh_available=False):
+        """Validate the complete cycle before execution or restart.
+
+        Args:
+            state: Native aerosol with statistical particles.
+            processes: Ordered process leaves for one repeating cycle.
+            duration: Physical step length in seconds.
+            refresh_available: Whether the executor will recompute saturation
+                from gas and temperature before consumers run.
+        """
         if type(state) is not Aerosol:
             raise TypeError("statistical execution requires a native Aerosol")
         _validate_state(state)
         for process in processes:
             _validate_leaf(process, state)
+        _validate_saturation(processes, refresh_available)
         if self.ions is not None:
             if type(self.ions) is not StatisticalIonInventory:
                 raise TypeError("expected a statistical ion inventory")

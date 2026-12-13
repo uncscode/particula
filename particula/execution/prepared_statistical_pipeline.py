@@ -58,35 +58,16 @@ def _check_controls(selected, state, coupling):
         and coupling.kinetics.max_events >= np.iinfo(np.int32).max
     ):
         raise ValueError("statistical ion event limit exceeds device range")
-    _check_source_dependencies(selected, state)
+    if Dilution in selected:
+        from particula.execution.prepared_processes import _plan_dilution
 
-
-def _check_source_dependencies(selected, state):
-    """Check source controls and saturation freshness for the entire cycle."""
-    from particula.execution.prepared_nucleation import source_plan
-    from particula.execution.prepared_processes import _plan_dilution
-    from particula.execution.prepared_updates import (
-        validate_extension_freshness,
-    )
-
-    plans = []
+        _plan_dilution(selected[Dilution], state)
     if Nucleation in selected:
-        plans.append(
-            source_plan(
-                selected[Nucleation], state.gas.name, state.particles.n_boxes
-            )
+        from particula.execution.prepared_nucleation import source_plan
+
+        source_plan(
+            selected[Nucleation], state.gas.name, state.particles.n_boxes
         )
-    # The native subplan omits endpoint operators. Check dependencies on
-    # both sides of the split, including the boundary between cycles.
-    if MassCondensation not in selected:
-        if Dilution in selected:
-            plans.append(_plan_dilution(selected[Dilution], state))
-        chemistry = []
-        if GasChemistry in selected:
-            chemistry.append(selected[GasChemistry])
-        if StatisticalChemistry in selected:
-            chemistry.append(selected[StatisticalChemistry]._process)
-        validate_extension_freshness(plans, extensions=chemistry)
 
 
 def _plan(processes, state, coupling, dt):
@@ -110,7 +91,10 @@ def _plan(processes, state, coupling, dt):
         raise NotImplementedError(
             "statistical pipeline requires fixed growth and full_pairs"
         )
-    coupling.validate(state, processes, dt)
+    # Only prepared condensation installs a thermodynamic refresh operation.
+    coupling.validate(
+        state, processes, dt, refresh_available=MassCondensation in selected
+    )
     _check_controls(selected, state, coupling)
     registry = None
     if StatisticalChemistry in selected or GasChemistry in selected:
