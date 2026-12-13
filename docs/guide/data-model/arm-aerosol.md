@@ -14,8 +14,8 @@ Data Object Design (DOD) specifies the variables for that stream.
 
 ## Read a size distribution
 
-Install the `data` extra in the Particula checkout with
-`python -m pip install -e ".[data]"`. SciPy reads classic NetCDF files.
+Install the `data` extra with `python -m pip install "particula[data]>=0.5.0"`.
+SciPy reads classic NetCDF files.
 For NetCDF-4 or CDF-5, also install `netCDF4`. The instrument reader works
 on a local file and reads one file into memory. To obtain the APS example
 through Particula, follow the ARM login guide and run the download command.

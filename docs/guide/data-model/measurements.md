@@ -30,8 +30,7 @@ Compare the available measurements, reanalysis and terrain in the
 [data sources table](../data-sources/index.md). For providers that require
 credentials, use the setup steps below and follow the provider's walkthrough.
 
-The archive commands are available in the development checkout containing
-`particula-data`. From the repository root, activate a Python 3.12+ environment.
+To use `particula-data`, activate a Python 3.12+ environment in your project.
 If you need to create one, use the commands for your shell.
 
 | Shell | Create the environment | Activate it |
@@ -40,10 +39,10 @@ If you need to create one, use the commands for your shell.
 | PowerShell on Windows | `py -3 -m venv .venv` | `.\.venv\Scripts\Activate.ps1` |
 | Command Prompt on Windows | `py -3 -m venv .venv` | `.venv\Scripts\activate.bat` |
 
-With the environment active, install the archive commands and check the help.
+Install Particula with credential storage and check the archive commands.
 
 ```text
-python -m pip install -e ".[auth]"
+python -m pip install "particula[auth]>=0.5.0"
 particula-data --help
 ```
 
