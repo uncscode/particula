@@ -93,6 +93,7 @@ class GPUResidentCondensation(GPUCondensationODE):
             and method == "rk23"
             and self._provider is None
         )
+        self._fsal_init_calls = 0
         # Compile the exact trial body out of capture; this never commits state.
         self._device_trial()
         wp.load_module(module=control, device=self.device)
@@ -687,6 +688,18 @@ class GPUResidentCondensation(GPUCondensationODE):
             [self._state, self._candidate, self._accepted],
         )
 
+    def _rate_calls_for_trials(self, trials):
+        """Return actual rate evaluations performed across resident trials."""
+        if self.method == "rk23":
+            if self._use_fsal_rk23:
+                return self._fsal_init_calls + 3 * trials
+            return 4 * trials
+        if self.algorithm_mode == "optimized" and self._provider is None:
+            return 2 * trials
+        return trials * (
+            2 + int(self._provider is not None) + 4 * self._ros3.width
+        )
+
     def advance(self, bound):
         """Reach an explicit observation/forcing bound [s] entirely on CUDA."""
         self._check_ready()
@@ -716,6 +729,7 @@ class GPUResidentCondensation(GPUCondensationODE):
                 )
             if self._use_fsal_rk23:
                 self._rate(self.time, self._state, self._rates[0])
+                self._fsal_init_calls += 1
             wp.capture_launch(self._graph)
             metadata = self._control.numpy()
             counters = self._counters.numpy()
@@ -730,11 +744,7 @@ class GPUResidentCondensation(GPUCondensationODE):
         self.statistics.rejected = int(counters[1])
         self.statistics.domain_rejected = int(counters[2])
         trials = int(counters[0] + counters[1])
-        self.statistics.rate_calls = trials * (
-            4
-            if self.method == "rk23"
-            else 2 + int(self._provider is not None) + 4 * self._ros3.width
-        )
+        self.statistics.rate_calls = self._rate_calls_for_trials(trials)
         self.statistics.jacobian_calls = 0 if self.method == "rk23" else trials
         self.statistics.factorizations = self.statistics.jacobian_calls
         self.statistics.linear_solves = 3 * self.statistics.jacobian_calls
@@ -813,6 +823,7 @@ class GPUResidentCondensation(GPUCondensationODE):
         )
         self._time = time
         self.statistics = StepStatistics()
+        self._fsal_init_calls = 0
         self.next_step = first_step
         self.control_readbacks = 0
 
