@@ -278,3 +278,106 @@ def test_recombination_roundoff_is_depleted(device):
     result = advance_statistical_ions(state, ions, 100, device=device)
     np.testing.assert_array_equal(result.inventory.counts, [[0, 0, 1]])
     np.testing.assert_array_equal(result.recombined, [1])
+
+
+def test_last_ion_attachment_zero_duration_and_reactivation_match_reference(
+    device,
+):
+    """Optimized LF2013 matches reference on empty pools and zero duration."""
+    if device == "numpy":
+        pytest.skip("algorithm_mode applies to Warp ion kernels")
+
+    def make_3nm(charge):
+        state = _parcel()
+        source = ParticleData(
+            masses=np.array(
+                [[[1000.0 * 4.0 * np.pi / 3.0 * (3e-9) ** 3, 0.0, 0.0]]]
+            ),
+            population=np.ones((1, 1)),
+            charge=np.full((1, 1), float(charge)),
+            density=np.full(3, 1000.0),
+            volume=np.array([1e-12]),
+            distribution_type="particle_resolved",
+        )
+        state.particles = StatisticalParticleData.from_resolved(
+            source,
+            species=("core", "positive", "negative"),
+            capacity=1,
+            buffer_capacity=0,
+            max_subgroups_per_row=16,
+            attempts=0,
+        )
+        return state
+
+    # Final positive ion attachment: daughter (+1 at 3 nm) is outside fit,
+    # but positive pool is now empty so no further lookup is needed.
+    s_ref, s_opt = make_3nm(0), make_3nm(0)
+    r_ref = advance_statistical_ions(
+        s_ref,
+        _inventory(s_ref, [1, 0, 0]),
+        1e5,
+        device=device,
+        algorithm_mode="reference",
+        omitted="reject",
+    )
+    r_opt = advance_statistical_ions(
+        s_opt,
+        _inventory(s_opt, [1, 0, 0]),
+        1e5,
+        device=device,
+        algorithm_mode="optimized",
+        omitted="reject",
+    )
+    np.testing.assert_array_equal(
+        r_opt.inventory.counts, r_ref.inventory.counts
+    )
+    np.testing.assert_array_equal(r_opt.attached, r_ref.attached)
+    np.testing.assert_array_equal(r_opt.attached, [[1.0, 0.0]])
+
+    # Zero-duration no-op must not eagerly reject a +1 3 nm particle.
+    z_ref_state, z_opt_state = make_3nm(1), make_3nm(1)
+    z_ref = advance_statistical_ions(
+        z_ref_state,
+        _inventory(z_ref_state, [1, 0, 0]),
+        0.0,
+        device=device,
+        algorithm_mode="reference",
+        omitted="reject",
+    )
+    z_opt = advance_statistical_ions(
+        z_opt_state,
+        _inventory(z_opt_state, [1, 0, 0]),
+        0.0,
+        device=device,
+        algorithm_mode="optimized",
+        omitted="reject",
+    )
+    np.testing.assert_array_equal(
+        z_opt.inventory.counts, z_ref.inventory.counts
+    )
+    np.testing.assert_array_equal(z_opt.attached, [[0.0, 0.0]])
+
+    # Production from empty pools and reactivation after depleting pool 0.
+    for initial_pools in ([0, 0, 0], [1, 0, 0]):
+        base = _parcel(count=10.0)
+        prod = 20.0 / float(base.particles.volume[0]) / 10.0
+        p_ref = advance_statistical_ions(
+            deepcopy(base),
+            _inventory(base, initial_pools),
+            10.0,
+            production_rate=prod,
+            device=device,
+            algorithm_mode="reference",
+        )
+        p_opt = advance_statistical_ions(
+            deepcopy(base),
+            _inventory(base, initial_pools),
+            10.0,
+            production_rate=prod,
+            device=device,
+            algorithm_mode="optimized",
+        )
+        np.testing.assert_array_equal(
+            p_opt.inventory.counts, p_ref.inventory.counts
+        )
+        np.testing.assert_array_equal(p_opt.attached, p_ref.attached)
