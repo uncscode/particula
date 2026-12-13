@@ -230,6 +230,82 @@ def test_cpu_ion_failure_and_replay(tmp_path):
     )
 
 
+def _saturation_case():
+    """Bind a gated source and a conversion that changes both precursors."""
+    from particula.dynamics.chemistry import ReactionMechanism
+    from particula.dynamics.chemistry.process import GasChemistry
+    from particula.dynamics.chemistry.tests.mechanism_test import conversion
+    from particula.dynamics.tests.native_nucleation_test import (
+        fixture,
+        runnable,
+    )
+    from particula.particles import StatisticalParticleData
+
+    state, config = fixture()
+    source = runnable(state, config)
+    state.particles = StatisticalParticleData.from_resolved(
+        state.particles, species=("A", "B", "inert"), capacity=4
+    )
+    mechanism = conversion()
+    del mechanism["species"]["gas:C"]
+    mechanism["reactions"][0].update(
+        reactants={"gas:B": 2}, products={"gas:A": 1}
+    )
+    chemistry = GasChemistry(ReactionMechanism(mechanism).bind(state.gas))
+    return state, source, chemistry
+
+
+def _particle_reaction(state, case):
+    """Bind uptake or a particle-only conversion to the source materials."""
+    from particula.dynamics.chemistry.statistical import StatisticalChemistry
+    from particula.dynamics.chemistry.tests.resolved_test import experiment
+
+    _, process, columns = experiment(case)
+    binding = process.bound.mechanism.bind_statistical(
+        state, columns, {"gas:X": "inert"} if case == "uptake" else None
+    )
+    return StatisticalChemistry(binding, process.solver)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("case", ["gas", "uptake"])
+def test_cpu_saturation_dependency(reverse, case, monkeypatch):
+    """Reject stale saturation in either order and on legacy restart."""
+    from particula.execution import statistical_coupling
+
+    state, source, chemistry = _saturation_case()
+    if case == "uptake":
+        chemistry = _particle_reaction(state, case)
+    sequence = source | chemistry if reverse else chemistry | source
+    with pytest.raises(ValueError, match="thermodynamic refresh provider"):
+        CPUSimulation(state, sequence, time_step=1e-4)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            statistical_coupling, "_validate_saturation", lambda *args: None
+        )
+        legacy = CPUSimulation(state, sequence, time_step=1e-4).checkpoint()
+    with pytest.raises(ValueError, match="thermodynamic refresh provider"):
+        CPUSimulation.resume(legacy, sequence)
+
+
+@pytest.mark.parametrize("gated", [False, True])
+def test_cpu_independent_chemistry(gated):
+    """Allow particle-only chemistry or a source with no saturation gate."""
+    state, source, chemistry = _saturation_case()
+    if gated:
+        chemistry = _particle_reaction(state, "bulk")
+    else:
+        config = source.source_config
+        domain = replace(config.strategy.validity_domain, saturation=None)
+        source.source_config = replace(
+            config, strategy=replace(config.strategy, validity_domain=domain)
+        )
+    owner = CPUSimulation(state, chemistry | source, time_step=1e-4)
+    owner.step(1e-4)
+    assert owner.completed_steps == 1
+
+
 def test_source_collision_loss_restart(tmp_path):
     """A live source buffer and per-box random counters survive restart."""
     from particula.dynamics import BrownianCoagulationStrategy, Coagulation

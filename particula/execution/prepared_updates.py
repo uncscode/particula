@@ -123,32 +123,15 @@ def compose_operations(context: BuiltinPreparationContext, plans, operations):
     return tuple(result)
 
 
-def validate_extension_freshness(plans, *, extensions=()):
-    """Reject stale saturation consumers when no refresh provider exists.
-
-    Args:
-        plans: Native and registered process plans in a repeating cycle.
-        extensions: Additional process configurations with read and write
-            declarations when only part of the cycle uses native plans.
-
-    Raises:
-        ValueError: If a consumer can observe stale saturation ratios.
-    """
+def validate_extension_freshness(plans):
+    """Check native and registered plans for a missing saturation refresh."""
     from particula.execution.process_extensions import _RegisteredPlan
 
     if any(plan.family == "condensation" for plan in plans):
         return
-    invalidates = {"gas.concentration", "environment.temperature"}
-    # The sequence repeats: a writer at the end affects a reader next timestep.
     configurations = [
         plan.configuration for plan in plans if type(plan) is _RegisteredPlan
     ]
-    configurations.extend(extensions)
-    dirty = any(set(config.writes) & invalidates for config in configurations)
-    custom_reader = any(
-        "environment.saturation_ratio" in config.reads
-        for config in configurations
-    )
     native_reader = any(
         plan.family == "nucleation"
         and dict(plan.values["config"])["saturation_lower"] is not None
@@ -156,6 +139,31 @@ def validate_extension_freshness(plans, *, extensions=()):
     )
     native_writer = any(
         plan.family in {"dilution", "nucleation"} for plan in plans
+    )
+    validate_saturation_dependencies(
+        configurations, native_reader=native_reader, native_writer=native_writer
+    )
+
+
+def validate_saturation_dependencies(
+    configurations, *, native_reader, native_writer
+):
+    """Reject stale saturation in a repeating cycle without a refresh.
+
+    Args:
+        configurations: Chemistry or extension read and write declarations.
+        native_reader: Whether nucleation checks a saturation interval.
+        native_writer: Whether dilution or nucleation can change the gas.
+
+    Raises:
+        ValueError: If saturation can become stale before a consumer runs,
+            including across the boundary between consecutive cycles.
+    """
+    invalidates = {"gas.concentration", "environment.temperature"}
+    dirty = any(set(config.writes) & invalidates for config in configurations)
+    custom_reader = any(
+        "environment.saturation_ratio" in config.reads
+        for config in configurations
     )
     if (dirty and (custom_reader or native_reader)) or (
         native_writer and custom_reader

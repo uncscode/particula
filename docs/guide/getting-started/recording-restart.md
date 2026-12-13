@@ -356,6 +356,15 @@ start time. A failure leaves the entire cycle uncommitted. Use
 (K), pressure (Pa), saturation ratios or full gas concentrations (kg/m³).
 The next CPU checkpoint includes those updates.
 
+If nucleation uses a saturation interval, `CPUSimulation` rejects a cycle
+that also changes gas concentrations through chemistry or reactive uptake.
+The CPU cycle does not recompute saturation after chemistry. Reversing the
+order leaves the next cycle with a stale ratio. This check also applies on
+restart. Particle-only reactions and sources without a saturation interval
+remain supported. For automatic refresh, use a
+[prepared statistical cycle](../gpu/prepared.md#coupled-statistical-cycles)
+with condensation on a supported device.
+
 To carry an [ion inventory](../gpu/prepared.md#ions-with-statistical-particles)
 automatically, pass `statistical_coupling=StatisticalCoupling(ions=inventory,
 kinetics=StatisticalIonConfig())`. Both classes live in

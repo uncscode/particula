@@ -23,6 +23,7 @@ from particula.execution.tests.statistical_coupling_test import (
     _inventory,
     _network,
     _parcel,
+    _saturation_case,
 )
 
 
@@ -769,27 +770,9 @@ def test_collision_after_full_exchange(device):
 @pytest.mark.parametrize("reverse", [False, True])
 def test_saturation_dependency_across_split(reverse, monkeypatch):
     """Gas writes stale a gated source even at the next cycle boundary."""
-    from particula.dynamics.chemistry import ReactionMechanism
-    from particula.dynamics.chemistry.process import GasChemistry
-    from particula.dynamics.chemistry.tests.mechanism_test import conversion
-    from particula.dynamics.tests.native_nucleation_test import (
-        fixture,
-        runnable,
-    )
-    from particula.execution import prepared_updates
-    from particula.particles import StatisticalParticleData
+    from particula.execution import statistical_coupling
 
-    state, config = fixture()
-    source = runnable(state, config)
-    state.particles = StatisticalParticleData.from_resolved(
-        state.particles, species=("A", "B", "inert"), capacity=4
-    )
-    mechanism = conversion()
-    del mechanism["species"]["gas:C"]
-    mechanism["reactions"][0].update(
-        reactants={"gas:B": 2}, products={"gas:A": 1}
-    )
-    chemistry = GasChemistry(ReactionMechanism(mechanism).bind(state.gas))
+    state, source, chemistry = _saturation_case()
     sequence = source | chemistry if reverse else chemistry | source
     with pytest.raises(ValueError, match="thermodynamic refresh provider"):
         sequence.prepare(state, device="cpu", time_step=1e-4)
@@ -797,9 +780,7 @@ def test_saturation_dependency_across_split(reverse, monkeypatch):
     # Reproduce a checkpoint prepared before the complete-cycle check.
     with monkeypatch.context() as patch:
         patch.setattr(
-            prepared_updates,
-            "validate_extension_freshness",
-            lambda *args, **kwargs: None,
+            statistical_coupling, "_validate_saturation", lambda *args: None
         )
         with sequence.prepare(state, device="cpu", time_step=1e-4) as owner:
             legacy = owner.checkpoint()
