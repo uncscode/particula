@@ -260,12 +260,25 @@ if __name__ == "__main__":
     plt.show()
 
 # %% [markdown]
-# Tighter sizing alone still leaves these curves difficult to separate.
-# The 3 ng/m³ trap design resolves the two modeled vapor signals more often
-# than the 15 ng/m³ design. Diameter constrains how much material escaped.
-# The vapor channel also
-# constrains *which* material escaped. A nondetection can still carry
-# information if only one fitted model predicts a detectable signal.
+# ## Match the vapor trap to the predicted signals
+#
+# At 120 minutes the predicted diameters differ by only 0.74 nm. Improving
+# the sizing precision from 2 to 0.5 nm raises power from 7% to 19%.
+# The vapor measurement adds a clue about *which* material escaped.
+#
+# Compare the trap limit with both predicted concentrations in the carrier
+# gas. The low-volatility rival gives 21.7 ng/m³ and slow diffusion gives
+# 9.8 ng/m³. A 15 ng/m³ limit falls between them, so a nondetection favors
+# slow diffusion at these fitted values. Noise can still put either reading
+# on the other side of the limit. With 2 nm sizing this design detects slow
+# diffusion in only 29% of simulated campaigns.
+#
+# The 3 ng/m³ design lowers the noise as well as the limit. Both signals
+# now sit above the limit, so the fit can usually use their magnitudes.
+# It detected slow diffusion in all 2,400 simulated alternative campaigns.
+# Verify that the trap achieves the assumed 1 ng/m³ noise SD on blanks
+# before expecting comparable performance.
+#
 # These comparisons condition on the chosen volatility family, diffusivities,
 # and collection model. An additional test would fit compound-dependent
 # response factors and compare a second initial diameter on held-out fills.

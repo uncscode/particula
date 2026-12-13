@@ -38,6 +38,8 @@ Disabling settling left more large crystals suspended in the re-compacted cloud.
 | Dry air in alternating two-minute intervals, settling | 16.5–17.0 min | +0.02776 |
 | Steady ice-saturated air, settling | No crossover by 20 min | −0.85949 |
 
+The settling control changes how we would interpret a measurement at minute 15. With settling, the [saved pulse](data.md) gives 99.8315% transmission for the freeze-dried cloud and 99.9404% for its partner. Without settling, the freeze-dried cloud already transmits **more** light by then. A measurement at that one time could therefore give opposite answers under the same dry inflow. Collecting the ice that falls out during the pulse would help distinguish loss by settling from ice returning to vapor.
+
 The refined steady-pulse trajectory brackets the optical crossover to two seconds. Halving the integration step from 0.50 to 0.25 s across all four paired pulses changed the final transmission contrast by at most 0.0000102 percentage points. The two-second bracket describes numerical resolution. Humidity history, initial crystal sizes and crystal habit would all affect the timing in a cloud. [Plotted trajectory and paired endpoints](index.md)
 
 ## Time-dependent freezing produced larger reversals on the same cloud histories

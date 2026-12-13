@@ -386,13 +386,21 @@ if __name__ == "__main__":
     plt.show()
 
 # %% [markdown]
+# ## Choose a count target for the scan
+#
 # Co-condensation shifts the midpoint most at the smaller dry diameter.
 # Under these dilute, water-rich outlet conditions the two activity laws
-# produce nearly overlapping curves. Counting more particles changes power
-# most. Once 200 are counted per setpoint, tighter calibration adds little
-# in these simulated campaigns. The detectable effect is the
-# displacement left after the activity law and
-# calibration have both been refitted. The rates are conditional on a BAT
+# produce nearly overlapping curves. The test looks for the displacement
+# that remains after refitting both the activity law and calibration.
+#
+# Start by increasing the count per setpoint. With a calibration SD of
+# 0.035 percentage points, counting 30 particles misses 3,006 of 5,000
+# simulated co-condensation campaigns. Counting 200 misses only 132.
+# At that count, tightening the calibration SD to 0.008 percentage points
+# cuts the remaining misses to 65. That last step matters most if missing
+# even two campaigns in a hundred would be costly.
+#
+# The rates are conditional on a BAT
 # seed under each generating hypothesis. Applying this design to a campaign
 # requires a measured DMA transfer function, an inlet vapor constraint, and a
 # calibration over the selected supersaturation range. A residence-time scan

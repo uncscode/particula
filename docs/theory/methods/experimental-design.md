@@ -141,6 +141,22 @@ fitting unknown parameters from the observations. Report the estimated effect
 and interval in physical units, absolute fit quality, and held-out agreement
 for each candidate. [Monte Carlo p-values](https://pubmed.ncbi.nlm.nih.gov/21044043/) · [ASA statement on p-values](https://doi.org/10.1080/00031305.2016.1154108)
 
+### Does a score tied with the cutoff count?
+
+Suppose the 99 reference scores are the integers 0 through 98 and the
+prespecified upper-tail test rejects at $p \le 0.05$. The cutoff is 94.
+An observed score of **94** ties the cutoff. Five reference scores are
+at least as large, including 94 itself, so $p=(1+5)/100=0.06$. Keep the
+comparison unresolved. At **94.5**, only four reference scores are as large,
+so $p=(1+4)/100=0.05$ and the test rejects the reference.
+
+Use the unrounded score for the decision. Counting only strictly larger
+reference scores in the p-value would wrongly reject at 94. The two rules
+agree when you include ties in the p-value and require the measured score
+to **exceed** the cutoff.
+
+### What would resolve the comparison?
+
 Power becomes an experimental choice when the comparison is repeated across
 feasible designs. Vary precision, cadence, independent runs or channel
 selection at the same false-positive budget and record where the target power
