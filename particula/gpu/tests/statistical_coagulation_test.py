@@ -409,6 +409,30 @@ def test_depleted_self_collision_matches_reference_hazard_and_budget(device):
         np.testing.assert_array_equal(run_opt.last_events, run_ref.last_events)
 
 
+def test_multiblock_rate_overflow_preserves_state(device):
+    """Multiple row groups can report pair overflow in the same box."""
+    from particula.particles.tests.statistical_condensation_shape_test import (
+        _one_flank,
+    )
+
+    particles = _one_flank()
+    particles.volume[:] = 1e-305
+    particles.boxes[0].weight[:] = 1e14
+    for mode in ("reference", "optimized"):
+        owner = WarpStatisticalCoagulation(
+            particles,
+            device=device,
+            algorithm_mode=mode,
+            flank_intervals=64,
+            max_pair_evaluations=100_000,
+        )
+        before = owner.checkpoint_state()
+        with pytest.raises(ValueError, match="pair rate"):
+            owner.total_propensity(290.0, 1e5)
+        for key, value in owner.checkpoint_state().items():
+            np.testing.assert_array_equal(value, before[key])
+
+
 def test_charged_hard_sphere_mfp_underflow_matches_reference(device):
     """Underflowing mean free path falls back to the reference zero hazard."""
     from particula.gpu.kernels._coagulation_config import (
