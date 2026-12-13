@@ -274,3 +274,39 @@ def test_cpu_loader_rejects_prepared_record_in_native_envelope(tmp_path):
     )
     with pytest.raises(ValueError, match="malformed CPU restart"):
         load_cpu_checkpoint(path)
+
+
+def test_cpu_configuration_ignores_gpu_only_algorithm_mode():
+    """CPU identities stay stable for runnables whose CPU path ignores mode."""
+    from particula.dynamics import (
+        BrownianCoagulationStrategy,
+        Coagulation,
+        Dilution,
+        DilutionStrategy,
+        MassCondensation,
+        SphericalWallLossStrategy,
+        WallLoss,
+    )
+    from particula.execution.cpu_configuration import cpu_process_identity
+
+    _, cond_strat = case()
+    wl_strat = SphericalWallLossStrategy(
+        wall_eddy_diffusivity=1e-3,
+        chamber_radius=0.5,
+        distribution_type="particle_resolved",
+    )
+    for cls, strat in (
+        (Dilution, DilutionStrategy(0.2)),
+        (WallLoss, wl_strat),
+        (MassCondensation, cond_strat),
+    ):
+        assert cpu_process_identity(
+            cls(strat, algorithm_mode="reference")
+        ) == cpu_process_identity(cls(strat, algorithm_mode="optimized"))
+
+    coag_strat = BrownianCoagulationStrategy("particle_resolved")
+    assert cpu_process_identity(
+        Coagulation(coag_strat, algorithm_mode="reference")
+    ) != cpu_process_identity(
+        Coagulation(coag_strat, algorithm_mode="optimized")
+    )

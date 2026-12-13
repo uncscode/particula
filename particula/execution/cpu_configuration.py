@@ -113,6 +113,34 @@ _CONFIGURATION_TYPES = (
 )
 
 
+def _excluded_attributes(value):
+    """Return transient or non-CPU attributes omitted from CPU identity."""
+    # CPUExecutionContext owns stochastic draws, and latent energy is an
+    # output diagnostic. Neither identifies the physical configuration.
+    excluded = {
+        "random_state",
+        "random_generator",
+        "last_latent_heat_energy",
+    }
+    if (
+        type(value)
+        in (
+            su.SurfaceStrategyMass,
+            su.SurfaceStrategyMolar,
+            su.SurfaceStrategyVolume,
+        )
+        and value.surface_tension_table is not None
+        and value.temperature_table is not None
+    ):
+        # Recomputed from the complete tables at every rate evaluation.
+        excluded.add("surface_tension")
+    if type(value) in (MassCondensation, WallLoss, Dilution, Nucleation):
+        # Native NumPy CPU execution is identical across modes;
+        # algorithm_mode only selects Warp/GPU kernels for these runnables.
+        excluded.add("algorithm_mode")
+    return excluded
+
+
 def _freeze(value):
     """Represent configuration as data, without retaining live objects."""
     if value is None or type(value) in (str, bool, int, float):
@@ -132,25 +160,7 @@ def _freeze(value):
         if identity is not None:
             return _freeze(identity)
     if type(value) in _CONFIGURATION_TYPES:
-        # CPUExecutionContext owns stochastic draws, and latent energy is an
-        # output diagnostic. Neither identifies the physical configuration.
-        excluded = {
-            "random_state",
-            "random_generator",
-            "last_latent_heat_energy",
-        }
-        if (
-            type(value)
-            in (
-                su.SurfaceStrategyMass,
-                su.SurfaceStrategyMolar,
-                su.SurfaceStrategyVolume,
-            )
-            and value.surface_tension_table is not None
-            and value.temperature_table is not None
-        ):
-            # Recomputed from the complete tables at every rate evaluation.
-            excluded.add("surface_tension")
+        excluded = _excluded_attributes(value)
         # Preserve the existing schema-2 keys even when a standalone
         # statistical call populated these transient ledgers.
         ledgers = {"last_statistical_sink", "last_statistical_source"}
