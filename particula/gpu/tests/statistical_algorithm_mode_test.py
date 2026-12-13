@@ -548,7 +548,9 @@ def test_statistical_ions_and_coupled_pipeline_opt_matches_ref(
     # 2. Coupled pipeline (Coagulation + WallLoss + Ions) with capture & checkpoint guard
     wl = SphericalWallLossStrategy(
         wall_eddy_diffusivity=1e-3,
-        chamber_radius=0.5,
+        # Keep fractional ion transfers after wall loss large enough to
+        # resolve against the accumulated ledger at 1e-10 relative error.
+        chamber_radius=0.025,
         distribution_type="particle_resolved",
     )
     coag_strat = BrownianCoagulationStrategy("particle_resolved")

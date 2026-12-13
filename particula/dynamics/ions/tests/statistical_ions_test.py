@@ -271,6 +271,21 @@ def test_small_remaining_ion_count_is_preserved(device):
     np.testing.assert_array_equal(result.exported, [1])
 
 
+@pytest.mark.parametrize("algorithm_mode", ["reference", "optimized"])
+def test_unrepresentable_fractional_ion_transfer(device, algorithm_mode):
+    """Reject a final fractional pair that cannot be credited accurately."""
+    state = _parcel(count=0)
+    amount = 2.721160240248821e-6
+    neutral = 11.99999727883976
+    assert abs((neutral + amount) - neutral - amount) > amount * 1e-10
+    ions = _inventory(state, [amount, amount, neutral])
+    with pytest.raises(ValueError, match="ion .*transfer"):
+        advance_statistical_ions(
+            state, ions, 1e9, device=device, algorithm_mode=algorithm_mode
+        )
+    np.testing.assert_array_equal(ions.counts, [[amount, amount, neutral]])
+
+
 def test_recombination_roundoff_is_depleted(device):
     """A one-ULP difference must not leave a reactive free monomer."""
     state = _parcel(count=0)
