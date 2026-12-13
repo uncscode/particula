@@ -264,7 +264,7 @@ contain zero live rows. The population read pads unused capacity with zero.
 - `buffer_capacity` (`int`) — Additional rows reserved for incoming material, particle sources and coagulation daughters.
 - `box_ids` (`tuple[int, ...] | None`) — Stable physical box identifiers used by the RNG streams.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L357-L777)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L357-L792)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.box_ids
 
@@ -324,7 +324,7 @@ distribution_type: str = 'statistical_particle'
 distributions = get_distributions
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L776-L776)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L791-L791)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.mass_weighted_diameter
 
@@ -334,7 +334,7 @@ distributions = get_distributions
 mass_weighted_diameter = get_mass_weighted_diameter
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L777-L777)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L792-L792)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species
 
@@ -366,7 +366,7 @@ charge_inventory
 
 Net elementary charges per box, including buffered particles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L505-L516)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L520-L531)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.density
 
@@ -378,7 +378,7 @@ density
 
 Dry material densities (kg/m³), returned detached.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L469-L471)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L484-L486)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.n_boxes
 
@@ -390,7 +390,7 @@ n_boxes
 
 Number of independent physical boxes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L454-L456)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L469-L471)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.n_particles
 
@@ -402,7 +402,7 @@ n_particles
 
 Allocated row capacity per box, including the buffer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L464-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L479-L481)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.n_species
 
@@ -414,7 +414,7 @@ n_species
 
 Number of dry particle materials.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L459-L461)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L474-L476)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.number_density
 
@@ -426,7 +426,7 @@ number_density
 
 Total represented particle count per cubic metre of air, by box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L483-L485)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L498-L500)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.population
 
@@ -438,7 +438,7 @@ population
 
 Detached extensive physical counts by box and statistical row.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L474-L480)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L489-L495)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species_mass_density
 
@@ -450,7 +450,7 @@ species_mass_density
 
 Dry mass (kg/m³ of air), indexed by box and dry species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L493-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L508-L510)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.species_mass_inventory
 
@@ -462,7 +462,7 @@ species_mass_inventory
 
 Represented mass (kg), indexed by box and dry species.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L488-L490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L503-L505)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.water_mass_inventory
 
@@ -474,7 +474,7 @@ water_mass_inventory
 
 Extensive liquid water in kg per box, including buffered material.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L498-L502)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L513-L517)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.__init__
 
@@ -503,6 +503,26 @@ validation.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L382-L391)
 
+### particula.particles.statistical_particle_data.StatisticalParticleData._validate_population
+
+*method*
+
+```python
+def _validate_population(boxes_validated)
+```
+
+Check shared metadata and consistency across statistical boxes.
+
+**Parameters**
+
+- `boxes_validated` — True only when the restore loop has already checked each detached box, including physical multiplicities.
+
+**Raises**
+
+- `ValueError` — Invalid metadata, box state or material ordering.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L403-L466)
+
 ### particula.particles.statistical_particle_data.StatisticalParticleData.copy
 
 *method*
@@ -517,7 +537,7 @@ Copy each physical box independently, even with a shared source box.
 
 - Independent statistical population with the same box and row IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L518-L528)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L533-L543)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.from_resolved
 
@@ -558,7 +578,7 @@ require equal active source weights.
 - `ValueError` — For malformed inputs, unequal active weights in
 a compressed fit, or an infeasible row budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L530-L661)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L545-L676)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.get_distributions
 
@@ -590,7 +610,7 @@ cutoffs.
 - `ValueError` — Cutoffs are nonfinite, unordered, outside their domains
 or not one-dimensional.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L717-L759)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L732-L774)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.get_mass_weighted_diameter
 
@@ -606,7 +626,7 @@ Average stored subgroup dry diameters by represented dry mass.
 
 - One diameter (m) per box, or NaN for an empty box.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L761-L773)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L776-L788)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.materialize
 
@@ -636,7 +656,7 @@ draw.
 
 - `ValueError` — The diagnostic seed is negative or is not an integer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L687-L715)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L702-L730)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.next_physics_seed
 
@@ -661,7 +681,7 @@ Advance one box-local RNG counter and return its next physics seed.
 
 - `OverflowError` — The unsigned 64-bit draw counter is exhausted.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L663-L685)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L678-L700)
 
 ### particula.particles.statistical_particle_data.StatisticalParticleData.validate_representation
 
@@ -679,7 +699,7 @@ state.
 - `ValueError` — Box IDs, materials, capacities, volumes or any packet
 field violate the statistical storage contract.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L393-L451)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L393-L401)
 
 ## particula.particles.statistical_particle_data._check_shares
 
@@ -701,7 +721,7 @@ Validate encoded dry and water shares against subgroup occupancy.
 - `ValueError` — An empty subgroup or absent species receives mass, or an
 occupied subgroup contains no dry mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L911-L946)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L926-L961)
 
 ## particula.particles.statistical_particle_data._check_singletons
 
@@ -725,7 +745,7 @@ Verify exact singleton masses against the fitted row inventories.
 - `ValueError` — Exact masses have invalid shape, dtype or inventory, or a
 row represents multiple members.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L832-L856)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L847-L871)
 
 ## particula.particles.statistical_particle_data._check_v3_field_schemas
 
@@ -767,7 +787,7 @@ Extract active resolved members in contiguous dry-species order.
 - `ValueError` — A slot has invalid charge, mass or weight, an inactive slot
 retains material or charge, or an active slot lacks dry mass.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L780-L829)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L795-L844)
 
 ## particula.particles.statistical_particle_data._get_field_shape
 
@@ -818,7 +838,7 @@ water.
 - `ValueError` — The water index or density, dry species count or registry
 IDs are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L859-L908)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L874-L923)
 
 ## particula.particles.statistical_particle_data._get_packet_dimensions
 
@@ -889,7 +909,7 @@ arrays.
 - `NotImplementedError` — The supplied process has no statistical particle
 implementation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L949-L964)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/statistical_particle_data.py#L964-L979)
 
 ## particula.particles.statistical_particle_data._validate_v3_packet
 

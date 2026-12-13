@@ -20,7 +20,7 @@ The gas solver receives physical counts, air volume, elementary charges
 and member masses in dry material order with a final liquid-water column.
 Node count depends on occupied ranks and flanks, never resolved sample size.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L72-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L72-L421)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.flank_intervals
 
@@ -166,7 +166,7 @@ Sum node contributions to kg m⁻³ s⁻¹ by box, row and material.
 
 - Occupied row contributions, zero padded through buffer capacity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L403-L420)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L404-L421)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.restore
 
@@ -192,7 +192,7 @@ Assemble an owned statistical snapshot from the advanced nodes.
 - Surviving row identities, roles and multiplicities retain their
 - original meaning.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L259-L401)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L259-L402)
 
 ### particula.dynamics.condensation.statistical_condensation.StatisticalCondensationLayout.to_bytes
 
@@ -220,7 +220,7 @@ def _check_fixed_strategy(strategy)
 
 Require a native fixed-step condensation law before binding its nodes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L523-L538)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L524-L539)
 
 ## particula.dynamics.condensation.statistical_condensation._execute_statistical
 
@@ -245,7 +245,7 @@ Advance a batch transactionally with the existing native CPU box loop.
 
 - The original aerosol with accepted substeps committed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L596-L651)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L597-L652)
 
 ## particula.dynamics.condensation.statistical_condensation._get_distinct_nodes
 
@@ -303,7 +303,7 @@ Construct the solver's statistical-node view with detached gas forcing.
 
 - Shape layout and native aerosol for fixed-step condensation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L468-L490)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L469-L491)
 
 ## particula.dynamics.condensation.statistical_condensation._staggered_nodes_coincide
 
@@ -325,7 +325,7 @@ Check for newly identical solver nodes before another staggered stage.
 
 - Whether rebinding is needed to preserve batch order and RNG draws.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L565-L593)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L566-L594)
 
 ## particula.dynamics.condensation.statistical_condensation._validate_gas_writer
 
@@ -346,7 +346,7 @@ Check original gas write ownership before detaching solver inputs.
 - `ValueError` — The gas writer overlaps itself or other state, or is
 read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L541-L562)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L542-L563)
 
 ## particula.dynamics.condensation.statistical_condensation._validate_node_aerosol
 
@@ -358,7 +358,7 @@ def _validate_node_aerosol(process, aerosol)
 
 Validate fixed growth inputs and return the liquid water lane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L447-L465)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L448-L466)
 
 ## particula.dynamics.condensation.statistical_condensation._validate_statistical_water_index
 
@@ -379,7 +379,7 @@ Check the wet material order of an activity law with a fixed water lane.
 
 - `ValueError` — The strategy expects water in a different lane.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L423-L444)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L424-L445)
 
 ## particula.dynamics.condensation.statistical_condensation.get_adaptive_node_aerosol
 
@@ -408,4 +408,4 @@ restores the statistical shape from accepted state when observed.
 - The immutable shape mapping and detached aerosol with physical node
 - counts and member masses in kg in solver material order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L493-L520)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/condensation/statistical_condensation.py#L494-L521)

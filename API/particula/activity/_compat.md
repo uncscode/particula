@@ -36,7 +36,7 @@ def _deprecated_alias(legacy_name: str, replacement: Callable[_P, _R]) -> Callab
 
 Preserve the signature and forward calls to the replacement.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L22-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L21-L34)
 
 ## particula.activity._compat._warn_renamed
 
@@ -48,4 +48,4 @@ def _warn_renamed(legacy_name: str, replacement_name: str) -> None
 
 Warn at the site that called the deprecated activity function.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L12-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/activity/_compat.py#L12-L18)

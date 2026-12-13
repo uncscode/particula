@@ -56,7 +56,7 @@ enhancement below 1e-80 is treated as zero, matching device guards.
 def mobility_attachment(radius, mass, charge, temperature, pressure, ion_mass, ion_mobility, ion_sign, ion_radius=2.5e-10)
 ```
 
-Deprecated alias scheduled for removal in Particula 0.5.0.
+Deprecated alias for the mobility-based attachment coefficient.
 
 Use ``get_ion_attachment_coefficient_via_mobility``.
 

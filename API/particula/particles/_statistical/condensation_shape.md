@@ -51,7 +51,7 @@ def _build_flank_arrays(vertices, mode, number, rank_weights, max_ranks)
 
 Expand rank vertices into oriented flank group, mass and count arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L314-L375)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L319-L380)
 
 ## particula.particles._statistical.condensation_shape._coarsen_ranks
 
@@ -74,7 +74,7 @@ Coarsen nine fitted chemistry ranks into at most ``max_ranks`` groups.
 - Coarsened ``(centers, slopes, weights)`` preserving exact subgroup mean
 - composition and conditional chemistry slope.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L270-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L275-L316)
 
 ## particula.particles._statistical.condensation_shape._draw_shape_members
 
@@ -96,7 +96,7 @@ Draw stratified diagnostic members from each positive triangle flank.
 
 - Per-member material masses including water, multiplicities and charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L711-L757)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L716-L762)
 
 ## particula.particles._statistical.condensation_shape._get_condensation_shape
 
@@ -123,7 +123,7 @@ distinct chemistry ranks.
 
 - Version-four shape. A previously advected packet is reused read-only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L378-L442)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L383-L447)
 
 ## particula.particles._statistical.condensation_shape._get_cut_moments
 
@@ -146,7 +146,7 @@ Integrate the portion of each segment below a threshold.
 
 - Probability and first coordinate moment where the difference is ≤ 0.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L608-L641)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L613-L646)
 
 ## particula.particles._statistical.condensation_shape._get_edge_geometry
 
@@ -166,7 +166,7 @@ Get affine geometry, collapsing any retired end.
 
 - Starting material masses (kg), mass differences and interval counts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L593-L605)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L598-L610)
 
 ## particula.particles._statistical.condensation_shape._get_initial_cloud_allocation
 
@@ -208,7 +208,7 @@ Get subgroup inventories before applying row multiplicity.
 
 - Kilograms by subgroup and material, including liquid water.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L166-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L166-L181)
 
 ## particula.particles._statistical.condensation_shape._get_number_density
 
@@ -273,7 +273,7 @@ Integrate continuously along deformed flanks at inclusive thresholds.
 
 - Extensive number and species mass (kg) CDFs in native diagnostic order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L672-L708)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L677-L713)
 
 ## particula.particles._statistical.condensation_shape._get_shape_packet
 
@@ -304,7 +304,7 @@ Build transport geometry and its derived row and subgroup inventories.
 - Version-four packet with authoritative endpoint state and derived
 - count, dry kg, water kg and dry diameter for each occupied group.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L179-L267)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L184-L272)
 
 ## particula.particles._statistical.condensation_shape._get_shape_size_moments
 
@@ -327,7 +327,7 @@ Integrate each flank before combining physical counts or dry masses.
 - Dry outer mass and mass change (kg per member), physical counts,
 - cumulative probabilities and first moments by flank and threshold.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L644-L669)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L649-L674)
 
 ## particula.particles._statistical.condensation_shape._refine_flanks
 
@@ -394,7 +394,7 @@ Validate a version-four packet and optionally recompute cached inventory.
 
 - `ValueError` — A material binding, segment, physical value or cache fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L760-L862)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L765-L867)
 
 ## particula.particles._statistical.condensation_shape.compress_shape_packet
 
@@ -419,4 +419,4 @@ in ``row`` mode).
 
 - Bounded version-four packet with exact conserved inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L445-L590)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L450-L595)

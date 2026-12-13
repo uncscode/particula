@@ -32,7 +32,7 @@ Array mutation remains caller-owned. Processes must revalidate their
 physical and chemical requirements. Construction never transfers data or
 rebinds prepared execution state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L23-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L23-L218)
 
 ### particula.aerosol.Aerosol._fields
 
@@ -126,7 +126,60 @@ def __str__() -> str
 
 Summarize the current three containers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L171-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L216-L218)
+
+### particula.aerosol.Aerosol._bind_data
+
+*method*
+
+```python
+def _bind_data(particles: _ParticleT, gas: GasData, environment: EnvironmentData) -> None
+```
+
+Check extension fields before publishing a validated triple.
+
+**Parameters**
+
+- `particles` (`_ParticleT`) — Validated particle representation.
+- `gas` (`GasData`) — Gas data matching the particles and environment.
+- `environment` (`EnvironmentData`) — Forcing with compatible box and gas axes.
+
+**Raises**
+
+- `ValueError` — Existing extension fields do not match the layout.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L187-L214)
+
+### particula.aerosol.Aerosol._from_restored_statistical
+
+*method* · *staticmethod*
+
+```python
+def _from_restored_statistical(particles: StatisticalParticleData, gas: GasData, environment: EnvironmentData) -> Aerosol[StatisticalParticleData]
+```
+
+Bind the newly validated result of a statistical layout restore.
+
+Only the prepared snapshot path may pass its detached restore result
+here, before exposing it to any caller. The restore loop checks the
+boxes as it computes their moments. Rebuilding those moments during
+ordinary construction would repeat the full diameter quadrature.
+
+**Parameters**
+
+- `particles` (`StatisticalParticleData`) — Freshly restored and validated statistical boxes.
+- `gas` (`GasData`) — Detached gas data in the prepared species order.
+- `environment` (`EnvironmentData`) — Detached forcing for the same boxes.
+
+**Returns**
+
+- (`Aerosol[StatisticalParticleData]`) — An independent CPU snapshot with empty extension fields.
+
+**Raises**
+
+- `ValueError` — The container dimensions disagree.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L157-L185)
 
 ### particula.aerosol.Aerosol._replace_data
 
@@ -151,7 +204,7 @@ checks.
 - `ValueError` — The particle representation, shared dimensions or
 registered fields are incompatible.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L132-L169)
+[View source](https://github.com/uncscode/particula/blob/main/particula/aerosol.py#L132-L155)
 
 ### particula.aerosol.Aerosol.replace_data
 
