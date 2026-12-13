@@ -315,8 +315,8 @@ a local file from the Particula downloader, a browser or a provider’s Python
 tools. Keep the original granule filename when possible. Some products use it
 to identify the instrument or version.
 
-Install the dependencies in the row for your file. From the development
-checkout, `python -m pip install -e ".[data]"` provides the tabular readers.
+Install the dependencies in the row for your file. For tabular data,
+run `python -m pip install "particula[data]>=0.5.0"`.
 For a NetCDF file, for example, install `netCDF4` in the same environment with
 `python -m pip install netCDF4`.
 

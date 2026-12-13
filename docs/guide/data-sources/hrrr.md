@@ -8,7 +8,7 @@ Near Phoenix, the one-hour High-Resolution Rapid Refresh (HRRR) forecast and the
 
 ## Select a cycle, lead and field
 
-Use the original contiguous-US surface product (`conus`, `wrfsfc`) for both runs. The archive is public and requires no account. Each GRIB2 message carries one field over the entire grid. The sidecar inventory lists the byte offset of each message, so you can preview the three fields before transferring them. From a Particula development checkout, run `python -m pip install -e ".[hrrr]"` to install the acquisition API and ecCodes reader together. [NOAA HRRR on AWS](https://registry.opendata.aws/noaa-hrrr-pds/) · [ecCodes Python installation](https://github.com/ecmwf/eccodes-python#installation)
+Use the original contiguous-US surface product (`conus`, `wrfsfc`) for both runs. The archive is public and requires no account. Each GRIB2 message carries one field over the entire grid. The sidecar inventory lists the byte offset of each message, so you can preview the three fields before transferring them. Run `python -m pip install "particula[hrrr]>=0.5.0"` to install the acquisition API and ecCodes reader together. [NOAA HRRR on AWS](https://registry.opendata.aws/noaa-hrrr-pds/) · [ecCodes Python installation](https://github.com/ecmwf/eccodes-python#installation)
 
 ```python
 from particula.data.sources import download_hrrr, preview_hrrr, verify_download

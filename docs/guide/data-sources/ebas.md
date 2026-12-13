@@ -8,7 +8,7 @@ At Birkenes II in southern Norway, the largest hourly mean number density in the
 
 ## Find the instrument and verify its original file
 
-Search the ACTRIS catalog with the Birkenes II facility identifier (`9cxe`), instrument name and UTC interval. The public EBAS service delivers the entire matching NetCDF file. A one-hour search can therefore select a multiyear download. Select the intended release by DOI and pin its SHA-256 to require the exact bytes used here. From a Particula development checkout, run `python -m pip install -e ".[ebas]"` to install the optional NetCDF reader. [ACTRIS data services](https://data.actris.eu/services) · [EBAS THREDDS downloads](https://ebas.nilu.no/data-access/otheraccess/thredds/)
+Search the ACTRIS catalog with the Birkenes II facility identifier (`9cxe`), instrument name and UTC interval. The public EBAS service delivers the entire matching NetCDF file. A one-hour search can therefore select a multiyear download. Select the intended release by DOI and pin its SHA-256 to require the exact bytes used here. Run `python -m pip install "particula[ebas]>=0.5.0"` to install the optional NetCDF reader. [ACTRIS data services](https://data.actris.eu/services) · [EBAS THREDDS downloads](https://ebas.nilu.no/data-access/otheraccess/thredds/)
 
 ```python
 from datetime import UTC, datetime
