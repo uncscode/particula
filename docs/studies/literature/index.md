@@ -130,6 +130,9 @@ How do particle size, mixing state and surface composition change which particle
 
 <div class="study-figures">
 
+[![The sulfate-rich fit matches Puijo visibility and activated number but gives equal activation at 120 and 150 nm. The inlet estimates rise by eight percentage points.](../../images/puijo-activation/puijo-toc.svg)\
+Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
+
 [![Removing 62% of sulfate costs 6 or 74 modeled cloud nuclei per cubic centimetre depending on which sizes carried fossil sulfate in the Barbados plume.](../../images/walser-saharan-sulfate/toc.svg)\
 In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
 
@@ -142,6 +145,16 @@ At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean
 [![At 0.4% full coating reduces mean CCN bias. Both adjacent rises move farther from the measurements at nominal calibration.](../../images/antarctic-ccn/graphical-abstract.svg)\
 How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
 
+</div>
+
+The Pallas activation measurements motivate a related exploration of which particle properties a compact checkpoint must preserve. [Regenerating a particle-resolved aerosol](../explorations/parcel-composition/index.md)
+
+### Droplet formation in simulated clouds
+
+How do organic aging and entrainment change the number of droplets in a rising parcel?
+
+<div class="study-figures">
+
 [![For the same clean summer parcel, sun-aged aerosol gives fewer, larger droplets and reduces reflected sunlight from 52.02 to 50.57 W/m² compared with dark aging.](../../images/bai-limonene/seasonal-toc.svg)\
 Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
 
@@ -149,8 +162,6 @@ Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in m
 Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
 
 </div>
-
-The Pallas activation measurements motivate a related exploration of which particle properties a compact checkpoint must preserve. [Regenerating a particle-resolved aerosol](../explorations/parcel-composition/index.md)
 
 ## Cloud droplets and precipitation
 
@@ -258,10 +269,12 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
   - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
 - **Cloud droplet activation in aerosol populations**
+  - [Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
   - [In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
   - [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)
   - [At Mt. Soledad, the denuded path counted fewer droplets of nearly unchanged mean size](particle-water-uptake/mt-soledad/index.md)
   - [How an organic film can improve one Antarctic CCN count and worsen the activation spectrum](antarctic-ccn/index.md)
+- **Droplet formation in simulated clouds**
   - [Sun-aged limonene aerosol yields fewer droplets and less reflected sunlight in modeled summer clouds](bai-limonene/index.md)
   - [Two surfactants lower surface tension yet scarcely change droplet counts at a simulated smoke-cloud edge](cloud-edge-surfactants/index.md)
 

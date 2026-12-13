@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+<title id="title">Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo</title><desc id="desc">Puijo observation tower in cloud, with twin aerosol inlets above the roof. The measured and sulfate-rich fitted median optical ranges were 119.5 and 120.8 m. For high-growth particles, observed activation rose from 69% at 120 nm to 77% at 150 nm. The modeled rise was 0 percentage points for the sulfate-rich fit in every resample and 5.5 points for the glycol-rich fit, with a central 95% range of 2.9 to 7.9 in 40,000 paired 10-minute block resamples.</desc>
+<rect width="300" height="300" fill="#FBF2E3"/>
+<g fill="#243E43" font-family="DejaVu Sans, sans-serif">
+<text x="14" y="22" font-size="12" font-weight="bold">Puijo, Finland</text>
+<text x="14" y="39" font-size="10.5">11 October 2014</text>
+<g transform="translate(266 9)">$dots</g>
+<!-- Scene is schematic. The cloud bands are not retrieved cloud-base heights. -->
+<path d="M135 63 Q144 50 161 52 Q164 37 180 39 Q185 20 202 24 Q215 12 230 22 Q249 18 258 35 Q278 31 286 46 Q294 44 300 46 V79 H135Z" fill="#E1E7DD"/>
+<path d="M152 85 Q170 74 188 78 Q196 67 211 72 Q224 60 243 67 Q262 61 274 73 Q291 68 300 74 V94 H152Z" fill="#CAD9D2"/>
+<!-- Puijo observation tower. Rooftop sampling equipment is schematic. -->
+<path d="M210 56 H219 V104 H210Z" fill="#809997"/>
+<path d="M215 56 H219 V104 H215Z" fill="#526B6C"/>
+<path d="M206 55 H223 L219 61 H210Z" fill="#526B6C"/>
+<path d="M202 41 H227 L222.5 56 H206.5Z" fill="#243E43"/>
+<path d="M203 43 H226 L225.3 45.5 H203.7Z M204.2 47.5 H224.8 L224 50 H205Z" fill="#B6D4CA"/>
+<path d="M207 42 L209 51 M212 42 L212.5 51 M217 42 L216.5 51 M222 42 L220 51" stroke="#243E43" stroke-width="1.1"/>
+<path d="M202 41 L204 39.5 H225 L227 41Z" fill="#526B6C"/>
+<path d="M210 29 H219 V39.5 H210Z" fill="#526B6C"/>
+<path d="M207 34 H222 M207 29 H222" stroke="#243E43" stroke-width="1.6"/>
+<path d="M214 29 V13 M212 17 H216 M212 21 H217" fill="none" stroke="#243E43" stroke-width="1.3"/>
+<path d="M208.5 28 V23 M219.5 28 V23 M207 23 H210 M218 23 H221" fill="none" stroke="#135963" stroke-width="1.6"/>
+<path d="M165 102 C188 94 201 92 215 92 C237 92 253 97 271 93 C286 90 293 87 300 85 V117 H130Z" fill="#91AAA0"/>
+<path d="M152 115 L152 111 L159 110 L163 104 L166 108 L171 105 L174 98 L178 104 L183 102 L186 95 L190 100 L196 97 L199 91 L203 97 L208 99 L211 94 L215 100 L220 101 L224 95 L228 102 L233 104 L236 98 L240 104 L247 106 L251 99 L255 105 L260 104 L264 96 L269 103 L273 100 L277 91 L281 99 L286 96 L290 88 L294 95 L300 92 V117 H152Z" fill="#54766B"/>
+<path d="M152 117 Q183 106 211 107 Q235 107 251 111 Q277 109 300 101 V117Z" fill="#243E43"/>
+<path d="M168 80 Q182 78 197 80 H225 M234 77 H255" fill="none" stroke="#FBF2E3" stroke-width="2.7" stroke-linecap="round"/>
+<text x="14" y="80" font-family="DejaVu Serif, serif" font-weight="bold" font-size="30">≈120 m</text>
+<text x="15" y="97" font-size="11.3">median optical range</text>
+<text x="15" y="112" font-size="11.3">observed and sulfate fit</text>
+<path d="M14 123 H286" stroke="#B9C6BA" stroke-width="1"/>
+<text x="14" y="145" font-size="15" font-weight="bold">Activation at 150 nm minus 120 nm</text>
+<text x="14" y="161" font-size="11.5">High-growth particles · percentage points</text>
+<path d="M112 173V249 M180 173V249 M248 173V249" fill="none" stroke="#D5D8CB" stroke-width="1"/>
+<path d="M248.0 178.5l4.5 4.5 -4.5 4.5 -4.5 -4.5Z" fill="#FBF2E3" stroke="#243E43" stroke-width="2"/><text x="14" y="187" font-size="12">Observed</text><text x="286" y="187" text-anchor="end" fill="#243E43" font-size="13" font-weight="bold">+8</text><rect x="108.0" y="204" width="8" height="8" fill="#135963"/><text x="14" y="212" font-size="12">Sulfate-rich fit</text><text x="286" y="212" text-anchor="end" fill="#135963" font-size="13" font-weight="bold">0</text><path d="M161.31614353999998 233H246.3141627 M161.31614353999998 228v10 M246.3141627 228v10" fill="none" stroke="#9D4926" stroke-width="2.4"/><circle cx="205.60987746" cy="233" r="4.5" fill="#9D4926"/><text x="14" y="237" font-size="12">Glycol-rich fit</text><text x="286" y="237" text-anchor="end" fill="#9D4926" font-size="13" font-weight="bold">+5.5</text>
+<g text-anchor="middle" font-size="10.5"><text x="112" y="260">0</text><text x="180" y="260">4</text><text x="248" y="260">8</text></g>
+<path d="M15 281h18 M15 277v8 M33 277v8" stroke="#9D4926" stroke-width="2" fill="none"/>
+<text x="40" y="285" font-size="11">95% model range from 10-minute blocks</text>
+</g></svg>
