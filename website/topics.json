@@ -8930,6 +8930,98 @@
       ],
       "role": "Studies",
       "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/index.md",
+      "title": "Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo",
+      "topic": "activity-kappa",
+      "also": [
+        "optics",
+        "statistical-power"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "puijo-activation",
+        "runs": [],
+        "companions": [
+          "docs/studies/literature/puijo-activation/water.md",
+          "docs/studies/literature/puijo-activation/chemistry.md",
+          "docs/studies/literature/puijo-activation/visibility.md",
+          "docs/studies/literature/puijo-activation/ascent.md",
+          "docs/studies/literature/puijo-activation/variability.md",
+          "docs/studies/literature/puijo-activation/replay.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/optics/sphere-scattering.md",
+            "label": "Calculate light scattering by spherical particles"
+          }
+        ]
+      },
+      "tocFigure": "puijo-activation/puijo-toc.svg",
+      "tocSource": "docs/studies/literature/puijo-activation/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/water.md",
+      "title": "Competition for water left 61–70% of the simulated droplet gain at Puijo",
+      "topic": "activity-kappa",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/chemistry.md",
+      "title": "Particles with the same water uptake at Puijo can activate at different supersaturations",
+      "topic": "activity-kappa",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/visibility.md",
+      "title": "Changing cloud water moved visibility much more than changing the dry particles",
+      "topic": "activity-kappa",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/ascent.md",
+      "title": "Cloud-base timing explains part of the late visibility change at Puijo",
+      "topic": "activity-kappa",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/variability.md",
+      "title": "The two particle sizes varied together in the sulfate-rich cloud",
+      "topic": "activity-kappa",
+      "also": [
+        "optics",
+        "statistical-power"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/puijo-activation/replay.md",
+      "title": "Data and reproduction for the Puijo cloud analysis",
+      "topic": "activity-kappa",
+      "also": [
+        "optics"
+      ],
+      "role": "Studies",
+      "start_here": false
     }
   ],
   "supporting": [
