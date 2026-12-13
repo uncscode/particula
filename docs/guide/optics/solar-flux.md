@@ -110,6 +110,23 @@ in hours to obtain mean W/m². The user-supplied spectral shape and band
 fractions then specify how the measured energy enters the calculation.
 [CAMS coverage and access](https://ads.atmosphere.copernicus.eu/datasets/cams-solar-radiation-timeseries?tab=overview)
 
+### Combine unequal irradiance intervals
+
+To prescribe a mean direct-normal irradiance over one hour, add the
+energy received during that hour before dividing by its duration.
+For example, 150 Wh/m² in the first 15 minutes and 225 Wh/m² in the
+remaining 45 minutes give 375 Wh/m² over the hour, or 375 W/m² on
+average. The individual means are 600 and 300 W/m². Giving those two
+values equal weight would overstate the hourly mean by 75 W/m².
+
+If the solar angle changes appreciably, project each interval's direct
+beam onto the horizontal plane using its own solar zenith angle before
+combining horizontal energies. Add diffuse-horizontal energy directly.
+Keep the direct-normal and diffuse-horizontal inputs separate when
+running the solver for each interval.
+
+### Choose the reflecting surface
+
 Surface choices include Lambertian ocean and dusty-ground references, Ross–Li
 land reflection and wind-dependent Cox–Munk ocean glint. The
 [layer altitude example](../../studies/examples/coupled-populations/radiation/layer_altitude.py)

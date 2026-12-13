@@ -21,6 +21,24 @@ before preparing the aerosol on device.
 4. Choose a [scientific process](processes/index.md)
    and a related [example](../studies/index.md).
 
+## Plan when to change the environment and record the response
+
+Suppose a chamber warms abruptly at 5 s and you want to compare particle
+growth before and after the change. For an adaptive condensation run,
+choose three times independently.
+
+| Decision | Example | Where to set it |
+| --- | --- | --- |
+| When does the chamber change? | Put a step in temperature at 5 s. | [Environmental history](getting-started/recording-restart.md#apply-a-reproducible-environmental-history) |
+| When do you need measurements? | Request 4, 5 and 6 s to see the state on either side of the jump and at the jump itself. | [Recording at physical times](getting-started/recording-restart.md#record-selected-variables-at-physical-times) |
+| When should the run end? | Advance to 10 s. The recorder also saves that final state. | [Continuous condensation](processes/numerical-integration.md#integrate-continuous-condensation) |
+
+Check the recorded times against `[4, 5, 6, 10]` s. At 5 s the new
+temperature is already visible, while the particles have just finished
+evolving under the earlier temperature. Use the change from 5 to 6 s to
+measure the first second of growth under the warmer conditions. Add 0 s
+to the requested times if you also need the initial state.
+
 ## Choose a path
 
 | Task | Read next |

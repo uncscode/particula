@@ -102,6 +102,21 @@ The parcel guide shows how to record an ascent, replay it, and exchange a
 named vapor between cells. [Run a parcel experiment](parcels.md) ·
 [Derive the parcel water budget](../../theory/thermodynamics/parcel-dynamics.md#replaying-prescribed-water-vapor)
 
+### Account for prescribed vapor in a replay
+
+The [ten-second ascent](parcels.md#record-a-closed-ascent-and-replay-it)
+illustrates why droplet growth can coexist with net removal by the external
+reservoir. In this isolated replay the prescribed vapor inventory falls
+by about 949.67 ng, while the droplets gain 948.93 ng. The reservoir
+removes the remaining 0.74 ng to maintain the prescribed history.
+
+To check the sign, multiply the change in vapor mixing ratio by the fixed
+dry-air mass. Add the change in replay liquid mass, already in kg per
+parcel. The sum should match the change in `water_restored` over the same
+interval. Use unrounded values for this subtraction because the two large
+terms nearly cancel. For connected parcels, include incoming and outgoing
+water before attributing the residual to the reservoir.
+
 <span id="native-data-contract-v030"></span>
 
 ## Native data contract

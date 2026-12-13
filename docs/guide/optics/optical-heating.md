@@ -84,3 +84,18 @@ step. An optical observer sampling after the accepted step sees the smaller
 droplets at its end. Use the starting spectrum to reconstruct the power
 that drove evaporation, and the ending spectrum to describe the particles
 available for the next step.
+
+### Reconstruct the first absorbed energy increment
+
+In the illuminated run, the first energy increment comes from the spectrum
+at time zero. Multiply the three initial bulk absorption coefficients in
+m⁻¹ by their respective band irradiances of 35,000, 50,000 and 25,000 W/m²
+and sum the products. The droplets absorb 187.866 W/m³ of air. Over the
+first 0.25 ms this gives 0.046966 J/m³, matching the change in the
+cumulative absorbed energy.
+
+Using the spectrum at 0.25 ms would instead give 187.814 W/m³. If you see
+that value in a reconstruction of the first step, shift the spectrum back
+one observation. This pairing applies when you save every heating step.
+For a longer output interval, subtract the two cumulative energy readings
+to include all intervening steps.

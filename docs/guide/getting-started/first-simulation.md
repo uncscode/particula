@@ -120,17 +120,29 @@ result = load_analysis("first-cpu-results/organic-10.analysis")
 _, strategy = build_case(10.0)
 saved = load_cpu_checkpoint("first-cpu-results/organic-10.restart")
 resumed = resume_condensation(saved, strategy)
+resumed_start = resumed.time
 history = Recorder()
 run_until(
     resumed, 600.0,
     output_times=np.linspace(300.0, 600.0, 31),
     recorder=history,
 )
+continued = history.arrays()
+reference = result.arrays
+start = np.searchsorted(reference["time"], resumed_start)
+np.testing.assert_array_equal(continued["time"], reference["time"][start:])
 np.testing.assert_array_equal(
-    history.arrays()["gas_concentration"],
-    result.arrays["gas_concentration"][30:],
+    continued["gas_concentration"], reference["gas_concentration"][start:]
 )
 ```
+
+The new recorder includes the checkpoint itself, so the comparison covers
+31 rows from 300 to 600 s. The first assertion checks that the times line
+up before comparing concentrations. If you change the output interval,
+locate the checkpoint in the saved times again and request the same future
+times in both runs. When joining the two histories for plotting, keep the
+original rows strictly before 300 s and append all 31 resumed rows. This
+gives 61 distinct observations across the ten minutes.
 
 The checkpoint retains accepted time, scaled native state, tolerances, the
 proposed next step and solver work counters. A different physics configuration
