@@ -2781,7 +2781,10 @@ def multi_event_additive_neutral_tiled(  # noqa: C901
                             sl = tid
                             while sl < new_extent:
                                 if sl != daughter:
-                                    transport.settling_speed[box, sl] *= ratio
+                                    transport.settling_speed[box, sl] = (
+                                        transport.settling_speed[box, sl]
+                                        * ratio
+                                    )
                                     os = transport.row_sed_rate[box, sl]
                                     ns = os * ratio
                                     transport.row_sed_rate[box, sl] = ns
