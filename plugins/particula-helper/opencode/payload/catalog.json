@@ -104,7 +104,7 @@
     "name": "particula-toc"
   },
   {
-    "description": "Configure desktop or batch credentials for Particula archive downloads from ARM, NASA Earthdata or Copernicus ADS. Use for first login, token replacement, credential-source checks, or account setup.",
+    "description": "Configure desktop or batch credentials for Particula archive downloads from ARM, ESA EarthCARE, NASA Earthdata or Copernicus ADS. Use for first login, token replacement, credential-source checks, or account setup.",
     "name": "setup-data-sources"
   }
 ]
