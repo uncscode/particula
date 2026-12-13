@@ -78,7 +78,7 @@ A dash means no compatible wheel.
 Use uv 0.13.12 against PyPI with a temporary requirements file. Start with
 `project.dependencies` from `pyproject.toml` minus `warp-lang`. Append the
 contents of the `data` and `aiomfac` extras plus `tqdm` for standard. For
-full, append `ebas`, `hrrr`, `terrain` and `auth` requirements to standard.
+full, append `earthcare`, `ebas`, `hrrr`, `terrain` and `auth` requirements to standard.
 Repeat each with and without `thermo`, then repeat those six inputs with
 `warp-lang>=1.11`. Use one requirement per line.
 

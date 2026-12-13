@@ -129,6 +129,7 @@ def check_install(work, wheel, profiles):
                 "-m",
                 "pytest",
                 "-q",
+                f"{tests / 'earthcare_test.py'}::test_regional_profiles",
                 f"{tests / 'ebas_test.py'}"
                 "::test_source_grid_flags_and_integral",
                 f"{tests / 'hrrr_test.py'}::test_decode_and_replay",
@@ -513,6 +514,7 @@ def probe(wheel, profile):
         "matplotlib": research,
         "polars": research,
         "tqdm": research,
+        "h5py": "full" in selected,
         "netCDF4": "full" in selected,
         "eccodes": "full" in selected,
         "rasterio": "full" in selected,

@@ -65,6 +65,7 @@ precedence over the saved credential and remains active until unset.
 | Provider | Environment variables |
 | --- | --- |
 | ARM | `PARTICULA_ARM_USERNAME` and `PARTICULA_ARM_TOKEN` together |
+| [EarthCARE](../data-sources/earthcare.md) | `PARTICULA_EARTHCARE_TOKEN` (MAAP access token) |
 | Earthdata | `PARTICULA_EARTHDATA_TOKEN` |
 | Copernicus ADS | `PARTICULA_COPERNICUS_TOKEN` |
 
