@@ -115,7 +115,57 @@ The signed score favors slow dilution when positive. For a prespecified change i
 
 ## Choose the design
 
-One held-out comparison cannot establish the power of a design. Generate fresh campaigns under both processes and repeat the full fit and scoring rule. Use `evaluate_designs(designs, simulate_scores, campaigns=..., seed=..., alpha=...)` to compare named settings. Its callback receives settings, generating truth, the number of independent campaigns, and a random generator. It returns one signed score per campaign. For already computed simulations pass three independent score arrays to `calibrate_test`: null calibration, null validation, and alternative validation. The result reports the threshold, 2×2 decision counts, false-positive rate, power, and conditional Monte Carlo intervals. Use `qualifying_designs` to screen candidate designs against a minimum power and a maximum false-positive rate. It compares the separate validation interval bounds by default. To report a numerical p-value, retain the null calibration scores and pass them with the measured score to `monte_carlo_pvalue`. A cutoff alone suffices only for the preselected decision.
+One held-out comparison cannot establish the power of a design. Generate fresh campaigns under both processes and repeat the full fit and scoring rule. Use `evaluate_designs(designs, simulate_scores, campaigns=..., seed=..., alpha=...)` to compare named settings. Its callback receives settings, generating truth, the number of independent campaigns, and a random generator. It returns one signed score per campaign.
+
+If you already have scores, pass three independent samples to `calibrate_test`.
+Use the first null sample to set the cutoff. Use fresh null and alternative
+campaigns to estimate the false-positive rate and power, respectively. Save
+the calibration scores for `monte_carlo_pvalue` if you need to report a
+p-value for a measured score.
+
+### How many validation campaigns support the decision?
+
+Suppose you require at least 80% power and at most 5% false positives.
+An estimated power of 85% and a false-positive rate of 3% clear both targets.
+Whether the intervals also clear them depends on how many independent
+campaigns support each estimate.
+
+The two entries below represent the same design at different simulation
+budgets. These artificial scores encode decision counts for illustration.
+In a study, simulate and refit each campaign independently. Duplicating
+scores from a smaller run would understate uncertainty.
+
+```python
+calibration_scores = np.arange(99)  # cutoff of 94 at alpha=0.05
+results = {}
+for count in (100, 1000):
+    null_scores = np.repeat([0, 100], [97 * count // 100, 3 * count // 100])
+    alt_scores = np.repeat([0, 100], [15 * count // 100, 85 * count // 100])
+    results[str(count)] = ed.calibrate_test(
+        calibration_scores, null_scores, alt_scores, alpha=0.05
+    )
+
+limits = dict(target_power=0.80, maximum_false_positive_rate=0.05)
+assert ed.qualifying_designs(results, **limits) == ("1000",)
+assert ed.qualifying_designs(results, use_intervals=False, **limits) == (
+    "100", "1000"
+)
+```
+
+By default, `qualifying_designs` checks the lower power bound and the upper
+false-positive bound of separate 95% Wilson intervals at the fixed cutoff.
+
+| Campaigns per validation group | Lower power bound | Upper false-positive bound | Decision |
+| --- | --- | --- | --- |
+| 100 | 76.7% | 8.5% | Neither bound clears its target |
+| 1,000 | 82.7% | 4.3% | Both bounds clear their targets |
+
+The larger simulation narrows uncertainty about the rates. It leaves the
+physical experiment unchanged. If the point estimates look promising but
+the bounds miss the targets, plan a larger independent validation before
+changing the instrument or sampling schedule.
+
+## Apply the comparison to chamber experiments
 
 The [paired-size collision example](../studies/examples/experimental-design/coagulation.py) works through the choice between extra chamber preparations and tighter calibration. The [power and significance theory](../theory/methods/experimental-design.md) explains how to interpret an experiment in which both processes still fit.
 

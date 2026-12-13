@@ -24,6 +24,23 @@ explains the probabilities and how to transfer the decision rule to observations
 - [Which particle products return to the gas after a purge?](chemistry.py)
 <!-- STUDY_LIST_END -->
 
+## What does a positive result tell you?
+
+In the [collision experiment](coagulation.py), the eight-run design with tighter
+calibration detects attraction in 9,815 of 10,000 simulated campaigns generated
+with attraction. The same rule also signals attraction in 561 of 10,000
+hard-sphere campaigns. The first fraction measures power. To ask how often
+a positive result points to the correct mechanism, you also need to know how
+often each mechanism occurs among the campaigns you test.
+
+Suppose, for illustration, that one campaign in ten has attraction and the
+rest follow the hard-sphere model. Applying the saved rates to 100,000
+campaigns gives 9,815 expected true detections and 5,049 false detections.
+About 66% of the positive results would then come from the attraction model,
+even with 98.15% power. The example assigns the one-in-ten frequency for
+illustration. The equal-sized simulation groups estimate the two detection
+rates and supply no estimate of that frequency in nature.
+
 ## How long does the chemistry fit take?
 
 The RTX 5060 completed each of these small fits faster than Warp CPU.

@@ -36,6 +36,8 @@ Two freezing laws can match a short chamber scan and diverge over a cloud’s li
 
 Forty-eight pairs were the smallest tested design that reliably distinguished these two laws on the 707 m path. The one-sided rule favors time-dependent freezing when the mean paired transmission difference exceeds +0.05184 percentage points. It assumes a paired optical standard deviation of 0.10 points and allows a persistent differential bias of up to ±0.02 points. We set the bias in the least favorable direction for each law. Each simulation bank provided 128 cloud histories, resampled into 30,000 experiments per law and calibration.
 
+The bias limit matters even if all 48 pairs are independent. Averaging reduces the instrument’s random contribution to the standard deviation of the mean from 0.10 to about 0.0144 percentage points (0.10 divided by the square root of 48). A +0.02-point offset shared by every pair shifts the mean by the full +0.02 points. That offset favors a false detection under fixed thresholds. An offset of −0.02 points can mask a real signal under time-dependent freezing. A pilot therefore needs to check the optical offset between coating treatments over the full campaign as well as the scatter across pairs.
+
 | Independent pairs | Lowest power across calibrations in screening | Lowest power in a fresh replication | Highest false-positive rate in the replication |
 |---|---:|---:|---:|
 | 16 | 52.4% | 54.6% | 2.38% |
