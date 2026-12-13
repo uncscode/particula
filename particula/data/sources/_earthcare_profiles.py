@@ -73,9 +73,16 @@ def _flags(group, mask):
     return flags
 
 
-def _check_identity(handle, asset):
+def _check_identity(handle, asset, *, require_header):
     # ESA stores the product name under HeaderData. A local rename must
     # not silently associate a different acquisition with this selection.
+    if require_header:
+        if "HeaderData/FixedProductHeader/File_Name" not in handle:
+            raise ValueError("Missing EarthCARE product name in HDF5 header.")
+        if asset.size_bytes is not None and (
+            Path(handle.filename).stat().st_size != asset.size_bytes
+        ):
+            raise ValueError("EarthCARE file size differs from catalog.")
     if "HeaderData" not in handle:
         return
 
@@ -156,14 +163,22 @@ def _profiles(pair, ebd, tc, resolution):
 
 
 def read_earthcare_profiles(
-    pair: EarthcarePair, directory: str | Path, *, resolution: str = "high"
+    pair: EarthcarePair,
+    directory: str | Path,
+    *,
+    resolution: str = "high",
+    filenames: tuple[str, str] | None = None,
 ) -> EarthcareProfiles:
     """Check alignment across both full frames before selecting profiles.
 
     Args:
         pair: Matched A-EBD and A-TC assets with geographic search bounds.
-        directory: Directory containing both original ESA HDF5 basenames.
+        directory: Directory containing both original HDF5 files.
         resolution: Use the same high, medium or low product in both files.
+        filenames: Local A-EBD and A-TC basenames, in that order, for files
+            from another archive such as JAXA G-Portal. Explicit names
+            require matching ESA product IDs in both fixed headers and
+            matching catalog sizes when available. Defaults to ESA names.
 
     Returns:
         Paired profiles whose centers fall within the closed box. The first
@@ -172,7 +187,8 @@ def read_earthcare_profiles(
 
     Raises:
         ValueError: Missing reader, unsupported resolution, absent science
-            fields, inconsistent units or mismatched coordinates or grids.
+            fields, invalid basenames, inconsistent product identity or size,
+            or mismatched coordinates, units or grids.
         OSError: A file is missing or unreadable.
     """
     if resolution not in _SUFFIX:
@@ -185,12 +201,31 @@ def read_earthcare_profiles(
         ) from None
 
     root = Path(directory)
+    if filenames is None:
+        names = (pair.extinction.filename, pair.classification.filename)
+    else:
+        if (
+            not isinstance(filenames, tuple)
+            or len(filenames) != 2
+            or any(
+                not isinstance(name, str)
+                or name in ("", ".", "..")
+                or Path(name).name != name
+                for name in filenames
+            )
+        ):
+            raise ValueError("Supply two EarthCARE file basenames.")
+        names = filenames
     with (
-        h5py.File(root / pair.extinction.filename, "r") as ebd,
-        h5py.File(root / pair.classification.filename, "r") as tc,
+        h5py.File(root / names[0], "r") as ebd,
+        h5py.File(root / names[1], "r") as tc,
     ):
-        _check_identity(ebd, pair.extinction)
-        _check_identity(tc, pair.classification)
+        _check_identity(
+            ebd, pair.extinction, require_header=filenames is not None
+        )
+        _check_identity(
+            tc, pair.classification, require_header=filenames is not None
+        )
         try:
             return _profiles(
                 pair, ebd["ScienceData"], tc["ScienceData"], resolution

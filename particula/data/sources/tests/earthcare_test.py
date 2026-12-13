@@ -347,3 +347,57 @@ def test_mismatched_retrieval_grid(pair, frames):
         group["classification"] = np.zeros((3, 2))
     with pytest.raises(ValueError, match="grid"):
         sources.read_earthcare_profiles(pair, frames)
+
+
+def test_gportal_originals(pair, frames):
+    """Preserve alternate basenames and verify both ESA processing IDs."""
+    names = ("ECA_E_ATL_EBD_2AS_example.h5", "ECA_E_ATL_TC__2AS_example.h5")
+    ebd, tc = [
+        (frames / asset.filename).rename(frames / name)
+        for asset, name in zip(
+            (pair.extinction, pair.classification), names, strict=True
+        )
+    ]
+    local = replace(
+        pair,
+        extinction=replace(pair.extinction, size_bytes=ebd.stat().st_size),
+        classification=replace(
+            pair.classification, size_bytes=tc.stat().st_size
+        ),
+    )
+    profiles = sources.read_earthcare_profiles(local, frames, filenames=names)
+    np.testing.assert_array_equal(profiles.indices, [1, 2])
+    assert not (frames / ".particula-provenance").exists()
+    with pytest.raises(ValueError, match="size differs"):
+        sources.read_earthcare_profiles(pair, frames, filenames=names)
+    revised = replace(
+        local.classification,
+        product_id=local.classification.product_id.replace(
+            "231535Z", "231536Z"
+        ),
+    )
+    with pytest.raises(ValueError, match="header differs"):
+        sources.read_earthcare_profiles(
+            replace(local, classification=revised), frames, filenames=names
+        )
+
+
+@pytest.mark.parametrize(
+    "missing", ["HeaderData", "HeaderData/FixedProductHeader/File_Name"]
+)
+def test_alternate_names_require_identity(pair, frames, missing):
+    """Refuse to infer identity from an alternate filename or size alone."""
+    import h5py
+
+    names = (pair.extinction.filename, pair.classification.filename)
+    with h5py.File(frames / names[0], "r+") as handle:
+        del handle[missing]
+    with pytest.raises(ValueError, match="Missing EarthCARE product name"):
+        sources.read_earthcare_profiles(pair, frames, filenames=names)
+
+
+@pytest.mark.parametrize("names", [("one.h5",), ("../one.h5", "two.h5")])
+def test_invalid_earthcare_names(pair, frames, names):
+    """Require exactly two local basenames before opening either file."""
+    with pytest.raises(ValueError, match="two EarthCARE file basenames"):
+        sources.read_earthcare_profiles(pair, frames, filenames=names)
