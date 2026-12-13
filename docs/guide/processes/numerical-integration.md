@@ -270,6 +270,23 @@ with different output schedules within the scientific accuracy target, rather
 than expecting identical floating-point trajectories. Passive snapshots alone
 do not change the accepted state or controller.
 
+### Compare two observation schedules
+
+To check whether extra observations affect your result, start two fresh
+`CondensationODE` runs with the same initial state and tolerances. In the
+first run, advance to 2 and 4 s. In the second, advance to 1, 2, 3 and 4 s.
+For each target, repeat `step(target)` until the clock reaches it, then
+record the radius. Compare the samples at 2 and 4 s by time. The second
+row in one series corresponds to the fourth row in the other at 4 s.
+
+With the RK23 settings above and `build_case()` from the
+[finite-reservoir example](../../studies/validation/condensation/adaptive/adaptive_reservoir_depletion.py),
+the extra stops change the 2 s radius by about 0.0000036 nm
+(130.468322 versus 130.468325 nm, rounded). At 4 s the difference is
+about 0.0000012 nm. If the changes exceed your measurement tolerance,
+repeat both schedules with tighter solver tolerances. Agreement between
+schedules checks sensitivity to output timing alone.
+
 ## Compose deterministic processes
 
 ```python

@@ -240,6 +240,30 @@ across boxes. Values must be positive and finite. `mode="linear"` interpolates
 between rows; `mode="step"` holds the current row. The last row is held forever.
 The table is copied into immutable data and is included in supported checkpoints.
 
+### Distinguish a temperature jump from a ramp
+
+To check which history reached the aerosol, record temperature between
+the table entries as well as at them. A heater that switches on at 5 s
+leaves the gas at 298.15 K until the switch. A linear ramp has already
+warmed it by 2.5 K halfway through the first interval.
+
+| Observation time | Step temperature (K) | Linear temperature (K) |
+| --- | ---: | ---: |
+| 0 s | 298.15 | 298.15 |
+| 2.5 s | 298.15 | 300.65 |
+| 5 s | 303.15 | 303.15 |
+| 7.5 s | 303.15 | 300.65 |
+| 10 s | 298.15 | 298.15 |
+
+To reproduce the step column, repeat the [CPU setup](#record-selected-variables-at-physical-times)
+with a fresh aerosol. Pass `forcing=forcing` when constructing
+`CondensationODE`, use `Recorder(("temperature",))` and request
+`output_times=[0.0, 2.5, 5.0, 7.5]` with a final time of 10 s.
+Inspect `history.arrays()["temperature"][:, 0]` for the first box.
+Rebuild the table with `mode="linear"` and start again from the same
+initial state to check the other column. Sampling only at 0, 5 and 10 s
+would make these histories look identical.
+
 Adaptive integration stops at every knot even when no output was requested
 there. Endpoint stages finishing the previous segment use that segment's
 left-hand environment; an accepted snapshot at the knot shows the new,

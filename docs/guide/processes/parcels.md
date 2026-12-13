@@ -46,6 +46,25 @@ records. To measure forcing error, thin the records with `trace.sample_every(2)`
 before assigning interval sources. To measure integration error, keep the
 records and reduce `max_step`. [Adaptive ascent comparison](../../studies/examples/thermodynamics/adaptive_moist_parcel.py) · [100-second replay and cadence study](../../studies/examples/thermodynamics/parcel-experiments/parcel_replay.py)
 
+### Separate trace spacing from the replay step
+
+In this smooth ascent the replay step has more influence on the final
+radius than the spacing of the recorded air samples. Repeat the replay
+above with each of the following settings, reading the largest class at
+10 s with `wet_radius[-1, -1] * 1e9`.
+
+| Input history | Maximum growth step (s) | Final wet radius (nm) |
+| --- | ---: | ---: |
+| Original 201 records | 0.0125 | 315.0990 |
+| `trace.sample_every(2)`, 101 records | 0.0125 | 315.0990 |
+| Original 201 records | 0.00625 | 315.1070 |
+
+Halving the growth step moves the result closer to the direct value of
+315.1150 nm. Thinning the trace leaves the result unchanged at the shown
+precision. For a brief updraft pulse, repeat the spacing check around the
+peak as well. A smaller growth step cannot recover a peak omitted from
+the recorded air history.
+
 Use each sample's own air volume to check a native export. The parcel's dry
 class counts stay fixed through this ascent, while its volume and wet mass
 evolve. The recovered gas kg equal vapor mixing ratio times dry-air mass.

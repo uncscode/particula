@@ -66,6 +66,22 @@ contains executable readback checks. Agreement establishes the interpretation
 of the saved observations. To qualify continuation as well, compare future
 states after resuming from a checkpoint at the same accepted time.
 
+## Test continuation at a temperature jump
+
+Use the [temperature jump and ramp](../../../guide/getting-started/recording-restart.md#distinguish-a-temperature-jump-from-a-ramp)
+to check the event time separately from the subsequent trajectory. For
+the step case, stop the CPU condensation run at 5 s, save a checkpoint and
+keep the original solver as a control. Resume from disk with a fresh
+recorder. Request 5 and 7.5 s on both branches and advance to 10 s.
+
+The resumed temperatures should be 303.15, 303.15 and 298.15 K. A first
+reading of 298.15 K would expose the pre-jump value at the join. A middle
+reading of 300.65 K would match linear interpolation even though the
+endpoint temperatures agree. Finally compare gas concentration at all
+three times with the control. The temperature table prescribes the
+environment, so reproducing that table alone cannot establish that the
+aerosol continued from the saved state.
+
 ## Formats and compatibility
 
 Analysis uses versioned ZIP/JSON/NPY arrays. HDF5 and Zarr offer chunking but add

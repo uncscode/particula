@@ -79,6 +79,21 @@ saturation pressure at the current gas temperature. A value of 0.83 means
 83% RH, and values above one indicate supersaturation. Omit `water_vapor`
 if the gas has no water species.
 
+## Compare extinction with an instrument average
+
+Suppose the instrument reports a one-second mean at 550 nm. The final
+sample describes the end of the interval. To estimate the mean, use the
+nine saved values in the first box and assume extinction changes linearly
+between consecutive observations. Each pair contributes its average
+extinction multiplied by the elapsed time between the two observations.
+Divide the sum by the full second.
+
+For the run above, the eight intervals give a mean of 0.002979 m⁻¹.
+Using the last sample alone would give 0.003125 m⁻¹, about 4.9% higher.
+When an interval crosses a storage batch boundary, pair the last row of
+one batch with the first row of the next. Check the timestamps for gaps
+before interpolating across them.
+
 ## Choose the sampling interval and optical properties
 
 The default dense schedule observes each completed step. Set
