@@ -1,5 +1,13 @@
 # Troubleshooting
 
+## Check the Python environment
+
+Run `particula doctor` in the development checkout or from 0.5.0. If Warp
+is missing, [add the GPU extra](index.md#install-warp-for-your-project).
+A successful Warp import only verifies that Python can load it. Use the
+checks below to test device visibility and execution separately. On 0.4.1,
+start with the import check in the table.
+
 ## Direct-kernel troubleshooting
 
 A successful exit from the [direct condensation quick start](../../studies/tutorials/working-with-gpu/direct-kernels/gpu_direct_kernels_quick_start.py)

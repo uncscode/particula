@@ -10,6 +10,6 @@ def require_warp():
             raise
         raise RuntimeError(
             "Prepared execution and GPU restart require Warp. "
-            "Install it with python -m pip install warp-lang."
+            'Install warp-lang with python -m pip install "particula[gpu]".'
         ) from error
     return warp

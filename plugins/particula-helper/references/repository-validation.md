@@ -116,8 +116,9 @@ python scripts/run_release_tests.py --suite examples
 python scripts/conda_feedstock.py
 ```
 
-The wheel runner uses separate package and allowlisted CPU-example environments;
-its exclusions do not narrow source CI or make Warp an optional dependency.
+The wheel runner uses separate package and allowlisted CPU-example environments.
+Warp is optional for native CPU research. The installed package suite still
+requires Warp to collect and run its Warp CPU tests. Preserve source CI coverage.
 The conda command requires conda-build. Use `conda/README.md` for exact staging,
 external handoff, strict parity and real external-build requirements. Advisory
 drift-check success is not external release readiness. A version bump does not

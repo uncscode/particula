@@ -58,7 +58,7 @@ def get_chemical_search(identifier: str) -> str:
         raise ImportError(
             "The 'thermo' package is required for chemical search "
             "operations but is not installed."
-            "Please install it via 'pip install thermo'."
+            'Please install it via pip install "particula[thermo]".'
         )
     # ---------------------------------------------------------------
 

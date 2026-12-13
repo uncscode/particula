@@ -50,6 +50,8 @@ def test_missing_optional_is_valid(monkeypatch, capsys):
     assert report["cuda"] == "not_tested"
     checks = report["capabilities"]
     assert all(item["status"] == "missing" for item in checks.values())
+    assert "particula[gpu]" in checks["warp"]["suggestion"]
+    assert "particula[thermo]" in checks["thermo"]["suggestion"]
     assert "particula[plot]" in checks["plot"]["suggestion"]
     assert main(["doctor"]) == 0
     assert "warp: missing" in capsys.readouterr().out
@@ -195,3 +197,27 @@ def test_broken_optional_startup(tmp_path):
     for name in ("units", "thermo"):
         assert capabilities[name]["status"] == "broken"
         assert "binary failure" in capabilities[name]["error"]
+
+
+@pytest.mark.parametrize("profiles", [False, True])
+def test_helper_detects_extras_at_same_version(
+    helper, monkeypatch, capsys, profiles
+):
+    """A staged build and the last release can share a version number."""
+    provided = ["data", "aiomfac"]
+    if profiles:
+        provided.extend(["standard", "full", "gpu", "thermo"])
+    monkeypatch.setattr(helper, "version", lambda _: "0.4.1")
+    monkeypatch.setattr(
+        helper,
+        "metadata",
+        lambda _: SimpleNamespace(
+            get_all=lambda key, default: provided
+            if key == "Provides-Extra"
+            else default
+        ),
+    )
+    helper.main(["--cpu-only"])
+    report = json.loads(capsys.readouterr().out)
+    assert report["supports_profiles"] is profiles
+    assert report["profile_extras"] == sorted(provided)

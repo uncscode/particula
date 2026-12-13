@@ -4,7 +4,7 @@ description: "Diagnose Particula exceptions, incorrect results, version migratio
 ---
 
 # Diagnose and repair
-1. Capture the exact interpreter, Particula version, complete relevant traceback, minimal inputs, shapes/dtypes/units and expected behavior. Run `../../scripts/doctor.py`; avoid dumping environment variables or credentials.
+1. Capture the exact interpreter, Particula version, complete relevant traceback, minimal inputs, shapes/dtypes/units and expected behavior. Run `../../scripts/doctor.py` and, where supported, `particula doctor --json`. Check missing versus broken imports and the selected release's declared extras using `../../references/local-setup.md`. Avoid dumping environment variables or credentials.
 2. Classify the issue: environment/import, unavailable API, builder validation, representation/shape mismatch, units, numerical instability, physical assumptions, or backend capability.
 3. Inspect the installed function signature/source and matching documentation. An online example may target a different release. Do not guess renamed methods or upgrade as the default fix.
 4. Reduce to a small deterministic case. Change one cause at a time and preserve the original script. Re-run the failing case after a fix, then check scientific invariants as well as exit status.

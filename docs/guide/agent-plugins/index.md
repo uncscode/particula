@@ -44,6 +44,12 @@ Particula Python library install separately. To check your setup, ask:
 > Which Python environment is this project using? Check whether Particula and
 > plotting are available, and show me how to run a first aerosol simulation.
 
+Keep any existing project constraints in your request. For a fresh project,
+ask the assistant to check driver visibility before selecting a
+[research profile](../getting-started/installation/index.md).
+For a CPU study, you can explicitly ask to skip device checks. For CUDA,
+ask for the [verified device and calculation result](reference.md#manual-condensation-walkthrough).
+
 <a id="choose-a-science-skill"></a>
 <a id="choose-an-archive-skill"></a>
 <a id="find-documentation-from-an-assistant"></a>

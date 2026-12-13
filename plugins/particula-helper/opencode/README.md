@@ -30,10 +30,15 @@ See the [installation and compatibility guide](https://particula.science/guide/a
 
 ## Environment and science
 
-Reuse the user's selected environment. The native starters require an installation with the 0.3.0 native APIs; `requirements.txt` is an opt-in pinned
-starter for a fresh environment, not an instruction to replace an existing one.
-Condensation is the introductory CPU example. Scientific checks are numerical
-checks, not experimental validation. See `references/compatibility.md` for
+Reuse the user's selected Python 3.12+ environment. For a fresh installation,
+follow [local setup](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/local-setup.md) to inspect driver visibility,
+choose a profile and verify the result. The starter `requirements.txt` requests
+`particula[standard]>=0.5.0` once published. While using 0.4.x, install
+`python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm`
+in a compatible new environment. The older wheel requires Warp.
+
+Start with the CPU condensation example. Its numerical checks cover the
+specified simulation. See [compatibility](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/compatibility.md) for
 the known coagulation limitation and host verification boundaries.
 
 Locate matching installed documentation with the selected interpreter's

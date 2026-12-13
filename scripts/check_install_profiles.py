@@ -1,0 +1,285 @@
+"""Test the candidate wheel outside the checkout in fresh environments."""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import venv
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STUDIES = ROOT / "docs/studies"
+HELPER = ROOT / "plugins/particula-helper/scripts/doctor.py"
+
+
+def run(*command, cwd, capture=False):
+    """Run a local candidate check without inheriting checkout imports."""
+    # Isolated Python ignores PYTHONUTF8. Keep scientific units readable on
+    # Windows runners even when stdout is a pipe.
+    if command[1:2] == ("-I",):
+        command = (command[0], "-X", "utf8", *command[1:])
+    result = subprocess.run(  # noqa: S603 - fixed tools and local test scripts
+        command,
+        env={
+            **os.environ,
+            "MPLBACKEND": "Agg",
+            "PYTHONUTF8": "1",
+            "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+        },
+        cwd=cwd,
+        check=True,
+        text=True,
+        encoding="utf-8",
+        stdout=subprocess.PIPE if capture else None,
+    )
+    if capture:
+        return json.loads(result.stdout)
+    return None
+
+
+def check_install(work, wheel, profiles):
+    """Resolve every step against the candidate, including additive upgrades."""
+    env = work / "env"
+    venv.EnvBuilder().create(env)
+    scripts = env / ("Scripts" if os.name == "nt" else "bin")
+    python = scripts / ("python.exe" if os.name == "nt" else "python")
+    pip = [sys.executable, "-m", "pip", "--python", python, "--quiet"]
+    constraint = work / "candidate.txt"
+    constraint.write_text(f"particula @ {wheel.as_uri()}\n")
+    for index, profile in enumerate(profiles):
+        print(f"Checking {profile}", flush=True)
+        if profile == "previous":
+            run(
+                *pip,
+                "install",
+                "particula[data,aiomfac]==0.4.1",
+                "tqdm",
+                cwd=work,
+            )
+            info = run(python, "-I", HELPER, cwd=work, capture=True)
+            if info["supports_profiles"] or not info["starter_ready"]:
+                raise RuntimeError("Legacy starter detection failed")
+            run(*pip, "check", cwd=work)
+            continue
+        extra = "" if profile == "core" else f"[{profile}]"
+        flags = (
+            ["--force-reinstall"]
+            if index and profiles[index - 1] == "previous"
+            else []
+        )
+        run(
+            *pip,
+            "install",
+            *flags,
+            "-c",
+            constraint,
+            f"particula{extra} @ {wheel.as_uri()}",
+            cwd=work,
+        )
+        run(*pip, "check", cwd=work)
+        run(
+            python,
+            "-I",
+            Path(__file__).resolve(),
+            wheel,
+            "--probe",
+            profile,
+            cwd=work,
+        )
+        for name, args in (
+            ("particula", ("doctor", "--json")),
+            ("particula", ("chem", "--help")),
+            ("particula-docs", ("--json",)),
+            ("particula-data", ("--help",)),
+        ):
+            run(
+                scripts / (name + (".exe" if os.name == "nt" else "")),
+                *args,
+                cwd=work,
+            )
+        if profile in ("core", "gpu"):
+            flags = ["--without-warp"] if profile == "core" else []
+            run(
+                python,
+                "-I",
+                ROOT / "scripts/check_cpu_install.py",
+                work.parent / "comparison",
+                *flags,
+                cwd=work,
+            )
+        if profile == "full":
+            # The environment has already passed the research-only checks.
+            run(*pip, "install", "pytest", cwd=work)
+            package = run(
+                python,
+                "-I",
+                "-c",
+                "import json,particula; print(json.dumps(particula.__file__))",
+                cwd=work,
+                capture=True,
+            )
+            tests = Path(package).parent / "data/sources/tests"
+            run(
+                python,
+                "-I",
+                "-m",
+                "pytest",
+                "-q",
+                f"{tests / 'ebas_test.py'}"
+                "::test_source_grid_flags_and_integral",
+                f"{tests / 'hrrr_test.py'}::test_decode_and_replay",
+                f"{tests / 'usgs_3dep_test.py'}"
+                "::test_terrain_geometry_and_masks",
+                cwd=work,
+            )
+
+
+def check_research():
+    """Run local studies and check the instrument and model results."""
+    import runpy
+
+    import numpy as np
+    import particula as par
+
+    np.testing.assert_allclose(par.util.get_unit_conversion("cm", "m"), 0.01)
+    report = runpy.run_path(str(STUDIES / "examples/measurement_import.py"))[
+        "run_example"
+    ]()
+    np.testing.assert_allclose(
+        report["spectrum"]["integral_cm3"], 2168.99816, rtol=1e-8
+    )
+    run(
+        sys.executable,
+        "-I",
+        ROOT / "packages/particula-aiomfac/tools/public_probe.py",
+        "--measure",
+        cwd=Path.cwd(),
+    )
+    run(
+        sys.executable,
+        "-I",
+        STUDIES / "tutorials/first_cpu_workflow.py",
+        cwd=Path.cwd(),
+    )
+    from matplotlib.image import imread
+
+    image = imread("first-cpu-results/growth.png")
+    if image.size == 0 or np.ptp(image[..., :3]) == 0:
+        raise ValueError("Empty tutorial figure")
+    run(
+        sys.executable,
+        "-I",
+        STUDIES / "literature/bai-limonene/reflected_energy.py",
+        cwd=Path.cwd(),
+    )
+
+
+def probe(wheel, profile):
+    """Check wheel provenance, dependencies and numerical results."""
+    from importlib import metadata, util
+
+    import numpy as np
+    import particula as par
+
+    dist = metadata.distribution("particula")
+    source = json.loads(dist.read_text("direct_url.json"))
+    np.testing.assert_equal(source["url"], wheel.as_uri())
+    np.testing.assert_equal(Path(par.__file__).is_relative_to(sys.prefix), True)
+    info = run(
+        sys.executable, "-I", HELPER, "--cpu-only", cwd=Path.cwd(), capture=True
+    )
+    np.testing.assert_equal(info["supports_profiles"], True)
+    selected = set(profile.split(","))
+    research = bool(selected & {"standard", "full"})
+    expected = {
+        "warp-lang": "gpu" in selected,
+        "thermo": "thermo" in selected,
+        "chemicals": "thermo" in selected,
+        "pandas": "thermo" in selected,
+        "particula-aiomfac": research,
+        "pint": research,
+        "matplotlib": research,
+        "polars": research,
+        "tqdm": research,
+        "netCDF4": "full" in selected,
+        "eccodes": "full" in selected,
+        "rasterio": "full" in selected,
+        "keyring": "full" in selected,
+    }
+    if selected & {"extra", "all"}:
+        expected = {"thermo": True, "polars": True, "warp-lang": True}
+    if "all" not in selected:
+        for name in (
+            "ipykernel",
+            "nbclient",
+            "nbconvert",
+            "nbformat",
+            "jupyterlab",
+            "pytest",
+            "ruff",
+            "mypy",
+            "build",
+        ):
+            expected[name] = False
+    installed = {
+        d.name.lower().replace("_", "-") for d in metadata.distributions()
+    }
+    for name, required in expected.items():
+        module = "warp" if name == "warp-lang" else name.replace("-", "_")
+        np.testing.assert_equal(
+            name.lower() in installed, required, err_msg=name
+        )
+        np.testing.assert_equal(
+            util.find_spec(module) is not None, required, err_msg=module
+        )
+    if research:
+        check_research()
+    if "thermo" in selected:
+        water = par.util.get_chemical_stp_properties("water")
+        np.testing.assert_allclose(water["molar_mass"], 0.01801528, rtol=1e-5)
+        if research:
+            # Installation guide example, combining Pint with property lookup.
+            temp = par.util.get_unit_conversion(
+                "degC", "K", np.array([20.0, 25.0])
+            )
+            pressure = par.util.get_chemical_vapor_pressure("water", temp)
+            np.testing.assert_allclose(pressure, [2339, 3170], rtol=0.002)
+
+
+def main():
+    """Run a cross-platform smoke test or the extended Linux matrix."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--probe", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    wheel = args.wheel.resolve(strict=True)
+    if args.probe:
+        probe(wheel, args.probe)
+        return
+    scenarios = [("gpu",), ("core",), ("standard",)]
+    if args.extended:
+        scenarios = [
+            ("gpu",),
+            ("core", "gpu"),
+            ("standard", "standard,thermo"),
+            ("standard,gpu",),
+            ("full",),
+            ("full,gpu",),
+            ("thermo",),
+            ("extra",),
+            ("all",),
+            ("previous", "standard,gpu"),
+        ]
+    with tempfile.TemporaryDirectory() as directory:
+        for index, profiles in enumerate(scenarios):
+            work = Path(directory) / str(index)
+            work.mkdir()
+            check_install(work, wheel, profiles)
+    print("Verified all requested installation profiles.")
+
+
+if __name__ == "__main__":
+    main()

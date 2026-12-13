@@ -10,9 +10,28 @@ condensation example directly.
 
 ## Manual condensation walkthrough
 
-From a checkout or an extracted Codex/Claude plugin, locate its `scripts`
-directory. These commands assume a repository checkout and an existing project
-environment. Substitute your actual interpreter path:
+Use the project interpreter. These commands use the development checkout
+of Particula Helper. On Windows, substitute `.venv\Scripts\python.exe`.
+For a downloaded Helper, use its own `scripts` path and check
+`doctor.py --help` for available options.
+
+For a new environment, check driver visibility before installing packages.
+This probe works without Particula or Warp.
+
+```bash
+.venv/bin/python plugins/particula-helper/scripts/doctor.py --preinstall
+```
+
+Choose [standard](../getting-started/installation/index.md) for CPU
+research. If an NVIDIA device is visible and your workflow needs Warp,
+choose [standard with GPU support](../gpu/index.md#install-warp-for-your-project).
+Use `--cpu-only` to skip the driver probe. Restricted visibility can make
+the result inconclusive. The current 0.4.1 release uses the older extras
+listed in the installation guide.
+
+For an existing project, preserve its requirements. Run the default
+diagnostic first and add only missing features. When `starter_ready`
+is true, run the CPU example in a new output directory.
 
 ```bash
 .venv/bin/python plugins/particula-helper/scripts/doctor.py
@@ -20,10 +39,11 @@ environment. Substitute your actual interpreter path:
   --process condensation --output runs/condensation-001
 ```
 
-On Windows, use `.venv\Scripts\python.exe`. If starting a new project, create
-a virtual environment and install Particula plus Matplotlib there; the bundled
-`requirements.txt` is an optional pinned starter, not an upgrade instruction for
-an existing research environment.
+For a CUDA study, separately run
+`.venv/bin/python plugins/particula-helper/scripts/doctor.py --verify-cuda`.
+Confirm a verified result on the intended device and a synchronized sum of
+256. Stop on failure and [check the device](../gpu/troubleshooting.md)
+before claiming CUDA execution.
 
 The default illustrative CPU study runs 100 steps over one second, with 40 size
 bins, a 100 nm mode radius, 1e8 particles/m³, 298.15 K, and 101325 Pa. It writes:

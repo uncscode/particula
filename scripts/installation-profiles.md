@@ -1,9 +1,20 @@
 # Installation profile feasibility, 2026-12-12
 
-These are temporary resolver inputs for the proposed packaging change. The
-0.4.1 wheel still requires Warp. The new CI comparison installs that wheel
-normally, runs `pip check`, then removes Warp only in a disposable environment
-so both runs use exactly the same numerical dependencies.
+The table below records a pre-cutover resolver experiment at `b00ed48d2d`.
+The published 0.4.1 wheel required Warp. To validate a checkout with the new
+profiles, build its candidate and run the actual installation matrix with
+Python 3.12 and a recent pip.
+
+```sh
+python -m build --outdir candidates/base
+python scripts/check_install_profiles.py candidates/base/*.whl --extended
+```
+
+The runner installs the exact local wheel into disposable environments,
+checks its provenance, runs `pip check` and compares CPU results across
+independent minimal GPU and core environments. The extended run also tests
+the published 0.4.1 fallback and upgrades it in a disposable environment.
+It forces reinstallation because the unreleased build can share that version.
 
 ## Decisions for the cutover
 

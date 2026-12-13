@@ -1,17 +1,105 @@
-# Setup Particula
+# Install Particula
 
 ## Run the first CPU simulation
 
-With Python 3.12 or newer in an active virtual environment, install Particula 0.3.5 or newer:
+Use Python 3.12 or newer in a project environment. If you need one,
+follow the [pip](pip.md), [uv](uv.md) or [Conda](conda.md) instructions.
+Choose **one** of these commands for a new research project.
+
+**Particula 0.5.0 and later, once published** — the recommended `standard`
+installation includes plotting, unit conversions, measurement processing
+and the AIOMFAC activity model. It runs on the CPU without a GPU driver.
 
 ```bash
-python -m pip install "particula>=0.3.5"
+python -m pip install "particula[standard]>=0.5.0"
 ```
 
-Then [download and run the first CPU simulation](../first-simulation.md).
-If you already work in a development checkout, install its matching source
-from the repository root with
-`python -m pip install -e .` and use the checkout command in the guide.
+**Current PyPI release (0.4.1)** — use the existing extras while the new
+profiles are in development. This release also installs Warp.
+
+```bash
+python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
+```
+
+**Development checkout** — to try the new profiles before release, run
+`python -m pip install -e ".[standard]"` from the repository root.
+
+[Run the first CPU simulation](../first-simulation.md) and look for
+`first-cpu-results/growth.png`. You can run the downloaded Python script
+directly. No notebook or kernel setup is needed.
+
+## Choose a profile
+
+All selections use the same `import particula`. These options describe
+the development checkout and the planned 0.5.0 release. Keep the version
+constraint on PyPI commands because pip can warn about an unknown extra
+and still install an older release.
+
+| Selection | When to use it |
+| --- | --- |
+| `particula[standard]` | Run aerosol studies, plot with Matplotlib, convert units with Pint, process measurements with Polars, display progress with tqdm and calculate [AIOMFAC activities](../../processes/activity/aiomfac.md). |
+| `particula` | Work entirely in SI units with native CPU simulations, chemistry, analysis and restart. Core requires NumPy, SciPy, typing extensions and PyYAML. |
+| `particula[full]` | Add [EBAS](../../data-sources/ebas.md), [HRRR](../../data-sources/hrrr.md), [terrain](../../data-sources/usgs-3dep.md) and optional system credential storage to standard. |
+| `particula[gpu]` | Add Warp to core for prepared simulations and kernels on Warp CPU or compatible NVIDIA CUDA hardware. Combine with `standard` or `full` for plotting and research tools. |
+| `particula[thermo]` | Look up chemical properties with thermo and chemicals. These dependencies bring in pandas. Choose `standard,thermo` for studies that need both. |
+
+For one feature, choose `plot`, `data`, `aiomfac`, `ebas`, `hrrr`, `terrain`
+or `auth`. For example, `particula[standard,hrrr]` adds the ecCodes reader
+to standard. The separate `particula-aiomfac` distribution is licensed under
+GPL-3.0-or-later. Installing readers or a credential backend does not create
+accounts or configure credentials. On older macOS versions, check wheel
+availability for netCDF4 and rasterio before selecting `full`.
+
+### Look up a chemical property
+
+For example, add `thermo` to `standard` to compare the saturation vapor pressure
+of water at 20 °C and 25 °C. Convert the temperatures to kelvin before the
+lookup. The resulting pressures should be about 2.34 and 3.17 kPa.
+
+```python
+import numpy as np
+import particula as par
+
+temperatures_k = par.util.get_unit_conversion("degC", "K", np.array([20., 25.]))
+pressure_pa = par.util.get_chemical_vapor_pressure("water", temperatures_k)
+print(pressure_pa / 1000)
+```
+
+## Migrate an existing environment
+
+Before changing a working project, check the interpreter, version and package path.
+
+```bash
+python -c "import sys, particula; print(sys.executable, particula.__version__, particula.__file__)"
+```
+
+If you previously relied on Warp being installed automatically, add `gpu` to
+your project's requirements when moving to 0.5.0. Once released, use
+`python -m pip install "particula[standard,gpu]>=0.5.0"` for research or
+`python -m pip install "particula[gpu]>=0.5.0"` for a minimal Warp environment.
+Follow the [GPU checks](../../gpu/index.md) before requesting CUDA.
+
+Changing a requirement leaves previously installed packages in place. Use a
+fresh environment to check that a project works without Warp or pandas.
+The legacy `extra` and `all` selections retain property support and can
+install pandas. Both also include Warp. Fresh `extra` installations no longer
+supply notebook execution tools. If you maintain notebooks or refresh the
+documentation, use the [contributor setup](../../../contribute/setup.md).
+Existing notebook environments can stay in place.
+
+In the development checkout and from 0.5.0, inspect the selected environment
+with the following commands. In a [uv environment](uv.md) without pip,
+use `uv pip check --python .venv` for the first command.
+
+```bash
+python -m pip check
+particula doctor
+```
+
+Check the interpreter and source paths. Missing optional features are normal
+for a smaller installation. A broken import or version mismatch needs attention.
+Use `particula doctor --json` for automation. Neither diagnostic initializes
+CUDA or installs packages.
 
 ## Other installation options
 
@@ -56,12 +144,7 @@ build staging and must not be edited. Older releases without the locator can
 use their matching source documentation or the online documentation after
 checking version compatibility.
 
-## CPU dependencies and application logging
-
-The development package requires Python 3.12 or newer and installs NumPy,
-SciPy, typing extensions and Warp. CPU simulations do not require a CUDA GPU;
-Warp remains a declared dependency even for CPU use. A separate distribution
-without Warp is not currently provided.
+## Application logging
 
 Importing Particula leaves application logging configuration unchanged and
 does not create package-local log files. Configure Python logging in your

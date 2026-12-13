@@ -35,36 +35,45 @@ project's `.venv` directory.
 python -m pip --version
 ```
 
-Once the path points inside `.venv`, upgrade pip and install Particula.
+For **0.5.0 and later, once published**, install the recommended research tools.
 
 ```bash
-python -m pip install --upgrade pip
-python -m pip install particula
-python -c "import particula; print(particula.__file__)"
+python -m pip install "particula[standard]>=0.5.0"
 ```
 
-The last command prints the installed package path, also inside `.venv`.
+For **the current PyPI release (0.4.1)**, use this command instead.
+
+```bash
+python -m pip install "particula[data,aiomfac]>=0.4.1,<0.5" tqdm
+```
+
+Check the installed requirements and confirm the path points inside `.venv`.
+
+```bash
+python -m pip check
+python -c "import particula; print(particula.__version__, particula.__file__)"
+```
+
 You can now [run the first CPU simulation](../first-simulation.md).
-For tutorials that use plotting, notebooks, or progress bars, install
-the tutorial extras in the same environment.
-
-```bash
-python -m pip install "particula[extra]"
-```
+The [installation profiles](index.md#choose-a-profile) describe smaller
+environments and options for GPU studies, external property data and archives.
 
 ## Upgrade or uninstall
 
-When you return to the project in a new terminal, activate its environment
-again. To upgrade Particula, run `python -m pip install --upgrade particula`.
-To remove it, run `python -m pip uninstall particula`.
+Activate the same environment when you return to the project. To upgrade,
+repeat your chosen install command with `--upgrade` after `install`.
+[Review the Warp change](index.md#migrate-an-existing-environment) before
+moving from 0.4.x to 0.5.0. To remove Particula, run
+`python -m pip uninstall particula`.
 
 ## Develop Particula from source
 
-For an editable install, follow the [contributor setup](../../../contribute/setup.md).
-Run the following command from the root of your Particula checkout with its
-virtual environment active. Edits to Python sources then take effect on the
-next run.
+To try the research profile before release, run the following command from
+the development checkout root with a separate environment active.
 
 ```bash
-python -m pip install -e ".[dev,extra]"
+python -m pip install -e ".[standard]"
+particula doctor
 ```
+
+For tests and documentation tools, follow the [contributor setup](../../../contribute/setup.md).

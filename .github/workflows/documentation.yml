@@ -38,7 +38,7 @@ jobs:
             base=HEAD^
           fi
           python scripts/check_study_dependencies.py "$base"
-          python -m pip install -e '.[data]' -e ./packages/particula-aiomfac pytest defusedxml
+          python -m pip install -e '.[data,gpu]' -e ./packages/particula-aiomfac pytest defusedxml
           python -c 'from importlib.util import find_spec; assert all(find_spec(m) is None for m in ("pandas", "thermo", "chemicals"))'
           python -m pytest -Werror scripts/tests/{study_tables,antarctic_ccn}_test.py examples_tests/{bai,pallas}_number_spectrum_test.py particula/util/chemical/tests
           python -m scripts.render_literature_tocs
@@ -62,7 +62,7 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - name: Install documentation dependencies
         run: |
-          python -m pip install -e '.[extra,data]' -e ./packages/particula-aiomfac -r website/requirements.txt pytest
+          python -m pip install -e '.[data,thermo,gpu]' -e ./packages/particula-aiomfac -r website/requirements.txt pytest
           npm --prefix website ci
       - name: Test publishing infrastructure
         run: |

@@ -26,7 +26,7 @@ def get_chemical_stp_properties(identifier: str) -> Dict[str, float]:
     if Chemical is None:
         raise ImportError(
             "The 'thermo' package is required. "
-            "Please install it using 'pip install thermo'."
+            'Please install it using pip install "particula[thermo]".'
         )
 
     chem = Chemical(

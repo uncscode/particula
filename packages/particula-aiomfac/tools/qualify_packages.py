@@ -253,7 +253,7 @@ def main():
         for label, requirement in [
             ("base", str(base)),
             ("backend", str(backend)),
-            ("combined", str(base) + "[aiomfac]"),
+            ("combined", str(base) + ("[aiomfac,gpu]" if args.cuda else "[aiomfac]")),
             *(
                 [
                     ("base-source", str(next(base.parent.glob("*.tar.gz")))),

@@ -35,7 +35,7 @@ existing basenames. The marker-policy regression lives in
 The package release suite collects tests directly from the installed distribution,
 including Warp CPU and CUDA-marked cases. The test runner starts in an isolated
 workspace and verifies that the build shipped the source tree’s tests and fixtures. It runs ordinary tests
-with the installed runtime dependencies. Slow, performance and benchmark tests
+with the installed runtime dependencies and Warp as a test dependency. Slow, performance and benchmark tests
 have separate execution policies. Tests that require CUDA can skip on CPU
 builders. Actual CUDA execution requires a CUDA-capable runner.
 
@@ -45,7 +45,7 @@ also checks package tests for imports from checkout-only directories, including
 imports inside CUDA-only branches.
 
 The current recipe runs the package suite and the three CPU examples. For
-feedstock updates, sync the runtime requirements (including Warp and PyYAML),
+feedstock updates, sync the CPU runtime requirements (including PyYAML), Warp test dependency,
 test inputs and commands from `conda/recipe/meta.yaml` to the bot's release
 recipe, preserving its archive URL and checksum. The version-specific handoff
 below is for the older archive.
@@ -195,8 +195,8 @@ CPU condensation, coagulation, nucleation, gas, particle, execution, and
 integration domains must each contribute selected tests.
 
 Review these exclusions for **v0.3**; do not carry them forward as an implicit
-GPU validation policy. `warp-lang` remains a runtime dependency consistent with
-`pyproject.toml`. Deferring GPU release validation does not make it optional.
+GPU validation policy. Earlier releases required Warp at runtime. The current
+mirror requires Warp for tests and the pip package offers it through `gpu`.
 
 The package release workspace contains test modules and fixtures under
 `particula`, including integration tests, root and package `conftest.py` files,

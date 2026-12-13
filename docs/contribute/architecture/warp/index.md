@@ -58,8 +58,11 @@ Warp provides efficient data structures optimized for parallel computation:
 
 ### Installation
 
+Install the GPU extra from the Particula development checkout to match
+the supported Warp version.
+
 ```bash
-pip install warp-lang
+python -m pip install -e ".[gpu]"
 ```
 
 ### Basic Usage

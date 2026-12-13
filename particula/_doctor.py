@@ -10,19 +10,18 @@ from io import StringIO
 
 import particula
 
-# Use only currently published installation choices. An import is evidence of
-# Python support, never of a working device, provider account or credentials.
+# Imports do not verify devices, provider accounts or credentials.
 _OPTIONAL = {
     "plot": ("matplotlib", "matplotlib", "particula[plot]"),
     "units": ("pint", "pint", "particula[data]"),
     "tables": ("polars", "polars", "particula[data]"),
     "aiomfac": ("particula_aiomfac", "particula-aiomfac", "particula[aiomfac]"),
-    "thermo": ("thermo", "thermo", "thermo"),
+    "thermo": ("thermo", "thermo", "particula[thermo]"),
     "ebas": ("netCDF4", "netCDF4", "particula[ebas]"),
     "hrrr": ("eccodes", "eccodes", "particula[hrrr]"),
     "terrain": ("rasterio", "rasterio", "particula[terrain]"),
     "auth": ("keyring", "keyring", "particula[auth]"),
-    "warp": ("warp", "warp-lang", "warp-lang"),
+    "warp": ("warp", "warp-lang", "particula[gpu]"),
 }
 
 

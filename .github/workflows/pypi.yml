@@ -21,32 +21,26 @@ permissions:
 jobs:
   cpu-wheel:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.12", "3.13", "3.14"]
+        include:
+          - {os: macos-latest, python-version: "3.12"}
+          - {os: windows-latest, python-version: "3.12"}
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
         cache: pip
-    - name: Compare native CPU results with and without Warp
+    - name: Verify isolated installations of this exact wheel
+      shell: bash
       run: |
-        python -m pip wheel --no-deps -w "$RUNNER_TEMP/wheel" .
-        python -m venv "$RUNNER_TEMP/cpu"
-        source "$RUNNER_TEMP/cpu/bin/activate"
-        python -m pip install "$RUNNER_TEMP"/wheel/*.whl
-        python -m pip check
-        cd "$RUNNER_TEMP"
-        python -I "$GITHUB_WORKSPACE/scripts/check_cpu_install.py" results
-        # Temporary fixture while the base distribution still requires Warp.
-        python -m pip uninstall -y warp-lang
-        python -I "$GITHUB_WORKSPACE/scripts/check_cpu_install.py" results --without-warp
-        particula doctor --json
-        particula chem --help
-        particula-docs --json
-        particula-data --help
+        python -m pip wheel --no-deps -w wheel .
+        python scripts/check_install_profiles.py wheel/*.whl ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && '--extended' || '' }}
 
   source-tests:
     if: >-
@@ -73,10 +67,13 @@ jobs:
 
     - name: Install dependencies
       run: |
-        python -m pip install pytest PyYAML Markdown pymdown-extensions jupytext build 'flit_core>=3.12,<4'
+        python -m pip install pytest tqdm PyYAML Markdown pymdown-extensions jupytext build 'flit_core>=3.12,<4'
         # Native examples exercise plotting, unit conversion, and chemistry.
-        extras=data,terrain
-        if [[ "${{ matrix.suite }}" != execution ]]; then extras+=,extra; fi
+        extras=data,terrain,gpu
+        if [[ "${{ matrix.suite }}" != execution ]]; then extras+=,thermo; fi
+        if [[ "${{ matrix.suite }}" == examples-and-scripts ]]; then
+          python -m pip install nbclient nbconvert ipykernel
+        fi
         if [[ "${{ matrix.suite }}" == package ]]; then extras+=,hrrr,ebas; fi
         # The source suites import the checkout. The scripts shard also
         # exercises installed tools and keeps the regular packaged wheel.
@@ -323,7 +320,7 @@ jobs:
           cache: pip
       - name: Run release-only scientific examples
         run: |
-          python -m pip install ".[dev,extra,data]"
+          python -m pip install ".[dev,extra,data,gpu]"
           python -m pytest examples_tests -Werror -m "slow and not performance" --durations=10
 
   validate:

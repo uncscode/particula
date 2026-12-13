@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import email
 import hashlib
 import importlib.util
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 import build
 import pytest
 import yaml
+from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -260,3 +262,49 @@ def test_publication_requires_bundle_verification():
     )
     assert download["with"]["name"] == steps[upload]["with"]["name"]
     assert any("pypi-publish" in s.get("uses", "") for s in publish["steps"])
+
+
+def test_wheel_dependency_profiles(artifacts):
+    """Check emitted markers and historical extras on the shipped wheel."""
+    _, _, wheel, _ = artifacts
+    with zipfile.ZipFile(wheel) as archive:
+        (path,) = [
+            n for n in archive.namelist() if n.endswith(".dist-info/METADATA")
+        ]
+        metadata = email.message_from_bytes(archive.read(path))
+    extras = set(metadata.get_all("Provides-Extra"))
+    assert {
+        "standard",
+        "full",
+        "gpu",
+        "thermo",
+        "extra",
+        "all",
+        "dev",
+        "data",
+        "plot",
+        "aiomfac",
+        "ebas",
+        "hrrr",
+        "terrain",
+        "auth",
+    } <= extras
+    requirements = [
+        Requirement(item) for item in metadata.get_all("Requires-Dist")
+    ]
+    assert {r.name.lower() for r in requirements if not r.marker} == {
+        "numpy",
+        "scipy",
+        "typing_extensions",
+        "pyyaml",
+    }
+    assert all(r.name.lower() != "pandas" for r in requirements)
+    for name, extra in (("warp-lang", "gpu"), ("thermo", "thermo")):
+        (req,) = [r for r in requirements if r.name.lower() == name]
+        assert req.marker
+        assert {
+            key for key in extras if req.marker.evaluate({"extra": key})
+        } == {extra}
+    for req in requirements:
+        if req.name == "particula":
+            assert req.extras <= extras

@@ -1,4 +1,3 @@
-# CPU plotting dependencies; install the native Particula checkout separately.
-# See references/local-setup.md. No released Particula compatibility is implied.
-numpy==2.5.4
-matplotlib==3.11.2
+# Fresh CPU research environment once the profile release is on PyPI.
+# For published 0.4.x, selected checkouts and GPU setup see references/local-setup.md.
+particula[standard]>=0.5.0

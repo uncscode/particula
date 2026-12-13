@@ -6,7 +6,8 @@ to upload its particle, gas and environment state once. The returned
 device; `snapshot()` returns a detached CPU aerosol for analysis and plotting.
 The initial aerosol remains unchanged.
 
-The [complete quick start](../../studies/tutorials/working-with-gpu/gpu_prepared_quick_start.py)
+[Install Warp and the plotting tools](index.md#install-warp-for-your-project)
+before running the example. The [complete quick start](../../studies/tutorials/working-with-gpu/gpu_prepared_quick_start.py)
 constructs all inputs and plots the resulting distributions. With an existing
 native `aerosol` and configured `condensation` and `dilution` runnables:
 
@@ -910,13 +911,13 @@ shows where wider splits helped on one GPU.
 
 To find where a GPU starts paying off for water condensation, time the same
 closed-box simulation at several particle counts. Run these commands from the
-root of a Particula checkout in a Python 3.12+ environment. Install the plotting
-extra and keep your machine's results in a separate directory. The published
+root of a Particula checkout in a Python 3.12+ environment. Install Warp and the plotting
+tools and keep your machine's results in a separate directory. The published
 CPU comparison used one OpenBLAS thread. The [benchmark script](https://github.com/uncscode/particula/blob/main/scripts/gpu_studies/condensation_reductions.py)
 contains the initial aerosol, integration loop and timing boundaries.
 
 ```bash
-python -m pip install -e '.[plot]'
+python -m pip install -e '.[gpu,plot]'
 mkdir -p profile-results
 export OPENBLAS_NUM_THREADS=1
 ```

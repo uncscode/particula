@@ -4,12 +4,37 @@ description: "Set up and inspect a local Particula Python environment; use for i
 ---
 
 # Set up Particula
-1. Establish the user's project directory and existing interpreter/environment. Check Python and installed Particula before installing anything. Use the bundled `../../scripts/doctor.py` with that interpreter; it does not install packages.
-2. For a fresh CPU demonstration, use an isolated `.venv` and `../../requirements.txt`. See `../../references/local-setup.md` for commands. These requirements pin plotting dependencies; install a compatible Particula distribution separately (or the selected native checkout when the needed APIs are not yet released). Do not replace the user's research environment.
-3. Do not install GPU drivers or change system Python. Determine GPU needs separately; availability does not establish compatibility or correctness.
-4. Re-run the doctor and report Python, Particula, NumPy, plotting availability, and required API checks. Missing optional components are different from broken core imports.
-5. Run a small example into a new output directory. Confirm actual numerical outputs and files before saying setup works. Route failures to particula-debug.
-Deliver the chosen interpreter, versions, a working command, and any remaining limitations.
+
+1. Identify the project and its selected Python interpreter. Run the bundled
+   `../../scripts/doctor.py` with that interpreter before changing anything.
+   Check the loaded source, distribution version and advertised extras. A
+   missing plotting dependency can leave a working core install with
+   `starter_ready` false. Preserve the user's environment and constraints.
+2. Read `../../references/local-setup.md` for the release check, commands and
+   current 0.4.x fallback. For a new research environment choose
+   `particula[standard]>=0.5.0` once published. Before installation run the
+   Helper doctor with `--preinstall` in the target environment. For an explicit
+   CPU request use `--cpu-only` instead. Choose `standard,gpu` for a compatible
+   visible NVIDIA device and a workload that can use it. A restricted probe
+   leaves hardware availability unknown. Honor minimal or explicit GPU requests.
+3. Add only the capabilities the project needs. Use Polars for study tables.
+   Choose `thermo` only for external property lookup and explain its indirect
+   pandas dependency. Keep drivers, system Python, notebook environments and
+   external accounts unchanged.
+4. Check the selected environment with `python -m pip check` or
+   `uv pip check --python .venv`. Repeat the Helper check and use
+   `particula doctor --json` where available. Inspect the requested imports
+   even if pip succeeded. For CUDA, run the Helper doctor with `--verify-cuda`
+   and require a verified device and correct sum before reporting success.
+   If CUDA was requested and verification fails, report the failure and stop
+   that run. Never silently switch to CPU.
+5. Run a small example in a new directory and check numerical results and
+   outputs. The bundled condensation starter is a CPU check with a plot.
+   For a minimal installation, test the requested native operation without
+   adding plotting tools. Route failures to particula-debug.
+
+Report the selected interpreter, package versions, working command, checks
+and remaining limitations.
 
 ## Shared operating rules
 Use the selected interpreter’s `python -m particula_docs --json` to locate and search version-matched installed docs before relying on the live site; see `../../references/sources.md` for commands and older-version fallback.
