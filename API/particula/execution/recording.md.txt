@@ -37,7 +37,7 @@ max_bytes bounds retained numeric observations including times; Python
 object overhead is additional. Full slot arrays are opt-in. Volume is always
 recorded so population measures remain interpretable.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L42-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L68-L239)
 
 ### particula.execution.recording.Recorder._bytes
 
@@ -47,7 +47,7 @@ recorded so population measures remain interpretable.
 _bytes = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L84-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L110-L110)
 
 ### particula.execution.recording.Recorder._metadata
 
@@ -57,7 +57,7 @@ _bytes = 0
 _metadata = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L83-L83)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L109-L109)
 
 ### particula.execution.recording.Recorder._rows
 
@@ -67,7 +67,7 @@ _metadata = None
 _rows: dict[str, list[np.ndarray]] = {name: [] for name in self.variables}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L80-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L106-L108)
 
 ### particula.execution.recording.Recorder._times
 
@@ -77,7 +77,7 @@ _rows: dict[str, list[np.ndarray]] = {name: [] for name in self.variables}
 _times: list[float] = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L79-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L105-L105)
 
 ### particula.execution.recording.Recorder.variables
 
@@ -87,7 +87,7 @@ _times: list[float] = []
 variables = tuple(variables)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L90-L90)
 
 ### particula.execution.recording.Recorder.last_time
 
@@ -99,7 +99,7 @@ last_time
 
 Return the last observation time or None for an empty history.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L92-L94)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L118-L120)
 
 ### particula.execution.recording.Recorder.metadata
 
@@ -111,7 +111,7 @@ metadata
 
 Return detached dimensions, units and species provenance.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L87-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L113-L115)
 
 ### particula.execution.recording.Recorder.__init__
 
@@ -123,7 +123,7 @@ def __init__(variables=('number_density', 'particle_mass_density', 'gas_concentr
 
 Validate names and limits without accessing simulation state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L52-L84)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L78-L110)
 
 ### particula.execution.recording.Recorder._append
 
@@ -135,7 +135,19 @@ def _append(time, metadata, row)
 
 Append native/reduced values through one atomic boundary.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L161-L190)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L201-L230)
+
+### particula.execution.recording.Recorder._get_metadata
+
+*method*
+
+```python
+def _get_metadata(state)
+```
+
+Check layout and record stable material and physical box order.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L149-L199)
 
 ### particula.execution.recording.Recorder.arrays
 
@@ -147,7 +159,7 @@ def arrays()
 
 Return detached stacked arrays; time always has units of seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L192-L199)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L232-L239)
 
 ### particula.execution.recording.Recorder.record
 
@@ -160,9 +172,10 @@ def record(time, state)
 Append one accepted native observation; equal-time resume is a no-op.
 
 All metadata, shapes and storage limits validate before append. Layout
-changes require a new recorder; widths do not imply species order.
+changes require a new recorder. Statistical mass densities include
+dry materials only. Statistical slots have no persistent identity.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L96-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L122-L147)
 
 ## particula.execution.recording._analysis_schedules
 
@@ -174,7 +187,7 @@ def _analysis_schedules(simulation, start, end, optics, optical_times, optical_i
 
 Bind passive observers and their independent accepted-state schedules.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L217-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L257-L293)
 
 ## particula.execution.recording._observation_times
 
@@ -184,7 +197,31 @@ Bind passive observers and their independent accepted-state schedules.
 def _observation_times(output_times, end_time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L202-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L242-L254)
+
+## particula.execution.recording._statistical_identity
+
+*function*
+
+```python
+def _statistical_identity(particles)
+```
+
+Identify ordered dry materials and physical boxes in a history.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L42-L50)
+
+## particula.execution.recording._validate_statistical_observables
+
+*function*
+
+```python
+def _validate_statistical_observables(state, variables)
+```
+
+Require bulk reads and reject slot histories without stable identity.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L53-L65)
 
 ## particula.execution.recording.run_until
 
@@ -204,4 +241,4 @@ optical_initial=True to observe the starting state on the dense schedule.
 CCNObserver accepts an independent ccn_output_times grid and ccn_initial.
 Fixed prepared owners instead use run_prepared.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L256-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/recording.py#L296-L359)

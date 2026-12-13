@@ -167,7 +167,7 @@ Record a complete accepted state and save its accumulated history.
 def _validate(metadata, arrays)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L178-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L211-L236)
 
 ## particula.execution.analysis_io._validate_header
 
@@ -187,7 +187,7 @@ def _validate_header(metadata)
 def _validate_observables(version, arrays, science, dimensions, measure_units)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L216-L242)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L249-L275)
 
 ## particula.execution.analysis_io._validate_population_observations
 
@@ -197,7 +197,7 @@ def _validate_observables(version, arrays, science, dimensions, measure_units)
 def _validate_population_observations(version, science, arrays)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L206-L213)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L239-L246)
 
 ## particula.execution.analysis_io._validate_science
 
@@ -207,7 +207,9 @@ def _validate_population_observations(version, science, arrays)
 def _validate_science(science)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L143-L175)
+Validate analysis axes and species order and return measure units.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L172-L208)
 
 ## particula.execution.analysis_io._validate_species
 
@@ -217,7 +219,19 @@ def _validate_science(science)
 def _validate_species(science, dimensions)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L275-L298)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L308-L331)
+
+## particula.execution.analysis_io._validate_statistical_metadata
+
+*function*
+
+```python
+def _validate_statistical_metadata(science, dimensions)
+```
+
+Require ordered material and physical box IDs on bulk-only records.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L143-L169)
 
 ## particula.execution.analysis_io.load_analysis
 
@@ -229,7 +243,7 @@ def load_analysis(path, *, max_bytes=128 * 1024 * 1024)
 
 Load and validate analysis data without executable deserialization.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L245-L272)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/analysis_io.py#L278-L305)
 
 ## particula.execution.analysis_io.save_analysis
 

@@ -26,7 +26,7 @@ Validate and reopen the complete raw import at the given path.
 def _sync(path: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L113-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L113-L121)
 
 ## particula.data.storage.import_to_parquet
 
@@ -60,7 +60,7 @@ import or a different dataset.
 - `ValueError` — A reader limit is invalid or the source changes during
 import.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L123-L203)
+[View source](https://github.com/uncscode/particula/blob/main/particula/data/storage.py#L124-L204)
 
 ## particula.data.storage.open_measurement
 

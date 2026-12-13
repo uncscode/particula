@@ -96,7 +96,7 @@ Draw stratified diagnostic members from each positive triangle flank.
 
 - Per-member material masses including water, multiplicities and charges.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L692-L738)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L711-L757)
 
 ## particula.particles._statistical.condensation_shape._get_condensation_shape
 
@@ -273,7 +273,7 @@ Integrate continuously along deformed flanks at inclusive thresholds.
 
 - Extensive number and species mass (kg) CDFs in native diagnostic order.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L644-L689)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L672-L708)
 
 ## particula.particles._statistical.condensation_shape._get_shape_packet
 
@@ -305,6 +305,29 @@ Build transport geometry and its derived row and subgroup inventories.
 - count, dry kg, water kg and dry diameter for each occupied group.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L179-L267)
+
+## particula.particles._statistical.condensation_shape._get_shape_size_moments
+
+*function*
+
+```python
+def _get_shape_size_moments(packet, diameter, weights)
+```
+
+Integrate each flank before combining physical counts or dry masses.
+
+**Parameters**
+
+- `packet` — Evolved statistical shape in dry material order.
+- `diameter` — Inclusive dry size thresholds (m).
+- `weights` — Physical multiplicity per subgroup.
+
+**Returns**
+
+- Dry outer mass and mass change (kg per member), physical counts,
+- cumulative probabilities and first moments by flank and threshold.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L644-L669)
 
 ## particula.particles._statistical.condensation_shape._refine_flanks
 
@@ -371,7 +394,7 @@ Validate a version-four packet and optionally recompute cached inventory.
 
 - `ValueError` — A material binding, segment, physical value or cache fails.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L741-L843)
+[View source](https://github.com/uncscode/particula/blob/main/particula/particles/_statistical/condensation_shape.py#L760-L862)
 
 ## particula.particles._statistical.condensation_shape.compress_shape_packet
 

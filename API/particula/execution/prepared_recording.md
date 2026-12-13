@@ -37,7 +37,7 @@ slot variables require download='snapshot'. Returned history is detached.
 Existing captured *replay* may be observed between steps; running this host
 workflow inside an active CUDA capture is rejected before any transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L65-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L106-L205)
 
 ### particula.execution.prepared_recording.PreparedObserver._metadata
 
@@ -47,7 +47,7 @@ workflow inside an active CUDA capture is rejected before any transfer.
 _metadata = probe.metadata
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L108-L108)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L149-L149)
 
 ### particula.execution.prepared_recording.PreparedObserver._writer
 
@@ -57,7 +57,7 @@ _metadata = probe.metadata
 _writer = recorder if isinstance(recorder, AnalysisWriter) else None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L78-L80)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L119-L121)
 
 ### particula.execution.prepared_recording.PreparedObserver.initial_snapshot_downloads
 
@@ -67,7 +67,7 @@ _writer = recorder if isinstance(recorder, AnalysisWriter) else None
 initial_snapshot_downloads = 1
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L115-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L156-L156)
 
 ### particula.execution.prepared_recording.PreparedObserver.observation_downloads
 
@@ -77,7 +77,7 @@ initial_snapshot_downloads = 1
 observation_downloads = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L99-L99)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L140-L140)
 
 ### particula.execution.prepared_recording.PreparedObserver.__init__
 
@@ -89,7 +89,7 @@ def __init__(simulation, recorder, *, download)
 
 Validate the observation profile before the initial full download.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L76-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L117-L156)
 
 ### particula.execution.prepared_recording.PreparedObserver._flush
 
@@ -99,7 +99,7 @@ Validate the observation profile before the initial full download.
 def _flush()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L157-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L203-L205)
 
 ### particula.execution.prepared_recording.PreparedObserver.record
 
@@ -111,7 +111,7 @@ def record()
 
 Synchronize and append one complete-step observation, if new.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L117-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L158-L201)
 
 ## particula.execution.prepared_recording._index
 
@@ -121,7 +121,22 @@ Synchronize and append one complete-step observation, if new.
 def _index(simulation, time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L52-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L93-L103)
+
+## particula.execution.prepared_recording._observation_profile
+
+*function*
+
+```python
+def _observation_profile(simulation)
+```
+
+Identify the physical axes and quadrature behind nonlinear samples.
+
+Read immutable host metadata. The caller holds the prepared owner's lock.
+Ordinary populations keep their original history schema.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L52-L81)
 
 ## particula.execution.prepared_recording._ready
 
@@ -133,6 +148,18 @@ def _ready(simulation)
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L31-L40)
 
+## particula.execution.prepared_recording._statistical_water_lane
+
+*function*
+
+```python
+def _statistical_water_lane(simulation)
+```
+
+Return the resident node water column or None for ordinary storage.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L43-L49)
+
 ## particula.execution.prepared_recording._time
 
 *function*
@@ -141,7 +168,7 @@ def _ready(simulation)
 def _time(simulation)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L43-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L84-L90)
 
 ## particula.execution.prepared_recording.run_prepared
 
@@ -163,4 +190,4 @@ An OpticalObserver uses its own schedule. By default it records every
 accepted step, plus the starting state if optical_initial is true.
 CCNObserver supports the same independent scheduling via ccn_output_times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L162-L249)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_recording.py#L208-L295)

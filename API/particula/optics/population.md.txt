@@ -126,6 +126,27 @@ single_scattering_albedo: NDArray[np.float64]
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L37-L37)
 
+## particula.optics.population._get_bulk_properties
+
+*function*
+
+```python
+def _get_bulk_properties(totals, weighted_g)
+```
+
+Normalize albedo and asymmetry after all coefficients are summed.
+
+**Parameters**
+
+- `totals` — Five additive optical coefficients in m⁻¹ in cross-section order, with the particle axis reduced.
+- `weighted_g` — Sum of scattering coefficients times asymmetry (m⁻¹).
+
+**Returns**
+
+- PopulationOptics with masks for undefined intensive properties.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L162-L199)
+
 ## particula.optics.population._nonnegative
 
 *function*
@@ -163,7 +184,7 @@ Sum independent-particle differential Mueller matrices by number.
 
 - `ValueError` — If inputs or resulting matrix values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L187-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L202-L244)
 
 ## particula.optics.population.get_population_optics
 
@@ -191,7 +212,7 @@ Reduce per-particle optical areas to bulk optical coefficients.
 
 - `ValueError` — If inputs, reduction axis or resulting values are invalid.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L115-L184)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/population.py#L115-L159)
 
 ## particula.optics.population.get_population_weights
 

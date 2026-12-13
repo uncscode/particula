@@ -40,7 +40,7 @@ Every chunk has time [s] and bulk arrays with axes (time, box, wavelength).
 Coefficients are in inverse metres. Albedo and asymmetry are dimensionless
 and accompanied by validity masks. One writer owns the observation buffer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L46-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L46-L190)
 
 ### particula.execution.optical_recording.OpticalHistory._last_time
 
@@ -131,10 +131,12 @@ Configure output; a named water gas enables box RH observations.
 *method*
 
 ```python
-def _bind(boxes, distribution)
+def _bind(boxes, distribution, profile)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L93-L148)
+Reject continuation with a changed box, material or optical axis.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L93-L150)
 
 ### particula.execution.optical_recording.OpticalHistory._water_lane
 
@@ -154,7 +156,7 @@ def _water_lane(gas_names)
 def _write(times, values, humidity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L150-L188)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L152-L190)
 
 ## particula.execution.optical_recording.OpticalObserver
 
@@ -169,7 +171,7 @@ Bind a bulk optical history to a CPU or fixed-step Warp owner.
 Use run_until or run_prepared with optics=observer, or call record()
 at chosen accepted states and flush() before closing the owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L231-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L233-L368)
 
 ### particula.execution.optical_recording.OpticalObserver._batch_size
 
@@ -179,7 +181,7 @@ at chosen accepted states and flush() before closing the owner.
 _batch_size = index(batch_size)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L260-L260)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L265-L265)
 
 ### particula.execution.optical_recording.OpticalObserver._cpu_humidity
 
@@ -189,7 +191,7 @@ _batch_size = index(batch_size)
 _cpu_humidity = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L265-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L270-L270)
 
 ### particula.execution.optical_recording.OpticalObserver._cpu_rows
 
@@ -199,7 +201,7 @@ _cpu_humidity = []
 _cpu_rows = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L264-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L269-L269)
 
 ### particula.execution.optical_recording.OpticalObserver._device_batch
 
@@ -209,7 +211,7 @@ _cpu_rows = []
 _device_batch = DeviceOpticalBatch(simulation, history.config, self._batch_size, particle_tile, coefficient_capacity, water_lane=water_lane)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L285-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L295-L302)
 
 ### particula.execution.optical_recording.OpticalObserver._times
 
@@ -219,7 +221,7 @@ _device_batch = DeviceOpticalBatch(simulation, history.config, self._batch_size,
 _times = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L263-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L268-L268)
 
 ### particula.execution.optical_recording.OpticalObserver._water_lane
 
@@ -229,7 +231,7 @@ _times = []
 _water_lane = history._water_lane(simulation._state.gas.name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L269-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L274-L274)
 
 ### particula.execution.optical_recording.OpticalObserver.history
 
@@ -239,7 +241,7 @@ _water_lane = history._water_lane(simulation._state.gas.name)
 history = history
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L259-L259)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L264-L264)
 
 ### particula.execution.optical_recording.OpticalObserver.simulation
 
@@ -249,7 +251,7 @@ history = history
 simulation = simulation
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L258-L258)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L263-L263)
 
 ### particula.execution.optical_recording.OpticalObserver.__init__
 
@@ -261,7 +263,7 @@ def __init__(simulation, history, *, batch_size=32, particle_tile=256, coefficie
 
 Allocate bounded observation storage for this owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L238-L297)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L240-L310)
 
 ### particula.execution.optical_recording.OpticalObserver._check_start
 
@@ -271,7 +273,7 @@ Allocate bounded observation storage for this owner.
 def _check_start(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L299-L303)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L312-L316)
 
 ### particula.execution.optical_recording.OpticalObserver._publish
 
@@ -281,7 +283,7 @@ def _check_start(time)
 def _publish(values, humidity)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L351-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L364-L368)
 
 ### particula.execution.optical_recording.OpticalObserver._record
 
@@ -291,7 +293,7 @@ def _publish(values, humidity)
 def _record(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L316-L336)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L329-L349)
 
 ### particula.execution.optical_recording.OpticalObserver.flush
 
@@ -303,7 +305,7 @@ def flush()
 
 Publish all buffered rows once every row has passed validation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L338-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L351-L362)
 
 ### particula.execution.optical_recording.OpticalObserver.record
 
@@ -315,7 +317,7 @@ def record()
 
 Evaluate live state and skip duplicate continuation times.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L305-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L318-L327)
 
 ## particula.execution.optical_recording._channels
 
@@ -337,4 +339,4 @@ def read_optical_history(path)
 
 Yield metadata and arrays for each committed chunk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L191-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/optical_recording.py#L193-L230)

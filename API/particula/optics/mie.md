@@ -167,6 +167,28 @@ Calculate one admitted case without allocating broadcast outputs.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L88-L117)
 
+## particula.optics.mie._get_efficiencies
+
+*function*
+
+```python
+def _get_efficiencies(coefficients, x, lossless)
+```
+
+Reduce spherical multipoles to passive efficiencies and asymmetry.
+
+**Parameters**
+
+- `coefficients` — Padded electric and magnetic scattering coefficients.
+- `x` — External size parameter for each broadcast case.
+- `lossless` — Mask for spheres with no absorbing material.
+
+**Returns**
+
+- Dimensionless efficiencies with the order axis removed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L229-L289)
+
 ## particula.optics.mie._log_derivative
 
 *function*
@@ -248,4 +270,4 @@ fails or efficiencies violate energy/physical bounds beyond
 64 float64 eps of roundoff. Negative absorption within that
 roundoff is set to zero with extinction adjusted to scattering.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L176-L282)
+[View source](https://github.com/uncscode/particula/blob/main/particula/optics/mie.py#L176-L226)
