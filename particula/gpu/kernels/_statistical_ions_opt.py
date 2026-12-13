@@ -227,7 +227,7 @@ def advance_ions_optimized_tiled(  # noqa: C901
 ):
     """Simulate one box's LF2013 ion race using incremental O(1) updates."""
     box, tid = wp.tid()
-    if status[box] != 0:
+    if status[box] != 0 or duration <= _ZERO:
         return
     bdim = wp.block_dim()
     slots = stage.count.shape[1]
@@ -268,11 +268,16 @@ def advance_ions_optimized_tiled(  # noqa: C901
     keep_going = int(1)
 
     while event_count <= max_events and keep_going != 0:
-        pool0 = stage.pools[box, 0]
-        pool1 = stage.pools[box, 1]
+        init_mask_p = int(0)
+        if tid == 0:
+            if stage.pools[box, 0] > _ZERO and have_pol0 == 0:
+                init_mask_p = init_mask_p | int(1)
+            if stage.pools[box, 1] > _ZERO and have_pol1 == 0:
+                init_mask_p = init_mask_p | int(2)
+        init_mask = wp.tile_sum(wp.tile(init_mask_p if tid == 0 else int(0)))[0]
 
         # Lazily initialize polarity weights in parallel when pool > 0.
-        if pool0 > _ZERO and have_pol0 == 0:
+        if (init_mask & int(1)) != 0:
             bad0 = _init_polarity_parallel(
                 box,
                 tid,
@@ -293,14 +298,13 @@ def advance_ions_optimized_tiled(  # noqa: C901
                 if tid == 0:
                     status[box] = 1
                 keep_going = int(0)
-            else:
+            elif tid == 0:
                 have_pol0 = int(1)
-                if tid == 0:
-                    total_w0 = _ZERO
-                    for g in range(SUPER_DIM):
-                        total_w0 += super_w[box, g, 0]
+                total_w0 = _ZERO
+                for g in range(SUPER_DIM):
+                    total_w0 += super_w[box, g, 0]
 
-        if keep_going != 0 and pool1 > _ZERO and have_pol1 == 0:
+        if keep_going != 0 and (init_mask & int(2)) != 0:
             bad1 = _init_polarity_parallel(
                 box,
                 tid,
@@ -321,12 +325,11 @@ def advance_ions_optimized_tiled(  # noqa: C901
                 if tid == 0:
                     status[box] = 1
                 keep_going = int(0)
-            else:
+            elif tid == 0:
                 have_pol1 = int(1)
-                if tid == 0:
-                    total_w1 = _ZERO
-                    for g in range(SUPER_DIM):
-                        total_w1 += super_w[box, g, 1]
+                total_w1 = _ZERO
+                for g in range(SUPER_DIM):
+                    total_w1 += super_w[box, g, 1]
 
         if keep_going != 0:
             # Fast incremental loop on tid == 0 while pools are 0 or >= 1 and
@@ -477,6 +480,16 @@ def advance_ions_optimized_tiled(  # noqa: C901
                         else:
                             scan_start = free_hint
                             keep_hint = int(-1)
+                        eval_pol0 = (
+                            int(1)
+                            if (have_pol0 != 0 and stage.pools[box, 0] > _ZERO)
+                            else int(0)
+                        )
+                        eval_pol1 = (
+                            int(1)
+                            if (have_pol1 != 0 and stage.pools[box, 1] > _ZERO)
+                            else int(0)
+                        )
                         res = _apply_attachment_daughter(
                             box,
                             parent,
@@ -486,8 +499,8 @@ def advance_ions_optimized_tiled(  # noqa: C901
                             negative,
                             slots,
                             omitted,
-                            have_pol0,
-                            have_pol1,
+                            eval_pol0,
+                            eval_pol1,
                             scan_start,
                             stage,
                             tables,
@@ -500,6 +513,10 @@ def advance_ions_optimized_tiled(  # noqa: C901
                             status[box] = err_code
                             next_action = int(0)
                             break
+                        if eval_pol0 == 0:
+                            have_pol0 = int(0)
+                        if eval_pol1 == 0:
+                            have_pol1 = int(0)
                         if keep_hint >= 0:
                             free_hint = keep_hint
                         else:
@@ -716,6 +733,22 @@ def advance_ions_optimized_tiled(  # noqa: C901
                                     else:
                                         scan_start = free_hint
                                         keep_hint = int(-1)
+                                    eval_pol0 = (
+                                        int(1)
+                                        if (
+                                            have_pol0 != 0
+                                            and stage.pools[box, 0] > _ZERO
+                                        )
+                                        else int(0)
+                                    )
+                                    eval_pol1 = (
+                                        int(1)
+                                        if (
+                                            have_pol1 != 0
+                                            and stage.pools[box, 1] > _ZERO
+                                        )
+                                        else int(0)
+                                    )
                                     res = _apply_attachment_daughter(
                                         box,
                                         parent,
@@ -725,8 +758,8 @@ def advance_ions_optimized_tiled(  # noqa: C901
                                         negative,
                                         slots,
                                         omitted,
-                                        have_pol0,
-                                        have_pol1,
+                                        eval_pol0,
+                                        eval_pol1,
                                         scan_start,
                                         stage,
                                         tables,
@@ -739,6 +772,10 @@ def advance_ions_optimized_tiled(  # noqa: C901
                                         status[box] = err_code
                                         frac_done = int(1)
                                     else:
+                                        if eval_pol0 == 0:
+                                            have_pol0 = int(0)
+                                        if eval_pol1 == 0:
+                                            have_pol1 = int(0)
                                         if keep_hint >= 0:
                                             free_hint = keep_hint
                                         else:
