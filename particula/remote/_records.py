@@ -3,6 +3,9 @@
 import hashlib
 import os
 import re
+import stat
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -63,14 +66,35 @@ def directory(path: Path, *, code: str = "invalid") -> Path:
     return path
 
 
+def _probe(path: Path) -> os.stat_result | None:
+    """Keep dangling links visible and propagate access and I/O failures."""
+    try:
+        return path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+
+
 def has_run_marker(path: Path) -> bool:
-    """Include damaged reservations, even those with dangling links."""
-    return (
-        path.is_symlink()
-        or path.is_junction()
-        or (path / "compute-run.json").exists(follow_symlinks=False)
-        or (path / "attempts").exists(follow_symlinks=False)
+    """Include damaged reservations without traversing links or junctions."""
+    info = _probe(path)
+    if info is None:
+        return False
+    if stat.S_ISLNK(info.st_mode) or (
+        sys.platform == "win32"
+        and info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    ):
+        return True
+    return stat.S_ISDIR(info.st_mode) and any(
+        _probe(path / marker) is not None
+        for marker in ("compute-run.json", "attempts")
     )
+
+
+def run_entries(root: Path) -> Iterator[Path]:
+    """Scan a store without glob's suppression of directory read errors."""
+    for path in root.iterdir():
+        if re.fullmatch("[0-9a-f]{64}", path.name) and has_run_marker(path):
+            yield path
 
 
 def fingerprint(path: Path) -> dict:

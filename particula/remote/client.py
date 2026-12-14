@@ -14,9 +14,9 @@ from particula.remote._plan import (
 from particula.remote._records import (
     VERSION,
     ComputeError,
-    has_run_marker,
     read,
     require,
+    run_entries,
 )
 
 DEFAULT_ROOT = ".artifacts/remote-compute"
@@ -93,11 +93,14 @@ def _dispatch(
         )
     if operation == "runs":
         check_store(root)
+        try:
+            entries = sorted(run_entries(root))
+        except FileNotFoundError:
+            entries = []
         return {
             "runs": [
                 _local.reference(_local.lookup(root, path.name, alias))
-                for path in sorted(root.glob("[0-9a-f]" * 64))
-                if has_run_marker(path)
+                for path in entries
             ]
         }
     return _local.inspect_attempt(
