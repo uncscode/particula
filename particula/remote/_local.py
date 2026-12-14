@@ -1,9 +1,9 @@
 """Durable local admission, foreground supervision and verified retrieval."""
 
+import errno
 import os
 import shutil
 import subprocess
-import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,7 +16,7 @@ from particula.remote._evidence import (
     record_copies,
     verify,
 )
-from particula.remote._plan import PACKAGE, identity, plan
+from particula.remote._plan import PACKAGE, bundle, identity, plan
 from particula.remote._records import (
     VERSION,
     ComputeError,
@@ -75,7 +75,7 @@ def reference(run: dict) -> dict:
     }
 
 
-def _initial(run: dict) -> dict:
+def _initial(run: dict, started: str) -> dict:
     return {
         "schema_version": VERSION,
         **identifiers(run),
@@ -86,12 +86,63 @@ def _initial(run: dict) -> dict:
         "environment": run["environment"],
         "backend": run["backend"],
         "device": "cpu" if run["backend"] == "cpu_native" else None,
-        "started_at": _now(),
+        "started_at": started,
         "finished_at": None,
         "exit_status": None,
         "elapsed_s": None,
         "cleanup": "manual",
     }
+
+
+def _timestamp(value: str) -> datetime:
+    instant = datetime.fromisoformat(value)
+    require(
+        instant.tzinfo == UTC and instant.isoformat() == value,
+        "Expected a UTC timestamp",
+    )
+    return instant
+
+
+def _valid_failure(error: str, code: int | None) -> bool:
+    if code is None:
+        return error in ("timeout", "local_io")
+    if type(code) is not int:
+        return False
+    if code == 0:
+        # Verification or copy recording failed after a successful exit.
+        return error in ("integrity", "local_io")
+    return error == "runner_failed"
+
+
+def _status(run: dict, attempt: Path) -> dict:
+    """Accept only states the supervisor can publish for this reservation."""
+    try:
+        status = read(attempt / "status.json")
+        started = _timestamp(status["started_at"])
+        expected = _initial(run, status["started_at"])
+        if status["state"] in ("succeeded", "failed"):
+            elapsed = status["elapsed_s"]
+            require(
+                _timestamp(status["finished_at"]) >= started
+                and type(elapsed) in (float, int)
+                and elapsed >= 0,
+                "Invalid timing",
+            )
+            expected.update(
+                state=status["state"],
+                finished_at=status["finished_at"],
+                elapsed_s=elapsed,
+                exit_status=0,
+            )
+            if status["state"] == "failed":
+                error = status["error"]
+                code = status["exit_status"]
+                require(_valid_failure(error, code), "Invalid failure")
+                expected.update(error=error, exit_status=code)
+        require(digest(status) == digest(expected), "Unexpected status")
+        return status
+    except (ValueError, TypeError, KeyError, OSError, RecursionError) as exc:
+        raise ComputeError("integrity", "Invalid attempt status") from exc
 
 
 def _reserve(root: Path, run: dict, files: Path) -> bool:
@@ -114,7 +165,7 @@ def _reserve(root: Path, run: dict, files: Path) -> bool:
             "stale_plan",
         )
         write(pending / "compute-run.json", run)
-        write(attempt / "status.json", _initial(run))
+        write(attempt / "status.json", _initial(run, _now()))
         try:
             pending.rename(path)
         except OSError:
@@ -124,45 +175,86 @@ def _reserve(root: Path, run: dict, files: Path) -> bool:
     return True
 
 
-def _launch(run: dict, attempt: Path, trusted: bool) -> int:
-    # -I ignores PYTHONPATH, user site and the job directory. Pin the package
-    # parent explicitly so a checkout and a wheel use their own runner.
-    bootstrap = (
-        "import sys; sys.path.insert(0, sys.argv[1]); "
-        "from particula.remote._runner import main; "
-        "main(sys.argv[2], sys.argv[3] == 'yes')"
-    )
-    cmd = [
-        sys.executable,
-        "-I",
-        "-B",
-        "-c",
-        bootstrap,
-        str(PACKAGE.parent),
-        run["plan_sha256"],
-        "yes" if trusted else "no",
-    ]
+# Import this specific checkout or wheel, without putting its parent (which
+# could be a user site or PYTHONPATH directory) on the isolated search path.
+_BOOTSTRAP = """
+import importlib.util, sys
+import numpy, scipy, typing_extensions, yaml
+spec = importlib.util.spec_from_file_location("particula", sys.argv[1])
+package = importlib.util.module_from_spec(spec)
+sys.modules["particula"] = package
+spec.loader.exec_module(package)
+from particula.remote._runner import main
+"""
+
+
+def _isolated(run: dict, action: str, *args: str, **options) -> int:
     env = {
         key: os.environ[key]
         for key in ("SYSTEMROOT", "WINDIR")
         if key in os.environ
     }
+    return subprocess.run(  # noqa: S603 - fixed bootstrap, no shell
+        [
+            run["environment"]["executable"],
+            "-I",
+            "-B",
+            "-c",
+            _BOOTSTRAP + action,
+            str(PACKAGE / "__init__.py"),
+            *args,
+        ],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stderr=subprocess.STDOUT,
+        check=False,
+        **options,
+    ).returncode
+
+
+def _preflight(run: dict) -> None:
+    """Verify the isolated base runtime without importing submitted code."""
+    check = (
+        "from particula.remote._plan import environment\n"
+        "from particula.remote._records import digest\n"
+        "sys.exit(digest(environment()) != sys.argv[2])"
+    )
+    try:
+        code = _isolated(
+            run,
+            check,
+            digest(run["environment"]),
+            stdout=subprocess.DEVNULL,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ComputeError(
+            "environment", "Cannot start isolated Python"
+        ) from error
+    require(
+        code == 0,
+        "Isolated Python needs matching Particula base dependencies. "
+        "Install them in the selected virtual environment.",
+        "environment",
+    )
+
+
+def _launch(run: dict, attempt: Path, trusted: bool) -> int:
     with (attempt / "log.txt").open("xb") as stream:
-        return subprocess.run(  # noqa: S603 - fixed interpreter, no shell
-            cmd,
+        return _isolated(
+            run,
+            "main(sys.argv[2], sys.argv[3] == 'yes')",
+            run["plan_sha256"],
+            "yes" if trusted else "no",
             cwd=attempt / "work",
-            env=env,
-            stdin=subprocess.DEVNULL,
             stdout=stream,
-            stderr=subprocess.STDOUT,
-            check=False,
             timeout=run["job"]["resources"]["walltime_s"],
-        ).returncode
+        )
 
 
 def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     attempt = path / "attempts" / run["attempt"]
-    status = read(attempt / "status.json")
+    status = _status(run, attempt)
     start = time.monotonic()
     status["state"] = "failed"
     try:
@@ -186,31 +278,53 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
     """Atomically reserve before launch and never retry uncertain work."""
     job = read(job_path)
     files = job_path.parent / "files"
-    proposed = plan(job, files, root)
-    require(proposed["plan_sha256"] == approved, "Plan changed", "stale_plan")
+    key = run_id(job["submission_id"])
+    path = root / key
     require(
-        job["kind"] == "recipe" or trusted is True,
+        job["kind"] != "script" or trusted is True,
         "Review this private script and explicitly trust it",
         "trust_required",
     )
-    key = run_id(job["submission_id"])
-    path = root / key
+    retained = lookup(root, key) if path.exists() else None
+    if (
+        retained is not None
+        and retained["request_sha256"] == digest(job)
+        and retained["plan_sha256"] == approved
+    ):
+        # The original approval permits reading this reservation only.
+        # Verify bytes even if the old runtime can no longer be recreated.
+        bundle(job, files)
+        return _existing(root, retained, job)
+
+    proposed = plan(job, files, root)
+    require(proposed["plan_sha256"] == approved, "Plan changed", "stale_plan")
+    if retained is not None:
+        return _existing(root, retained, job)
+
     run = {
         **proposed,
         "run_id": key,
         "attempt": uuid4().hex,
         "parent_attempt": None,
     }
-    if not path.exists() and _reserve(root, run, files):
-        status = _supervise(run, path, trusted)
-    else:
-        run = lookup(root, key)
-        require(
-            run["plan_sha256"] == approved,
-            "Submission ID already bound to another plan",
-            "conflict",
-        )
-        status = inspect_attempt(root, run, run["attempt"], "status")
+    _preflight(run)
+    if not _reserve(root, run, files):
+        return _existing(root, lookup(root, key), job)
+    return _submission(run, _supervise(run, path, trusted))
+
+
+def _existing(root: Path, run: dict, job: dict) -> dict:
+    require(
+        run["request_sha256"] == digest(job),
+        "Submission ID already bound to another request",
+        "conflict",
+    )
+    return _submission(
+        run, inspect_attempt(root, run, run["attempt"], "status")
+    )
+
+
+def _submission(run: dict, status: dict) -> dict:
     return {
         **reference(run),
         "state": status["state"],
@@ -232,7 +346,13 @@ def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
                 "Corrupt copy",
                 "integrity",
             )
-            Path(temp).rename(destination)
+            try:
+                Path(temp).rename(destination)
+            except OSError as error:
+                # A competing fetch may have published first. Validate that
+                # destination below exactly as for any pre-existing copy.
+                if error.errno not in (errno.ENOTEMPTY, errno.EEXIST):
+                    raise
     require(
         manifest(run, destination) == expected
         and len(list(destination.iterdir())) == len(expected["files"]),
@@ -261,18 +381,10 @@ def inspect_attempt(
                 "tail": stream.read(limit).decode("utf-8", "replace"),
                 "truncated": size > limit,
             }
-    status = read(attempt / "status.json")
-    require(
-        identifiers(status) == identifiers(run), "Invalid status", "integrity"
-    )
+    status = _status(run, attempt)
     if status["state"] != "succeeded":
         require(operation == "status", "No successful attempt", "unavailable")
         return status
-    require(
-        type(status["exit_status"]) is int and status["exit_status"] == 0,
-        "Invalid exit status",
-        "integrity",
-    )
     expected = verify(run, attempt)
     if operation == "fetch":
         return _fetch(run, path, attempt, expected)

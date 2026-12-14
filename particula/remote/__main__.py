@@ -23,7 +23,9 @@ def main() -> int:
     """Print one v1 JSON response and return nonzero on failure."""
     parser = _Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("operation", help=", ".join([*SUPPORTED, *RESERVED]))
-    parser.add_argument("job", nargs="?", help="Job JSON for plan or submit")
+    parser.add_argument(
+        "job", nargs="?", help="Job JSON for plan, estimate or submit"
+    )
     parser.add_argument("--root", default=DEFAULT_ROOT)
     parser.add_argument("--target", default="local")
     parser.add_argument("--json", action="store_true", help="Default output")

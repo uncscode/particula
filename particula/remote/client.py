@@ -133,7 +133,8 @@ class ComputeClient:
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
-            error. Failed launches also return the durable run reference.
+            error. A failed attempt includes its durable reference.
+            A rejection before reservation creates no attempt.
             An unknown state indicates a reservation without a final result.
         """
         try:
