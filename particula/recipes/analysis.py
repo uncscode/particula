@@ -13,7 +13,13 @@ import numpy as np
 from particula.execution.analysis_io import AnalysisResult, load_analysis
 from particula.execution.archive import _json_bytes
 from particula.execution.recording import OBSERVABLES
-from particula.recipes._validation import _document, _integer, _keys, _number
+from particula.recipes._validation import (
+    _decode_json,
+    _document,
+    _integer,
+    _keys,
+    _number,
+)
 from particula.recipes.aerosol import _UNITS, _metadata
 from particula.recipes.registry import ISOTHERMAL, _schema
 from particula.recipes.simulation import _validate
@@ -130,8 +136,14 @@ def _check_parent(result: AnalysisResult):
     ):
         raise ValueError("requires discrete analysis v2 slot histories")
     _check_provenance(metadata, arrays)
+    process = metadata["configuration"]["processes"][0]
+    masses = arrays["particle_masses"]
+    # Only the closed water process can exhaust a bin's initial mass.
+    # The selected row must also have positive radii before binning.
     if (
-        np.any(arrays["particle_masses"] <= 0)
+        np.any(masses < 0)
+        or np.any(masses[0] == 0)
+        or (process["operation"] != ISOTHERMAL and np.any(masses == 0))
         or np.any(arrays["volume"] != arrays["volume"][0])
         or (
             "gas_concentration" in arrays
@@ -170,7 +182,9 @@ def _check_provenance(metadata, arrays):
     obs = raw["observations"].copy()
     times = obs.pop("times_s")
     raw["observations"] = obs
-    config, indices = _validate(_document(_json_bytes(raw), "simulation"))
+    # The archive manifest is already bounded. Escaping Unicode for
+    # canonical JSON can exceed the size of the original input document.
+    config, indices = _validate(_decode_json(_json_bytes(raw), "simulation"))
     process = config["processes"][0]
     settings = config["integration"]
     expected = {
@@ -229,6 +243,8 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
             bytes. Pin the complete archive SHA-256 and a zero-based row.
         parent: Single-material simulation archive, at most 128 MiB on disk
             and expanded. Only native v2 extensive discrete histories qualify.
+            The selected row requires positive masses and radii in all bins.
+            Other water rows may contain fully evaporated bins.
 
     Returns:
         Per-bin number density for spherical radii in the covered range.

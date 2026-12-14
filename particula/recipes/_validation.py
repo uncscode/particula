@@ -11,6 +11,11 @@ def _document(recipe, kind, limit=65536):
         raise ValueError(
             f"{kind} must be JSON text of at most {limit} characters"
         )
+    return _decode_json(recipe, kind)
+
+
+def _decode_json(recipe, kind):
+    """Decode JSON after the source document or archive has been bounded."""
     try:
         # Reject fractional controls before any binary64 conversion.
         return _json_load(recipe, parse_float=Decimal)

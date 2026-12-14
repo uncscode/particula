@@ -212,3 +212,48 @@ def test_schema():
     check.validate(json.loads(TEMPLATE))
     for change in INVALID:
         assert not check.is_valid({**json.loads(TEMPLATE), **change})
+
+
+def test_positive_row_before_complete_evaporation(tmp_path):
+    """Later evaporation does not erase a measurable initial population."""
+    box = water_box(ratio=0.0)
+    binding, parent = tmp_path / "box", tmp_path / "history"
+    save_aerosol(box, binding)
+    config = json.loads(WATER)
+    config["integration"].update(time_step_s=0.01, steps=1)
+    arrays = run_simulation(
+        json.dumps(config), aerosol=binding, output=parent
+    ).arrays
+    assert np.all(arrays["particle_masses"][0] > 0)
+    assert np.all(arrays["particle_masses"][1] == 0)
+    liquid = np.sum(box.particles.population * box.particles.masses[..., 0])
+    vapor = arrays["gas_concentration"][1, 0, 1] * box.particles.volume[0]
+    np.testing.assert_allclose(vapor, liquid, rtol=2e-15, atol=0)
+    initial = run_analysis(request_for(parent, time_row=0), parent=parent)
+    expected = box.particles.population.sum() / box.particles.volume[0]
+    assert sum(initial.number_density_m3) == expected == 1e10
+    with pytest.raises(ValueError, match="radius"):
+        run_analysis(request_for(parent, time_row=1), parent=parent)
+
+
+@pytest.mark.parametrize("value", [-1.0, np.nan, np.inf])
+def test_invalid_mass_outside_selected_row(water_parent, value):
+    """An unselected water row still requires finite nonnegative masses."""
+    meta, arrays, _ = read_archive(water_parent, kind="analysis")
+    arrays["particle_masses"][-1, 0, 0, 0] = value
+    write_archive(water_parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="mass|finite"):
+        run_analysis(request_for(water_parent, time_row=0), parent=water_parent)
+
+
+@pytest.mark.parametrize("water", [True, False])
+def test_zero_mass_requires_evaporation(tmp_path, water):
+    """Zero mass is invalid initially and at every Brownian time."""
+    path, parent = tmp_path / "input", tmp_path / "history"
+    save_aerosol(water_box() if water else _initial(0.25), path)
+    run_simulation(WATER if water else RECIPE, aerosol=path, output=parent)
+    meta, arrays, _ = read_archive(parent, kind="analysis")
+    arrays["particle_masses"][0 if water else -1, 0, 0, 0] = 0
+    write_archive(parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="mass"):
+        run_analysis(request_for(parent, time_row=1), parent=parent)

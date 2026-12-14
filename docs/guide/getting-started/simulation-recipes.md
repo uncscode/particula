@@ -86,19 +86,27 @@ the input axes and units, parameter bounds, defaults and observation fields.
 The Python validator always checks the scientific input. JSON Schema tools
 can additionally check the structure of the recipe.
 
+The aggregate `simulation_schema()` now uses `oneOf` for the supported
+operations. If your code reads top-level `properties`, request
+`simulation_schema("coagulation.brownian")` for the original Brownian
+view. Select catalog entries by operation ID so additional entries
+do not affect your lookup.
+
 ```python
 from particula.recipes import operation_catalog, simulation_schema
 
 schema = simulation_schema()
-operation, water = operation_catalog("cpu_native")
-assert water["operation"] == "condensation.isothermal"
-assert operation["operation"] == "coagulation.brownian"
+assert "oneOf" in schema
+catalog = {item["operation"]: item for item in operation_catalog("cpu_native")}
+brownian = simulation_schema("coagulation.brownian")
+process = brownian["properties"]["processes"]["items"]
+assert process == catalog["coagulation.brownian"]["process"]
+assert "gas_concentration" in catalog["condensation.isothermal"]["fields"]
 assert operation_catalog("warp_prepared") == []
 ```
 
-Version 1 accepts one process per simulation. To validate only the
-Brownian profile, request `simulation_schema("coagulation.brownian")`.
-The fixed bins retain destination composition, so this profile accepts
+Version 1 accepts one process per simulation. In the Brownian profile,
+the fixed bins retain destination composition, so the recipe accepts
 only one particle material. See the [fixed-bin limitations](../processes/coagulation.md).
 The following JSON uses the default optimized algorithm, one substep and
 a null seed. The operation is deterministic and has no forcing schedule.
@@ -347,6 +355,11 @@ apply to the entire expansion. Unsupported units, duplicate resolved
 cases and seed collisions reject the matrix. Pinning the simulation
 digest also catches a changed aerosol at execution.
 
+Each `case.recipe_json` is compact Unicode text ready for standalone
+replay. The 65,536 limit counts characters for text and bytes for binary
+input. Canonical hashing still uses escaped JSON, whose length can exceed
+that of the submitted recipe.
+
 Keep the original matrix and aerosol. Each case ID hashes the compact
 JSON array `["sweep-v1", root_seed, simulation_sha256]` using SHA-256.
 The matrix seed is an integer from 0 to 2³² − 1. Its assignment for a
@@ -393,7 +406,12 @@ density. An exact interior edge goes into the bin on its right. The
 last bin includes the final edge. The request takes at most 65,536
 characters or bytes. The parent limit is 128 MiB on disk and expanded.
 
+Every bin in the selected row must have positive mass and radius. If
+water evaporates completely in a later row, you can still analyze the
+earlier wet row. Initial masses and all Brownian masses must stay
+positive. Negative or nonfinite masses invalidate the entire history.
+
 A different parent digest, missing row, incompatible units or axes,
-nonpositive mass, inconsistent totals, totals-only history, PDF, legacy or restart archive
+inconsistent totals, totals-only history, PDF, legacy or restart archive
 fails validation. The schema accepts no callbacks or process parameters.
 To change the physics, run a new simulation and pin its new archive.
