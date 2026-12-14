@@ -264,7 +264,8 @@ def _analytic_box_blocks(  # noqa: C901
             if np.any(mixed):
                 water_act[mixed] = 1.0 / (1.0 + kappa_v[mixed] / water_v[mixed])
             denom_k = water_v + kappa_v
-            valid_k = (solute_v > 0.0) & (denom_k > 0.0)
+            # Include one-sided derivatives for dry seeds and pure water.
+            valid_k = denom_k > 0.0
             inv_dk2_base = np.zeros(n_active, dtype=np.float64)
             np.divide(
                 1.0,
@@ -363,6 +364,8 @@ def make_cpu_arrowhead_linear_solver(  # noqa: C901
         box_factors: list[tuple[_BoxArrowheadLayout, Any]] = []
         for lay in layouts:
             if lay.n_active == 0 or lay.n_vol == 0:
+                # Without particles J = 0. Mapped gas coordinates still
+                # contribute I / (h * gamma) in both solve and matvec.
                 box_factors.append((lay, None))
                 continue
             m_act = masses[lay.box, lay.active_slots]
@@ -508,6 +511,8 @@ def make_cpu_arrowhead_linear_solver(  # noqa: C901
             sol = np.empty(n_total, dtype=np.float64)
             for lay, data in box_factors:
                 if data is None:
+                    gas_slice = slice(lay.gas_start, lay.gas_end)
+                    sol[gas_slice] = rhs[gas_slice] / inv_hg
                     continue
                 kind = data[0]
                 bp_rhs = rhs[lay.mass_start : lay.mass_end].reshape(
@@ -543,6 +548,8 @@ def make_cpu_arrowhead_linear_solver(  # noqa: C901
             out = np.empty(n_total, dtype=np.float64)
             for lay, data in box_factors:
                 if data is None:
+                    gas_slice = slice(lay.gas_start, lay.gas_end)
+                    out[gas_slice] = inv_hg * vec[gas_slice]
                     continue
                 kind = data[0]
                 xp = vec[lay.mass_start : lay.mass_end].reshape(

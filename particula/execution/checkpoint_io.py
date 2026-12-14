@@ -316,6 +316,13 @@ def _record_class(value, records):
         and "statistical_template" not in value["fields"]
     ):
         expected.remove("statistical_template")
+    if (
+        cls is records.get("CondensationCheckpoint")
+        and value["fields"].get("schema_version") in (3, 4)
+        and "algorithm_mode" not in value["fields"]
+    ):
+        # These records predate algorithm selection and RK23 derivative reuse.
+        expected.difference_update(("algorithm_mode", "fsal_k1"))
     if set(value["fields"]) != expected:
         raise ValueError("checkpoint fields do not match the installed schema")
     return cls

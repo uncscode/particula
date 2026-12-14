@@ -23,9 +23,9 @@ from particula.execution.split_restart import SplitCheckpoint
 class CondensationCheckpoint:
     """Keep scaled state, controller history and native configuration.
 
-    Schema 3 stores the detached native aerosol. In schema 4, the base also
-    contains the statistical template and its binding time in seconds, used
-    to restore the accepted node coordinates into independently owned boxes.
+    Schemas 5 (native) and 6 (statistical) retain the algorithm mode and
+    the accepted RK23 derivative. Statistical bases also store the template
+    and binding time in seconds. Earlier schemas 3 and 4 use reference rates.
     """
 
     schema_version: int
@@ -45,6 +45,8 @@ class CondensationCheckpoint:
     statistics: StepStatistics
     viscosity: np.ndarray | None
     forcing: EnvironmentForcing | None
+    algorithm_mode: str = "reference"
+    fsal_k1: np.ndarray | None = None
 
 
 def checkpoint_condensation(owner):
@@ -55,11 +57,11 @@ def checkpoint_condensation(owner):
     solver = owner.solver
     plan = condensation_identity(owner._strategy)
     base = pack_native(owner._base)
-    version = 3
+    version = 5
     if owner._statistical_layout is not None:
         # Keep the original scale and layout origin across repeated resumes.
         base = (base, owner._statistical_layout.to_bytes(), owner._layout_time)
-        version = 4
+        version = 6
     return CondensationCheckpoint(
         version,
         base,
@@ -78,7 +80,29 @@ def checkpoint_condensation(owner):
         replace(solver.statistics),
         None if owner._viscosity is None else owner._viscosity.copy(),
         forcing,
+        owner.algorithm_mode,
+        None if solver._fsal_k1 is None else solver._fsal_k1.copy(),
     )
+
+
+def _restore_rk23_derivative(solver, saved):
+    """Restore the derivative at the accepted state without a new rate call."""
+    cached = saved.fsal_k1
+    if cached is not None:
+        if (
+            not solver._fsal
+            or saved.method != "rk23"
+            or type(cached) is not np.ndarray
+            or cached.dtype != np.float64
+            or cached.shape != saved.scale.shape
+            or not np.all(np.isfinite(cached))
+        ):
+            raise ValueError(
+                "invalid RK23 derivative in condensation checkpoint"
+            )
+        solver._fsal_k1 = cached.copy()
+    elif solver._fsal and saved.method == "rk23" and saved.statistics.accepted:
+        raise ValueError("missing RK23 derivative in condensation checkpoint")
 
 
 def resume_condensation(saved, strategy):
@@ -86,7 +110,7 @@ def resume_condensation(saved, strategy):
     if (
         type(saved) is not CondensationCheckpoint
         or type(saved.schema_version) is not int
-        or saved.schema_version not in (3, 4)
+        or saved.schema_version not in (3, 4, 5, 6)
     ):
         raise ValueError("unsupported adaptive condensation checkpoint")
     plan = condensation_identity(strategy)
@@ -94,7 +118,13 @@ def resume_condensation(saved, strategy):
         raise ValueError("condensation physics differs from checkpoint")
     initial_time = AdaptiveSolver._scalar(saved.time, "time", positive=False)
     options = {}
-    if saved.schema_version == 4:
+    if saved.schema_version in (3, 4) and (
+        saved.algorithm_mode != "reference" or saved.fsal_k1 is not None
+    ):
+        raise ValueError(
+            "legacy condensation checkpoints require reference mode"
+        )
+    if saved.schema_version in (4, 6):
         from particula.dynamics.condensation.statistical_condensation import (
             StatisticalCondensationLayout,
         )
@@ -127,6 +157,7 @@ def resume_condensation(saved, strategy):
         forcing=checkpoint_forcing(saved.forcing),
         time=initial_time,
         method=saved.method,
+        algorithm_mode=saved.algorithm_mode,
         **options,
     )
     if np.shape(saved.state) != owner._scale.shape or not np.array_equal(
@@ -153,7 +184,9 @@ def resume_condensation(saved, strategy):
         min_step=saved.min_step,
         max_step=saved.max_step,
         max_trials=saved.max_trials,
+        fsal=owner.solver._fsal,
     )
+    _restore_rk23_derivative(owner.solver, saved)
     owner.solver.last_error = saved.last_error
     owner.solver.statistics = replace(saved.statistics)
     return owner

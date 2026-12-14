@@ -56,25 +56,33 @@ def test_native_cpu_disk_continuation_is_exact(tmp_path, name, monkeypatch):
 
 
 @pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
 def test_adaptive_restart_preserves_controller_and_future_bitwise(
-    tmp_path, method
+    tmp_path, method, mode
 ):
     """The saved proposed step/error history resumes the exact same accepted grid."""
     initial, strategy = case()
     original = CondensationODE(
-        initial, strategy, method=method, rtol=1e-5, dynamic_viscosity=1.8e-5
+        initial,
+        strategy,
+        method=method,
+        rtol=1e-5,
+        dynamic_viscosity=1.8e-5,
+        algorithm_mode=mode,
     )
     run_until(original, 0.3)
     saved = checkpoint_condensation(original)
     path = tmp_path / "adaptive.pcr"
     save_cpu_checkpoint(saved, path)
     restored = resume_condensation(load_cpu_checkpoint(path), strategy)
+    assert restored.algorithm_mode == mode
     assert restored.solver.next_step == original.solver.next_step
     assert restored.solver.statistics == original.solver.statistics
     while original.time < 0.7:
         original.step(0.7)
         restored.step(0.7)
         assert original.time == restored.time
+        assert original.solver.statistics == restored.solver.statistics
         npt.assert_array_equal(original.solver.state, restored.solver.state)
     equal_state(original.snapshot(), restored.snapshot())
 
@@ -320,3 +328,39 @@ def test_cpu_configuration_ignores_gpu_only_algorithm_mode():
     ) != cpu_process_identity(
         Coagulation(coag_strat, algorithm_mode="optimized")
     )
+
+
+def test_legacy_adaptive_archive_restores_reference_mode():
+    """Pre-mode records must keep the literal rate and solver path."""
+    from particula.execution.checkpoint_io import _decode, _Encoder, _types
+
+    initial, strategy = case()
+    owner = CondensationODE(initial, strategy, algorithm_mode="reference")
+    encoder = _Encoder(cpu_only=True)
+    tree = encoder.encode(checkpoint_condensation(owner))
+    fields = tree["fields"]
+    del fields["algorithm_mode"], fields["fsal_k1"]
+    records, enums = _types(cpu_only=True)
+    with pytest.raises(ValueError, match="checkpoint fields"):
+        _decode(tree, encoder.arrays, encoder.blobs, records, enums)
+    fields["schema_version"] = 3
+    saved = _decode(tree, encoder.arrays, encoder.blobs, records, enums)
+    restored = resume_condensation(saved, strategy)
+    assert restored.algorithm_mode == "reference"
+    assert not restored.solver._fsal
+
+
+def test_rk23_derivative_is_detached_and_validated():
+    """Only finite derivatives matching the accepted coordinates can resume."""
+    from dataclasses import replace
+
+    initial, strategy = case()
+    owner = CondensationODE(initial, strategy, method="rk23")
+    owner.step(1e-3)
+    saved = checkpoint_condensation(owner)
+    restored = resume_condensation(saved, strategy)
+    assert not np.shares_memory(saved.fsal_k1, owner.solver._fsal_k1)
+    assert not np.shares_memory(saved.fsal_k1, restored.solver._fsal_k1)
+    for bad in (None, saved.fsal_k1[:-1], np.full_like(saved.fsal_k1, np.nan)):
+        with pytest.raises(ValueError, match="RK23 derivative"):
+            resume_condensation(replace(saved, fsal_k1=bad), strategy)
