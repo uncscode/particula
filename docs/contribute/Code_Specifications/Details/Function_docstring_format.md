@@ -1,193 +1,67 @@
 # Docstring Specification: Python Functions
 
-> **Analyze all function definitions provided, improve the docstrings, and ensure clarity, consistency, and adherence to best practices.**  
+Write for someone deciding whether a function accepts their data and
+what they can do with the result. Start with the signature and read the
+validation and return paths. A type annotation alone cannot tell a reader
+whether a zero is meaningful or which units to pass.
 
----  
+## Describe the inputs and result
 
-These are nonexecutable writing templates, not supported API snippets. Replace
-placeholders with verified imports, units and calculated outputs before
-publishing an executable example. Follow the repository Google-style `Args:`
-convention and 80-character line limit.
+For `particula.dynamics.get_volume_dilution_coefficient`, zero inlet flow
+stops dilution. Zero chamber volume makes the ratio undefined. This
+example shows how to document that distinction inside the function.
 
-## High-Level Objective  
-
-- **Improve Documentation Clarity:**  
-  Ensure that all function docstrings follow a structured and readable format, using clear parameter descriptions and return values.  
-
-- **Include Mathematical Equations:**  
-  When applicable, include equations in Unicode format to enhance readability and scientific accuracy.  
-
-- **Ensure Consistency:**  
-  Maintain a uniform style for docstrings, ensuring proper indentation, spacing, and structure.
-
-- **ADD EXAMPLES:**  
-  Add examples to demonstrate function usage, if applicable.
-
-- **Include References:**  
-  Add a **"References"** section when applicable, citing sources such as Wikipedia pages, journal articles, or books for scientific validity.  
-
----  
-
-## Mid-Level Objectives  
-
-- **Standardized Docstring Format:**  
-  Use the following format:  
-
-  ```text
-  def function_name(param1: type, param2: type) -> return_type:
-      """
-      Brief description of what the function does.
-
-      A description of the function, including the purpose
-      and methodology. Can be multiple lines. Where calculated as:
-
-      - φ = (γ × β) / c
-          - φ is Description of φ.
-          - γ is Description of γ.
-          - β is Description of β.
-          - c is Description of the constant.
-
-      Arguments:
-          - param1 : Description of param1.
-          - param2 : Description of param2.
-
-      Returns:
-          - Description of the return value.
-
-      Examples:
-          ``` py title="Example title"
-          import package_name as np
-          np.function_name(2, 3)
-          # Output: 1.5
-          ```
-
-          ``` py title="Example Usage 2 array input"
-          import package_name as np
-          np.function_name(np.array([4,5,5]), np.array([2,3,4]))
-          # Output: array([4.0, 1.66666667, 1.25])
-          ```
-
-      References:
-          - Author Name, "Title of the Article," Journal Name, Volume, Issue, Year.
-              [DOI](url_link)
-          - "Article Title",
-            [Wikipedia](link)
-      """
-      return (param1 * param2) / CONSTANT
-  ```
-  
-- **Mathematical Equation Representation:**  
-  - If needed, include mathematical equations in **Unicode format** (e.g., `C = (P × M) / (R × T)`) for broader compatibility.  
-
-- **Consistent Spacing and Formatting:**  
-  - Ensure a **space after `:`** in Arguments: descriptions.  
-  - Maintain proper indentation and line breaks, (`- parameter : Description`)
-  - Use examples to demonstrate function usage.
-  - Use a **"References"** section to cite sources.  
-
----  
-
-## Implementation Steps  
-
-### 1. Analyze the Function Docstrings  
-
-Review each function's existing docstring to identify issues, including:  
-- Incorrect parameter names  
-- Inconsistent formatting  
-- Missing or unclear descriptions  
-- Lack of references when needed  
-
----  
-
-### 2. Update Docstrings for Clarity and Readability  
-
-- UPDATE function descriptions for clarity.  
-- All parameter descriptions follow the same style (`- parameter : Description`). Using a hyphen, colon, and space before the description.
-- UPDATE all parameters and return values are described.
-- CHECK all line lengths are 79 characters or less, for readability.
-- USE **equations in Unicode format** when applicable.  
-  - DEFINE each variable and the equation in a clear and concise manner, in style '- variable is describe variable'.
-- ADD **References** for scientific accuracy.  
-
-**Example Before:**  
 ```text
-def calculate_concentration(partial_pressure, molar_mass, temperature):
-    """Calculate the concentration of a gas from its partial pressure, molar mass, and temperature using the ideal gas law.
+"""Calculate the chamber dilution coefficient from inlet flow and volume.
 
-    Parameters:
-    pressure (float or NDArray[np.float64]): Partial pressure of the gas
-    in Pascals (Pa).
-    molar_mass (float or NDArray[np.float64]): Molar mass of the gas in kg/mol
-    temperature (float or NDArray[np.float64]): Temperature in Kelvin.
+Divide the inlet flow by the well-mixed chamber volume. Inputs are
+broadcast together and remain unchanged.
 
-    Returns:
-    - concentration (float or NDArray[np.float64]): Concentration of the gas
-    in kg/m^3.
-    """
-    return (partial_pressure * molar_mass) / (float(GAS_CONSTANT) * temperature)
+Args:
+    volume: Finite chamber volume in m³, strictly positive.
+    input_flow_rate: Finite inlet flow in m³/s, zero or greater.
+
+Returns:
+    Coefficient in s⁻¹. Scalar inputs give a scalar. With an array
+    input, the result has the broadcast shape.
+
+Raises:
+    TypeError: An input is missing (None) or nonnumeric.
+    ValueError: A value is outside its domain, the shapes cannot
+        broadcast or the result is nonfinite.
+"""
 ```
 
-**Example After (With Reference):**  
-```text
-def get_calculate_concentration(
-    partial_pressure: Union[float, NDArray[np.float64]],
-    molar_mass: Union[float, NDArray[np.float64]],
-    temperature: Union[float, NDArray[np.float64]],
-) -> Union[float, NDArray[np.float64]]:
-    """
-    Calculate the concentration of a gas using the ideal gas law.
+Keep the exact keyword names and order in `Args:`. For multidimensional
+data, give the meaning of each axis. If a function writes into an input
+array, name that array and describe what changes.
 
-    The concentration is determined using the equation:
+## Check a numerical example
 
-    - C = (P × M) / (R × T)
-        - C is the concentration in kg/m³,
-        - P is the partial pressure in Pascals (Pa),
-        - M is the molar mass in kg/mol,
-        - R is the universal gas constant (J/(mol·K)),
-        - T is the temperature in Kelvin.
+A flow of 3 L/min replaces one 30 L chamber volume in 600 s. With the
+same flow, doubling the volume doubles the residence time. Check both
+cases in one call using the [development environment](../../setup.md).
 
-    Arguments:
-        - partial_pressure : Partial pressure of the gas in Pascals (Pa).
-        - molar_mass : Molar mass of the gas in kg/mol.
-        - temperature : Temperature in Kelvin.
+```python
+import numpy as np
+from particula.dynamics import get_volume_dilution_coefficient
 
-    Returns:
-        - Concentration of the gas in kg/m³.
-
-    Examples:
-        ``` py title="Example Usage"
-        import particula as par
-        par.gas.get_calculate_concentration(1.5, 0.02897, 298)
-        # Output: 1.6175
-        ```
-
-    References:
-        - "Ideal Gas Law,"
-          [Wikipedia](https://en.wikipedia.org/wiki/Ideal_gas_law)
-        - J. D. Lee, *Physical Chemistry*, 5th ed., Oxford University
-          Press, 2019.
-    """
-    return (partial_pressure * molar_mass) / (float(GAS_CONSTANT) * temperature)
+coefficients = get_volume_dilution_coefficient(
+    volume=np.array([0.030, 0.060]), input_flow_rate=5e-5
+)
+assert coefficients.shape == (2,)
+np.testing.assert_allclose(coefficients, [1 / 600, 1 / 1200], atol=0, rtol=1e-12)
 ```
----
 
-### 3. Apply Consistency Rules
-
-Ensure that:  
-- **All Argument descriptions** follow the same style (`parameter : Description`).  
-- **Equations are formatted in Unicode** for clarity.  
-- **A "References" section is included** when citing sources.  
-- **All docstrings use a structured format** for easy readability.  
-
----
+The scalar flow applies to both chambers. The two expected coefficients
+are reciprocals of the residence times, in s⁻¹. A scalar result would
+lose that distinction. Keep a short verified call in `Examples:` when it
+helps explain usage. Put longer calculations and the assumptions behind
+them in the [process guide](../../../guide/processes/dilution.md).
 
 ## Final Checklist
 
-- [ ] **Docstrings follow a consistent format** (brief description, equation, arguments, return values, references).  
-- [ ] **Equations are formatted properly** (Unicode, based on the context).  
-- [ ] **Parameter names and descriptions are accurate**.  
-- [ ] **Proper spacing and indentation are used**.  
-- [ ] **References are included when applicable**.  
-- [ ] **All functions have complete and clear docstrings**.  
-
----
+Read the docstring beside the [tests](../../Feature_Workflow/Details/Add_Unit_Test.md).
+Can a caller choose valid inputs, predict the output shape and units, and
+recognize the documented failures? Cite a primary source when explaining
+a published model. Omit sections that add no information.
