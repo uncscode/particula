@@ -11,7 +11,14 @@ from pathlib import Path
 from tempfile import mkdtemp
 from uuid import uuid4
 
-from particula.remote import _colab_transfer, _evidence, _local, _plan
+from particula.remote import (
+    _analysis,
+    _colab_transfer,
+    _evidence,
+    _local,
+    _plan,
+    _results,
+)
 from particula.remote._colab_cli import Colab
 from particula.remote._colab_plan import CLI_VERSION, plan, profile_terms
 from particula.remote._records import (
@@ -41,6 +48,9 @@ SUPPORTED = {
     "outputs": ATTEMPT,
     "reconcile": ATTEMPT,
     "release": ATTEMPT,
+    "analyze": ("job", "profile", "plan_sha256", *ATTEMPT),
+    "fetch": ATTEMPT,
+    "persist": (*ATTEMPT, "to"),
 }
 
 
@@ -57,7 +67,7 @@ def _exclusive(root: Path) -> Iterator[None]:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise ComputeError(
-                "busy", "Another Colab action is active"
+                "busy", "Another action is active in this store"
             ) from error
         yield
 
@@ -143,7 +153,8 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         require(
             status["endpoint"] is None, "Missing runtime binding", "identity"
         )
-    _colab_transfer.resume_journal(run, status, attempt)
+    if not run.get("selective"):
+        _colab_transfer.resume_journal(run, status, attempt)
     return run, status, attempt
 
 
@@ -161,7 +172,7 @@ def _report(
         return _status_failure(root, status)
     publishing = status["phase"] == "publishing"
     evidence_error = status.get("evidence_error")
-    if publishing or status["retention"] == "verified_local":
+    if publishing or status["retention"] in ("verified_local", "remote"):
         try:
             manifest = _colab_transfer.verify_local(
                 run, status, attempt, recover=persist_recovery
@@ -170,7 +181,11 @@ def _report(
             evidence_error = error.code
         else:
             if outputs:
-                return manifest
+                source = _source(root, run, status)
+                return {
+                    **manifest,
+                    "locations": _results.locations(attempt, manifest, source),
+                }
             if publishing:
                 status = {
                     **status,
@@ -192,7 +207,14 @@ def _report(
             "evidence_error": evidence_error,
         }
 
-    return _reference(root, status)
+    return _reference(root, _retention(root, run, status))
+
+
+def _retention(root: Path, run: dict, status: dict) -> dict:
+    if run.get("selective") and status["retention"] == "remote":
+        if _source(root, run, status) == "released":
+            status = {**status, "retention": "released", "cleanup": "released"}
+    return status
 
 
 def _check_keep(
@@ -298,6 +320,7 @@ def _reserve(
         "name": attached["name"] if attached else "particula-" + run["attempt"],
         "endpoint": None,
         "before": usage,
+        **({"parent": run["parent"]} if "parent" in run else {}),
         "deadline": min(
             profile["deadline_unix"], time.time() + profile["duration_s"]
         ),
@@ -453,7 +476,7 @@ def _settle_owned(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         status.update(
             phase="complete",
             state="succeeded",
-            retention="verified_local",
+            retention="remote" if run.get("selective") else "verified_local",
             error=None,
         )
     # Check the clock again after potentially expensive local verification.
@@ -575,9 +598,9 @@ def _cleanup(cli: Colab, run: dict, status: dict) -> None:
         and status.get("transport_status") == 0
         and status.get("evidence_error") == "local_io"
     )
-    verified = (
-        status["state"] == "succeeded"
-        and status["retention"] == "verified_local"
+    verified = status["state"] == "succeeded" and status["retention"] in (
+        "verified_local",
+        "remote",
     )
     if (
         run["keep_session"]
@@ -613,8 +636,18 @@ def _operate(
         write(attempt / "status.json", status)
 
         def check() -> None:
-            current = plan(
-                attempt.parents[2], job_path, profile_path, run["keep_session"]
+            current = _proposal(
+                attempt.parents[2],
+                paths,
+                {
+                    "keep_session": run["keep_session"],
+                    "selective": run.get("selective", False),
+                    **(
+                        {k: run["parent"][k] for k in ATTEMPT}
+                        if "parent" in run
+                        else {}
+                    ),
+                },
             )
             require(
                 current["plan_sha256"] == run["plan_sha256"],
@@ -660,15 +693,157 @@ def _check_deadline(profile: dict) -> None:
     )
 
 
+def _session(root: Path, run: dict, status: dict) -> dict:
+    """Children borrow the original binding, never its release authority."""
+    if "parent" not in run:
+        return status
+    parent, owner, _ = _load(root, run["parent"]["run_id"])
+    require(
+        _evidence.identifiers(parent) == _evidence.identifiers(run["parent"])
+        and owner["endpoint"] == status["endpoint"]
+        and owner["name"] == status["name"],
+        "Parent session changed",
+        "identity",
+    )
+    return owner
+
+
+def _source(root: Path, run: dict, status: dict) -> str:
+    if not run.get("selective"):
+        return "local_export_verified"
+    session = _session(root, run, status)
+    if session["cleanup"] == "released":
+        return "released"
+    if (
+        session["cleanup"] not in ("kept", "external")
+        or time.time() >= session["deadline"]
+    ):
+        return "unknown"
+    return "colab_at_completion"
+
+
+def _transfer(root: Path, key: str, args: dict) -> dict:
+    with _exclusive(root):
+        run, status, attempt = _load(root, key)
+        require(
+            status["state"] == "succeeded"
+            and status["attempt"] == args["attempt"],
+            "No successful attempt",
+            "unavailable",
+        )
+        manifest = _colab_transfer.verify_local(run, status, attempt)
+        source = _source(root, run, status)
+
+        def download(filename: str, destination: Path) -> None:
+            require(
+                source == "colab_at_completion",
+                "No retained session",
+                "unavailable",
+            )
+            cli = Colab(
+                run["profile"], status["deadline"] - run["profile"]["cleanup_s"]
+            )
+            cli.inspect(status, spending=False)
+            cli.checked(
+                "download",
+                "-s",
+                status["name"],
+                status["remote"] + "/work/" + name(filename),
+                str(destination),
+                timeout=120,
+            )
+
+        receive = (
+            download
+            if run.get("selective")
+            else _results.local_source(attempt / "work")
+        )
+        return _results.transfer(attempt, manifest, source, receive, args)
+
+
+def _proposal(root: Path, paths: tuple[Path, Path], args: dict) -> dict:
+    proposal = plan(root, *paths, args.get("keep_session", False))
+    child = "run_id" in args or "attempt" in args
+    selective = args.get("selective", child)
+    require(type(selective) is bool, "Invalid transfer choice")
+    if not selective and not child:
+        return proposal
+    proposal.pop("plan_sha256")
+    parent = None
+    if child:
+        original, status, attempt = _load(root, args["run_id"])
+        require(
+            status["attempt"] == args["attempt"]
+            and status["state"] == "succeeded"
+            and status["cleanup"] in ("kept", "external")
+            and status["endpoint"]
+            and not status.get("release_requested")
+            and not status.get("release_marker_error")
+            and proposal["profile"] == original["profile"]
+            and not proposal["keep_session"],
+            "Analysis requires the original retained runtime and profile",
+            "identity",
+        )
+        parent = _analysis.binding(
+            original, _colab_transfer.verify_local(original, status, attempt)
+        )
+        proposal["profile"] = {
+            **original["profile"],
+            "attach": {key: status[key] for key in ("name", "endpoint")},
+            "deadline_unix": status["deadline"],
+        }
+        proposal["cleanup"] = "parent"
+    require(
+        not selective
+        or proposal["keep_session"]
+        or proposal["profile"]["attach"],
+        "Selective export requires a retained or attached runtime",
+    )
+    if selective:
+        proposal.update(
+            selective=True,
+            retention="temporary VM",
+            export="selected files on request",
+        )
+    return _analysis.bind({**proposal, "plan_sha256": digest(proposal)}, parent)
+
+
+def _window(proposal: dict) -> None:
+    profile = proposal["profile"]
+    if "parent" not in proposal:
+        _check_deadline(profile)
+        return
+    require(
+        time.time()
+        + profile["export_s"]
+        + profile["cleanup_s"]
+        + proposal["job"]["resources"]["walltime_s"]
+        < profile["deadline_unix"],
+        "Insufficient time on parent session",
+        "deadline",
+    )
+
+
+def _check_active(root: Path, key: str) -> None:
+    for path in run_entries(root):
+        run, status, _ = _load(root, path.name)
+        if run.get("parent", {}).get("run_id") == key:
+            require(
+                status["state"] != "unknown",
+                "Reconcile pending child before release or analysis",
+                "busy",
+            )
+
+
 def _admit(root: Path, operation: str, args: dict) -> dict:
     paths = Path(args["job"]), Path(args["profile"])
-    proposal = plan(root, *paths, args.get("keep_session", False))
+    proposal = _proposal(root, paths, args)
     if operation in ("plan", "estimate"):
         return proposal
     profile = proposal["profile"]
     cli = Colab(profile)
     if operation == "validate":
-        _check_deadline(profile)
+        _window(proposal)
         return {
             "usage": cli.inspect(profile["attach"]),
             "plan_sha256": proposal["plan_sha256"],
@@ -694,16 +869,25 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
                 "conflict",
             )
             return _report(root, run, status, attempt)
+        if "parent" in proposal:
+            require(
+                _proposal(root, paths, args) == proposal,
+                "Parent changed",
+                "identity",
+            )
+            _check_active(root, proposal["parent"]["run_id"])
         for path in run_entries(root):
+            if path.name == proposal.get("parent", {}).get("run_id"):
+                continue
             _, prior, _ = _load(root, path.name)
             require(
                 prior["cleanup"] in ("released", "external"),
                 "Reconcile pending cleanup with runs and release",
                 "cleanup",
             )
-        _check_deadline(profile)
+        _window(proposal)
         usage = cli.inspect(profile["attach"])
-        _check_deadline(profile)
+        _window(proposal)
         run, status, attempt = _reserve(root, proposal, usage)
         try:
             _operate(cli, run, status, attempt, paths)
@@ -712,14 +896,17 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
             return _status_failure(root, status)
 
 
-def dispatch(
-    root: Path, operation: str, args: dict, operations: list[str]
-) -> dict:
-    """Serve offline operations and explicit provider actions separately."""
+def _arguments(operation: str, args: dict) -> set[str]:
     require(operation in SUPPORTED, "Unavailable on Colab", "unsupported")
     required = set(SUPPORTED[operation])
-    optional = {"keep_session"} if "job" in required else set()
-    if operation == "submit":
+    optional = (
+        {"keep_session", "selective"}
+        if "job" in required
+        else set(_results.OPTIONS.get(operation, set()))
+    )
+    if operation in ("plan", "estimate", "validate"):
+        optional.update(ATTEMPT)
+    if operation in ("submit", "analyze"):
         optional.add("trust_script")
     if operation == "reconcile":
         optional.add("confirm_gone")
@@ -727,6 +914,14 @@ def dispatch(
         required <= args.keys() <= required | optional,
         "Invalid Colab arguments",
     )
+    return required
+
+
+def dispatch(
+    root: Path, operation: str, args: dict, operations: list[str]
+) -> dict:
+    """Serve offline operations and explicit provider actions separately."""
+    required = _arguments(operation, args)
     if operation == "capabilities":
         return {
             "target": "colab",
@@ -739,6 +934,8 @@ def dispatch(
             "devices": ["CPU", "L4"],
             "explicit_trust_required": True,
             "storage": "immediate_local",
+            "selective": True,
+            "drive": False,
             "detached": False,
             "isolation": False,
             "network_transfer": True,
@@ -772,6 +969,8 @@ def dispatch(
         "Unknown attempt",
         "not_found",
     )
+    if operation in ("fetch", "persist"):
+        return _transfer(root, key, args)
     if operation == "outputs":
         return _report(root, run, status, attempt, outputs=True)
     if operation in ("reconcile", "release"):
@@ -817,6 +1016,12 @@ def _control(root: Path, key: str, operation: str, args: dict) -> dict:
         recorded = True
         try:
             cli = Colab(run["profile"])
+            if (
+                status["owned"]
+                and status["cleanup"] == "kept"
+                and time.time() < status["deadline"] - cli.profile["cleanup_s"]
+            ):
+                _check_active(root, key)
             # A broken marker authorizes neither a keep nor an early stop.
             # Explicit release and the approved cleanup cutoff stand alone.
             if (

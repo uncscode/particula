@@ -358,7 +358,7 @@ def test_cli_fixtures(client, provider, script, monkeypatch, capsys):
     fixture = json.loads((FIXTURES / "colab.json").read_bytes())
     for key, argv in (
         ("capabilities", ["capabilities"]),
-        ("unsupported", ["persist"]),
+        ("unsupported", ["retry"]),
         ("missing_cli", ["validate", str(script), "--profile", str(provider)]),
     ):
         monkeypatch.setattr(

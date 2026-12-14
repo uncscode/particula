@@ -81,6 +81,9 @@ def test_cli_protocol(monkeypatch, capsys, client, script):
     assert not client.request("plan", target="elsewhere", job=script)["ok"]
     assert not client.request("lookup", submission_id="missing")["ok"]
     assert not client.root.exists()
+    for op in ("analyze", "persist"):
+        assert call(op) is None
+        assert responses[op]["error"]["code"] == "invalid"
     plan = call("plan", str(script))
     assert call("estimate", str(script)) == plan
     submit = call(

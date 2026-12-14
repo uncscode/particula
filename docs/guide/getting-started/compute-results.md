@@ -1,0 +1,223 @@
+# Analyze a saved run and fetch selected files
+
+Run the [local Brownian example](local-compute.md) once. Then group its
+150 final size bins into 15 and 30 groups without running the solver again.
+Both analyses should give the same total particle number density in m⁻³.
+Each child has its own workspace, plan, submission ID and receipt.
+
+Use a private account and review every script. The same workflow is
+available experimentally on an [existing SSH host](#use-an-existing-ssh-host)
+or a [retained Colab session](#use-a-retained-colab-session). Only synthetic
+provider tests cover these operations. Neither target offers a queue,
+detached execution, cancellation or isolation from other account files.
+
+## Prepare two analysis jobs
+
+Keep the imports, `declare` helper and client from Local Compute. Start with
+the successful parent from that guide. For remote execution use the target
+profile's `versions` instead of the local pins. Keep the script separate
+from the simulation bundle. It reads the final row of the first box and
+divides the grouped particle counts by that box's represented air volume.
+
+```python
+pins = client.request("capabilities")["result"]["script_environment"]
+source = """import json
+import sys
+from pathlib import Path
+from particula.execution.analysis_io import load_analysis
+
+data = load_analysis(Path("../parent/history.analysis")).arrays
+groups = int(sys.argv[1])
+counts = data["particle_population"][-1, 0]
+density = counts.reshape(groups, -1).sum(axis=1) / data["volume"][-1, 0]
+Path("groups.json").write_text(json.dumps({"number_m3": density.tolist()}))
+Path("total.txt").write_text(str(density.sum()))
+"""
+for groups in (15, 30):
+    folder = Path(f"groups-{groups}")
+    (folder / "files").mkdir(parents=True)
+    entry = folder / "files" / "group.py"
+    entry.write_text(source, encoding="utf-8")
+    analysis = {
+        "schema_version": "1", "kind": "script",
+        "submission_id": folder.name, "entry_point": declare(entry, "python"),
+        "inputs": {}, "arguments": [str(groups)], "environment": pins,
+        "outputs": ["groups.json", "total.txt"],
+        "resources": {
+            "backend": "python", "cpus": 1, "memory_mib": 1024, "walltime_s": 60,
+        },
+    }
+    (folder / "job.json").write_text(json.dumps(analysis), encoding="utf-8")
+```
+
+Use the exact parent `run_id` and `attempt` from lookup in both plans.
+Review each plan independently, including the script and argument, wall
+time in seconds, parent hashes and snapshot size. Only the reviewed
+child digest authorizes that analysis.
+
+```sh
+particula-compute lookup --submission-id brownian-001
+particula-compute plan groups-15/job.json --run-id "$RUN" --attempt "$ID"
+particula-compute analyze groups-15/job.json --run-id "$RUN" --attempt "$ID" \
+  --trust-script --plan-sha256 "$PLAN_15"
+particula-compute plan groups-30/job.json --run-id "$RUN" --attempt "$ID"
+particula-compute analyze groups-30/job.json --run-id "$RUN" --attempt "$ID" \
+  --trust-script --plan-sha256 "$PLAN_30"
+```
+
+Wait for each job to succeed. A child reads separate copies of all
+declared parent outputs in `../parent` and writes only its own declared
+outputs in the working directory. Leave enough room for each snapshot.
+Compute checks the original files, manifest, receipt and snapshot around
+execution. A detected change fails the analysis. A trusted script has
+account privileges and can still cause damage. Keep independent backups.
+Changing physics or initial conditions requires a new simulation.
+Child analysis never submits the parent or restores a checkpoint.
+
+## Fetch and compare
+
+Use the child IDs to retrieve only the two small distributions. This example
+checks that each coarse group contains the sum of its two fine groups.
+
+```python
+import numpy as np
+
+densities = []
+for groups in (15, 30):
+    ref = client.request("lookup", submission_id=f"groups-{groups}")["result"]
+    ids = {key: ref[key] for key in ("run_id", "attempt")}
+    reply = client.request("fetch", **ids, only=["groups.json"])
+    assert reply["ok"], reply
+    folder = client.root / ids["run_id"] / "copies" / ids["attempt"]
+    densities.append(np.array(json.loads((folder / "groups.json").read_bytes())["number_m3"]))
+np.testing.assert_allclose(densities[0], densities[1].reshape(15, 2).sum(1))
+print([float(values.sum()) for values in densities])
+```
+
+In the base-wheel example, both sums were approximately
+9.9992831 × 10⁹ m⁻³ after 10 s. The comparison checks conservation during
+regrouping. The [recipe checks](simulation-recipes.md#how-accurate-is-this-case)
+cover the solver itself.
+
+The local store defaults to `.artifacts/remote-compute`. For remote runs
+add the target name (`ssh` or `colab`) below that root before the run ID.
+Pass `target=` on every Python request and `profile=` for remote plans,
+validation, submission and analysis. In the CLI, repeat `--only` to select
+several declared filenames. Omitting it requests all products. The original
+local full fetch still returns the v1 copy record.
+
+```sh
+particula-compute outputs --run-id "$CHILD" --attempt "$CHILD_ID"
+particula-compute fetch --run-id "$CHILD" --attempt "$CHILD_ID" --only groups.json
+```
+
+Read `outputs.locations` in the result for each filename and SHA-256.
+
+- `source` records a verified local source, a verified local Colab export,
+  or the remote host at completion. Remote completion is historical evidence.
+  Offline inspection cannot guarantee current availability. A released VM
+  can lose every unexported file.
+- `downloaded` gives the current verified path under the run, or null.
+  Compute skips matching files and checks size and SHA-256 before atomic
+  publication. A damaged or conflicting download needs inspection. Use
+  `--overwrite` only to replace the selected conflicting regular file.
+- `durable` records the last verified copy in an explicitly selected store
+  and any expiry. The operator supplies retention. Only a new read confirms
+  continued access. A transfer error reports completed files and locations.
+  Correct access, capacity or source problems and repeat the transfer.
+  Fetch never deletes results or starts another computation.
+
+### Optional storage
+
+Choose a separate, existing, private directory on storage the workstation
+can still read after shutdown. Use an absolute canonical path on a filesystem
+with hard links and atomic rename. Approve each transfer separately. The
+following commands copy one product through the workstation to
+`$STORE/$CHILD/$CHILD_ID/` and retrieve it later with the same run store.
+Add the original `--target` for remote results. An optional
+`--expires-unix` on persist declares the last usable UTC epoch time in
+seconds. It does not delete the file.
+
+```sh
+particula-compute persist --run-id "$CHILD" --attempt "$CHILD_ID" \
+  --only total.txt --to "$STORE"
+particula-compute fetch --run-id "$CHILD" --attempt "$CHILD_ID" \
+  --only total.txt --from-store "$STORE"
+```
+
+This path uses the workstation filesystem. It has no Drive API integration,
+credential management or remote-to-Drive export. A mounted folder alone
+cannot qualify post-release Drive retrieval.
+
+## Use an existing SSH host
+
+Use a dedicated private Linux working directory and an operator-configured
+SSH alias with a verified host key, noninteractive access and a stable
+account. Install rsync at both ends and the same Particula code in the
+remote `python3` environment accessible to noninteractive SSH with `-I`.
+Use a POSIX workstation. No provisioning, shutdown or provider API calls
+are included. **The operator remains responsible for continuing VM and
+storage charges, even after errors or a lost connection.**
+
+Prepare `host.json` offline. Replace all example values with the approved
+alias, remote hostname from Python's `platform.node()`, effective numeric
+UID, existing absolute directory and installed version pins. Use simple
+path components without spaces. Do not include passwords, keys or shell
+commands. Use a separate store and remote directory for each host/account.
+
+```json
+{
+  "schema_version": "1", "alias": "study-host", "host": "worker-01",
+  "uid": 1000, "directory": "/home/research/particula", "device": "CPU",
+  "versions": {
+    "python": "3.12.12", "particula": "0.5.0",
+    "numpy": "2.3.5", "scipy": "1.16.2"
+  }
+}
+```
+
+Review `plan` offline. With permission, `validate` checks the host, account,
+installed code, pins, capacity and requested device. Budget separately for
+outputs. CPU count and memory are admission checks. Wall time applies to the
+foreground workload. Before submitting, verify the allowed cost, time,
+files and retention. The CLI invokes a fixed installed worker with JSON on
+stdin. Rsync transfers only declared inputs and requested products.
+
+```sh
+particula-compute plan case/job.json --target ssh --profile host.json
+particula-compute validate case/job.json --target ssh --profile host.json
+particula-compute submit case/job.json --target ssh --profile host.json \
+  --plan-sha256 "$APPROVED_PLAN"
+particula-compute lookup --target ssh --submission-id brownian-001
+particula-compute status --target ssh --run-id "$RUN" --attempt "$ID"
+particula-compute logs --target ssh --run-id "$RUN" --attempt "$ID"
+```
+
+Use the child commands above with `--target ssh --profile host.json`.
+An interrupted launch can be `unknown`. Run `particula-compute reconcile
+--target ssh --run-id "$RUN" --attempt "$ID"` to read existing receipts.
+Never assume a disconnected job continued. Check the original host if the
+outcome stays unknown. A failed worker has a terminal record. Logs contain
+bounded stdout and stderr tails. Treat them as private, untrusted text.
+
+Live qualification remains open. With separate permission, use a matching
+single L4 host, set `device` to `L4`, and run the unchanged
+[prepared pilot bundle](colab-compute.md#manual-cuda-pilot-and-two-analyses)
+with the SSH profile and `--trust-script`. Verify the pinned dependencies,
+device name, synchronized CUDA computation, scientific checks, selected
+output hashes, disconnect recovery and continuing host ownership. A device
+probe alone cannot establish execution. CPU recipes require a CPU profile.
+
+## Use a retained Colab session
+
+Follow the [Colab authorization and cleanup guide](colab-compute.md).
+Immediate full export remains the default. Add `--keep-session --selective`
+to the parent plan, validation and submission to retain an owned VM and
+download only evidence at completion. An explicitly attached session may
+use `--selective` alone. With `--target colab --profile pilot/profile.json`,
+plan and run each child on that same retained session. Omit `--keep-session`
+for children. Each uses its own staged environment, inherits the original
+deadline and defaults to selective transfer. Include that setup and export
+time in the approved budget. Reconcile any uncertain child before ordinary
+release. Fetch or persist the files you need before releasing the parent by
+its run and attempt IDs. Check cleanup independently even after an error.

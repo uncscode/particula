@@ -1,9 +1,9 @@
-"""Shared Python and CLI operations for the private local and Colab targets."""
+"""Shared Python and CLI operations for the private foreground targets."""
 
 from pathlib import Path
 
 from particula.recipes import operation_catalog, simulation_schema
-from particula.remote import _local
+from particula.remote import _analysis, _local, _results
 from particula.remote._plan import (
     BACKENDS,
     check_store,
@@ -32,17 +32,17 @@ SUPPORTED = {
     "logs": ("run_id", "attempt"),
     "outputs": ("run_id", "attempt"),
     "fetch": ("run_id", "attempt"),
+    "analyze": ("job", "run_id", "attempt", "plan_sha256"),
+    "persist": ("run_id", "attempt", "to"),
 }
 RESERVED = (
     "validate",
     "upload",
     "queue",
     "sessions",
-    "analyze",
     "cancel",
     "retry",
     "reconcile",
-    "persist",
     "release",
 )
 
@@ -76,16 +76,26 @@ def _dispatch(
             "catalog": operation_catalog(),
             "simulation": simulation_schema(),
         }
+    parent = None
+    if "job" in args and ("run_id" in args or "attempt" in args):
+        original = _local.lookup(root, args["run_id"], alias)
+        parent = _analysis.binding(
+            original,
+            _local.inspect_attempt(root, original, args["attempt"], "outputs"),
+        )
     if operation in ("plan", "estimate"):
         path = Path(args["job"])
-        return plan(read(path), path.parent / "files", root)
-    if operation == "submit":
+        return _analysis.bind(
+            plan(read(path), path.parent / "files", root), parent
+        )
+    if operation in ("submit", "analyze"):
         return _local.submit(
             root,
             Path(args["job"]),
             args["plan_sha256"],
             args.get("trust_script", False),
             alias,
+            parent,
         )
     if operation == "lookup":
         return _local.reference(
@@ -103,9 +113,33 @@ def _dispatch(
                 for path in entries
             ]
         }
+    return _inspect(root, operation, args, alias)
+
+
+def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict:
+    run = _local.lookup(root, args["run_id"], alias)
+    if operation in ("outputs", "persist") or (
+        operation == "fetch" and args.keys() & _results.OPTIONS["fetch"]
+    ):
+        manifest = _local.inspect_attempt(root, run, args["attempt"], "outputs")
+        attempt = root / run["run_id"] / "attempts" / run["attempt"]
+        if operation == "outputs":
+            return {
+                **manifest,
+                "locations": _results.locations(
+                    attempt, manifest, "local_verified"
+                ),
+            }
+        return _results.transfer(
+            attempt,
+            manifest,
+            "local_verified",
+            _results.local_source(attempt / "work"),
+            args,
+        )
     return _local.inspect_attempt(
         root,
-        _local.lookup(root, args["run_id"], alias),
+        run,
         args["attempt"],
         operation,
         args.get("limit", 4096),
@@ -154,13 +188,43 @@ def _colab_response(operation: str, result: dict) -> dict:
             ),
             "result": result,
         }
-    if operation == "submit" and result["error"]:
+    if operation in ("submit", "analyze") and result["error"]:
         return {
             **_error(
                 operation,
                 result["error"],
                 "Inspect status and reconcile cleanup.",
             ),
+            "result": result,
+        }
+    return {
+        "schema_version": VERSION,
+        "operation": operation,
+        "ok": True,
+        "result": result,
+    }
+
+
+def _response(operation: str, result: dict) -> dict:
+    if "transfer_error" in result:
+        return {
+            **_error(
+                operation,
+                result["transfer_error"],
+                "Transfer incomplete. Check locations and retry.",
+            ),
+            "result": result,
+        }
+    if operation in ("submit", "analyze") and result["error"] is not None:
+        message = "Attempt failed. Inspect logs."
+        if result["state"] == "unknown":
+            message = "Attempt state unknown. Check status."
+            if result["error"] == "local_io":
+                message = "Attempt status unavailable. State unknown."
+            elif result["error"] == "identity":
+                message = "Store changed. Restore it to check status."
+        return {
+            **_error(operation, result["error"], message),
             "result": result,
         }
     return {
@@ -198,13 +262,20 @@ class ComputeClient:
 
         Args:
             operation: See the supported list returned by 'capabilities'.
-            target: Use 'local' (default) or the opt-in 'colab' target.
+            target: Use 'local' (default), 'ssh' or experimental 'colab'.
             **options: Pass job (JSON path) for plan, estimate or submit.
                 Submit also requires plan_sha256 and, for a reviewed private
                 script, trust_script=True. Lookup takes submission_id.
                 Status, logs, outputs and fetch take run_id and attempt.
                 Local logs accept limit in bytes (1 to 65536, default 4096).
-                Colab job operations also take a profile path and optional
+                Plan a child script with the parent run_id and attempt,
+                then use analyze with the same options, plan_sha256 and
+                trust_script=True. Remote jobs also take a profile path.
+                Fetch accepts only (list of names), overwrite (bool) and
+                from_store (previously verified absolute directory).
+                Persist requires to (a separate, operator-managed directory)
+                and accepts only and optional expires_unix (UTC seconds).
+                Colab job operations accept selective (bool) and optional
                 keep_session. Validate and sessions contact the provider.
                 Reconcile and release take run_id and attempt. Reconcile
                 accepts confirm_gone after manual assignment inspection.
@@ -224,39 +295,36 @@ class ComputeClient:
                 result = _colab.dispatch(
                     self.root, operation, options, [*SUPPORTED, *RESERVED]
                 )
-                return _colab_response(operation, result)
-            require(
-                target in ("local", "colab") and operation in SUPPORTED,
-                "Operation or target unavailable",
-                "unsupported",
-            )
-            required = set(SUPPORTED[operation])
-            optional = {"submit": {"trust_script"}, "logs": {"limit"}}.get(
-                operation, set()
-            )
-            require(
-                required <= options.keys() <= required | optional,
-                "Invalid operation arguments",
-            )
-            result = _dispatch(self.root, operation, options, self._alias)
-            if operation == "submit" and result["error"] is not None:
-                message = "Attempt failed. Inspect logs."
-                if result["state"] == "unknown":
-                    message = "Attempt state unknown. Check status."
-                    if result["error"] == "local_io":
-                        message = "Attempt status unavailable. State unknown."
-                    elif result["error"] == "identity":
-                        message = "Store changed. Restore it to check status."
-                return {
-                    **_error(operation, result["error"], message),
-                    "result": result,
-                }
-            return {
-                "schema_version": VERSION,
-                "operation": operation,
-                "ok": True,
-                "result": result,
-            }
+                if "transfer_error" not in result:
+                    return _colab_response(operation, result)
+            elif target == "ssh" and operation != "operations":
+                from particula.remote import _ssh
+
+                result = _ssh.dispatch(
+                    self.root, operation, options, [*SUPPORTED, *RESERVED]
+                )
+            else:
+                require(
+                    target in ("local", "colab", "ssh")
+                    and operation in SUPPORTED,
+                    "Operation or target unavailable",
+                    "unsupported",
+                )
+                required = set(SUPPORTED[operation])
+                optional = {
+                    "submit": {"trust_script"},
+                    "analyze": {"trust_script"},
+                    "logs": {"limit"},
+                    "plan": {"run_id", "attempt"},
+                    "estimate": {"run_id", "attempt"},
+                    **_results.OPTIONS,
+                }.get(operation, set())
+                require(
+                    required <= options.keys() <= required | optional,
+                    "Invalid operation arguments",
+                )
+                result = _dispatch(self.root, operation, options, self._alias)
+            return _response(operation, result)
         except ComputeError as error:
             return _error(operation, error.code, str(error))
         except OSError:

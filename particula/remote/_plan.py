@@ -39,6 +39,7 @@ _SUFFIXES = {
     "aerosol": (".aerosol",),
     "python": (".py",),
     "text": (".txt", ".csv", ".json"),
+    "binary": (".npz", ".png"),
 }
 _SECRET = re.compile(
     r"(?i)private key-----|password|secret|api[_-]?key|token|credential|"
@@ -409,7 +410,10 @@ def _script(job: dict, versions: dict | None = None) -> dict:
         _public(name(key))
     for output in job["outputs"]:
         _public(output)
-        require(output.endswith(_SUFFIXES["text"]), "Expected text output")
+        require(
+            output.endswith(_SUFFIXES["text"] + _SUFFIXES["binary"]),
+            "Unsupported output",
+        )
     workload = {
         key: job[key]
         for key in ("entry_point", "arguments", "inputs", "environment")

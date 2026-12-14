@@ -7,6 +7,7 @@ from pathlib import Path
 from types import ModuleType
 
 from particula.recipes import run_simulation
+from particula.remote import _analysis
 from particula.remote._evidence import manifest, receipt, summary
 from particula.remote._plan import check_workspace, plan
 from particula.remote._records import (
@@ -43,7 +44,10 @@ def main(approved: str, trusted: bool) -> None:
     path = attempt.parents[1]
     run = read(path / "compute-run.json")
     check_workspace(run, work)
-    staged = plan(run["job"], work, path.parent)
+    staged = _analysis.bind(
+        plan(run["job"], work, path.parent), run.get("parent")
+    )
+    _analysis.check_parent(run, attempt)
     require(
         staged["plan_sha256"] == approved == run["plan_sha256"],
         "Stale local plan",

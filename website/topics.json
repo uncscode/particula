@@ -4917,6 +4917,16 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/getting-started/compute-results.md",
+      "title": "Analyze a saved run and fetch selected files",
+      "topic": "cpu",
+      "also": [
+        "gpu"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/getting-started/recording-restart.md",
       "title": "Record, save and restart a simulation",
       "topic": "cpu",
