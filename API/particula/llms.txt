@@ -96831,6 +96831,16 @@ THIRD = wp.constant(wp.float64(1 / 3))
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L18-L18)
 
+## particula.execution._discovery_trajectory.WALL_REFERENCE_DIAMETER_M
+
+*attribute* · *module attribute*
+
+```python
+WALL_REFERENCE_DIAMETER_M = wp.constant(wp.float64(1e-07))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L20-L20)
+
 ## particula.execution._discovery_trajectory._chemistry
 
 *function*
@@ -96839,7 +96849,7 @@ THIRD = wp.constant(wp.float64(1 / 3))
 def _chemistry(b: int, s: int, kind: int, volume: wp.float64, state: FloatMatrix, rates: FloatVector, phase: IntVector, first: IntVector, second: IntVector, change: wp.array2d(dtype=int))
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L108-L128)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L110-L130)
 
 ## particula.execution._discovery_trajectory.advance
 
@@ -96851,7 +96861,7 @@ def advance(state: FloatMatrix, slope: FloatMatrix, dt: wp.float64, result: Floa
 
 Advance one explicit stage and flag failed domain checks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L184-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L186-L199)
 
 ## particula.execution._discovery_trajectory.cohort_observables
 
@@ -96861,7 +96871,7 @@ Advance one explicit stage and flag failed domain checks.
 def cohort_observables(bulk: FloatMatrix, diam: FloatMatrix, count: FloatMatrix)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L200-L206)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L202-L208)
 
 ## particula.execution._discovery_trajectory.derivative
 
@@ -96873,7 +96883,7 @@ def derivative(state: FloatMatrix, bulk: FloatMatrix, flux: FloatMatrix, gas: In
 
 Compute molar tendencies and accumulate deposited inventories.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L131-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L133-L183)
 
 ## particula.execution._discovery_trajectory.exchange
 
@@ -96885,7 +96895,7 @@ def exchange(state: FloatMatrix, bulk: FloatMatrix, gas: IntVector, particle: In
 
 Evaluates reversible ideal-solution transfer at unit accommodation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L84-L105)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L86-L107)
 
 ## particula.execution._discovery_trajectory.geometry
 
@@ -96897,7 +96907,7 @@ def geometry(inventory: FloatMatrix, bulk: FloatMatrix)
 
 Use the saved volume reduction when differentiating the cube root.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L72-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L74-L83)
 
 ## particula.execution._discovery_trajectory.initialize
 
@@ -96909,7 +96919,7 @@ def initialize(dose: FloatVector, seed: FloatVector, quantile: FloatVector, frac
 
 Initialize gas and equal-number lognormal seed cohorts in mol/m³ air.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L21-L52)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L23-L54)
 
 ## particula.execution._discovery_trajectory.inventory
 
@@ -96921,7 +96931,7 @@ def inventory(state: FloatMatrix, molar_volume: FloatVector, bulk: FloatMatrix)
 
 Return suspended volume fraction, number, diameter and total moles.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L55-L69)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L57-L71)
 
 ## particula.execution._discovery_trajectory.observe
 
@@ -96933,7 +96943,7 @@ def observe(state: FloatMatrix, spectra: FloatMatrix, masses: FloatVector, organ
 
 Observe gas and organic mass in kg/m³ and number per instrument bin.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L209-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_discovery_trajectory.py#L211-L233)
 
 ---
 
