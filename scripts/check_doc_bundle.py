@@ -159,13 +159,6 @@ def verify_wheel(wheel: Path, expected: dict) -> dict:
             raise ValueError(
                 "Documentation manifest differs from source hashes"
             )
-        for name, record in expected.items():
-            content = archive.read(DOC_PREFIX + name)
-            if (
-                len(content) != record["size_bytes"]
-                or hashlib.sha256(content).hexdigest() != record["sha256"]
-            ):
-                raise ValueError(f"Bundled documentation differs: {name}")
         metadata_name = next(
             n for n in names if n.endswith(".dist-info/METADATA")
         )
@@ -176,13 +169,13 @@ def verify_wheel(wheel: Path, expected: dict) -> dict:
             r["size_bytes"] for r in expected.values()
         ):
             raise ValueError("Documentation byte count differs")
-        verify_record(archive)
+        verify_record(archive, expected)
         if "particula_docs.py" not in names:
             raise ValueError("Missing lightweight documentation locator")
     return manifest
 
 
-def verify_record(archive: zipfile.ZipFile) -> None:
+def verify_record(archive: zipfile.ZipFile, expected_docs: dict) -> None:
     """Validate the full wheel RECORD including the added locator module."""
     names = archive.namelist()
     record_name = next(n for n in names if n.endswith(".dist-info/RECORD"))
@@ -193,10 +186,20 @@ def verify_record(archive: zipfile.ZipFile) -> None:
         if name == record_name:
             continue
         content = archive.read(name)
+        checksum = hashlib.sha256(content)
+        if name.startswith(DOC_PREFIX):
+            relative = name.removeprefix(DOC_PREFIX)
+            if relative in expected_docs:
+                record = expected_docs[relative]
+                if (
+                    len(content) != record["size_bytes"]
+                    or checksum.hexdigest() != record["sha256"]
+                ):
+                    raise ValueError(
+                        f"Bundled documentation differs: {relative}"
+                    )
         actual_digest = (
-            base64.urlsafe_b64encode(hashlib.sha256(content).digest())
-            .rstrip(b"=")
-            .decode()
+            base64.urlsafe_b64encode(checksum.digest()).rstrip(b"=").decode()
         )
         if digest != f"sha256={actual_digest}" or size != str(len(content)):
             raise ValueError(f"Invalid wheel RECORD: {name}")
@@ -323,75 +326,81 @@ def offline_runner(command, cwd=None, extra_environ=None):
     )
 
 
-def check(wheel: Path, sdist: Path, source: Path) -> dict:
-    """Verify published artifacts and an offline, Git-free rebuilt wheel."""
+def rebuild_and_verify(
+    sdist: Path,
+    source: Path,
+    root: Path,
+    sources: dict,
+    expected: dict,
+    manifest: dict,
+) -> Path:
+    """Build from the offline source archive and verify the resulting wheel."""
     import build
 
+    extracted = root / "source"
+    extracted.mkdir()
+    with tarfile.open(sdist) as archive:
+        archive.extractall(extracted, filter="data")
+    (project,) = extracted.iterdir()
+    actual_docs = {
+        p.relative_to(project / "docs").as_posix()
+        for p in (project / "docs").rglob("*")
+        if p.is_file()
+    }
+    if (
+        (project / ".git").exists()
+        or actual_docs != set(sources)
+        or hashes(project) != sources
+        or (project / "website/examples.json").read_bytes()
+        != (source / "website/examples.json").read_bytes()
+    ):
+        raise ValueError("Source archive differs from documentation sources")
+    for name in ("_particula_build.py", "particula_docs.py"):
+        if not (project / name).is_file():
+            raise ValueError(f"Source archive lacks build input: {name}")
+    before = {
+        str(p.relative_to(project)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in project.rglob("*")
+        if p.is_file()
+    }
+    rebuilt = Path(
+        build.ProjectBuilder(project, runner=offline_runner).build(
+            "wheel", root / "rebuilt"
+        )
+    )
+    after = {
+        str(p.relative_to(project)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in project.rglob("*")
+        if p.is_file()
+    }
+    if before != after:
+        raise ValueError("Building a wheel changed the source archive tree")
+    if verify_wheel(rebuilt, expected) != manifest:
+        raise ValueError("Direct and sdist-built documentation differ")
+    return rebuilt
+
+
+def check(wheel: Path, sdist: Path, source: Path) -> dict:
+    """Verify published artifacts and an offline, Git-free rebuilt wheel."""
     sources = hashes(source)
     archives = study_archives(wheel, source)
     expected = {**sources, **archives}
     manifest = verify_wheel(wheel, expected)
     with tempfile.TemporaryDirectory(prefix="particula-docs-check-") as temp:
         root = Path(temp)
-        extracted = root / "source"
-        extracted.mkdir()
-        with tarfile.open(sdist) as archive:
-            archive.extractall(extracted, filter="data")
-        (project,) = extracted.iterdir()
-        actual_docs = {
-            p.relative_to(project / "docs").as_posix()
-            for p in (project / "docs").rglob("*")
-            if p.is_file()
-        }
-        if (
-            (project / ".git").exists()
-            or actual_docs != set(sources)
-            or hashes(project) != sources
-            or (project / "website/examples.json").read_bytes()
-            != (source / "website/examples.json").read_bytes()
-        ):
-            raise ValueError(
-                "Source archive differs from documentation sources"
-            )
-        for name in ("_particula_build.py", "particula_docs.py"):
-            if not (project / name).is_file():
-                raise ValueError(f"Source archive lacks build input: {name}")
-        before = {
-            str(p.relative_to(project)): hashlib.sha256(
-                p.read_bytes()
-            ).hexdigest()
-            for p in project.rglob("*")
-            if p.is_file()
-        }
-        rebuilt = Path(
-            build.ProjectBuilder(project, runner=offline_runner).build(
-                "wheel", root / "rebuilt"
-            )
-        )
-        after = {
-            str(p.relative_to(project)): hashlib.sha256(
-                p.read_bytes()
-            ).hexdigest()
-            for p in project.rglob("*")
-            if p.is_file()
-        }
-        if before != after:
-            raise ValueError("Building a wheel changed the source archive tree")
-        if verify_wheel(rebuilt, expected) != manifest:
-            raise ValueError("Direct and sdist-built documentation differ")
         direct, from_sdist = root / "direct", root / "sdist"
         direct.mkdir()
         from_sdist.mkdir()
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            installs = [
-                pool.submit(install_and_check, candidate, directory, expected)
-                for candidate, directory in (
-                    (wheel, direct),
-                    (rebuilt, from_sdist),
-                )
-            ]
-        for install in installs:
-            info = install.result()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            direct_check = pool.submit(
+                install_and_check, wheel, direct, expected
+            )
+            rebuilt = rebuild_and_verify(
+                sdist, source, root, sources, expected, manifest
+            )
+            rebuilt_info = install_and_check(rebuilt, from_sdist, expected)
+            direct_info = direct_check.result()
+        for info in (direct_info, rebuilt_info):
             if info["version"] != manifest["version"]:
                 raise ValueError("Installed locator version mismatch")
     return {

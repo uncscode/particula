@@ -115,7 +115,7 @@ jobs:
       if: matrix.suite == 'execution'
       run: >-
         python -m pytest -p scripts.ci_test_timings
-        particula/execution particula/optics particula/dynamics/wall_loss/tests
+        particula/execution particula/optics particula/dynamics/wall_loss/tests/*_test.py
         -Werror -m "not slow and not performance" --durations=20
         --ci-timings="$RUNNER_TEMP/timings/execution.json" $COVERAGE_ARGS
 

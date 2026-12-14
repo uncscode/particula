@@ -74,6 +74,25 @@ def test_resolve_final_coagulation_state():
     assert np.all(updated_large_indices >= updated_small_indices)
 
 
+@pytest.mark.parametrize("seed", range(10))
+def test_coagulation_remaps_match_ordered_substitutions(seed):
+    """Repeated receivers, chains and cycles retain the sequential result."""
+    rng = np.random.default_rng(seed)
+    small = rng.integers(0, 24, size=64)
+    large = rng.integers(0, 24, size=64)
+    radii = rng.uniform(1, 10, 24)
+    expected = large.copy()
+    overlapping = sorted(set(small) & set(large), key=radii.__getitem__)
+    for particle in overlapping:
+        row = list(small).index(particle)
+        expected[expected == particle] = expected[row]
+
+    actual_small, actual_large = _final_coagulation_state(small, large, radii)
+    assert actual_small is small
+    assert actual_large is large
+    np.testing.assert_array_equal(actual_large, expected)
+
+
 def test_resolve_final_coagulation_state_large():
     """Test the resolve_final_coagulation_state function with a
     large number of particles.

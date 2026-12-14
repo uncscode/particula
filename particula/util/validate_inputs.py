@@ -23,6 +23,8 @@ def _reduce_mask(mask, reduction):
     """A single comparison already determines the reduction of a singleton."""
     if type(mask) is np.bool_ or (type(mask) is np.ndarray and mask.size == 1):
         return bool(mask)
+    if type(mask) is np.ndarray:
+        return mask.any() if reduction is np.any else mask.all()
     return reduction(mask)
 
 
@@ -146,20 +148,35 @@ def validate_inputs(dict_args):  # noqa: C901
     def decorator(func):  # noqa: C901
         sig = inspect.signature(func)
 
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            # Let Python enforce the wrapped call signature before validation.
+        names = tuple(sig.parameters)
+        ordinary = all(
+            p.kind == inspect.Parameter.POSITIONAL_OR_KEYWORD
+            for p in sig.parameters.values()
+        )
+
+        def arguments_for(args, kwargs):
+            # Complete ordinary calls have no defaults or ambiguity to resolve.
+            if ordinary:
+                if not args and kwargs.keys() == sig.parameters.keys():
+                    return kwargs
+                if not kwargs and len(args) == len(names):
+                    return dict(zip(names, args, strict=True))
             bound = sig.bind(*args, **kwargs)
             bound.apply_defaults()
+            return bound.arguments
+
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            arguments = arguments_for(args, kwargs)
             for name, comp in dict_args.items():
-                if name not in bound.arguments:
+                if name not in arguments:
                     raise ValueError(
                         "Invalid validation target "
                         f"'{name}' for function '{func.__name__}'."
                     )
-                if bound.arguments[name] is None:
+                if arguments[name] is None:
                     continue
-                value = np.asarray(bound.arguments[name])
+                value = np.asarray(arguments[name])
                 if comp == "positive":
                     validate_positive(value, name)
                     validate_finite(value, name)

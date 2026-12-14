@@ -784,16 +784,30 @@ def _final_coagulation_state(
     commons, small_common, large_common = np.intersect1d(
         small_indices, large_indices, return_indices=True
     )
-    # Sort particles by radius to resolve final states in the correct order
-    sorted_args = np.argsort(particle_radius[commons])
-    commons = commons[sorted_args]
-    small_common = small_common[sorted_args]
-    large_common = large_common[sorted_args]
+    if not commons.size:
+        return small_indices, large_indices
 
-    # Remap to the largest particle in common to resolve the final state
-    for i, common in enumerate(commons):
-        final_value = large_indices[small_common[i]]
-        remap_index = np.flatnonzero(large_indices == common)
-        large_indices[remap_index] = final_value
+    # A remap moves every occurrence of a destination together. Track those
+    # groups by their original labels, preserving the radius-ordered updates.
+    labels, groups = np.unique(large_indices, return_inverse=True)
+    parents = list(range(len(labels)))
 
+    def destination(group: int) -> int:
+        while parents[group] != group:
+            parents[group] = parents[parents[group]]
+            group = parents[group]
+        return group
+
+    order = np.argsort(particle_radius[commons])
+    sources = groups[large_common[order]].tolist()
+    targets = groups[small_common[order]].tolist()
+    for source, target in zip(sources, targets, strict=True):
+        parents[source] = destination(target)
+
+    resolved = np.fromiter(
+        (destination(i) for i in range(len(labels))),
+        dtype=np.intp,
+        count=len(labels),
+    )
+    large_indices[:] = labels[resolved[groups]]
     return small_indices, large_indices
