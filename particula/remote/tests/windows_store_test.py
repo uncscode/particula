@@ -104,7 +104,14 @@ def test_subst_recovery(client, script, monkeypatch, alias, root):
     short = Mock(return_value=r"C:\case\RUNSTO~1")
     monkeypatch.setattr(_local, "_windows_short_path", short)
     key = {"submission_id": "private-001"}
-    for spelling in (current["endpoint"], r"S:\runs", r"R:\other"):
+    for spelling in (
+        current["endpoint"],
+        r"S:\runs",
+        r"R:\other",
+        alias.replace("\\", "/./"),
+        alias.replace("\\", "//"),
+        alias.lower(),
+    ):
         assert (
             ComputeClient(spelling).request("lookup", **key)["error"]["code"]
             == "identity"
@@ -117,6 +124,11 @@ def test_subst_recovery(client, script, monkeypatch, alias, root):
         )
     query.assert_not_called()
     ref = recovered.request("lookup", **key)["result"]
+    for spelling in (alias.replace("\\", "/"), alias + "\\"):
+        assert ComputeClient(spelling).request("lookup", **key)["result"] == ref
+        assert not _local._legacy_windows_store(
+            {**legacy, "endpoint": spelling}, current, alias
+        )
     assert recovered.request("runs")["result"]["runs"] == [ref]
     assert (
         recovered.request("status", **_ids(ref))["result"]["state"] == "unknown"
@@ -165,6 +177,22 @@ def test_subst_recovery(client, script, monkeypatch, alias, root):
         )
         assert reply["error"]["code"] == "identity" and "result" not in reply
     assert before == snapshot()
+
+
+def test_subst_root_separators(monkeypatch):
+    """Keep the drive root and leave non-ordinary caller paths strict."""
+    monkeypatch.setattr(_local, "os", SimpleNamespace(name="nt"))
+    root = PureWindowsPath(r"C:\case")
+    for spelling in ("R:/", "R:\\", "R://"):
+        assert _local.configured_alias(spelling, root) == "R:\\"
+    for spelling in (
+        "R:",
+        "R:run/",
+        "R:/../runs/",
+        r"\\?\R:/runs",
+        r"\\.\R:/runs",
+    ):
+        assert _local.configured_alias(spelling, root) is None
 
 
 def test_subst_short_name_checks(monkeypatch):
