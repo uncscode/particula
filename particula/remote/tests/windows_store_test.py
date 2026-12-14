@@ -800,3 +800,61 @@ def test_compute_junction(client, script, monkeypatch, level):
         assert client.request("runs")["error"]["code"] == "integrity"
     reply = client.request("fetch", **ids)
     assert reply["error"]["code"] == "integrity"
+
+
+def test_legacy_windows_parent_analysis(client, script, monkeypatch):
+    """Read a checked alias as parent while writing a canonical child."""
+    from particula.remote.tests.conftest import spec
+
+    legacy = {**_plan.identity(client.root), "endpoint": r"C:\case\runs"}
+    current = {**legacy, "endpoint": r"C:\case\Runs"}
+    bootstrap = _local._BOOTSTRAP + "from particula.remote import _plan\n"
+
+    def bind(identity):
+        monkeypatch.setattr(_plan, "identity", lambda _: identity)
+        monkeypatch.setattr(_local, "identity", lambda _: identity)
+        monkeypatch.setattr(
+            _local,
+            "_BOOTSTRAP",
+            bootstrap + f"_plan.identity = lambda _: {identity!r}\n",
+        )
+
+    bind(legacy)
+    parent = _submit(client, script)
+    assert parent["state"] == "succeeded"
+    record = client.root / parent["run_id"] / "compute-run.json"
+    before = record.read_bytes()
+
+    bind(current)
+    windows = SimpleNamespace(
+        name="nt", path=os.path, lstat=lambda _: _info(5), environ=os.environ
+    )
+    monkeypatch.setattr(_local, "os", windows)
+    assert client.request("outputs", **_ids(parent))["ok"]
+    source = script.parent / "files/scale.py"
+    source.write_text(
+        "from pathlib import Path\n"
+        'Path("result.txt").write_bytes(Path("../parent/result.txt").read_bytes())\n'
+    )
+    job = json.loads(script.read_bytes())
+    job.update(
+        submission_id="legacy-analysis", entry_point=spec(source, "python")
+    )
+    script.write_text(json.dumps(job))
+    args = dict(job=script, **_ids(parent))
+    plan = client.request("plan", **args)["result"]
+    assert plan["parent"]["plan_sha256"] == parent["plan_sha256"]
+    approved = dict(**args, trust_script=True, plan_sha256=plan["plan_sha256"])
+    windows.lstat = lambda p: _info(6 if p.name == "runs" else 5)
+    denied = client.request("analyze", **approved)
+    assert denied["error"]["code"] == "identity", denied
+    assert not (client.root / _local.run_id(job["submission_id"])).exists()
+    windows.lstat = lambda _: _info(5)
+    reply = client.request("analyze", **approved)
+    assert reply["ok"], reply
+    child = reply["result"]
+    assert (
+        client.request("status", **_ids(child))["result"]["identity"] == current
+    )
+    assert (_attempt(client, child) / "work/result.txt").read_bytes() == b"10.0"
+    assert record.read_bytes() == before

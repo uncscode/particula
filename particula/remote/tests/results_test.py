@@ -1,5 +1,6 @@
 """Private foreground analysis, portable receipts and selective copies."""
 
+import hashlib
 import json
 import os
 import platform
@@ -205,6 +206,11 @@ def test_foreground(client, script, ssh_profile, monkeypatch):
     assert client.request("logs", **ids)["result"]["stderr"] == "note"
     monkeypatch.delenv("SSH_SCENARIO")
     child = _job(client, _analysis(script, 2), "ssh", ssh_profile, parent)
+    record = Path(parent["remote"]).parents[1] / "compute-run.json"
+    assert (
+        child["parent"]["reservation_sha256"]
+        == hashlib.sha256(record.read_bytes()).hexdigest()
+    )
     ids = dict(target="ssh", **_ids(child))
     assert "download" not in events.read_text()
     monkeypatch.setenv("SSH_SCENARIO", "interrupt")
