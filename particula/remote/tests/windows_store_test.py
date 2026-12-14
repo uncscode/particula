@@ -43,23 +43,27 @@ def test_windows_short_path(monkeypatch, result):
     )
 
 
+@pytest.mark.parametrize("prefix", ["", "\\\\?\\"], ids=["drive", "extended"])
 @pytest.mark.parametrize(
     ("state", "endpoint"),
     [
         ("unknown", r"C:\long directory\output runs"),
         ("failed", r"C:\long directory\output runs"),
         ("succeeded", r"C:\long directory\output runs"),
-        ("unknown", r"\\?\C:\Long Directory\Output Runs"),
+        ("unknown", r"\\?\c:\Long Directory\Output Runs"),
         ("succeeded", r"\\?\C:\long directory\output runs"),
         ("unknown", r"C:\LONGDI~1\output runs"),
+        ("unknown", r"\\?\C:\LONGDI~1\Output Runs"),
         ("failed", r"C:\Long Directory\OUTPUT~1"),
         ("succeeded", r"\\?\c:\longdi~1\OUTPUT~1"),
     ],
 )
-def test_legacy_windows_recovery(client, script, monkeypatch, state, endpoint):
+def test_legacy_windows_recovery(
+    client, script, monkeypatch, state, endpoint, prefix
+):
     """Recover real v1 records without changing their identity or approval."""
     legacy = {**_plan.identity(client.root), "endpoint": endpoint}
-    current = {**legacy, "endpoint": r"C:\Long Directory\Output Runs"}
+    current = {**legacy, "endpoint": prefix + r"C:\Long Directory\Output Runs"}
     with monkeypatch.context() as old:
         # Use the same legacy spelling in the supervisor and isolated runner.
         old.setattr(_plan, "identity", lambda _: legacy)
@@ -89,12 +93,17 @@ def test_legacy_windows_recovery(client, script, monkeypatch, state, endpoint):
     monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     monkeypatch.setattr(_local, "identity", lambda _: current)
     monkeypatch.setattr(_plan, "identity", lambda _: current)
-    windows = SimpleNamespace(name="nt", path=os.path, lstat=lambda _: _info(5))
+
+    def inspect(path):
+        assert path.anchor == prefix + "C:\\"
+        return _info(5)
+
+    windows = SimpleNamespace(name="nt", path=os.path, lstat=inspect)
     monkeypatch.setattr(_local, "os", windows)
 
     def short_path(root):
         assert root == current["endpoint"]
-        return r"C:\LONGDI~1\OUTPUT~1"
+        return prefix + r"C:\LONGDI~1\OUTPUT~1"
 
     monkeypatch.setattr(_local, "_windows_short_path", short_path)
     key = {"submission_id": "private-001"}
@@ -203,10 +212,23 @@ def test_windows_nonlocal_and_alias_paths(monkeypatch):
     probe = Mock(side_effect=AssertionError("unexpected path probe"))
     windows = SimpleNamespace(name="nt", path=os.path, lstat=probe)
     monkeypatch.setattr(_local, "os", windows)
-    monkeypatch.setattr(_local, "_windows_short_path", lambda _: None)
+    monkeypatch.setattr(_local, "_windows_short_path", probe)
     for endpoint in (
         r"\\host\share\Runs",
-        r"\\?\C:\Runs",
+        r"\\?\UNC\host\share\Runs",
+        r"\\?\GLOBALROOT\Device\Runs",
+        r"\\?\Volume{123}\Runs",
+        r"\\.\C:\Runs",
+        r"\\?\\\?\C:\Runs",
+        r"\\?\C:Runs",
+        r"\\?\C:\.\Runs",
+        r"\\?\C:\tmp\..\Runs",
+        r"\\?\C:\\Runs",
+        r"\\?\C:\Runs.",
+        "\\\\?\\C:\\Runs ",
+        r"\\?\C:\Runs:stream",
+        r"\\?\C:\NUL\Runs",
+        r"\\?\C:/Runs",
         r"C:Runs",
         r"\Runs",
         "Runs",
@@ -218,6 +240,10 @@ def test_windows_nonlocal_and_alias_paths(monkeypatch):
     assert _local._legacy_windows_store(
         {"endpoint": r"\\?\C:\Runs"}, {"endpoint": r"C:\Runs"}
     )
+    assert _local._legacy_windows_store(
+        {"endpoint": r"C:\Runs"}, {"endpoint": r"\\?\C:\Runs"}
+    )
+    monkeypatch.setattr(_local, "_windows_short_path", lambda _: None)
     for endpoint in (
         r"C:\tmp\..\runs",
         r"C:\alias",
