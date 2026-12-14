@@ -482,6 +482,7 @@ def _recover(
             in (
                 "complete",
                 "exporting",
+                "export_blocked",
                 "publishing",
                 "journaled",
                 "unpublished",
@@ -544,7 +545,7 @@ def _resume_export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
 def _uncertain(status: dict) -> bool:
     """Do not infer death from a lost SSH command or a missing receipt."""
     return (
-        status["phase"] in ("running", "journaled")
+        status["phase"] in ("running", "export_blocked", "journaled")
         and status["state"] == "unknown"
         and status.get("transport_status") != 0
     )
