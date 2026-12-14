@@ -147,7 +147,9 @@ def _report(
     publishing = status["phase"] == "publishing"
     if publishing or status["retention"] == "verified_local":
         try:
-            manifest = _colab_transfer.verify_local(run, status, attempt)
+            manifest = _colab_transfer.verify_local(
+                run, status, attempt, recover=persist_recovery
+            )
         except ComputeError as error:
             status = {
                 **status,
@@ -170,6 +172,29 @@ def _report(
     elif outputs:
         status = {**status, "evidence_error": "integrity"}
 
+    return _reference(root, status)
+
+
+def _status_failure(root: Path, status: dict) -> dict:
+    """Retain recovery instructions when a reserved update cannot be saved."""
+    return _reference(
+        root,
+        {
+            **_evidence.identifiers(status),
+            "submission_id": status["submission_id"],
+            "owned": status["owned"],
+            "deadline": status["deadline"],
+            "cleanup": status["cleanup"],
+            "cleanup_error": status.get("cleanup_error"),
+            "state": "unknown",
+            "retention": "unverified",
+            "status_error": "local_io",
+            "error": "local_io",
+        },
+    )
+
+
+def _reference(root: Path, status: dict) -> dict:
     args = shlex.join(
         [
             "--target",
@@ -267,7 +292,19 @@ def _allocate(cli: Colab, status: dict, attempt: Path) -> None:
         "Cannot identify new assignment",
         "identity",
     )
-    _bind(attempt, status, rows[0]["endpoint"])
+    endpoint = name(rows[0]["endpoint"])
+    try:
+        _bind(attempt, status, endpoint)
+    except OSError:
+        if not status["endpoint"]:
+            # A failed binding write must not strand a known owned VM.
+            # Do not persist a selector without its immutable binding.
+            status["endpoint"] = endpoint
+            try:
+                _attempt_release(cli, status)
+            finally:
+                status["endpoint"] = None
+        raise
 
 
 def _gone(status: dict, usage: dict) -> None:
@@ -345,6 +382,29 @@ def _attempt_release(cli: Colab, status: dict) -> None:
         )
 
 
+def _settle_pending(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
+    """Only check proof before teardown if it could justify keeping the VM."""
+    if (
+        run["keep_session"]
+        and not status.get("cleanup_error")
+        and (status["phase"] == "publishing" or status["state"] == "succeeded")
+        and time.time() < status["deadline"] - cli.profile["cleanup_s"]
+    ):
+        try:
+            _colab_transfer.verify_local(run, status, attempt, recover=True)
+        except ComputeError:
+            _attempt_release(cli, status)
+            return
+        status.update(
+            phase="complete",
+            state="succeeded",
+            retention="verified_local",
+            error=None,
+        )
+    # Check the clock again after potentially expensive local verification.
+    _finish(cli, run, status, attempt)
+
+
 def _recover(
     cli: Colab, run: dict, status: dict, attempt: Path, confirm_gone: bool
 ) -> None:
@@ -363,7 +423,7 @@ def _recover(
         and status["cleanup"] == "pending"
         and (prelaunch or status["phase"] in ("complete", "publishing"))
     ):
-        _finish(cli, run, status, attempt)
+        _settle_pending(cli, run, status, attempt)
         return
     cutoff = status["deadline"] - cli.profile["cleanup_s"]
     now = time.time()
@@ -395,13 +455,10 @@ def _resume_export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
     failure = None
     try:
         _colab_transfer.export(cli, run, status, attempt)
-    except (
-        ValueError,
-        OSError,
-        KeyError,
-        TypeError,
-        RecursionError,
-    ) as error:
+    except OSError:
+        status["error"] = "local_io"
+        raise
+    except (ValueError, KeyError, TypeError, RecursionError) as error:
         status["error"] = (
             error.code if isinstance(error, ComputeError) else "integrity"
         )
@@ -490,7 +547,10 @@ def _operate(
                 raise
         cli.until = status["deadline"] - profile["cleanup_s"]
         _colab_transfer.export(cli, run, status, attempt)
-    except (ValueError, OSError, KeyError, TypeError, RecursionError) as error:
+    except OSError:
+        status["error"] = "local_io"
+        raise
+    except (ValueError, KeyError, TypeError, RecursionError) as error:
         status["error"] = (
             error.code if isinstance(error, ComputeError) else "integrity"
         )
@@ -553,7 +613,10 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
         usage = cli.inspect(profile["attach"])
         _check_deadline(profile)
         run, status, attempt = _reserve(root, proposal, usage)
-        _operate(cli, run, status, attempt, paths)
+        try:
+            _operate(cli, run, status, attempt, paths)
+        except OSError:
+            return _status_failure(root, status)
         return _report(root, run, status, attempt)
 
 
@@ -620,8 +683,15 @@ def dispatch(
     if operation == "outputs":
         return _report(root, run, status, attempt, outputs=True)
     if operation in ("reconcile", "release"):
-        with _exclusive(root):
-            run, status, attempt = _load(root, key)
+        return _control(root, key, operation, args)
+    return _report(root, run, status, attempt)
+
+
+def _control(root: Path, key: str, operation: str, args: dict) -> dict:
+    """Retain the reserved reference if a recovery update fails."""
+    with _exclusive(root):
+        run, status, attempt = _load(root, key)
+        try:
             cli = Colab(run["profile"])
             if operation == "release":
                 require(
@@ -635,8 +705,13 @@ def dispatch(
                 _attempt_release(cli, status)
             else:
                 _recover(
-                    cli, run, status, attempt, args.get("confirm_gone", False)
+                    cli,
+                    run,
+                    status,
+                    attempt,
+                    args.get("confirm_gone", False),
                 )
             write(attempt / "status.json", status)
             return _report(root, run, status, attempt, persist_recovery=True)
-    return _report(root, run, status, attempt)
+        except OSError:
+            return _status_failure(root, status)
