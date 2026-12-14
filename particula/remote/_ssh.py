@@ -411,7 +411,7 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
         write(attempt / "status.json", status)
     logs = attempt / "diagnostics.json"
     try:
-        if "completion_sha256" not in status or present(logs):
+        if "completion_sha256" not in status:
             return
         completion = read(attempt / "completion.json")
         expected = completion["diagnostics_sha256"]
@@ -422,14 +422,41 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
             or _evidence.identifiers(completion) != _evidence.identifiers(run)
         ):
             return
-        records = _control(run, "inspect")
-        if digest(records["completion.json"]) != status["completion_sha256"]:
-            return
-        with TemporaryDirectory(dir=attempt) as scratch:
-            staged = Path(scratch) / logs.name
-            write(staged, records[logs.name])
-            if _colab_transfer._valid_diagnostics(staged, run, expected):
-                logs.hardlink_to(staged)
+        # A worker pins the digest but not the length. After a crash the
+        # local size only selects a journal. Recovery still checks the hash,
+        # staging directory and inode before releasing a second link.
+        record = None
+        if present(logs):
+            size = regular(logs).stat().st_size
+            if size > 131072:  # Bound hashing as in _valid_diagnostics.
+                return
+        else:
+            records = _control(run, "inspect")
+            if (
+                digest(records["completion.json"])
+                != status["completion_sha256"]
+            ):
+                return
+            record = records[logs.name]
+            size = len(_json_bytes(record))
+
+        def receive(_: str, staged: Path) -> None:
+            if not isinstance(record, dict):
+                raise ComputeError("integrity", "Invalid log record")
+            write(staged, record)
+            require(
+                _colab_transfer._valid_diagnostics(staged, run, expected),
+                "Invalid logs",
+                "integrity",
+            )
+
+        item = {
+            "path": logs.name,
+            "sha256": expected,
+            "bytes": size,
+            "completion_sha256": status["completion_sha256"],
+        }
+        _results._publish(attempt, attempt, item, receive, overwrite=False)
     except (
         ValueError,
         OSError,
