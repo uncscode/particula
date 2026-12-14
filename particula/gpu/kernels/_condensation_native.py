@@ -226,6 +226,7 @@ def reduce_finalized(
     gas_delta[box, g] = delta
 
 
+@no_type_check
 @wp.kernel
 def energy_transfer(
     total: Any,
@@ -235,9 +236,13 @@ def energy_transfer(
     concentration: Any,
     volume: Any,
     kind: wp.int32,
+    failure: wp.array(dtype=wp.int32),
 ) -> None:
-    """Write signed extensive energy in J in full gas order."""
-    box, g = wp.tid()  # type: ignore[misc]
+    """Write signed extensive energy in J for a successful transfer."""
+    if failure:
+        if failure[0] != 0:
+            return
+    box, g = wp.tid()
     p = gas_to_particle[g]
     delta = wp.float64(0.0)
     if p >= 0:

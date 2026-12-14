@@ -201,6 +201,33 @@ def test_multivapor_fixed_step_modes_match_cpu_and_conserve(
             np.testing.assert_allclose(after, before, rtol=1e-12, atol=1e-28)
 
 
+@pytest.mark.parametrize("reduction", ["serial", "chunked"])
+@pytest.mark.parametrize("mode", ["reference", "optimized", "mixed_precision"])
+def test_failed_step_does_not_reuse_latent_energy(device, reduction, mode):
+    """A queued failure must not turn the last transfer into new energy."""
+    # Two mapped vapors exercise the general reduction even on small CUDA
+    # boxes. No unmapped lane forces the transfer buffer to be cleared.
+    base, strategy = _multivapor_case(n_mat=2, n_vol=2, latent=True)
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    with process.prepare(
+        base, time_step=2e-4, device=device, condensation_reduction=reduction
+    ) as sim:
+        if device != "cpu":
+            sim.capture()
+        sim.step()
+        sim.synchronize()
+        call = sim._bindings["condensation"].prepared
+        assert np.any(call.energy_transfer.numpy() != 0.0)
+        # Simulate a preceding operation latching a device error before the
+        # second step. Read the scratch directly because diagnostics fault.
+        with sim._scope():
+            sim._device_failure.fill_(100)
+        sim.step()
+        with pytest.raises(ValueError, match="failure 100"):
+            sim.synchronize()
+        np.testing.assert_array_equal(call.energy_transfer.numpy(), 0.0)
+
+
 def test_gpu_fixed_step_equilibrium_evaporation_and_restart_guards(device):
     """Verify near-equilibrium sign reversal, full evaporation, and mode guard."""
     # 1) Kelvin sign reversal: small droplets evaporate while large grow.

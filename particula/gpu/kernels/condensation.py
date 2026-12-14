@@ -1,46 +1,21 @@
-"""GPU condensation kernels and orchestration utilities.
+"""GPU kernels for fixed-step gas–particle mass transfer.
 
-This module composes condensation ``@wp.func`` building blocks into end-to-end
-kernels and provides the high-level ``condensation_step_gpu`` API. The private
-Inventory finalization inventory finalizer is direct-test-only: it accepts an
-already partitioning-gated raw
-proposal, bounds and finalizes it, and mutates particle masses and inventory
-finalization scratch
-sidecars without coupling gas. The public step performs that coupling after
-each finalized inventory finalization transfer.
+``condensation_step_gpu`` advances four equal substeps. Each uses the current
+particle masses and gas concentrations, excludes inactive slots and disabled
+species, limits evaporation to particle mass and uptake to available vapor,
+then applies the same transfer to both reservoirs. Optimized kernels reuse
+pure vapor pressures and carrier-gas properties across the four substeps.
 
-Tagged native calls require an explicit ``CondensationSpeciesBinding``.
-Particle-material arrays retain full composition; gas properties, partitioning,
-limiting reductions and energy outputs retain full gas order. Resolved counts
-use N/V for gas density coupling and raw N for extensive energy. Discrete PMF
-uses stored density and requires V=1. GPU PDF and untagged populations are
-unsupported; both reject before scientific execution.
+An explicit ``CondensationSpeciesBinding`` maps particle materials to gases.
+Transfer arrays use material order. Gas properties, reductions and energy
+outputs use full gas order. For resolved particles, gas concentrations use
+counts divided by box volume and extensive energy uses counts. Discrete PMF
+requires unit volume. PDF and untagged populations are unsupported.
 
-Entry-point validation accepts scalar direct inputs, explicit ``(n_boxes,)``
-Warp arrays, or a ``WarpEnvironmentData`` container. Aggregate preflight,
-including supplied ``CondensationScratchBuffers`` metadata, completes before
-fallback allocation, vapor-pressure refresh, or mutation of caller-owned
-State. Physical validation may launch scans and read private status flags.
-Private preparation freezes the exact validated primary
-arrays, supplied sidecars, and resolved fallback storage for a subsequent
-device-only enqueue. A required keyword-only ``ThermodynamicsConfig`` then
-executes exactly four equal substeps. Each substep refreshes the caller-owned
-pure-vapor-pressure buffer, updates box-level environment properties, proposes
-transfer from current particle and gas state, proposal gating-gates disabled
-species and
-zero-concentration slots, finalizes the inventory-limited applied transfer,
-updates particle mass and gas concentration, and accumulates the finalized
-whole-call total. Float32 temperatures are cast to a step-owned float64 device
-buffer for refresh. Latent heat, when supplied, corrects each fixed substep.
-An optional caller-owned energy-transfer output records signed whole-call
-finalized-transfer energy on the active device, while thermal-work remains
-validated caller-owned state reserved for later work.
-
-Private prepared calls preserve this validation ordering, normalization, and
-fallback allocation during setup; retained-reference enqueue performs no
-Validation, allocation, readback, transfer, synchronization, lookup, rebinding,
-or reset. Rejection is pre-writer; rollback is not promised after a writer
-launches.
+Preparation validates the inputs and binds caller-owned arrays and fallback
+storage. Device validation may read back status flags. Enqueue reuses the
+bound arrays. A failed preflight leaves caller state unchanged. Once device
+writes begin, callers needing rollback must retain a snapshot.
 """
 
 # pyright: basic
@@ -175,28 +150,17 @@ class CondensationActivitySurfaceConfig:
 class CondensationScratchBuffers:
     """Own reusable stable-shape buffers for a condensation-step update.
 
-    This concrete-module-only sidecar is intentionally not exported. Every
-    non-``None`` field is a caller-owned, active-device ``wp.float64`` array
-    whose shape must remain stable: transfer fields have shape
-    ``(n_boxes, n_particles, n_species)``, property fields have shape
-    ``(n_boxes,)``, and inventory finalization-only limiting sidecars have shape
-    ``(n_boxes, n_gas)``. Native ``n_species`` is particle-material width and
-    ``n_gas`` is complete gas width and may differ from material width.
-    Fields may be omitted independently; omitted fields are
-    step-local fallback allocations, while successful calls preserve every
-    supplied object's identity. Transfer roles are deliberately separate: work
-    retains the gated raw proposal from the final substep, while total records
-    the applied transfer over the complete four-substep step.
+    Each supplied array must be an active-device ``wp.float64`` array.
+    Transfer buffers use particle-material order with shape
+    ``(n_boxes, n_particles, n_species)``. Box properties have shape
+    ``(n_boxes,)``. Demand, release and scale use gas order with shape
+    ``(n_boxes, n_gas)``. The gas and material widths may differ.
 
-    Each call performs four fixed updates. The total buffer is cleared once
-        after preflight and accumulates the inventory-limited, inventory-limited
-        transfer applied in each substep; a supplied ``total_mass_transfer`` is
-        returned by identity.
-    Callers must keep supplied arrays alive and unmodified until launched work
-    completes, and may reuse them only after a successful completion. Complete
-    supplied-field metadata validation precedes allocation, environment
-    normalization, refresh, launch, and mutation, so a validation failure
-    leaves caller-owned state unchanged.
+    Preparation validates supplied storage and allocates missing fields.
+    Keep supplied arrays alive and unmodified until execution completes.
+    After a successful call, work holds the last gated proposal and total
+    holds the sum of applied transfers across the four substeps. A supplied
+    total buffer is returned by identity.
 
     Attributes:
         work_mass_transfer: Optional caller-owned work-transfer array with
@@ -207,18 +171,10 @@ class CondensationScratchBuffers:
             array with shape ``(n_boxes,)`` [Pa·s].
         mean_free_path: Optional caller-owned per-box mean-free-path array with
             shape ``(n_boxes,)`` [m].
-        positive_mass_transfer_demand: Optional inventory finalization-only
-            per-box, per-species
-            reduction storage. Proposal gating validates but does not read or
-            write it.
-        negative_mass_transfer_release: Optional inventory finalization-only
-            per-box, per-species
-            reduction storage. Proposal gating validates but does not read or
-            write it.
-        positive_mass_transfer_scale: Optional inventory finalization-only
-            per-box, per-species
-            scale storage. Proposal gating validates but does not read or write
-            it.
+        positive_mass_transfer_demand: Total proposed uptake per gas [kg/m³].
+        negative_mass_transfer_release: Vapor released by evaporation [kg/m³].
+        positive_mass_transfer_scale: Fraction of proposed uptake allowed by
+            the gas inventory, dimensionless.
     """
 
     work_mass_transfer: Any | None = None
@@ -234,13 +190,9 @@ class CondensationScratchBuffers:
 class _PreparedCondensationCall:
     """Retain validated state and device operations for one enqueue.
 
-    Setup owns validation, normalization, and fallback allocation. The enqueue
-    phase reuses these retained references for its four device substeps without
-    validation, allocation, readback, transfer, synchronization, lookup,
-    rebinding, or reset. The record is private because it captures
-    implementation-specific Warp callables and scratch layouts rather than a
-    public execution protocol. Rejection is pre-writer; rollback is not promised
-    after a writer launches.
+    Setup validates inputs, normalizes the environment and allocates missing
+    buffers. Enqueue uses the retained device arrays for all four substeps.
+    Rebinding a container attribute after setup leaves these references intact.
 
     Attributes:
         particles: Validated resident Warp particle container returned by
@@ -1342,8 +1294,8 @@ def _reduce_inventory_candidates_kernel(
 
     Args:
         candidate: Bounded, already gated transfer proposal [kg].
-        concentration: Particle number concentrations ``(n_boxes, n_particles)``
-            [1/m^3].
+        population: Particle counts with shape ``(n_boxes, n_particles)``.
+        volume: Represented volume per box [m³], shape ``(n_boxes,)``.
         demand: Output positive transfer demand ``(n_boxes, n_species)``
             [kg/m^3].
         release: Output evaporation release ``(n_boxes, n_species)`` [kg/m^3].
@@ -1683,9 +1635,7 @@ def _validate_p2_primary_values_kernel(
     gas_concentration: Any,
     invalid: Any,
 ) -> None:
-    """Record invalid primary inventory finalization state without changing
-    caller data.
-    """
+    """Flag invalid particle masses, counts or gas concentrations."""
     box_idx, species_idx = wp.tid()  # type: ignore[misc]
     gas_value = gas_concentration[box_idx, species_idx]
     if not wp.isfinite(gas_value) or gas_value < 0.0:
@@ -1702,7 +1652,7 @@ def _validate_p2_primary_values_kernel(
 @wp.kernel  # pragma: no cover - device kernels execute outside Python coverage
 # type: ignore[misc]
 def _validate_p2_proposal_values_kernel(proposal: Any, invalid: Any) -> None:
-    """Record a non-finite freshly generated proposal gating proposal."""
+    """Flag nonfinite values in the gated transfer proposal."""
     box_idx, particle_idx = wp.tid()  # type: ignore[misc]
     for species_idx in range(proposal.shape[2]):
         if not wp.isfinite(proposal[box_idx, particle_idx, species_idx]):
@@ -1728,9 +1678,7 @@ def _validate_p2_commit_values_kernel(
     gas_delta: Any,
     invalid: Any,
 ) -> None:
-    """Record invalid prospective inventory finalization values before mutating
-    public state.
-    """
+    """Flag invalid mass, transfer or gas values before committing them."""
     box_idx, species_idx = wp.tid()  # type: ignore[misc]
     updated_gas = (
         gas_concentration[box_idx, species_idx]
@@ -1762,9 +1710,7 @@ def _validate_p2_primary_state(
     dimensions: tuple[int, int, int],
     device: Any,
 ) -> None:
-    """Validate finite, non-negative primary inventory finalization state before
-    launch.
-    """
+    """Require finite, nonnegative particle and gas inventories."""
     n_boxes, _, n_species = dimensions
     if not getattr(device, "is_cuda", False):
         values = (
@@ -1805,9 +1751,7 @@ def _validate_p2_primary_state(
 def _validate_p2_proposal_finiteness(
     proposal: Any, dimensions: tuple[int, int, int], device: Any
 ) -> None:
-    """Validate a freshly written proposal gating proposal immediately before
-    inventory finalization mutation.
-    """
+    """Reject nonfinite gated proposals before applying inventory limits."""
     if not getattr(device, "is_cuda", False):
         if not np.all(np.isfinite(_read_float64_array(proposal))):
             raise ValueError("gated_mass_transfer must be finite")
@@ -1848,9 +1792,7 @@ def _validate_p2_commit_values(
     gas_delta: Any,
     device: Any,
 ) -> None:
-    """Validate every prospective inventory finalization state value before its
-    first commit.
-    """
+    """Validate the proposed particle, transfer and gas updates."""
     if not getattr(device, "is_cuda", False):
         masses = _read_float64_array(particles.masses)
         transfers = _read_float64_array(finalized)
@@ -1893,9 +1835,7 @@ def _validate_p2_sidecar_ownership(
     scale: Any | None,
     protected_arrays: tuple[tuple[str, Any | None], ...],
 ) -> None:
-    """Reject inventory finalization reduction sidecars overlapping protected or
-    peer storage.
-    """
+    """Reject reduction buffers that overlap each other or protected arrays."""
     sidecars = (
         ("positive_mass_transfer_demand", demand),
         ("negative_mass_transfer_release", release),
@@ -2109,33 +2049,23 @@ def _finalize_inventory_limited_mass_transfer(
 ) -> Any:
     """Finalize a pre-gated proposal under particle and gas inventory limits.
 
-    This private, direct-test-only inventory finalization primitive first bounds
-    evaporation by
-    owned particle mass. It then limits concentration-weighted positive uptake
-    for each box and species to gas inventory plus permitted evaporation
-    release. It mutates particle masses and any supplied inventory finalization
-    sidecars, but
-    deliberately does not mutate ``gas.concentration``. This primitive accepts
-    explicitly discrete counts and equal particle/gas lanes.
-    The public mapped step owns its separate gas coupling and supports resolved
-    counts with volume normalization.
+    This test helper accepts discrete counts and matching particle and gas
+    lanes. It caps evaporation at the available particle mass, then limits
+    uptake to the initial gas inventory plus released vapor. It updates
+    particle masses and reduction scratch while leaving gas unchanged.
+    The public step also couples gas and handles resolved particle counts.
 
     Args:
         particles: GPU particle data with float64 masses and concentrations.
         gas: GPU gas data whose concentration supplies read-only inventory.
         gated_mass_transfer: Float64 ``(n_boxes, n_particles, n_species)``
-            proposal [kg] already partitioning-gated for partitioning and
-            inactive slots.
-        scratch_buffers: Optional validated scratch sidecar. Only its inventory
-            finalization demand,
-            release, and scale fields are resolved or mutated.
-        energy_transfer: Optional public-step energy output to protect from
-            inventory finalization
-            sidecar aliasing. It is never read or written by this helper.
+            proposal [kg] with disabled species and inactive slots zeroed.
+        scratch_buffers: Optional storage for demand, release and scale.
+        energy_transfer: Optional energy output protected from aliasing with
+            scratch buffers. The helper leaves this output untouched.
 
     Returns:
-        New float64 finalized applied-transfer array matching particle masses
-        [kg].
+        Applied transfer [kg] in a new float64 array shaped like the masses.
 
     Raises:
         ValueError: If physical inputs are invalid, buffers have incompatible
@@ -2368,7 +2298,6 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     """Validate and bind a fixed four-substep condensation device call.
 
     Args:
-        reduction: Slot summation mode (auto, serial, chunked).
         particles: GPU-resident particle data.
         gas: GPU-resident gas data.
             ``gas.partitioning`` must be an active-device binary ``wp.int32``
@@ -2394,50 +2323,27 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             ``None``.
         thermodynamics: Required caller-owned, device-local thermodynamic
             sidecar with model arrays matching the ordered gas species.
-        activity_surface: Optional frozen caller-owned sidecar with device-local
-            ``wp.float64`` per-species arrays. It enables ideal or kappa
-            activity only for ``water_species_index``; non-water species retain
-            unit activity. Static tension uses the current condensing-species
-            index, while weighted tension uses one particle-wide value. ``None``
-            uses unit activity and material-indexed static tension.
-        scratch_buffers: Optional frozen caller-owned buffers. Supplied
-            transfer fields have shape ``(n_boxes, n_particles, n_species)``;
-            supplied property fields have shape ``(n_boxes,)``. Every supplied
-            field must be active-device ``wp.float64``. Fields may be omitted
-            independently and use step-local fallback allocation. A supplied
-            total transfer buffer is returned by identity. Work retains the
-            final partitioning-gated raw proposal; total accumulates
-            inventory-limited applied
-            transfers. Inventory finalization limiting sidecars have shape
-            ``(n_boxes, n_gas)``, validate before launch, and are reused by
-            all four inventory finalization finalization cycles.
-            validation is performed before allocation or mutation. Arrays must
-            remain alive and unmodified until launched work completes and may
-            be reused only after a successful completion.
-        latent_heat: Optional caller-owned per-species latent heat [J/kg] as an
-            active-device ``wp.float64`` array shaped ``(n_species,)``. When
-            supplied, it is consumed in every fixed substep; zero entries use
-            the exact isothermal rate path.
-        energy_transfer: Optional caller-owned, active-device ``wp.float64``
-            write-only energy output [J] shaped ``(n_boxes, n_gas)``. It
-            requires valid ``latent_heat``. After successful preflight, the
-            same buffer is cleared and overwritten with signed whole-call
-            finalized applied transfer times per-species ``latent_heat``;
-            callers may reuse it on a later successful call. Its existing
-            contents, including stale NaN/Inf, are deliberately not validated
-            because it is output-only diagnostic storage. It is not returned as
-            a third tuple item.
-        thermal_work: Optional caller-owned per-species thermal-work sidecar
-            [J/kg] as an active-device ``wp.float64`` array shaped
-            ``(n_species,)``. It is validated but deferred and unused thermal
-            correction state;
-            this step does not allocate, initialize, modify, or consume it.
+        activity_surface: Optional device-local activity and surface-tension
+            configuration. Omission selects unit activity and static tension.
+        scratch_buffers: Optional ``CondensationScratchBuffers`` retained by
+            identity. Keep supplied arrays alive and unmodified until the
+            launch completes.
+        latent_heat: Optional gas-ordered latent heat [J/kg], shape
+            ``(n_gas,)``. A zero entry uses the isothermal rate for that gas.
+        energy_transfer: Optional write-only energy output [J] with shape
+            ``(n_boxes, n_gas)``. Requires ``latent_heat``. The previous
+            contents are ignored, including nonfinite values.
+        thermal_work: Optional gas-ordered workspace [J/kg] with shape
+            ``(n_gas,)``. Validated and reserved for future use.
         species_binding: Explicit native gas/material map pinned to these exact
             carriers. Native transport/thermal arrays and reductions use full
             gas width; activity/surface arrays and transfers use material width.
             Native energy weights applied transfers by counts (density times
             unit volume for PMF). Untagged calls reject; this binding is
             required.
+        reduction: Sum slots using ``"auto"``, ``"serial"`` or ``"chunked"``.
+        algorithm_mode: Select ``"optimized"``, ``"reference"`` or
+            ``"mixed_precision"``.
 
     Returns:
         Private prepared call retaining validated inputs, resolved device
@@ -2466,7 +2372,7 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             field.
         ValueError: If ``latent_heat`` or ``thermal_work`` is not a finite,
             non-negative active-device ``wp.float64`` array shaped
-            ``(n_species,)``. Latent heat above ``1e9`` J/kg is also rejected
+            ``(n_gas,)``. Latent heat above ``1e9`` J/kg is also rejected
             before launch to prevent non-isothermal arithmetic overflow.
         ValueError: If ``energy_transfer`` is supplied without valid
             ``latent_heat`` or lacks active-device ``wp.float64``
@@ -2482,67 +2388,16 @@ def _prepare_condensation_step_gpu(  # noqa: C901
         Callers requiring rollback must retain or restore pre-call snapshots of
         both fields and of caller-owned output buffers.
 
-        Exactly four equal substeps run for every valid timestep. The returned
-        transfer buffer accumulates the inventory-limited applied transfer from
-        all
-        four substeps. A supplied scratch work buffer holds only the final
-        gated raw proposal. Each proposal is zeroed before application for
-        disabled ``gas.partitioning`` species and zero-concentration particle
-        slots. Each finalized transfer is also subtracted from
-        ``gas.concentration`` weighted by particle concentration, so the next
-        substep proposal reads coupled gas inventory. Vapor-pressure refresh
-        itself does not read gas concentration.
+        Temperature and pressure are fixed during the four equal substeps.
+        Float32 temperature inputs are converted to float64 on the device.
+        Setup checks buffer ownership before mutation. A supplied
+        ``mass_transfer`` excludes both scratch transfer fields, but can
+        coexist with property-only scratch.
 
-        ``environment`` remains keyword-only so existing positional scalar
-        callers stay source-compatible.
-
-        Aggregate configuration and optional-buffer validation completes before
-        allocation, launch, refresh, or mutation. Thus a validation failure
-        leaves caller-owned particle, gas, environment, sidecar, and supplied
-        output buffers unchanged and is retryable with corrected inputs.
-        In particular, partitioning metadata and its status-only binary
-        validation complete before environment normalization, fallback
-        allocation, output clearing, vapor-pressure refresh, or physical
-        mutation.
-        Each substep overwrites ``gas.vapor_pressure`` from the normalized
-        current temperature, prepares box-level properties, calculates and
-        gates a raw proposal from current particle mass, then finalizes,
-        applies, couples, and accumulates it. Setup performs all host-visible
-        validation; the prepared enqueue uses only frozen device references and
-        does not allocate, read back, synchronize, or validate dynamically
-        generated intermediate values. Earlier completed substeps are not
-        rolled back after a device writer launches.
-        Float32 temperature arrays are
-        cast device-side to float64 for refresh.
-
-        A supplied work and/or total scratch transfer field conflicts with
-        ``mass_transfer`` because they overlap its total-transfer output role; a
-        property-only sidecar can be used with ``mass_transfer``. The resolved
-        total buffer is cleared once and returned by identity when supplied.
-        Work is separate from total so it can retain the final gated raw
-        proposal.
-        With no scratch transfer fields, ``mass_transfer`` remains the
-        returned total by identity.
-
-        Thermodynamic metadata and production calculations stay device-resident.
-        CUDA numeric validation of each supplied thermal sidecar reads back one
-        device validation flag before any caller-owned state is mutated.
-
-        Supplied latent sidecars are caller-owned. Latent heat is consumed per
-        fixed substep without mutation; omitting it or supplying zero for a
-        species preserves that species' isothermal arithmetic. Thermal work is
-        validated but unused. Invalid metadata or values leave physical state
-        and all caller-owned work state unchanged. To make overflow detectable
-        before launch, finite latent heat is limited to ``1e9`` J/kg.
-
-        Energy transfer is caller-owned, allocation-stable diagnostic storage.
-        It is cleared once after successful preflight and records each signed
-        finalized substep transfer multiplied by latent heat immediately after
-        that substep commits. It therefore remains consistent with committed
-        work if a later fresh proposal fails. It is deliberately not
-        content-validated because the step
-        only writes it. This write-only contract permits stale finite values and
-        NaN/Inf before a call.
+        Transfer outputs describe successful calls only. Work holds the final
+        gated proposal and total accumulates inventory-limited transfers.
+        Energy is the signed whole-call transfer weighted by particle counts
+        and the latent heat of each mapped gas.
     """
     population_code = particle_distribution_code(particles)
     if population_code not in (DISCRETE, PARTICLE_RESOLVED):
@@ -3210,7 +3065,9 @@ def _enqueue_prepared_condensation_call(p):
     return p.particles, p.committed_transfer
 
 
-def _get_mapped_proposal_inputs(p, activities, dest):
+def _get_mapped_proposal_inputs(
+    p: _PreparedCondensationCall, activities: Any, dest: Any
+) -> list[Any]:
     """Collect native material inputs and the output buffer for a proposal.
 
     Args:
@@ -3219,7 +3076,7 @@ def _get_mapped_proposal_inputs(p, activities, dest):
         dest: Raw per-node mass-transfer output (kg per member).
 
     Returns:
-        Ordered kernel arguments shared by full and indexed evaluation.
+        Kernel arguments in the order expected by the mapped proposal kernel.
     """
     return [
         p.particle_masses,
@@ -3265,15 +3122,11 @@ def _advance_fixed_substeps(  # noqa: C901
 ) -> tuple[Any, Any]:
     """Enqueue the bound four-substep device sequence without setup work.
 
-    This helper is the enqueue half of the preparation boundary. It reuses only
-    references retained by ``prepared`` and does not repeat public input
-    validation, normalization, fallback resolution, resource lookup, allocation,
-    readback, or synchronization. It uses exact primary and sidecar references
-    frozen by setup, so rebinding a container attribute after setup cannot alter
-    the launched work. The call clears supplied output accumulators once, then
-    executes the refresh, proposal, inventory finalization finalization,
-    particle update, gas
-    coupling, and diagnostic sequence four times.
+    The reference path refreshes thermodynamic properties and computes
+    requested energy after each substep. Optimized kernels refresh fixed
+    properties once and compute energy from the accumulated transfer at the
+    end. With every material mapped, the first optimized substep overwrites
+    the total directly. Otherwise the buffer is cleared before accumulation.
 
     Args:
         prepared: Fully validated call record returned by
@@ -3494,15 +3347,12 @@ def _advance_fixed_substeps(  # noqa: C901
                         p.total_mass_transfer,
                         p.latent_heat,
                         p.energy_transfer,
-                    ]
-                    + (
-                        [
-                            p.gas_to_particle,
-                            p.particle_concentration,
-                            p.particle_volume,
-                            wp.int32(p.distribution_kind),
-                        ]
-                    ),
+                        p.gas_to_particle,
+                        p.particle_concentration,
+                        p.particle_volume,
+                        wp.int32(p.distribution_kind),
+                        p.failure,
+                    ],
                     device=p.device,
                 )
     if p.distribution_kind == 3:
@@ -3544,11 +3394,10 @@ def condensation_step_gpu(
 ) -> tuple[Any, Any]:
     """Validate a direct call, then enqueue its prepared device sequence.
 
-    Preparation performs the complete read-only public preflight and resolves
-    all fallback storage. Only after preparation succeeds does this function
-    enqueue the four equal condensation substeps. The return values and
-    caller-owned buffer identities are unchanged from the direct condensation
-    API.
+    Each of four equal substeps updates particles and gas together, so later
+    proposals use the remaining vapor. Preparation validates caller-owned
+    buffers before mutation. Use the transfer and energy outputs only after
+    successful completion.
 
     Args:
         particles: GPU-resident particle data container.
@@ -3575,7 +3424,14 @@ def condensation_step_gpu(
             ``particula.gpu.species_mapping``. Material surface/activity arrays
             use particle order. Thermodynamics, accommodation, diffusion, heat
             and energy use full gas order. Transfer outputs remain particle
-            ordered kg per particle; native energy is extensive J per gas lane.
+            ordered in kg per particle. Energy is extensive J per gas lane.
+        reduction: Sum particle slots in serial order (``"serial"``) or in
+            groups (``"chunked"``). The default ``"auto"`` selects by workload.
+        algorithm_mode: Default ``"optimized"`` uses FP64 and fuses supported
+            operations. ``"reference"`` uses separate stages. The optional
+            ``"mixed_precision"`` mode uses FP32 for geometry and transport
+            while retaining FP64 activity and inventory accounting. Hybrid
+            flux guards require FP64.
 
     Returns:
         A tuple ``(particles, total_mass_transfer)``. The particle container is

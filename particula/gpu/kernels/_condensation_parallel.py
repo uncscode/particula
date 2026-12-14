@@ -150,7 +150,11 @@ def _energy_chunks(
     volume: Any,
     kind: wp.int32,
     partial: Any,
+    failure: wp.array(dtype=wp.int32),
 ):
+    if failure:
+        if failure[0] != 0:
+            return
     box, gas, chunk = wp.tid()
     material = mapping[gas]
     energy_mass = wp.float64(0.0)
@@ -165,7 +169,12 @@ def _energy_chunks(
 
 @no_type_check
 @wp.kernel
-def _finish_energy(partial: Any, latent: Any, energy: Any):
+def _finish_energy(
+    partial: Any, latent: Any, energy: Any, failure: wp.array(dtype=wp.int32)
+):
+    if failure:
+        if failure[0] != 0:
+            return
     box, gas = wp.tid()
     total = wp.float64(0.0)
     for chunk in range(partial.shape[2]):
@@ -274,12 +283,13 @@ def energy(p):
             p.particle_volume,
             wp.int32(p.distribution_kind),
             work.partial,
+            p.failure,
         ],
         device=p.device,
     )
     wp.launch(
         _finish_energy,
         dim=p.gas_concentration.shape,
-        inputs=[work.partial, p.latent_heat, p.energy_transfer],
+        inputs=[work.partial, p.latent_heat, p.energy_transfer, p.failure],
         device=p.device,
     )
