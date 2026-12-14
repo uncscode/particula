@@ -1,6 +1,8 @@
 """Exercise transfer failures and remote record checks without a VM."""
 
+import errno
 import json
+import os
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -449,15 +451,122 @@ def test_worker_parent_reservation(records, monkeypatch, change):
     assert record.read_bytes() != original
 
 
-@pytest.mark.parametrize("persist", [False, True])
-def test_marker_unlink_failure(records, monkeypatch, persist):
-    """A transient journal cleanup error must not strand a published file."""
-    import errno
-
+def _sample_transfer(records, persist):
     _, attempt, manifest, store = records
     args = {"only": ["sample.png"]}
     if persist:
         args["to"] = store
+    folder = (
+        store / manifest["run_id"] if persist else attempt.parents[1] / "copies"
+    ) / attempt.name
+    return args, folder / "sample.png"
+
+
+@pytest.mark.parametrize("persist", [False, True])
+@pytest.mark.parametrize("lost_link_reply", [False, True])
+def test_stage_unlink_failure(records, monkeypatch, persist, lost_link_reply):
+    """Keep both links and their journal until storage recovers."""
+    _, attempt, manifest, store = records
+    args, dest = _sample_transfer(records, persist)
+    link = Path.hardlink_to
+    unlink = os.unlink
+
+    def ambiguous_link(path, staged):
+        link(path, staged)
+        raise OSError(errno.EIO, "link created but acknowledgement lost")
+
+    def deny_stage(path, *args, **kwargs):
+        # Cover both Path.unlink and recursive cleanup using dir_fd.
+        if Path(path).name == dest.name and dest.stat().st_nlink == 2:
+            raise OSError(errno.EIO, "temporary staging failure")
+        return unlink(path, *args, **kwargs)
+
+    def offline(*_):
+        pytest.fail("retried transfer")
+
+    def transfer(sender=offline):
+        return _results.transfer(
+            attempt, manifest, "ssh_at_completion", sender, args
+        )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "unlink", deny_stage)
+        if lost_link_reply:
+            patch.setattr(Path, "hardlink_to", ambiguous_link)
+        failed = transfer(_results.local_source(attempt / "work"))
+        assert failed["transfer_error"] == "local_io"
+        assert dest.stat().st_nlink == 2 and dest.read_bytes() == b"\x89PNG"
+        inode = dest.stat().st_ino
+        (marker,) = attempt.glob("publish-*.json")
+        scratch = (
+            dest.parent.parent / json.loads(marker.read_bytes())["scratch"]
+        )
+        staged = scratch / dest.name
+        for _ in range(2):
+            assert transfer()["transfer_error"] == "local_io"
+            assert marker.exists() and staged.samefile(dest)
+    extra = store / "other"
+    extra.hardlink_to(dest)
+    if not persist and not lost_link_reply:
+        args["overwrite"] = True
+    assert transfer()["transfer_error"] == "conflict"
+    assert (
+        marker.exists() and extra.samefile(staged) and dest.stat().st_nlink == 3
+    )
+    extra.unlink()
+    for _ in range(2):
+        result = transfer()
+        assert result["verified"] == [dest.name]
+        assert result["locations"][0]["durable" if persist else "downloaded"]
+        assert dest.stat().st_ino == inode and dest.stat().st_nlink == 1
+        assert dest.read_bytes() == b"\x89PNG"
+        assert not marker.exists() and not staged.exists()
+
+
+@pytest.mark.parametrize("race", ["denied", "equal", "conflicting"])
+def test_link_outcomes(records, monkeypatch, race):
+    """An aborted publication must not block a later explicit replacement."""
+    _, attempt, manifest, _ = records
+    source = _results.local_source(attempt / "work")
+    dest = attempt.parents[1] / "copies" / attempt.name / "sample.png"
+    link = Path.hardlink_to
+
+    def compete(path, staged):
+        assert path == dest
+        if race == "denied":
+            raise PermissionError
+        path.write_bytes(staged.read_bytes() if race == "equal" else b"keep")
+        link(path, staged)
+
+    def transfer(**options):
+        return _results.transfer(
+            attempt,
+            manifest,
+            "ssh_at_completion",
+            source,
+            {"only": [dest.name], **options},
+        )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "hardlink_to", compete)
+        result = transfer()
+    if race == "denied":
+        assert result["transfer_error"] == "local_io" and not dest.exists()
+    elif race == "conflicting":
+        assert result["transfer_error"] == "conflict"
+        assert dest.read_bytes() == b"keep"
+    else:
+        assert result["verified"] == [dest.name] and dest.stat().st_nlink == 1
+    assert not list(attempt.glob("publish-*.json"))
+    assert transfer(overwrite=race == "conflicting")["verified"] == [dest.name]
+    assert dest.read_bytes() == b"\x89PNG"
+
+
+@pytest.mark.parametrize("persist", [False, True])
+def test_marker_unlink_failure(records, monkeypatch, persist):
+    """A transient journal cleanup error must not strand a published file."""
+    _, attempt, manifest, store = records
+    args, dest = _sample_transfer(records, persist)
     source = _results.local_source(attempt / "work")
     unlink = Path.unlink
 
@@ -473,13 +582,9 @@ def test_marker_unlink_failure(records, monkeypatch, persist):
         )
     assert failed["transfer_error"] == "local_io"
     (marker,) = attempt.glob("publish-*.json")
-    folder = (
-        store / manifest["run_id"] if persist else attempt.parents[1] / "copies"
-    ) / attempt.name
-    dest = folder / "sample.png"
     assert dest.stat().st_nlink == 1 and dest.read_bytes() == b"\x89PNG"
     original = dest.stat().st_ino
-    scratch = folder.parent / json.loads(marker.read_bytes())["scratch"]
+    scratch = dest.parent.parent / json.loads(marker.read_bytes())["scratch"]
     assert scratch.is_dir()
     if not persist:
         # Older clients cleaned the directory even if the marker survived.
