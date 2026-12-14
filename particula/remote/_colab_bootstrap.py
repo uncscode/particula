@@ -78,7 +78,7 @@ def install(base: Path, expected: str, deadline: float) -> None:
         subprocess.run(  # noqa: S603
             command,
             check=True,
-            timeout=deadline - time.time(),  # noqa: S603
+            timeout=deadline - time.time(),
             stdout=subprocess.DEVNULL,
         )
 
