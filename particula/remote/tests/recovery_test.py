@@ -239,6 +239,31 @@ def test_clock_rollback(client, script, monkeypatch):
     assert client.request("fetch", **_ids(ref))["ok"]
 
 
+def _check_corrupt_initial_status(client, options, ref):
+    """Only an approved repeat may return the bound reference."""
+    ids = _ids(ref)
+    found = client.request("lookup", submission_id=ref["submission_id"])
+    assert _ids(found["result"]) == ids
+    duplicate = client.request("submit", **options)
+    assert not duplicate["ok"] and duplicate["error"]["code"] == "integrity"
+    assert duplicate["result"] == ref
+    for operation in ("status", "fetch"):
+        reply = client.request(operation, **ids)
+        assert reply["error"]["code"] == "integrity" and "result" not in reply
+
+    other = options["job"].with_name("other.json")
+    job = json.loads(options["job"].read_bytes())
+    job["resources"]["memory_mib"] += 1
+    other.write_text(json.dumps(job))
+    for change, code in (
+        ({"plan_sha256": "0" * 64}, "stale_plan"),
+        ({"trust_script": False}, "trust_required"),
+        ({"job": other, "plan_sha256": approval(client, other)}, "conflict"),
+    ):
+        reply = client.request("submit", **{**options, **change})
+        assert reply["error"]["code"] == code and "result" not in reply
+
+
 @pytest.mark.parametrize(
     ("fault", "code"),
     [("move", "identity"), ("invalid", "integrity"), ("io", "local_io")],
@@ -280,6 +305,7 @@ def test_supervisor_initialization(client, script, monkeypatch, fault, code):
     attempt = _attempt(client, ref)
     status = attempt / "status.json"
     if fault == "invalid":
+        _check_corrupt_initial_status(client, options, ref)
         assert status.read_bytes() == b"{"
         status.write_bytes(committed["status"])
     assert status.read_bytes() == committed["status"]

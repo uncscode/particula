@@ -23,10 +23,19 @@ def _info(file_id, attributes=0):
     )
 
 
-@pytest.mark.parametrize("state", ["unknown", "failed", "succeeded"])
-def test_legacy_windows_recovery(client, script, monkeypatch, state):
+@pytest.mark.parametrize(
+    ("state", "endpoint"),
+    [
+        ("unknown", r"C:\cases\runs"),
+        ("failed", r"C:\cases\runs"),
+        ("succeeded", r"C:\cases\runs"),
+        ("unknown", r"\\?\C:\Cases\Runs"),
+        ("succeeded", r"\\?\C:\cases\runs"),
+    ],
+)
+def test_legacy_windows_recovery(client, script, monkeypatch, state, endpoint):
     """Recover real v1 records without changing their identity or approval."""
-    legacy = {**_plan.identity(client.root), "endpoint": r"C:\cases\runs"}
+    legacy = {**_plan.identity(client.root), "endpoint": endpoint}
     current = {**legacy, "endpoint": r"C:\Cases\Runs"}
     with monkeypatch.context() as old:
         # Use the same legacy spelling in the supervisor and isolated runner.
@@ -99,10 +108,11 @@ def test_legacy_windows_recovery(client, script, monkeypatch, state):
         FileNotFoundError(),
     ],
 )
-def test_distinct_windows_ancestor(monkeypatch, other):
+@pytest.mark.parametrize("endpoint", [r"C:\cases\runs", r"\\?\C:\cases\runs"])
+def test_distinct_windows_ancestor(monkeypatch, other, endpoint):
     """Stop at the first different, redirected or unverifiable component."""
     current = {"endpoint": r"C:\Cases\Runs"}
-    retained = {"endpoint": r"C:\cases\runs"}
+    retained = {"endpoint": endpoint}
 
     def inspect(path):
         assert path.name in ("Cases", "cases")
@@ -132,7 +142,29 @@ def test_windows_nonlocal_and_alias_paths(monkeypatch):
         assert not _local._legacy_windows_store(
             {"endpoint": endpoint.lower()}, {"endpoint": endpoint}
         )
-    for endpoint in (r"C:\tmp\..\runs", r"C:\alias", r"D:\runs", None):
+    # Matching the exact extended drive spelling needs no filesystem probe.
+    assert _local._legacy_windows_store(
+        {"endpoint": r"\\?\C:\Runs"}, {"endpoint": r"C:\Runs"}
+    )
+    for endpoint in (
+        r"C:\tmp\..\runs",
+        r"C:\alias",
+        r"D:\runs",
+        r"\\?\C:\alias",
+        r"\\?\D:\Runs",
+        r"\\?\C:Runs",
+        r"\\?\C:\tmp\..\Runs",
+        r"\\?\C:\.\Runs",
+        r"\\?\C:\\Runs",
+        r"\\?\C:\Runs.",
+        r"\\?\C:/Runs",
+        r"\\?\UNC\host\share\Runs",
+        r"\\?\GLOBALROOT\Device\Runs",
+        r"\\.\C:\Runs",
+        r"\??\C:\Runs",
+        r"\\?\\\?\C:\Runs",
+        None,
+    ):
         assert not _local._legacy_windows_store(
             {"endpoint": endpoint}, {"endpoint": r"C:\Runs"}
         )

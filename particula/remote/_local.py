@@ -50,7 +50,7 @@ def run_id(submission_id: str) -> str:
 
 
 def _legacy_windows_store(recorded: dict, current: dict) -> bool:
-    """Recognize only case changes on a bound Windows drive during recovery."""
+    """Recognize legacy spellings of the bound Windows drive during recovery."""
     if os.name != "nt" or not isinstance(recorded, dict):
         return False
     old = recorded.get("endpoint")
@@ -59,8 +59,14 @@ def _legacy_windows_store(recorded: dict, current: dict) -> bool:
         not isinstance(old, str)
         or recorded != {**current, "endpoint": old}
         or not re.match(r"^[A-Za-z]:\\", root)
-        or old.lower() != root.lower()
     ):
+        return False
+
+    # The old fallback retained the extended prefix from a junction's
+    # readlink(). Compare only against the canonical local drive above.
+    # Do not resolve, normalize or rewrite the recorded endpoint.
+    old = old.removeprefix("\\\\?\\")
+    if old.lower() != root.lower():
         return False
 
     # A Windows directory can be case sensitive. Check each differing name
@@ -432,9 +438,15 @@ def _existing(root: Path, run: dict, job: dict) -> dict:
         "Submission ID already bound to another request",
         "conflict",
     )
-    return _submission(
-        run, inspect_attempt(root, run, run["attempt"], "status")
-    )
+    try:
+        status = inspect_attempt(root, run, run["attempt"], "status")
+    except ComputeError as error:
+        if error.code != "integrity":
+            raise
+        # The reservation and approval are valid even if the outcome
+        # cannot be verified. Never replace evidence or launch again.
+        status = {"state": "unknown", "error": error.code}
+    return _submission(run, status)
 
 
 def _submission(run: dict, status: dict) -> dict:
