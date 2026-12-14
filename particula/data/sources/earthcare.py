@@ -163,6 +163,12 @@ def _items(first, stop, bounds):
         )
 
 
+def _sensing_time(instant: datetime) -> str:
+    """Keep MAAP's millisecond format unless finer precision is needed."""
+    precision = "microseconds" if instant.microsecond % 1000 else "milliseconds"
+    return instant.isoformat(timespec=precision).replace("+00:00", "Z")
+
+
 def search_earthcare(
     start: str | datetime, end: str | datetime, *, bbox: Sequence[float]
 ) -> list[EarthcarePair]:
@@ -193,8 +199,9 @@ def search_earthcare(
             kind = props["product:type"]
             if kind not in (_EBD, _TC):
                 continue
-            begin, finish = props["start_datetime"], props["end_datetime"]
-            if _utc(begin) >= stop or _utc(finish) <= first:
+            begin = _utc(props["start_datetime"])
+            finish = _utc(props["end_datetime"])
+            if begin >= stop or finish <= first:
                 continue
             orbit = props["sat:absolute_orbit"]
             frame = props["grid:code"].split("-")[-1]
@@ -231,8 +238,8 @@ def search_earthcare(
             orbit,
             frame,
             baseline,
-            begin,
-            finish,
+            _sensing_time(begin),
+            _sensing_time(finish),
             bounds,
         )
         for (begin, finish, orbit, frame, baseline), group in sorted(

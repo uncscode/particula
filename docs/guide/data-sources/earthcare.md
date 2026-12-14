@@ -16,7 +16,9 @@ From a checkout containing the EarthCARE reader, install the HDF5 and desktop cr
 particula-data earthcare-search 2025-10-30T21:30:00Z 2025-10-30T21:41:00Z --bbox -110 36 -100 46 > pairs.json
 ```
 
-The search window selects a frame crossing the western United States. The public catalog returned orbit 8090, frame D, baseline BB, covering 21:29:56–21:41:43 UTC on October 30, 2025. The two HDF5 files total 81,164,587 bytes. Pairing requires matching sensing intervals, orbit, frame and baseline. A frame missing either product drops out of the list. [Extinction record](https://catalog.maap.eo.esa.int/catalogue/collections/EarthCAREL2Validated_MAAP/items/ECA_EXBB_ATL_EBD_2A_20251030T212956Z_20251030T231535Z_08090D) · [Classification record](https://catalog.maap.eo.esa.int/catalogue/collections/EarthCAREL2Validated_MAAP/items/ECA_EXBB_ATL_TC__2A_20251030T212956Z_20251030T231535Z_08090D)
+The search window selects a frame crossing the western United States. The public catalog returned orbit 8090, frame D, baseline BB, covering 21:29:56–21:41:43 UTC on October 30, 2025. The two HDF5 files total 81,164,587 bytes. [Extinction record](https://catalog.maap.eo.esa.int/catalogue/collections/EarthCAREL2Validated_MAAP/items/ECA_EXBB_ATL_EBD_2A_20251030T212956Z_20251030T231535Z_08090D) · [Classification record](https://catalog.maap.eo.esa.int/catalogue/collections/EarthCAREL2Validated_MAAP/items/ECA_EXBB_ATL_TC__2A_20251030T212956Z_20251030T231535Z_08090D)
+
+A-EBD and A-TC must share the same orbit, frame, baseline and sensing interval. Particula compares both endpoints in UTC, so `21:29:56Z` and `21:29:56.000Z` match. The search omits a frame if either product is missing or the intervals differ, even when they overlap.
 
 ## Download through ESA MAAP
 
