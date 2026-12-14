@@ -198,9 +198,15 @@ def _compute_failure(operation, stdout):
     return RuntimeError(f"Compute {operation} failed ({detail})")
 
 
+def _extended_drive(path):
+    """Keep one literal Windows drive prefix for native recovery checks."""
+    prefix = "\\\\?\\"
+    return Path(prefix + str(path).removeprefix(prefix))
+
+
 def _check_store_case(store, ref):
     """Recover a completed run after changing only its store's spelling."""
-    from particula.remote import ComputeClient, _local
+    from particula.remote import _local
 
     # An intermediate name forces the on-disk case change on Windows.
     current = store.with_name(store.name.upper())
@@ -214,7 +220,15 @@ def _check_store_case(store, ref):
     ):
         raise RuntimeError("Incorrect Windows directory identity")
 
-    client = ComputeClient(current)
+    for spelling in (current, _extended_drive(current)):
+        _check_store_reference(spelling, ref, same)
+
+
+def _check_store_reference(spelling, ref, same):
+    """Check public lookup and status with the selected drive spelling."""
+    from particula.remote import ComputeClient
+
+    client = ComputeClient(spelling)
     ids = {key: ref[key] for key in ("run_id", "attempt")}
     lookup = client.request("lookup", submission_id=ref["submission_id"])
     status = client.request("status", **ids)
@@ -246,10 +260,14 @@ def _check_short_store(work):
         print("Windows Compute 8.3 check skipped (no short alias)")
         return
     mixed = work / alias / target.name
-    if not mixed.samefile(target) or not _local._legacy_windows_store(
-        _plan.identity(mixed), _plan.identity(target)
+    for prior, bound in (
+        (mixed, target),
+        (_extended_drive(mixed), _extended_drive(target)),
     ):
-        raise RuntimeError("Lost the Windows short directory spelling")
+        if not prior.samefile(bound) or not _local._legacy_windows_store(
+            _plan.identity(prior), _plan.identity(bound)
+        ):
+            raise RuntimeError("Lost the Windows short directory spelling")
     print("Windows Compute 8.3 recovery check passed")
 
 

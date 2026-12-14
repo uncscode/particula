@@ -2,6 +2,7 @@
 
 import ctypes
 import errno
+import ntpath
 import os
 import re
 import shutil
@@ -62,22 +63,48 @@ def _windows_short_path(root: str) -> str | None:
     return buffer.value if 0 < length < len(buffer) else None
 
 
-def _windows_store_spelling(root: str, old: str) -> bool:
+def _windows_drive_parts(path: str) -> tuple[str, ...]:
+    """Compare one optional extended prefix only on ordinary drive paths."""
+    drive = path.removeprefix("\\\\?\\")
+    if not re.match(r"^[A-Za-z]:\\", drive):
+        return ()
+    parsed = PureWindowsPath(drive)
+    # Reject separators or dot components that pathlib would silently drop.
+    if str(parsed) != drive or ".." in parsed.parts:
+        return ()
+    if hasattr(ntpath, "isreserved"):
+        if ntpath.isreserved(drive):
+            return ()
+    elif any(
+        part.endswith((" ", "."))
+        or re.search(r'[\x00-\x1f:*?"<>|]', part)
+        or PureWindowsPath(part).is_reserved()
+        for part in parsed.parts[1:]
+    ):
+        return ()
+    return parsed.parts
+
+
+def _windows_store_spelling(
+    root: str, names: tuple[str, ...], prior: tuple[str, ...]
+) -> bool:
     """Match long and DOS components positionally, before probing any name."""
-    if old.lower() == root.lower():
+    if (
+        not names
+        or len(names) != len(prior)
+        or names[0].lower() != prior[0].lower()
+    ):
+        return False
+    if all(a.lower() == b.lower() for a, b in zip(names, prior, strict=True)):
         return True
-    if old[:3].lower() != root[:3].lower():
-        return False
-    short = _windows_short_path(root)
-    if not short or short[:3].lower() != root[:3].lower():
-        return False
-    # Split literally so "." and repeated separators stay visible.
-    names = root.split("\\")
-    aliases = short.split("\\")
-    prior = old.split("\\")
-    return len(prior) == len(names) == len(aliases) and all(
-        name.lower() in (actual.lower(), alias.lower())
-        for name, actual, alias in zip(prior, names, aliases, strict=True)
+    aliases = _windows_drive_parts(_windows_short_path(root) or "")
+    return (
+        len(aliases) == len(names)
+        and aliases[0].lower() == names[0].lower()
+        and all(
+            name.lower() in (actual.lower(), alias.lower())
+            for name, actual, alias in zip(prior, names, aliases, strict=True)
+        )
     )
 
 
@@ -87,26 +114,20 @@ def _legacy_windows_store(recorded: dict, current: dict) -> bool:
         return False
     old = recorded.get("endpoint")
     root = current["endpoint"]
-    if (
-        not isinstance(old, str)
-        or recorded != {**current, "endpoint": old}
-        or not re.match(r"^[A-Za-z]:\\", root)
-    ):
+    if not isinstance(old, str) or recorded != {**current, "endpoint": old}:
         return False
 
-    # The old fallback retained the extended prefix from a junction's
-    # readlink(). Compare only against the canonical local drive above.
-    # Do not resolve, normalize or rewrite the recorded endpoint.
-    old = old.removeprefix("\\\\?\\")
+    # Only strip the prefix for comparison. Keep the bound path for every
+    # Windows query, even when the recorded spelling uses another prefix.
+    names = _windows_drive_parts(root)
+    prior_names = _windows_drive_parts(old)
     try:
-        if not _windows_store_spelling(root, old):
+        if not _windows_store_spelling(root, names, prior_names):
             return False
         # A Windows directory can be case sensitive. Check each differing
         # name beneath its canonical parent without following reparse points.
-        parent = PureWindowsPath(root[:3])
-        for actual, prior in zip(
-            root.split("\\")[1:], old.split("\\")[1:], strict=True
-        ):
+        parent = PureWindowsPath(PureWindowsPath(root).anchor)
+        for actual, prior in zip(names[1:], prior_names[1:], strict=True):
             if actual != prior:
                 bound = os.lstat(parent / actual)
                 candidate = os.lstat(parent / prior)
