@@ -1,5 +1,6 @@
 """Reconstruct expected evidence independently of manifest-provided paths."""
 
+import errno
 import sys
 import zlib
 from contextlib import suppress
@@ -87,10 +88,49 @@ def _metadata(run: dict, initial: Recorder) -> dict:
     }
 
 
+class _ArchiveIOError(Exception):
+    """Carry a file error past zipfile's OSError-to-bad-ZIP conversion."""
+
+    def __init__(self, error: OSError):
+        self.error = error
+
+
+class _ArchiveReader:
+    """Forward seekable reads without buffering the archive in memory."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.seekable = stream.seekable
+
+    def read(self, size=-1):
+        try:
+            return self.stream.read(size)
+        except OSError as error:
+            raise _ArchiveIOError(error) from error
+
+    def tell(self):
+        try:
+            return self.stream.tell()
+        except OSError as error:
+            raise _ArchiveIOError(error) from error
+
+    def seek(self, offset, whence=0):
+        try:
+            return self.stream.seek(offset, whence)
+        except OSError as error:
+            # A truncated ZIP may put the end record before byte zero.
+            if error.errno == errno.EINVAL:
+                raise ValueError("Invalid ZIP offset") from error
+            raise _ArchiveIOError(error) from error
+
+
 def summary(run: dict, work: Path) -> dict:
     """Check native v2 provenance, sampling, initial values and air volume."""
     try:
-        result = load_analysis(work / "history.analysis")
+        with (work / "history.analysis").open("rb") as stream:
+            result = load_analysis(_ArchiveReader(stream))
+    except _ArchiveIOError as failure:
+        raise failure.error from None
     except OSError as error:
         # BZIP2 reports corrupt ZIP members as an errno-less OSError.
         if error.errno is not None or error.args != ("Invalid data stream",):
