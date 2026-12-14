@@ -108,6 +108,8 @@ jobs:
       run: >-
         python -m pytest -p scripts.ci_test_timings -Werror -m "not slow and not performance"
         --ignore=particula/execution --ignore=particula/optics
+        --ignore=particula/dynamics/tests/parcel_rk23_test.py
+        --ignore=particula/gpu/kernels/tests/charged_fast_path_test.py
         --ignore=particula/integration_tests --durations=20
         --ci-timings="$RUNNER_TEMP/timings/package.json" $COVERAGE_ARGS
 
@@ -116,6 +118,8 @@ jobs:
       run: >-
         python -m pytest -p scripts.ci_test_timings
         particula/execution particula/optics particula/dynamics/wall_loss/tests/*_test.py
+        particula/dynamics/tests/parcel_rk23_test.py
+        particula/gpu/kernels/tests/charged_fast_path_test.py
         -Werror -m "not slow and not performance" --durations=20
         --ci-timings="$RUNNER_TEMP/timings/execution.json" $COVERAGE_ARGS
 

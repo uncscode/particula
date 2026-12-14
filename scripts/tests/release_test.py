@@ -390,6 +390,8 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "package",
             "package",
             f"{common} --ignore=particula/execution --ignore=particula/optics "
+            "--ignore=particula/dynamics/tests/parcel_rk23_test.py "
+            "--ignore=particula/gpu/kernels/tests/charged_fast_path_test.py "
             "--ignore=particula/integration_tests",
         ),
         (
@@ -397,7 +399,9 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "execution",
             "execution",
             "particula/execution particula/optics "
-            f"particula/dynamics/wall_loss/tests/*_test.py {common}",
+            "particula/dynamics/wall_loss/tests/*_test.py "
+            "particula/dynamics/tests/parcel_rk23_test.py "
+            f"particula/gpu/kernels/tests/charged_fast_path_test.py {common}",
         ),
         (
             "Test examples and integration",
