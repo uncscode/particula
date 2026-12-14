@@ -78,9 +78,10 @@ setup, work, export and cleanup. A quote may be unavailable and charges may
 start before the first measured rate. Require an approved ceiling and
 acceptance of that risk.
 
-Before submission, have a human monitor start an independent timer for at
-most `duration_s`. There is no background stop timer. Once active, monitor
-the positive rate, balance and remaining time.
+Before submission, ensure the approved profile respects all known operator
+limits. If it cannot, stop and replan for approval. Have a human monitor
+start an independent timer for at most `duration_s`. There is no background
+stop timer. Once active, monitor the positive rate, balance and remaining time.
 
 As soon as Compute reserves the parent attempt, verify it
 by offline `lookup` or `status` and save `result.deadline` in the private
@@ -88,6 +89,13 @@ handoff. This effective deadline is the earlier of `deadline_unix` and
 reservation time plus `duration_s`, in UTC epoch seconds. The cleanup cutoff
 is `result.deadline - cleanup_s`. Reserve `export_s` immediately before that
 cutoff. Apply both reserves to any earlier timer or operator limit as well.
+
+**An earlier human limit does not move Compute's recorded cutoff.** From
+the earlier cleanup cutoff, start no exports. Do not run `reconcile` until
+the recorded cutoff because it can still resume export. For uncertain work,
+`release` may return `busy` in this interval. If ordinary cleanup cannot
+meet the earlier limit, escalate immediately. The timer alone never
+authorizes an early stop.
 
 **If approved terms fail, stop new work and alert the operator immediately.**
 Report that charges may continue. A foreground submit holds the store lock.
@@ -97,13 +105,14 @@ outcome. Never relaunch. Check for active children and do not stop uncertain
 work early. At the cleanup cutoff prioritize teardown over export. Follow
 the checks under **Resolve Colab cleanup independently**.
 
-If automation is unavailable and a stop is explicitly authorized, have the
-operator follow **Manual release if automation cannot verify cleanup** in
-the installed `guide/getting-started/colab-compute.md`. Independently verify
-the original account and exact owned assignment against the bound name and
-endpoint. Never stop an attached, replaced or unverified runtime. Confirm
-endpoint absence and check usage afterward, even on a stop error. Reconcile
-the original attempt when the lock clears.
+If automation is unavailable, use the installed
+`guide/getting-started/colab-compute.md` section
+**Manual release if automation cannot verify cleanup** only for an explicitly
+authorized stop of the independently verified owned parent. Match the
+original account, bound name and exact endpoint. If authorization or proof
+is missing, report possible continuing charges and escalate to the operator.
+Never stop an attached, replaced or unverified runtime. After a stop, confirm
+endpoint absence and check usage even on error.
 
 Full immediate export and owned cleanup are the Colab default. For approved
 retention and selective export add `--keep-session --selective` consistently
@@ -242,11 +251,13 @@ provider can charge even when setup fails before worker launch.
   unbound allocation only, after manual confirmation of absence under the
   original account, add `--confirm-gone` to Colab reconcile. Require an
   empty authenticated listing and matching usage count.
-- Check for active children and reconcile uncertain attempts before ordinary
-  release. For a lost launch reply reconcile in time for export, then at the
-  parent's cleanup cutoff even without a receipt. Do not extend the
-  deadline. Confirmed endpoint loss can settle cleanup while execution
-  remains unknown. Never wait for successful export past the cleanup cutoff.
+- Check for active children and resolve uncertain attempts before ordinary
+  release. After a lost launch reply, reconcile for export only while time
+  and approval remain before both cutoffs. At the parent's **recorded**
+  cleanup cutoff, reconcile the original attempt for cleanup even without
+  a receipt. If the store is busy, escalate and reconcile once the lock
+  clears. Confirmed endpoint loss can settle cleanup while execution remains
+  unknown.
 - Release only the authorized, verified **owned parent** using its original
   RUN and ATTEMPT. Match the account and exact name and endpoint from the
   attempt's `binding.json` against a fresh authorized listing. An endpoint
