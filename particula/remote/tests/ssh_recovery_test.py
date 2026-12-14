@@ -349,6 +349,90 @@ def test_no_diagnostics_promised(client, target, monkeypatch):
     assert len(target[1]) == 2
 
 
+def test_interrupted_log_publication(client, target, monkeypatch):
+    """Recover only our interrupted link pair, offline after process exit."""
+    import subprocess
+    import sys
+
+    import particula
+
+    _, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, 1, logs="pending"
+    )
+    code = """
+import json, os, platform, sys
+from pathlib import Path
+from particula.remote import ComputeClient, _ssh, _ssh_worker
+
+root = Path(sys.argv[1])
+platform.node = lambda: "fixture-host"
+link = Path.hardlink_to
+
+def inspect(run, action):
+    assert action == "inspect"
+    return _ssh_worker._evidence(Path(_ssh._remote(run)))
+
+def crash(dest, staged):
+    if dest.name == "diagnostics.json":
+        (root / "stage.txt").write_text(str(staged))
+        link(dest, staged)
+        os._exit(77)
+    link(dest, staged)
+
+_ssh._control = inspect
+Path.hardlink_to = crash
+ComputeClient(root).request("reconcile", **json.loads(sys.argv[2]))
+"""
+    process = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code, str(client.root), json.dumps(ids)],
+        cwd=client.root,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(Path(particula.__file__).parents[1]),
+        },
+        check=False,
+    )
+    assert process.returncode == 77
+    logs = attempt / "diagnostics.json"
+    staged = Path((client.root / "stage.txt").read_text())
+    assert logs.samefile(staged) and logs.stat().st_nlink == 2
+    original = logs.read_bytes()
+
+    def retry():
+        fresh = ComputeClient(client.root)
+        status = fresh.request("reconcile", **ids)["result"]
+        assert status["error"] == "runner_failed" and len(target[1]) == 2
+        return fresh.request("logs", **ids)
+
+    extra = attempt / "unrelated"
+    extra.hardlink_to(logs)
+    assert retry()["error"]["code"] == "integrity"
+    assert extra.samefile(staged) and logs.stat().st_nlink == 3
+    extra.unlink()
+    logs.write_bytes(original.replace(b"done", b"edit"))
+    assert retry()["error"]["code"] == "integrity"
+    assert staged.samefile(logs) and b"edit" in logs.read_bytes()
+    logs.write_bytes(original)
+
+    # Even an identical pair at the original paths needs the recorded inode.
+    saved = attempt / "saved"
+    other = attempt / "other"
+    staged.rename(saved)
+    logs.rename(other)
+    logs.write_bytes(original)
+    staged.hardlink_to(logs)
+    assert retry()["error"]["code"] == "integrity"
+    assert logs.samefile(staged) and logs.read_bytes() == original
+    staged.unlink()
+    logs.unlink()
+    saved.rename(staged)
+    other.rename(logs)
+    assert retry()["result"]["stdout"] == "done"
+    assert logs.stat().st_nlink == 1 and logs.read_bytes() == original
+    assert not staged.exists() and not list(attempt.glob("publish-*.json"))
+    assert retry()["result"]["stdout"] == "done"
+
+
 @pytest.mark.parametrize("fault", ["completion", "logs", "conflict", "race"])
 def test_diagnostics_conflict(client, target, monkeypatch, fault):
     """Reject changed remote records and never replace a local entry."""
