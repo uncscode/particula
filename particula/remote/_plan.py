@@ -391,13 +391,17 @@ def _recipe(job: dict, files: Path) -> dict:
     }
 
 
-def _script(job: dict) -> dict:
+def _script(job: dict, versions: dict | None = None) -> dict:
     require(
         job["resources"]["backend"] == "python",
         "Expected python",
         "unsupported",
     )
-    require(job["environment"] == pins(), "Environment mismatch", "environment")
+    require(
+        job["environment"] == (versions or pins()),
+        "Environment mismatch",
+        "environment",
+    )
     require(isinstance(job["arguments"], list), "Expected argument array")
     for argument in job["arguments"]:
         _public(argument)
