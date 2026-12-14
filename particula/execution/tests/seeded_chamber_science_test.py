@@ -44,8 +44,10 @@ def test_initialize_lognormal_volume_shares(device):
     https://doi.org/10.18434/M32189. For synthetic log-diameter scores
     -1, 0, 1 and geometric SD 2, the radii are 25, 50, 100 nm. Each
     cohort's summed constituent volumes must fill 2e9 spheres per m³.
+    The gas dose starts entirely in air with no deposits or withdrawals.
     """
-    state = wp.empty((4, 7), dtype=wp.float64)
+    # A sentinel distinguishes a missed write from an intentional zero.
+    state = wp.full((4, 7), -1.0, dtype=wp.float64)
     molar_volumes = np.array([5e-5, 1e-4])  # m³/mol
     wp.launch(
         chamber.initialize,
@@ -60,6 +62,9 @@ def test_initialize_lognormal_volume_shares(device):
         ],
     )
     rows = state.numpy()
+    np.testing.assert_array_equal(rows[0], [3e-8, 0, 0, 0, 0, 0, 0])
+    np.testing.assert_array_equal(rows[1:, 0], 0)
+    np.testing.assert_array_equal(rows[1:, 3:6], 0)
     np.testing.assert_array_equal(rows[1:, -1], 2e9)
     radii = np.array([25, 50, 100]) * 1e-9
     volume = 2e9 * (4 * np.pi / 3) * radii**3
@@ -107,13 +112,17 @@ def test_geometry_diameter_elasticities(device):
     number, radius = 2e9, 60e-9
     volume = number * (4 * np.pi / 3) * radius**3
     inventory = _real([[volume, number, 0, 1e-8]], grad=True)
-    bulk = wp.empty((1, 4), dtype=wp.float64, requires_grad=True)
+    bulk = wp.full((1, 4), -1.0, dtype=wp.float64, requires_grad=True)
     with wp.Tape() as tape:
         wp.launch(chamber.geometry, 1, [inventory, bulk])
-    tape.backward(grads={bulk: _real([[0, 0, 1, 0]])})
-    slope = inventory.grad.numpy()[0, :2]
     np.testing.assert_allclose(
-        slope * [volume, number] / (2 * radius),
+        bulk.numpy()[0], [volume, number, 2 * radius, 1e-8], rtol=RTOL, atol=0
+    )
+    tape.backward(grads={bulk: _real([[0, 0, 1, 0]])})
+    slope = inventory.grad.numpy()[0]
+    np.testing.assert_array_equal(slope[2:], 0)
+    np.testing.assert_allclose(
+        slope[:2] * [volume, number] / (2 * radius),
         [1 / 3, -1 / 3],
         rtol=RTOL,
         atol=0,
@@ -239,6 +248,8 @@ def test_observe_selected_mass_channels(device):
     Synthetic gases in reverse order give 3 and 2 ng/m³. Across the
     two cohorts, 5 nmol/m³ of each organic at 0.10 and 0.15 kg/mol
     contribute 0.50 and 0.75 µg/m³. The last species is inert.
+    The detector redistributes the same 3e9 particles/m³ into a
+    40:60 bin split, distinct from the 1:2 cohort ratio.
     """
     state = np.zeros((3, 11))
     state[0, :2] = [1e-10, 5e-11]
@@ -251,7 +262,7 @@ def test_observe_selected_mass_channels(device):
         5,
         [
             _real(state),
-            _real([[1e9, 2e9]]),
+            _real([[1.2e9, 1.8e9]]),
             _real([0.02, 0.06, 0.1, 0.15, 0.2]),
             _indices([0, 0, 1, 1, 0]),
             _indices([1, 0]),
@@ -259,7 +270,7 @@ def test_observe_selected_mass_channels(device):
         ],
     )
     np.testing.assert_allclose(
-        output.numpy(), [3e-12, 2e-12, 1.25e-9, 1e9, 2e9], rtol=RTOL, atol=0
+        output.numpy(), [3e-12, 2e-12, 1.25e-9, 1.2e9, 1.8e9], rtol=RTOL, atol=0
     )
 
 
@@ -272,13 +283,16 @@ def test_sample_grid_integrates_overlapping_exposures():
     precedes 1.5 s. Trapezoids are exact if both corners are present.
     The instantaneous reading at 2 s must retain the endpoint value.
     """
+    max_step = 0.4
     grid, samples = instrument.sample_grid(
         np.array([2.0, 3.0]),
         np.array([[0, 2], [0.5, 1.5]]),
         2,
-        max_step=0.4,
+        max_step=max_step,
         purge=instrument.GasPurge(1, 2.5, 0.1),
     )
+    widths = np.diff(grid)
+    assert np.all((widths > 0) & (widths <= max_step))
     averages = np.zeros((2, 2))
     for time, rows in zip(grid, samples, strict=True):
         for sample, channel, weight in rows:
@@ -347,19 +361,20 @@ def test_whiten_residual_signed_innovations(device):
 
     Rasmussen and Williams (2006), Algorithm 2.1, triangular solve,
     https://doi.org/10.7551/mitpress/3206.001.0001. Generate synthetic
-    residuals (2u, u + 4v) from independent standardized errors (u,v)
-    = (2,-1) and (-1,3). Use predicted minus observed. Squaring
-    alone would hide a reversal of both channels.
+    prediction errors from standardized pairs (u, v) = (2, -1) and
+    (-1, 3). The first sample uses (2u, u + 4v) and the second uses
+    (4u, -2u + 2v), reversing the correlation. Squaring alone would
+    hide a reversal of the predicted-minus-observed residuals.
     """
     output = wp.empty((2, 2), dtype=wp.float64)
-    inverse = [[0.5, 0], [-0.125, 0.25]]
+    inverse = _real([[[0.5, 0], [-0.125, 0.25]], [[0.25, 0], [0.25, 0.5]]])
     wp.launch(
         instrument.whiten_residual,
         output.shape,
         [
-            _real([[9, 3], [3, 16]]),
+            _real([[9, 3], [1, 13]]),
             _real([[5, 5], [5, 5]]),
-            _real([inverse, inverse]),
+            inverse,
             output,
         ],
     )
