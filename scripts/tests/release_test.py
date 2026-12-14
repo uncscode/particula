@@ -397,7 +397,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "execution",
             "execution",
             "particula/execution particula/optics "
-            f"particula/dynamics/wall_loss/tests {common}",
+            f"particula/dynamics/wall_loss/tests/*_test.py {common}",
         ),
         (
             "Test examples and integration",
