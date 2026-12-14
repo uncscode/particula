@@ -16,6 +16,8 @@ from particula.gpu.properties.particle_properties import (
 
 PI = wp.constant(wp.float64(3.141592653589793))
 THIRD = wp.constant(wp.float64(1 / 3))
+# Materialize 100 nm in fp64 before Warp lowers inline literals to float32.
+WALL_REFERENCE_DIAMETER_M = wp.constant(wp.float64(1e-7))
 
 
 @wp.kernel
@@ -154,7 +156,7 @@ def derivative(
         kind = 1
         volume = bulk[b - 1, 0]
         # Synthetic deposition law: inverse diameter, referenced to 100 nm.
-        wall = seed[3] * wp.float64(1e-7) / bulk[b - 1, 2]
+        wall = seed[3] * WALL_REFERENCE_DIAMETER_M / bulk[b - 1, 2]
     value = wp.float64(0)
     if s < ns:
         value = _chemistry(
