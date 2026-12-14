@@ -233,9 +233,13 @@ before attempting shutdown. This request takes precedence over a previous
 keep on restart. If the store cannot save the request, Compute still attempts
 shutdown. **If `release_intent_unconfirmed` is true**, check the original
 account and endpoint, then repeat the returned `release` command before
-reconciling. A restarted client may still see the earlier keep. If the
-store remains unavailable, use the manual stop procedure below and verify
-absence and usage. Charges may continue until shutdown.
+reconciling. If the release marker is unreadable or conflicts with the
+binding, cleanup stays pending until explicit release or the approved
+cleanup cutoff. Explicit release still requires a valid original binding
+and a matching account. If no request could be saved, a restarted client
+may still see the earlier keep. If the store remains unavailable, use the
+manual stop procedure below and verify absence and usage. Charges may
+continue until shutdown.
 
 A stop failure can leave a successful result with possible charges.
 If an owned teardown attempt fails, `cleanup_error` records the reason

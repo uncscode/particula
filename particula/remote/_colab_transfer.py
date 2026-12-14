@@ -337,7 +337,10 @@ def _publish_copies(attempt: Path, expected: str) -> None:
         "integrity",
     )
     # Link creation fails atomically if the destination already exists.
-    (attempt.parents[1] / "copies.json").hardlink_to(staged)
+    try:
+        (attempt.parents[1] / "copies.json").hardlink_to(staged)
+    except FileExistsError as error:
+        raise ComputeError("integrity", "Conflicting copy record") from error
     staged.unlink()
 
 
