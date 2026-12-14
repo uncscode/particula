@@ -125,7 +125,9 @@ and detailed scientific records are validated locally and omitted from downloads
 For [issue #1867](https://github.com/uncscode/particula/issues/1867), a
 separate study measured fixed-step GPU, GPU fusion ablation, fixed-step CPU,
 and adaptive CPU/GPU condensation using Warp 1.11.1, driver 620.85.02, and an
-RTX 5060 (8 GiB). Reproduce all tables from the checkout with:
+RTX 5060 (8 GiB). The tables record the original measurements before the
+mixed-precision ideal-activity correction. The current kernels use FP64
+mole fractions even in mixed precision. To repeat the main workloads, run
 
 ```bash
 python -m scripts.gpu_studies.condensation_modes --large --cpu --staggered --adaptive --ablation --matrix
@@ -159,11 +161,10 @@ in rotating mode order); times are median microseconds per full step
 
 Maximum relative terminal mass differences vs `reference` were at most
 `1.03 × 10⁻¹⁵` for `optimized` and `9.9 × 10⁻⁹` for `mixed_precision` across
-these cases, with exact FP64 gas–particle closure (tolerance `2 × 10⁻¹⁰`
-relative, `10⁻²⁵ kg/m³` absolute). Near rapid Kelvin evaporation of small
+these cases. The FP64 gas–particle budget closed within `2 × 10⁻¹⁰`
+relative and `10⁻²⁵ kg/m³` absolute tolerance. Near rapid Kelvin evaporation of small
 droplets, `mixed_precision` can exhibit larger per-slot relative errors
-(`~10⁻⁴`) while retaining exact FP64 mass conservation; keep it explicitly
-opt-in.
+(`~10⁻⁴`) even when the inventory check passes. Use FP64 for those cases.
 
 ### Isolating fusion vs proposal optimization (CUDA events, 4 substeps)
 
@@ -204,6 +205,12 @@ per box increased register pressure and serialized `1 × 1,024` captured steps
 | 1 × 10,000 | 16 / 16 | 58.14 | 5.72 | 5.14 | 10.17× / 11.31× |
 
 ### Adaptive condensation (`CondensationODE`, `GPUCondensationODE`, `GPUResidentCondensation`, `rtol=1e-5`)
+
+After timing, the benchmark checks the exchange direction and the mass
+balance of each vapor in each box. It compares the final particle masses
+and gas concentrations separately against the reference solver at the
+same observation time. The relative comparison tolerance is `1e-8`, with
+absolute tolerances of `1e-30 kg` per particle and `1e-26 kg/m³` in the gas.
 
 | Method | Boxes × slots | Mat / Vol | Horizon | CPU ODE ref → opt (speedup) | GPU ODE ref → opt (speedup) | GPU Resident ref → opt (speedup) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
