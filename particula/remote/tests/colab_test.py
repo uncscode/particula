@@ -1973,6 +1973,17 @@ def test_uncertain_completion(client, script, provider, monkeypatch, damage):
     assert ref["retention"] == "unverified" and not _events(provider, "stop")
 
 
+def _existing_diagnostics(attempt, provider):
+    """Copy the synthetic worker's original diagnostic as prior local evidence."""
+    status = attempt / "status.json"
+    remote = Path(json.loads(status.read_bytes())["remote"]).relative_to(
+        "/content"
+    )
+    path = attempt / "diagnostics.json"
+    path.write_bytes((provider.parent / remote / path.name).read_bytes())
+    return path
+
+
 @pytest.mark.parametrize(
     "case", ["valid", "damaged", "wrong_id", "wrong_type", "oversized"]
 )
@@ -1982,11 +1993,7 @@ def test_resume_existing_diagnostics(
     """Leave private diagnostics in place and qualify them independently."""
     attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
     status = attempt / "status.json"
-    remote = Path(json.loads(status.read_bytes())["remote"]).relative_to(
-        "/content"
-    )
-    path = attempt / "diagnostics.json"
-    path.write_bytes((provider.parent / remote / path.name).read_bytes())
+    path = _existing_diagnostics(attempt, provider)
     if case == "damaged":
         _edit(path, stdout="unprintable")
     elif case != "valid":
@@ -2063,3 +2070,142 @@ def test_resume_local_product(client, script, provider, monkeypatch, case):
     assert _events(provider, "stop") == ["stop -s original"]
     for op in ("new", "ssh", "upload"):
         assert not _events(provider, op)
+
+
+def _deny_completion_access(client, script, provider, monkeypatch, case):
+    """Persist two denied reads from separate clients before restoring access."""
+    if case == "post_receipt":
+        file, status = _interrupt_journal(
+            client, script, provider, monkeypatch, before=True
+        )
+        attempt, ids = file.parent, _ids(status)
+        (provider.parent / "events").write_text("")
+    else:
+        attempt, ids = _interrupt_completion(
+            client, script, provider, monkeypatch
+        )
+    transfer = _colab._colab_transfer
+    read = transfer.read
+    terminal = attempt / "completion.json"
+
+    def deny(path):
+        if path == terminal:
+            raise PermissionError("unprintable")
+        return read(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(transfer, "read", deny)
+        for _ in range(2):
+            denied = _call(ComputeClient(client.root), "reconcile", **ids)
+            assert denied["error"]["code"] == "local_io"
+            ref = denied["result"]
+            assert ref["cleanup"] == "pending" and ref["possible_charges"]
+            assert ref["retention"] == "unverified"
+        assert _call(client, "release", **ids)["error"]["code"] == "busy"
+        assert not _events(provider, "stop") and not _events(
+            provider, "download"
+        )
+    if case in ("cutoff", "still_denied"):
+        monkeypatch.setattr(_colab.time, "time", lambda: ref["deadline"] - 60)
+    if case == "still_denied":
+        monkeypatch.setattr(transfer, "read", deny)
+    if case == "invalid":
+        _edit(terminal, attempt="other")
+    return ids
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["resume", "release", "cutoff", "still_denied", "post_receipt", "invalid"],
+)
+def test_transient_completion_access(
+    client, script, provider, monkeypatch, case
+):
+    """A temporary read failure must not advance the publication phase."""
+    ids = _deny_completion_access(client, script, provider, monkeypatch, case)
+    fresh = ComputeClient(client.root)
+    op = "release" if case == "release" else "reconcile"
+    reply = _call(fresh, op, **ids)
+    current = reply["result"]
+    assert _ids(current) == ids
+    if case == "resume":
+        assert reply["ok"] and current["retention"] == "verified_local"
+        assert current["cleanup"] == "kept" and current["state"] == "succeeded"
+        assert _call(fresh, "outputs", **ids)["ok"] and _events(
+            provider, "download"
+        )
+        assert _call(fresh, "release", **ids)["result"]["cleanup"] == "released"
+    else:
+        assert not _events(provider, "download")
+        assert current["retention"] == "unverified"
+        assert current["cleanup"] == (
+            "pending" if case == "invalid" else "released"
+        )
+    if case in ("invalid", "post_receipt"):
+        assert reply["error"]["code"] == "integrity"
+    assert _events(provider, "stop") == (
+        [] if case == "invalid" else ["stop -s original"]
+    )
+    for op in ("new", "ssh", "upload"):
+        assert not _events(provider, op)
+
+
+def test_worker_tail_limits(tmp_path):
+    """Validate bounded raw tails after split UTF-8 and whole-line redaction."""
+    from io import BytesIO
+
+    from particula.remote._colab_transfer import _valid_diagnostics
+    from particula.remote._colab_worker import _tail
+    from particula.remote._records import fingerprint, write
+
+    run = dict(
+        run_id="run",
+        attempt="one",
+        request_sha256="a" * 64,
+        plan_sha256="b" * 64,
+    )
+    path = tmp_path / "diagnostics.json"
+    split = _tail(BytesIO(("€" + "a" * 8191).encode("utf-8")))
+    redacted = _tail(BytesIO(b"://\n" * 2048))
+    assert split == "\ufffd" + "a" * 8191
+    assert redacted.split("\n") == ["[redacted]"] * 2048
+    for stream, valid in (
+        (split, True),
+        (redacted, True),
+        ("a" * 8193, False),
+        ("[redacted]" * 820, False),
+        (redacted + "\n[redacted]", False),
+    ):
+        write(path, {**run, "stdout": stream, "stderr": ""})
+        assert (
+            _valid_diagnostics(path, run, fingerprint(path)["sha256"]) == valid
+        )
+    write(path, {**run, "stdout": "", "stderr": split})
+    path.write_bytes(path.read_bytes() + b" " * 131072)
+    assert not _valid_diagnostics(path, run, fingerprint(path)["sha256"])
+
+
+@pytest.mark.parametrize("location", ["work", "leaf"])
+def test_existing_diagnostics_with_invalid_work(
+    client, script, provider, monkeypatch, location
+):
+    """Recheck diagnostics even when the output directory or product is linked."""
+    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    logs = _existing_diagnostics(attempt, provider)
+    saved = logs.stat().st_ino, logs.read_bytes()
+    work = attempt / "work"
+    if location == "work":
+        work.rename(attempt / "original-work")
+        work.symlink_to("original-work", target_is_directory=True)
+    else:
+        (work / "result.txt").symlink_to("missing")
+    reply = _call(ComputeClient(client.root), "reconcile", **ids)
+    assert reply["error"]["code"] == "integrity"
+    ref = reply["result"]
+    assert ref["diagnostics"] == "saved" and ref["retention"] == "unverified"
+    assert ref["cleanup"] == "released" and not ref["possible_charges"]
+    assert (logs.stat().st_ino, logs.read_bytes()) == saved
+    assert _events(provider, "stop") == ["stop -s original"]
+    assert len(_events(provider, "download")) == (
+        0 if location == "work" else 2
+    )

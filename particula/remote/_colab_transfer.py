@@ -295,22 +295,26 @@ def _journal(run: dict, status: dict, manifest: dict) -> dict:
     }
 
 
+def _before_receipt(receipt: Path, staged: Path) -> bool:
+    """Allow later transfer only if both publication markers are absent."""
+    try:
+        return not present(receipt) and not present(staged)
+    except OSError:
+        return False
+
+
 def resume_journal(run: dict, status: dict, attempt: Path) -> None:
     """Recover terminal execution independently of publication."""
-    if status["phase"] not in (
-        "running",
-        "exporting",
-        "journaled",
-        "unpublished",
-    ):
+    phase = status["phase"]
+    partial = phase in ("running", "exporting", "export_blocked")
+    if not partial and phase not in ("journaled", "unpublished"):
         return
     staged = attempt / "copies.pending.json"
+    receipt = attempt / "receipt.json"
     fallback = "journaled"
     try:
-        receipt = attempt / "receipt.json"
-        partial = status["phase"] in ("running", "exporting")
         if (
-            status["phase"] == "running"
+            phase == "running"
             and not present(attempt / "completion.json")
             and not present(receipt)
             and not present(staged)
@@ -325,6 +329,8 @@ def resume_journal(run: dict, status: dict, attempt: Path) -> None:
         # The receipt is moved last, just before the journal. Only an
         # earlier interruption permits downloading the missing products.
         if partial and not present(receipt) and not present(staged):
+            if phase == "export_blocked":
+                status.pop("evidence_error", None)
             return
         journal = read(staged)
         require(
@@ -345,6 +351,14 @@ def resume_journal(run: dict, status: dict, attempt: Path) -> None:
     ):
         status.update(phase=fallback, evidence_error="integrity")
     except OSError:
+        # A transient failure checking the worker's records does not mean
+        # publication started. Retry those checks before any later transfer.
+        if (
+            partial
+            and fallback == "journaled"
+            and _before_receipt(receipt, staged)
+        ):
+            fallback = "export_blocked"
         status.update(phase=fallback, evidence_error="local_io")
     else:
         # No success or retention claim until verify_local rechecks every
@@ -422,6 +436,17 @@ def _evidence_size(path: Path) -> int:
     return info.st_size
 
 
+def _valid_tail(value: object) -> bool:
+    """Check the minimum raw bytes that could produce a worker tail."""
+    if not isinstance(value, str):
+        return False
+    # A replacement character can come from a single split UTF-8 byte.
+    # Only whole lines are redacted, and the shortest match is "://".
+    size = len(value.replace("\ufffd", "?").encode("utf-8"))
+    redactions = value.split("\n").count("[redacted]")
+    return size - redactions * (len("[redacted]") - len("://")) <= 8192
+
+
 def _valid_diagnostics(path: Path, run: dict, expected: str) -> bool:
     """Apply the same private stream limits to existing and new records."""
     if _evidence_size(path) > 131072 or fingerprint(path)["sha256"] != expected:
@@ -431,8 +456,7 @@ def _valid_diagnostics(path: Path, run: dict, expected: str) -> bool:
         data, "schema_version", *_evidence.identifiers(run), "stdout", "stderr"
     )
     return _evidence.identifiers(data) == _evidence.identifiers(run) and all(
-        isinstance(data[k], str) and len(data[k].encode("utf-8")) <= 8192
-        for k in ("stdout", "stderr")
+        _valid_tail(data[k]) for k in ("stdout", "stderr")
     )
 
 
@@ -520,7 +544,6 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         folder = Path(scratch)
         work = folder / "work"
         work.mkdir()
-        local_work = directory(attempt / "work", code="integrity")
 
         def download(relative: str) -> None:
             # Reuse partial files only through the same completion, manifest
@@ -549,6 +572,7 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         try:
             if status["state"] == "failed":
                 return
+            local_work = directory(attempt / "work", code="integrity")
             for filename in ("outputs.json", "receipt.json"):
                 download(filename)
             for output in run["job"]["outputs"]:
