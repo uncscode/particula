@@ -127,29 +127,22 @@ a second step entry point. Its transfer fields have shape
 Supplied buffers preserve identity and callers must keep them alive and
 unmodified through launch completion.
 
-Every successful call executes exactly four `time_step / 4.0` substeps. Each
-substep optionally refreshes composition-weighted surface tension, overwrites
-`gas.vapor_pressure`, refreshes environment properties, produces a raw transfer
-proposal, finalizes that proposal against available inventory, applies the
-finalized transfer to particle mass, accumulates it, and mutates gas
-concentration by the matching particle-concentration-weighted amount. Later
-proposals therefore see gas concentration coupled by earlier substeps.
-Vapor-pressure refresh is temperature-driven and does not read gas
-concentration. The resolved total transfer buffer is cleared once after
-preflight, accumulates inventory-limited transfer, and is returned by identity when
-supplied. Work storage keeps only the final raw proposal. Production
-calculations make no hidden data CPU↔Warp transfers. CUDA validation reads small
-device status flags with `.numpy()`, which synchronizes execution but does not
-transfer or mutate caller-owned simulation buffers.
+Every successful call executes four equal substeps of `time_step / 4.0`.
+Temperature and pressure stay fixed throughout the call, so optimized
+kernels compute pure vapor pressure and carrier-gas properties once. Each
+substep uses the current particle masses and gas concentrations. It updates
+composition-dependent surface tension, limits evaporation to available
+particle mass, and shares the available vapor among growing particles.
 
-Invalid primary inventory finalization state or supplied inventory finalization sidecars fail during aggregate
-preflight, before launches or caller-buffer mutation. A non-finite fresh raw
-proposal fails before inventory finalization finalization for that substep; completed earlier
-substeps remain applied. The failed cycle may already have written raw work,
-`gas.vapor_pressure`, and supplied dynamic-viscosity, mean-free-path, or
-composition-weighted surface-tension workspaces, but not inventory finalization inventories or
-energy output. Retain or restore caller-owned snapshots when a failed call must
-be retried from its original state.
+The returned transfer buffer accumulates the applied changes over all four
+substeps. A caller-supplied buffer retains its identity. The work buffer
+holds the final raw proposal, before inventory limits. Direct preparation
+can synchronize the device to validate inputs and select kernels. Prepared
+execution reuses that selection without downloading the particle state.
+
+Invalid inventory or scratch storage fails preflight before mutation. If a
+later substep fails, earlier transfers may already have been applied. Keep
+a snapshot when a failed call must be retried from its original state.
 
 This direct low-level GPU step uses an optional keyword-only caller-owned
 active-device `wp.float64` `latent_heat` sidecar with shape `(n_species,)` in

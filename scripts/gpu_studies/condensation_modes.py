@@ -243,6 +243,8 @@ def measure_cpu_fixed(boxes, slots, materials, ratio, *, volatiles=1):
             proc.execute(state, time_step=DT, sub_steps=4)
             times[mode].append((perf_counter_ns() - start) / 1e6)
         snaps[mode] = state
+    for result in snaps.values():
+        validate(initial, result, ratio, volatiles)
     ref, opt, mp = (
         snaps["reference"],
         snaps["optimized"],
@@ -264,6 +266,26 @@ def measure_cpu_fixed(boxes, slots, materials, ratio, *, volatiles=1):
         median_ms={mode: float(np.median(v)) for mode, v in times.items()},
         speedup_opt=t_ref / float(np.median(times["optimized"])),
         speedup_mp=t_ref / float(np.median(times["mixed_precision"])),
+    )
+
+
+def _validate_adaptive_pair(initial, snapshots, volatiles):
+    """Check each budget and both inventories outside the timed interval."""
+    ref = snapshots["reference"]
+    opt = snapshots["optimized"]
+    for result in (ref, opt):
+        validate(initial, result, ratio=2.0, volatiles=volatiles)
+    np.testing.assert_allclose(
+        opt.particles.masses, ref.particles.masses, rtol=1e-8, atol=1e-30
+    )
+    np.testing.assert_allclose(
+        opt.gas.concentration, ref.gas.concentration, rtol=1e-8, atol=1e-26
+    )
+    return float(
+        np.max(
+            np.abs(opt.particles.masses - ref.particles.masses)
+            / np.maximum(ref.particles.masses, 1e-30)
+        )
     )
 
 
@@ -301,14 +323,8 @@ def measure_adaptive(  # noqa: C901
             cpu_s[mode] = ode.snapshot()
         out["cpu_ode_ms"] = cpu_t
         out["cpu_ode_speedup"] = cpu_t["reference"] / cpu_t["optimized"]
-        out["cpu_ode_max_rel_mass"] = float(
-            np.max(
-                np.abs(
-                    cpu_s["optimized"].particles.masses
-                    - cpu_s["reference"].particles.masses
-                )
-                / np.maximum(cpu_s["reference"].particles.masses, 1e-30)
-            )
+        out["cpu_ode_max_rel_mass"] = _validate_adaptive_pair(
+            initial, cpu_s, volatiles
         )
 
     # GPU ODE & GPU Resident
@@ -358,14 +374,8 @@ def measure_adaptive(  # noqa: C901
                 sim.close()
         out[f"{label}_ms"] = gpu_t
         out[f"{label}_speedup"] = gpu_t["reference"] / gpu_t["optimized"]
-        out[f"{label}_max_rel_mass"] = float(
-            np.max(
-                np.abs(
-                    gpu_s["optimized"].particles.masses
-                    - gpu_s["reference"].particles.masses
-                )
-                / np.maximum(gpu_s["reference"].particles.masses, 1e-30)
-            )
+        out[f"{label}_max_rel_mass"] = _validate_adaptive_pair(
+            initial, gpu_s, volatiles
         )
     return out
 
@@ -723,6 +733,8 @@ def measure_cpu_staggered(
         proc.execute(state, time_step=DT, sub_steps=4)
         times[mode] = (perf_counter_ns() - start) / 1e6
         snaps[mode] = state
+    for result in snaps.values():
+        validate(initial, result, ratio=2.0, volatiles=volatiles)
     ref = snaps["reference"]
     np.testing.assert_allclose(
         snaps["optimized"].particles.masses,

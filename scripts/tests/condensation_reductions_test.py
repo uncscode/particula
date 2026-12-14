@@ -257,3 +257,28 @@ def test_native_cpu_report_can_be_plotted_without_cuda(tmp_path, monkeypatch):
     assert report.with_suffix(".png").read_bytes().startswith(b"\x89PNG")
     with pytest.raises(ValueError, match="measured sizes"):
         figure.render(data, tmp_path / "absent.png", trial_slots=2048)
+
+
+def test_adaptive_benchmark_rejects_budget_and_distribution_errors():
+    """Equal total mass cannot excuse an incorrect particle distribution."""
+    from particula._cpu_batch import detached
+    from particula.execution.condensation_ode import CondensationODE
+    from scripts.gpu_studies.condensation_modes import (
+        _validate_adaptive_pair,
+        initial_state,
+    )
+
+    initial, strategy = initial_state(1, 8, 2, 2.0, volatiles=2)
+    owner = CondensationODE(initial, strategy, algorithm_mode="reference")
+    owner.step(1e-3)
+    ref = owner.snapshot()
+    other = detached(ref)
+    snapshots = {"reference": ref, "optimized": other}
+    assert _validate_adaptive_pair(initial, snapshots, 2) == 0
+    other.particles.masses[0, :2] = other.particles.masses[0, 1::-1].copy()
+    with pytest.raises(AssertionError):
+        _validate_adaptive_pair(initial, snapshots, 2)
+    other.particles.masses[:] = ref.particles.masses
+    other.gas.concentration[0, 0] *= 0.99
+    with pytest.raises(AssertionError):
+        _validate_adaptive_pair(initial, snapshots, 2)
