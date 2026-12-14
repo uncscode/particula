@@ -1,0 +1,23 @@
+{
+  "schema_version": "1",
+  "kind": "simulation",
+  "initial_state": "aerosol",
+  "execution_mode": "cpu_native",
+  "processes": [
+    {
+      "operation": "coagulation.brownian",
+      "version": "1",
+      "parameters": {"distribution_type": "discrete"},
+      "algorithm_mode": "optimized",
+      "sub_steps": 1
+    }
+  ],
+  "integration": {"time_step_s": 0.1, "steps": 100, "root_seed": null},
+  "observations": {
+    "every_steps": 10,
+    "fields": [
+      "number_density", "particle_mass_density", "volume",
+      "particle_population", "particle_masses"
+    ]
+  }
+}
