@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 from pathlib import Path
 from runpy import run_path
 
@@ -33,6 +34,56 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _array(data: dict, field: str, shape: tuple[int, ...]) -> np.ndarray:
+    values = np.asarray(data[field])
+    if (
+        values.shape != shape
+        or values.dtype.kind not in "iuf"
+        or not np.isfinite(values).all()
+        or (field != "charge" and np.any(values < 0))
+    ):
+        raise ValueError(f"Invalid {field}")
+    return values.astype(np.float64)
+
+
+def _validate(snapshot: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Check the prepared tutorial's axes, species and resolved slot state."""
+    if (
+        snapshot["schema_version"] != "1"
+        or snapshot["units"] != UNITS
+        or snapshot["distribution"] != "particle_resolved"
+        or snapshot["materials"] != ["water", "dry"]
+        or snapshot["gas"] != ["inert", "tracer", "water"]
+    ):
+        raise ValueError("Unexpected snapshot semantics")
+    data = snapshot["arrays"]
+    masses = _array(data, "masses", (8, 1024, 2))
+    counts = _array(data, "population", (8, 1024))
+    charge = _array(data, "charge", (8, 1024))
+    volume = _array(data, "volume", (8,))
+    density = _array(data, "density", (2,))
+    if np.any(volume <= 0) or np.any(density <= 0):
+        raise ValueError("Expected positive volumes and densities")
+    for field, shape in (
+        ("temperature", (8,)),
+        ("pressure", (8,)),
+        ("molar_mass", (3,)),
+    ):
+        if np.any(_array(data, field, shape) <= 0):
+            raise ValueError(f"Expected positive {field}")
+    for field in ("concentration", "saturation_ratio"):
+        _array(data, field, (8, 3))
+    if data["partitioning"] != [False, False, True]:
+        raise ValueError("Unexpected gas partitioning")
+    active = counts > 0
+    if not active.any() or masses[~active].any() or charge[~active].any():
+        raise ValueError("Invalid inactive slot or empty simulation")
+    radius = np.cbrt(3 / (4 * np.pi) * (masses / density).sum(axis=2))
+    if not np.isfinite(radius).all() or np.any(radius[active] <= 0):
+        raise ValueError("Invalid active radius")
+    return radius, counts, volume
+
+
 def simulate() -> None:
     """Run every original tutorial check before saving its final snapshot."""
     import matplotlib.pyplot as plt
@@ -53,35 +104,34 @@ def simulate() -> None:
     ):
         for field in fields.split():
             arrays[field] = getattr(owner, field).tolist()
-    _save(
-        "final.json",
-        {
-            "schema_version": "1",
-            "arrays": arrays,
-            "units": UNITS,
-            "gas": list(final.gas.name),
-            "materials": ["water", "dry"],
-            "distribution": "particle_resolved",
-            "time_s": 0.003,
-            "device": "cuda:0",
-            "gpu": wp.get_device("cuda:0").name,
-            "tutorial_sha256": _sha(tutorial),
-            "wrapper_sha256": _sha(Path(__file__)),
-            "versions": {
-                "particula": particula.__version__,
-                "python": platform.python_version(),
-                "numpy": np.__version__,
-                "warp": wp.__version__,
-            },
-            "checks": [
-                "water_after_dilution",
-                "refinement",
-                "unchanged_input",
-                "condensation",
-                "exact_continuation",
-            ],
+    snapshot = {
+        "schema_version": "1",
+        "arrays": arrays,
+        "units": UNITS,
+        "gas": list(final.gas.name),
+        "materials": ["water", "dry"],
+        "distribution": final.particles.distribution_type,
+        "time_s": 0.003,
+        "device": "cuda:0",
+        "gpu": wp.get_device("cuda:0").name,
+        "tutorial_sha256": _sha(tutorial),
+        "wrapper_sha256": _sha(Path(__file__)),
+        "versions": {
+            "particula": particula.__version__,
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "warp": wp.__version__,
         },
-    )
+        "checks": [
+            "water_after_dilution",
+            "refinement",
+            "unchanged_input",
+            "condensation",
+            "exact_continuation",
+        ],
+    }
+    _validate(snapshot)
+    _save("final.json", snapshot)
 
 
 def _plot(product: dict, path: str) -> None:
@@ -107,30 +157,12 @@ def _plot(product: dict, path: str) -> None:
 def analyze(bins: int) -> None:
     """Bin particle radii in metres and check density in every box."""
     source = Path("final.json").read_bytes()
-    snapshot = json.loads(source)
-    if (
-        snapshot["units"] != UNITS
-        or snapshot["distribution"] != "particle_resolved"
-        or snapshot["materials"] != ["water", "dry"]
-        or snapshot["gas"] != ["inert", "tracer", "water"]
-    ):
-        raise ValueError("Unexpected snapshot semantics")
-    data = snapshot["arrays"]
-    masses = np.asarray(data["masses"])
-    counts = np.asarray(data["population"])
-    volume = np.asarray(data["volume"])
-    if (
-        masses.shape != (8, 1024, 2)
-        or counts.shape != (8, 1024)
-        or volume.shape != (8,)
-        or np.any(volume <= 0)
-    ):
-        raise ValueError("Unexpected snapshot axes or volumes")
-    radius = np.cbrt(3 / (4 * np.pi) * (masses / data["density"]).sum(axis=2))
-    edges = np.geomspace(radius.min() * 0.99, radius.max() * 1.01, bins + 1)
+    radius, counts, volume = _validate(json.loads(source))
+    active = radius[counts > 0]
+    edges = np.geomspace(active.min() * 0.99, active.max() * 1.01, bins + 1)
     histogram = np.array(
         [
-            np.histogram(r, edges, weights=n / v)[0]
+            np.histogram(r[n > 0], edges, weights=n[n > 0] / v)[0]
             for r, n, v in zip(radius, counts, volume, strict=True)
         ]
     )
@@ -155,18 +187,28 @@ def compare() -> None:
     coarse, fine = (
         json.loads(Path(f"bins-{n}.json").read_bytes()) for n in (32, 64)
     )
-    if coarse["source_sha256"] != fine["source_sha256"] or (
-        coarse["bins"],
-        fine["bins"],
-    ) != (32, 64):
+    if (
+        not re.fullmatch("[0-9a-f]{64}", coarse["source_sha256"])
+        or coarse["source_sha256"] != fine["source_sha256"]
+    ):
         raise ValueError("Expected two analyses of the same simulation")
-    for item in (coarse, fine):
-        values = np.asarray(item["bin_density_m3"])
-        if values.shape != (8, item["bins"]):
-            raise ValueError("Incomplete histogram")
+    for item, bins in ((coarse, 32), (fine, 64)):
+        values = _array(item, "bin_density_m3", (8, bins))
+        edges = _array(item, "edges_m", (bins + 1,))
+        totals = _array(item, "number_density_m3", (8,))
+        volume = _array(item, "volume_m3", (8,))
+        if (
+            item["bins"] != bins
+            or np.any(volume <= 0)
+            or edges[0] <= 0
+            or np.any(np.diff(edges) <= 0)
+        ):
+            raise ValueError("Invalid histogram grid or volumes")
         np.testing.assert_allclose(
-            values.sum(axis=1), coarse["number_density_m3"], rtol=1e-12, atol=0
+            values.sum(axis=1), totals, rtol=1e-12, atol=0
         )
+    for field in ("number_density_m3", "volume_m3"):
+        np.testing.assert_array_equal(coarse[field], fine[field])
     np.testing.assert_allclose(
         coarse["edges_m"], fine["edges_m"][::2], rtol=1e-12, atol=0
     )
