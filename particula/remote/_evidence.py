@@ -91,6 +91,11 @@ def summary(run: dict, work: Path) -> dict:
     """Check native v2 provenance, sampling, initial values and air volume."""
     try:
         result = load_analysis(work / "history.analysis")
+    except OSError as error:
+        # BZIP2 reports corrupt ZIP members as an errno-less OSError.
+        if error.errno is not None or error.args != ("Invalid data stream",):
+            raise
+        raise ComputeError("integrity", "Malformed analysis archive") from error
     except _ARCHIVE_ERRORS as error:
         raise ComputeError("integrity", "Malformed analysis archive") from error
     except RuntimeError as error:
@@ -206,7 +211,15 @@ def verify(run: dict, attempt: Path) -> dict:
                     "Wrong summary",
                 )
         return expected
-    except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        RecursionError,
+        FileNotFoundError,
+        NotADirectoryError,
+        IsADirectoryError,
+    ) as exc:
         raise ComputeError(
             "integrity", "Invalid receipt, manifest or output"
         ) from exc

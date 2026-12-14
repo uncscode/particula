@@ -227,20 +227,25 @@ attempt. Check whether the original process is still running and inspect
 its logs, outputs and any other side effects. If you decide to run the
 work again, use a new submission ID, generate a new plan and approve it.
 
-If the supervisor cannot save the final status, submission returns a
-`local_io` error with the reserved IDs and state `unknown`. The receipt
-alone cannot establish success.
+If the supervisor cannot read the initial status or save the final status,
+submission returns `local_io` with the reserved IDs and state `unknown`.
+The receipt alone cannot establish success. If the runner exits successfully
+but the supervisor encounters an I/O error while verifying outputs, it can
+record a `failed` attempt with `local_io` and exit status zero.
 
 If the reservation is valid, `lookup` and `runs` can recover its IDs even
 when the attempt status is missing or damaged. An approved repeat with
-an unresolved outcome returns one of two errors.
+an unresolved outcome can return the following errors.
 
 - `unknown` means the status record is intact and still pending. The
   original process may still be running.
-- `integrity` means the status is missing or invalid, or Compute cannot
-  verify the evidence for a reported success.
+- `integrity` means the status or required evidence is missing, damaged
+  or inconsistent.
+- `local_io` means a permission or storage error prevented Compute from
+  reading the status or evidence. Restore access and check `status` again.
+  A read failure leaves the recorded outcome unchanged.
 
-In both cases the CLI exits nonzero and returns the validated run and
+In each case the CLI exits nonzero and returns the validated run and
 attempt IDs with state `unknown`. It does not launch another attempt.
 If the reservation itself fails validation, Compute returns no IDs.
 Use `status` to inspect the attempt before relying on its outputs.
