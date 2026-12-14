@@ -11,8 +11,9 @@ from importlib import metadata
 from pathlib import Path
 
 import numpy
-import particula
 import scipy
+
+import particula
 from particula.recipes import resolve_simulation
 from particula.remote._records import (
     VERSION,
@@ -197,6 +198,7 @@ def _validate(job: dict) -> None:
         *extra,
     )
     _public(name(job["submission_id"]))
+    require(len(json.dumps(job)) <= 65536, "Oversized job")
     resources = job["resources"]
     exact(resources, "backend", "cpus", "memory_mib", "walltime_s")
     require(isinstance(resources["backend"], str), "Expected backend name")
