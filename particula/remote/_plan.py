@@ -86,7 +86,8 @@ def environment() -> dict:
     }
     return {
         "versions": pins(),
-        "executable": sys.executable,
+        # Collapse parent components without following a venv's python symlink.
+        "executable": os.path.abspath(sys.executable),
         "architecture": platform.machine(),
         "system": platform.system(),
         "code_sha256": digest(code),
@@ -127,14 +128,13 @@ def _file(files: Path, spec: dict, role: str) -> Path:
 
 
 def _recipe(job: dict, files: Path) -> dict:
-    exact(job["inputs"], "aerosol")
     require(
         job["outputs"]
         in (["history.analysis"], ["history.analysis", "summary.json"]),
         "Expected history.analysis and optionally summary.json",
     )
-    source = _file(files, job["recipe"], "simulation")
-    aerosol = _file(files, job["inputs"]["aerosol"], "aerosol")
+    source = files / job["recipe"]["file"]
+    aerosol = files / job["inputs"]["aerosol"]["file"]
     resolved = asdict(resolve_simulation(source.read_bytes(), aerosol=aerosol))
     config = json.loads(resolved.pop("canonical_json"))
     require(
@@ -150,7 +150,7 @@ def _recipe(job: dict, files: Path) -> dict:
     }
 
 
-def _script(job: dict, files: Path) -> dict:
+def _script(job: dict) -> dict:
     require(
         job["resources"]["backend"] == "python",
         "Expected python",
@@ -160,10 +160,8 @@ def _script(job: dict, files: Path) -> dict:
     require(isinstance(job["arguments"], list), "Expected argument array")
     for argument in job["arguments"]:
         _public(argument)
-    _file(files, job["entry_point"], "python")
-    for key, spec in job["inputs"].items():
+    for key in job["inputs"]:
         _public(name(key))
-        _file(files, spec, "text")
     for output in job["outputs"]:
         _public(output)
         require(output.endswith(_SUFFIXES["text"]), "Expected text output")
@@ -215,12 +213,18 @@ def _validate(job: dict) -> None:
     )
 
 
-def plan(job: dict, files: Path, root: Path) -> dict:
-    """Resolve only explicitly bound files. Never invoke the submitted code."""
+def bundle(job: dict, files: Path) -> list[dict]:
+    """Check declared bytes independently of the current runtime."""
     _validate(job)
     directory(files)
     recipe = job["kind"] == "recipe"
-    workload = _recipe(job, files) if recipe else _script(job, files)
+    if recipe:
+        exact(job["inputs"], "aerosol")
+        _file(files, job["recipe"], "simulation")
+    else:
+        _file(files, job["entry_point"], "python")
+    for spec in job["inputs"].values():
+        _file(files, spec, "aerosol" if recipe else "text")
     specs = [
         job["recipe" if recipe else "entry_point"],
         *job["inputs"].values(),
@@ -233,6 +237,13 @@ def plan(job: dict, files: Path, root: Path) -> dict:
     require(
         len(set(s.casefold() for s in names)) == len(names), "Duplicate file"
     )
+    return specs
+
+
+def plan(job: dict, files: Path, root: Path) -> dict:
+    """Resolve only explicitly bound files. Never invoke the submitted code."""
+    specs = bundle(job, files)
+    workload = _recipe(job, files) if job["kind"] == "recipe" else _script(job)
     terms = {
         "schema_version": VERSION,
         "identity": identity(root),

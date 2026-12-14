@@ -63,6 +63,12 @@ def manifest(run: dict, work: Path) -> dict:
         path = regular(directory(work) / name(filename))
         require(path.stat().st_nlink == 1, "Linked output")
         schema = "private-text"
+        if job["kind"] == "script":
+            # The incremental decoder checks split sequences and EOF without
+            # materializing an arbitrarily large or newline-free output.
+            with path.open(encoding="utf-8") as stream:
+                while stream.read(65536):
+                    pass
         if job["kind"] == "recipe":
             schema = (
                 "particula-analysis/v2"

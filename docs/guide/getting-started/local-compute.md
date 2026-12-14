@@ -6,6 +6,16 @@ The base Particula installation supplies both the Python client and
 `particula-compute`. Start in an empty directory on a private local filesystem.
 Keep the same working directory throughout this example.
 
+Use a virtual environment with Particula and all four base dependencies
+installed. Select its Python for the API and its matching CLI. Before
+reserving a new attempt, Compute starts the same interpreter with `-I` and
+checks the base imports and runtime fingerprint. Both this check and the
+runner load the selected Particula package explicitly. Python ignores
+`PYTHONPATH`, the user site and the working directory for dependency
+imports. A checkout can plan with dependencies visible only to the client,
+but submission will fail the isolated check. Install NumPy, SciPy, PyYAML
+and typing-extensions in the selected environment and plan again.
+
 ## Prepare two declared files
 
 Use the installed tutorial to prepare the 0.25 m³ box. Each bin holds a
@@ -134,11 +144,24 @@ assert history.arrays["time"].tolist() == list(range(11))
 assert history.metadata["source_identity"]["simulation_sha256"] == ref["scientific_sha256"]
 ```
 
-A repeated submission of the same plan returns the existing attempt. Changing
-the payload requires a fresh submission ID and approval. An `unknown` state
-means the reservation has no final supervisor result. Check for a running
-process before considering another submission. A failed submission includes
-its reference. Use `particula-compute logs --run-id RUN --attempt ID --limit 4096`
+Repeating the same request with matching files returns the retained attempt,
+even if the local runtime has changed. You may use its original approval or
+a freshly reviewed plan for that same request. Neither launches it again.
+Scripts still require explicit trust. A changed request needs a fresh
+submission ID and approval.
+
+A rejection before reservation, such as a stale plan or missing script
+trust, returns a structured error without creating an attempt. Correct the
+job or environment, regenerate any changed file declarations, then plan and
+review again. Grant trust only after reviewing the script. If you are unsure
+whether the submission reached reservation, use `lookup` with the original
+submission ID before trying again. An `unknown` state means the reservation
+has no final supervisor result. Check for a running process before
+considering another submission.
+
+Only failures after reservation carry an attempt reference for `status` and
+`logs`. For example, an import missing inside a submitted script fails the
+attempt. Use `particula-compute logs --run-id RUN --attempt ID --limit 4096`
 to inspect the last 4,096 bytes. The maximum is 65,536 bytes.
 
 Each run has a `compute-run.json` reservation and a `copies.json` record
@@ -167,7 +190,9 @@ function from the first example. Script jobs pin the current Python,
 Particula, NumPy and SciPy versions. Use only the installed environment.
 Pass strings as separate arguments. The working directory contains the
 declared Python entry point and up to 16 text inputs. Declare one to 16
-text outputs. Text files use `.txt`, `.csv` or `.json`.
+text outputs. Use UTF-8 for all script source, text inputs and outputs.
+Text filenames end in `.txt`, `.csv` or `.json`. Invalid UTF-8 fails the
+attempt even when the script exits with code zero.
 
 ```python
 private = Path("private/files")
