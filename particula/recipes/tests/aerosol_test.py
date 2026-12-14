@@ -112,3 +112,24 @@ def test_extra_member_or_expansion(binding, monkeypatch, length):
     )
     with pytest.raises(ValueError, match="members|budget"):
         load_aerosol(binding)
+
+
+@pytest.mark.parametrize("member", ["manifest.json", "arrays/0.npy"])
+def test_corrupt_deflate_block(binding, member):
+    """Reject a reserved DEFLATE block type in either part of the input."""
+    with zipfile.ZipFile(binding) as archive:
+        info = archive.getinfo(member)
+    assert info.compress_type == zipfile.ZIP_DEFLATED
+    # Writer uses ASCII names and no local extra data for these small files.
+    offset = info.header_offset + 30 + len(member)
+    data = bytearray(binding.read_bytes())
+    data[offset] |= 0b110
+    binding.write_bytes(data)
+    with pytest.raises(ValueError, match="compressed aerosol"):
+        load_aerosol(binding)
+
+
+def test_missing_input_keeps_filesystem_error(tmp_path):
+    """A missing file is distinct from corrupt archive contents."""
+    with pytest.raises(FileNotFoundError):
+        load_aerosol(tmp_path / "absent")

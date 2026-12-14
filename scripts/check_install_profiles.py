@@ -234,6 +234,15 @@ def probe(wheel, profile):
         np.testing.assert_equal(
             util.find_spec(module) is not None, required, err_msg=module
         )
+    if profile == "core":
+        from particula.recipes import operation_catalog, simulation_schema
+
+        schema = simulation_schema()
+        np.testing.assert_equal(
+            schema["properties"]["schema_version"]["const"], "1"
+        )
+        (operation,) = operation_catalog("cpu_native")
+        np.testing.assert_equal(operation["operation"], "coagulation.brownian")
     if research:
         check_research()
     if "thermo" in selected:

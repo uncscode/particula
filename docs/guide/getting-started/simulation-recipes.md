@@ -36,9 +36,10 @@ case.mkdir()
 example["simulate"](case, 0.25)
 ```
 
-In a new Python session, read the original JSON as bytes to preserve
-duplicate-key checks. Inspect the storage estimates before allocating the
-pair kernel. The returned analysis has already been reopened from disk.
+In a new Python session, pass the original JSON as unparsed text or bytes.
+Parsing it into a dictionary first can discard duplicate keys and round a
+fractional step count to an integer. Inspect both storage and work estimates
+before running. The returned analysis has already been reopened from disk.
 
 ```python
 from pathlib import Path
@@ -49,6 +50,7 @@ source = (case / "simulation.json").read_bytes()
 binding = case / "initial.aerosol"
 plan = resolve_simulation(source, aerosol=binding)
 print(plan.sha256, plan.state_bytes, plan.output_bytes)
+print(plan.total_substeps, plan.slot_pair_steps)
 result = run_simulation(source, aerosol=binding, output=case / "repeat.analysis")
 assert result.metadata["source_identity"]["simulation_sha256"] == plan.sha256
 assert result.arrays["time"].tolist() == list(range(11))
@@ -59,6 +61,16 @@ retains time, volume, two densities, 150 counts and 150 masses. These
 304 float64 values per row take 26,752 bytes in total. Budget separately
 for Python objects, archive copies and solver workspace, including pair
 arrays that grow with the square of the bin count.
+
+Recording fewer rows saves storage while leaving the integration work
+unchanged. `total_substeps` multiplies the steps by the substeps per call.
+`slot_pair_steps` multiplies that total by the squared bin count to estimate
+how dense pair work scales. This example gives 100 substeps and 2,250,000
+slot-pair steps. With the same 150 bins, a million steps and 10,000
+substeps per call give 10 billion substeps and 225 trillion slot-pair
+steps, even if you retain just two rows (4,864 bytes). Actual runtimes
+depend on the state and algorithm. Check these estimates against your
+available resources before calling `run_simulation`.
 
 ## Choose the supported operation
 
@@ -115,6 +127,9 @@ a null seed. The operation is deterministic and has no forcing schedule.
   positive step in seconds, 1–1,000,000 steps and 1–10,000 equal substeps.
   The recorder samples step zero, each positive `every_steps` interval
   (up to 1,000,000) and the last step once. It never shortens a step.
+  All three counts must be mathematically integral. For example, `1.0`
+  and `10e-1` are valid, while `1.0000000000000001` is rejected.
+  The physical timestep uses float64 precision.
 - Select a nonempty, duplicate-free subset of the five fields above.
   Volume is always retained. Save both slot arrays for later size
   distributions. Totals alone cannot reconstruct them. Limits are
@@ -143,6 +158,14 @@ All arrays use little-endian float64 except the boolean mask.
 | `molar_mass`, `partitioning` | gas | kg mol⁻¹ and boolean flag |
 | `concentration`, `saturation_ratio` | box, gas | kg m⁻³ of air and dimensionless ratio |
 | `temperature`, `pressure` | box | K and Pa |
+
+All numeric values must be finite. Masses, material density, air volume,
+molar masses, temperature and pressure must be strictly positive. Counts,
+gas concentrations and saturation ratios may be zero but cannot be negative.
+Charge may be positive, negative or zero. During resolution, Particula
+checks that the initial grid, temperature and pressure yield finite
+Brownian transport coefficients with positive diffusivity and thermal
+speed before building the pair kernel.
 
 Use 4–1,024 positive, strictly increasing radii derived from masses and
 material density. Omit `radius_grid` and histogram edges. Match all gas
