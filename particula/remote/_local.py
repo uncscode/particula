@@ -16,7 +16,7 @@ from particula.remote._evidence import (
     record_copies,
     verify,
 )
-from particula.remote._plan import PACKAGE, bundle, identity, plan
+from particula.remote._plan import PACKAGE, bundle, check_store, identity, plan
 from particula.remote._records import (
     VERSION,
     ComputeError,
@@ -42,6 +42,7 @@ def run_id(submission_id: str) -> str:
 
 def lookup(root: Path, key: str) -> dict:
     """Read an immutable reservation without creating a directory or index."""
+    check_store(root)
     path = root / name(key)
     require(path.exists(), "No retained submission", "not_found")
     run = read(directory(path) / "compute-run.json")
@@ -215,12 +216,12 @@ def _isolated(run: dict, action: str, *args: str, **options) -> int:
 def _preflight(run: dict) -> None:
     """Verify the isolated base runtime without importing submitted code."""
     check = (
-        "from pathlib import Path\n"
-        "from particula.remote._plan import environment, identity\n"
+        "from particula.remote import _plan\n"
         "from particula.remote._records import digest\n"
-        "if digest(identity(Path(sys.argv[3]).resolve())) != sys.argv[4]:\n"
+        "root = _plan.resolve_store(sys.argv[3])\n"
+        "if digest(_plan.identity(root)) != sys.argv[4]:\n"
         "    sys.exit(2)\n"
-        "sys.exit(digest(environment()) != sys.argv[2])"
+        "sys.exit(digest(_plan.environment()) != sys.argv[2])"
     )
     try:
         code = _isolated(

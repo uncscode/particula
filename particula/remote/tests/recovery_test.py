@@ -360,21 +360,24 @@ def test_preflight_rejects_different_owner(client, script, monkeypatch):
     assert "result" not in result and not client.root.exists()
 
 
-def test_cli_looping_root(tmp_path):
+@pytest.mark.parametrize("nested", [False, True])
+def test_cli_looping_root(tmp_path, nested):
     """A self-loop reports one sanitized JSON error without a traceback."""
     from particula.remote import ComputeClient
     from particula.remote.tests.local_test import _cli
 
     root = tmp_path / "private-loop"
     root.symlink_to(root, target_is_directory=True)
-    result = _cli(root, "capabilities")
+    path = tmp_path / "missing" / ".." / root.name if nested else root
+    result = _cli(path, "runs", cwd=tmp_path)
     assert result.returncode != 0 and not result.stderr
     assert root.name not in result.stdout
     reply = json.loads(result.stdout)
     assert reply["schema_version"] == "1" and not reply["ok"]
     assert reply["error"]["code"] == "local_io"
     with pytest.raises(OSError):
-        ComputeClient(root)
+        ComputeClient(path)
+    assert not (tmp_path / "missing").exists()
 
 
 def test_cli_root_errors(monkeypatch, capsys):
@@ -477,3 +480,61 @@ def test_windows_architecture_fallback(monkeypatch, override):
         )
         _local._isolated({"environment": {"executable": sys.executable}}, "")
     assert observed[0] == "AMD64" and not observed[1]
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_store_resolution(tmp_path, monkeypatch, legacy):
+    """Missing directories are allowed without hiding later OS errors."""
+    from particula.remote import ComputeClient
+
+    if legacy:
+        monkeypatch.setattr(_plan, "_ALLOW_MISSING", None)
+    alias = tmp_path / "alias"
+    alias.symlink_to(tmp_path, target_is_directory=True)
+    prefix = alias / "missing" / ".."
+    client = ComputeClient(prefix / "new" / "store")
+    assert client.root == tmp_path.resolve() / "new/store"
+    assert client.request("runs")["result"]["runs"] == []
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop, target_is_directory=True)
+    indirect = tmp_path / "indirect"
+    indirect.symlink_to(prefix / "loop", target_is_directory=True)
+    for path in (prefix / "loop", indirect):
+        with pytest.raises(OSError):
+            ComputeClient(path)
+    assert not (tmp_path / "missing").exists()
+    assert not (tmp_path / "new").exists()
+
+
+def test_moved_store_identity(client, script, monkeypatch):
+    """A retained client must reject the same redirection as a fresh one."""
+    from particula.remote import ComputeClient
+
+    ref = _submit(client, script)
+    assert ref["state"] == "succeeded"
+    moved = client.root.rename(client.root.with_name("moved"))
+    client.root.symlink_to(moved, target_is_directory=True)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    requests = {
+        "runs": {},
+        "lookup": {"submission_id": "private-001"},
+        "submit": {
+            "job": script,
+            "plan_sha256": ref["plan_sha256"],
+            "trust_script": True,
+        },
+        **{op: _ids(ref) for op in ("status", "logs", "outputs", "fetch")},
+    }
+    for bound in (client, ComputeClient(client.root)):
+        for operation, args in requests.items():
+            response = bound.request(operation, **args)
+            assert not response["ok"], operation
+            assert response["error"]["code"] == "identity"
+            assert "result" not in response
+    assert not (moved / ref["run_id"] / "copies").exists()
+    assert [p.name for p in moved.iterdir()] == [ref["run_id"]]
+    client.root.unlink()
+    moved.rename(client.root)
+    assert (
+        client.request("status", **_ids(ref))["result"]["state"] == "succeeded"
+    )

@@ -19,7 +19,7 @@ from particula.remote import ComputeClient, _local
 from particula.remote.tests.conftest import spec
 
 
-def _cli(root, *args):
+def _cli(root, *args, cwd=None):
     """Launch another client process using the selected checkout or wheel."""
     return subprocess.run(  # noqa: S603
         [sys.executable, "-m", "particula.remote", *args, "--root", str(root)],
@@ -27,7 +27,7 @@ def _cli(root, *args):
             **os.environ,
             "PYTHONPATH": str(Path(particula.__file__).parents[1]),
         },
-        cwd=root.parent,
+        cwd=root.parent if cwd is None else cwd,
         capture_output=True,
         check=False,
         text=True,

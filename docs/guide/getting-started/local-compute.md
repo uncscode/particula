@@ -107,15 +107,16 @@ print(submission["result"])
 ```
 
 For the equivalent shell workflow, use the digest printed by `plan` in place
-of `PLAN_SHA256`. All commands return version 1 JSON. Errors have
-`ok: false`, a code and message, and a nonzero CLI exit status.
+of `PLAN_SHA256`. Completed operations return version 1 JSON. Errors have
+`ok: false`, a code and message, and a nonzero CLI exit status. The
+`--help` option prints usage text. Interrupting a command can leave you
+without a JSON response.
 
 ```bash
 particula-compute capabilities
 particula-compute operations
 particula-compute plan case/job.json
 particula-compute submit case/job.json --plan-sha256 PLAN_SHA256
-particula-compute lookup --target local --submission-id brownian-001
 ```
 
 The scientific digest identifies the resolved simulation. The request digest
@@ -135,8 +136,17 @@ reject `case/files` itself and any directory inside it, even through a symlink.
 If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
 
-After a lost response, look up your chosen submission ID in a new process.
-Use both returned identifiers for all attempt reads.
+After Ctrl+C or a lost response, look up your submission ID in a new process.
+If a reservation exists, replace `RUN` and `ID` with the returned `run_id`
+and `attempt` to check its status.
+
+```bash
+particula-compute lookup --target local --submission-id brownian-001
+particula-compute status --run-id RUN --attempt ID
+```
+
+Use both identifiers for all attempt reads. Fetch only after the attempt
+has succeeded.
 
 ```python
 from particula.remote import ComputeClient
@@ -207,9 +217,11 @@ a run also removes its recovery record and duplicate protection.
 
 Only run code you have reviewed and trust with your OS account. Scripts have
 full account privileges. Keep credentials and private keys out of files,
-arguments, logs and outputs. The client rejects common credential markers
-and starts with a minimal environment. It cannot identify every secret,
-isolate code or constrain descendant processes.
+arguments, logs and outputs. The client screens text conservatively for
+credential markers. Even a harmless URL in a comment or the substring
+`token` in a variable name can cause rejection. The runner starts with a
+minimal environment. Compute cannot identify every secret, isolate code
+or constrain descendant processes.
 
 This separate example multiplies 4 by 2.5. Reuse the imports and `declare`
 function from the first example. Script jobs pin the current Python,

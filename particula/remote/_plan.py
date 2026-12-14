@@ -6,6 +6,7 @@ import os
 import platform
 import re
 import sys
+from contextlib import suppress
 from dataclasses import asdict
 from importlib import metadata
 from pathlib import Path
@@ -27,6 +28,7 @@ from particula.remote._records import (
     require,
 )
 
+_ALLOW_MISSING = getattr(os.path, "ALLOW_MISSING", None)
 PACKAGE = Path(particula.__file__).resolve().parent
 BACKENDS = {"numpy": "cpu_native", "cpu_native": "cpu_native"}
 _SUFFIXES = {
@@ -39,6 +41,43 @@ _SECRET = re.compile(
     r"(?i)private key-----|password|secret|api[_-]?key|token|credential|"
     r"bearer |://|gh[pousr]_|AKIA[A-Z0-9]{16}"
 )
+
+
+def resolve_store(root: str | Path) -> Path:
+    """Allow a new store without suppressing symlink loops or access errors."""
+    if _ALLOW_MISSING is not None:
+        return Path(os.path.realpath(root, strict=_ALLOW_MISSING))
+
+    # Earlier Python patch versions lack ALLOW_MISSING. Resume strict
+    # resolution after every missing component, including after a "..".
+    path = Path(root).absolute()
+    resolved = Path(path.anchor)
+    for part in path.parts[1:]:
+        if part == "..":
+            resolved = resolved.parent
+            continue
+        candidate = resolved / part
+        try:
+            resolved = Path(os.path.realpath(candidate, strict=True))
+        except FileNotFoundError:
+            # A link target may itself contain "missing/../loop". Check
+            # the expanded path before accepting it as a new directory.
+            resolved = Path(os.path.realpath(candidate))
+            if resolved != candidate:
+                with suppress(FileNotFoundError):
+                    resolved.stat()
+    return resolved
+
+
+def check_store(root: Path, files: Path | None = None) -> None:
+    """Recheck the bound endpoint before accessing a local reservation."""
+    current = resolve_store(root)
+    if files is not None:
+        require(
+            not current.is_relative_to(files.resolve()),
+            "Run store must be outside the source files directory",
+        )
+    require(current == root, "Local store identity changed", "identity")
 
 
 def _owner() -> str:
@@ -299,10 +338,7 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]:
     """Check declared bytes independently of the current runtime."""
     _validate(job)
     directory(files)
-    require(
-        not root.resolve().is_relative_to(files.resolve()),
-        "Run store must be outside the source files directory",
-    )
+    check_store(root, files)
     recipe = job["kind"] == "recipe"
     if recipe:
         exact(job["inputs"], "aerosol")

@@ -183,7 +183,7 @@ def test_safe_diagnostics(client, recipe, section, field, value, code):
 
 
 def _damage_archive(path, fault):
-    from zipfile import ZIP_DEFLATED, ZipFile
+    from zipfile import ZIP_DEFLATED, ZIP_LZMA, ZipFile
 
     from particula.recipes.tests.aerosol_test import _change_encoding
 
@@ -193,6 +193,19 @@ def _damage_archive(path, fault):
             manifest = json.loads(archive.read(member))
         with ZipFile(path, "w") as archive:
             archive.writestr(member, json.dumps({**manifest, "arrays": []}))
+    elif fault == "lzma":
+        lzma = pytest.importorskip("lzma")
+        with ZipFile(path) as archive:
+            payload = archive.read(member)
+        with ZipFile(path, "w", compression=ZIP_LZMA) as archive:
+            archive.writestr(member, payload)
+            info = archive.getinfo(member)
+        data = bytearray(path.read_bytes())
+        # The ZIP LZMA stream begins with four bytes of version and size.
+        data[info.header_offset + 30 + len(member) + 4] = 255
+        path.write_bytes(data)
+        with pytest.raises(lzma.LZMAError):
+            load_analysis(path)
     elif fault == "deflate":
         with ZipFile(path) as archive:
             info = archive.getinfo(member)
@@ -210,7 +223,7 @@ def _damage_archive(path, fault):
 
 
 @pytest.mark.parametrize(
-    "fault", ["deflate", "encrypted", "method", "version", "manifest"]
+    "fault", ["deflate", "lzma", "encrypted", "method", "version", "manifest"]
 )
 def test_malformed_history_recovery(client, recipe, fault):
     """Fresh hashes cannot qualify an unreadable or malformed analysis."""
@@ -226,8 +239,9 @@ def test_malformed_history_recovery(client, recipe, fault):
     assert duplicate["error"]["code"] == "integrity"
 
 
-def test_malformed_history_supervision(client, recipe, monkeypatch):
-    """The supervisor durably fails a zero-exit child with corrupt DEFLATE."""
+@pytest.mark.parametrize("fault", ["deflate", "lzma"])
+def test_malformed_history_supervision(client, recipe, monkeypatch, fault):
+    """A zero-exit child with a corrupt stream fails supervision."""
     from particula.remote import _local
 
     launch = _local._launch
@@ -235,7 +249,7 @@ def test_malformed_history_supervision(client, recipe, monkeypatch):
     def damaged(run, attempt, trusted):
         code = launch(run, attempt, trusted)
         assert code == 0
-        _damage_archive(attempt / "work/history.analysis", "deflate")
+        _damage_archive(attempt / "work/history.analysis", fault)
         write(
             attempt / "outputs.json", _evidence.manifest(run, attempt / "work")
         )
@@ -248,6 +262,19 @@ def test_malformed_history_supervision(client, recipe, monkeypatch):
     status = client.request("status", **_ids(ref))["result"]
     assert status["state"] == "failed" and status["exit_status"] == 0
     assert not client.request("fetch", **_ids(ref))["ok"]
+
+
+def test_missing_lzma_codec(client, recipe, monkeypatch):
+    """An unavailable optional ZIP decoder is a local integrity failure."""
+    import zipfile
+
+    from particula.recipes.tests.aerosol_test import _change_encoding
+
+    ref = _submit(client, recipe)
+    path = _attempt(client, ref) / "work/history.analysis"
+    _change_encoding(path, "manifest.json", "both", 4, zipfile.ZIP_LZMA)
+    monkeypatch.setattr(zipfile, "lzma", None)
+    _republish(client, ref)
 
 
 def test_unrelated_runtime_error(monkeypatch, tmp_path):
