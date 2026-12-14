@@ -1,0 +1,282 @@
+"""Worker approval, content-addressed staging and immutable run records."""
+
+import json
+import os
+import shutil
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from particula.recipes.analysis import _request
+from particula.recipes.registry import ISOTHERMAL
+from particula.remote import _analysis, _evidence, _plan, _queue
+from particula.remote._records import (
+    digest,
+    directory,
+    exact,
+    fingerprint,
+    name,
+    present,
+    read,
+    regular,
+    require,
+    write,
+)
+
+
+def folder(root: Path, row: dict) -> Path:
+    return root / name(row["run_id"]) / "attempts" / name(row["attempt"])
+
+
+def _plan_path(root: Path, sha: str) -> Path:
+    return root / "plans" / name(sha) / "compute-run.json"
+
+
+def stored(root: Path, row: dict) -> dict:
+    """Authenticate all plan fields against the transactional reservation."""
+    plan = read(_plan_path(root, row["plan_sha256"]))
+    sha = plan.pop("plan_sha256")
+    require(
+        sha == digest(plan) == row["plan_sha256"]
+        and plan["identity"] == _queue.endpoint(root)
+        and plan["request_sha256"] == row["request_sha256"]
+        and plan["scientific_sha256"] == row["scientific_sha256"],
+        "Changed worker plan",
+        "integrity",
+    )
+    return {
+        **plan,
+        "plan_sha256": sha,
+        "run_id": row["run_id"],
+        "attempt": row["attempt"],
+    }
+
+
+def verify(root: Path, row: dict) -> dict:
+    """Verify outputs against a receipt independently pinned in the ledger."""
+    require(row["state"] == "succeeded", "No successful attempt", "unavailable")
+    run = stored(root, row)
+    path = folder(root, row)
+    require(
+        fingerprint(path / "receipt.json")["sha256"] == row["receipt_sha256"],
+        "Worker receipt changed",
+        "integrity",
+    )
+    return _evidence.verify({**run, "device": row["device"]}, path)
+
+
+def parent_binding(db, root: Path, run_id: str, attempt: str) -> dict:
+    row = _queue.get(db, run_id, attempt)
+    run = stored(root, row)
+    require(run["job"]["kind"] == "recipe", "Expected a simulation parent")
+    return _analysis.binding(run, verify(root, row))
+
+
+def capacity(resources: dict, profile: dict) -> None:
+    exact(resources, "cpus", "memory_mib", "walltime_s", "backend")
+    for key in ("cpus", "memory_mib", "walltime_s"):
+        value = resources[key]
+        require(
+            type(value) is int and 0 < value <= profile[key],
+            "Outside worker capacity",
+            "capacity",
+        )
+    if resources["backend"] == "cuda":
+        require(bool(profile["gpus"]), "No managed CUDA device", "unsupported")
+
+
+def _analysis_job(job: dict, parent: dict) -> dict:
+    exact(
+        job,
+        "schema_version",
+        "submission_id",
+        "kind",
+        "resources",
+        "analysis",
+        "outputs",
+    )
+    _plan._public(name(job["submission_id"]))
+    require(
+        job["kind"] == "analysis"
+        and job["outputs"] == ["histogram.json"]
+        and job["resources"]["backend"] == "cpu_native",
+        "Expected a CPU histogram",
+        "unsupported",
+    )
+    request = _request(json.dumps(job["analysis"], allow_nan=False))
+    archive = next(
+        item for item in parent["files"] if item["path"] == "history.analysis"
+    )
+    require(
+        request["parent_sha256"] == archive["sha256"],
+        "Wrong parent archive",
+        "integrity",
+    )
+    return {
+        "resolved": request,
+        "backend": "cpu_native",
+        "estimates": None,
+        "scientific_sha256": digest(request),
+        "parent": parent,
+    }
+
+
+def _workload(job: dict, files: Path, root: Path, parent: dict | None) -> dict:
+    if parent is not None:
+        return _analysis_job(job, parent)
+    _plan.bundle(job, files, root)
+    if job["kind"] == "recipe":
+        result = _plan._recipe(job, files, operation=None)
+        config = result["resolved"]
+        if config["processes"][0]["operation"] == ISOTHERMAL:
+            require(
+                {
+                    "particle_masses",
+                    "particle_population",
+                    "volume",
+                    "gas_concentration",
+                }
+                <= set(config["observations"]["fields"]),
+                "Record both water phases, counts and volume",
+            )
+        return result
+    if job["resources"]["backend"] == "cuda":
+        result = _plan._script({**job, "resources": {"backend": "python"}})
+        return {**result, "backend": "cuda"}
+    return _plan._script(job)
+
+
+def specs(job: dict) -> list[dict]:
+    if job["kind"] == "analysis":
+        return []
+    return [
+        job["recipe" if job["kind"] == "recipe" else "entry_point"],
+        *job["inputs"].values(),
+    ]
+
+
+def resolve(
+    job: dict,
+    files: Path,
+    root: Path,
+    profile: dict,
+    parent: dict | None = None,
+    *,
+    case: dict | None = None,
+    environment: dict | None = None,
+) -> dict:
+    """Resolve approved bytes and limits without starting or staging work."""
+    capacity(job["resources"], profile)
+    workload = _workload(job, files, root, parent)
+    terms = {
+        "schema_version": "1",
+        "identity": _queue.endpoint(root),
+        "profile": profile,
+        "job": job,
+        "request_sha256": _analysis.request_hash(job, parent),
+        "environment": environment or _plan.environment(),
+        "staged_bytes": sum(spec["bytes"] for spec in specs(job)),
+        "transfer_bytes": 0,
+        "rate_per_hour": None,
+        "retention": "until removed",
+        "cleanup": "manual",
+        "export": "<run_id>/copies/<attempt>",
+        **workload,
+        **(case or {}),
+    }
+    return {**terms, "plan_sha256": digest(terms)}
+
+
+def _sync(path: Path) -> None:
+    fd = os.open(path, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def immutable(path: Path, data: dict) -> None:
+    """Install a complete record once, or compare to a concurrent winner."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    directory(path.parent)
+    if not present(path):
+        with NamedTemporaryFile(dir=path.parent, delete=False) as f:
+            pending = Path(f.name)
+        try:
+            write(pending, data)
+            try:
+                os.link(pending, path)
+            except FileExistsError:
+                pass
+        finally:
+            pending.unlink(missing_ok=True)
+        _sync(path.parent)
+        _sync(path.parent.parent)
+    require(
+        digest(read(path)) == digest(data),
+        "Changed immutable record",
+        "conflict",
+    )
+
+
+def stage_file(root: Path, source: Path, spec: dict) -> Path:
+    """Reuse verified content while giving each child a private working copy."""
+    pool = root / "inputs"
+    pool.mkdir(exist_ok=True)
+    target = directory(pool) / name(spec["sha256"])
+    if not present(target):
+        with NamedTemporaryFile(dir=pool) as f:
+            with regular(source).open("rb") as stream:
+                f.write(stream.read(spec["bytes"] + 1))
+            f.flush()
+            os.fsync(f.fileno())
+            require(
+                fingerprint(Path(f.name))["sha256"] == spec["sha256"],
+                "Input changed during staging",
+                "input_changed",
+            )
+            try:
+                os.link(f.name, target)
+            except FileExistsError:
+                pass
+        _sync(pool)
+    require(
+        fingerprint(target)
+        == {"sha256": spec["sha256"], "bytes": spec["bytes"]},
+        "Invalid staged input",
+        "integrity",
+    )
+    return target
+
+
+def stage(root: Path, files: Path, plan: dict) -> None:
+    for spec in specs(plan["job"]):
+        stage_file(root, files / name(spec["file"]), spec)
+    immutable(_plan_path(root, plan["plan_sha256"]), plan)
+    _sync(root)
+
+
+def prepare(root: Path, row: dict, run: dict, profile: dict) -> Path:
+    """Recheck approval after copying and before invoking the interpreter."""
+    attempt = folder(root, row)
+    work = attempt / "work"
+    work.mkdir(parents=True)
+    for spec in specs(run["job"]):
+        shutil.copyfile(
+            regular(root / "inputs" / name(spec["sha256"])),
+            work / name(spec["file"]),
+        )
+    case = {
+        k: run[k]
+        for k in ("case_id", "seed", "sweep_id", "retry_limit")
+        if k in run
+    }
+    current = resolve(
+        run["job"], work, root, profile, run.get("parent"), case=case
+    )
+    require(
+        current["plan_sha256"] == row["plan_sha256"],
+        "Stale worker plan",
+        "stale_plan",
+    )
+    immutable(attempt.parents[1] / "compute-run.json", current)
+    return work
