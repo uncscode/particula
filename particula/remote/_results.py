@@ -186,7 +186,23 @@ def _link(dest: Path, item: dict, staged: Path) -> None:
         dest.hardlink_to(staged)
     except FileExistsError:
         require(_matches(dest, item), "Conflicting copy", "conflict")
+
+
+def _publish_link(marker: Path, dest: Path, item: dict, staged: Path) -> None:
+    """Keep the journal until the published inode has lost its staging link."""
+    write(marker, {"scratch": staged.parent.name})
+    try:
+        _link(dest, item, staged)
+    except (OSError, ComputeError):
+        # A refused link or a conflicting winner can be abandoned. A link
+        # error with an ambiguous outcome must leave both names for retry.
+        if regular(staged).stat().st_nlink == 1 and marker == _pending(
+            marker.parent, dest, item, staged.parent, staged
+        ):
+            marker.unlink()
+        raise
     staged.unlink()
+    marker.unlink()
 
 
 def _scratch(pending: Path, dest: Path) -> Path:
@@ -245,10 +261,10 @@ def _resume_link(pending: Path, dest: Path, item: dict) -> None:
     )
     if present(dest) and regular(dest).samefile(staged):
         require(_matches(dest, item, links=2), "Conflicting copy", "conflict")
-        staged.unlink()
     else:
         require(_matches(staged, item), "Changed staging file", "integrity")
         _link(dest, item, staged)
+    staged.unlink()
     require(_matches(dest, item), "Conflicting copy", "conflict")
     pending.unlink()
     scratch.rmdir()
@@ -317,13 +333,11 @@ def _publish(
             staged.replace(dest)
         else:
             marker = _pending(attempt, dest, item, staged.parent, staged)
-            write(marker, {"scratch": staged.parent.name})
-            _link(dest, item, staged)
+            _publish_link(marker, dest, item, staged)
     finally:
-        # If marker removal fails, leave its staging directory for retry.
-        if marker is not None:
-            marker.unlink(missing_ok=True)
-        temporary.cleanup()
+        # Recursive cleanup must never consume a journaled staging file.
+        if marker is None or not present(marker):
+            temporary.cleanup()
     _check(attempt, folder)
     require(_matches(dest, item), "Published copy changed", "integrity")
 

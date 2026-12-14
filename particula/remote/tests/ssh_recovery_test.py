@@ -551,6 +551,38 @@ def test_no_diagnostics_promised(client, target, monkeypatch):
     assert len(target[1]) == 2
 
 
+def test_diagnostics_stage_unlink_failure(client, target, monkeypatch):
+    """Repeated cleanup errors leave the verified log recoverable offline."""
+    import errno
+
+    control = _ssh._control
+    fresh, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, 1, logs="pending"
+    )
+    logs = attempt / "diagnostics.json"
+    unlink = os.unlink
+
+    def deny(path, *args, **kwargs):
+        if Path(path).name == logs.name and logs.stat().st_nlink == 2:
+            raise OSError(errno.EIO, "temporary staging failure")
+        return unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "unlink", deny)
+        with patch.context() as online:
+            online.setattr(_ssh, "_control", control)
+            state = fresh.request("reconcile", **ids)["result"]
+        assert state["error"] == "runner_failed" and logs.stat().st_nlink == 2
+        inode = logs.stat().st_ino
+        assert fresh.request("reconcile", **ids)["result"] == state
+        assert fresh.request("logs", **ids)["error"]["code"] == "integrity"
+    restored = ComputeClient(client.root)
+    assert restored.request("reconcile", **ids)["result"] == state
+    assert restored.request("logs", **ids)["result"]["stdout"] == "done"
+    assert logs.stat().st_ino == inode and logs.stat().st_nlink == 1
+    assert [e["action"] for e in target[1]] == ["prepare", "launch", "inspect"]
+
+
 def _crash_log_publication(client, ids, point, *, offline=False):
     """Exit without cleanup during the initial publication or a retry."""
     import subprocess
