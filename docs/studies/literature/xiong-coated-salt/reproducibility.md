@@ -10,6 +10,25 @@ Run the following commands from the repository root. The plot source reads the n
 python studies/xiong-coated-salt/plots/replot.py
 ```
 
+### Check the direction of the C7 to C8 change
+
+Only the measured means increase from C7 to C8 in this comparison.
+In `activation.csv`, filter for `host = AS` and `v = 0.7` before selecting
+chains 7 and 8. The `target` column holds the observed mean κ. The
+`published` column holds the paper’s additive prediction. For the
+phase model, match the same chain numbers in `chain_fit.csv`, which
+already represents this sulfate mixture.
+
+| Source of κ | C7 | C8 | C8 minus C7 |
+| --- | ---: | ---: | ---: |
+| Measured mean (`target`) | 0.24 | 0.28 | +0.04 |
+| Additive prediction (`published`) | 0.34 | 0.29 | −0.05 |
+| Phase model (`pred`) | 0.24366 | 0.22402 | −0.01964 |
+
+The phase model comes close to the C7 mean but misses the direction
+of the change. The differences compare means. The separate standard
+deviations alone cannot determine the uncertainty of a paired difference.
+
 ## Trace the measurements
 
 The activation workbook gives four nominal diameters and one κ mean and SD per mixture. Averaging four modeled κ values reproduces that reporting convention. Individual diameter-specific measurements and the covariance between chain means are unavailable. Organic fractions refer to dry volume. The published additive values in the Figure 2 worksheet can be used directly, including the C7 sulfate value of 0.34 at 70%. [Xiong et al. (2025)](https://doi.org/10.1029/2024JD041920) · [Version 3 workbook](https://doi.org/10.5281/zenodo.13922548)

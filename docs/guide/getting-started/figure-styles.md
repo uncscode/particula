@@ -34,9 +34,16 @@ with plt.style.context("particula.default"):
     ax.set(xlabel="Time (min)", ylabel="Particle diameter (nm)")
     plotting.legend(ax)
     plotting.fit(fig)
-    print("Finished width and height (inches)", fig.get_size_inches())
-    fig.savefig("growth.png", dpi=300)
+    width, height = fig.get_size_inches()
+    print("Finished width and height (inches)", width, height)
+    dpi = 300
+    fig.savefig("growth.png", dpi=dpi)
     fig.savefig("growth.pdf")
+
+    rows, columns = plt.imread("growth.png").shape[:2]
+    print("PNG width and height (pixels)", columns, rows)
+    assert abs(columns - width * dpi) <= 1
+    assert abs(rows - height * dpi) <= 1
 ```
 
 | Preset | Data axes | Typical use |
@@ -47,9 +54,22 @@ with plt.style.context("particula.default"):
 Both sizes describe the rectangle inside the axes. For a grid,
 `plotting.subplots(2, 2)` gives each panel the chosen dimensions. Call
 `plotting.fit(fig)` after adding labels, legends and colorbars, and again after
-changing them. The canvas expands to fit. Read its finished width before
-selecting a journal column. Scaling the entire figure in a manuscript scales
-the printed type as well. Use full-canvas export to preserve the dimensions.
+changing them. At 300 dpi the 3-inch data panel spans 900 pixels. The full
+PNG is wider because the axis labels and margins also need space.
+
+### Check the exported size
+
+Multiply the finished width and height in inches by the export dpi. The
+example reads the saved image back in row order (height first) and allows
+one pixel per dimension for rounding. If either check fails, remove
+`bbox_inches="tight"` from the save call and check whether your Matplotlib
+configuration sets `savefig.bbox` to `tight`. A tight crop recalculates the
+margins. Set `plt.rcParams["savefig.bbox"] = None` inside the style context
+before saving to keep the full canvas.
+
+Place the figure at its finished width in the manuscript to preserve the
+type size. If the column is narrower, try a smaller panel or a shorter
+legend. Increasing dpi adds pixels but leaves the layout in inches unchanged.
 
 ## Lines, legends and fields
 

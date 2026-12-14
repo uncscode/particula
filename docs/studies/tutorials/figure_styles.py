@@ -28,9 +28,10 @@ def profile(center):
 # %% [markdown]
 # ## Square panel and inside legend
 #
-# Plot two median diameters against a log-scaled diameter axis. Their short
-# labels fit inside the panel at 12 pt. The dashed and solid strokes also
-# distinguish the distributions in monochrome.
+# Compare the locations of the two peaks on a logarithmic diameter axis.
+# Each curve is scaled to a peak of one, so equal heights tell us nothing
+# about which sample contains more particles. The short labels fit inside
+# the panel at 12 pt. Dashes distinguish the curves in monochrome.
 
 # %%
 fig, ax = plotting.subplots()
@@ -44,9 +45,9 @@ plt.show()
 # %% [markdown]
 # ## Wide panel and outside legend
 #
-# Use a wider data panel for a four-way comparison. The long labels move the
-# legend into a measured right gutter. Each curve still spans a 5 × 3.5 inch
-# axes. Use the reported canvas width when choosing a paper column.
+# The longer labels move the legend to the right of the 5 × 3.5 inch data
+# panel. Use the printed width of the whole figure to decide whether it fits
+# a paper column. The code reports that width after fitting the legend.
 
 # %%
 fig, ax = plotting.subplots(size="wide")
@@ -59,6 +60,11 @@ print("Finished wide figure (inches):", np.round(fig.get_size_inches(), 2))
 plt.show()
 
 # %% [markdown]
+# The saved figure is 8.35 inches wide. Placing it in a 3.5-inch column
+# would shrink its 12 pt tick labels to about 5 pt (12 × 3.5 / 8.35).
+# For a single column, try shorter labels and the square panel first.
+# [Check the exported size](../../guide/getting-started/figure-styles.md#check-the-exported-size)
+#
 # ## Magnitude image
 #
 # Show a synthetic concentration field evolving over time. The labeled colorbar
@@ -88,10 +94,10 @@ plt.show()
 # %% [markdown]
 # ## Signed filled contours
 #
-# Compare the concentration field with the same idealized layer shifted upward.
-# Use zero as the reference for the signed difference. Negative contours are
-# rust and positive contours are teal. A ratio would instead use one as its
-# reference. The caller chooses the levels, normalization, and colorbar units.
+# Shift the peak up by 0.06 km without changing its amplitude. Subtract
+# the original field from the shifted one at each height and time. Rust
+# shows where the concentration fell and teal where it rose. Centering the
+# color scale at zero makes the direction of the change visible.
 
 # %%
 shifted = 10 + 990 * np.exp(-(((height[:, None] - peak - 0.06) / 0.14) ** 2))
@@ -113,6 +119,11 @@ plotting.fit(fig)
 plt.show()
 
 # %% [markdown]
+# At the start, the peaks lie at 0.25 and 0.31 km. Halfway between them,
+# at 0.28 km, the two profiles have the same value. Follow that boundary
+# between the bands as the layer rises. A higher reading at a fixed
+# altitude can come from motion alone.
+#
 # ## Read the curves in grayscale
 #
 # Render the same four strokes at their grayscale luminance. Color conveys the
