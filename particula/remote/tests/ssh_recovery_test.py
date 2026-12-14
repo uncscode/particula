@@ -213,7 +213,7 @@ def test_launch_outcomes(client, target, scenario, monkeypatch):
     assert sum(event["action"] == "launch" for event in events) == 1
 
 
-def _interrupt_status(client, target, monkeypatch, code=0):
+def _interrupt_status(client, target, monkeypatch, code=0, *, logs="saved"):
     """Stop after receiving worker proof, then disconnect the fixture."""
     args, events = target
     approved = client.request("plan", **args)["result"]["plan_sha256"]
@@ -226,14 +226,16 @@ def _interrupt_status(client, target, monkeypatch, code=0):
             (work / "result.txt").write_bytes(b"10.0")
             write(attempt / "outputs.json", _evidence.manifest(run, work))
             write(attempt / "receipt.json", _evidence.receipt(run, attempt))
-        logs = {
+        if logs == "none":
+            return code, code == 124, None
+        diagnostics = {
             "schema_version": "1",
             **_evidence.identifiers(run),
             "stdout": "done",
             "stderr": "",
         }
-        write(attempt / "diagnostics.json", logs)
-        return code, code == 124, digest(logs)
+        write(attempt / "diagnostics.json", diagnostics)
+        return code, code == 124, digest(diagnostics)
 
     def interrupt(path, record):
         if path.name == "status.json" and record["state"] != "unknown":
@@ -242,6 +244,16 @@ def _interrupt_status(client, target, monkeypatch, code=0):
         write(path, record)
 
     with monkeypatch.context() as patch:
+        if logs == "pending":
+            # Model publication in which the diagnostics are still staged
+            # when the workstation stops after saving the outcome records.
+            save = _ssh._colab_transfer._save_product
+
+            def save_outcome(source, destination):
+                if destination.name != "diagnostics.json":
+                    save(source, destination)
+
+            patch.setattr(_ssh._colab_transfer, "_save_product", save_outcome)
         patch.setattr(_ssh_worker._colab_worker, "_execute", execute)
         patch.setattr(_ssh, "write", interrupt)
         with pytest.raises(SystemExit, match="72"):
@@ -296,9 +308,86 @@ def test_cached_terminal(client, target, monkeypatch, code, error):
     assert read(path) == state and len(target[1]) == 2
 
 
-def test_legacy_cached_success(client, target, monkeypatch):
+@pytest.mark.parametrize("code", [0, 1, 124])
+def test_resume_diagnostics(client, target, monkeypatch, code):
+    """A settled outcome survives an outage without losing promised logs."""
+    control = _ssh._control
+    fresh, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, code, logs="pending"
+    )
+    path = attempt / "status.json"
+    state = fresh.request("status", **ids)["result"]
+    assert state["state"] == ("failed" if code else "succeeded")
+    assert state["exit_status"] == code
+    assert fresh.request("outputs", **ids)["ok"] == (code == 0)
+    assert not fresh.request("logs", **ids)["ok"]
+    assert read(path)["state"] == "unknown" and len(target[1]) == 2
+    assert fresh.request("reconcile", **ids)["result"] == state
+    assert read(path) == state and not (attempt / "diagnostics.json").exists()
+
+    monkeypatch.setattr(_ssh, "_control", control)
+    restored = ComputeClient(client.root)
+    assert restored.request("reconcile", **ids)["result"] == state
+    assert restored.request("logs", **ids)["result"]["stdout"] == "done"
+    assert restored.request("reconcile", **ids)["result"] == state
+    assert read(path) == state
+    assert [e["action"] for e in target[1]] == [
+        "prepare",
+        "launch",
+        "inspect",
+        "inspect",
+    ]
+
+
+def test_no_diagnostics_promised(client, target, monkeypatch):
+    """An explicit absence of diagnostics requires no host contact."""
+    fresh, ids, _, _ = _interrupt_status(
+        client, target, monkeypatch, logs="none"
+    )
+    assert fresh.request("reconcile", **ids)["result"]["state"] == "succeeded"
+    assert not fresh.request("logs", **ids)["ok"]
+    assert len(target[1]) == 2
+
+
+@pytest.mark.parametrize("fault", ["completion", "logs", "conflict", "race"])
+def test_diagnostics_conflict(client, target, monkeypatch, fault):
+    """Reject changed remote records and never replace a local entry."""
+    control = _ssh._control
+    fresh, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, logs="pending"
+    )
+    path = attempt / "diagnostics.json"
+    if fault == "conflict":
+        path.write_bytes(b"existing")
+
+    def inspect(run, action):
+        assert action == "inspect"
+        reply = control(run, action)
+        if fault == "completion":
+            reply["completion.json"]["reservation_sha256"] = "0" * 64
+        if fault == "logs":
+            reply["diagnostics.json"]["stdout"] = "changed"
+        if fault == "race":
+            path.write_bytes(b"existing")
+        return reply
+
+    monkeypatch.setattr(_ssh, "_control", inspect)
+    assert fresh.request("reconcile", **ids)["result"]["state"] == "succeeded"
+    assert not fresh.request("logs", **ids)["ok"]
+    if fault in ("conflict", "race"):
+        assert path.read_bytes() == b"existing"
+    else:
+        assert not path.exists()
+    assert len(target[1]) == (2 if fault == "conflict" else 3)
+
+
+@pytest.mark.parametrize("logs", ["saved", "pending"])
+def test_legacy_cached_success(client, target, monkeypatch, logs):
     """Older interrupted attempts have no prepublication or worker pins."""
-    fresh, ids, attempt, _ = _interrupt_status(client, target, monkeypatch)
+    control = _ssh._control
+    fresh, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, logs=logs
+    )
     path = attempt / "status.json"
     status = read(path)
     for field in ("completion_sha256", "manifest_sha256"):
@@ -308,11 +397,14 @@ def test_legacy_cached_success(client, target, monkeypatch):
     record = read(completion)
     del record["reservation_sha256"]
     write(completion, record)
+    write(Path(status["remote"]) / "completion.json", record)
     assert fresh.request("outputs", **ids)["ok"]
     assert read(path) == status
+    monkeypatch.setattr(_ssh, "_control", control)
     assert fresh.request("reconcile", **ids)["result"]["state"] == "succeeded"
     assert read(path)["completion_sha256"] == digest(record)
-    assert len(target[1]) == 2
+    assert fresh.request("logs", **ids)["result"]["stdout"] == "done"
+    assert len(target[1]) == (3 if logs == "pending" else 2)
 
 
 @pytest.mark.parametrize(

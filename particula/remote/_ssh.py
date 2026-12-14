@@ -1,5 +1,6 @@
 """Direct, foreground SSH with an externally managed host and rsync."""
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -404,6 +405,44 @@ def _submit(root: Path, args: dict, proposal: dict) -> dict:
     return status
 
 
+def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
+    """Save the verified outcome before trying to recover missing logs."""
+    if read(attempt / "status.json")["state"] == "unknown":
+        write(attempt / "status.json", status)
+    logs = attempt / "diagnostics.json"
+    try:
+        if "completion_sha256" not in status or present(logs):
+            return
+        completion = read(attempt / "completion.json")
+        expected = completion["diagnostics_sha256"]
+        if (
+            not isinstance(expected, str)
+            or not re.fullmatch("[0-9a-f]{64}", expected)
+            or digest(completion) != status["completion_sha256"]
+            or _evidence.identifiers(completion) != _evidence.identifiers(run)
+        ):
+            return
+        records = _control(run, "inspect")
+        if digest(records["completion.json"]) != status["completion_sha256"]:
+            return
+        with TemporaryDirectory(dir=attempt) as scratch:
+            staged = Path(scratch) / logs.name
+            write(staged, records[logs.name])
+            if _colab_transfer._valid_diagnostics(staged, run, expected):
+                logs.hardlink_to(staged)
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        ArithmeticError,
+        RecursionError,
+    ):
+        # A failed inspection or conflicting file cannot undo completion.
+        # The logs operation independently validates the local copy.
+        return
+
+
 def _inspect(root: Path, operation: str, args: dict) -> dict:
     key = (
         _local.run_id(args["submission_id"])
@@ -416,21 +455,19 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
         "Unknown attempt",
         "not_found",
     )
-    if operation == "reconcile" and status["state"] == "unknown":
+    inspect_outcome = operation == "reconcile" and status["state"] == "unknown"
+    if inspect_outcome:
         try:
             _complete(run, status, attempt, _control(run, "inspect"))
         except ComputeError as error:
             if error.code not in ("unknown", "transport"):
                 raise
             return {**status, "detail": error.code}
-    elif (
-        operation == "reconcile"
-        and read(attempt / "status.json")["state"] == "unknown"
-    ):
-        write(attempt / "status.json", status)
     if operation in ("lookup", "status", "reconcile"):
         if status["state"] == "succeeded":
             _inventory(run, status, attempt)
+        if operation == "reconcile" and not inspect_outcome:
+            _settle_cached(run, status, attempt)
         return status
     if operation == "logs":
         record = read(attempt / "completion.json")

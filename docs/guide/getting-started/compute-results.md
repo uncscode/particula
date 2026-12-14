@@ -228,8 +228,14 @@ availability and any local downloads are separate.
 Run `particula-compute reconcile --target ssh --run-id "$RUN" --attempt "$ID"`
 to save a verified outcome. If the outcome remains `unknown`, reconciliation
 asks the original host for existing receipts or a recorded refusal. It never
-relaunches the job. Check the host if the outcome stays unknown. Logs contain
-bounded stdout and stderr tails. Treat them as private, untrusted text.
+relaunches the job. Check the host if the outcome stays unknown.
+
+If the worker recorded a log digest but the local log is missing,
+`reconcile` also asks the original host for the log, even after success,
+failure or timeout. An outage leaves the verified outcome intact. Run
+`reconcile` again when the host is reachable, then use `logs` to read
+the verified stdout and stderr tails. Reconciliation preserves existing
+files, including damaged logs. Treat log contents as private, untrusted text.
 
 Live qualification remains open. With separate permission, use a matching
 single L4 host, set `device` to `L4`, and run the unchanged
