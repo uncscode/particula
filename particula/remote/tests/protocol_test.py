@@ -3,8 +3,12 @@
 import json
 import sys
 
+import pytest
+
+from particula.remote import _local
 from particula.remote.__main__ import main
 from particula.remote.tests.conftest import FIXTURES
+from particula.remote.tests.local_test import _cli, _plan
 
 
 def _snapshot(value, key=""):
@@ -97,3 +101,42 @@ def test_cli_protocol(monkeypatch, capsys, client, script):
         capabilities["supported"] + capabilities["unsupported"]
     )
     assert responses == json.loads((FIXTURES / "responses.json").read_bytes())
+
+
+def test_cli_error_protocol(client, script, monkeypatch):
+    """Freeze error envelopes from real invocations, including a lost launch."""
+    responses = {}
+
+    def reject(code, *args):
+        process = _cli(client.root, *args, "--target", "local")
+        assert process.returncode == 1 and not process.stderr
+        reply = json.loads(process.stdout)
+        assert not reply["ok"] and reply["error"]["code"] == code
+        responses[code] = _snapshot(reply)
+        return reply
+
+    reject("not_found", "lookup", "--submission-id", "private-001")
+    approved = _plan(client, script)
+    submit = ("submit", str(script), "--plan-sha256")
+    reject("trust_required", *submit, approved)
+    reject("stale_plan", *submit, "0" * 64, "--trust-script")
+    assert not client.root.exists()
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(_local, "_launch", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        client.request(
+            "submit", job=script, plan_sha256=approved, trust_script=True
+        )
+    ref = client.request("lookup", submission_id="private-001")["result"]
+    unknown = reject("unknown", *submit, approved, "--trust-script")
+    assert unknown["result"] == {**ref, "state": "unknown", "error": "unknown"}
+
+    changed = json.loads(script.read_bytes())
+    changed["resources"]["memory_mib"] += 1
+    script.write_text(json.dumps(changed))
+    reject("conflict", *submit, _plan(client, script), "--trust-script")
+    assert client.request("runs")["result"]["runs"] == [ref]
+    assert responses == json.loads((FIXTURES / "errors.json").read_bytes())

@@ -15,8 +15,11 @@ On systems with an effective user ID, Compute uses that ID.
 Both this check and the runner load the selected Particula package explicitly.
 Python ignores `PYTHONPATH`, the user site and the working directory for
 dependency imports. A checkout can plan with dependencies visible only to
-the client, but submission will fail the isolated check. Install NumPy,
-SciPy, PyYAML and typing-extensions in the selected environment and plan again.
+the client, but submission will fail the isolated check. An `environment`
+error can also mean the runtime fingerprint or installation metadata differs
+between the client and the isolated interpreter. Check that both use the
+same installation, with NumPy, SciPy, PyYAML and typing-extensions available
+in that environment. Plan again after correcting the mismatch.
 
 ## Prepare two declared files
 
@@ -129,12 +132,18 @@ the installer's direct archive metadata. Otherwise it is null.
 
 Keep the store at `.artifacts/remote-compute/` or set the same absolute
 `--root` or `ComputeClient(root)` every time. Recovery requires the same
-host, OS account and resolved store. A separate store has a separate
-submission namespace. Keep the store outside the source `files/` directory.
+host, OS account and resolved store. Each submission has one retained
+attempt. Retry is unsupported. A separate store has a separate submission
+namespace. Keep the store outside the source `files/` directory.
 For example, use `case/runs` alongside `case/files`. Planning and submission
 reject `case/files` itself and any directory inside it, even through a symlink.
 If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
+
+If the store moves or a symlink redirects it, an `identity` error can
+leave the outcome unknown. Restore the original directory at its original
+resolved path before checking the reservation. Keep any returned run and
+attempt IDs.
 
 After Ctrl+C or a lost response, look up your submission ID in a new process.
 If a reservation exists, replace `RUN` and `ID` with the returned `run_id`
@@ -179,10 +188,14 @@ job or environment, regenerate any changed file declarations, then plan and
 review again. Grant trust only after reviewing the script. If you are unsure
 whether the submission reached reservation, use `lookup` with the original
 submission ID before trying again. An `unknown` state means the reservation
-has no final supervisor result. Check for a running process before
-considering another submission. If the supervisor cannot save the final
-status, submission returns a `local_io` error with the reserved IDs and
-state `unknown`. The receipt alone cannot establish success. Submitting
+has no final supervisor result. Never automatically resubmit an unknown
+attempt. Check whether the original process is still running and inspect
+its logs, outputs and any other side effects. If you decide to run the
+work again, use a new submission ID, generate a new plan and approve it.
+
+If the supervisor cannot save the final status, submission returns a
+`local_io` error with the reserved IDs and state `unknown`. The receipt
+alone cannot establish success. Submitting
 again while the outcome is unknown returns an `unknown` error and the same
 attempt reference, with a nonzero CLI exit. This also applies when two
 submissions race and the first is still running. Use `lookup` and `status`

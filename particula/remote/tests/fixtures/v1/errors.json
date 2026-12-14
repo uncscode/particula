@@ -1,0 +1,58 @@
+{
+  "not_found": {
+    "schema_version": "1",
+    "operation": "lookup",
+    "ok": false,
+    "error": {
+      "code": "not_found",
+      "message": "No retained submission"
+    }
+  },
+  "trust_required": {
+    "schema_version": "1",
+    "operation": "submit",
+    "ok": false,
+    "error": {
+      "code": "trust_required",
+      "message": "Review this private script and explicitly trust it"
+    }
+  },
+  "stale_plan": {
+    "schema_version": "1",
+    "operation": "submit",
+    "ok": false,
+    "error": {
+      "code": "stale_plan",
+      "message": "Plan changed"
+    }
+  },
+  "conflict": {
+    "schema_version": "1",
+    "operation": "submit",
+    "ok": false,
+    "error": {
+      "code": "conflict",
+      "message": "Submission ID already bound to another request"
+    }
+  },
+  "unknown": {
+    "schema_version": "1",
+    "operation": "submit",
+    "ok": false,
+    "error": {
+      "code": "unknown",
+      "message": "Attempt state unknown. Check status."
+    },
+    "result": {
+      "attempt": "<attempt>",
+      "plan_sha256": "<plan_sha256>",
+      "provider_handles": [],
+      "request_sha256": "<request_sha256>",
+      "run_id": "17c297e16ac259be7de38552cea460306abfb82731385ee5a0c21dcd6bacf1db",
+      "scientific_sha256": "<scientific_sha256>",
+      "submission_id": "private-001",
+      "state": "unknown",
+      "error": "unknown"
+    }
+  }
+}

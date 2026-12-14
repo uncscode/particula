@@ -14,7 +14,7 @@ STUDIES = ROOT / "docs/studies"
 HELPER = ROOT / "plugins/particula-helper/scripts/doctor.py"
 
 
-def run(*command, cwd, capture=False):
+def run(*command, cwd, capture=False, timeout=None):
     """Run a local candidate check without inheriting checkout imports."""
     # Isolated Python ignores PYTHONUTF8. Keep scientific units readable on
     # Windows runners even when stdout is a pipe.
@@ -26,10 +26,12 @@ def run(*command, cwd, capture=False):
             **os.environ,
             "MPLBACKEND": "Agg",
             "PYTHONUTF8": "1",
+            "PYTHONPATH": "",
             "PIP_DISABLE_PIP_VERSION_CHECK": "1",
         },
         cwd=cwd,
         check=True,
+        timeout=timeout,
         text=True,
         encoding="utf-8",
         stdout=subprocess.PIPE if capture else None,
@@ -176,6 +178,67 @@ def check_research():
     )
 
 
+def check_compute(package, profile):
+    """Check the installed CLI and run its reviewed fixture in core only."""
+    name = "particula-compute" + (".exe" if os.name == "nt" else "")
+    cli = Path(sys.executable).with_name(name)
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        run(cli, "--help", cwd=work, timeout=60)
+
+        def request(*args):
+            reply = run(
+                cli,
+                *args,
+                "--target",
+                "local",
+                cwd=work,
+                capture=True,
+                timeout=180,
+            )
+            if not reply["ok"] or reply["schema_version"] != "1":
+                raise RuntimeError("Unexpected Compute response")
+            return reply["result"]
+
+        capabilities = request("capabilities")
+        if (
+            capabilities["target"] != "local"
+            or capabilities["network_transfer"]
+        ):
+            raise RuntimeError("Expected offline local Compute")
+        if profile != "core":
+            return
+
+        fixtures = package / "remote/tests/fixtures/v1"
+        responses = json.loads((fixtures / "responses.json").read_bytes())
+        errors = json.loads((fixtures / "errors.json").read_bytes())
+        if errors["unknown"]["result"]["state"] != "unknown":
+            raise RuntimeError("Missing Compute recovery fixture")
+        job = responses["plan"]["result"]["job"]
+        job["environment"] = capabilities["script_environment"]
+        files = work / "files"
+        files.mkdir()
+        source = (fixtures / "scale.py").read_text(encoding="utf-8")
+        (files / "scale.py").write_bytes(source.encode("utf-8"))
+        (files / "value.txt").write_bytes(b"4")
+        (work / "job.json").write_text(json.dumps(job), encoding="utf-8")
+        plan = request("plan", "job.json")
+        ref = request(
+            "submit",
+            "job.json",
+            "--plan-sha256",
+            plan["plan_sha256"],
+            "--trust-script",
+        )
+        if ref["state"] != "succeeded":
+            raise RuntimeError("Trusted Compute script failed")
+        request("fetch", "--run-id", ref["run_id"], "--attempt", ref["attempt"])
+        root = work / ".artifacts/remote-compute" / ref["run_id"]
+        output = root / "copies" / ref["attempt"] / "result.txt"
+        if output.read_bytes() != b"10.0":
+            raise RuntimeError("Unexpected Compute output")
+
+
 def probe(wheel, profile):
     """Check wheel provenance, dependencies and numerical results."""
     from importlib import metadata, util
@@ -234,6 +297,7 @@ def probe(wheel, profile):
         np.testing.assert_equal(
             util.find_spec(module) is not None, required, err_msg=module
         )
+    check_compute(Path(par.__file__).parent, profile)
     if profile == "core":
         from particula.recipes import operation_catalog, simulation_schema
 

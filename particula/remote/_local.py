@@ -247,8 +247,9 @@ def _preflight(run: dict) -> None:
     require(code != 2, "Isolated local identity changed", "identity")
     require(
         code == 0,
-        "Isolated Python needs matching Particula base dependencies. "
-        "Install them in the selected virtual environment.",
+        "Isolated Python could not load the base dependencies or match "
+        "the runtime fingerprint. Check the selected environment, package "
+        "versions and installation metadata.",
         "environment",
     )
 
