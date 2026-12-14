@@ -68,8 +68,9 @@ particula-compute analyze groups-30/job.json --run-id "$RUN" --attempt "$ID" \
 Wait for each job to succeed. A child reads separate copies of all
 declared parent outputs in `../parent` and writes only its own declared
 outputs in the working directory. Leave enough room for each snapshot.
-Compute checks the original files, manifest, receipt and snapshot around
-execution. A detected change fails the analysis. A trusted script has
+The supervisor checks the parent reservation, original files, manifest,
+receipt and snapshot before and after execution. A detected change fails
+the analysis. Compute does not repair the parent. A trusted script has
 account privileges and can still cause damage. Keep independent backups.
 Changing physics or initial conditions requires a new simulation.
 Child analysis never submits the parent or restores a checkpoint.
@@ -119,9 +120,10 @@ In the `outputs` response, read `result.locations` for each filename and SHA-256
   can lose every unexported file.
 - `downloaded` gives the current verified path under the run, or null.
   Compute skips matching files and checks size and SHA-256 before atomic
-  publication. If publication stops after creating the destination link,
-  retry the same fetch or persist operation. Compute verifies its staged
-  link and the bytes before cleanup. Unrelated links block replacement.
+  publication. If publication stops, retry the same fetch or persist
+  operation. Compute checks the recorded staging file and reuses verified
+  bytes. A later full local fetch fills in missing files. Unexpected entries
+  in the copy directory fail verification. Unrelated links block replacement.
   A damaged or conflicting download needs inspection. Use
   `--overwrite` only to replace the selected conflicting regular file.
 - `durable` records the last verified copy in an explicitly selected store
@@ -147,6 +149,15 @@ particula-compute persist --run-id "$CHILD" --attempt "$CHILD_ID" \
 particula-compute fetch --run-id "$CHILD" --attempt "$CHILD_ID" \
   --only total.txt --from-store "$STORE"
 ```
+
+Use `--from-store` to recover selected downloads even if the original work
+files were lost or damaged. Keep the run records, inventory, receipt and
+storage records. Compute checks those records and verifies the selected
+bytes against the recorded sizes and hashes. For local runs and full Colab
+exports, this fetch reports `source` as `local_unverified` or
+`local_export_unverified` because it skips the work files. It writes to
+`copies/<attempt>` and leaves the original workspace unchanged. Ordinary
+fetch, status, outputs and child analysis still require valid originals.
 
 This path uses the workstation filesystem. It has no Drive API integration,
 credential management or remote-to-Drive export. A mounted folder alone
@@ -231,6 +242,12 @@ deadline and defaults to selective transfer. Include that setup and export
 time in the approved budget. Reconcile any uncertain child before ordinary
 release. Fetch or persist the files you need before releasing the parent by
 its run and attempt IDs. Check cleanup independently even after an error.
+
+If child reconciliation confirms that the endpoint disappeared while the
+child outcome remains unknown, reconcile or release the parent. Compute
+checks the original endpoint independently before marking cleanup complete.
+This check cannot stop a replacement session, settle the child's execution
+or authorize another analysis.
 
 If the workstation stops after saving all four selective records, a fresh
 client can verify the start, completion, inventory and receipt even after

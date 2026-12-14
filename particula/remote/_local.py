@@ -517,11 +517,11 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     start = time.monotonic()
     status["state"] = "failed"
     try:
-        _analysis.check_parent(run, attempt, stage=True)
+        parent_sha256 = _analysis.check_parent(run, attempt, stage=True)
         try:
             status["exit_status"] = _launch(run, attempt, trusted)
         finally:
-            _analysis.check_parent(run, attempt)
+            _analysis.check_parent(run, attempt, expected=parent_sha256)
         require(status["exit_status"] == 0, "Runner failed", "runner_failed")
         check_workspace(run, attempt / "work")
         if run["job"]["kind"] == "script":
@@ -746,6 +746,10 @@ def inspect_attempt(
         "Cannot verify success for a legacy double-root store",
         "integrity",
     )
+    if operation == "stored_outputs":
+        # Explicit archive reads still need the original successful status,
+        # identity, inventory and receipt. They do not certify work bytes.
+        return _results.metadata(run, attempt)
     expected = verify(run, attempt)
     if operation == "fetch":
         return _fetch(run, path, attempt, expected)

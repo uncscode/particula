@@ -371,3 +371,298 @@ def test_selective_endpoint_lost(client, script, provider, monkeypatch):  # noqa
     assert location["durable"] is None and location["downloaded"] is None
     assert fresh.request("fetch", **ids)["error"]["code"] == "unavailable"
     assert all(_events(provider, key) == calls for key, calls in events.items())
+
+
+def _crash_fetch(root, ids, point):
+    """Exit at the actual publication boundary without Python cleanup."""
+    import subprocess
+
+    import particula
+
+    code = """
+import json, os, shutil, sys
+from pathlib import Path
+from particula.remote import ComputeClient
+
+root, ids, point = sys.argv[1:]
+link, unlink = Path.hardlink_to, Path.unlink
+
+def stop(here):
+    if point == here:
+        os._exit(72)
+
+def publish(dest, src):
+    stop("before-link")
+    link(dest, src)
+    stop("after-link")
+
+def remove(path, *args, **kwargs):
+    unlink(path, *args, **kwargs)
+    if path.name == "bins.json":
+        stop("after-stage")
+    if path.name.startswith("publish-"):
+        stop("after-marker")
+
+def partial(src, dest):
+    dest.write_bytes(b"[")
+    stop("during-receive")
+
+if point == "during-receive":
+    shutil.copyfile = partial
+Path.hardlink_to = publish
+Path.unlink = remove
+ComputeClient(root).request("fetch", **json.loads(ids), only=["bins.json"])
+"""
+    process = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code, str(root), json.dumps(ids), point],
+        cwd=root.parent,
+        env={
+            **os.environ,
+            "HOME": str(root.parent),
+            "PATH": str(root.parent),
+            "PYTHONPATH": str(Path(particula.__file__).parents[1]),
+        },
+        check=False,
+    )
+    assert process.returncode == 72
+
+
+def test_selective_then_full_after_exit(client, script, monkeypatch):
+    """Retry one analysis at each exit point without repeating its work."""
+    from particula.remote import _local, _results
+
+    _simulation(script)
+    parent = _job(client, script)
+    child = _job(client, _analysis(script, 4), parent=parent)
+    ids = _ids(child)
+    run = client.root / ids["run_id"]
+    copies = run / "copies" / ids["attempt"]
+    attempt = run / "attempts" / ids["attempt"]
+    original = _results.shutil.copyfile
+    transfers = []
+
+    def transfer(src, dest):
+        transfers.append(src.name)
+        return original(src, dest)
+
+    monkeypatch.setattr(_results.shutil, "copyfile", transfer)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    for point in (
+        "during-receive",
+        "before-link",
+        "after-link",
+        "after-stage",
+        "after-marker",
+    ):
+        transfers.clear()
+        _crash_fetch(client.root, ids, point)
+        sibling = copies.parent / "particula-unrelated"
+        sibling.mkdir()
+        fresh = ComputeClient(client.root)
+        selective = fresh.request("fetch", **ids, only=["bins.json"])
+        assert selective["ok"] and selective["result"]["verified"] == [
+            "bins.json"
+        ]
+        full = ComputeClient(client.root).request("fetch", **ids)
+        assert full["ok"], (point, full)
+        assert _ids(full["result"]) == ids
+        for key in ("plan_sha256", "request_sha256"):
+            assert full["result"][key] == child[key]
+        assert transfers == (
+            ["bins.json", "other.txt"]
+            if point == "during-receive"
+            else ["other.txt"]
+        )
+        assert {p.name: p.read_bytes() for p in copies.iterdir()} == {
+            "bins.json": b"[1, 1, 0, 2]",
+            "other.txt": b"unselected",
+        }
+        assert not list(attempt.glob("publish-*.json"))
+        (copies / "unrelated").mkdir()
+        assert fresh.request("fetch", **ids)["error"]["code"] == "integrity"
+        assert sibling.is_dir() and (copies / "unrelated").is_dir()
+        copies.parent.rename(run / point)
+
+
+def test_parent_metadata_change(client, script):
+    """A child must never succeed after modifying only the parent job."""
+    _simulation(script)
+    parent = _job(client, script)
+    child = _analysis(script, 4)
+    source = child.parent / "files/analysis.py"
+    record = client.root / parent["run_id"] / "compute-run.json"
+    source.write_text(
+        source.read_text()
+        + f"""
+record = Path({str(record)!r})
+run = json.loads(record.read_bytes())
+run["job"]["resources"]["walltime_s"] += 1
+record.write_text(json.dumps(run))
+"""
+    )
+    _edit(child, entry_point=spec(source, "python"))
+    args = dict(job=child, **_ids(parent))
+    plan = client.request("plan", **args)["result"]
+    reply = client.request(
+        "analyze", **args, trust_script=True, plan_sha256=plan["plan_sha256"]
+    )
+    assert reply["result"]["state"] == "failed", reply
+    assert reply["error"]["code"] == "integrity"
+    assert (
+        json.loads(record.read_bytes())["job"]["resources"]["walltime_s"] == 61
+    )
+    assert (
+        client.request("status", **_ids(parent))["error"]["code"] == "integrity"
+    )
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Private Colab test double")
+def test_absent_parent_unknown_child(client, script, provider, monkeypatch):  # noqa: F811
+    """Confirm absence independently without stopping or repeating work."""
+    _simulation(script)
+    parent = _job(
+        client, script, "colab", provider, keep_session=True, selective=True
+    )
+    ids = dict(target="colab", **_ids(parent))
+    args = dict(job=_analysis(script, 4), profile=provider, **ids)
+    plan = client.request("plan", **args)["result"]
+    monkeypatch.setenv("SCENARIO", "lost_launch")
+    reply = client.request(
+        "analyze", **args, plan_sha256=plan["plan_sha256"], trust_script=True
+    )
+    child = dict(target="colab", **_ids(reply["result"]))
+    assert reply["result"]["state"] == "unknown"
+    active = provider.parent / "active"
+    label = active.read_bytes()
+    active.unlink()
+    monkeypatch.delenv("SCENARIO")
+    fresh = ComputeClient(client.root)
+    outcome = fresh.request("reconcile", **child)["result"]
+    assert outcome["cleanup"] == "released" and outcome["state"] == "unknown"
+    events = {
+        op: _events(provider, op)
+        for op in ("new", "stop", "ssh", "upload", "download")
+    }
+    active.write_bytes(label)
+    for op in ("release", "reconcile"):
+        assert fresh.request(op, **ids)["error"]["code"] == "busy"
+    other = {**args, "job": _analysis(script, 2)}
+    approved = fresh.request("plan", **other)["result"]["plan_sha256"]
+    assert (
+        fresh.request(
+            "analyze", **other, trust_script=True, plan_sha256=approved
+        )["error"]["code"]
+        == "busy"
+    )
+    active.unlink()
+    monkeypatch.setenv("SCENARIO", "count")
+    assert not fresh.request("release", **ids)["ok"]
+    assert fresh.request("status", **ids)["result"]["cleanup"] == "kept"
+    monkeypatch.delenv("SCENARIO")
+    status = (
+        client.root
+        / "colab"
+        / ids["run_id"]
+        / "attempts"
+        / ids["attempt"]
+        / "status.json"
+    )
+    kept = status.read_bytes()
+    for op in ("reconcile", "release"):
+        if op == "release":
+            # Exercise release independently, with the name now reused.
+            status.write_bytes(kept)
+            active.write_bytes(label)
+            monkeypatch.setenv("SCENARIO", "reuse")
+        settled = ComputeClient(client.root).request(op, **ids)
+        assert settled["ok"] and settled["result"]["cleanup"] == "released", (
+            settled
+        )
+    assert active.read_bytes() == label
+    assert fresh.request("status", **child)["result"]["state"] == "unknown"
+    assert all(_events(provider, op) == rows for op, rows in events.items())
+
+
+def _reject_invalid_store_proof(client, args, attempt, store):
+    """A valid archive cannot authorize a different or incomplete reservation."""
+    run = attempt.parents[1]
+    product = store / run.name / attempt.name / "result.txt"
+    saved = product.read_bytes()
+    for damaged in (b"11.0", b"1"):
+        product.write_bytes(damaged)
+        assert client.request("fetch", **args)["error"]["code"] == "integrity"
+    product.write_bytes(saved)
+    marker = next(attempt.glob("store-*.json"))
+    for path, changes in (
+        (run / "compute-run.json", {"plan_sha256": "x"}),
+        (attempt / "status.json", {"state": "failed"}),
+        (attempt / "outputs.json", {"attempt": "another"}),
+        (attempt / "receipt.json", {"exit_status": 1}),
+        (marker, {"manifest_sha256": "other"}),
+        (marker, {"store": str(run)}),
+        (marker, {"expires_unix": 1}),
+    ):
+        before = path.read_bytes()
+        _edit(path, **changes)
+        assert not client.request("fetch", **args)["ok"], path
+        path.write_bytes(before)
+    assert not client.request("fetch", **{**args, "attempt": "other"})["ok"]
+    assert not (run / "copies" / attempt.name / "result.txt").exists()
+
+
+@pytest.mark.parametrize("target", ["local", "colab"])
+def test_persisted_after_output_loss(client, script, target, request):
+    """Retrieve from a verified store without certifying or repairing work."""
+    if target == "colab" and os.name != "posix":
+        pytest.skip("Private Colab test double")
+    profile = request.getfixturevalue("provider") if target == "colab" else None
+    entry = script.parent / "files/scale.py"
+    entry.write_text(
+        entry.read_text() + '\nPath("other.txt").write_bytes(b"second")\n'
+    )
+    _edit(
+        script,
+        entry_point=spec(entry, "python"),
+        outputs=["result.txt", "other.txt"],
+    )
+    result = _job(client, script, target, profile)
+    ids = dict(target=target, **_ids(result))
+    root = client.root / "colab" if profile else client.root
+    run = root / result["run_id"]
+    attempt = run / "attempts" / result["attempt"]
+    copies = run / "copies" / result["attempt"]
+    store = script.parent / "archive"
+    store.mkdir()
+    only = ["result.txt"]
+    assert client.request("persist", **ids, only=only, to=store)["ok"]
+    args = dict(**ids, only=only, from_store=store)
+    work = attempt / "work/result.txt"
+    original = work.read_bytes()
+    work.unlink()
+    fresh = ComputeClient(client.root)
+    missing = fresh.request("fetch", **args)
+    assert missing["ok"], missing
+    assert missing["result"]["verified"] == only
+    location = missing["result"]["locations"][0]
+    assert location["source"] == (
+        "local_export_unverified" if profile else "local_unverified"
+    )
+    assert location["downloaded"] and location["durable"]["store"] == str(store)
+    assert (copies / "result.txt").read_bytes() == original
+    assert not work.exists() and not (copies / "other.txt").exists()
+    archive = store / run.name / attempt.name / "result.txt"
+    archive.write_bytes(b"fake")
+    assert fresh.request("fetch", **args)["error"]["code"] == "integrity"
+    assert (copies / "result.txt").read_bytes() == original
+    archive.write_bytes(original)
+    (copies / "result.txt").unlink()
+    _reject_invalid_store_proof(fresh, args, attempt, store)
+    work.write_bytes(b"bad")
+    assert fresh.request("fetch", **args)["ok"]
+    assert (copies / "result.txt").read_bytes() == original
+    assert work.read_bytes() == b"bad"
+    for operation in ("outputs", "status", "fetch"):
+        assert not fresh.request(operation, **ids)["ok"]
+    work.write_bytes(original)
+    assert fresh.request("fetch", **ids)["ok"]
+    assert (copies / "other.txt").read_bytes() == b"second"

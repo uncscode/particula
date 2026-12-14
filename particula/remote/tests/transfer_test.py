@@ -371,3 +371,68 @@ def test_unrelated_hardlink(records):
         )
         assert result["transfer_error"] == "conflict"
         assert dest.samefile(other) and dest.read_bytes() == b"{}"
+
+
+@pytest.mark.parametrize("change", ["before", "during", "format"])
+def test_worker_parent_reservation(records, monkeypatch, change):
+    """Reject an inconsistent job or changed reservation on the shared worker."""
+    from particula.remote import _analysis, _colab_worker, _plan
+
+    parent, attempt, _, _ = records
+    root = attempt.parents[2]
+    parent["job"]["resources"] = {"walltime_s": 60}
+    parent.update(
+        identity=_plan.identity(root),
+        environment={"versions": {}},
+        request_sha256=digest(parent["job"]),
+        scientific_sha256="e" * 64,
+    )
+    record = attempt.parents[1] / "compute-run.json"
+    write(record, parent)
+    original = record.read_bytes()
+    write(
+        attempt / "request.json",
+        {
+            **_evidence.identifiers(parent),
+            "job": parent["job"],
+            "versions": {},
+            "scientific_sha256": parent["scientific_sha256"],
+        },
+    )
+    manifest = _evidence.manifest(parent, attempt / "work")
+    write(attempt / "outputs.json", manifest)
+    write(attempt / "receipt.json", _evidence.receipt(parent, attempt))
+    child = {
+        **parent,
+        "parent": _analysis.binding(parent, manifest),
+        "run_id": "1" * 64,
+        "attempt": "2" * 32,
+    }
+    folder = root / child["run_id"] / "attempts" / child["attempt"]
+    (folder / "work").mkdir(parents=True)
+    launched = []
+
+    def mutate():
+        data = json.loads(record.read_bytes())
+        if change != "format":
+            data["job"]["resources"]["walltime_s"] += 1
+        record.write_text(json.dumps(data))
+
+    def execute(*_):
+        launched.append(True)
+        mutate()
+        return 0, False, None
+
+    if change == "before":
+        mutate()
+    monkeypatch.setattr(_colab_worker, "_execute", execute)
+    assert (
+        _colab_worker._run_resolved(folder, "unused", time.time() + 60, child)
+        == 74
+    )
+    assert bool(launched) == (change != "before")
+    assert (
+        json.loads((folder / "completion.json").read_bytes())["exit_status"]
+        == 74
+    )
+    assert record.read_bytes() != original

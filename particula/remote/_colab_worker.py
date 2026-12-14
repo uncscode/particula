@@ -66,7 +66,7 @@ def _run_resolved(
     timed_out = False
     diagnostics = None
     try:
-        _analysis.check_parent(run, attempt, stage=True)
+        parent_sha256 = _analysis.check_parent(run, attempt, stage=True)
     except (OSError, ValueError):
         code = 74
     else:
@@ -74,7 +74,7 @@ def _run_resolved(
             attempt, expected, min(limit, deadline - time.time())
         )
         try:
-            _analysis.check_parent(run, attempt)
+            _analysis.check_parent(run, attempt, expected=parent_sha256)
         except (OSError, ValueError):
             code = 74
     write(
