@@ -72,13 +72,22 @@ only. Never claim Drive support or post-release retrieval from a VM.
 particula-compute sessions --target colab --profile "$PROFILE" --root "$ROOT"
 ```
 
-For Colab, require `rate_per_hour × duration_s / 3600 ≤ budget_units` and
-enough time before `deadline_unix` for setup, work, export and cleanup.
-Include each child setup. A quote may be unavailable and charges may start
-before the first measured rate. Require an approved ceiling and acceptance
-of that risk. Assign a human monitor with an independent timer to check the
-positive active rate, balance and remaining time. There is no background
-stop timer.
+For Colab, require `rate_per_hour × duration_s / 3600 ≤ budget_units`. Leave
+room for the full `duration_s` before the profile's `deadline_unix`, including
+setup, work, export and cleanup. A quote may be unavailable and charges may
+start before the first measured rate. Require an approved ceiling and
+acceptance of that risk.
+
+Before submission, have a human monitor start an independent timer for at
+most `duration_s`. There is no background stop timer. Once active, monitor
+the positive rate, balance and remaining time.
+
+As soon as Compute reserves the parent attempt, verify it
+by offline `lookup` or `status` and save `result.deadline` in the private
+handoff. This effective deadline is the earlier of `deadline_unix` and
+reservation time plus `duration_s`, in UTC epoch seconds. The cleanup cutoff
+is `result.deadline - cleanup_s`. Reserve `export_s` immediately before that
+cutoff. Apply both reserves to any earlier timer or operator limit as well.
 
 **If approved terms fail, stop new work and alert the operator immediately.**
 Report that charges may continue. A foreground submit holds the store lock.
@@ -172,8 +181,9 @@ hashes, snapshot size (`parent_bytes`), script, pins, argument and resources.
 For remote jobs use the profile's version pins in the child job. Add the
 original `--profile "$PROFILE"` to both commands. For separately authorized
 child validation replace `plan` with `validate` and keep the parent IDs.
-On Colab use the same retained session and deadline, omit `--keep-session`
-and expect selective transfer.
+On Colab use the same retained session, omit `--keep-session` and expect
+selective transfer. Each child's setup and work must fit before the parent's
+export reserve. Children never reset or extend the parent window.
 
 ```sh
 particula-compute plan groups-15/job.json --target "$TARGET" --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -233,9 +243,9 @@ provider can charge even when setup fails before worker launch.
   original account, add `--confirm-gone` to Colab reconcile. Require an
   empty authenticated listing and matching usage count.
 - Check for active children and reconcile uncertain attempts before ordinary
-  release. For a lost launch reply reconcile before the cleanup reserve for
-  possible export, then at the cutoff even without a receipt. Do not extend
-  the deadline. Confirmed endpoint loss can settle cleanup while execution
+  release. For a lost launch reply reconcile in time for export, then at the
+  parent's cleanup cutoff even without a receipt. Do not extend the
+  deadline. Confirmed endpoint loss can settle cleanup while execution
   remains unknown. Never wait for successful export past the cleanup cutoff.
 - Release only the authorized, verified **owned parent** using its original
   RUN and ATTEMPT. Match the account and exact name and endpoint from the

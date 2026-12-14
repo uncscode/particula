@@ -139,9 +139,14 @@ def test_busy_foreground_submit(example, provider, monkeypatch):  # noqa: F811
         binding = (attempt / "binding.json").read_bytes()
         for action in ("release", "reconcile"):
             example(action, error="busy", **ids)
+        snapshot = example("status", **ids)
+        assert snapshot["state"] == "unknown"
+        profile = plan["profile"]
+        assert snapshot["deadline"] < profile["deadline_unix"]
+        cutoff = snapshot["deadline"] - profile["cleanup_s"]
+        assert cli.until == cutoff - profile["export_s"]
         assert events.read_bytes() == before
         assert (attempt / "binding.json").read_bytes() == binding
-        assert example("status", **ids)["state"] == "unknown"
         observed.append(run["attempt"])
         return launch(cli, run, status, attempt, expected)
 
