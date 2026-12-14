@@ -232,6 +232,27 @@ def _check_store_case(store, ref):
         raise RuntimeError("Lost completed attempt after case change")
 
 
+def _check_short_store(work):
+    """Exercise real DOS aliases when the temp volume creates them."""
+    from particula.remote import _local, _plan
+
+    target = work / "Compute Long Directory" / "Runs"
+    target.mkdir(parents=True)
+    short = _local._windows_short_path(str(target))
+    if not short:
+        raise RuntimeError("Could not query the Windows short path")
+    alias = Path(short).parent.name
+    if alias.lower() == target.parent.name.lower():
+        print("Windows Compute 8.3 check skipped (no short alias)")
+        return
+    mixed = work / alias / target.name
+    if not mixed.samefile(target) or not _local._legacy_windows_store(
+        _plan.identity(mixed), _plan.identity(target)
+    ):
+        raise RuntimeError("Lost the Windows short directory spelling")
+    print("Windows Compute 8.3 recovery check passed")
+
+
 def _check_windows_compute(work, store, ref):
     """Test native case recovery and junction rejection in the core wheel."""
     if os.name != "nt":
@@ -243,6 +264,7 @@ def _check_windows_compute(work, store, ref):
     _check_store_case(store, ref)
     # Avoid introducing a second alias from a short TEMP directory name.
     work = work.resolve(strict=True)
+    _check_short_store(work)
     target = work / "target"
     target.mkdir()
     link = work / "alias"

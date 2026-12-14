@@ -1,5 +1,6 @@
 """Durable local admission, foreground supervision and verified retrieval."""
 
+import ctypes
 import errno
 import os
 import re
@@ -49,6 +50,37 @@ def run_id(submission_id: str) -> str:
     return digest(name(submission_id))
 
 
+def _windows_short_path(root: str) -> str | None:
+    """Ask Windows for the DOS spelling of the bound store only."""
+    if not hasattr(ctypes, "WinDLL"):
+        return None
+    short_path = ctypes.WinDLL("kernel32.dll").GetShortPathNameW
+    short_path.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_ulong]
+    short_path.restype = ctypes.c_ulong
+    buffer = ctypes.create_unicode_buffer(32768)
+    length = short_path(root, buffer, len(buffer))
+    return buffer.value if 0 < length < len(buffer) else None
+
+
+def _windows_store_spelling(root: str, old: str) -> bool:
+    """Match long and DOS components positionally, before probing any name."""
+    if old.lower() == root.lower():
+        return True
+    if old[:3].lower() != root[:3].lower():
+        return False
+    short = _windows_short_path(root)
+    if not short or short[:3].lower() != root[:3].lower():
+        return False
+    # Split literally so "." and repeated separators stay visible.
+    names = root.split("\\")
+    aliases = short.split("\\")
+    prior = old.split("\\")
+    return len(prior) == len(names) == len(aliases) and all(
+        name.lower() in (actual.lower(), alias.lower())
+        for name, actual, alias in zip(prior, names, aliases, strict=True)
+    )
+
+
 def _legacy_windows_store(recorded: dict, current: dict) -> bool:
     """Recognize legacy spellings of the bound Windows drive during recovery."""
     if os.name != "nt" or not isinstance(recorded, dict):
@@ -66,28 +98,28 @@ def _legacy_windows_store(recorded: dict, current: dict) -> bool:
     # readlink(). Compare only against the canonical local drive above.
     # Do not resolve, normalize or rewrite the recorded endpoint.
     old = old.removeprefix("\\\\?\\")
-    if old.lower() != root.lower():
-        return False
-
-    # A Windows directory can be case sensitive. Check each differing name
-    # beneath its canonical parent, never following a persisted alias or
-    # descending through an unverified directory.
-    canonical = PureWindowsPath(root)
-    parent = PureWindowsPath(canonical.anchor)
     try:
+        if not _windows_store_spelling(root, old):
+            return False
+        # A Windows directory can be case sensitive. Check each differing
+        # name beneath its canonical parent without following reparse points.
+        parent = PureWindowsPath(root[:3])
         for actual, prior in zip(
-            canonical.parts[1:], PureWindowsPath(old).parts[1:], strict=True
+            root.split("\\")[1:], old.split("\\")[1:], strict=True
         ):
             if actual != prior:
-                info = os.lstat(parent / prior)
-                attributes = getattr(info, "st_file_attributes", None)
-                if (
-                    not stat.S_ISDIR(info.st_mode)
-                    or attributes is None
-                    or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
-                    or not info.st_ino
-                    or not os.path.samestat(info, os.lstat(parent / actual))
-                ):
+                bound = os.lstat(parent / actual)
+                candidate = os.lstat(parent / prior)
+                for info in (bound, candidate):
+                    attributes = getattr(info, "st_file_attributes", None)
+                    if (
+                        not stat.S_ISDIR(info.st_mode)
+                        or attributes is None
+                        or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                        or not info.st_ino
+                    ):
+                        return False
+                if not os.path.samestat(bound, candidate):
                     return False
             parent /= actual
     except OSError:

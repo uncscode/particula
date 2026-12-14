@@ -141,9 +141,10 @@ If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
 
 On Windows, older reservations may record a local drive path with different
-capitalization or an extended junction target such as `\\?\C:\Runs`.
-Compute can recover the same drive path when each differently spelled
-directory has the same filesystem identity. On POSIX, an older reservation
+capitalization, an extended junction target such as `\\?\C:\Runs`, or an
+8.3 short name. Compute checks short names against the aliases Windows
+reports for the current store. Each differently spelled directory must
+have the same filesystem identity. On POSIX, an older reservation
 that recorded two leading slashes instead of one can still identify the
 attempt, but it cannot establish success or authorize a fetch.
 
