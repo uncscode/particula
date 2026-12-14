@@ -29,7 +29,7 @@ from particula.remote._records import (
     run_entries,
     write,
 )
-from particula.remote._ssh_worker import profile_terms
+from particula.remote._ssh_worker import profile_terms, rejection
 
 _IDS = ("run_id", "attempt")
 _JOB = ("job", "profile")
@@ -85,7 +85,9 @@ def _control(run: dict, action: str) -> dict:
         "profile": profile,
         "action": action,
         "code_sha256": run["code_sha256"],
-        "required_bytes": run["staged_bytes"] + run.get("parent_bytes", 0),
+        # Only the isolated parent snapshot remains to allocate at launch.
+        "required_bytes": run.get("parent_bytes", 0)
+        + (run["staged_bytes"] if action in ("validate", "prepare") else 0),
         "resources": resources,
     }
     if action != "validate":
@@ -225,6 +227,21 @@ def _proposal(root: Path, args: dict) -> dict:
 
 def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
     """Commit only checked evidence, retaining the original completion."""
+    if "rejected.json" in records:
+        record = records["rejected.json"]
+        require(isinstance(record, dict), "Invalid refusal", "unknown")
+        code = record.get("error")
+        require(
+            records == {"rejected.json": rejection(_request(run), code)},
+            "Ambiguous SSH refusal",
+            "unknown",
+        )
+        status.update(
+            phase="complete", state="failed", error=code, started=False
+        )
+        status.pop("detail", None)
+        write(attempt / "status.json", status)
+        return
     with TemporaryDirectory(dir=attempt) as scratch:
         folder = Path(scratch)
         for key in (

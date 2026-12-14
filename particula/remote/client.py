@@ -217,6 +217,8 @@ def _response(operation: str, result: dict) -> dict:
         }
     if operation in ("submit", "analyze") and result["error"] is not None:
         message = "Attempt failed. Inspect logs."
+        if result.get("started") is False:
+            message = "SSH attempt refused before execution."
         if result["state"] == "unknown":
             message = "Attempt state unknown. Check status."
             if result["error"] == "local_io":

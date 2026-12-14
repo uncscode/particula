@@ -2,6 +2,7 @@
 
 import json
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -277,3 +278,96 @@ def test_unexpected_ssh_owner(tmp_path, monkeypatch, client):
     with pytest.raises(ComputeError, match="Wrong host"):
         _ssh_worker.dispatch({"action": "prepare", "profile": profile})
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("persist", [False, True])
+def test_interrupted_publication(records, persist):
+    """Exit after linking, before normal cleanup, then retry offline."""
+    import os
+    import subprocess
+    import sys
+
+    import particula
+
+    _, attempt, manifest, store = records
+    args = {"only": ["second.json"]}
+    if persist:
+        args["to"] = str(store)
+    code = """
+import json,os,sys
+from pathlib import Path
+from particula.remote import _results
+from particula.remote._records import read
+attempt=Path(sys.argv[1])
+link=Path.hardlink_to
+def crash(dest,src):
+    link(dest,src)
+    os._exit(72)
+Path.hardlink_to=crash
+_results.transfer(attempt,read(attempt/'outputs.json'),'ssh_at_completion',
+                  _results.local_source(attempt/'work'),json.loads(sys.argv[2]))
+"""
+    root = attempt.parents[2]
+    process = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", code, str(attempt), json.dumps(args)],
+        cwd=root,
+        check=False,
+        env={
+            **os.environ,
+            "HOME": str(root),
+            "PATH": str(root),
+            "PYTHONPATH": str(Path(particula.__file__).parents[1]),
+        },
+    )
+    assert process.returncode == 72
+    folder = (
+        store / manifest["run_id"] if persist else attempt.parents[1] / "copies"
+    ) / attempt.name
+    dest = folder / "second.json"
+    assert dest.stat().st_nlink == 2 and dest.read_bytes() == b"{}"
+
+    def offline(*_):
+        pytest.fail("unexpected re-transfer")
+
+    if not persist:
+        args["overwrite"] = True
+
+    def retry():
+        return _results.transfer(attempt, manifest, "released", offline, args)
+
+    extra = store / "third-link"
+    extra.hardlink_to(dest)
+    assert retry()["transfer_error"] == "conflict"
+    assert dest.stat().st_nlink == 3
+    extra.unlink()
+    dest.write_bytes(b"[]")
+    assert retry()["transfer_error"] == "conflict"
+    assert dest.stat().st_nlink == 2 and dest.read_bytes() == b"[]"
+    dest.write_bytes(b"{}")
+    result = retry()
+    assert result["verified"] == ["second.json"], result
+    assert list(folder.iterdir()) == [dest] and dest.stat().st_nlink == 1
+    assert result["locations"][1]["durable" if persist else "downloaded"]
+    assert not list(attempt.glob("publish-*.json"))
+    assert retry()["verified"] == ["second.json"]
+
+
+def test_unrelated_hardlink(records):
+    """Do not remove extra links or overwrite a linked destination."""
+    _, attempt, manifest, store = records
+    source = _results.local_source(attempt / "work")
+    args = {"only": ["second.json"]}
+    _results.transfer(attempt, manifest, "ssh_at_completion", source, args)
+    dest = attempt.parents[1] / "copies" / attempt.name / "second.json"
+    other = store / "other"
+    other.hardlink_to(dest)
+    for overwrite in (False, True):
+        result = _results.transfer(
+            attempt,
+            manifest,
+            "ssh_at_completion",
+            source,
+            {**args, "overwrite": overwrite},
+        )
+        assert result["transfer_error"] == "conflict"
+        assert dest.samefile(other) and dest.read_bytes() == b"{}"

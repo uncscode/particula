@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 from particula.execution.archive import _json_bytes, _json_load
 from particula.remote import _colab_bootstrap, _colab_worker, _plan
 from particula.remote._records import (
+    VERSION,
     ComputeError,
     digest,
     directory,
@@ -95,7 +96,59 @@ def _probe(profile: dict, base: Path, message: dict) -> dict:
     return {"environment": runtime, "observed": observed}
 
 
+def rejection(request: dict, code: str) -> dict:
+    """Bind a pre-start check failure to this exact reservation."""
+    require(
+        code
+        in ("environment", "device", "capacity", "input_changed", "invalid"),
+        "Unexpected admission failure",
+        "unknown",
+    )
+    return {
+        "schema_version": VERSION,
+        "reservation_sha256": digest(request),
+        "error": code,
+    }
+
+
+def _unstarted(attempt: Path) -> None:
+    require(
+        not any(
+            present(attempt / key)
+            for key in ("started", "start.json", "completion.json")
+        ),
+        "Possible prior launch",
+        "unknown",
+    )
+
+
+def _launch(attempt: Path, base: Path, message: dict) -> None:
+    """Claim admission once, separating refusal from ambiguous execution."""
+    _unstarted(attempt)
+    require(
+        not present(attempt / "rejected.json"), "Already refused", "unknown"
+    )
+    try:
+        (attempt / "launch.claim").touch(exist_ok=False)
+    except FileExistsError as error:
+        raise ComputeError("unknown", "Launch already claimed") from error
+    request = message["request"]
+    expected = digest(request)
+    try:
+        _probe(message["profile"], base, message)
+        run = _colab_worker._resolve(attempt, expected)
+    except ComputeError as error:
+        _unstarted(attempt)
+        write(attempt / "rejected.json", rejection(request, error.code))
+        return
+    deadline = time.time() + message["resources"]["walltime_s"] + 60
+    _colab_worker._run_resolved(attempt, expected, deadline, run)
+
+
 def _evidence(attempt: Path) -> dict:
+    if present(attempt / "rejected.json"):
+        _unstarted(attempt)
+        return {"rejected.json": read(attempt / "rejected.json")}
     require(
         present(attempt / "completion.json"), "No completion yet", "unknown"
     )
@@ -146,17 +199,7 @@ def dispatch(message: dict) -> dict:
         "identity",
     )
     if action == "launch":
-        _probe(profile, base, message)
-        require(
-            not present(attempt / "started"),
-            "Attempt already started",
-            "conflict",
-        )
-        _colab_worker._supervise(
-            attempt,
-            digest(request),
-            time.time() + message["resources"]["walltime_s"] + 60,
-        )
+        _launch(attempt, base, message)
     else:
         require(action in ("inspect", "fetch"), "Unknown action")
     return _evidence(attempt)

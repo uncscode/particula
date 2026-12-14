@@ -72,8 +72,8 @@ def metadata(run: dict, attempt: Path) -> dict:
         raise ComputeError("integrity", "Invalid remote inventory") from error
 
 
-def _matches(path: Path, item: dict) -> bool:
-    return regular(path).stat().st_nlink == 1 and fingerprint(path) == {
+def _matches(path: Path, item: dict, *, links: int = 1) -> bool:
+    return regular(path).stat().st_nlink == links and fingerprint(path) == {
         "bytes": item["bytes"],
         "sha256": item["sha256"],
     }
@@ -162,6 +162,46 @@ def _check(attempt: Path, folder: Path) -> None:
     _plan.check_store(folder)
 
 
+def _pending(attempt: Path, dest: Path, item: dict, path: Path) -> Path:
+    info = regular(path).stat()
+    key = digest([str(dest), item, info.st_dev, info.st_ino])
+    return attempt / f"publish-{key}.json"
+
+
+def _finish_link(attempt: Path, dest: Path, item: dict) -> None:
+    """Recover only our own verified pair after an interrupted publication."""
+    pending = _pending(attempt, dest, item, dest)
+    require(
+        present(pending) and _matches(dest, item, links=2),
+        "Conflicting copy",
+        "conflict",
+    )
+    scratch = directory(dest.parent / name(read(pending)["scratch"]))
+    staged = regular(scratch / dest.name)
+    require(
+        scratch.name.startswith("particula-") and staged.samefile(dest),
+        "Unrelated link",
+        "conflict",
+    )
+    staged.unlink()
+    scratch.rmdir()
+    pending.unlink()
+
+
+def _link(attempt: Path, dest: Path, item: dict, staged: Path) -> None:
+    """Record the exact temporary link before atomic no-clobber publication."""
+    pending = _pending(attempt, dest, item, staged)
+    write(pending, {"scratch": staged.parent.name})
+    try:
+        dest.hardlink_to(staged)
+    except FileExistsError:
+        require(_matches(dest, item), "Conflicting copy", "conflict")
+    else:
+        staged.unlink()
+    finally:
+        pending.unlink(missing_ok=True)
+
+
 def _publish(
     attempt: Path, folder: Path, item: dict, receive: Receiver, overwrite: bool
 ) -> None:
@@ -170,6 +210,8 @@ def _publish(
     filename = name(item["path"])
     dest = folder / filename
     if present(dest):
+        if regular(dest).stat().st_nlink == 2:
+            _finish_link(attempt, dest, item)
         if _matches(dest, item):
             return
         require(
@@ -182,7 +224,9 @@ def _publish(
         "Insufficient disk space",
         "capacity",
     )
-    with TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as scratch:
+    with TemporaryDirectory(
+        dir=folder, prefix="particula-", ignore_cleanup_errors=True
+    ) as scratch:
         staged = Path(scratch) / filename
         receive(filename, staged)
         _check(attempt, folder)
@@ -191,12 +235,7 @@ def _publish(
         if overwrite:
             staged.replace(dest)
         else:
-            # Atomic no-clobber publication on local POSIX and NTFS volumes.
-            try:
-                dest.hardlink_to(staged)
-            except FileExistsError:
-                require(_matches(dest, item), "Conflicting copy", "conflict")
-            staged.unlink()
+            _link(attempt, dest, item, staged)
     _check(attempt, folder)
     require(_matches(dest, item), "Published copy changed", "integrity")
 

@@ -48,6 +48,13 @@ def _tail(stream: BinaryIO) -> str:
 
 def _supervise(attempt: Path, expected: str, deadline: float) -> int:
     run = _resolve(attempt, expected)
+    return _run_resolved(attempt, expected, deadline, run)
+
+
+def _run_resolved(
+    attempt: Path, expected: str, deadline: float, run: dict
+) -> int:
+    """Start a verified attempt once and publish its completion."""
     _plan.check_workspace(run, attempt / "work")
     write(attempt.parents[1] / "compute-run.json", run)
     start = time.time()
