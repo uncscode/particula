@@ -88,11 +88,11 @@ def _dispatch(root: Path, operation: str, args: dict) -> dict:
             "runs": [
                 _local.reference(_local.lookup(root, path.name))
                 for path in sorted(root.glob("[0-9a-f]" * 64))
-                # A missing reservation must not hide retained attempts.
+                # Even a dangling marker is evidence of a damaged run.
                 if path.is_symlink()
                 or path.is_junction()
-                or (path / "compute-run.json").exists()
-                or (path / "attempts").exists()
+                or (path / "compute-run.json").exists(follow_symlinks=False)
+                or (path / "attempts").exists(follow_symlinks=False)
             ]
         }
     return _local.inspect_attempt(
@@ -174,9 +174,7 @@ class ComputeClient:
                 if result["state"] == "unknown":
                     message = "Attempt state unknown. Check status."
                     if result["error"] == "local_io":
-                        message = (
-                            "Final status could not be saved. State unknown."
-                        )
+                        message = "Attempt status unavailable. State unknown."
                     elif result["error"] == "identity":
                         message = "Store changed. Restore it to check status."
                 return {

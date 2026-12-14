@@ -239,6 +239,60 @@ def test_clock_rollback(client, script, monkeypatch):
     assert client.request("fetch", **_ids(ref))["ok"]
 
 
+@pytest.mark.parametrize(
+    ("fault", "code"),
+    [("move", "identity"), ("invalid", "integrity"), ("io", "local_io")],
+)
+def test_supervisor_initialization(client, script, monkeypatch, fault, code):
+    """Preserve the committed IDs even if supervision cannot start."""
+    reserve = _local._reserve
+    moved = client.root.with_name("moved")
+    committed = {}
+
+    def after_reserve(root, run, files):
+        assert reserve(root, run, files)
+        status = _attempt(client, run) / "status.json"
+        committed.update(ids=_ids(run), status=status.read_bytes())
+        if fault == "move":
+            root.rename(moved)
+        elif fault == "invalid":
+            status.write_bytes(b"{")
+        else:
+            patch.setattr(
+                _local, "check_workspace", mock.Mock(side_effect=OSError)
+            )
+        return True
+
+    options = dict(
+        job=script, plan_sha256=approval(client, script), trust_script=True
+    )
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("launch"))
+    with monkeypatch.context() as patch:
+        patch.setattr(_local, "_reserve", after_reserve)
+        reply = client.request("submit", **options)
+    assert not reply["ok"] and reply["error"]["code"] == code
+    ref = reply["result"]
+    ids = committed["ids"]
+    assert ref["state"] == "unknown" and _ids(ref) == ids
+    if fault == "move":
+        assert not client.root.exists()
+        moved.rename(client.root)
+    attempt = _attempt(client, ref)
+    status = attempt / "status.json"
+    if fault == "invalid":
+        assert status.read_bytes() == b"{"
+        status.write_bytes(committed["status"])
+    assert status.read_bytes() == committed["status"]
+    assert not (attempt / "log.txt").exists()
+    assert not (attempt / "receipt.json").exists()
+    found = client.request("lookup", submission_id="private-001")
+    assert _ids(found["result"]) == ids
+    assert client.request("status", **ids)["result"]["state"] == "unknown"
+    duplicate = client.request("submit", **options)
+    assert duplicate["error"]["code"] == "unknown"
+    assert _ids(duplicate["result"]) == ids
+
+
 def test_terminal_publication_failure(client, script, monkeypatch):
     """A completed run without durable final status stays unknown."""
     replace = Path.replace
@@ -805,6 +859,23 @@ def test_finalizer_rejects_moved_store(client, script, monkeypatch):
     assert exc.value.code == "identity"
     assert not (attempt / "outputs.json").exists()
     assert not (attempt / "receipt.json").exists()
+
+
+@pytest.mark.parametrize("marker", ["compute-run.json", "attempts"])
+def test_dangling_reservation_marker(client, marker):
+    """A dangling marker identifies a damaged run, even by itself."""
+    submission = "private-001"
+    path = client.root / _local.run_id(submission)
+    path.mkdir(parents=True)
+    assert client.request("runs")["result"]["runs"] == []
+    link = path / marker
+    link.symlink_to("missing", target_is_directory=marker == "attempts")
+    for reply in (
+        client.request("lookup", submission_id=submission),
+        client.request("runs"),
+    ):
+        assert not reply["ok"] and reply["error"]["code"] == "integrity"
+    assert link.is_symlink() and not link.exists()
 
 
 def test_interrupted_attempt_binding(client, script, monkeypatch):

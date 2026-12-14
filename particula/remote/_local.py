@@ -343,7 +343,11 @@ def _finalize_script(run: dict, attempt: Path) -> None:
 
 def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     attempt = path / "attempts" / run["attempt"]
+    check_workspace(run, attempt / "work")
     status = _status(run, attempt)
+    require(
+        status["state"] == "unknown", "Unexpected initial state", "integrity"
+    )
     start = time.monotonic()
     status["state"] = "failed"
     try:
@@ -360,7 +364,7 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
         status["error"] = "timeout"
     except ComputeError as error:
         if error.code == "identity":
-            return {"state": "unknown", "error": error.code}
+            raise
         status["error"] = error.code
     except OSError:
         status["error"] = "local_io"
@@ -369,16 +373,9 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     status.update(
         finished_at=finished.isoformat(), elapsed_s=time.monotonic() - start
     )
-    try:
-        # Failure paths, including timeouts, also need a bound endpoint.
-        check_workspace(run, attempt / "work")
-        write(attempt / "status.json", status)
-    except ComputeError as error:
-        return {"state": "unknown", "error": error.code}
-    except OSError:
-        # The atomic replacement failed. Keep the original unknown reservation
-        # authoritative even if the child left a complete receipt.
-        return {"state": "unknown", "error": "local_io"}
+    # Failure paths, including timeouts, also need a bound endpoint.
+    check_workspace(run, attempt / "work")
+    write(attempt / "status.json", status)
     return status
 
 
@@ -418,7 +415,15 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
     _preflight(run)
     if not _reserve(root, run, files):
         return _existing(root, lookup(root, key), job)
-    return _submission(run, _supervise(run, path, trusted))
+    # The reservation is durable. Preserve its reference even if we cannot
+    # read the initial status or safely publish the terminal status.
+    try:
+        status = _supervise(run, path, trusted)
+    except ComputeError as error:
+        status = {"state": "unknown", "error": error.code}
+    except OSError:
+        status = {"state": "unknown", "error": "local_io"}
+    return _submission(run, status)
 
 
 def _existing(root: Path, run: dict, job: dict) -> dict:
