@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "kind": "sweep",
+  "base": {
+    "schema_version": "1",
+    "kind": "simulation",
+    "initial_state": "aerosol",
+    "execution_mode": "cpu_native",
+    "processes": [
+      {
+        "operation": "condensation.isothermal",
+        "version": "1",
+        "algorithm_mode": "reference",
+        "sub_steps": 1,
+        "parameters": {
+          "distribution_type": "discrete",
+          "gas_names": [
+            "air",
+            "water"
+          ],
+          "water_gas_index": 1,
+          "particle_material_index": 0,
+          "diffusion_coefficient": 2.5e-05,
+          "diffusion_coefficient_units": "m^2/s",
+          "accommodation_coefficient": 1.0,
+          "surface_tension": 0.072,
+          "surface_tension_units": "N/m",
+          "vapor_pressure": "water_buck",
+          "activity": "ideal_mass",
+          "update_gases": true
+        }
+      }
+    ],
+    "integration": {
+      "time_step_s": 0.0001,
+      "steps": 20,
+      "root_seed": null
+    },
+    "observations": {
+      "every_steps": 5,
+      "fields": [
+        "particle_population",
+        "particle_masses",
+        "particle_mass_density",
+        "number_density",
+        "gas_concentration",
+        "volume"
+      ]
+    }
+  },
+  "root_seed": 17,
+  "rows": [
+    {
+      "time_step": 0.0001,
+      "time_step_units": "s",
+      "steps": 20,
+      "diffusion_coefficient": 2.5e-05,
+      "diffusion_coefficient_units": "m^2/s"
+    },
+    {
+      "time_step": 0.0001,
+      "time_step_units": "s",
+      "steps": 20,
+      "diffusion_coefficient": 2e-05,
+      "diffusion_coefficient_units": "m^2/s"
+    }
+  ]
+}

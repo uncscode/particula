@@ -308,3 +308,47 @@ times, halving the 100 µs step changed individual masses by at most
 4.68 × 10⁻⁴ relative and vapor by at most 8.07 × 10⁻⁸. Halving again
 roughly halved each difference. Repeat this check for new conditions.
 Conserving water alone cannot establish timestep accuracy.
+
+## Expand a sweep before running cases
+
+Use `sweep_schema()` to inspect the v1 matrix format. The installed
+`sweep.json` contains a complete base simulation and two explicit rows.
+Each sets `time_step` with `time_step_units` equal to `s` and an integer
+`steps`. Water rows can also set `diffusion_coefficient` together with
+`diffusion_coefficient_units` equal to `m^2/s`. In this example the
+larger diffusivity produces greater liquid uptake over the same 2 ms.
+
+Continue with the water binding above. Check the whole matrix against
+your case and numeric history budgets before starting the first run.
+
+```python
+from particula.recipes import expand_sweep
+
+matrix = fixtures.joinpath("sweep.json").read_bytes()
+plan = expand_sweep(matrix, aerosol=binding, max_cases=2, max_output_bytes=1120)
+assert len(plan.cases) == 2 and plan.output_bytes == 1120
+gains = []
+for case in plan.cases:
+    result = run_simulation(
+        case.recipe_json, aerosol=binding, output=case.case_id + ".analysis",
+        expected_sha256=case.simulation_sha256,
+    )
+    mass = result.arrays["particle_mass_density"][:, 0, 0]
+    gains.append(mass[-1] - mass[0])
+assert gains[0] > gains[1] > 0
+```
+
+A matrix accepts 1–256 distinct cases, up to 256 MiB total numeric
+history and 65,536 characters or bytes of JSON. Smaller caller limits
+apply to the entire expansion. Unsupported units, duplicate resolved
+cases and seed collisions reject the matrix. Pinning the simulation
+digest also catches a changed aerosol at execution.
+
+Keep the original matrix and aerosol. Each case ID hashes the compact
+JSON array `["sweep-v1", root_seed, simulation_sha256]` using SHA-256.
+The matrix seed is an integer from 0 to 2³² − 1. Its assignment for a
+case is the first 16 hexadecimal digits of the case ID interpreted as
+an unsigned integer. Both survive reordering and reloading. Changing
+the matrix seed changes assignments while the deterministic simulations
+retain their scientific identities and null integration seeds. Neither
+process consumes random numbers. Expansion performs no scheduling.
