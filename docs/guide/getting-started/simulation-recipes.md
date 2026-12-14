@@ -429,20 +429,21 @@ density. An exact interior edge goes into the bin on its right. The
 last bin includes the final edge. The request takes at most 65,536
 characters or bytes. The parent limit is 128 MiB on disk and expanded.
 
-Every bin in the selected row must have positive mass and radius. If
-water evaporates completely in a later row, you can still analyze the
-earlier wet row. The initial grid and every Brownian grid must yield
-finite positive radii, even if a tiny positive mass would round to zero
-volume. Negative or nonfinite masses invalidate the entire history.
+Every bin in the selected row must have positive mass and radius.
+The initial grid and every Brownian grid must yield finite positive
+radii, even if a tiny positive mass would round to zero volume.
+Negative or nonfinite masses invalidate the entire history.
 Observation times and gas molar masses must be numeric, even when a
 boolean would compare equal to zero or one.
 
-Closed water transfer changes droplet mass while keeping each bin's
-particle count fixed. The reader checks every recorded row, including
-bins that start empty. It rejects any count change or recorded regrowth
-of a depleted populated bin. Older sparse histories cannot reveal events
-between recorded rows. Brownian coagulation can change bin counts, so
-its histogram uses the population at the selected time.
+For closed water transfer, the reader requires each bin's particle
+count to stay fixed, including bins that start empty. If a populated
+bin reaches zero mass in the final row, you can still analyze earlier
+wet rows. A populated bin with zero mass in any earlier observation
+invalidates the whole history, even if it stays dry. The reader cannot
+detect depletion that occurred entirely between observations in older
+sparse histories. Brownian coagulation can change bin counts, so its
+histogram uses the population at the selected time.
 
 A different parent digest, missing row, incompatible units or axes,
 inconsistent totals, totals-only history, PDF, legacy or restart archive

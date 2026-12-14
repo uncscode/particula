@@ -294,6 +294,15 @@ def test_reject_recorded_water_regrowth(water_parent, row):
         )
 
 
+def test_reject_nonfinal_depletion_without_visible_regrowth(water_parent):
+    """Two dry samples prove stepping continued after complete evaporation."""
+    meta, arrays, _ = read_archive(water_parent, kind="analysis")
+    arrays["particle_masses"][-2:, 0, 0, 0] = 0
+    write_archive(water_parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="depleted"):
+        run_analysis(request_for(water_parent, time_row=0), parent=water_parent)
+
+
 @pytest.mark.parametrize("row", [0, 3])
 def test_reject_water_population_gap(tmp_path, row):
     """An empty intervening sample cannot hide regrowth from either wet row."""
