@@ -64,11 +64,14 @@ def test_current_dos_device(monkeypatch):
     assert _local._dos_device("S:") is None
 
 
-def test_subst_recovery(client, script, monkeypatch):
+@pytest.mark.parametrize(
+    ("alias", "root"),
+    [(r"R:\runs", r"C:\case\runs"), (r"R:\RUNSTO~1", r"C:\case\Run Store")],
+)
+def test_subst_recovery(client, script, monkeypatch, alias, root):
     """Recover an interrupted alias only through the same current mapping."""
-    alias = r"R:\runs"
     legacy = {**_plan.identity(client.root), "endpoint": alias}
-    current = {**legacy, "endpoint": r"C:\case\runs"}
+    current = {**legacy, "endpoint": root}
     with monkeypatch.context() as old:
         old.setattr(_plan, "identity", lambda _: legacy)
         old.setattr(
@@ -98,6 +101,8 @@ def test_subst_recovery(client, script, monkeypatch):
     mapping = {"R:": r"\??\C:\case", "C:": r"\Device\HarddiskVolume1"}
     query = Mock(side_effect=mapping.get)
     monkeypatch.setattr(_local, "_dos_device", query)
+    short = Mock(return_value=r"C:\case\RUNSTO~1")
+    monkeypatch.setattr(_local, "_windows_short_path", short)
     key = {"submission_id": "private-001"}
     for spelling in (current["endpoint"], r"S:\runs", r"R:\other"):
         assert (
@@ -123,6 +128,8 @@ def test_subst_recovery(client, script, monkeypatch):
         assert reply["error"]["code"] == "unknown"
         assert _ids(reply["result"]) == _ids(ref)
     assert {call.args[0] for call in query.call_args_list} == {"C:", "R:"}
+    assert short.called is ("~" in alias)
+    assert all(call.args == (root,) for call in short.call_args_list)
     with pytest.raises(ComputeError, match="workspace identity"):
         _plan.check_workspace(
             {**ref, "identity": legacy}, _attempt(client, ref) / "work"
@@ -137,8 +144,10 @@ def test_subst_recovery(client, script, monkeypatch):
     windows.lstat = redirected
     assert recovered.request("lookup", **key)["error"]["code"] == "identity"
     windows.lstat = Mock(side_effect=AssertionError("unexpected path probe"))
+    short.reset_mock()
     mapping["C:"] = r"\Device\Mup\server\share"
     assert recovered.request("lookup", **key)["error"]["code"] == "identity"
+    short.assert_not_called()
     mapping["C:"] = r"\Device\HarddiskVolume1"
     for target in (
         None,
@@ -156,6 +165,28 @@ def test_subst_recovery(client, script, monkeypatch):
         )
         assert reply["error"]["code"] == "identity" and "result" not in reply
     assert before == snapshot()
+
+
+def test_subst_short_name_checks(monkeypatch):
+    """Check the mapped short component before reaching the caller's drive."""
+    root = r"C:\case\Run Store"
+    mapping = {"R:": r"\??\C:\case", "C:": r"\Device\HarddiskVolume1"}
+    monkeypatch.setattr(_local, "_dos_device", mapping.get)
+    short = Mock(return_value=r"C:\case\RUNSTO~1")
+    monkeypatch.setattr(_local, "_windows_short_path", short)
+    probe = Mock(side_effect=AssertionError("unexpected path probe"))
+    windows = SimpleNamespace(name="nt", path=os.path, lstat=probe)
+    monkeypatch.setattr(_local, "os", windows)
+    assert not _local._subst_store(r"R:\RUNSTO~2", root)
+    short.assert_called_once_with(root)
+    for other in (
+        _info(0),
+        _info(6),
+        _info(5, stat.FILE_ATTRIBUTE_REPARSE_POINT),
+    ):
+        windows.lstat = Mock(side_effect=[_info(1), _info(1), _info(5), other])
+        assert not _local._subst_store(r"R:\RUNSTO~1", root)
+        windows.lstat.assert_called_with(PureWindowsPath(short.return_value))
 
 
 @pytest.mark.parametrize("native", [False, True])
@@ -234,9 +265,18 @@ def test_windows_ordered_recovery(tmp_path, script, monkeypatch, native):
     assert recovered.root == original.root
     monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     assert _submit(recovered, script) == ref
-    assert not (case / "runs").exists()
+    previous = case / "runs"
+    assert not previous.exists()
+    previous.write_bytes(b"ordinary file")
+    with monkeypatch.context() as windows:
+        _simulate_windows(windows, native)
+        recovered = ComputeClient(link / ".." / "runs")
+    assert recovered.root == original.root
+    assert _submit(recovered, script) == ref
+    assert previous.read_bytes() == b"ordinary file"
+    previous.unlink()
     # A second spelling of the same store is not a competing reservation.
-    (case / "runs").symlink_to(original.root, target_is_directory=True)
+    previous.symlink_to(original.root, target_is_directory=True)
     with monkeypatch.context() as windows:
         _simulate_windows(windows, native)
         assert ComputeClient(link / ".." / "runs").root == original.root
@@ -299,6 +339,9 @@ def test_windows_previous_markers(tmp_path, monkeypatch, native):
         with pytest.raises(OSError, match="canonical"):
             ComputeClient(selected)
         link.unlink()
+    monkeypatch.setattr(Path, "iterdir", Mock(side_effect=PermissionError))
+    with pytest.raises(PermissionError):
+        ComputeClient(selected)
 
 
 def test_windows_parent_strict_error(tmp_path, monkeypatch):
