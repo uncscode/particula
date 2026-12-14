@@ -427,19 +427,26 @@ def _attempt_release(cli: Colab, status: dict) -> None:
 
 
 def _settle_owned(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
-    """Only check proof before teardown if it could justify keeping the VM."""
+    """Finish an interrupted export or check proof for a requested keep."""
+    cutoff = status["deadline"] - cli.profile["cleanup_s"]
+    if (
+        status["phase"] == "exporting"
+        and not status.get("cleanup_error")
+        and time.time() < cutoff
+    ):
+        # Inspect the assignment for the first missing product inside the
+        # export cleanup guard. The worker has already finished.
+        cli.until = cutoff
+        _resume_export(cli, run, status, attempt)
+        return
     if (
         run["keep_session"]
         and not status.get("cleanup_error")
         and (status["phase"] == "publishing" or status["state"] == "succeeded")
-        and time.time() < status["deadline"] - cli.profile["cleanup_s"]
+        and time.time() < cutoff
     ):
         try:
             _colab_transfer.verify_local(run, status, attempt, recover=True)
-            # A local result cannot attest that a kept assignment still
-            # exists. Recheck the original owner, endpoint and spending terms.
-            cli.until = status["deadline"] - cli.profile["cleanup_s"]
-            cli.inspect(status)
         except ComputeError:
             _attempt_release(cli, status)
             return
@@ -472,7 +479,13 @@ def _recover(
         and (
             prelaunch
             or status["phase"]
-            in ("complete", "publishing", "journaled", "unpublished")
+            in (
+                "complete",
+                "exporting",
+                "publishing",
+                "journaled",
+                "unpublished",
+            )
         )
     ):
         _settle_owned(cli, run, status, attempt)
@@ -514,9 +527,14 @@ def _resume_export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         status["error"] = (
             error.code if isinstance(error, ComputeError) else "integrity"
         )
-        failure = ComputeError(
-            status["error"], "Could not verify export. Inspect status."
-        )
+        if status["phase"] == "exporting":
+            # Report the completed attempt and its cleanup even if a later
+            # download failed. Completion alone cannot certify retention.
+            status["evidence_error"] = status["error"]
+        else:
+            failure = ComputeError(
+                status["error"], "Could not verify export. Inspect status."
+            )
     finally:
         _finish(cli, run, status, attempt)
     if failure and not status.get("cleanup_error"):
@@ -542,21 +560,32 @@ def _finish(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
 
 
 def _cleanup(cli: Colab, run: dict, status: dict) -> None:
-    if status["owned"]:
-        if (
-            _uncertain(status)
-            and time.time() < status["deadline"] - cli.profile["cleanup_s"]
-        ):
-            status.update(cleanup="pending", error="unknown")
-        elif (
-            run["keep_session"]
-            and not status.get("cleanup_error")
-            and status["state"] == "succeeded"
-            and time.time() < status["deadline"] - cli.profile["cleanup_s"]
-        ):
-            status["cleanup"] = "kept"
-        elif status["endpoint"]:
-            _attempt_release(cli, status)
+    """Grant every keep against fresh terms after export or recovery."""
+    if not status["owned"]:
+        return
+    cutoff = status["deadline"] - cli.profile["cleanup_s"]
+    if _uncertain(status) and time.time() < cutoff:
+        status.update(cleanup="pending", error="unknown")
+        return
+    if (
+        run["keep_session"]
+        and not status.get("cleanup_error")
+        and not status.get("release_requested")
+        and status["state"] == "succeeded"
+        and status["retention"] == "verified_local"
+        and time.time() < cutoff
+    ):
+        cli.until = cutoff
+        try:
+            cli.inspect(status)
+        except ComputeError:
+            pass  # Teardown independently checks the owner and endpoint.
+        else:
+            if time.time() < cutoff:
+                status["cleanup"] = "kept"
+                return
+    if status["endpoint"]:
+        _attempt_release(cli, status)
 
 
 def _operate(

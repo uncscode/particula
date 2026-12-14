@@ -1828,3 +1828,146 @@ def test_recheck_kept_session(
             assert _events(provider, "stop") == ["stop -s original"]
     for op in ("new", "ssh", "upload", "download"):
         assert not _events(provider, op)
+
+
+@pytest.mark.parametrize(
+    "mode", ["expensive", "zero", "expensive_stop", "valid", "attached"]
+)
+def test_initial_keep_after_launch(client, script, provider, monkeypatch, mode):
+    """Recheck spending after worker exit, independently of file transfers."""
+    transfer = _colab._colab_transfer
+    launch = transfer.launch
+    if mode == "attached":
+        (provider.parent / "active").write_text("existing")
+        _edit(provider, attach=dict(name="existing", endpoint="original"))
+
+    def changed(*args):
+        launch(*args)
+        monkeypatch.setenv(
+            "SCENARIO", "expensive" if mode == "attached" else mode
+        )
+
+    monkeypatch.setattr(transfer, "launch", changed)
+    reply = _submit(client, script, provider, keep_session=mode != "attached")
+    expected = {
+        "valid": "kept",
+        "attached": "external",
+        "expensive_stop": "pending",
+    }.get(mode, "released")
+    ref = reply["result"]
+    assert ref["cleanup"] == expected and ref["possible_charges"] == (
+        expected != "released"
+    )
+    assert ref["state"] == "succeeded" and ref["retention"] == "verified_local"
+    assert _call(client, "outputs", **_ids(ref))["ok"]
+    assert reply["ok"] == (mode != "expensive_stop")
+    if mode == "expensive_stop":
+        assert ref["cleanup_error"] == reply["error"]["code"] == "cleanup"
+    assert _events(provider, "stop") == (
+        [] if mode in ("attached", "valid") else ["stop -s original"]
+    )
+
+
+def _interrupt_completion(client, script, provider, monkeypatch):
+    """Kill the workstation just after saving the worker's terminal record."""
+    replace = Path.replace
+
+    def crash(path, target):
+        result = replace(path, target)
+        if target.name == "completion.json":
+            raise KeyboardInterrupt
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setenv("SCENARIO", "lost_reply")
+        patch.setattr(Path, "replace", crash)
+        patch.setattr(_colab, "_finish", lambda *args: None)
+        with pytest.raises(KeyboardInterrupt):
+            _submit(client, script, provider, keep_session=True)
+    (record,) = (client.root / "colab").glob("*/attempts/*/status.json")
+    status = json.loads(record.read_bytes())
+    assert status["phase"] == "running" and status["transport_status"] == 255
+    assert (record.parent / "start.json").is_file()
+    assert not (record.parent / "receipt.json").exists()
+    (provider.parent / "events").write_text("")
+    return record.parent, _ids(status)
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        "download",
+        "release",
+        "valid",
+        "expensive",
+        "partial",
+        "malformed_active_usage",
+    ],
+)
+def test_saved_completion(client, script, provider, monkeypatch, mode):
+    """Recover only missing products and release completed work on export loss."""
+    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    output = attempt / "work/result.txt"
+    if mode in ("valid", "partial"):
+        output.write_text("10.0" if mode == "valid" else "damaged")
+        partial = output.stat().st_ino, output.read_bytes()
+    terminal = attempt / "completion.json"
+    saved = terminal.stat().st_ino, terminal.read_bytes()
+    monkeypatch.setenv("SCENARIO", mode)
+    restarted = ComputeClient(client.root)
+    op = "release" if mode == "release" else "reconcile"
+    reply = _call(restarted, op, **ids)
+    ref = _call(restarted, "status", **ids)["result"]
+    assert ref["cleanup"] == ("kept" if mode == "valid" else "released")
+    assert _events(provider, "stop") == (
+        [] if mode == "valid" else ["stop -s original"]
+    )
+    assert ref["exit_status"] == 0 and ref["completion_sha256"]
+    assert (terminal.stat().st_ino, terminal.read_bytes()) == saved
+    recovered = mode in ("valid", "expensive")
+    assert ref["retention"] == ("verified_local" if recovered else "unverified")
+    assert _call(restarted, "outputs", **ids)["ok"] == recovered
+    if mode in ("download", "partial", "malformed_active_usage"):
+        assert reply["error"]["code"] == (
+            "integrity" if mode == "partial" else "provider"
+        )
+        assert (
+            _ids(reply["result"]) == ids
+            and not reply["result"]["possible_charges"]
+        )
+    else:
+        assert reply["ok"]
+    if mode in ("valid", "partial"):
+        assert (output.stat().st_ino, output.read_bytes()) == partial
+    if mode == "release":
+        assert not _events(provider, "download")
+    for action in ("new", "upload", "ssh"):
+        assert not _events(provider, action)
+
+
+@pytest.mark.parametrize("damage", ["missing", "changed", "inaccessible"])
+def test_uncertain_completion(client, script, provider, monkeypatch, damage):
+    """Never infer a terminal worker from invalid or unavailable local proof."""
+    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    terminal = attempt / "completion.json"
+    if damage == "missing":
+        terminal.unlink()
+    elif damage == "changed":
+        _edit(terminal, attempt="other")
+    else:
+        read = _colab._colab_transfer.read
+
+        def deny(path):
+            if path == terminal:
+                raise PermissionError("unprintable")
+            return read(path)
+
+        monkeypatch.setattr(_colab._colab_transfer, "read", deny)
+    monkeypatch.setenv("SCENARIO", "download")
+    restarted = ComputeClient(client.root)
+    assert _call(restarted, "release", **ids)["error"]["code"] == "busy"
+    assert not _call(restarted, "reconcile", **ids)["ok"]
+    assert _call(restarted, "release", **ids)["error"]["code"] == "busy"
+    ref = _call(restarted, "status", **ids)["result"]
+    assert ref["cleanup"] == "pending" and ref["possible_charges"]
+    assert ref["retention"] == "unverified" and not _events(provider, "stop")

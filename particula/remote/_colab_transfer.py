@@ -232,9 +232,15 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
         "integrity",
     )
     code = result["exit_status"]
+    completion_hash = digest(result)
+    require(
+        status.get("completion_sha256", completion_hash) == completion_hash,
+        "Changed completion record",
+        "integrity",
+    )
     status.update(
         phase="exporting",
-        completion_sha256=digest(result),
+        completion_sha256=completion_hash,
         exit_status=code,
         started_at=start["started_at"],
         finished_at=result["finished_at"],
@@ -289,7 +295,7 @@ def _journal(run: dict, status: dict, manifest: dict) -> dict:
 
 
 def resume_journal(run: dict, status: dict, attempt: Path) -> None:
-    """Recognize a committed export in memory before any remote recovery."""
+    """Recover terminal execution independently of publication."""
     if status["phase"] not in (
         "running",
         "exporting",
@@ -300,11 +306,12 @@ def resume_journal(run: dict, status: dict, attempt: Path) -> None:
     staged = attempt / "copies.pending.json"
     fallback = "journaled"
     try:
-        # The receipt is moved last, just before the journal. Its presence
-        # rules out a fresh download even if the journal has been deleted.
+        receipt = attempt / "receipt.json"
+        partial = status["phase"] in ("running", "exporting")
         if (
-            status["phase"] in ("running", "exporting")
-            and not present(attempt / "receipt.json")
+            status["phase"] == "running"
+            and not present(attempt / "completion.json")
+            and not present(receipt)
             and not present(staged)
         ):
             return
@@ -314,6 +321,10 @@ def resume_journal(run: dict, status: dict, attempt: Path) -> None:
         # of publication. Recheck it on every load before allowing teardown.
         status.update(checked)
         fallback = "unpublished"
+        # The receipt is moved last, just before the journal. Only an
+        # earlier interruption permits downloading the missing products.
+        if partial and not present(receipt) and not present(staged):
+            return
         journal = read(staged)
         require(
             checked["phase"] == "exporting"
@@ -439,14 +450,55 @@ def _diagnostics(
         pass
 
 
+def _save_product(source: Path, destination: Path) -> None:
+    """Preserve any partial export and reject conflicting bytes."""
+    if present(destination):
+        require(
+            fingerprint(destination) == fingerprint(source),
+            "Changed partial export",
+            "integrity",
+        )
+    else:
+        source.replace(destination)
+
+
+def _publish_export(
+    run: dict, status: dict, attempt: Path, expected: dict
+) -> None:
+    """Bind completion and copies before publishing the final record."""
+    copies = _journal(run, status, expected)
+    staged = attempt / "copies.pending.json"
+    if not present(staged):
+        write(staged, copies)
+    status.update(
+        phase="publishing", copies_sha256=digest(copies), journal=True
+    )
+    status.pop("evidence_error", None)
+    write(attempt / "status.json", status)
+    _publish_copies(attempt, status["copies_sha256"])
+    status.update(
+        state="succeeded",
+        retention="verified_local",
+        error=None,
+        phase="complete",
+    )
+
+
 def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
     """Validate completion independently and publish only complete results."""
     with TemporaryDirectory(dir=attempt) as scratch:
         folder = Path(scratch)
         work = folder / "work"
         work.mkdir()
+        local_work = directory(attempt / "work")
 
         def download(relative: str) -> None:
+            # Reuse partial files only through the same completion, manifest
+            # and receipt checks as a fresh transfer.
+            local = attempt / relative
+            if present(local):
+                shutil.copyfile(regular(local), folder / relative)
+                return
             cli.inspect(status, spending=False)
             cli.checked(
                 "download",
@@ -462,7 +514,7 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         download("completion.json")
         _completion(run, status, folder)
         for filename in ("start.json", "completion.json"):
-            (folder / filename).replace(attempt / filename)
+            _save_product(folder / filename, attempt / filename)
         try:
             if status["state"] == "failed":
                 return
@@ -473,35 +525,19 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
             if run["job"]["kind"] == "recipe":
                 aerosol = name(run["job"]["inputs"]["aerosol"]["file"])
                 shutil.copyfile(
-                    regular(directory(attempt / "work") / aerosol),
+                    regular(local_work / aerosol),
                     work / aerosol,
                 )
             expected = _evidence.verify(run, folder)
             for output in run["job"]["outputs"]:
-                (work / output).replace(directory(attempt / "work") / output)
+                _save_product(work / output, local_work / output)
             for filename in ("outputs.json", "receipt.json"):
-                (folder / filename).replace(attempt / filename)
+                _save_product(folder / filename, attempt / filename)
             require(
                 digest(_evidence.verify(run, attempt)) == digest(expected),
                 "Changed result",
                 "integrity",
             )
-            # Bind completion and the expected copy record before publishing
-            # the last piece of evidence. A crash here never requires a replay.
-            copies = _journal(run, status, expected)
-            staged = attempt / "copies.pending.json"
-            if not present(staged):
-                write(staged, copies)
-            status.update(
-                phase="publishing", copies_sha256=digest(copies), journal=True
-            )
-            write(attempt / "status.json", status)
-            _publish_copies(attempt, status["copies_sha256"])
-            status.update(
-                state="succeeded",
-                retention="verified_local",
-                error=None,
-                phase="complete",
-            )
+            _publish_export(run, status, attempt, expected)
         finally:
             _diagnostics(cli, run, status, attempt, folder)
