@@ -4,6 +4,8 @@ description: "Execute local Particula simulations and parameter sweeps reproduci
 ---
 
 # Run locally
+For a personal Compute job or recovery by submission ID, use [particula-remote](../particula-remote/SKILL.md). Keep the local starter's `run.json` separate from Compute's `compute-run.json`.
+
 1. Resolve the local interpreter and project directory. Run `../../scripts/doctor.py` and `particula doctor --json` where supported. Check the capabilities the script uses. A core simulation can run without the plotted starter's dependencies. For CUDA work, require a successful `--verify-cuda` check as described in `../../references/local-setup.md`. Review inputs, outputs and resource demand.
 2. For a starter, run `../../scripts/run_example.py --process condensation --output <new-directory>` or use `--process coagulation`. Defaults are illustrative CPU studies. Use `--help` for supported parameters; do not invent flags.
 3. The first run should be small. Respect the user's resource budget and existing authorization; ask before moving to a materially expensive or long run. Never silently switch backends.

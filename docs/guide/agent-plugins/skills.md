@@ -15,8 +15,25 @@ to request a particular workflow by name. [Install Particula Helper](index.md).
 | `particula-setup` | Check the interpreter and installed capabilities, choose a research setup and verify CUDA when requested. |
 | `particula-guide` | Explain a physical process, an equation, or a Particula API. |
 | `particula-build` | Turn a research question into a simulation with explicit inputs. |
-| `particula-run` | Execute a study and save its results. |
+| `particula-run` | Run a small local reference and save its results. |
+| `particula-remote` | Plan a personal Compute job offline, recover an attempt by submission ID and verify selected results. |
 | `particula-debug` | Investigate a traceback, numerical discrepancy, or failed conservation check. |
+
+### Plan a job or recover a lost reply
+
+Use a Helper checkout or archive containing `particula-remote` and an
+environment with `particula-compute`. Prepare the [local Brownian
+case](../getting-started/local-compute.md). Try “Use particula-remote to
+plan this case offline. Show the inputs, transfer sizes, costs and limits.
+Stop before authentication or submission.”
+
+Before approving a run, agree on a private handoff file and persistent run
+store. In a new session ask “Use the handoff to look up brownian-001.
+Verify the original attempt and report pending cleanup. Do not resubmit.”
+Use [child analyses and selective retrieval](../getting-started/compute-results.md)
+to compare two groupings without repeating the simulation. Personal SSH
+and [Colab](../getting-started/colab-compute.md) are experimental.
+Remote access, transfers and spending require separate authorization.
 
 ## Choose a science skill
 

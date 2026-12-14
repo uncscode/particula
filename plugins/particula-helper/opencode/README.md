@@ -48,6 +48,18 @@ installs include local guides, theory, contributor guidance, Python examples,
 and data/images; editable installs point to the maintained repository docs.
 See `references/sources.md` for search commands and older-version fallback.
 
+## Plan or recover a personal Compute job
+
+With a checkout or package containing
+[particula-remote](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/skills/particula-remote/SKILL.md)
+and a matching Particula Compute CLI, try “Plan my Brownian recipe offline.
+Show the files, costs and limits. Stop before contacting any provider.”
+After a lost reply, ask a new session to use your private handoff and look
+up the submission ID without launching again. See the
+[command examples](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/personal-compute.md).
+SSH and Colab are experimental. Installing the plugin grants no access or
+spending authority.
+
 ## Choose a science workflow
 
 | Skill | Example task |

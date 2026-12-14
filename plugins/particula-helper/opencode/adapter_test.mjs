@@ -28,6 +28,7 @@ const expectedSkills = [
   "particula-optics",
   "particula-plan",
   "particula-reaction-discovery",
+  "particula-remote",
   "particula-report",
   "particula-review",
   "particula-run",

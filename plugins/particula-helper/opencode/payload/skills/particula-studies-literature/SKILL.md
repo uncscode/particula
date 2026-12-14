@@ -5,6 +5,8 @@ description: "Reproduce a published aerosol comparison and extend it with existi
 
 # Analyze aerosol studies and write literature reports
 
+For personal Compute results, use [particula-remote](../particula-remote/SKILL.md) to verify the attempt, retrieve approved files and check cleanup. Interpret only verified outputs and distinguish receipt checks from numerical evidence.
+
 Use the [drafting and editing roles](../../references/drafting-and-editing.md)
 when framing a study question or writing its report. An independently launched
 literature analysis can originate the question. The study owner can select

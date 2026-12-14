@@ -13,7 +13,7 @@ description: "Explain aerosol science and Particula APIs with authoritative sour
 4. Cover gas and particle construction, activity/equilibria, condensation/evaporation, coagulation, dilution, wall loss, and nucleation as relevant. Verify availability instead of asserting every feature exists in every release.
 5. Use a minimal concrete example. If a calculation was not run, label it as illustrative. Do not claim scientific validation from a successful import or smoke run.
 6. For GPU questions, consult the feature-specific contract and verify device, precision, transfers, synchronization and supported combinations. Do not infer a high-level GPU runnable or fallback from a direct kernel.
-Return a concise explanation, a practical next step, and source links. Route implementation to particula-build and execution to particula-run.
+Return a concise explanation, a practical next step, and source links. Route study design to particula-build, local execution to particula-run and personal Compute planning or recovery to [particula-remote](../particula-remote/SKILL.md).
 
 For a specialized calculation, use the workflow that owns its inputs and checks:
 

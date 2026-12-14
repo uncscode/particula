@@ -68,6 +68,10 @@
     "name": "particula-reaction-discovery"
   },
   {
+    "description": "Plan a personal Particula Compute job offline, submit one approved simulation or child analysis, recover a lost response by ID, verify results and check cleanup. Use for local Compute, foreground SSH or experimental Colab.",
+    "name": "particula-remote"
+  },
+  {
     "description": "Investigate and prepare a developer-facing GitHub issue for a researcher's suspected Particula bug, unexpected result, or perceived scientific error. Use for reporting concerns, not implementing fixes or submitting code PRs.",
     "name": "particula-report"
   },
