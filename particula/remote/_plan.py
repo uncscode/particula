@@ -25,6 +25,7 @@ from particula.remote._records import (
     directory,
     exact,
     fingerprint,
+    has_run_marker,
     name,
     regular,
     require,
@@ -76,10 +77,44 @@ def _ordinary_drive(path: Path) -> Path:
     return path
 
 
+class AmbiguousStoreError(OSError):
+    """An older Windows resolver selected a different store with run data."""
+
+
+def _canonical(path: str | Path) -> Path:
+    if _ALLOW_MISSING is not None:
+        return Path(os.path.realpath(path, strict=_ALLOW_MISSING))
+    return Path(os.path.realpath(path))
+
+
+def _check_previous_store(previous: Path, current: Path) -> None:
+    """Never bypass retained runs at a formerly selected lexical path."""
+    if str(previous) == str(current):
+        return
+    try:
+        retained = any(
+            re.fullmatch("[0-9a-f]{64}", entry.name) and has_run_marker(entry)
+            for entry in previous.iterdir()
+        )
+    except FileNotFoundError:
+        return
+    if retained:
+        try:
+            if previous.samefile(current):
+                return
+        except FileNotFoundError:
+            pass
+        raise AmbiguousStoreError(
+            "Ambiguous Windows run store. Use an explicit canonical path "
+            "without links or '..' to select the intended store."
+        )
+
+
 def resolve_store(root: str | Path) -> Path:
     """Allow a new store without suppressing symlink loops or access errors."""
-    if _ALLOW_MISSING is not None:
-        return Path(os.path.realpath(root, strict=_ALLOW_MISSING))
+    windows_parent = os.name == "nt" and ".." in Path(root).parts
+    if _ALLOW_MISSING is not None and not windows_parent:
+        return _canonical(root)
 
     path = Path(root).absolute()
     resolved = _expand_store(path)
@@ -90,7 +125,10 @@ def resolve_store(root: str | Path) -> Path:
             resolved = _ordinary_drive(resolved)
         elif re.fullmatch(r"[A-Za-z]:", resolved.drive):
             resolved = Path("\\\\?\\" + str(resolved))
-    return Path(os.path.realpath(resolved))
+    current = _canonical(resolved)
+    if windows_parent:
+        _check_previous_store(_canonical(root), current)
+    return current
 
 
 def _expand_store(path: Path) -> Path:

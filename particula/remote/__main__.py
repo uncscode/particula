@@ -5,6 +5,7 @@ import json
 import sys
 from typing import Never
 
+from particula.remote._plan import AmbiguousStoreError
 from particula.remote.client import (
     DEFAULT_ROOT,
     RESERVED,
@@ -43,6 +44,8 @@ def main() -> int:
         client = ComputeClient(args.pop("root"))
     except ValueError:
         response = _error("cli", "invalid", "Invalid arguments. See --help.")
+    except AmbiguousStoreError as error:
+        response = _error("cli", "local_io", str(error))
     except OSError:
         response = _error("cli", "local_io", "Cannot resolve local run store")
     else:

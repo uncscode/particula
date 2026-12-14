@@ -1,8 +1,10 @@
 """Exercise Windows recovery boundaries, including on POSIX test hosts."""
 
+import json
 import ntpath
 import os
 import stat
+import sys
 from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -24,9 +26,10 @@ def _info(file_id, attributes=0):
     )
 
 
+@pytest.mark.parametrize("native", [False, True])
 @pytest.mark.parametrize("prefix", ["", "\\\\?\\"])
 @pytest.mark.parametrize("target_prefix", ["", "\\\\?\\"])
-def test_windows_junction_parent(monkeypatch, prefix, target_prefix):
+def test_windows_junction_parent(monkeypatch, native, prefix, target_prefix):
     """Expand a junction before '..' and keep only a caller's drive prefix."""
 
     class Drive(PureWindowsPath):
@@ -45,10 +48,19 @@ def test_windows_junction_parent(monkeypatch, prefix, target_prefix):
         def resolve(self):
             return self
 
+        def iterdir(self):
+            raise FileNotFoundError
+
+    strictness = object() if native else None
+
+    def realpath(path, *, strict=None):
+        assert strict is strictness
+        return ntpath.normpath(path)
+
     windows = SimpleNamespace(
-        name="nt", path=SimpleNamespace(realpath=ntpath.normpath)
+        name="nt", path=SimpleNamespace(realpath=realpath)
     )
-    monkeypatch.setattr(_plan, "_ALLOW_MISSING", None)
+    monkeypatch.setattr(_plan, "_ALLOW_MISSING", strictness)
     monkeypatch.setattr(_plan, "os", windows)
     monkeypatch.setattr(_plan, "Path", Drive)
     selected = ComputeClient(prefix + r"C:\case\alias\..\runs")
@@ -58,7 +70,22 @@ def test_windows_junction_parent(monkeypatch, prefix, target_prefix):
         _plan.check_store(selected.root, Drive(r"C:\archive"))
 
 
-def test_windows_ordered_recovery(tmp_path, script, monkeypatch):
+def _simulate_windows(patch, native):
+    """Model the Windows lexical collapse using real local directories."""
+
+    def realpath(path, *, strict=None):
+        assert strict is _plan._ALLOW_MISSING
+        return os.path.normpath(path)
+
+    patch.setattr(_plan, "_ALLOW_MISSING", object() if native else None)
+    windows = SimpleNamespace(
+        name="nt", path=SimpleNamespace(realpath=realpath)
+    )
+    patch.setattr(_plan, "os", windows)
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_windows_ordered_recovery(tmp_path, script, monkeypatch, native):
     """Simulate Windows realpath collapsing '..' before opening a link."""
     archive = tmp_path / "archive"
     child = archive / "child"
@@ -70,19 +97,92 @@ def test_windows_ordered_recovery(tmp_path, script, monkeypatch):
     original = ComputeClient(archive / "runs")
     ref = _submit(original, script)
     with monkeypatch.context() as windows:
-        windows.setattr(_plan, "_ALLOW_MISSING", None)
-        windows.setattr(
-            _plan,
-            "os",
-            SimpleNamespace(
-                name="nt", path=SimpleNamespace(realpath=os.path.normpath)
-            ),
-        )
+        _simulate_windows(windows, native)
         recovered = ComputeClient(link / ".." / "runs")
     assert recovered.root == original.root
     monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     assert _submit(recovered, script) == ref
     assert not (case / "runs").exists()
+    # A second spelling of the same store is not a competing reservation.
+    (case / "runs").symlink_to(original.root, target_is_directory=True)
+    with monkeypatch.context() as windows:
+        _simulate_windows(windows, native)
+        assert ComputeClient(link / ".." / "runs").root == original.root
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_windows_ambiguous_store(tmp_path, script, monkeypatch, capsys, native):
+    """Require explicit paths when a prior lexical store has a reservation."""
+    from particula.remote.__main__ import main
+
+    child = tmp_path / "archive" / "child"
+    child.mkdir(parents=True)
+    link = tmp_path / "alias"
+    link.symlink_to(child, target_is_directory=True)
+    selected = link / ".." / "runs"
+    lexical = tmp_path / "runs"
+    ordered = child.parent / "runs"
+    prior = ComputeClient(lexical)
+    ref = _submit(prior, script)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    with monkeypatch.context() as windows:
+        _simulate_windows(windows, native)
+        with pytest.raises(OSError, match="canonical"):
+            ComputeClient(selected)
+        windows.setattr(
+            sys, "argv", ["compute", "runs", "--root", str(selected)]
+        )
+        assert main() == 1
+        response = capsys.readouterr()
+        assert not response.err and str(tmp_path) not in response.out
+        error = json.loads(response.out)["error"]
+        assert error["code"] == "local_io" and "canonical" in error["message"]
+        assert not ordered.exists()
+        recovered = ComputeClient(lexical)
+        assert ComputeClient(ordered).root == ordered
+        ordered.mkdir()
+        with pytest.raises(OSError, match="canonical"):
+            ComputeClient(selected)
+    assert _submit(recovered, script) == ref
+    assert not list(ordered.iterdir())
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_windows_previous_markers(tmp_path, monkeypatch, native):
+    """Ignore unrelated entries but catch damaged or dangling reservations."""
+    child = tmp_path / "archive" / "child"
+    child.mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(child, target_is_directory=True)
+    selected = alias / ".." / "runs"
+    previous = tmp_path / "runs"
+    run = previous / ("a" * 64)
+    run.mkdir(parents=True)
+    (previous / "compute-run.json").touch()
+    _simulate_windows(monkeypatch, native)
+    assert ComputeClient(selected).root == child.parent / "runs"
+    for marker in ("attempts", "compute-run.json"):
+        link = run / marker
+        link.symlink_to("missing")
+        with pytest.raises(OSError, match="canonical"):
+            ComputeClient(selected)
+        link.unlink()
+
+
+def test_windows_parent_strict_error(tmp_path, monkeypatch):
+    """Forward native strictness for the ordered endpoint and propagate I/O."""
+    child = tmp_path / "archive" / "child"
+    child.mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(child, target_is_directory=True)
+    _simulate_windows(monkeypatch, True)
+    realpath = Mock(side_effect=PermissionError)
+    monkeypatch.setattr(_plan.os.path, "realpath", realpath)
+    with pytest.raises(PermissionError):
+        ComputeClient(alias / ".." / "runs")
+    realpath.assert_called_once_with(
+        child.parent / "runs", strict=_plan._ALLOW_MISSING
+    )
 
 
 @pytest.mark.parametrize("result", ["success", "unavailable", "too small"])
