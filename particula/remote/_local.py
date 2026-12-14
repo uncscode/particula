@@ -8,7 +8,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from particula.remote._evidence import (
     identifiers,
@@ -16,7 +16,13 @@ from particula.remote._evidence import (
     record_copies,
     verify,
 )
-from particula.remote._plan import PACKAGE, bundle, check_store, identity, plan
+from particula.remote._plan import (
+    PACKAGE,
+    bundle,
+    check_run_store,
+    check_store,
+    plan,
+)
 from particula.remote._records import (
     VERSION,
     ComputeError,
@@ -45,25 +51,26 @@ def lookup(root: Path, key: str) -> dict:
     check_store(root)
     path = root / name(key)
     require(path.exists(), "No retained submission", "not_found")
-    run = read(directory(path) / "compute-run.json")
-    require(
-        run["identity"] == identity(root), "Local identity changed", "identity"
-    )
-    require(
-        run_id(run["job"]["submission_id"]) == key == run["run_id"]
-        and run["request_sha256"] == digest(run["job"])
-        and run["plan_sha256"]
-        == digest(
-            {
-                k: v
-                for k, v in run.items()
-                if k
-                not in ("run_id", "attempt", "parent_attempt", "plan_sha256")
-            }
-        ),
-        "Damaged reservation",
-        "integrity",
-    )
+    try:
+        run = read(directory(path) / "compute-run.json")
+        attempt = run["attempt"]
+        # Reservation fields are outside the plan digest. Validate them
+        # independently before exposing a reference to a retained attempt.
+        reserved = {"run_id", "attempt", "parent_attempt", "plan_sha256"}
+        terms = {k: v for k, v in run.items() if k not in reserved}
+        require(
+            isinstance(attempt, str)
+            and UUID(attempt, version=4).hex == attempt
+            and run["parent_attempt"] is None
+            and run_id(run["job"]["submission_id"]) == key == run["run_id"]
+            and run["request_sha256"] == digest(run["job"])
+            and run["plan_sha256"] == digest(terms),
+            "Damaged reservation",
+        )
+        directory(directory(path / "attempts") / attempt)
+    except (ValueError, TypeError, KeyError, RecursionError) as error:
+        raise ComputeError("integrity", "Damaged reservation") from error
+    check_run_store(run, root)
     return run
 
 
@@ -279,15 +286,19 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     status["state"] = "failed"
     try:
         status["exit_status"] = _launch(run, attempt, trusted)
+        check_run_store(run, path.parent)
         require(status["exit_status"] == 0, "Runner failed", "runner_failed")
         if run["job"]["kind"] == "script":
             _finalize_script(run, attempt)
         outputs = verify(run, attempt)
+        check_run_store(run, path.parent)
         record_copies(run, path, outputs, fetched=False)
         status["state"] = "succeeded"
     except subprocess.TimeoutExpired:
         status["error"] = "timeout"
     except ComputeError as error:
+        if error.code == "identity":
+            return {"state": "unknown", "error": error.code}
         status["error"] = error.code
     except OSError:
         status["error"] = "local_io"
@@ -297,7 +308,11 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
         finished_at=finished.isoformat(), elapsed_s=time.monotonic() - start
     )
     try:
+        # Failure paths, including timeouts, also need a bound endpoint.
+        check_run_store(run, path.parent)
         write(attempt / "status.json", status)
+    except ComputeError as error:
+        return {"state": "unknown", "error": error.code}
     except OSError:
         # The atomic replacement failed. Keep the original unknown reservation
         # authoritative even if the child left a complete receipt.
