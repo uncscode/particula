@@ -31,7 +31,7 @@ def _unique_object(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("duplicate JSON key")
+            raise ValueError(f"duplicate JSON key: {key}")
         result[key] = value
     return result
 
@@ -69,8 +69,8 @@ def write_archive(path, *, kind, metadata, arrays, blobs=None, compressed=True):
         device.is_capturing for device in runtime.cuda_devices
     ):
         raise RuntimeError("archive writing cannot run during CUDA capture")
-    if kind not in ("analysis", "restart"):
-        raise ValueError("archive kind must be analysis or restart")
+    if kind not in ("analysis", "restart", "aerosol"):
+        raise ValueError("archive kind must be analysis, restart or aerosol")
     payloads, descriptors = {}, {}
     for index, (key, value) in enumerate(sorted(arrays.items())):
         if not isinstance(key, str) or not key:
@@ -157,11 +157,13 @@ def _decode_array(data, descriptor):
     return np.load(io.BytesIO(data), allow_pickle=False)
 
 
-def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024):
+def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024, preflight=None):
     """Read a matching archive kind within a hard uncompressed byte budget.
 
     Returns metadata, detached numeric arrays, immutable binary payloads. No
     filesystem extraction is performed. Unknown versions/kinds fail explicitly.
+    An optional schema preflight receives the manifest and member count before
+    any numeric payload is read. It must raise ValueError for invalid layouts.
     """
     if type(max_bytes) is not int or max_bytes <= 0:
         raise ValueError("max_bytes must be a positive integer")
@@ -190,6 +192,8 @@ def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024):
                 raise ValueError(
                     "unsupported archive version or wrong archive kind"
                 )
+            if preflight is not None:
+                preflight(manifest, len(entries))
             return _read_payloads(archive, manifest)
     except (KeyError, TypeError, zipfile.BadZipFile, EOFError) as error:
         raise ValueError("malformed or corrupted numeric archive") from error
