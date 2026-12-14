@@ -76,9 +76,25 @@ For Colab, require `rate_per_hour × duration_s / 3600 ≤ budget_units` and
 enough time before `deadline_unix` for setup, work, export and cleanup.
 Include each child setup. A quote may be unavailable and charges may start
 before the first measured rate. Require an approved ceiling and acceptance
-of that risk. Monitor the positive active rate, balance and remaining time.
-If terms fail, stop further work and follow owned cleanup. Assign a human
-monitor with an independent timer. There is no background stop timer.
+of that risk. Assign a human monitor with an independent timer to check the
+positive active rate, balance and remaining time. There is no background
+stop timer.
+
+**If approved terms fail, stop new work and alert the operator immediately.**
+Report that charges may continue. A foreground submit holds the store lock.
+Both `release` and `reconcile` can return `busy` without contacting Colab.
+Interruption is not guaranteed. Preserve the original binding and any unknown
+outcome. Never relaunch. Check for active children and do not stop uncertain
+work early. At the cleanup cutoff prioritize teardown over export. Follow
+the checks under **Resolve Colab cleanup independently**.
+
+If automation is unavailable and a stop is explicitly authorized, have the
+operator follow **Manual release if automation cannot verify cleanup** in
+the installed `guide/getting-started/colab-compute.md`. Independently verify
+the original account and exact owned assignment against the bound name and
+endpoint. Never stop an attached, replaced or unverified runtime. Confirm
+endpoint absence and check usage afterward, even on a stop error. Reconcile
+the original attempt when the lock clears.
 
 Full immediate export and owned cleanup are the Colab default. For approved
 retention and selective export add `--keep-session --selective` consistently
