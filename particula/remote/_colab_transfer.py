@@ -1,0 +1,275 @@
+"""Stage an approved private workload and verify immediate Colab copies."""
+
+import json
+import shutil
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from particula.remote import _evidence, _plan
+from particula.remote._colab_cli import Colab
+from particula.remote._colab_plan import BOOTSTRAP
+from particula.remote._records import (
+    digest,
+    directory,
+    exact,
+    fingerprint,
+    name,
+    read,
+    regular,
+    require,
+    write,
+)
+
+
+def _probe(run: dict, reply: str) -> dict:
+    observed = json.loads(reply)
+    exact(
+        observed,
+        "python",
+        "abi",
+        "gpu",
+        "system",
+        "architecture",
+        "cpus",
+        "memory_mib",
+        "free_mib",
+    )
+    profile = run["profile"]
+    limits = run["job"]["resources"]
+    python = profile["versions"]["python"]
+    require(
+        observed["python"] == python
+        and observed["system"] == "Linux"
+        and observed["architecture"] == "x86_64"
+        and observed["abi"] == "cpython-" + "".join(python.split(".")[:2]),
+        "Wrong Python or ABI",
+        "environment",
+    )
+    require(
+        observed["gpu"] == ("NVIDIA L4" if profile["device"] == "L4" else None),
+        "Unexpected GPU",
+        "device",
+    )
+    for key in ("cpus", "memory_mib", "free_mib"):
+        require(
+            type(observed[key]) is int
+            and observed[key]
+            >= (limits[key] if key != "free_mib" else profile[key]),
+            "Insufficient runtime capacity",
+            "capacity",
+        )
+    require(
+        observed["free_mib"] * 1024**2 >= run["staged_bytes"],
+        "Insufficient disk",
+        "capacity",
+    )
+    return observed
+
+
+def _bootstrap(
+    cli: Colab, status: dict, run: dict, action: str, *args: str
+) -> str:
+    cli.inspect(status)
+    require(
+        fingerprint(BOOTSTRAP)["sha256"]
+        == run["environment"]["bootstrap_sha256"],
+        "Bootstrap changed",
+        "stale_plan",
+    )
+    return cli.checked(
+        "ssh",
+        "-s",
+        status["name"],
+        "--",
+        "python3",
+        "-I",
+        "-c",
+        BOOTSTRAP.read_text(encoding="utf-8"),
+        action,
+        status["remote"],
+        *args,
+        timeout=300,
+    )
+
+
+def stage(
+    cli: Colab,
+    run: dict,
+    status: dict,
+    attempt: Path,
+    files: Path,
+    wheels: Path,
+) -> str:
+    """Probe first, then send only verified snapshots of declared bytes."""
+    profile = run["profile"]
+    status["observed"] = _probe(
+        run, _bootstrap(cli, status, run, "probe", profile["device"])
+    )
+    write(attempt / "status.json", status)
+    _bootstrap(cli, status, run, "create")
+    job = run["job"]
+    work = directory(attempt / "work")
+    specs = _plan.bundle(job, files, attempt.parents[2])
+    for spec in specs:
+        shutil.copyfile(regular(files / spec["file"]), work / spec["file"])
+    _plan.bundle(job, work, attempt.parents[2])
+    request = {
+        **_evidence.identifiers(run),
+        "job": job,
+        "scientific_sha256": run["scientific_sha256"],
+        "versions": profile["versions"],
+        "wheels": profile["wheels"],
+        "device": profile["device"],
+    }
+    write(attempt / "request.json", request)
+    request_hash = fingerprint(attempt / "request.json")["sha256"]
+
+    def upload(path: Path, relative: str) -> None:
+        cli.inspect(status)
+        cli.checked(
+            "upload",
+            "-s",
+            status["name"],
+            str(regular(path)),
+            f"{status['remote']}/{relative}",
+            timeout=300,
+        )
+
+    upload(attempt / "request.json", "request.json")
+    with TemporaryDirectory(dir=attempt) as scratch:
+        for filename, expected in profile["wheels"].items():
+            copy = Path(scratch) / filename
+            shutil.copyfile(regular(wheels / filename), copy)
+            require(
+                fingerprint(copy) == expected, "Wheel changed", "input_changed"
+            )
+            upload(copy, filename)
+    for spec in specs:
+        upload(work / spec["file"], "work/" + spec["file"])
+    _bootstrap(cli, status, run, "install", request_hash, str(cli.until))
+    return request_hash
+
+
+def launch(
+    cli: Colab, run: dict, status: dict, attempt: Path, request_hash: str
+) -> None:
+    """Mark an uncertain send durably before invoking command-mode SSH."""
+    status["active_usage"] = cli.inspect(status)
+    folder = status["remote"]
+    require(
+        cli.until is not None
+        and time.time() + run["job"]["resources"]["walltime_s"] <= cli.until,
+        "Too little time to launch",
+        "deadline",
+    )
+    status.update(phase="running", state="unknown")
+    write(attempt / "status.json", status)
+    reply = cli.call(
+        "ssh",
+        "-s",
+        status["name"],
+        "--",
+        folder + "/env/bin/python",
+        "-I",
+        "-B",
+        "-m",
+        "particula.remote._colab_worker",
+        folder,
+        request_hash,
+        str(cli.until),
+        timeout=run["job"]["resources"]["walltime_s"] + 60,
+    )
+    status["transport_status"] = reply.returncode
+    write(attempt / "status.json", status)
+
+
+def _completion(run: dict, status: dict, folder: Path) -> None:
+    start = read(folder / "start.json")
+    result = read(folder / "completion.json")
+    exact(start, "schema_version", *_evidence.identifiers(run), "started_at")
+    exact(result, *start, "finished_at", "exit_status", "timeout")
+    require(
+        _evidence.identifiers(start) == _evidence.identifiers(run)
+        and all(result[k] == v for k, v in start.items())
+        and type(result["started_at"]) in (int, float)
+        and type(result["finished_at"]) in (int, float)
+        and result["started_at"] <= result["finished_at"]
+        and type(result["timeout"]) is bool
+        and type(result["exit_status"]) is int,
+        "Invalid completion",
+        "integrity",
+    )
+    code = result["exit_status"]
+    status.update(
+        exit_status=code,
+        started_at=start["started_at"],
+        finished_at=result["finished_at"],
+    )
+    if code or result["timeout"]:
+        status.update(
+            state="failed",
+            error="timeout" if result["timeout"] else "runner_failed",
+        )
+        return
+    require(
+        status.get("transport_status") in (0, 255, None),
+        "Inconsistent transport status",
+        "integrity",
+    )
+
+
+def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
+    """Validate completion independently and publish only complete results."""
+    with TemporaryDirectory(dir=attempt) as scratch:
+        folder = Path(scratch)
+        work = folder / "work"
+        work.mkdir()
+
+        def download(relative: str) -> None:
+            cli.inspect(status, spending=False)
+            cli.checked(
+                "download",
+                "-s",
+                status["name"],
+                f"{status['remote']}/{relative}",
+                str(folder / relative),
+                timeout=120,
+            )
+            regular(folder / relative)
+
+        download("start.json")
+        download("completion.json")
+        _completion(run, status, folder)
+        for filename in ("start.json", "completion.json"):
+            (folder / filename).replace(attempt / filename)
+        if status["state"] == "failed":
+            return
+        for filename in ("outputs.json", "receipt.json"):
+            download(filename)
+        for output in run["job"]["outputs"]:
+            download("work/" + name(output))
+        if run["job"]["kind"] == "recipe":
+            aerosol = name(run["job"]["inputs"]["aerosol"]["file"])
+            shutil.copyfile(
+                regular(directory(attempt / "work") / aerosol), work / aerosol
+            )
+        expected = _evidence.verify(run, folder)
+        for output in run["job"]["outputs"]:
+            (work / output).replace(directory(attempt / "work") / output)
+        for filename in ("outputs.json", "receipt.json"):
+            (folder / filename).replace(attempt / filename)
+        require(
+            digest(_evidence.verify(run, attempt)) == digest(expected),
+            "Changed result",
+            "integrity",
+        )
+        _evidence.record_copies(
+            run, attempt.parents[1], expected, fetched=False
+        )
+        status.update(
+            state="succeeded",
+            retention="verified_local",
+            error=None,
+            phase="complete",
+        )

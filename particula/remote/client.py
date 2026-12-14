@@ -1,4 +1,4 @@
-"""Shared Python and CLI operations for the private local target."""
+"""Shared Python and CLI operations for the private local and Colab targets."""
 
 from pathlib import Path
 
@@ -122,7 +122,7 @@ def _error(operation: str, code: str, message: str) -> dict:
 
 
 class ComputeClient:
-    """Plan, submit and inspect local jobs using versioned JSON responses.
+    """Plan, submit and inspect private jobs using versioned JSON responses.
 
     A store belongs to one local OS account and machine. Keep the store
     private and retain it for as long as submission recovery is needed.
@@ -148,12 +148,16 @@ class ComputeClient:
 
         Args:
             operation: See the supported list returned by 'capabilities'.
-            target: Only 'local' is supported.
+            target: Use 'local' (default) or the opt-in 'colab' target.
             **options: Pass job (JSON path) for plan, estimate or submit.
                 Submit also requires plan_sha256 and, for a reviewed private
                 script, trust_script=True. Lookup takes submission_id.
                 Status, logs, outputs and fetch take run_id and attempt.
-                Logs accepts limit in bytes (1 to 65536, default 4096).
+                Local logs accept limit in bytes (1 to 65536, default 4096).
+                Colab job operations also take a profile path and optional
+                keep_session. Validate and sessions contact the provider.
+                Reconcile and release take run_id and attempt. Reconcile
+                accepts confirm_gone after manual assignment inspection.
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
@@ -164,8 +168,29 @@ class ComputeClient:
             status remain available to inspect the reservation.
         """
         try:
+            if target == "colab" and operation != "operations":
+                from particula.remote import _colab
+
+                result = _colab.dispatch(
+                    self.root, operation, options, [*SUPPORTED, *RESERVED]
+                )
+                if operation == "submit" and result["error"]:
+                    return {
+                        **_error(
+                            operation,
+                            result["error"],
+                            "Inspect status and reconcile cleanup.",
+                        ),
+                        "result": result,
+                    }
+                return {
+                    "schema_version": VERSION,
+                    "operation": operation,
+                    "ok": True,
+                    "result": result,
+                }
             require(
-                target == "local" and operation in SUPPORTED,
+                target in ("local", "colab") and operation in SUPPORTED,
                 "Operation or target unavailable",
                 "unsupported",
             )

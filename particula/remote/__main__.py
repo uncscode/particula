@@ -1,4 +1,4 @@
-"""Command-line adapter for the offline Compute client."""
+"""Command-line adapter for the private Compute client."""
 
 import argparse
 import json
@@ -28,7 +28,20 @@ def main() -> int:
         "job", nargs="?", help="Job JSON for plan, estimate or submit"
     )
     parser.add_argument("--root", default=DEFAULT_ROOT)
-    parser.add_argument("--target", default="local")
+    parser.add_argument("--target", default="local", help="local or colab")
+    parser.add_argument("--profile", help="Personal Colab profile JSON")
+    parser.add_argument(
+        "--keep-session",
+        action="store_true",
+        default=None,
+        help="Keep successful owned Colab session until release",
+    )
+    parser.add_argument(
+        "--confirm-gone",
+        action="store_true",
+        default=None,
+        help="Confirm manual inspection of lost allocation",
+    )
     parser.add_argument("--json", action="store_true", help="Default output")
     for flag in ("plan-sha256", "submission-id", "run-id", "attempt"):
         parser.add_argument("--" + flag)

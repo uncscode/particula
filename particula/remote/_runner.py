@@ -48,6 +48,11 @@ def main(approved: str, trusted: bool) -> None:
         staged["plan_sha256"] == approved == run["plan_sha256"],
         "Stale local plan",
     )
+    execute(run, work, trusted)
+
+
+def execute(run: dict, work: Path, trusted: bool) -> None:
+    """Execute a verified reservation in the fresh child process."""
     job = run["job"]
     if job["kind"] == "script":
         require(trusted, "Script execution requires explicit trust")
