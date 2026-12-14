@@ -180,3 +180,82 @@ def test_safe_diagnostics(client, recipe, section, field, value, code):
     ):
         assert text not in error["message"]
     assert not client.root.exists()
+
+
+def _damage_archive(path, fault):
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    from particula.recipes.tests.aerosol_test import _change_encoding
+
+    member = "manifest.json"
+    if fault == "manifest":
+        with ZipFile(path) as archive:
+            manifest = json.loads(archive.read(member))
+        with ZipFile(path, "w") as archive:
+            archive.writestr(member, json.dumps({**manifest, "arrays": []}))
+    elif fault == "deflate":
+        with ZipFile(path) as archive:
+            info = archive.getinfo(member)
+        assert info.compress_type == ZIP_DEFLATED
+        data = bytearray(path.read_bytes())
+        data[info.header_offset + 30 + len(member)] |= 0b110
+        path.write_bytes(data)
+    else:
+        offset, value = {
+            "encrypted": (2, 1),
+            "method": (4, 255),
+            "version": (0, 255),
+        }[fault]
+        _change_encoding(path, member, "both", offset, value)
+
+
+@pytest.mark.parametrize(
+    "fault", ["deflate", "encrypted", "method", "version", "manifest"]
+)
+def test_malformed_history_recovery(client, recipe, fault):
+    """Fresh hashes cannot qualify an unreadable or malformed analysis."""
+    ref = _submit(client, recipe)
+    _damage_archive(_attempt(client, ref) / "work/history.analysis", fault)
+    _republish(client, ref)
+    for op in ("status", "fetch"):
+        reply = client.request(op, **_ids(ref))
+        assert reply["error"]["code"] == "integrity"
+    duplicate = client.request(
+        "submit", job=recipe, plan_sha256=ref["plan_sha256"]
+    )
+    assert duplicate["error"]["code"] == "integrity"
+
+
+def test_malformed_history_supervision(client, recipe, monkeypatch):
+    """The supervisor durably fails a zero-exit child with corrupt DEFLATE."""
+    from particula.remote import _local
+
+    launch = _local._launch
+
+    def damaged(run, attempt, trusted):
+        code = launch(run, attempt, trusted)
+        assert code == 0
+        _damage_archive(attempt / "work/history.analysis", "deflate")
+        write(
+            attempt / "outputs.json", _evidence.manifest(run, attempt / "work")
+        )
+        write(attempt / "receipt.json", _evidence.receipt(run, attempt))
+        return code
+
+    monkeypatch.setattr(_local, "_launch", damaged)
+    ref = _submit(client, recipe)
+    assert ref["state"] == "failed" and ref["error"] == "integrity"
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["state"] == "failed" and status["exit_status"] == 0
+    assert not client.request("fetch", **_ids(ref))["ok"]
+
+
+def test_unrelated_runtime_error(monkeypatch, tmp_path):
+    """Propagate unexpected loader defects outside the archive error set."""
+
+    def error(path):
+        raise RuntimeError("application failure")
+
+    monkeypatch.setattr(_evidence, "load_analysis", error)
+    with pytest.raises(RuntimeError, match="application failure"):
+        _evidence.summary({}, tmp_path)

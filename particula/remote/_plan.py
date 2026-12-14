@@ -295,10 +295,14 @@ def _validate(job: dict) -> None:
     )
 
 
-def bundle(job: dict, files: Path) -> list[dict]:
+def bundle(job: dict, files: Path, root: Path) -> list[dict]:
     """Check declared bytes independently of the current runtime."""
     _validate(job)
     directory(files)
+    require(
+        not root.resolve().is_relative_to(files.resolve()),
+        "Run store must be outside the source files directory",
+    )
     recipe = job["kind"] == "recipe"
     if recipe:
         exact(job["inputs"], "aerosol")
@@ -324,7 +328,7 @@ def bundle(job: dict, files: Path) -> list[dict]:
 
 def plan(job: dict, files: Path, root: Path) -> dict:
     """Resolve only explicitly bound files. Never invoke the submitted code."""
-    specs = bundle(job, files)
+    specs = bundle(job, files, root)
     workload = _recipe(job, files) if job["kind"] == "recipe" else _script(job)
     terms = {
         "schema_version": VERSION,

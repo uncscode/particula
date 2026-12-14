@@ -1,5 +1,6 @@
 """Shared Python and CLI operations for the private local target."""
 
+import os
 from pathlib import Path
 
 from particula.recipes import operation_catalog, simulation_schema
@@ -114,8 +115,17 @@ class ComputeClient:
 
         Args:
             root: Local store path, resolved relative to the caller.
+
+        Raises:
+            OSError: The store path cannot be resolved, for example
+                because of a symlink loop.
         """
-        self.root = Path(root).resolve()
+        # Strict realpath reports loops as OSError across Python versions.
+        # A new store may still have missing parent directories.
+        try:
+            self.root = Path(os.path.realpath(root, strict=True))
+        except FileNotFoundError:
+            self.root = Path(root).resolve()
 
     def request(
         self, operation: str, *, target: str = "local", **options: object

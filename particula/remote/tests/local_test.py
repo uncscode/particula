@@ -275,7 +275,13 @@ def test_failed_dependency(client, script):
 
 def test_missing_success_evidence(client, script, monkeypatch):
     """A zero exit without a runner receipt cannot qualify."""
-    monkeypatch.setattr(_local, "_launch", lambda *args: 0)
+    finalize = _local._finalize_script
+
+    def lose_receipt(run, attempt):
+        finalize(run, attempt)
+        (attempt / "receipt.json").unlink()
+
+    monkeypatch.setattr(_local, "_finalize_script", lose_receipt)
     result = _submit(client, script)
     assert result["state"] == "failed" and result["error"] == "integrity"
 
@@ -389,3 +395,86 @@ def test_script_system_exit(client, script, code):
         assert reply["error"]["code"] == "runner_failed"
         assert status["state"] == "failed"
         assert not client.request("outputs", **_ids(ref))["ok"]
+
+
+def _shutdown_job(script, source, *, walltime=60):
+    entry = script.parent / "files/scale.py"
+    entry.write_text(
+        "import atexit, os, sys, threading\n"
+        "from pathlib import Path\n"
+        "def finish():\n"
+        "    Path('result.txt').write_text('closed')\n"
+        "    print('wrote final output')\n" + source
+    )
+    job = json.loads(script.read_bytes())
+    job["entry_point"] = spec(entry, "python")
+    job["resources"]["walltime_s"] = walltime
+    script.write_text(json.dumps(job))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "atexit.register(finish)\n",
+        "threading.Timer(0.2, finish).start()\n",
+        "Path('result.txt').write_text('initial')\natexit.register(finish)\n",
+    ],
+)
+def test_script_shutdown_outputs(client, script, source):
+    """Only the final bytes after interpreter shutdown qualify for fetch."""
+    _shutdown_job(script, source)
+    ref = _submit(client, script)
+    attempt = _attempt(client, ref)
+    assert (attempt / "work/result.txt").read_text() == "closed"
+    assert ref["state"] == "succeeded"
+    assert "wrote final output" in (attempt / "log.txt").read_text()
+    assert (attempt / "receipt.json").is_file()
+    assert client.request("fetch", **_ids(ref))["ok"]
+
+
+@pytest.mark.parametrize(
+    ("source", "exit_code", "error"),
+    [
+        ("atexit.register(finish)\nsys.exit(7)", 7, "runner_failed"),
+        ("finish()\natexit.register(Path('scratch').touch)", 0, "integrity"),
+    ],
+)
+def test_script_shutdown_rejections(client, script, source, exit_code, error):
+    """A final file alone cannot qualify a bad exit or changed workspace."""
+    _shutdown_job(script, source)
+    ref = _submit(client, script)
+    attempt = _attempt(client, ref)
+    assert (attempt / "work/result.txt").read_text() == "closed"
+    assert ref["state"] == "failed" and ref["error"] == error
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["exit_status"] == exit_code
+    assert not (attempt / "receipt.json").exists()
+    assert not client.request("outputs", **_ids(ref))["ok"]
+
+
+def test_script_shutdown_timeout(client, script, monkeypatch):
+    """The timed process is the script itself, even while awaiting threads."""
+    _shutdown_job(
+        script,
+        "print(os.getpid(), flush=True)\nthreading.Timer(30, finish).start()",
+        walltime=5,
+    )
+    children = []
+    popen = subprocess.Popen
+
+    def capture(*args, **kwargs):
+        child = popen(*args, **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(subprocess, "Popen", capture)
+    ref = _submit(client, script)
+    attempt = _attempt(client, ref)
+    assert ref["state"] == "failed" and ref["error"] == "timeout"
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["exit_status"] is None
+    assert not (attempt / "receipt.json").exists()
+    assert not (attempt / "work/result.txt").exists()
+    if os.name == "posix":
+        pid = int((attempt / "log.txt").read_text().splitlines()[0])
+        assert children[-1].pid == pid and children[-1].returncode < 0

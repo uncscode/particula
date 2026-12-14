@@ -41,12 +41,15 @@ def main() -> int:
     try:
         args = vars(parser.parse_args())
         client = ComputeClient(args.pop("root"))
+    except ValueError:
+        response = _error("cli", "invalid", "Invalid arguments. See --help.")
+    except OSError:
+        response = _error("cli", "local_io", "Cannot resolve local run store")
+    else:
         args.pop("json")
         response = client.request(
             **{k: v for k, v in args.items() if v is not None}
         )
-    except ValueError:
-        response = _error("cli", "invalid", "Invalid arguments. See --help.")
     print(json.dumps(response, allow_nan=False, sort_keys=True))
     return 0 if response["ok"] else 1
 
