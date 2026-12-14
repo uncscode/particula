@@ -9,12 +9,14 @@ Keep the same working directory throughout this example.
 Use a virtual environment with Particula and all four base dependencies
 installed. Select its Python for the API and its matching CLI. Before
 reserving a new attempt, Compute starts the same interpreter with `-I` and
-checks the base imports and runtime fingerprint. Both this check and the
-runner load the selected Particula package explicitly. Python ignores
-`PYTHONPATH`, the user site and the working directory for dependency
-imports. A checkout can plan with dependencies visible only to the client,
-but submission will fail the isolated check. Install NumPy, SciPy, PyYAML
-and typing-extensions in the selected environment and plan again.
+checks the OS account, host, resolved store, base imports and runtime
+fingerprint. On Windows the account comes from the OS domain and username.
+On systems with an effective user ID, Compute uses that ID.
+Both this check and the runner load the selected Particula package explicitly.
+Python ignores `PYTHONPATH`, the user site and the working directory for
+dependency imports. A checkout can plan with dependencies visible only to
+the client, but submission will fail the isolated check. Install NumPy,
+SciPy, PyYAML and typing-extensions in the selected environment and plan again.
 
 ## Prepare two declared files
 
@@ -83,11 +85,14 @@ print(json.dumps(plan["result"], indent=2))
 Planning reads the bundle offline without creating a run. Check the file
 sizes, installed versions, store, outputs and resource request. The recipe
 selects `cpu_native`. Both `numpy` and `cpu_native` accept this NumPy CPU
-method. Other backends fail before launch. This case takes 100 substeps
-and records 26,752 bytes of numbers. Solver workspace and archive overhead
-are additional. CPU count and memory are advisory. The supervisor applies
-the wall time in seconds to the foreground process. There is no provider
-charge or transfer.
+method. Other backends fail before launch. For an `unsupported` mode or
+operation, check the installed catalog. For an `invalid` field, check its
+value against the recipe schema and scientific input constraints.
+
+This case takes 100 substeps and records 26,752 bytes of numbers.
+Solver workspace and archive overhead are additional. CPU count and memory
+are advisory. The supervisor applies the wall time in seconds to the
+foreground process. There is no provider charge or transfer.
 
 Submit the reviewed plan digest. The client checks the files again before
 copying and the runner checks the staged plan before execution.
@@ -97,6 +102,7 @@ submission = client.request(
     "submit", job=path, plan_sha256=plan["result"]["plan_sha256"]
 )
 assert submission["ok"], submission
+assert submission["result"]["state"] == "succeeded"
 print(submission["result"])
 ```
 
@@ -157,7 +163,17 @@ review again. Grant trust only after reviewing the script. If you are unsure
 whether the submission reached reservation, use `lookup` with the original
 submission ID before trying again. An `unknown` state means the reservation
 has no final supervisor result. Check for a running process before
-considering another submission.
+considering another submission. If the supervisor cannot save the final
+status, submission returns a `local_io` error with the reserved IDs and
+state `unknown`. The receipt alone cannot establish success. Submitting
+again while the outcome is unknown returns an `unknown` error and the same
+attempt reference, with a nonzero CLI exit. This also applies when two
+submissions race and the first is still running. Use `lookup` and `status`
+to inspect the reservation. Neither operation launches another process.
+
+Use `elapsed_s` for duration. It comes from a monotonic clock. The start and
+finish timestamps are UTC readings. If the system clock moves back past
+the start, the recorded finish equals the start.
 
 Only failures after reservation carry an attempt reference for `status` and
 `logs`. For example, an import missing inside a submitted script fails the
@@ -168,10 +184,14 @@ Each run has a `compute-run.json` reservation and a `copies.json` record
 after verification. The attempt directory holds status, logs, staged files,
 outputs, a manifest and a runner receipt. Success requires a zero exit,
 matching identities and hashes, the complete output set, and for recipes,
-matching archive provenance, observation times and finite values. These
-checks establish replay integrity. Consult the [recipe accuracy
-checks](simulation-recipes.md#how-accurate-is-this-case) for the physical
-error bound. An analysis archive cannot resume a checkpoint.
+a native version 2 analysis matching the recorded package, numerical
+settings and scientific inputs. Keep the staged aerosol in the attempt
+directory. Compute verifies its digest and reconstructs the first observation
+to check species, dimensions, values and constant air volume. It also checks
+the requested times, fields, finite values and numeric storage size.
+These checks establish replay integrity without rerunning the solver.
+Consult the [recipe accuracy checks](simulation-recipes.md#how-accurate-is-this-case)
+for the physical error bound. An analysis archive cannot resume a checkpoint.
 
 Fetch checks the sources and the local copy. If either is damaged, inspect
 the files before proceeding. Retention and cleanup are manual. Removing
@@ -191,8 +211,9 @@ Particula, NumPy and SciPy versions. Use only the installed environment.
 Pass strings as separate arguments. The working directory contains the
 declared Python entry point and up to 16 text inputs. Declare one to 16
 text outputs. Use UTF-8 for all script source, text inputs and outputs.
-Text filenames end in `.txt`, `.csv` or `.json`. Invalid UTF-8 fails the
-attempt even when the script exits with code zero.
+Text filenames end in `.txt`, `.csv` or `.json`. Invalid UTF-8 in the script
+source or text inputs is rejected before reservation. Invalid UTF-8 in a
+declared output fails the attempt even when the script exits with code zero.
 
 ```python
 private = Path("private/files")
@@ -232,7 +253,7 @@ reply = client.request(
     "submit", job=request, plan_sha256=preview["result"]["plan_sha256"],
     trust_script=True,
 )
-assert reply["ok"], reply
+assert reply["ok"] and reply["result"]["state"] == "succeeded", reply
 run = reply["result"]
 output = client.root / run["run_id"] / "attempts" / run["attempt"] / "work"
 assert (output / "result.txt").read_text() == "10.0"

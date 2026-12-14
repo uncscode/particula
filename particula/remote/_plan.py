@@ -1,6 +1,6 @@
 """Resolve a closed, local-only v1 job before copying or launching it."""
 
-import getpass
+import ctypes
 import json
 import os
 import platform
@@ -17,6 +17,7 @@ import particula
 from particula.recipes import resolve_simulation
 from particula.remote._records import (
     VERSION,
+    ComputeError,
     digest,
     directory,
     exact,
@@ -40,15 +41,40 @@ _SECRET = re.compile(
 )
 
 
+def _owner() -> str:
+    """Read the effective account without trusting environment variables."""
+    if hasattr(os, "geteuid"):
+        return str(os.geteuid())
+
+    # Windows NameSamCompatible includes the machine/domain as well as the
+    # account name. The isolated interpreter has no user environment or pwd.
+    if not hasattr(ctypes, "WinDLL"):
+        raise ComputeError("identity", "Cannot identify this local account")
+    security = ctypes.WinDLL("secur32.dll", use_last_error=True)
+    account = security.GetUserNameExW
+    account.restype = ctypes.c_ubyte
+    account.argtypes = [
+        ctypes.c_int,
+        ctypes.c_wchar_p,
+        ctypes.POINTER(ctypes.c_ulong),
+    ]
+    buffer = ctypes.create_unicode_buffer(512)
+    size = ctypes.c_ulong(len(buffer))
+    require(
+        bool(account(2, buffer, ctypes.byref(size))) and bool(buffer.value),
+        "Cannot identify the Windows account",
+        "identity",
+    )
+    return buffer.value
+
+
 def identity(root: Path) -> dict:
     """Scope recovery to the same machine, OS user and resolved store."""
     return {
         "target": "local",
         "endpoint": str(root),
         "host": platform.node(),
-        "owner": str(os.geteuid())
-        if hasattr(os, "geteuid")
-        else getpass.getuser(),
+        "owner": _owner(),
     }
 
 
@@ -127,6 +153,57 @@ def _file(files: Path, spec: dict, role: str) -> Path:
     return path
 
 
+def _recipe_error(error: ValueError) -> ComputeError:
+    """Translate known resolver fields without echoing submitted content."""
+    message = str(error)
+    if message in {
+        "execution_mode must be cpu_native",
+        "unsupported processes[0].operation or version",
+        "unsupported processes[0].algorithm_mode",
+        "parameters.distribution_type must be discrete",
+        "schema_version must be 1",
+    }:
+        return ComputeError("unsupported", message)
+    # P01 can include arbitrary JSON keys in errors. Emit only names from
+    # this closed vocabulary, never the rest of the exception text.
+    field = message.split(" ", 1)[0].rstrip(":")
+    if field in {
+        "kind",
+        "initial_state",
+        "simulation",
+        "processes",
+        "processes[0]",
+        "processes[0].parameters",
+        "processes[0].sub_steps",
+        "integration",
+        "integration.root_seed",
+        "integration.steps",
+        "integration.time_step_s",
+        "observations",
+        "observations.fields",
+        "observations.every_steps",
+        "aerosol.slot",
+        "aerosol.gas_names",
+        "aerosol.masses",
+        "aerosol.population",
+        "aerosol.pressure",
+        "aerosol.temperature",
+        "aerosol.volume",
+        "aerosol.density",
+        "aerosol.charge",
+        "aerosol.molar_mass",
+        "aerosol.partitioning",
+        "aerosol.concentration",
+        "aerosol.saturation_ratio",
+    }:
+        return ComputeError("invalid", f"Invalid recipe field: {field}")
+    if "Brownian transport" in message:
+        return ComputeError(
+            "invalid", "Check aerosol.temperature, pressure and particle grid"
+        )
+    return ComputeError("invalid", "Invalid simulation JSON or aerosol archive")
+
+
 def _recipe(job: dict, files: Path) -> dict:
     require(
         job["outputs"]
@@ -135,7 +212,12 @@ def _recipe(job: dict, files: Path) -> dict:
     )
     source = files / job["recipe"]["file"]
     aerosol = files / job["inputs"]["aerosol"]["file"]
-    resolved = asdict(resolve_simulation(source.read_bytes(), aerosol=aerosol))
+    try:
+        resolved = asdict(
+            resolve_simulation(source.read_bytes(), aerosol=aerosol)
+        )
+    except ValueError as error:
+        raise _recipe_error(error) from error
     config = json.loads(resolved.pop("canonical_json"))
     require(
         BACKENDS.get(job["resources"]["backend"]) == config["execution_mode"],

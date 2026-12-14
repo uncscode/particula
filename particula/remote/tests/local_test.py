@@ -7,6 +7,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier, Event
 
 import numpy as np
 import pytest
@@ -186,34 +187,57 @@ def test_reject_before_reservation(client, script, fault):
     assert not client.root.exists()
 
 
-def test_explicit_trust_concurrent_duplicate(client, script, monkeypatch):
-    """Exactly one runner survives simultaneous claims of a submission ID."""
+@pytest.mark.parametrize("changed", [False, True])
+def test_explicit_trust_concurrent_duplicate(
+    client, script, monkeypatch, changed
+):
+    """Force two new claims and inspect the loser while the winner runs."""
     approved = _plan(client, script)
     options = dict(job=script, plan_sha256=approved)
     assert (
         client.request("submit", **options)["error"]["code"] == "trust_required"
     )
     assert not client.root.exists()
+    second = script.with_name("second.json")
+    job = json.loads(script.read_bytes())
+    if changed:
+        job["resources"]["memory_mib"] += 1
+    second.write_text(json.dumps(job))
+    other = dict(job=second, plan_sha256=_plan(client, second))
     calls = []
     original = _local._launch
+    reserve = _local._reserve
+    ready = Barrier(2)
+    loser_returned = Event()
+
+    def claim(*args):
+        ready.wait(timeout=20)
+        return reserve(*args)
 
     def launch(*args):
         calls.append(args[0]["attempt"])
+        assert loser_returned.wait(timeout=20)
         return original(*args)
 
+    def submit(request):
+        reply = client.request("submit", **request, trust_script=True)
+        loser_returned.set()
+        return reply
+
+    monkeypatch.setattr(_local, "_reserve", claim)
     monkeypatch.setattr(_local, "_launch", launch)
     with ThreadPoolExecutor(2) as pool:
-        results = list(
-            pool.map(
-                lambda _: client.request(
-                    "submit", **options, trust_script=True
-                )["result"],
-                range(2),
-            )
-        )
-    first, second = results
-    assert _ids(first) == _ids(second)
+        results = list(pool.map(submit, [options, other]))
+    winner, loser = sorted(results, key=lambda reply: not reply["ok"])
+    assert winner["ok"] and not loser["ok"]
+    first = winner["result"]
+    assert first["state"] == "succeeded"
     assert calls == [first["attempt"]]
+    if changed:
+        assert loser["error"]["code"] == "conflict" and "result" not in loser
+    else:
+        assert loser["error"]["code"] == "unknown"
+        assert _ids(loser["result"]) == _ids(first)
     assert (_attempt(client, first) / "work/result.txt").read_text() == "10.0"
     assert (
         client.request("logs", **_ids(first), limit=6)["result"]["tail"]
@@ -265,7 +289,21 @@ def test_interrupted_supervisor(client, script, monkeypatch):
     monkeypatch.setattr(_local, "_launch", interrupt)
     with pytest.raises(KeyboardInterrupt):
         _submit(client, script)
-    assert _submit(client, script)["state"] == "unknown"
+    ref = client.request("lookup", submission_id="private-001")["result"]
+    result = _cli(
+        client.root,
+        "submit",
+        str(script),
+        "--plan-sha256",
+        ref["plan_sha256"],
+        "--trust-script",
+    )
+    reply = json.loads(result.stdout)
+    assert result.returncode != 0 and not reply["ok"]
+    assert reply["error"]["code"] == "unknown"
+    assert _ids(reply["result"]) == _ids(ref)
+    assert reply["result"]["state"] == "unknown"
+    assert client.request("status", **_ids(ref))["result"]["state"] == "unknown"
 
 
 def test_reject_corrupt_evidence_and_copies(client, recipe):
@@ -314,3 +352,40 @@ def test_reject_corrupt_evidence_and_copies(client, recipe):
     assert not client.request("fetch", **ids)["ok"]
     (attempt / "work/history.analysis").write_bytes(b"corrupt")
     assert not client.request("status", **ids)["ok"]
+
+
+@pytest.mark.parametrize("code", ["0.0", "0", "None", "False"])
+def test_script_system_exit(client, script, code):
+    """Match Python's exit semantics even after a declared output is ready."""
+    source = script.parent / "files/scale.py"
+    source.write_text(source.read_text() + f"\nsys.exit({code})\n")
+    job = json.loads(script.read_bytes())
+    job["entry_point"] = spec(source, "python")
+    script.write_text(json.dumps(job))
+    direct = subprocess.run(  # noqa: S603
+        [sys.executable, "-I", str(source), *job["arguments"]],
+        cwd=source.parent,
+        capture_output=True,
+        check=False,
+    )
+    output = source.parent / "result.txt"
+    assert output.read_text() == "10.0"
+    output.unlink()
+    reply = client.request(
+        "submit",
+        job=script,
+        plan_sha256=_plan(client, script),
+        trust_script=True,
+    )
+    ref = reply["result"]
+    attempt = _attempt(client, ref)
+    assert (attempt / "work/result.txt").read_text() == "10.0"
+    assert direct.returncode == (1 if code == "0.0" else 0)
+    assert reply["ok"] == (direct.returncode == 0)
+    assert (attempt / "receipt.json").exists() == reply["ok"]
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["exit_status"] == direct.returncode
+    if code == "0.0":
+        assert reply["error"]["code"] == "runner_failed"
+        assert status["state"] == "failed"
+        assert not client.request("outputs", **_ids(ref))["ok"]

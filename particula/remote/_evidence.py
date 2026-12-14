@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 
 from particula.execution.analysis_io import load_analysis
+from particula.execution.recording import Recorder
+from particula.recipes import load_aerosol
 from particula.remote._records import (
     VERSION,
     ComputeError,
@@ -26,25 +28,66 @@ def identifiers(run: dict) -> dict:
     }
 
 
-def summary(run: dict, work: Path) -> dict:
-    """Require P01 source identity, schedule, fields and finite data."""
-    result = load_analysis(work / "history.analysis")
-    config = run["resolved"]
-    arrays = result.arrays
-    metadata = result.metadata
+def _initial_record(run: dict, work: Path) -> Recorder:
+    """Reconstruct the first row from the approved staged bytes only."""
+    spec = run["job"]["inputs"]["aerosol"]
+    path = work / name(spec["file"])
     require(
-        metadata["source_identity"]["simulation_sha256"]
-        == run["scientific_sha256"]
-        and metadata["configuration"] == config
-        and metadata["numerical_settings"]["backend"] == run["backend"]
-        and metadata["numerical_settings"]["device"] == "cpu",
+        fingerprint(path) == {"bytes": spec["bytes"], "sha256": spec["sha256"]},
+        "Changed staged aerosol",
+    )
+    initial = Recorder(run["resolved"]["observations"]["fields"], max_records=1)
+    initial.record(0.0, load_aerosol(path))
+    return initial
+
+
+def _metadata(run: dict, initial: Recorder) -> dict:
+    config = run["resolved"]
+    process = config["processes"][0]
+    return {
+        "schema": "particula-analysis",
+        "version": 2,
+        "package_version": run["environment"]["versions"]["particula"],
+        "time_unit": "s",
+        "science": initial.metadata,
+        "configuration": config,
+        "source_identity": {
+            "simulation_sha256": run["scientific_sha256"],
+            "aerosol_sha256": config["inputs"]["aerosol"]["sha256"],
+        },
+        "numerical_settings": {
+            **config["integration"],
+            "sub_steps": process["sub_steps"],
+            "algorithm_mode": process["algorithm_mode"],
+            "backend": run["backend"],
+            "device": "cpu",
+        },
+    }
+
+
+def summary(run: dict, work: Path) -> dict:
+    """Check native v2 provenance, sampling, initial values and air volume."""
+    result = load_analysis(work / "history.analysis")
+    initial = _initial_record(run, work)
+    # Canonical JSON distinguishes booleans, integers and floats. A legacy
+    # reader upgrade also adds source-version fields absent from native v2.
+    require(
+        digest(result.metadata) == digest(_metadata(run, initial)),
         "Unexpected simulation provenance",
     )
-    obs = config["observations"]
+    arrays = result.arrays
+    first = initial.arrays()
+    obs = run["resolved"]["observations"]
     require(
-        arrays.keys() == {"time", *obs["fields"]}
+        arrays.keys() == first.keys()
+        and sum(a.nbytes for a in arrays.values())
+        == run["estimates"]["output_bytes"]
+        and all(a.dtype == np.float64 for a in arrays.values())
         and np.array_equal(arrays["time"], obs["times_s"])
-        and all(np.isfinite(values).all() for values in arrays.values()),
+        and bool(np.all(arrays["volume"] == first["volume"]))
+        and all(
+            np.array_equal(arrays[key][:1], row) for key, row in first.items()
+        ),
         "Invalid observations",
     )
     return {
@@ -121,7 +164,10 @@ def verify(run: dict, attempt: Path) -> dict:
         if run["job"]["kind"] == "recipe":
             result = summary(run, work)
             if "summary.json" in run["job"]["outputs"]:
-                require(read(work / "summary.json") == result, "Wrong summary")
+                require(
+                    digest(read(work / "summary.json")) == digest(result),
+                    "Wrong summary",
+                )
         return expected
     except (ValueError, OSError, KeyError, TypeError) as exc:
         raise ComputeError(

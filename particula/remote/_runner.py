@@ -27,7 +27,11 @@ def _execute(run: dict, work: Path, trusted: bool) -> None:
         try:
             runpy.run_path(sys.argv[0], run_name="__main__")
         except SystemExit as error:
-            if error.code not in (None, 0):
+            # CPython treats non-integers (even 0.0) as error messages.
+            code = error.code
+            if code is not None and not (
+                isinstance(code, int) and int.__eq__(code, 0)
+            ):
                 raise
 
 
