@@ -9,7 +9,12 @@ import time
 from pathlib import Path, PurePosixPath
 
 from particula.execution.archive import _json_bytes, _json_load
-from particula.remote import _colab_bootstrap, _colab_worker, _plan
+from particula.remote import (
+    _colab_bootstrap,
+    _colab_transfer,
+    _colab_worker,
+    _plan,
+)
 from particula.remote._records import (
     VERSION,
     ComputeError,
@@ -145,7 +150,8 @@ def _launch(attempt: Path, base: Path, message: dict) -> None:
     _colab_worker._run_resolved(attempt, expected, deadline, run)
 
 
-def _evidence(attempt: Path) -> dict:
+def _evidence(attempt: Path, *, include_logs: bool = True) -> dict:
+    """Return mandatory outcome records even when logs are unavailable."""
     if present(attempt / "rejected.json"):
         _unstarted(attempt)
         return {"rejected.json": read(attempt / "rejected.json")}
@@ -153,12 +159,32 @@ def _evidence(attempt: Path) -> dict:
         present(attempt / "completion.json"), "No completion yet", "unknown"
     )
     result = read(attempt / "completion.json")
-    files = ["start.json", "completion.json"]
+    records = {
+        "start.json": read(attempt / "start.json"),
+        "completion.json": result,
+    }
     if result["exit_status"] == 0:
-        files.extend(["outputs.json", "receipt.json"])
-    if result["diagnostics_sha256"]:
-        files.append("diagnostics.json")
-    return {key: read(attempt / key) for key in files}
+        for key in ("outputs.json", "receipt.json"):
+            records[key] = read(attempt / key)
+    if include_logs and result["diagnostics_sha256"]:
+        try:
+            logs = _colab_transfer.checked_diagnostics(
+                attempt / "diagnostics.json",
+                result,
+                result["diagnostics_sha256"],
+            )
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            ArithmeticError,
+            RecursionError,
+        ):
+            return records
+        if logs is not None:
+            records["diagnostics.json"] = logs
+    return records
 
 
 def dispatch(message: dict) -> dict:
@@ -202,7 +228,7 @@ def dispatch(message: dict) -> dict:
         _launch(attempt, base, message)
     else:
         require(action in ("inspect", "fetch"), "Unknown action")
-    return _evidence(attempt)
+    return _evidence(attempt, include_logs=action != "fetch")
 
 
 def main() -> None:

@@ -230,14 +230,18 @@ to save a verified outcome. If the outcome remains `unknown`, reconciliation
 asks the original host for existing receipts or a recorded refusal. It never
 relaunches the job. Check the host if the outcome stays unknown.
 
+SSH logs are optional. Missing or damaged logs leave a verified success,
+failure or timeout intact. Neither `fetch` nor `persist` needs the remote
+log. Both still check the completion, output inventory, receipt and selected
+file hashes.
+
 If a log download was interrupted after verification, `reconcile` can
 finish it offline using the local publication journal and staged log.
 If the worker recorded a log digest and the log still needs downloading,
-`reconcile` asks the original host, even after success, failure or timeout.
-An outage leaves the verified outcome intact. Run `reconcile` again when
-the host is reachable, then use `logs` to read the verified stdout and
-stderr tails. Reconciliation preserves existing files, including damaged
-logs. Treat log contents as private, untrusted text.
+`reconcile` asks the original host. Retry when the original log is available
+again, then use `logs` to read the verified stdout and stderr tails.
+Reconciliation preserves existing local files, including damaged logs.
+Treat log contents as private, untrusted text.
 
 Live qualification remains open. With separate permission, use a matching
 single L4 host, set `device` to `L4`, and run the unchanged

@@ -48,10 +48,13 @@ def target(tmp_path, script, monkeypatch):
 
     def call(argv, data=b"", timeout=0):
         if argv[0] == "rsync":
-            local, remote = argv[-2:]
+            src, dest = argv[-2:]
+            remote = src if src.startswith("fixture:") else dest
             path = Path(remote.removeprefix("fixture:"))
             assert path.is_relative_to(host)
-            shutil.copyfile(local, path)
+            shutil.copyfile(
+                src.removeprefix("fixture:"), dest.removeprefix("fixture:")
+            )
             return b""
         message = json.loads(data)
         events.append(message)
@@ -59,6 +62,8 @@ def target(tmp_path, script, monkeypatch):
             result = _ssh_worker.dispatch(message)
         except ComputeError as error:
             return json.dumps({"error": error.code}).encode()
+        except (ValueError, KeyError, TypeError, OSError, RecursionError):
+            return b'{"error":"provider"}'
         return json.dumps(
             {"result": result, "request_sha256": digest(message)}
         ).encode()
@@ -213,11 +218,8 @@ def test_launch_outcomes(client, target, scenario, monkeypatch):
     assert sum(event["action"] == "launch" for event in events) == 1
 
 
-def _interrupt_status(client, target, monkeypatch, code=0, *, logs="saved"):
-    """Stop after receiving worker proof, then disconnect the fixture."""
-    args, events = target
-    approved = client.request("plan", **args)["result"]["plan_sha256"]
-    submit = {**args, "trust_script": True, "plan_sha256": approved}
+def _execution(code, logs="saved"):
+    """Produce real worker records without a simulation subprocess."""
 
     def execute(attempt, *_):
         run = read(attempt.parents[1] / "compute-run.json")
@@ -237,6 +239,211 @@ def _interrupt_status(client, target, monkeypatch, code=0, *, logs="saved"):
         write(attempt / "diagnostics.json", diagnostics)
         return code, code == 124, digest(diagnostics)
 
+    return execute
+
+
+def _submit_fixture(client, target, monkeypatch, code=0, *, lost=False):
+    args, _ = target
+    approved = client.request("plan", **args)["result"]["plan_sha256"]
+    control = _ssh._control
+
+    def send(run, action):
+        result = control(run, action)
+        if lost and action == "launch":
+            raise ComputeError("transport", "Disconnected")
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_control", send)
+        patch.setattr(_ssh_worker._colab_worker, "_execute", _execution(code))
+        reply = client.request(
+            "submit", **args, trust_script=True, plan_sha256=approved
+        )
+    status = reply["result"]
+    assert status["state"] == ("unknown" if lost else "succeeded"), reply
+    ids = dict(target="ssh", run_id=status["run_id"], attempt=status["attempt"])
+    attempt = client.root / "ssh" / ids["run_id"] / "attempts" / ids["attempt"]
+    return ids, attempt, Path(status["remote"])
+
+
+@pytest.mark.parametrize("damage", ["missing", "malformed", "unreadable"])
+def test_transfer_without_remote_logs(client, target, monkeypatch, damage):
+    """Neither selective transfer needs the worker's private logs."""
+    ids, attempt, remote = _submit_fixture(client, target, monkeypatch)
+    logs = remote / "diagnostics.json"
+    if damage == "missing":
+        logs.unlink()
+    elif damage == "malformed":
+        logs.write_bytes(b"{")
+    else:
+        stat = Path.lstat
+
+        def deny(path):
+            if path == logs:
+                pytest.fail("fetch must not probe diagnostics")
+            return stat(path)
+
+        monkeypatch.setattr(Path, "lstat", deny)
+    store = client.root.parent / "archive"
+    store.mkdir()
+    downloaded = client.request("fetch", **ids, only=["result.txt"])
+    saved = client.request("persist", **ids, to=store)
+    assert downloaded["ok"] and saved["ok"], (downloaded, saved)
+    for folder in (attempt.parents[1] / "copies", store / ids["run_id"]):
+        assert (folder / ids["attempt"] / "result.txt").read_bytes() == b"10.0"
+    assert [event["action"] for event in target[1]] == [
+        "prepare",
+        "launch",
+        "fetch",
+        "fetch",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("code", "damage"),
+    [
+        (0, "missing"),
+        (0, "malformed"),
+        (0, "digest"),
+        (1, "unreadable"),
+        (1, "identity"),
+        (124, "oversized"),
+        (124, "missing"),
+    ],
+)
+def test_recover_without_remote_logs(client, target, monkeypatch, code, damage):
+    """Settle lost replies now, retry optional diagnostics after restoration."""
+    ids, attempt, remote = _submit_fixture(
+        client, target, monkeypatch, code, lost=True
+    )
+    path = remote / "diagnostics.json"
+    original = path.read_bytes()
+    if damage == "missing":
+        path.unlink()
+    elif damage == "malformed":
+        path.write_bytes(b"{")
+    elif damage == "oversized":
+        write(path, {**read(path), "stdout": "a" * 1024**2})
+    elif damage == "identity":
+        write(path, {**read(path), "attempt": "0" * 32})
+    elif damage == "digest":
+        write(path, {**read(path), "stdout": "edited"})
+    with monkeypatch.context() as patch:
+        if damage == "unreadable":
+            open_file = Path.open
+
+            def deny(file, *args, **kwargs):
+                if file == path:
+                    raise PermissionError
+                return open_file(file, *args, **kwargs)
+
+            patch.setattr(Path, "open", deny)
+        assert "diagnostics.json" not in _ssh_worker._evidence(remote)
+        fresh = ComputeClient(client.root)
+        reply = fresh.request("reconcile", **ids)
+        assert reply["ok"], reply
+        state = reply["result"]
+        assert state["exit_status"] == code
+        assert (
+            state["error"]
+            == {0: None, 1: "runner_failed", 124: "timeout"}[code]
+        )
+        assert fresh.request("outputs", **ids)["ok"] == (code == 0)
+        assert not (attempt / "diagnostics.json").exists()
+        assert fresh.request("logs", **ids)["error"]["code"] == "unavailable"
+    path.write_bytes(original)
+    assert client.request("reconcile", **ids)["result"] == state
+    assert client.request("logs", **ids)["result"]["stdout"] == "done"
+    assert [e["action"] for e in target[1]] == [
+        "prepare",
+        "launch",
+        "inspect",
+        "inspect",
+    ]
+
+
+@pytest.mark.parametrize("damage", ["digest", "malformed", "conflict"])
+def test_optional_launch_logs(client, target, monkeypatch, damage):
+    """An invalid log in a reply or a local conflict cannot undo success."""
+    control = _ssh._control
+
+    def intervene(run, action):
+        records = control(run, action)
+        if action == "launch":
+            if damage == "conflict":
+                folder = (
+                    client.root
+                    / "ssh"
+                    / run["run_id"]
+                    / "attempts"
+                    / run["attempt"]
+                )
+                (folder / "diagnostics.json").write_bytes(b"existing")
+            elif damage == "digest":
+                records["diagnostics.json"]["stdout"] = "edited"
+            else:
+                records["diagnostics.json"] = ["bad record"]
+        return records
+
+    monkeypatch.setattr(_ssh, "_control", intervene)
+    ids, attempt, _ = _submit_fixture(client, target, monkeypatch)
+    logs = attempt / "diagnostics.json"
+    assert not client.request("logs", **ids)["ok"]
+    assert client.request("outputs", **ids)["ok"]
+    if damage == "conflict":
+        assert logs.read_bytes() == b"existing"
+        logs.unlink()
+    else:
+        assert not logs.exists()
+    assert client.request("reconcile", **ids)["result"]["state"] == "succeeded"
+    assert client.request("logs", **ids)["result"]["stdout"] == "done"
+
+
+def test_required_evidence_without_logs(client, target, monkeypatch):
+    """Only diagnostics are optional during reconciliation and transfer."""
+    ids, attempt, remote = _submit_fixture(
+        client, target, monkeypatch, lost=True
+    )
+    (remote / "diagnostics.json").unlink()
+    products = [
+        remote / name
+        for name in (
+            "request.json",
+            "start.json",
+            "completion.json",
+            "outputs.json",
+            "receipt.json",
+        )
+    ]
+    for path in products:
+        original = path.read_bytes()
+        write(path, {**read(path), "attempt": "wrong"})
+        assert not client.request("reconcile", **ids)["ok"], path
+        assert read(attempt / "status.json")["state"] == "unknown"
+        path.write_bytes(original)
+    assert client.request("reconcile", **ids)["result"]["state"] == "succeeded"
+    assert not (attempt / "diagnostics.json").exists()
+    for path in [*products, remote / "work" / "result.txt"]:
+        original = path.read_bytes()
+        if path.suffix == ".json":
+            write(path, {**read(path), "attempt": "wrong"})
+        else:
+            path.write_bytes(b"11.0")
+        result = client.request("fetch", **ids)
+        assert not result["ok"] and not result["result"]["verified"], path
+        path.write_bytes(original)
+    assert client.request("fetch", **ids)["result"]["verified"] == [
+        "result.txt"
+    ]
+    assert sum(event["action"] == "launch" for event in target[1]) == 1
+
+
+def _interrupt_status(client, target, monkeypatch, code=0, *, logs="saved"):
+    """Stop after receiving worker proof, then disconnect the fixture."""
+    args, events = target
+    approved = client.request("plan", **args)["result"]["plan_sha256"]
+    submit = {**args, "trust_script": True, "plan_sha256": approved}
+
     def interrupt(path, record):
         if path.name == "status.json" and record["state"] != "unknown":
             assert record["exit_status"] == code
@@ -245,16 +452,11 @@ def _interrupt_status(client, target, monkeypatch, code=0, *, logs="saved"):
 
     with monkeypatch.context() as patch:
         if logs == "pending":
-            # Model publication in which the diagnostics are still staged
-            # when the workstation stops after saving the outcome records.
-            save = _ssh._colab_transfer._save_product
-
-            def save_outcome(source, destination):
-                if destination.name != "diagnostics.json":
-                    save(source, destination)
-
-            patch.setattr(_ssh._colab_transfer, "_save_product", save_outcome)
-        patch.setattr(_ssh_worker._colab_worker, "_execute", execute)
+            # Stop with the checked outcome records but no local log yet.
+            patch.setattr(_ssh, "_save_diagnostics", lambda *_: None)
+        patch.setattr(
+            _ssh_worker._colab_worker, "_execute", _execution(code, logs)
+        )
         patch.setattr(_ssh, "write", interrupt)
         with pytest.raises(SystemExit, match="72"):
             client.request("submit", **submit)
