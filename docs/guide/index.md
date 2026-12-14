@@ -21,6 +21,8 @@ before preparing the aerosol on device.
 4. Choose a [scientific process](processes/index.md)
    and a related [example](../studies/index.md).
 
+To analyze one simulation several ways, see [SSH and reusable Compute results](getting-started/compute-results.md).
+
 ## Plan when to change the environment and record the response
 
 Suppose a chamber warms abruptly at 5 s and you want to compare particle

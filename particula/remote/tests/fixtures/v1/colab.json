@@ -15,6 +15,7 @@
         "CPU",
         "L4"
       ],
+      "drive": false,
       "enforced_limits": [
         "foreground_walltime_s"
       ],
@@ -27,6 +28,7 @@
         "numpy": "cpu_native"
       },
       "script_backend": "python",
+      "selective": true,
       "storage": "immediate_local",
       "supported": [
         "capabilities",
@@ -41,18 +43,18 @@
         "status",
         "outputs",
         "reconcile",
-        "release"
+        "release",
+        "analyze",
+        "fetch",
+        "persist"
       ],
       "target": "colab",
       "unsupported": [
         "logs",
-        "fetch",
         "upload",
         "queue",
-        "analyze",
         "cancel",
-        "retry",
-        "persist"
+        "retry"
       ]
     },
     "schema_version": "1"
@@ -72,7 +74,7 @@
       "message": "Unavailable on Colab"
     },
     "ok": false,
-    "operation": "persist",
+    "operation": "retry",
     "schema_version": "1"
   }
 }

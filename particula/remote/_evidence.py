@@ -11,6 +11,7 @@ import numpy as np
 from particula.execution.analysis_io import load_analysis
 from particula.execution.recording import Recorder
 from particula.recipes import load_aerosol
+from particula.remote._plan import _SUFFIXES
 from particula.remote._records import (
     VERSION,
     ComputeError,
@@ -180,6 +181,29 @@ def summary(run: dict, work: Path) -> dict:
     }
 
 
+def descriptor(run: dict, filename: str) -> dict:
+    """Derive trusted metadata from the declared output, never the wire."""
+    schema = "private-text"
+    if run["job"]["kind"] == "recipe":
+        schema = (
+            "particula-analysis/v2"
+            if filename == "history.analysis"
+            else "compute-summary/v1"
+        )
+    elif filename.endswith(_SUFFIXES["binary"]):
+        schema = "private-binary"
+    return {
+        "path": name(filename),
+        "schema": schema,
+        "purpose": "analysis"
+        if "parent" in run
+        else "simulation"
+        if run["job"]["kind"] == "recipe"
+        else "script",
+        "source_run_id": run["run_id"],
+    }
+
+
 def manifest(run: dict, work: Path) -> dict:
     """Build from declared names, never from untrusted manifest entries."""
     job = run["job"]
@@ -187,30 +211,14 @@ def manifest(run: dict, work: Path) -> dict:
     for filename in job["outputs"]:
         path = regular(directory(work) / name(filename))
         require(path.stat().st_nlink == 1, "Linked output")
-        schema = "private-text"
-        if job["kind"] == "script":
+        fields = descriptor(run, filename)
+        if fields["schema"] == "private-text":
             # The incremental decoder checks split sequences and EOF without
             # materializing an arbitrarily large or newline-free output.
             with path.open(encoding="utf-8") as stream:
                 while stream.read(65536):
                     pass
-        if job["kind"] == "recipe":
-            schema = (
-                "particula-analysis/v2"
-                if filename == "history.analysis"
-                else "compute-summary/v1"
-            )
-        entries.append(
-            {
-                "path": filename,
-                "schema": schema,
-                "purpose": "simulation"
-                if job["kind"] == "recipe"
-                else "script",
-                "source_run_id": run["run_id"],
-                **fingerprint(path),
-            }
-        )
+        entries.append({**fields, **fingerprint(path)})
     return {"schema_version": VERSION, **identifiers(run), "files": entries}
 
 

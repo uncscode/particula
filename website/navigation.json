@@ -58,6 +58,10 @@
             "slug": "guide/getting-started/colab-compute"
           },
           {
+            "label": "SSH and reusable results",
+            "slug": "guide/getting-started/compute-results"
+          },
+          {
             "label": "Record, save and restart",
             "slug": "guide/getting-started/recording-restart"
           },

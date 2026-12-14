@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryFile
 from typing import BinaryIO
 
-from particula.remote import _plan, _runner
+from particula.remote import _analysis, _plan, _runner
 from particula.remote._evidence import identifiers, verify
 from particula.remote._records import digest, fingerprint, read, require, write
 
@@ -22,7 +22,10 @@ def _resolve(attempt: Path, expected: str) -> dict:
         "Unexpected request",
     )
     root = attempt.parents[2]
-    run = _plan.plan(request["job"], attempt / "work", root)
+    run = _analysis.bind(
+        _plan.plan(request["job"], attempt / "work", root),
+        request.get("parent"),
+    )
     require(
         run["environment"]["versions"] == request["versions"]
         and run["request_sha256"] == request["request_sha256"]
@@ -53,6 +56,40 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int:
     # The one-shot marker survives SSH loss and excludes a second launch.
     (attempt / "started").touch(exist_ok=False)
     write(attempt / "start.json", {**identifiers(run), "started_at": start})
+    timed_out = False
+    diagnostics = None
+    try:
+        _analysis.check_parent(run, attempt, stage=True)
+    except (OSError, ValueError):
+        code = 74
+    else:
+        code, timed_out, diagnostics = _execute(
+            attempt, expected, min(limit, deadline - time.time())
+        )
+        try:
+            _analysis.check_parent(run, attempt)
+        except (OSError, ValueError):
+            code = 74
+    write(
+        attempt / "completion.json",
+        {
+            **identifiers(run),
+            "started_at": start,
+            "finished_at": time.time(),
+            "exit_status": code,
+            "timeout": timed_out,
+            "diagnostics_sha256": diagnostics,
+        },
+    )
+    return code
+
+
+def _execute(
+    attempt: Path, expected: str, limit: float
+) -> tuple[int, bool, str | None]:
+    run = read(attempt.parents[1] / "compute-run.json")
+    if limit <= 0:
+        return 124, True, None
     timed_out = False
     diagnostics = None
     with TemporaryFile() as stdout, TemporaryFile() as stderr:
@@ -92,18 +129,7 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int:
             verify(run, attempt)
         except (OSError, ValueError, SystemExit):
             code = 74
-    write(
-        attempt / "completion.json",
-        {
-            **identifiers(run),
-            "started_at": start,
-            "finished_at": time.time(),
-            "exit_status": code,
-            "timeout": timed_out,
-            "diagnostics_sha256": diagnostics,
-        },
-    )
-    return code
+    return code, timed_out, diagnostics
 
 
 WORKER = "particula.remote._colab_worker"
@@ -117,6 +143,7 @@ if __name__ == "__main__":
             == digest(read(work.parents[2] / "compute-run.json")),
             "Staging changed",
         )
+        _analysis.check_parent(staged, work.parent)
         _runner.execute(staged, work, True)
     else:
         # Keep the foreground deadline active if the SSH channel hangs up.

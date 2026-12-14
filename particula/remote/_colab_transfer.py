@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from particula.remote import _evidence, _plan
+from particula.remote import _evidence, _plan, _results
 from particula.remote._colab_cli import Colab
 from particula.remote._colab_plan import BOOTSTRAP
 from particula.remote._records import (
@@ -63,7 +63,8 @@ def _probe(run: dict, reply: str) -> dict:
             "capacity",
         )
     require(
-        observed["free_mib"] * 1024**2 >= run["staged_bytes"],
+        observed["free_mib"] * 1024**2
+        >= run["staged_bytes"] + run.get("parent_bytes", 0),
         "Insufficient disk",
         "capacity",
     )
@@ -145,6 +146,7 @@ def stage(
         "versions": profile["versions"],
         "wheels": profile["wheels"],
         "device": profile["device"],
+        **({"parent": run["parent"]} if "parent" in run else {}),
     }
     write(attempt / "request.json", request)
     request_hash = fingerprint(attempt / "request.json")["sha256"]
@@ -394,6 +396,13 @@ def verify_local(
     """Verify local proof before finishing an interrupted publication."""
     try:
         _verify_completion(run, status, attempt)
+        if run.get("selective"):
+            manifest = _results.metadata(run, attempt)
+            require(
+                status["manifest_sha256"] == digest(manifest),
+                "Changed remote inventory",
+            )
+            return manifest
         manifest = _evidence.verify(run, attempt)
         expected = digest(
             _journal(run, status, manifest)
@@ -578,24 +587,48 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
             local_work = directory(attempt / "work", code="integrity")
             for filename in ("outputs.json", "receipt.json"):
                 download(filename)
+            if run.get("selective"):
+                _inventory(run, status, attempt, folder)
+                return
             for output in run["job"]["outputs"]:
                 download("work/" + name(output))
-            if run["job"]["kind"] == "recipe":
-                aerosol = name(run["job"]["inputs"]["aerosol"]["file"])
-                shutil.copyfile(
-                    regular(local_work / aerosol),
-                    work / aerosol,
-                )
-            expected = _evidence.verify(run, folder)
-            for output in run["job"]["outputs"]:
-                _save_product(work / output, local_work / output)
-            for filename in ("outputs.json", "receipt.json"):
-                _save_product(folder / filename, attempt / filename)
-            require(
-                digest(_evidence.verify(run, attempt)) == digest(expected),
-                "Changed result",
-                "integrity",
-            )
-            _publish_export(run, status, attempt, expected)
+            _save_export(run, status, attempt, folder, local_work)
         finally:
             _diagnostics(cli, run, status, attempt, folder)
+
+
+def _inventory(run: dict, status: dict, attempt: Path, folder: Path) -> None:
+    inventory = _results.metadata(run, folder)
+    for filename in ("outputs.json", "receipt.json"):
+        _save_product(folder / filename, attempt / filename)
+    status.pop("evidence_error", None)
+    status.update(
+        state="succeeded",
+        retention="remote",
+        phase="complete",
+        manifest_sha256=digest(inventory),
+        error=None,
+    )
+
+
+def _save_export(
+    run: dict, status: dict, attempt: Path, folder: Path, local_work: Path
+) -> None:
+    work = folder / "work"
+    if run["job"]["kind"] == "recipe":
+        aerosol = name(run["job"]["inputs"]["aerosol"]["file"])
+        shutil.copyfile(
+            regular(local_work / aerosol),
+            work / aerosol,
+        )
+    expected = _evidence.verify(run, folder)
+    for output in run["job"]["outputs"]:
+        _save_product(work / output, local_work / output)
+    for filename in ("outputs.json", "receipt.json"):
+        _save_product(folder / filename, attempt / filename)
+    require(
+        digest(_evidence.verify(run, attempt)) == digest(expected),
+        "Changed result",
+        "integrity",
+    )
+    _publish_export(run, status, attempt, expected)

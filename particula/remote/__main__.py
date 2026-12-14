@@ -25,11 +25,11 @@ def main() -> int:
     parser = _Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("operation", help=", ".join([*SUPPORTED, *RESERVED]))
     parser.add_argument(
-        "job", nargs="?", help="Job JSON for plan, estimate or submit"
+        "job", nargs="?", help="Job JSON for plan, estimate, submit or analyze"
     )
     parser.add_argument("--root", default=DEFAULT_ROOT)
-    parser.add_argument("--target", default="local", help="local or colab")
-    parser.add_argument("--profile", help="Personal Colab profile JSON")
+    parser.add_argument("--target", default="local", help="local, ssh or colab")
+    parser.add_argument("--profile", help="Personal SSH or Colab profile JSON")
     parser.add_argument(
         "--keep-session",
         action="store_true",
@@ -45,6 +45,31 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Default output")
     for flag in ("plan-sha256", "submission-id", "run-id", "attempt"):
         parser.add_argument("--" + flag)
+    parser.add_argument(
+        "--only", action="append", help="One output name, repeat to select more"
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        default=None,
+        help="Replace conflicting local downloads",
+    )
+    parser.add_argument(
+        "--selective",
+        action="store_true",
+        default=None,
+        help="Leave products on a retained Colab VM",
+    )
+    parser.add_argument(
+        "--to", help="Absolute mounted storage directory for persist"
+    )
+    parser.add_argument(
+        "--expires-unix", type=int, help="Storage expiry in UTC seconds"
+    )
+    parser.add_argument(
+        "--from-store",
+        help="Fetch from this previously verified storage directory",
+    )
     parser.add_argument("--limit", type=int, help="Tail bytes for logs")
     parser.add_argument(
         "--trust-script",

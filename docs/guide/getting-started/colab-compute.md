@@ -19,9 +19,10 @@ particula-compute operations --target colab
 The Python equivalent is `ComputeClient().request("capabilities", target="colab")`.
 Both interfaces return the same version 1 envelope. See
 `particula/remote/tests/fixtures/v1/colab.json` for saved discovery and error
-responses. Submission includes staging and immediate transfer. Standalone
-upload, fetch, logs, child analyses, queues, cancellation, retry, persistent
-storage and detached execution are unavailable.
+responses. Submission includes staging and immediate transfer by default.
+For retained sessions see [child analyses and selective retrieval](compute-results.md#use-a-retained-colab-session).
+Standalone upload, logs, queues, cancellation, retry and detached execution
+remain unavailable.
 
 ## Decide what may leave the workstation
 
@@ -196,7 +197,9 @@ Do not retry automatically.
 
 ## Recover or release
 
-Use the same store on the original workstation. The following reads are
+Use the same store on the original workstation. The following instructions
+describe default full export. With selective export, inspect the per-file
+locations before release. The following reads are
 offline. Substitute the returned IDs. `outputs` verifies the local files
 again. Look under `.artifacts/remote-compute/colab/RUN/attempts/ATTEMPT/work/`.
 
@@ -550,11 +553,13 @@ attribute it to this study if other usage was excluded. Compare validated
 cases per unit and time to first usable result. Redact identities and logs.
 Repeat a controlled disconnect and teardown before claiming recovery support.
 
-### Optional storage remains unqualified
+### Drive retrieval remains unqualified
 
-The VM and its logs are disposable. Immediate copies are the only supported
-retention path here. A Drive mount can expose unrelated files. A separate
-storage trial would require explicit folder and client permissions, closed
-file checksums, a manifest published last, and a fresh workstation download
-of a previously unfetched file after VM shutdown. A mount write or metadata
+The VM and its logs are disposable. Use immediate export or an explicitly
+approved [workstation store](compute-results.md#optional-storage) before
+shutdown. A Drive mount can expose unrelated files. A separate trial must
+verify folder and file IDs, approved scopes, closed file checksums and a
+manifest published last. After shutdown, retrieve a previously unfetched
+file through an independently authenticated workstation client and
+reproduce the spectrum. A mount write or metadata
 match alone cannot verify that copy.

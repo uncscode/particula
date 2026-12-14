@@ -394,20 +394,20 @@ def _check_windows_compute(work, store, ref):
     _check_store_case(store, ref)
 
 
-def _check_colab(cli, work, fixtures):
-    """Compare installed discovery with the offline Colab fixture."""
+def _check_provider(cli, work, fixtures, target):
+    """Compare installed discovery with each offline provider fixture."""
     response = run(
         cli,
         "capabilities",
         "--target",
-        "colab",
+        target,
         cwd=work,
         capture=True,
         timeout=60,
     )
-    expected = json.loads((fixtures / "colab.json").read_bytes())
+    expected = json.loads((fixtures / f"{target}.json").read_bytes())
     if response != expected["capabilities"]:
-        raise RuntimeError("Unexpected installed Colab capabilities")
+        raise RuntimeError(f"Unexpected installed {target} capabilities")
 
 
 def check_compute(package, profile):
@@ -454,7 +454,8 @@ def check_compute(package, profile):
             return
 
         fixtures = package / "remote/tests/fixtures/v1"
-        _check_colab(cli, work, fixtures)
+        _check_provider(cli, work, fixtures, "colab")
+        _check_provider(cli, work, fixtures, "ssh")
         responses = json.loads((fixtures / "responses.json").read_bytes())
         errors = json.loads((fixtures / "errors.json").read_bytes())
         if errors["unknown"]["result"]["state"] != "unknown":

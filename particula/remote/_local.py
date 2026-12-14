@@ -13,6 +13,7 @@ from pathlib import Path, PureWindowsPath
 from tempfile import mkdtemp
 from uuid import UUID, uuid4
 
+from particula.remote import _analysis, _results
 from particula.remote._evidence import (
     identifiers,
     manifest,
@@ -239,9 +240,10 @@ def lookup(root: Path, key: str, alias: str | None = None) -> dict:
         require(
             isinstance(attempt, str)
             and UUID(attempt, version=4).hex == attempt
-            and run["parent_attempt"] is None
+            and run["parent_attempt"] == run.get("parent", {}).get("attempt")
             and run_id(run["job"]["submission_id"]) == key == run["run_id"]
-            and run["request_sha256"] == digest(run["job"])
+            and run["request_sha256"]
+            == _analysis.request_hash(run["job"], run.get("parent"))
             and run["plan_sha256"] == digest(terms),
             "Damaged reservation",
         )
@@ -268,6 +270,7 @@ def reference(run: dict) -> dict:
         "submission_id": run["job"]["submission_id"],
         "scientific_sha256": run["scientific_sha256"],
         "provider_handles": [],
+        **({"parent": run["parent"]} if "parent" in run else {}),
     }
 
 
@@ -299,7 +302,9 @@ def _timestamp(value: str) -> datetime:
     return instant
 
 
-def _valid_failure(error: str, code: int | None) -> bool:
+def _valid_failure(error: str, code: int | None, child: bool) -> bool:
+    if child and error == "integrity" and (code is None or type(code) is int):
+        return True
     if code is None:
         return error in ("timeout", "local_io")
     if type(code) is not int:
@@ -333,7 +338,10 @@ def _status(run: dict, attempt: Path) -> dict:
             if status["state"] == "failed":
                 error = status["error"]
                 code = status["exit_status"]
-                require(_valid_failure(error, code), "Invalid failure")
+                require(
+                    _valid_failure(error, code, "parent" in run),
+                    "Invalid failure",
+                )
                 expected.update(error=error, exit_status=code)
         require(digest(status) == digest(expected), "Unexpected status")
         return status
@@ -370,7 +378,10 @@ def _reserve(root: Path, run: dict, files: Path) -> bool:
             src = regular(files / spec["file"])
             shutil.copyfile(src, work / src.name)
         require(
-            plan(job, work, root)["plan_sha256"] == run["plan_sha256"],
+            _analysis.bind(plan(job, work, root), run.get("parent"))[
+                "plan_sha256"
+            ]
+            == run["plan_sha256"],
             "Staged plan changed",
             "stale_plan",
         )
@@ -506,7 +517,11 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     start = time.monotonic()
     status["state"] = "failed"
     try:
-        status["exit_status"] = _launch(run, attempt, trusted)
+        _analysis.check_parent(run, attempt, stage=True)
+        try:
+            status["exit_status"] = _launch(run, attempt, trusted)
+        finally:
+            _analysis.check_parent(run, attempt)
         require(status["exit_status"] == 0, "Runner failed", "runner_failed")
         check_workspace(run, attempt / "work")
         if run["job"]["kind"] == "script":
@@ -540,6 +555,7 @@ def submit(
     approved: str,
     trusted: bool,
     alias: str | None = None,
+    parent: dict | None = None,
 ) -> dict:
     """Atomically reserve before launch and never retry uncertain work."""
     job = read(job_path)
@@ -552,30 +568,32 @@ def submit(
         "trust_required",
     )
     retained = lookup(root, key, alias) if present(path) else None
+    if retained is not None:
+        require(retained.get("parent") == parent, "Changed parent", "conflict")
     if (
         retained is not None
-        and retained["request_sha256"] == digest(job)
+        and retained["request_sha256"] == _analysis.request_hash(job, parent)
         and retained["plan_sha256"] == approved
     ):
         # The original approval permits reading this reservation only.
         # Verify bytes even if the old runtime can no longer be recreated.
         bundle(job, files, root)
-        return _existing(root, retained, job)
+        return _existing(root, retained, job, parent)
 
-    proposed = plan(job, files, root)
+    proposed = _analysis.bind(plan(job, files, root), parent)
     require(proposed["plan_sha256"] == approved, "Plan changed", "stale_plan")
     if retained is not None:
-        return _existing(root, retained, job)
+        return _existing(root, retained, job, parent)
 
     run = {
         **proposed,
         "run_id": key,
         "attempt": uuid4().hex,
-        "parent_attempt": None,
+        "parent_attempt": parent["attempt"] if parent else None,
     }
     _preflight(run)
     if not _reserve(root, run, files):
-        return _existing(root, lookup(root, key, alias), job)
+        return _existing(root, lookup(root, key, alias), job, parent)
     # The reservation is durable. Preserve its reference even if we cannot
     # read the initial status or safely publish the terminal status.
     try:
@@ -587,9 +605,11 @@ def submit(
     return _submission(run, status)
 
 
-def _existing(root: Path, run: dict, job: dict) -> dict:
+def _existing(
+    root: Path, run: dict, job: dict, parent: dict | None = None
+) -> dict:
     require(
-        run["request_sha256"] == digest(job),
+        run["request_sha256"] == _analysis.request_hash(job, parent),
         "Submission ID already bound to another request",
         "conflict",
     )
@@ -678,6 +698,19 @@ def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
                 _check_store_paths(path, attempt, staged)
                 shutil.rmtree(staged)
     _check_store_paths(path, attempt, destination)
+    if present(attempt / "selective.json"):
+        result = _results.transfer(
+            attempt,
+            expected,
+            "local_verified",
+            _results.local_source(attempt / "work"),
+            {},
+        )
+        require(
+            "transfer_error" not in result,
+            "Incomplete local copy",
+            result.get("transfer_error", "integrity"),
+        )
     _verify_copy(run, destination, expected)
     _check_store_paths(path, attempt, destination)
     return record_copies(run, path, expected, fetched=True)

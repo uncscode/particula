@@ -295,10 +295,11 @@ function from the first example. Script jobs pin the current Python,
 Particula, NumPy and SciPy versions. Use only the installed environment.
 Pass strings as separate arguments. The working directory contains the
 declared Python entry point and up to 16 text inputs. Declare one to 16
-text outputs. Use UTF-8 for all script source, text inputs and outputs.
+outputs. Binary `.npz` and `.png` products are verified by size and hash only.
+Use UTF-8 for script source, text inputs and text outputs.
 Text filenames end in `.txt`, `.csv` or `.json`. Invalid UTF-8 in the script
 source or text inputs is rejected before reservation. Invalid UTF-8 in a
-declared output fails the attempt even when the script exits with code zero.
+declared text output fails the attempt even when the script exits with code zero.
 
 Preserve the declared file names. Before the script exits, remove any
 undeclared scratch files or directories. The foreground time limit includes
@@ -358,12 +359,14 @@ assert (output / "result.txt").read_text() == "10.0"
 
 ## Inspect the interface offline
 
-For the separate experimental target see [Colab Compute](colab-compute.md).
+For child analyses, selective fetch, storage and SSH see
+[Reusable Compute results](compute-results.md). For the separate experimental
+target see [Colab Compute](colab-compute.md).
 Use local `capabilities` for supported operations and `operations` for the
 installed recipe catalog and schema. `estimate` returns the offline plan.
 `runs` lists retained local references. Authenticated validation, upload,
-queues, sessions, analysis jobs, cancellation, retry, reconciliation,
-persistence and release return `unsupported`. For versioned example
+queues, sessions, cancellation, retry, reconciliation and release return
+`unsupported`. For versioned example
 responses and errors, read `tests/fixtures/v1/responses.json` and
 `tests/fixtures/v1/errors.json` under the installed `particula.remote`
 package. Angle brackets mark variable fields.
