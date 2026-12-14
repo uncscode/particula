@@ -478,3 +478,56 @@ def test_script_shutdown_timeout(client, script, monkeypatch):
     if os.name == "posix":
         pid = int((attempt / "log.txt").read_text().splitlines()[0])
         assert children[-1].pid == pid and children[-1].returncode < 0
+
+
+@pytest.mark.parametrize(
+    "schedule",
+    ["atexit.register(finish)", "threading.Timer(0.2, finish).start()"],
+)
+def test_script_shutdown_main(client, script, schedule):
+    """Late writers must see the script's main module and original arguments."""
+    source = script.parent / "files/scale.py"
+    source.write_text(
+        """import atexit, pickle, sys, threading
+from pathlib import Path
+
+class Result:
+    pass
+
+entry = __file__
+output = Path("result.txt")
+output.write_text("stale")
+
+def finish():
+    text = pickle.dumps(Result()).hex()
+    assert sys.argv == [entry, "2.5"]
+    assert sys.modules["__main__"].__dict__ is globals()
+    assert __spec__ is None and __package__ is None
+    assert sys.flags.isolated and str(Path.cwd()) not in sys.path
+    output.write_text(text)
+
+"""
+        + schedule
+        + "\n"
+    )
+    job = json.loads(script.read_bytes())
+    job["entry_point"] = spec(source, "python")
+    script.write_text(json.dumps(job))
+
+    direct = subprocess.run(  # noqa: S603
+        [sys.executable, "-I", "-B", str(source), *job["arguments"]],
+        cwd=script.parent,
+        capture_output=True,
+        check=True,
+    )
+    expected = (script.parent / "result.txt").read_bytes()
+    assert not direct.stderr and expected != b"stale"
+
+    ref = _submit(client, script)
+    assert ref["state"] == "succeeded"
+    log = (_attempt(client, ref) / "log.txt").read_text()
+    assert "PicklingError" not in log and "Traceback" not in log
+    fetched = client.request("fetch", **_ids(ref))
+    assert fetched["ok"], fetched
+    copy = fetched["result"]["copies"][-1]["path"]
+    assert (client.root / ref["run_id"] / copy).read_bytes() == expected
