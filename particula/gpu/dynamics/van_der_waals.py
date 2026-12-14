@@ -21,6 +21,8 @@ _LENGTH_T = wp.constant(wp.float64(COULOMB_LENGTH_T))
 _LOG_STEP = wp.constant(wp.float64(LOG_RATIO_STEP))
 _RATIO_LIMIT = wp.constant(wp.float64(MAX_RADIUS_RATIO))
 _KB = wp.constant(wp.float64(BOLTZMANN_CONSTANT))
+# Keep the open contact boundary in fp64. Warp can narrow inline literals.
+_MAX_SEPARATION_RATIO = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
 _Profile = wp.types.vector(RADIAL_INTERVALS + 1, wp.float64)
 _Indices = wp.types.vector(RADIAL_INTERVALS + 1, wp.int32)
 
@@ -148,7 +150,7 @@ def capture_pair_wp(  # noqa: C901 -- fused device orbit and flux quadrature
             gap = wp.min(
                 (one - data.x[last - 1]) * wp.float64(0.5), wp.sqrt(attraction)
             )
-            endpoint = wp.min(wp.float64(0.9999999999999999), one - gap)
+            endpoint = wp.min(_MAX_SEPARATION_RATIO, one - gap)
         previous_induced = wp.float64(0)
         for i in range(1, last + 1):
             x = data.x[i]
