@@ -358,7 +358,8 @@ assert (output / "result.txt").read_text() == "10.0"
 
 ## Inspect the interface offline
 
-Use `capabilities` for supported operations and `operations` for the
+For the separate experimental target see [Colab Compute](colab-compute.md).
+Use local `capabilities` for supported operations and `operations` for the
 installed recipe catalog and schema. `estimate` returns the offline plan.
 `runs` lists retained local references. Authenticated validation, upload,
 queues, sessions, analysis jobs, cancellation, retry, reconciliation,
