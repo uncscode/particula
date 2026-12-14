@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 from types import SimpleNamespace
+from unittest import mock
 
 import pytest
 
@@ -357,3 +358,122 @@ def test_preflight_rejects_different_owner(client, script, monkeypatch):
     )
     assert result["error"]["code"] == "identity"
     assert "result" not in result and not client.root.exists()
+
+
+def test_cli_looping_root(tmp_path):
+    """A self-loop reports one sanitized JSON error without a traceback."""
+    from particula.remote import ComputeClient
+    from particula.remote.tests.local_test import _cli
+
+    root = tmp_path / "private-loop"
+    root.symlink_to(root, target_is_directory=True)
+    result = _cli(root, "capabilities")
+    assert result.returncode != 0 and not result.stderr
+    assert root.name not in result.stdout
+    reply = json.loads(result.stdout)
+    assert reply["schema_version"] == "1" and not reply["ok"]
+    assert reply["error"]["code"] == "local_io"
+    with pytest.raises(OSError):
+        ComputeClient(root)
+
+
+def test_cli_root_errors(monkeypatch, capsys):
+    """Map only root I/O failures. Leave unrelated runtime errors visible."""
+    from particula.remote.__main__ import main
+
+    monkeypatch.setattr(
+        sys, "argv", ["particula-compute", "runs", "--root", "private-store"]
+    )
+
+    def denied(*args, **kwargs):
+        raise PermissionError("private-store")
+
+    monkeypatch.setattr(os.path, "realpath", denied)
+    assert main() != 0
+    response = capsys.readouterr()
+    assert not response.err and "private-store" not in response.out
+    assert json.loads(response.out)["error"]["code"] == "local_io"
+
+    def unexpected(*args, **kwargs):
+        raise RuntimeError("unexpected failure")
+
+    monkeypatch.setattr(os.path, "realpath", unexpected)
+    with pytest.raises(RuntimeError, match="unexpected failure"):
+        main()
+
+
+def test_store_outside_source_bundle(script):
+    """Reject alias and nested source stores before any files are copied."""
+    from particula.remote import ComputeClient
+
+    files = script.parent / "files"
+    alias = script.parent / "alias"
+    alias.symlink_to(files, target_is_directory=True)
+    before = {path.name: path.read_bytes() for path in files.iterdir()}
+    for base in (files, alias):
+        for store in (base, base / "runs", base / "nested" / "runs"):
+            client = ComputeClient(store)
+            for operation in ("plan", "estimate", "submit"):
+                options = (
+                    {"plan_sha256": "unused", "trust_script": True}
+                    if operation == "submit"
+                    else {}
+                )
+                reply = client.request(operation, job=script, **options)
+                assert not reply["ok"] and reply["error"]["code"] == "invalid"
+                assert "store" in reply["error"]["message"].lower()
+    # The store can become an alias between approval and submission.
+    redirected = ComputeClient(script.parent / "redirected")
+    approved = approval(redirected, script)
+    redirected.root.symlink_to(files, target_is_directory=True)
+    response = redirected.request(
+        "submit", job=script, plan_sha256=approved, trust_script=True
+    )
+    assert response["error"]["code"] == "invalid"
+    assert before == {path.name: path.read_bytes() for path in files.iterdir()}
+    sibling = ComputeClient(script.parent / "runs")
+    first = _submit(sibling, script)
+    assert first["state"] == "succeeded"
+    assert _submit(sibling, script) == first
+
+
+@pytest.mark.parametrize("override", [None, "AMD64"])
+def test_windows_architecture_fallback(monkeypatch, override):
+    """Keep CPython's Windows fallback stable without unrelated variables."""
+    import platform
+
+    def unavailable(*args):
+        raise OSError("WMI unavailable")
+
+    monkeypatch.setattr(platform, "_wmi_query", unavailable, raising=False)
+    monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "x86" if override else "AMD64")
+    monkeypatch.delenv("PROCESSOR_ARCHITEW6432", raising=False)
+    if override:
+        monkeypatch.setenv("PROCESSOR_ARCHITEW6432", override)
+    monkeypatch.setenv("USERNAME", "private")
+    monkeypatch.setenv("OTHER_PROCESSOR_VARIABLE", "private")
+
+    def architecture():
+        query = getattr(platform, "_get_machine_win32", None)
+        if query:
+            return query()
+        return os.environ.get("PROCESSOR_ARCHITEW6432") or os.environ.get(
+            "PROCESSOR_ARCHITECTURE"
+        )
+
+    def capture(cmd, **kwargs):
+        env = kwargs["env"]
+        assert "USERNAME" not in env and "OTHER_PROCESSOR_VARIABLE" not in env
+        with mock.patch.dict(os.environ, env, clear=True):
+            observed.append(architecture())
+        return SimpleNamespace(returncode=0)
+
+    observed = []
+    assert architecture() == "AMD64"
+    monkeypatch.setattr(subprocess, "run", capture)
+    for system in ("nt", "posix"):
+        monkeypatch.setattr(
+            _local, "os", SimpleNamespace(name=system, environ=os.environ)
+        )
+        _local._isolated({"environment": {"executable": sys.executable}}, "")
+    assert observed[0] == "AMD64" and not observed[1]

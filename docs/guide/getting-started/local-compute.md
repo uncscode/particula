@@ -129,8 +129,14 @@ the installer's direct archive metadata. Otherwise it is null.
 Keep the store at `.artifacts/remote-compute/` or set the same absolute
 `--root` or `ComputeClient(root)` every time. Recovery requires the same
 host, OS account and resolved store. A separate store has a separate
-submission namespace. After a lost response, look up your chosen submission
-ID in a new process. Use both returned identifiers for all attempt reads.
+submission namespace. Keep the store outside the source `files/` directory.
+For example, use `case/runs` alongside `case/files`. Planning and submission
+reject `case/files` itself and any directory inside it, even through a symlink.
+If the store path cannot be resolved, the Python constructor raises
+`OSError` and the CLI returns a `local_io` error.
+
+After a lost response, look up your chosen submission ID in a new process.
+Use both returned identifiers for all attempt reads.
 
 ```python
 from particula.remote import ComputeClient
@@ -214,6 +220,14 @@ text outputs. Use UTF-8 for all script source, text inputs and outputs.
 Text filenames end in `.txt`, `.csv` or `.json`. Invalid UTF-8 in the script
 source or text inputs is rejected before reservation. Invalid UTF-8 in a
 declared output fails the attempt even when the script exits with code zero.
+
+Preserve the declared file names. Before the script exits, remove any
+undeclared scratch files or directories. The foreground time limit includes
+Python shutdown, including non-daemon threads and `atexit` handlers. After
+the script process exits with code zero, a separate runner process checks
+that the working directory contains exactly the entry point, inputs and
+declared outputs. It hashes the final files and writes the receipt without
+running the script again. The supervisor then verifies the receipt and files.
 
 ```python
 private = Path("private/files")

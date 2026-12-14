@@ -1,5 +1,6 @@
 """Reconstruct expected evidence independently of manifest-provided paths."""
 
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -67,7 +68,29 @@ def _metadata(run: dict, initial: Recorder) -> dict:
 
 def summary(run: dict, work: Path) -> dict:
     """Check native v2 provenance, sampling, initial values and air volume."""
-    result = load_analysis(work / "history.analysis")
+    try:
+        result = load_analysis(work / "history.analysis")
+    except (
+        zlib.error,
+        NotImplementedError,
+        AttributeError,
+        IndexError,
+        OverflowError,
+        RecursionError,
+    ) as error:
+        raise ComputeError("integrity", "Malformed analysis archive") from error
+    except RuntimeError as error:
+        # zipfile uses plain RuntimeError for encryption and missing codecs.
+        if not (
+            str(error).endswith(
+                " is encrypted, password required for extraction"
+            )
+            or str(error).startswith("Compression requires the (missing) ")
+        ):
+            raise
+        raise ComputeError(
+            "integrity", "Unsupported analysis archive"
+        ) from error
     initial = _initial_record(run, work)
     # Canonical JSON distinguishes booleans, integers and floats. A legacy
     # reader upgrade also adds source-version fields absent from native v2.

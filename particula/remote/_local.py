@@ -184,16 +184,16 @@ spec = importlib.util.spec_from_file_location("particula", sys.argv[1])
 package = importlib.util.module_from_spec(spec)
 sys.modules["particula"] = package
 spec.loader.exec_module(package)
-from particula.remote._runner import main
+from particula.remote._runner import finalize_script, main
 """
 
 
 def _isolated(run: dict, action: str, *args: str, **options) -> int:
-    env = {
-        key: os.environ[key]
-        for key in ("SYSTEMROOT", "WINDIR")
-        if key in os.environ
-    }
+    keys = ["SYSTEMROOT", "WINDIR"]
+    if os.name == "nt":
+        # platform.machine() falls back to these when WMI is unavailable.
+        keys.extend(("PROCESSOR_ARCHITEW6432", "PROCESSOR_ARCHITECTURE"))
+    env = {key: os.environ[key] for key in keys if key in os.environ}
     return subprocess.run(  # noqa: S603 - fixed bootstrap, no shell
         [
             run["environment"]["executable"],
@@ -258,6 +258,19 @@ def _launch(run: dict, attempt: Path, trusted: bool) -> int:
         )
 
 
+def _finalize_script(run: dict, attempt: Path) -> None:
+    """Run the installed receipt writer after the timed script has exited."""
+    with (attempt / "log.txt").open("ab") as stream:
+        code = _isolated(
+            run,
+            "finalize_script(sys.argv[2])",
+            digest(run),
+            cwd=attempt / "work",
+            stdout=stream,
+        )
+    require(code == 0, "Invalid script outputs", "integrity")
+
+
 def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     attempt = path / "attempts" / run["attempt"]
     status = _status(run, attempt)
@@ -266,6 +279,8 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     try:
         status["exit_status"] = _launch(run, attempt, trusted)
         require(status["exit_status"] == 0, "Runner failed", "runner_failed")
+        if run["job"]["kind"] == "script":
+            _finalize_script(run, attempt)
         outputs = verify(run, attempt)
         record_copies(run, path, outputs, fetched=False)
         status["state"] = "succeeded"
@@ -308,7 +323,7 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
     ):
         # The original approval permits reading this reservation only.
         # Verify bytes even if the old runtime can no longer be recreated.
-        bundle(job, files)
+        bundle(job, files, root)
         return _existing(root, retained, job)
 
     proposed = plan(job, files, root)

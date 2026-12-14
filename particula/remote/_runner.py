@@ -7,32 +7,7 @@ from pathlib import Path
 from particula.recipes import run_simulation
 from particula.remote._evidence import manifest, receipt, summary
 from particula.remote._plan import plan
-from particula.remote._records import read, require, write
-
-
-def _execute(run: dict, work: Path, trusted: bool) -> None:
-    job = run["job"]
-    if job["kind"] == "recipe":
-        run_simulation(
-            (work / job["recipe"]["file"]).read_bytes(),
-            aerosol=work / job["inputs"]["aerosol"]["file"],
-            output=work / "history.analysis",
-        )
-        result = summary(run, work)
-        if "summary.json" in job["outputs"]:
-            write(work / "summary.json", result)
-    else:
-        require(trusted, "Script execution requires explicit trust")
-        sys.argv = [str(work / job["entry_point"]["file"]), *job["arguments"]]
-        try:
-            runpy.run_path(sys.argv[0], run_name="__main__")
-        except SystemExit as error:
-            # CPython treats non-integers (even 0.0) as error messages.
-            code = error.code
-            if code is not None and not (
-                isinstance(code, int) and int.__eq__(code, 0)
-            ):
-                raise
+from particula.remote._records import digest, read, require, write
 
 
 def main(approved: str, trusted: bool) -> None:
@@ -48,11 +23,48 @@ def main(approved: str, trusted: bool) -> None:
         and path.name == run["run_id"],
         "Stale local plan",
     )
-    names = {item.name for item in work.iterdir()}
-    _execute(run, work, trusted)
+    job = run["job"]
+    if job["kind"] == "script":
+        require(trusted, "Script execution requires explicit trust")
+        sys.argv = [str(work / job["entry_point"]["file"]), *job["arguments"]]
+        # Let Python handle SystemExit, non-daemon threads and exit handlers.
+        # The supervisor starts the finalizer only after a zero process exit.
+        runpy.run_path(sys.argv[0], run_name="__main__")
+        return
+
+    run_simulation(
+        (work / job["recipe"]["file"]).read_bytes(),
+        aerosol=work / job["inputs"]["aerosol"]["file"],
+        output=work / "history.analysis",
+    )
+    result = summary(run, work)
+    if "summary.json" in job["outputs"]:
+        write(work / "summary.json", result)
+    _publish(run, work)
+
+
+def finalize_script(reservation_sha256: str) -> None:
+    """Publish final script outputs without importing or running it again."""
+    work = Path.cwd()
+    run = read(work.parents[2] / "compute-run.json")
     require(
-        {p.name for p in work.iterdir()} == names.union(run["job"]["outputs"]),
+        digest(run) == reservation_sha256
+        and run["job"]["kind"] == "script"
+        and work.parent.name == run["attempt"]
+        and work.parents[2].name == run["run_id"],
+        "Unexpected script reservation",
+    )
+    _publish(run, work)
+
+
+def _publish(run: dict, work: Path) -> None:
+    job = run["job"]
+    primary = job["recipe" if job["kind"] == "recipe" else "entry_point"]
+    names = {spec["file"] for spec in (primary, *job["inputs"].values())}
+    require(
+        {p.name for p in work.iterdir()} == names.union(job["outputs"]),
         "Unexpected workspace files",
     )
+    attempt = work.parent
     write(attempt / "outputs.json", manifest(run, work))
     write(attempt / "receipt.json", receipt(run, attempt))
