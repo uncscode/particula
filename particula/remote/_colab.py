@@ -66,6 +66,21 @@ def _remote(run: dict) -> str:
     return f"/content/particula/{run['run_id']}/attempts/{run['attempt']}"
 
 
+def _read_release_marker(path: Path, binding: dict, status: dict) -> None:
+    """Keep marker faults separate from the validated runtime binding."""
+    try:
+        if not present(path):
+            return
+        require(read(path) == binding, "Changed release binding", "identity")
+    except OSError:
+        status["release_marker_error"] = "local_io"
+    except (ValueError, TypeError, ArithmeticError, RecursionError):
+        status["release_marker_error"] = "identity"
+    else:
+        status["release_requested"] = True
+    status["cleanup"] = "pending"
+
+
 def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
     require(
         bool(re.fullmatch("[a-f0-9]{64}", key)) and present(root / key),
@@ -122,17 +137,8 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         # The immutable binding precedes the mutable status update. Recover
         # in memory even when the workstation died between those writes.
         status["endpoint"] = endpoint
-        if (
-            status["owned"]
-            and status["cleanup"] != "released"
-            and present(attempt / "release.json")
-        ):
-            require(
-                read(attempt / "release.json") == binding,
-                "Changed release binding",
-                "identity",
-            )
-            status.update(release_requested=True, cleanup="pending")
+        if status["owned"] and status["cleanup"] != "released":
+            _read_release_marker(attempt / "release.json", binding, status)
     else:
         require(
             status["endpoint"] is None, "Missing runtime binding", "identity"
@@ -151,6 +157,8 @@ def _report(
     persist_recovery: bool = False,
     cli: Colab | None = None,
 ) -> dict:
+    if status.get("release_marker_error"):
+        return _status_failure(root, status)
     publishing = status["phase"] == "publishing"
     evidence_error = status.get("evidence_error")
     if publishing or status["retention"] == "verified_local":
@@ -176,6 +184,20 @@ def _report(
     elif outputs:
         evidence_error = evidence_error or "integrity"
 
+    _check_keep(cli, status, attempt, evidence_error)
+    if evidence_error:
+        status = {
+            **status,
+            "retention": "unverified",
+            "evidence_error": evidence_error,
+        }
+
+    return _reference(root, status)
+
+
+def _check_keep(
+    cli: Colab | None, status: dict, attempt: Path, evidence_error: str | None
+) -> None:
     # The last local readback may itself consume the remaining keep window.
     # Only a mutating action may act on that observation.
     if (
@@ -189,18 +211,11 @@ def _report(
     ):
         _attempt_release(cli, status)
         write(attempt / "status.json", status)
-    if evidence_error:
-        status = {
-            **status,
-            "retention": "unverified",
-            "evidence_error": evidence_error,
-        }
-
-    return _reference(root, status)
 
 
 def _status_failure(root: Path, status: dict) -> dict:
-    """Retain recovery instructions when a reserved update cannot be saved."""
+    """Keep recovery instructions for an unconfirmed local update."""
+    code = status.get("release_marker_error", "local_io")
     return _reference(
         root,
         {
@@ -212,11 +227,12 @@ def _status_failure(root: Path, status: dict) -> dict:
             "cleanup_error": status.get("cleanup_error"),
             "state": "unknown",
             "retention": "unverified",
-            "status_error": "local_io",
-            "release_intent_unconfirmed": status.get(
-                "release_intent_unconfirmed", False
+            "status_error": code,
+            "release_intent_unconfirmed": bool(
+                status.get("release_marker_error")
+                or status.get("release_intent_unconfirmed")
             ),
-            "error": "local_io",
+            "error": code,
         },
     )
 
@@ -760,6 +776,15 @@ def _control(root: Path, key: str, operation: str, args: dict) -> dict:
         recorded = True
         try:
             cli = Colab(run["profile"])
+            # A broken marker authorizes neither a keep nor an early stop.
+            # Explicit release and the approved cleanup cutoff stand alone.
+            if (
+                status.get("release_marker_error")
+                and operation != "release"
+                and time.time() < status["deadline"] - cli.profile["cleanup_s"]
+            ):
+                return _status_failure(root, status)
+            status.pop("release_marker_error", None)
             if operation == "release":
                 recorded = _request_release(cli, status, attempt)
             elif (

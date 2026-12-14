@@ -1464,7 +1464,19 @@ def test_journal_before_status(client, script, provider, monkeypatch, case):
     assert all(_events(provider, op) == log for op, log in calls.items())
 
 
-@pytest.mark.parametrize("failure", ["stopped", "stop", "all_writes", "marker"])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        "stopped",
+        "stop",
+        "all_writes",
+        "marker",
+        "read",
+        "probe",
+        "changed",
+        "cutoff",
+    ],
+)
 def test_release_intent(client, script, provider, monkeypatch, failure):
     """Reconcile a release across final status loss without restoring a keep."""
     status, attempt = _interrupt_publication(
@@ -1514,6 +1526,10 @@ def test_release_intent(client, script, provider, monkeypatch, failure):
     restarted = ComputeClient(client.root)
     if failure == "all_writes":
         assert _call(restarted, "release", **ids)["ok"]
+    if failure in ("read", "probe", "changed", "cutoff"):
+        _release_with_bad_marker(
+            restarted, ids, attempt, provider, monkeypatch, failure
+        )
     for _ in range(2):
         reply = _call(restarted, "reconcile", **ids)
         assert reply["ok"], reply
@@ -1530,6 +1546,94 @@ def test_release_intent(client, script, provider, monkeypatch, failure):
     )
     assert _events(provider, "download") == downloads
     assert len(_events(provider, "new")) == 1
+
+
+def _release_with_bad_marker(
+    client, ids, attempt, provider, monkeypatch, failure
+):
+    """A marker cannot replace a binding or block a new explicit release."""
+    marker = attempt / "release.json"
+    binding = attempt / "binding.json"
+    events = provider.parent / "events"
+    before = events.read_bytes()
+    if failure == "changed":
+        _edit(marker, endpoint="replacement")
+    else:
+        method = "open" if failure == "read" else "lstat"
+        original = getattr(Path, method)
+
+        def deny(path, *args, **kwargs):
+            if path == marker:
+                raise PermissionError("unprintable")
+            return original(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, method, deny)
+    for op in ("status", "reconcile"):
+        reply = _call(client, op, **ids)
+        assert reply["error"]["code"] == (
+            "identity" if failure == "changed" else "local_io"
+        )
+        ref = reply["result"]
+        assert _ids(ref) == ids and ref["release"] and ref["recovery"]
+        assert ref["owned"] and ref["possible_charges"]
+        assert ref["release_intent_unconfirmed"] and ref["cleanup"] == "pending"
+        assert "release command" in reply["error"]["message"]
+        assert "endpoint" not in ref
+    saved = binding.read_bytes()
+    _edit(binding, endpoint="replacement")
+    assert _call(client, "release", **ids)["error"]["code"] == "identity"
+    binding.write_bytes(saved)
+    wrong = {**ids, "attempt": "other"}
+    assert _call(client, "release", **wrong)["error"]["code"] == "not_found"
+    assert events.read_bytes() == before
+    if failure == "changed":
+        with monkeypatch.context() as patch:
+            patch.setenv("SCENARIO", "owner")
+            refused = _call(client, "release", **ids)
+            assert refused["error"]["code"] == "identity"
+            assert refused["result"]["possible_charges"]
+    assert _events(provider, "stop") == ["stop -s original"]
+    if failure == "cutoff":
+        monkeypatch.setattr(_colab.time, "time", lambda: ref["deadline"] - 60)
+        released = _call(client, "reconcile", **ids)
+    else:
+        released = _call(client, "release", **ids)
+    assert released["ok"] and released["result"]["cleanup"] == "released"
+    assert not released["result"]["possible_charges"]
+
+
+@pytest.mark.parametrize("collision", [True, False])
+def test_initial_copy_conflict(
+    client, script, provider, monkeypatch, collision
+):
+    """Separate atomic publication conflicts from other filesystem errors."""
+    link = Path.hardlink_to
+
+    def conflict(destination, target):
+        if destination.name == "copies.json":
+            if not collision:
+                raise PermissionError("unprintable")
+            destination.write_text("existing")
+        link(destination, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "hardlink_to", conflict)
+        reply = _submit(client, script, provider, keep_session=True)
+    code = "integrity" if collision else "local_io"
+    assert reply["error"]["code"] == code
+    ref = reply["result"]
+    assert ref.get("status_error") == (None if collision else "local_io")
+    assert ref["cleanup"] == "released" and ref["retention"] == "unverified"
+    assert _events(provider, "stop") == ["stop -s original"]
+    final = client.root / "colab" / ref["run_id"] / "copies.json"
+    downloads = _events(provider, "download")
+    recovered = _call(ComputeClient(client.root), "reconcile", **_ids(ref))
+    if collision:
+        assert recovered["error"]["code"] == code
+        assert final.read_text() == "existing"
+    else:
+        assert recovered["ok"] and final.exists()
+    assert _events(provider, "download") == downloads
 
 
 @pytest.mark.parametrize(

@@ -122,12 +122,12 @@ def _error(operation: str, code: str, message: str) -> dict:
 
 
 def _colab_response(operation: str, result: dict) -> dict:
-    if result.get("status_error") == "local_io":
+    if result.get("status_error") in ("local_io", "identity"):
         return {
             **_error(
                 operation,
-                "local_io",
-                "Release intent was not saved. Verify the original assignment "
+                result["status_error"],
+                "Release intent is unconfirmed. Check the original assignment "
                 "and repeat the returned release command before reconciling."
                 if result.get("release_intent_unconfirmed")
                 else "Local update failed. Reconcile the reserved attempt.",
