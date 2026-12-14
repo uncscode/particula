@@ -290,20 +290,30 @@ def _journal(run: dict, status: dict, manifest: dict) -> dict:
 
 def resume_journal(run: dict, status: dict, attempt: Path) -> None:
     """Recognize a committed export in memory before any remote recovery."""
-    if status["phase"] not in ("running", "exporting", "journaled"):
+    if status["phase"] not in (
+        "running",
+        "exporting",
+        "journaled",
+        "unpublished",
+    ):
         return
     staged = attempt / "copies.pending.json"
+    fallback = "journaled"
     try:
         # The receipt is moved last, just before the journal. Its presence
         # rules out a fresh download even if the journal has been deleted.
         if (
-            status["phase"] != "journaled"
-            and not present(staged)
+            status["phase"] in ("running", "exporting")
             and not present(attempt / "receipt.json")
+            and not present(staged)
         ):
             return
         checked = status.copy()
         _completion(run, checked, attempt)
+        # A bound terminal reply settles a lost SSH command independently
+        # of publication. Recheck it on every load before allowing teardown.
+        status.update(checked)
+        fallback = "unpublished"
         journal = read(staged)
         require(
             checked["phase"] == "exporting"
@@ -311,15 +321,23 @@ def resume_journal(run: dict, status: dict, attempt: Path) -> None:
             and journal["completion_sha256"] == checked["completion_sha256"],
             "Invalid publication journal",
         )
-    except (ValueError, TypeError, KeyError, ArithmeticError, RecursionError):
-        status.update(phase="journaled", evidence_error="integrity")
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        ArithmeticError,
+        RecursionError,
+        FileNotFoundError,
+        NotADirectoryError,
+        IsADirectoryError,
+    ):
+        status.update(phase=fallback, evidence_error="integrity")
     except OSError:
-        status.update(phase="journaled", evidence_error="local_io")
+        status.update(phase=fallback, evidence_error="local_io")
     else:
         # No success or retention claim until verify_local rechecks every
         # output, the receipt, and the exact journal against the manifest.
         status.update(
-            checked,
             phase="publishing",
             copies_sha256=digest(journal),
             journal=True,
