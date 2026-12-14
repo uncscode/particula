@@ -1,5 +1,6 @@
 """Exercise Windows recovery boundaries, including on POSIX test hosts."""
 
+import errno
 import json
 import ntpath
 import os
@@ -11,7 +12,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from particula.remote import ComputeClient, _local, _plan
+from particula.remote import ComputeClient, _local, _plan, _records
 from particula.remote import client as client_api
 from particula.remote._records import ComputeError
 from particula.remote.tests.local_test import _attempt, _ids, _submit
@@ -370,6 +371,90 @@ def test_windows_previous_markers(tmp_path, monkeypatch, native):
     monkeypatch.setattr(Path, "iterdir", Mock(side_effect=PermissionError))
     with pytest.raises(PermissionError):
         ComputeClient(selected)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX mode bits")
+@pytest.mark.parametrize("native", [False, True])
+@pytest.mark.parametrize("blocked", ["root", "run"])
+def test_store_scan_permission(tmp_path, monkeypatch, capsys, native, blocked):
+    """An unreadable store or unsearchable run must never look empty."""
+    from particula.remote.__main__ import main
+
+    child = tmp_path / "archive" / "child"
+    child.mkdir(parents=True)
+    alias = tmp_path / "alias"
+    alias.symlink_to(child, target_is_directory=True)
+    selected = alias / ".." / "runs"
+    previous = tmp_path / "runs"
+    client = ComputeClient(previous)
+    assert client.request("runs")["result"]["runs"] == []
+    assert not previous.exists()
+    run = previous / ("a" * 64)
+    run.mkdir(parents=True)
+    (run / "compute-run.json").touch()
+    denied = previous if blocked == "root" else run
+    _simulate_windows(monkeypatch, native)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("launch"))
+    denied.chmod(0)
+    try:
+        if os.access(denied, os.R_OK | os.X_OK):
+            pytest.skip("Account bypasses directory permissions")
+        reply = client.request("runs")
+        assert reply["error"]["code"] == "local_io" and "result" not in reply
+        assert str(tmp_path) not in json.dumps(reply)
+        with pytest.raises(PermissionError):
+            ComputeClient(selected)
+        for root, operation in ((previous, "runs"), (selected, "submit")):
+            monkeypatch.setattr(
+                sys, "argv", ["compute", operation, "--root", str(root)]
+            )
+            assert main() == 1
+            response = capsys.readouterr()
+            assert not response.err and str(tmp_path) not in response.out
+            assert json.loads(response.out)["error"]["code"] == "local_io"
+    finally:
+        denied.chmod(0o700)
+    assert not (child.parent / "runs").exists()
+    with pytest.raises(_plan.AmbiguousStoreError):
+        ComputeClient(selected)
+
+
+def test_run_marker_links(tmp_path, monkeypatch):
+    """Recognize a dangling run link or junction without probing children."""
+    link = tmp_path / ("a" * 64)
+    link.symlink_to("missing", target_is_directory=True)
+    assert list(_records.run_entries(tmp_path)) == [link]
+    monkeypatch.setattr(_records, "sys", SimpleNamespace(platform="win32"))
+    tag = 0xA0000003
+    monkeypatch.setattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", tag, raising=False)
+    junction = Mock()
+    junction.lstat.return_value = SimpleNamespace(
+        st_mode=stat.S_IFDIR, st_reparse_tag=tag
+    )
+    assert _records.has_run_marker(junction)
+
+
+@pytest.mark.parametrize("marker", ["", "compute-run.json", "attempts"])
+def test_store_marker_io_error(client, monkeypatch, marker):
+    """Propagate non-missing probe errors, including on the second marker."""
+    run = client.root / ("b" * 64)
+    run.mkdir(parents=True)
+    (client.root / ("a" * 64)).touch()
+    assert client.request("runs")["result"]["runs"] == []
+    lstat = Path.lstat
+
+    def fail(path):
+        if path == run / marker:
+            raise OSError(errno.EIO, "private failure", str(path))
+        return lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", fail)
+    reply = client.request("runs")
+    assert reply["error"]["code"] == "local_io" and "result" not in reply
+    assert "private failure" not in json.dumps(reply)
+    with pytest.raises(OSError) as error:
+        _plan._check_previous_store(client.root, client.root.parent)
+    assert error.value.errno == errno.EIO
 
 
 def test_windows_parent_strict_error(tmp_path, monkeypatch):

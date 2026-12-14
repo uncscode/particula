@@ -25,10 +25,10 @@ from particula.remote._records import (
     directory,
     exact,
     fingerprint,
-    has_run_marker,
     name,
     regular,
     require,
+    run_entries,
 )
 
 _ALLOW_MISSING = getattr(os.path, "ALLOW_MISSING", None)
@@ -92,10 +92,7 @@ def _check_previous_store(previous: Path, current: Path) -> None:
     if str(previous) == str(current):
         return
     try:
-        retained = any(
-            re.fullmatch("[0-9a-f]{64}", entry.name) and has_run_marker(entry)
-            for entry in previous.iterdir()
-        )
+        retained = any(run_entries(previous))
     except (FileNotFoundError, NotADirectoryError):
         return
     if retained:
