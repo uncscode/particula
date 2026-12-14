@@ -1,13 +1,33 @@
 """Private child process for one explicitly authorized local attempt."""
 
-import runpy
+import builtins
 import sys
+from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from types import ModuleType
 
 from particula.recipes import run_simulation
 from particula.remote._evidence import manifest, receipt, summary
 from particula.remote._plan import plan
 from particula.remote._records import digest, read, require, write
+
+
+def _run_script(entry: Path, arguments: list[str]) -> None:
+    """Keep the script's main module installed through interpreter shutdown."""
+    filename = str(entry)
+    module = ModuleType("__main__")
+    module.__dict__.update(
+        __file__=filename,
+        __cached__=None,
+        __loader__=SourceFileLoader("__main__", filename),
+        __builtins__=builtins,
+    )
+    # Late writers can import __main__ or look up classes by module name.
+    # This process owns one script, so never restore the bootstrap module.
+    sys.modules["__main__"] = module
+    sys.argv = [filename, *arguments]
+    code = compile(entry.read_bytes(), filename, "exec", dont_inherit=True)
+    exec(code, module.__dict__)  # noqa: S102 - explicitly trusted script
 
 
 def main(approved: str, trusted: bool) -> None:
@@ -26,10 +46,7 @@ def main(approved: str, trusted: bool) -> None:
     job = run["job"]
     if job["kind"] == "script":
         require(trusted, "Script execution requires explicit trust")
-        sys.argv = [str(work / job["entry_point"]["file"]), *job["arguments"]]
-        # Let Python handle SystemExit, non-daemon threads and exit handlers.
-        # The supervisor starts the finalizer only after a zero process exit.
-        runpy.run_path(sys.argv[0], run_name="__main__")
+        _run_script(work / job["entry_point"]["file"], job["arguments"])
         return
 
     run_simulation(
