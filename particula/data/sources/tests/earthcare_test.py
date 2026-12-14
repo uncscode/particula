@@ -111,6 +111,32 @@ def test_no_pair(monkeypatch, other):
     assert sources.search_earthcare(START, END, bbox=BOX) == []
 
 
+def test_equivalent_sensing_times(monkeypatch):
+    """Match both UTC endpoints regardless of precision or offset."""
+    target = item(TC)
+    target["properties"].update(
+        start_datetime="2025-10-30T21:29:56Z",
+        end_datetime="2025-10-30T15:41:43.123456-06:00",
+    )
+    extinction = item(EBD)
+    extinction["properties"]["end_datetime"] = "2025-10-30T21:41:43.123456Z"
+    catalog(monkeypatch, target, extinction)
+    (result,) = sources.search_earthcare(START, END, bbox=BOX)
+    assert result.start == "2025-10-30T21:29:56.000Z"
+    assert result.end == "2025-10-30T21:41:43.123456Z"
+    assert sources.EarthcarePair.from_dict(asdict(result)) == result
+
+
+@pytest.mark.parametrize("endpoint", ["start_datetime", "end_datetime"])
+def test_distinct_sensing_times(monkeypatch, endpoint):
+    """A real subsecond difference at either endpoint prevents pairing."""
+    target = item(TC)
+    props = target["properties"]
+    props[endpoint] = props[endpoint].replace(".000Z", ".000001Z")
+    catalog(monkeypatch, item(EBD), target)
+    assert sources.search_earthcare(START, END, bbox=BOX) == []
+
+
 def test_reject_wrong_origin_and_loop(monkeypatch):
     """Reject swapped download origins and repeated pagination."""
     wrong = item(EBD)
