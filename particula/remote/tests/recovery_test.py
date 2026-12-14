@@ -1,5 +1,6 @@
 """Guard isolated launch, durable recovery and concurrent local copies."""
 
+import ctypes
 import errno
 import json
 import os
@@ -9,6 +10,7 @@ import venv
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
+from types import SimpleNamespace
 
 import pytest
 
@@ -27,7 +29,17 @@ from particula.remote.tests.local_test import (
 
 def test_parent_relative_interpreter(client, recipe):
     """A real ../venv/bin/python invocation must agree with the CLI path."""
-    executable = os.path.relpath(sys.executable, recipe.parent)
+    # Windows resolves the executable against the caller's cwd and the
+    # interpreter and pytest temp directory may be on different drives.
+    if os.name == "nt":
+        executable = str(
+            Path(sys.executable).parent
+            / ".."
+            / Path(sys.executable).parent.name
+            / Path(sys.executable).name
+        )
+    else:
+        executable = os.path.relpath(sys.executable, recipe.parent)
     assert ".." in Path(executable).parts
     code = """
 import json, sys
@@ -172,14 +184,20 @@ def test_concurrent_first_fetch(client, script, monkeypatch):
     assert replies[0]["ok"] and replies[0] == replies[1]
 
 
-@pytest.mark.parametrize("fault", [errno.ENOTEMPTY, errno.EACCES])
-def test_fetch_rename_error(client, script, monkeypatch, fault):
+@pytest.mark.parametrize(
+    ("fault", "value"),
+    [
+        (errno.ENOTEMPTY, b"corrupt"),
+        (errno.ENOTEMPTY, b"\xff"),
+        (errno.EACCES, b"10.0"),
+    ],
+)
+def test_fetch_rename_error(client, script, monkeypatch, fault, value):
     """A competing copy must be verified. Other I/O errors must propagate."""
     ref = _submit(client, script)
 
     def race(path, target):
         target.mkdir()
-        value = b"corrupt" if fault == errno.ENOTEMPTY else b"10.0"
         (target / "result.txt").write_bytes(value)
         raise OSError(fault, "rename failed")
 
@@ -204,3 +222,138 @@ def test_script_text_encoding(client, script, suffix):
     valid = suffix == "€".encode()
     assert ref["state"] == ("succeeded" if valid else "failed")
     assert client.request("fetch", **_ids(ref))["ok"] == valid
+
+
+def test_clock_rollback(client, script, monkeypatch):
+    """A backwards UTC step must not invalidate a completed attempt."""
+    start = "2026-12-13T23:00:00.500000+00:00"
+    clock = iter([start, "2026-12-13T22:59:59+00:00"])
+    monkeypatch.setattr(_local, "_now", clock.__next__)
+    ref = _submit(client, script)
+    assert ref["state"] == "succeeded"
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["finished_at"] == status["started_at"] == start
+    assert status["elapsed_s"] > 0
+    assert _submit(client, script) == ref
+    assert client.request("fetch", **_ids(ref))["ok"]
+
+
+def test_terminal_publication_failure(client, script, monkeypatch):
+    """A completed run without durable final status stays unknown."""
+    replace = Path.replace
+
+    def fail_terminal(path, target):
+        if target.name == "status.json" and target.exists():
+            assert json.loads(path.read_bytes())["state"] == "succeeded"
+            raise OSError(errno.ENOSPC, "full store")
+        return replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", fail_terminal)
+    options = {"job": script, "trust_script": True}
+    rejected = client.request("submit", **options, plan_sha256="stale")
+    assert rejected["error"]["code"] == "stale_plan"
+    assert "result" not in rejected and not client.root.exists()
+
+    options["plan_sha256"] = approval(client, script)
+    response = client.request("submit", **options)
+    assert not response["ok"] and response["error"]["code"] == "local_io"
+    ref = response["result"]
+    assert ref["state"] == "unknown"
+    ids = _ids(ref)
+    attempt = _attempt(client, ref)
+    assert (attempt / "receipt.json").is_file()
+    assert (attempt / "work/result.txt").read_text() == "10.0"
+    assert (
+        json.loads((attempt / "status.json").read_bytes())["state"] == "unknown"
+    )
+    recovered = client.request("lookup", submission_id="private-001")
+    assert _ids(recovered["result"]) == ids
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    repeated = client.request("submit", **options)
+    assert not repeated["ok"] and repeated["error"]["code"] == "unknown"
+    duplicate = repeated["result"]
+    assert _ids(duplicate) == ids and duplicate["state"] == "unknown"
+    assert client.request("status", **ids)["result"]["state"] == "unknown"
+    assert client.request("fetch", **ids)["error"]["code"] == "unavailable"
+
+
+def test_damaged_text_copy(client, script, monkeypatch):
+    """Classify damaged copy contents separately from actual read errors."""
+    ref = _submit(client, script)
+    ids = _ids(ref)
+    assert client.request("fetch", **ids)["ok"]
+    folder = client.root / ref["run_id"] / "copies" / ref["attempt"]
+    output = folder / "result.txt"
+    original = output.read_bytes()
+    output.write_bytes(b"\xff")
+    assert client.request("fetch", **ids)["error"]["code"] == "integrity"
+    output.unlink()
+    assert client.request("fetch", **ids)["error"]["code"] == "integrity"
+    output.write_bytes(original)
+    original_open = Path.open
+
+    def deny(path, *args, **kwargs):
+        if path == output:
+            raise PermissionError(errno.EACCES, "cannot read copy")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", deny)
+    assert client.request("fetch", **ids)["error"]["code"] == "local_io"
+
+
+@pytest.mark.parametrize("filename", ["scale.py", "value.txt"])
+def test_invalid_input_encoding(client, script, filename):
+    """Invalid source and text input bytes never reserve an attempt."""
+    job = json.loads(script.read_bytes())
+    path = script.parent / "files" / filename
+    path.write_bytes(b"\xff")
+    if filename == "scale.py":
+        job["entry_point"] = spec(path, "python")
+    else:
+        job["inputs"]["value"] = spec(path, "text")
+    script.write_text(json.dumps(job))
+    response = client.request(
+        "submit", job=script, plan_sha256="unused", trust_script=True
+    )
+    assert response["error"]["code"] == "invalid"
+    assert "result" not in response and not client.root.exists()
+
+
+def test_account_without_geteuid(client, monkeypatch):
+    """Simulate the Windows account API in a stripped child environment."""
+
+    def get_account(kind, buffer, size):
+        assert kind == 2
+        buffer.value = "DOMAIN\\operator"
+        return 1
+
+    dll = SimpleNamespace(GetUserNameExW=get_account)
+    monkeypatch.delattr(os, "geteuid", raising=False)
+    monkeypatch.setitem(sys.modules, "pwd", None)
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **kw: dll, raising=False)
+    keys = ("LOGNAME", "USER", "LNAME", "USERNAME")
+    for key in keys:
+        monkeypatch.setenv(key, "not-the-account")
+    parent = _plan.identity(client.root)
+    for key in keys:
+        monkeypatch.delenv(key)
+    assert parent == _plan.identity(client.root)
+    assert parent["owner"] == "DOMAIN\\operator"
+
+
+def test_preflight_rejects_different_owner(client, script, monkeypatch):
+    """Compare the child OS identity before publishing a reservation."""
+    identity = _plan.identity(client.root)
+    monkeypatch.setattr(
+        _plan,
+        "identity",
+        lambda root: {**identity, "owner": "different-account"},
+    )
+    result = client.request(
+        "submit",
+        job=script,
+        plan_sha256=approval(client, script),
+        trust_script=True,
+    )
+    assert result["error"]["code"] == "identity"
+    assert "result" not in result and not client.root.exists()

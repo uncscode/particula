@@ -133,9 +133,11 @@ class ComputeClient:
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
-            error. A failed attempt includes its durable reference.
+            error. A failed attempt or final status write error includes
+            the reserved attempt reference.
             A rejection before reservation creates no attempt.
-            An unknown state indicates a reservation without a final result.
+            Submit reports an error for an unknown attempt. Lookup and
+            status remain available to inspect the reservation.
         """
         try:
             require(
@@ -152,13 +154,16 @@ class ComputeClient:
                 "Invalid operation arguments",
             )
             result = _dispatch(self.root, operation, options)
-            if operation == "submit" and result["state"] == "failed":
+            if operation == "submit" and result["error"] is not None:
+                message = "Attempt failed. Inspect logs."
+                if result["state"] == "unknown":
+                    message = (
+                        "Final status could not be saved. State unknown."
+                        if result["error"] == "local_io"
+                        else "Attempt state unknown. Check status."
+                    )
                 return {
-                    **_error(
-                        operation,
-                        result["error"],
-                        "Attempt failed. Inspect logs.",
-                    ),
+                    **_error(operation, result["error"], message),
                     "result": result,
                 }
             return {

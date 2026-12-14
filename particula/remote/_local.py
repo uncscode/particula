@@ -215,8 +215,11 @@ def _isolated(run: dict, action: str, *args: str, **options) -> int:
 def _preflight(run: dict) -> None:
     """Verify the isolated base runtime without importing submitted code."""
     check = (
-        "from particula.remote._plan import environment\n"
+        "from pathlib import Path\n"
+        "from particula.remote._plan import environment, identity\n"
         "from particula.remote._records import digest\n"
+        "if digest(identity(Path(sys.argv[3]).resolve())) != sys.argv[4]:\n"
+        "    sys.exit(2)\n"
         "sys.exit(digest(environment()) != sys.argv[2])"
     )
     try:
@@ -224,6 +227,8 @@ def _preflight(run: dict) -> None:
             run,
             check,
             digest(run["environment"]),
+            run["identity"]["endpoint"],
+            digest(run["identity"]),
             stdout=subprocess.DEVNULL,
             timeout=60,
         )
@@ -231,6 +236,7 @@ def _preflight(run: dict) -> None:
         raise ComputeError(
             "environment", "Cannot start isolated Python"
         ) from error
+    require(code != 2, "Isolated local identity changed", "identity")
     require(
         code == 0,
         "Isolated Python needs matching Particula base dependencies. "
@@ -269,8 +275,17 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
         status["error"] = error.code
     except OSError:
         status["error"] = "local_io"
-    status.update(finished_at=_now(), elapsed_s=time.monotonic() - start)
-    write(attempt / "status.json", status)
+    # Wall time can move backwards. Only the monotonic clock measures work.
+    finished = max(_timestamp(status["started_at"]), _timestamp(_now()))
+    status.update(
+        finished_at=finished.isoformat(), elapsed_s=time.monotonic() - start
+    )
+    try:
+        write(attempt / "status.json", status)
+    except OSError:
+        # The atomic replacement failed. Keep the original unknown reservation
+        # authoritative even if the child left a complete receipt.
+        return {"state": "unknown", "error": "local_io"}
     return status
 
 
@@ -328,8 +343,29 @@ def _submission(run: dict, status: dict) -> dict:
     return {
         **reference(run),
         "state": status["state"],
-        "error": status.get("error"),
+        "error": status.get(
+            "error", "unknown" if status["state"] == "unknown" else None
+        ),
     }
+
+
+def _verify_copy(run: dict, folder: Path, expected: dict) -> None:
+    """Verify staged and published copies, preserving unrelated I/O errors."""
+    try:
+        actual = manifest(run, folder)
+        count = len(list(folder.iterdir()))
+    except (
+        ComputeError,
+        UnicodeDecodeError,
+        FileNotFoundError,
+        NotADirectoryError,
+    ) as error:
+        raise ComputeError("integrity", "Corrupt copy") from error
+    require(
+        actual == expected and count == len(expected["files"]),
+        "Corrupt copy",
+        "integrity",
+    )
 
 
 def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
@@ -341,11 +377,7 @@ def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
             for entry in expected["files"]:
                 src = regular(attempt / "work" / name(entry["path"]))
                 shutil.copyfile(src, Path(temp) / src.name)
-            require(
-                manifest(run, Path(temp)) == expected,
-                "Corrupt copy",
-                "integrity",
-            )
+            _verify_copy(run, Path(temp), expected)
             try:
                 Path(temp).rename(destination)
             except OSError as error:
@@ -353,12 +385,7 @@ def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
                 # destination below exactly as for any pre-existing copy.
                 if error.errno not in (errno.ENOTEMPTY, errno.EEXIST):
                     raise
-    require(
-        manifest(run, destination) == expected
-        and len(list(destination.iterdir())) == len(expected["files"]),
-        "Corrupt copy",
-        "integrity",
-    )
+    _verify_copy(run, destination, expected)
     return record_copies(run, path, expected, fetched=True)
 
 
