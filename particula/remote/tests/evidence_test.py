@@ -1,6 +1,7 @@
 """Re-qualify locally rehashed archives against the approved scientific input."""
 
 import errno
+import io
 import json
 import os
 import zipfile
@@ -197,7 +198,9 @@ def _damage_archive(path, fault):
     from particula.recipes.tests.aerosol_test import _change_encoding
 
     member = "manifest.json"
-    if fault == "manifest":
+    if fault == "truncated":
+        path.write_bytes(b"PK")
+    elif fault == "manifest":
         with ZipFile(path) as archive:
             manifest = json.loads(archive.read(member))
         with ZipFile(path, "w") as archive:
@@ -247,7 +250,15 @@ def _damage_archive(path, fault):
 
 
 @pytest.mark.parametrize(
-    "fault", [*_STREAM_FAULTS, "encrypted", "method", "version", "manifest"]
+    "fault",
+    [
+        *_STREAM_FAULTS,
+        "encrypted",
+        "method",
+        "version",
+        "manifest",
+        "truncated",
+    ],
 )
 def test_malformed_history_recovery(client, recipe, fault):
     """Fresh hashes cannot qualify an unreadable or malformed analysis."""
@@ -337,6 +348,51 @@ def test_evidence_permissions(client, recipe, monkeypatch):
     assert client.request("fetch", **_ids(ref))["ok"]
 
 
+@pytest.mark.parametrize("operation", ["seek", "read"])
+def test_zip_io_error(client, recipe, monkeypatch, operation):
+    """ZIP directory reads may fail even after the sequential hash passes."""
+    ref = _submit(client, recipe)
+    history = _attempt(client, ref) / "work/history.analysis"
+    original = io.open
+
+    class FaultyFile:
+        at_end_record = False
+
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.stream.close()
+
+        def __getattr__(self, key):
+            return getattr(self.stream, key)
+
+        def seek(self, offset, whence=0):
+            self.at_end_record = (offset, whence) == (-22, os.SEEK_END)
+            if self.at_end_record and operation == "seek":
+                raise OSError(errno.EIO, "private seek failure", str(history))
+            return self.stream.seek(offset, whence)
+
+        def read(self, size=-1):
+            if self.at_end_record and operation == "read":
+                raise OSError(errno.EIO, "private read failure", str(history))
+            return self.stream.read(size)
+
+    def faulty_open(path, *args, **kwargs):
+        stream = original(path, *args, **kwargs)
+        return FaultyFile(stream) if str(path) == str(history) else stream
+
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    with monkeypatch.context() as patch:
+        patch.setattr(io, "open", faulty_open)
+        _check_read_failure(client, recipe, ref)
+    assert _submit(client, recipe) == ref
+    assert client.request("fetch", **_ids(ref))["ok"]
+
+
 def test_evidence_stat_errors(client, recipe, monkeypatch):
     """Path predicates can hide I/O errors on Python 3.14."""
     ref = _submit(client, recipe)
@@ -405,6 +461,7 @@ def test_unrelated_runtime_error(monkeypatch, tmp_path):
         raise RuntimeError("application failure")
 
     monkeypatch.setattr(_evidence, "load_analysis", error)
+    (tmp_path / "history.analysis").touch()
     with pytest.raises(RuntimeError, match="application failure"):
         _evidence.summary({}, tmp_path)
 
