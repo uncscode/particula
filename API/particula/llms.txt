@@ -80,6 +80,7 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.particles`
 - `particula.plotting`
 - `particula.recipes`
+- `particula.remote`
 - `particula.runnable`
 - `particula.util`
 
@@ -218996,6 +218997,1062 @@ Execute a fixed-step native CPU simulation and reopen its analysis.
 - `OSError` — If an input or output file cannot be accessed.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L317)
+
+---
+
+# particula.remote
+
+*module*
+
+Local, offline Compute client for Particula jobs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__init__.py#L1-L1)
+
+## particula.remote.ComputeClient
+
+*class*
+
+```python
+class ComputeClient
+```
+
+Re-exported from: `particula.remote.client`
+
+Plan, submit and inspect local jobs using versioned JSON responses.
+
+A store belongs to one local OS account and machine. Keep the store
+private and retain it for as long as submission recovery is needed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L112-L197)
+
+### particula.remote.ComputeClient.root
+
+*attribute* · *instance attribute*
+
+```python
+root = resolve_store(root)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L129-L129)
+
+### particula.remote.ComputeClient.__init__
+
+*method*
+
+```python
+def __init__(root: str | Path = DEFAULT_ROOT)
+```
+
+Select a run store without creating it.
+
+**Parameters**
+
+- `root` (`str | Path`) (default: `DEFAULT_ROOT`) — Local store path, resolved relative to the caller.
+
+**Raises**
+
+- `OSError` — The store path cannot be resolved, for example
+because of a symlink loop.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L119-L129)
+
+### particula.remote.ComputeClient.request
+
+*method*
+
+```python
+def request(operation: str, *, target: str = 'local', **options: object) -> dict
+```
+
+Perform one operation synchronously.
+
+**Parameters**
+
+- `operation` (`str`) — See the supported list returned by 'capabilities'.
+- `target` (`str`) (default: `'local'`) — Only 'local' is supported.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Logs accepts limit in bytes (1 to 65536, default 4096).
+
+**Returns**
+
+- (`dict`) — Version 1 envelope with ok, operation and result or structured
+- (`dict`) — error. A failed attempt or final status write error includes
+- (`dict`) — the reserved attempt reference.
+- (`dict`) — A rejection before reservation creates no attempt.
+- (`dict`) — Submit reports an error for an unknown attempt. Lookup and
+- (`dict`) — status remain available to inspect the reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L131-L197)
+
+**Modules**
+
+- `particula.remote.__main__`
+- `particula.remote._evidence`
+- `particula.remote._local`
+- `particula.remote._plan`
+- `particula.remote._records`
+- `particula.remote._runner`
+- `particula.remote.client`
+
+---
+
+# particula.remote.__main__
+
+*module*
+
+Command-line adapter for the offline Compute client.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L1-L1)
+
+## particula.remote.__main__._Parser
+
+*class*
+
+```python
+class _Parser(argparse.ArgumentParser)
+```
+
+Bases: `argparse.ArgumentParser`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L17-L19)
+
+### particula.remote.__main__._Parser.error
+
+*method*
+
+```python
+def error(message: str) -> Never
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L18-L19)
+
+## particula.remote.__main__.main
+
+*function*
+
+```python
+def main() -> int
+```
+
+Print one v1 JSON response and return nonzero on failure.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L22-L54)
+
+---
+
+# particula.remote._evidence
+
+*module*
+
+Reconstruct expected evidence independently of manifest-provided paths.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L1-L1)
+
+## particula.remote._evidence._ARCHIVE_ERRORS
+
+*attribute* · *module attribute*
+
+```python
+_ARCHIVE_ERRORS: tuple[type[Exception], ...] = (zlib.error, NotImplementedError, AttributeError, IndexError, OverflowError, RecursionError)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L26-L33)
+
+## particula.remote._evidence._initial_record
+
+*function*
+
+```python
+def _initial_record(run: dict, work: Path) -> Recorder
+```
+
+Reconstruct the first row from the approved staged bytes only.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L53-L63)
+
+## particula.remote._evidence._metadata
+
+*function*
+
+```python
+def _metadata(run: dict, initial: Recorder) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L66-L87)
+
+## particula.remote._evidence.identifiers
+
+*function*
+
+```python
+def identifiers(run: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L46-L50)
+
+## particula.remote._evidence.manifest
+
+*function*
+
+```python
+def manifest(run: dict, work: Path) -> dict
+```
+
+Build from declared names, never from untrusted manifest entries.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L138-L169)
+
+## particula.remote._evidence.receipt
+
+*function*
+
+```python
+def receipt(run: dict, attempt: Path) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L172-L184)
+
+## particula.remote._evidence.record_copies
+
+*function*
+
+```python
+def record_copies(run: dict, path: Path, manifest_data: dict, *, fetched: bool) -> dict
+```
+
+Keep a complete snapshot of observed local locations by hash.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L215-L234)
+
+## particula.remote._evidence.summary
+
+*function*
+
+```python
+def summary(run: dict, work: Path) -> dict
+```
+
+Check native v2 provenance, sampling, initial values and air volume.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L90-L135)
+
+## particula.remote._evidence.verify
+
+*function*
+
+```python
+def verify(run: dict, attempt: Path) -> dict
+```
+
+Recheck the closed outputs and every required success field.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L187-L212)
+
+---
+
+# particula.remote._local
+
+*module*
+
+Durable local admission, foreground supervision and verified retrieval.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L1-L1)
+
+## particula.remote._local._BOOTSTRAP
+
+*attribute* · *module attribute*
+
+```python
+_BOOTSTRAP = '\nimport importlib.util, sys\nimport numpy, scipy, typing_extensions, yaml\nspec = importlib.util.spec_from_file_location("particula", sys.argv[1])\npackage = importlib.util.module_from_spec(spec)\nsys.modules["particula"] = package\nspec.loader.exec_module(package)\nfrom particula.remote._runner import finalize_script, main\n'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L181-L189)
+
+## particula.remote._local._existing
+
+*function*
+
+```python
+def _existing(root: Path, run: dict, job: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L347-L355)
+
+## particula.remote._local._fetch
+
+*function*
+
+```python
+def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L387-L405)
+
+## particula.remote._local._finalize_script
+
+*function*
+
+```python
+def _finalize_script(run: dict, attempt: Path) -> None
+```
+
+Run the installed receipt writer after the timed script has exited.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L262-L272)
+
+## particula.remote._local._initial
+
+*function*
+
+```python
+def _initial(run: dict, started: str) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L79-L95)
+
+## particula.remote._local._isolated
+
+*function*
+
+```python
+def _isolated(run: dict, action: str, *args: str, **options) -> int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L192-L213)
+
+## particula.remote._local._launch
+
+*function*
+
+```python
+def _launch(run: dict, attempt: Path, trusted: bool) -> int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L249-L259)
+
+## particula.remote._local._now
+
+*function*
+
+```python
+def _now() -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L33-L34)
+
+## particula.remote._local._preflight
+
+*function*
+
+```python
+def _preflight(run: dict) -> None
+```
+
+Verify the isolated base runtime without importing submitted code.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L216-L246)
+
+## particula.remote._local._reserve
+
+*function*
+
+```python
+def _reserve(root: Path, run: dict, files: Path) -> bool
+```
+
+Publish a nonempty run directory once, even with concurrent clients.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L149-L176)
+
+## particula.remote._local._status
+
+*function*
+
+```python
+def _status(run: dict, attempt: Path) -> dict
+```
+
+Accept only states the supervisor can publish for this reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L118-L146)
+
+## particula.remote._local._submission
+
+*function*
+
+```python
+def _submission(run: dict, status: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L358-L365)
+
+## particula.remote._local._supervise
+
+*function*
+
+```python
+def _supervise(run: dict, path: Path, trusted: bool) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L275-L305)
+
+## particula.remote._local._timestamp
+
+*function*
+
+```python
+def _timestamp(value: str) -> datetime
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L98-L104)
+
+## particula.remote._local._valid_failure
+
+*function*
+
+```python
+def _valid_failure(error: str, code: int | None) -> bool
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L107-L115)
+
+## particula.remote._local._verify_copy
+
+*function*
+
+```python
+def _verify_copy(run: dict, folder: Path, expected: dict) -> None
+```
+
+Verify staged and published copies, preserving unrelated I/O errors.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L368-L384)
+
+## particula.remote._local.inspect_attempt
+
+*function*
+
+```python
+def inspect_attempt(root: Path, run: dict, attempt_id: str, operation: str, limit: int = 4096) -> dict
+```
+
+Never act on an implicit latest attempt or an unchecked manifest.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L408-L434)
+
+## particula.remote._local.lookup
+
+*function*
+
+```python
+def lookup(root: Path, key: str) -> dict
+```
+
+Read an immutable reservation without creating a directory or index.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L43-L67)
+
+## particula.remote._local.reference
+
+*function*
+
+```python
+def reference(run: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L70-L76)
+
+## particula.remote._local.run_id
+
+*function*
+
+```python
+def run_id(submission_id: str) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L37-L40)
+
+## particula.remote._local.submit
+
+*function*
+
+```python
+def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict
+```
+
+Atomically reserve before launch and never retry uncertain work.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L308-L344)
+
+---
+
+# particula.remote._plan
+
+*module*
+
+Resolve a closed, local-only v1 job before copying or launching it.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L1-L1)
+
+## particula.remote._plan.BACKENDS
+
+*attribute* · *module attribute*
+
+```python
+BACKENDS = {'numpy': 'cpu_native', 'cpu_native': 'cpu_native'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L34-L34)
+
+## particula.remote._plan.PACKAGE
+
+*attribute* · *module attribute*
+
+```python
+PACKAGE = Path(particula.__file__).resolve().parent
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L33-L33)
+
+## particula.remote._plan._ALLOW_MISSING
+
+*attribute* · *module attribute*
+
+```python
+_ALLOW_MISSING = getattr(os.path, 'ALLOW_MISSING', None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L32-L32)
+
+## particula.remote._plan._SECRET
+
+*attribute* · *module attribute*
+
+```python
+_SECRET = re.compile('(?i)private key-----|password|secret|api[_-]?key|token|credential|bearer |://|gh[pousr]_|AKIA[A-Z0-9]{16}')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L41-L44)
+
+## particula.remote._plan._SUFFIXES
+
+*attribute* · *module attribute*
+
+```python
+_SUFFIXES = {'simulation': ('.json'), 'aerosol': ('.aerosol'), 'python': ('.py'), 'text': ('.txt', '.csv', '.json')}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L35-L40)
+
+## particula.remote._plan._file
+
+*function*
+
+```python
+def _file(files: Path, spec: dict, role: str) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L184-L204)
+
+## particula.remote._plan._owner
+
+*function*
+
+```python
+def _owner() -> str
+```
+
+Read the effective account without trusting environment variables.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L95-L119)
+
+## particula.remote._plan._public
+
+*function*
+
+```python
+def _public(text: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L175-L181)
+
+## particula.remote._plan._recipe
+
+*function*
+
+```python
+def _recipe(job: dict, files: Path) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L258-L283)
+
+## particula.remote._plan._recipe_error
+
+*function*
+
+```python
+def _recipe_error(error: ValueError) -> ComputeError
+```
+
+Translate known resolver fields without echoing submitted content.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L207-L255)
+
+## particula.remote._plan._script
+
+*function*
+
+```python
+def _script(job: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L286-L310)
+
+## particula.remote._plan._validate
+
+*function*
+
+```python
+def _validate(job: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L313-L346)
+
+## particula.remote._plan._wheel_hash
+
+*function*
+
+```python
+def _wheel_hash() -> str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L141-L153)
+
+## particula.remote._plan.bundle
+
+*function*
+
+```python
+def bundle(job: dict, files: Path, root: Path) -> list[dict]
+```
+
+Check declared bytes independently of the current runtime.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L349-L374)
+
+## particula.remote._plan.check_store
+
+*function*
+
+```python
+def check_store(root: Path, files: Path | None = None) -> None
+```
+
+Recheck the bound endpoint before accessing a local reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L84-L92)
+
+## particula.remote._plan.environment
+
+*function*
+
+```python
+def environment() -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L156-L172)
+
+## particula.remote._plan.identity
+
+*function*
+
+```python
+def identity(root: Path) -> dict
+```
+
+Scope recovery to the same machine, OS user and resolved store.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L122-L129)
+
+## particula.remote._plan.pins
+
+*function*
+
+```python
+def pins() -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L132-L138)
+
+## particula.remote._plan.plan
+
+*function*
+
+```python
+def plan(job: dict, files: Path, root: Path) -> dict
+```
+
+Resolve only explicitly bound files. Never invoke the submitted code.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L377-L395)
+
+## particula.remote._plan.resolve_store
+
+*function*
+
+```python
+def resolve_store(root: str | Path) -> Path
+```
+
+Allow a new store without suppressing symlink loops or access errors.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L47-L81)
+
+---
+
+# particula.remote._records
+
+*module*
+
+Strict local JSON records, file identities and atomic publication.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L1-L1)
+
+## particula.remote._records.VERSION
+
+*attribute* · *module attribute*
+
+```python
+VERSION = '1'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L11-L11)
+
+## particula.remote._records.ComputeError
+
+*class*
+
+```python
+class ComputeError(ValueError)
+```
+
+Bases: `ValueError`
+
+Carry a stable protocol code alongside an operator-facing message.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L14-L19)
+
+### particula.remote._records.ComputeError.code
+
+*attribute* · *instance attribute*
+
+```python
+code = code
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L19-L19)
+
+### particula.remote._records.ComputeError.__init__
+
+*method*
+
+```python
+def __init__(code: str, message: str)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L17-L19)
+
+## particula.remote._records.digest
+
+*function*
+
+```python
+def digest(value: object) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L48-L49)
+
+## particula.remote._records.directory
+
+*function*
+
+```python
+def directory(path: Path) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L57-L59)
+
+## particula.remote._records.exact
+
+*function*
+
+```python
+def exact(value: dict, *fields: str) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L27-L31)
+
+## particula.remote._records.fingerprint
+
+*function*
+
+```python
+def fingerprint(path: Path) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L62-L67)
+
+## particula.remote._records.name
+
+*function*
+
+```python
+def name(value: str) -> str
+```
+
+Restrict local names to a single portable path component.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L34-L45)
+
+## particula.remote._records.read
+
+*function*
+
+```python
+def read(path: Path) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L70-L80)
+
+## particula.remote._records.regular
+
+*function*
+
+```python
+def regular(path: Path) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L52-L54)
+
+## particula.remote._records.require
+
+*function*
+
+```python
+def require(condition: bool, message: str, code: str = 'invalid') -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L22-L24)
+
+## particula.remote._records.write
+
+*function*
+
+```python
+def write(path: Path, record: dict) -> None
+```
+
+Publish a complete record in the destination filesystem.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L83-L95)
+
+---
+
+# particula.remote._runner
+
+*module*
+
+Private child process for one explicitly authorized local attempt.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L1-L1)
+
+## particula.remote._runner._publish
+
+*function*
+
+```python
+def _publish(run: dict, work: Path) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L77-L87)
+
+## particula.remote._runner._run_script
+
+*function*
+
+```python
+def _run_script(entry: Path, arguments: list[str]) -> None
+```
+
+Keep the script's main module installed through interpreter shutdown.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L15-L30)
+
+## particula.remote._runner.finalize_script
+
+*function*
+
+```python
+def finalize_script(reservation_sha256: str) -> None
+```
+
+Publish final script outputs without importing or running it again.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L63-L74)
+
+## particula.remote._runner.main
+
+*function*
+
+```python
+def main(approved: str, trusted: bool) -> None
+```
+
+Recompute from staged bytes before invoking any workload.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L33-L60)
+
+---
+
+# particula.remote.client
+
+*module*
+
+Shared Python and CLI operations for the private local target.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L1-L1)
+
+## particula.remote.client.DEFAULT_ROOT
+
+*attribute* · *module attribute*
+
+```python
+DEFAULT_ROOT = '.artifacts/remote-compute'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L16-L16)
+
+## particula.remote.client.RESERVED
+
+*attribute* · *module attribute*
+
+```python
+RESERVED = ('validate', 'upload', 'queue', 'sessions', 'analyze', 'cancel', 'retry', 'reconcile', 'persist', 'release')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L30-L41)
+
+## particula.remote.client.SUPPORTED
+
+*attribute* · *module attribute*
+
+```python
+SUPPORTED = {'capabilities': (), 'operations': (), 'plan': ('job'), 'estimate': ('job'), 'submit': ('job', 'plan_sha256'), 'lookup': ('submission_id'), 'runs': (), 'status': ('run_id', 'attempt'), 'logs': ('run_id', 'attempt'), 'outputs': ('run_id', 'attempt'), 'fetch': ('run_id', 'attempt')}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L17-L29)
+
+## particula.remote.client.ComputeClient
+
+*class*
+
+```python
+class ComputeClient
+```
+
+Plan, submit and inspect local jobs using versioned JSON responses.
+
+A store belongs to one local OS account and machine. Keep the store
+private and retain it for as long as submission recovery is needed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L112-L197)
+
+### particula.remote.client.ComputeClient.root
+
+*attribute* · *instance attribute*
+
+```python
+root = resolve_store(root)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L129-L129)
+
+### particula.remote.client.ComputeClient.__init__
+
+*method*
+
+```python
+def __init__(root: str | Path = DEFAULT_ROOT)
+```
+
+Select a run store without creating it.
+
+**Parameters**
+
+- `root` (`str | Path`) (default: `DEFAULT_ROOT`) — Local store path, resolved relative to the caller.
+
+**Raises**
+
+- `OSError` — The store path cannot be resolved, for example
+because of a symlink loop.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L119-L129)
+
+### particula.remote.client.ComputeClient.request
+
+*method*
+
+```python
+def request(operation: str, *, target: str = 'local', **options: object) -> dict
+```
+
+Perform one operation synchronously.
+
+**Parameters**
+
+- `operation` (`str`) — See the supported list returned by 'capabilities'.
+- `target` (`str`) (default: `'local'`) — Only 'local' is supported.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Logs accepts limit in bytes (1 to 65536, default 4096).
+
+**Returns**
+
+- (`dict`) — Version 1 envelope with ok, operation and result or structured
+- (`dict`) — error. A failed attempt or final status write error includes
+- (`dict`) — the reserved attempt reference.
+- (`dict`) — A rejection before reservation creates no attempt.
+- (`dict`) — Submit reports an error for an unknown attempt. Lookup and
+- (`dict`) — status remain available to inspect the reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L131-L197)
+
+## particula.remote.client._capabilities
+
+*function*
+
+```python
+def _capabilities() -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L44-L60)
+
+## particula.remote.client._dispatch
+
+*function*
+
+```python
+def _dispatch(root: Path, operation: str, args: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L63-L100)
+
+## particula.remote.client._error
+
+*function*
+
+```python
+def _error(operation: str, code: str, message: str) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L103-L109)
 
 ---
 

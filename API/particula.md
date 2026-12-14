@@ -75,5 +75,6 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.particles`
 - `particula.plotting`
 - `particula.recipes`
+- `particula.remote`
 - `particula.runnable`
 - `particula.util`
