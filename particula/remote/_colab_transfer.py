@@ -25,6 +25,8 @@ from particula.remote._records import (
     write,
 )
 
+MAX_DIAGNOSTICS_BYTES = 131072
+
 
 def _probe(run: dict, reply: str) -> dict:
     observed = json.loads(reply)
@@ -479,17 +481,27 @@ def _valid_tail(value: object) -> bool:
     return size - redactions * (len("[redacted]") - len("://")) <= 8192
 
 
-def _valid_diagnostics(path: Path, run: dict, expected: str) -> bool:
-    """Apply the same private stream limits to existing and new records."""
-    if _evidence_size(path) > 131072 or fingerprint(path)["sha256"] != expected:
-        return False
+def checked_diagnostics(path: Path, run: dict, expected: str) -> dict | None:
+    """Return only private stream tails bound to the exact worker record."""
+    if (
+        _evidence_size(path) > MAX_DIAGNOSTICS_BYTES
+        or fingerprint(path)["sha256"] != expected
+    ):
+        return None
     data = read(path)
     exact(
         data, "schema_version", *_evidence.identifiers(run), "stdout", "stderr"
     )
-    return _evidence.identifiers(data) == _evidence.identifiers(run) and all(
+    if _evidence.identifiers(data) == _evidence.identifiers(run) and all(
         _valid_tail(data[k]) for k in ("stdout", "stderr")
-    )
+    ):
+        return data
+    return None
+
+
+def _valid_diagnostics(path: Path, run: dict, expected: str) -> bool:
+    """Apply the same private stream limits to existing and new records."""
+    return checked_diagnostics(path, run, expected) is not None
 
 
 def _diagnostics(

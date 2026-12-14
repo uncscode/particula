@@ -295,21 +295,10 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
             "completion.json",
             "outputs.json",
             "receipt.json",
-            "diagnostics.json",
         ):
             if key in records:
                 write(folder / key, records[key])
         checked = _terminal(run, status, folder)
-        if "diagnostics.json" in records:
-            require(
-                _colab_transfer._valid_diagnostics(
-                    folder / "diagnostics.json",
-                    run,
-                    records["completion.json"]["diagnostics_sha256"],
-                ),
-                "Invalid logs",
-                "integrity",
-            )
         # Pin the verified reply before publishing its records one by one.
         # Older interrupted attempts may have only the records themselves.
         status["completion_sha256"] = checked["completion_sha256"]
@@ -318,6 +307,8 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
         write(attempt / "status.json", status)
         for path in folder.iterdir():
             _colab_transfer._save_product(path, attempt / path.name)
+        if "diagnostics.json" in records:
+            _save_diagnostics(run, checked, attempt, records)
         write(attempt / "status.json", checked)
         status.update(checked)
         status.pop("detail", None)
@@ -409,6 +400,13 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
     """Save the verified outcome before trying to recover missing logs."""
     if read(attempt / "status.json")["state"] == "unknown":
         write(attempt / "status.json", status)
+    _save_diagnostics(run, status, attempt)
+
+
+def _save_diagnostics(
+    run: dict, status: dict, attempt: Path, records: dict | None = None
+) -> None:
+    """Save optional logs from a reply or retry on explicit reconciliation."""
     logs = attempt / "diagnostics.json"
     try:
         if "completion_sha256" not in status:
@@ -430,15 +428,16 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
         size = _results.publication_size(attempt, logs, item)
         record = None
         if size is None:
-            records = _control(run, "inspect")
-            if (
+            if records is None:
+                records = _control(run, "inspect")
+            if logs.name not in records or (
                 digest(records["completion.json"])
                 != status["completion_sha256"]
             ):
                 return
             record = records[logs.name]
             size = len(_json_bytes(record))
-        if size > 131072:  # Bound hashing as in _valid_diagnostics.
+        if size > _colab_transfer.MAX_DIAGNOSTICS_BYTES:
             return
 
         def receive(_: str, staged: Path) -> None:
@@ -465,6 +464,24 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
         # A failed inspection or conflicting file cannot undo completion.
         # The logs operation independently validates the local copy.
         return
+
+
+def _logs(run: dict, status: dict, attempt: Path) -> dict:
+    """Read verified local logs without inspecting the original host."""
+    path = attempt / "diagnostics.json"
+    require(present(path), "No local diagnostics", "unavailable")
+    record = read(attempt / "completion.json")
+    require(
+        digest(record) == status["completion_sha256"],
+        "Changed completion record",
+        "integrity",
+    )
+    logs = _colab_transfer.checked_diagnostics(
+        path, run, record["diagnostics_sha256"]
+    )
+    if logs is None:
+        raise ComputeError("integrity", "Changed logs")
+    return logs
 
 
 def _inspect(root: Path, operation: str, args: dict) -> dict:
@@ -494,17 +511,7 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
             _settle_cached(run, status, attempt)
         return status
     if operation == "logs":
-        record = read(attempt / "completion.json")
-        logs = attempt / "diagnostics.json"
-        require(
-            digest(record) == status["completion_sha256"]
-            and _colab_transfer._valid_diagnostics(
-                logs, run, record["diagnostics_sha256"]
-            ),
-            "Missing or changed logs",
-            "integrity",
-        )
-        return read(logs)
+        return _logs(run, status, attempt)
     manifest = _inventory(run, status, attempt)
     source = "ssh_at_completion"
     if operation == "outputs":
@@ -516,8 +523,13 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
     def receive(filename: str, dest: Path) -> None:
         evidence = _control(run, "fetch")
         require(
-            digest(evidence["completion.json"]) == status["completion_sha256"]
-            and digest(evidence["outputs.json"]) == digest(manifest),
+            digest(evidence.get("completion.json"))
+            == status["completion_sha256"]
+            and digest(evidence.get("start.json"))
+            == digest(read(attempt / "start.json"))
+            and digest(evidence.get("outputs.json")) == digest(manifest)
+            and digest(evidence.get("receipt.json"))
+            == digest(_evidence.receipt(run, attempt)),
             "Changed remote evidence",
             "integrity",
         )
