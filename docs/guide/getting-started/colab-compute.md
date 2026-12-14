@@ -214,15 +214,19 @@ damaged evidence reports `integrity`. Permission or I/O failures report
 `local_io`. Either leaves retention unverified while preserving execution
 history and cleanup commands.
 
+After a lost SSH reply, a matching start and completion record establish
+that the worker finished. You can release the owned runtime immediately.
+Before the cleanup reserve, `reconcile` can instead download missing
+products if the workstation has yet to save the receipt. It rechecks
+existing files and preserves conflicting bytes. A failed download leaves
+retention unverified and triggers owned cleanup.
+
 The workstation saves the completion, manifest and output hashes together
-in a publication journal. After interruption, `reconcile` can finish
-publishing that exact record after rechecking the proof, even after
-release. Read-only operations never publish it. Recovery preserves damaged
-files and skips further downloads once the journal is committed. If the
-client dies after saving the receipt but before writing the journal, the
-export remains unverified. A valid start and terminal completion for that
-attempt still allow prompt owned cleanup, even after a lost SSH reply.
-Reconciliation does not download over those files.
+in a publication journal. If the client dies after saving the receipt but
+before writing the journal, the export remains unverified. Once the journal
+is committed, `reconcile` can finish publishing that exact record after
+rechecking the proof, even after release. Read-only operations never
+publish it.
 
 If saving status fails after reservation, the response includes the IDs,
 cleanup state and recovery command with `status_error` set to `local_io`.
@@ -273,8 +277,10 @@ particula-compute release --target colab --run-id "$RUN" --attempt "$ATTEMPT"
   count are required. If the account changed, restore the original account.
 - Owned sessions normally stop even after failed export. Release selects
   the original endpoint and verifies its absence. Inspect usage again after
-  a failed stop. Never substitute another endpoint. Each `reconcile` of a
-  kept runtime rechecks the original assignment, device, balance and rate.
+  a failed stop. Never substitute another endpoint. Before granting or
+  continuing a keep, Compute checks the current owner, assignment, device,
+  balance, rate and time remaining before the cleanup reserve. This applies
+  after the initial export, a resumed export and each reconciliation.
   If the terms no longer hold, Compute attempts to release the original
   owned runtime after verifying its identity. Check `cleanup_error` and
   `possible_charges` even when local results are verified.
