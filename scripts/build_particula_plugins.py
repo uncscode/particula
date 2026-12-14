@@ -36,6 +36,7 @@ SKILLS = {
     "particula-experimental-power",
     "particula-reaction-discovery",
     "particula-run",
+    "particula-remote",
     "particula-studies-literature",
     "particula-debug",
     "particula-report",
