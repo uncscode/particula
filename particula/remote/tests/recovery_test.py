@@ -506,6 +506,30 @@ def test_store_resolution(tmp_path, monkeypatch, legacy):
     assert not (tmp_path / "new").exists()
 
 
+@pytest.mark.parametrize("legacy", [False, True])
+def test_nonterminal_link_loop(tmp_path, monkeypatch, legacy):
+    """A later parent component cannot cancel an earlier link loop."""
+    from particula.remote import ComputeClient
+
+    if legacy:
+        monkeypatch.setattr(_plan, "_ALLOW_MISSING", None)
+    (tmp_path / "loop").symlink_to("loop", target_is_directory=True)
+    bad = tmp_path / "bad"
+    bad.symlink_to("missing/../loop/../store", target_is_directory=True)
+    good = tmp_path / "good"
+    good.symlink_to("missing/../store", target_is_directory=True)
+    before = set(tmp_path.iterdir())
+    with pytest.raises(OSError) as exc:
+        ComputeClient(bad)
+    if os.name == "posix":
+        assert exc.value.errno == errno.ELOOP
+    expected = tmp_path.resolve() / "store"
+    assert ComputeClient(good).root == expected
+    assert ComputeClient(good / "new").root == expected / "new"
+    assert ComputeClient(tmp_path / "store").root == expected
+    assert set(tmp_path.iterdir()) == before
+
+
 def test_moved_store_identity(client, script, monkeypatch):
     """A retained client must reject the same redirection as a fresh one."""
     from particula.remote import ComputeClient
