@@ -162,13 +162,20 @@ def _expand_store(path: Path) -> Path:
     return resolved
 
 
+def _bundle_path(path: Path) -> Path | PureWindowsPath:
+    """Compare drive anchors for containment, independent of the suffix."""
+    if re.fullmatch(r"\\\\\?\\[A-Za-z]:", path.drive):
+        return PureWindowsPath(str(path)[4:])
+    return path
+
+
 def check_store(root: Path, files: Path | None = None) -> None:
     """Recheck the bound endpoint before accessing a local reservation."""
     current = resolve_store(root)
     if files is not None:
         require(
-            not _ordinary_drive(current).is_relative_to(
-                _ordinary_drive(files.resolve())
+            not _bundle_path(current).is_relative_to(
+                _bundle_path(files.resolve())
             ),
             "Run store must be outside the source files directory",
         )

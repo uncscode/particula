@@ -152,7 +152,18 @@ On Windows, older reservations may record a local drive path with different
 capitalization, an extended junction target such as `\\?\C:\Runs`, or an
 8.3 short name. Compute checks short names against the aliases Windows
 reports for the current store. Each differently spelled directory must
-have the same filesystem identity. On POSIX, an older reservation
+have the same filesystem identity.
+
+If an older reservation recorded a Windows `SUBST` drive, supply the
+original absolute path with the same spelling, such as `R:\runs`.
+Keep that drive mapped directly to the original local disk directory.
+Compute checks the mapping and directory IDs when recovering the record.
+It never recreates a mapping or searches other drives. Network drives,
+chained mappings and reparse points are unsupported for this recovery.
+Older records lack the underlying drive target, so confirm the original
+mapping before reconnecting.
+
+On POSIX, an older reservation
 that recorded two leading slashes instead of one can still identify the
 attempt, but it cannot establish success or authorize a fetch.
 

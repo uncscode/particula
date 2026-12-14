@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -36,3 +37,27 @@ def test_compute_cli_error(monkeypatch, tmp_path, stdout, message):
         profiles.check_compute(tmp_path, "core")
     assert str(exc.value) == f"Compute capabilities failed ({message})"
     assert exc.value.__suppress_context__
+
+
+def test_subst_probe_cleanup(monkeypatch, tmp_path):
+    """Skip private hosts and always remove our own temporary CI mapping."""
+    from particula.remote import _local
+
+    command = Mock()
+    env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}
+    windows = SimpleNamespace(
+        name="nt", environ=env, listdrives=lambda: ["R:\\"]
+    )
+    monkeypatch.setattr(profiles, "os", windows)
+    monkeypatch.setattr(profiles, "run", command)
+    profiles._check_subst_store(tmp_path, {})
+    command.assert_not_called()
+    env.update(RUNNER_ENVIRONMENT="github-hosted", SystemRoot=str(tmp_path))
+    monkeypatch.setattr(_local, "_legacy_windows_store", lambda *_: False)
+    monkeypatch.setattr(profiles.Path, "samefile", lambda *_: True)
+    with pytest.raises(RuntimeError, match="SUBST"):
+        profiles._check_subst_store(tmp_path, {})
+    assert [call.args[1:] for call in command.call_args_list] == [
+        ("S:", tmp_path.parent),
+        ("S:", "/D"),
+    ]
