@@ -1,0 +1,105 @@
+"""Admission and resource accounting on a private Linux store."""
+
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from particula.remote import _queue, _worker_plan
+from particula.remote._records import ComputeError, read, write
+
+pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux worker")
+GPU = "GPU-abcdef01-0123-4567-89ab-0123456789ab"
+
+
+@pytest.fixture
+def worker(client, tmp_path):
+    """Bind a two-slot queue with one synthetic GPU reservation."""
+    root = client.root / "worker"
+    path = tmp_path / "profile.json"
+    write(
+        path,
+        {
+            "identity": _queue.endpoint(root),
+            "cpus": 2,
+            "memory_mib": 2048,
+            "walltime_s": 90,
+            "gpus": [GPU],
+        },
+    )
+    return root, _queue.policy(root, path)
+
+
+def test_idempotency(worker, script):
+    """Concurrent clients get one durable attempt, including after lost responses."""
+    root, profile = worker
+    plan = _worker_plan.resolve(
+        read(script), script.parent / "files", root, profile
+    )
+
+    def submit(_):
+        with _queue.connect(root, profile, create=True) as db:
+            _worker_plan.stage(root, script.parent / "files", plan)
+            return _queue.admit(db, plan)["attempt"]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        ids = list(pool.map(submit, range(12)))
+    assert len(set(ids)) == 1
+    with _queue.connect(root, profile) as db:
+        assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert _queue.lookup(db, "private-001")["attempt"] == ids[0]
+        with pytest.raises(ComputeError, match="already bound"):
+            _queue.admit(db, {**plan, "request_sha256": "changed"})
+        with _queue.transaction(db), pytest.raises(ComputeError) as caught:
+            submit(None)
+        assert caught.value.code == "busy"
+        assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 1
+
+
+def test_eligible(worker, script):
+    """Respect UUID exclusivity even with stale, quarantined reservations."""
+    root, profile = worker
+    job = read(script)
+    with _queue.connect(root, profile, create=True) as db:
+        for i, backend in enumerate(("cuda", "cuda", "python", "python")):
+            job["submission_id"] = f"test-{i}"
+            job["resources"]["backend"] = backend
+            plan = _worker_plan.resolve(
+                job, script.parent / "files", root, profile
+            )
+            _queue.admit(db, plan)
+        first = _queue.claim(db, profile)
+        assert first["gpu"] == GPU and first["supervisor"] and first["boot"]
+        assert not db.in_transaction
+        db.execute("UPDATE jobs SET state='unknown',heartbeat=1 WHERE seq=1")
+        assert _queue.claim(db, profile)["submission_id"] == "test-2"
+        assert _queue.claim(db, profile) is None
+        _queue.cancel(db, first)
+        assert _queue.claim(db, profile) is None
+        assert (
+            _queue.cancel(db, _queue.lookup(db, "test-1"))["state"]
+            == "cancelled"
+        )
+
+
+def test_reject(worker, script, monkeypatch):
+    """Reject other accounts, oversize requests and nonlocal WAL stores."""
+    root, profile = worker
+    path = script.parent / "profile.json"
+    profile["identity"]["owner"] = "other"
+    path.write_text(json.dumps(profile))
+    with pytest.raises(ComputeError, match="identity"):
+        _queue.policy(root, path)
+    profile["identity"] = _queue.endpoint(root)
+    job = read(script)
+    job["resources"]["memory_mib"] = 2049
+    with pytest.raises(ComputeError, match="capacity"):
+        _worker_plan.resolve(job, script.parent / "files", root, profile)
+    monkeypatch.setattr(_queue, "_filesystem", lambda path: "nfs4")
+    with (
+        pytest.raises(ComputeError, match="local persistent"),
+        _queue.connect(root, profile, create=True),
+    ):
+        pytest.fail()
+    assert not root.exists()

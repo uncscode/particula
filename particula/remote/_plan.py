@@ -365,7 +365,9 @@ def _recipe_error(error: ValueError) -> ComputeError:
     return ComputeError("invalid", "Invalid simulation JSON or aerosol archive")
 
 
-def _recipe(job: dict, files: Path) -> dict:
+def _recipe(
+    job: dict, files: Path, *, operation: str | None = RECIPE_OPERATION
+) -> dict:
     require(
         job["outputs"]
         in (["history.analysis"], ["history.analysis", "summary.json"]),
@@ -378,7 +380,7 @@ def _recipe(job: dict, files: Path) -> dict:
             resolve_simulation(
                 source.read_bytes(),
                 aerosol=aerosol,
-                required_operation=RECIPE_OPERATION,
+                required_operation=operation,
             )
         )
     except ValueError as error:
