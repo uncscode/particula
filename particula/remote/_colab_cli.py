@@ -93,7 +93,12 @@ class Colab:
             "Colab command failed. Check account and session.",
             "provider",
         )
-        return result.stdout.decode("utf-8").strip()
+        try:
+            return result.stdout.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            raise ComputeError(
+                "provider", "Invalid Colab response encoding"
+            ) from None
 
     def owner(self) -> None:
         """Fail closed if the CLI cannot establish the approved owner."""

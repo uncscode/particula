@@ -1770,6 +1770,9 @@ def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
         ("l4", "released", None),
         ("reuse", "released", None),
         ("owner", "pending", "identity"),
+        ("malformed_active_usage", "released", None),
+        ("malformed_usage", "pending", "provider"),
+        ("malformed_owner", "pending", "provider"),
         ("expensive_stop", "pending", "cleanup"),
         ("attached", "external", None),
     ],
@@ -1805,13 +1808,23 @@ def test_recheck_kept_session(
     assert _ids(ref) == ids and ref["deadline"] == status["deadline"]
     assert ref["state"] == "succeeded" and ref["retention"] == "verified_local"
     assert _call(restarted, "outputs", **ids)["ok"]
-    stop = mode in ("expensive", "zero", "l4", "expensive_stop")
+    stop = mode in (
+        "expensive",
+        "zero",
+        "l4",
+        "expensive_stop",
+        "malformed_active_usage",
+        "malformed_usage",
+    )
     assert _events(provider, "stop") == (["stop -s original"] if stop else [])
-    assert active.exists() == (cleanup != "released" or mode == "reuse")
+    assert active.exists() == (not stop or mode == "expensive_stop")
     if error:
         assert reply["error"]["code"] == error
+        assert ref["release"] and ref["recovery"]
         monkeypatch.delenv("SCENARIO")
         settled = _call(restarted, "reconcile", **ids)
         assert settled["ok"] and settled["result"]["cleanup"] == "released"
+        if mode == "malformed_usage":
+            assert _events(provider, "stop") == ["stop -s original"]
     for op in ("new", "ssh", "upload", "download"):
         assert not _events(provider, op)

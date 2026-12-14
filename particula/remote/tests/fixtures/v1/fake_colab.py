@@ -98,6 +98,14 @@ if op in ("sessions", "usage") and (label or (root / "stopped").exists()):
     elif mode == "unknown_line":
         print("[colab] Notice: Missing hint")
 
+if (
+    (op == "usage" and mode == "malformed_active_usage" and label)
+    or (op == "usage" and mode == "malformed_usage")
+    or (op == "whoami" and mode == "malformed_owner")
+):
+    sys.stdout.buffer.write(b"unprintable\xff\n")
+    sys.exit(0)
+
 if op == "version":
     print("Version: 0.8.1")
 elif op == "whoami":
