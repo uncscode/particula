@@ -218,10 +218,11 @@ The workstation saves the completion, manifest and output hashes together
 in a publication journal. After interruption, `reconcile` can finish
 publishing that exact record after rechecking the proof, even after
 release. Read-only operations never publish it. Recovery preserves damaged
-files and skips further downloads once the journal is committed. A missing
-or invalid copy record leaves the export unverified. Recovering an approved
-keep also requires a fresh check of the original assignment and time before
-the cleanup reserve.
+files and skips further downloads once the journal is committed. If the
+client dies after saving the receipt but before writing the journal, the
+export remains unverified. A valid start and terminal completion for that
+attempt still allow prompt owned cleanup, even after a lost SSH reply.
+Reconciliation does not download over those files.
 
 If saving status fails after reservation, the response includes the IDs,
 cleanup state and recovery command with `status_error` set to `local_io`.
@@ -272,8 +273,12 @@ particula-compute release --target colab --run-id "$RUN" --attempt "$ATTEMPT"
   count are required. If the account changed, restore the original account.
 - Owned sessions normally stop even after failed export. Release selects
   the original endpoint and verifies its absence. Inspect usage again after
-  a failed stop. Never substitute another endpoint. Keep-session requires
-  explicit release before the cleanup reserve. There is no background timer.
+  a failed stop. Never substitute another endpoint. Each `reconcile` of a
+  kept runtime rechecks the original assignment, device, balance and rate.
+  If the terms no longer hold, Compute attempts to release the original
+  owned runtime after verifying its identity. Check `cleanup_error` and
+  `possible_charges` even when local results are verified.
+  Release kept sessions before the cleanup reserve. There is no background timer.
   After client death, reconcile in the reserve or later to attempt owned
   cleanup. A process timeout alone cannot release compute.
 - Only the operator stops an attached session. From the start of the cleanup

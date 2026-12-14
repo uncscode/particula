@@ -426,7 +426,7 @@ def _attempt_release(cli: Colab, status: dict) -> None:
         )
 
 
-def _settle_pending(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
+def _settle_owned(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
     """Only check proof before teardown if it could justify keeping the VM."""
     if (
         run["keep_session"]
@@ -468,13 +468,14 @@ def _recover(
     if (
         status["owned"]
         and status["endpoint"]
-        and status["cleanup"] == "pending"
+        and status["cleanup"] in ("pending", "kept")
         and (
             prelaunch
-            or status["phase"] in ("complete", "publishing", "journaled")
+            or status["phase"]
+            in ("complete", "publishing", "journaled", "unpublished")
         )
     ):
-        _settle_pending(cli, run, status, attempt)
+        _settle_owned(cli, run, status, attempt)
         return
     cutoff = status["deadline"] - cli.profile["cleanup_s"]
     now = time.time()

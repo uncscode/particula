@@ -1390,6 +1390,31 @@ def _journal_fault(case, provider, monkeypatch, status, attempt):
         (attempt / "copies.pending.json").unlink()
 
 
+def _interrupt_journal(client, script, provider, monkeypatch, *, before):
+    """Simulate death on either side of the journal commit."""
+    transfer = _colab._colab_transfer
+    original = transfer.write
+
+    def crash(path, record):
+        if not before or path.name != "copies.pending.json":
+            original(path, record)
+        if path.name == "copies.pending.json":
+            assert (path.parent / "receipt.json").is_file()
+            raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        if before:
+            patch.setenv("SCENARIO", "lost_reply")
+        patch.setattr(transfer, "write", crash)
+        patch.setattr(_colab, "_finish", lambda *args: None)
+        with pytest.raises(KeyboardInterrupt):
+            _submit(client, script, provider, keep_session=True)
+    (file,) = (client.root / "colab").glob("*/attempts/*/status.json")
+    status = json.loads(file.read_bytes())
+    assert status["phase"] == "running"
+    return file, status
+
+
 @pytest.mark.parametrize(
     "case",
     [
@@ -1405,22 +1430,9 @@ def _journal_fault(case, provider, monkeypatch, status, attempt):
 )
 def test_journal_before_status(client, script, provider, monkeypatch, case):
     """Interrupt after the atomic journal but before publishing status."""
-    transfer = _colab._colab_transfer
-    original = transfer.write
-
-    def crash(path, record):
-        original(path, record)
-        if path.name == "copies.pending.json":
-            raise KeyboardInterrupt
-
-    with monkeypatch.context() as patch:
-        patch.setattr(transfer, "write", crash)
-        patch.setattr(_colab, "_finish", lambda *args: None)
-        with pytest.raises(KeyboardInterrupt):
-            _submit(client, script, provider, keep_session=True)
-    (file,) = (client.root / "colab").glob("*/attempts/*/status.json")
-    status = json.loads(file.read_bytes())
-    assert status["phase"] == "running"
+    file, status = _interrupt_journal(
+        client, script, provider, monkeypatch, before=False
+    )
     ids = _ids(status)
     attempt = file.parent
     staged = attempt / "copies.pending.json"
@@ -1685,3 +1697,121 @@ def test_cutoff_during_readback(client, script, provider, monkeypatch, action):
     count = len(checked)
     again = _call(ComputeClient(client.root), "status", **_ids(result))
     assert again["result"]["cleanup"] == expected and len(checked) == count + 1
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "reconcile",
+        "release",
+        "journal_io",
+        "missing_start",
+        "missing_completion",
+        "invalid",
+        "completion_io",
+    ],
+)
+def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
+    """A bound completion can authorize cleanup without certifying a copy."""
+    file, status = _interrupt_journal(
+        client, script, provider, monkeypatch, before=True
+    )
+    attempt = file.parent
+    assert status["transport_status"] == 255
+    ids = _ids(status)
+    if case.startswith("missing_"):
+        (attempt / (case.removeprefix("missing_") + ".json")).unlink()
+    elif case == "invalid":
+        _edit(attempt / "completion.json", attempt="other")
+    elif case.endswith("_io"):
+        transfer = _colab._colab_transfer
+        read = transfer.read
+        denied = (
+            "copies.pending.json" if case == "journal_io" else "completion.json"
+        )
+
+        def deny(path):
+            if path == attempt / denied:
+                raise PermissionError("unprintable")
+            return read(path)
+
+        monkeypatch.setattr(transfer, "read", deny)
+    events = provider.parent / "events"
+    events.write_text("")
+    restarted = ComputeClient(client.root)
+    if case == "release":
+        assert _call(restarted, "release", **ids)["ok"]
+    reply = _call(restarted, "reconcile", **ids)
+    assert reply["error"]["code"] == (
+        "local_io" if case.endswith("_io") else "integrity"
+    )
+    ref = reply["result"]
+    assert ref["state"] == "unknown" and ref["retention"] == "unverified"
+    assert _ids(ref) == ids and not _call(restarted, "outputs", **ids)["ok"]
+    if case.startswith("missing_") or case in ("invalid", "completion_io"):
+        assert ref["cleanup"] == "pending" and ref["possible_charges"]
+        assert _call(restarted, "release", **ids)["error"]["code"] == "busy"
+        assert not _events(provider, "stop")
+    else:
+        assert ref["cleanup"] == "released" and not ref["possible_charges"]
+        assert ref["exit_status"] == 0 and ref["completion_sha256"]
+        assert _events(provider, "stop") == ["stop -s original"]
+    assert not (attempt.parents[1] / "copies.json").exists()
+    for op in ("new", "ssh", "upload", "download"):
+        assert not _events(provider, op)
+
+
+@pytest.mark.parametrize(
+    "mode, cleanup, error",
+    [
+        ("valid", "kept", None),
+        ("expensive", "released", None),
+        ("zero", "released", None),
+        ("l4", "released", None),
+        ("reuse", "released", None),
+        ("owner", "pending", "identity"),
+        ("expensive_stop", "pending", "cleanup"),
+        ("attached", "external", None),
+    ],
+)
+def test_recheck_kept_session(
+    client, script, provider, monkeypatch, mode, cleanup, error
+):
+    """Every continued keep requires the original assignment and current terms."""
+    active = provider.parent / "active"
+    if mode == "attached":
+        active.write_text("existing")
+        _edit(provider, attach=dict(name="existing", endpoint="original"))
+    status = _submit(client, script, provider, keep_session=mode != "attached")[
+        "result"
+    ]
+    assert status["cleanup"] == ("external" if mode == "attached" else "kept")
+    ids = _ids(status)
+    events = provider.parent / "events"
+    events.write_text("")
+    monkeypatch.setenv("SCENARIO", "expensive" if mode == "attached" else mode)
+    restarted = ComputeClient(client.root)
+    assert (
+        _call(restarted, "status", **ids)["result"]["cleanup"]
+        == status["cleanup"]
+    )
+    assert _call(restarted, "outputs", **ids)["ok"]
+    assert not events.read_bytes()
+    reply = _call(restarted, "reconcile", **ids)
+    assert reply["ok"] == (error is None), reply
+    ref = reply["result"]
+    assert ref["cleanup"] == cleanup and ref.get("cleanup_error") == error
+    assert ref["possible_charges"] == (cleanup != "released")
+    assert _ids(ref) == ids and ref["deadline"] == status["deadline"]
+    assert ref["state"] == "succeeded" and ref["retention"] == "verified_local"
+    assert _call(restarted, "outputs", **ids)["ok"]
+    stop = mode in ("expensive", "zero", "l4", "expensive_stop")
+    assert _events(provider, "stop") == (["stop -s original"] if stop else [])
+    assert active.exists() == (cleanup != "released" or mode == "reuse")
+    if error:
+        assert reply["error"]["code"] == error
+        monkeypatch.delenv("SCENARIO")
+        settled = _call(restarted, "reconcile", **ids)
+        assert settled["ok"] and settled["result"]["cleanup"] == "released"
+    for op in ("new", "ssh", "upload", "download"):
+        assert not _events(provider, op)

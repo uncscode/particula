@@ -125,7 +125,9 @@ elif op == "usage":
         0 if mode == "zero" else 98 if (root / "stopped").exists() else 100
     )
     print(f"Current balance: {balance}.00 compute units")
-    rate = (42 if mode == "expensive" else 2) if label else 0
+    rate = (
+        (42 if mode in ("expensive", "expensive_stop") else 2) if label else 0
+    )
     print(f"Usage rate: {rate}.00/hr")
     print(f"Active assignments: {1 if mode == 'count' else int(bool(label))}")
 elif op == "new":
@@ -138,7 +140,11 @@ elif op == "new":
         fail()
     print("[colab] Session READY.")
 elif op == "stop":
-    if mode == "stop" or args != ["-s", "original"] or endpoint != "original":
+    if (
+        mode in ("stop", "expensive_stop")
+        or args != ["-s", "original"]
+        or endpoint != "original"
+    ):
         fail()
     session.unlink()
     (root / "stopped").touch()
