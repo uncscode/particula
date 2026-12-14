@@ -1,0 +1,345 @@
+"""Linux attempt supervisor and isolated workload entry point."""
+
+import ctypes
+import json
+import os
+import shutil
+import signal
+import sqlite3
+import subprocess
+import sys
+import time
+from dataclasses import asdict
+from pathlib import Path
+from uuid import UUID
+
+from particula.recipes import run_analysis, run_simulation
+from particula.remote import _evidence, _local, _plan, _queue, _runner
+from particula.remote import _worker_plan as plans
+from particula.remote._records import (
+    ComputeError,
+    digest,
+    fingerprint,
+    name,
+    read,
+    require,
+    write,
+)
+
+
+def process(pid: int) -> tuple[str, int, int] | None:
+    """Read state, session and kernel start ticks, even for unusual names."""
+    try:
+        data = (
+            Path(f"/proc/{pid}/stat").read_bytes().rsplit(b") ", 1)[1].split()
+        )
+        return data[0].decode(), int(data[3]), int(data[19])
+    except (FileNotFoundError, ProcessLookupError):
+        return None
+
+
+def alive(row: dict) -> bool:
+    """Match the session leader, boot, generation and launch token."""
+    pid = row["pid"]
+    info = process(pid)
+    if not info or info[0] == "Z" or info[1:] != (pid, row["generation"]):
+        return False
+    try:
+        args = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return (
+        row["boot"] == _queue.boot()
+        and len(args) > 1
+        and args[-2] == row["supervisor"].encode()
+    )
+
+
+def empty(session: int, *, exclude: int | None = None) -> bool:
+    """Require no live member of the private workload session."""
+    for path in Path("/proc").iterdir():
+        if path.name.isdecimal() and int(path.name) != exclude:
+            info = process(int(path.name))
+            if info and info[1] == session and info[0] != "Z":
+                return False
+    return True
+
+
+def command(action: str, *args: str) -> list[str]:
+    return [
+        sys.executable,
+        "-I",
+        "-Bu",
+        "-c",
+        ("import os; os.setsid()\n" if action == "supervise" else "")
+        + _local._BOOTSTRAP
+        + "from particula.remote import _supervisor\n"
+        + f"_supervisor.{action}(*sys.argv[2:])",
+        str(_plan.PACKAGE / "__init__.py"),
+        *args,
+    ]
+
+
+def environment(row: dict) -> dict:
+    return {
+        "CUDA_VISIBLE_DEVICES": row["gpu"] or "",
+        "OPENBLAS_NUM_THREADS": str(row["cpus"]),
+        "MKL_NUM_THREADS": str(row["cpus"]),
+        "OMP_NUM_THREADS": str(row["cpus"]),
+        "PYTHONUNBUFFERED": "1",
+    }
+
+
+def _cuda_uuid(driver) -> str:
+    count = ctypes.c_int()
+    ordinal = ctypes.c_int()
+    data = ctypes.create_string_buffer(16)
+    require(
+        driver.cuInit(0) == 0
+        and driver.cuDeviceGetCount(ctypes.byref(count)) == 0
+        and count.value == 1
+        and driver.cuDeviceGet(ctypes.byref(ordinal), 0) == 0
+        and driver.cuDeviceGetUuid(data, ordinal) == 0,
+        "CUDA device unavailable",
+    )
+    return "GPU-" + str(UUID(bytes=data.raw))
+
+
+def _device(gpu: str) -> str:
+    if not gpu:
+        return "cpu"
+    require(
+        os.environ["CUDA_VISIBLE_DEVICES"] == gpu
+        and _cuda_uuid(ctypes.CDLL("libcuda.so.1")) == gpu,
+        "CUDA ordinal does not match the reservation",
+    )
+    return "cuda:0"
+
+
+def execute(sha: str, gpu: str) -> None:
+    """Run only the pre-approved case inside a fresh process group."""
+    work = Path.cwd()
+    attempt = work.parent
+    run = read(attempt / "launch.json")
+    require(digest(run) == sha, "Launch record changed")
+    # Recheck the final snapshot in the interpreter that will consume it.
+    for spec in plans.specs(run["job"]):
+        require(
+            fingerprint(work / name(spec["file"]))
+            == {"bytes": spec["bytes"], "sha256": spec["sha256"]},
+            "Worker input changed",
+        )
+    device = _device(gpu)
+    write(
+        attempt / "device.json",
+        {**_evidence.identifiers(run), "device": device, "gpu": gpu},
+    )
+    job = run["job"]
+    if job["kind"] == "script":
+        _runner._run_script(
+            work / name(job["entry_point"]["file"]), job["arguments"]
+        )
+    elif job["kind"] == "analysis":
+        result = run_analysis(
+            json.dumps(job["analysis"]), parent=attempt / "parent.analysis"
+        )
+        require(result.sha256 == run["scientific_sha256"], "Analysis changed")
+        write(work / "histogram.json", asdict(result))
+    else:
+        run_simulation(
+            (work / job["recipe"]["file"]).read_bytes(),
+            aerosol=work / job["inputs"]["aerosol"]["file"],
+            output=work / "history.analysis",
+        )
+        if "summary.json" in job["outputs"]:
+            write(work / "summary.json", _evidence.summary(run, work))
+
+
+def _publish(run: dict, path: Path) -> None:
+    work = path / "work"
+    names = {spec["file"] for spec in plans.specs(run["job"])}
+    require(
+        {p.name for p in work.iterdir()} == names.union(run["job"]["outputs"]),
+        "Unexpected worker outputs",
+    )
+    write(path / "outputs.json", _evidence.manifest(run, work))
+    write(path / "receipt.json", _evidence.receipt(run, path))
+    _evidence.verify(run, path)
+
+
+def _pulse(db, row: dict, device: str | None) -> bool:
+    current = _queue.get(db, row["run_id"], row["attempt"])
+    require(
+        current["supervisor"] == row["supervisor"]
+        and current["pid"] == os.getpid()
+        and alive(current),
+        "Supervisor identity changed",
+    )
+    if current["cancel_requested"] is not None:
+        return True
+    now = time.time()
+    if current["device"] != device or now - current["heartbeat"] >= 1:
+        try:
+            with _queue.transaction(db):
+                db.execute(
+                    "UPDATE jobs SET heartbeat=?, device=? WHERE attempt=?",
+                    (now, device, row["attempt"]),
+                )
+        except sqlite3.OperationalError as error:
+            # Cancellation reads remain independent of heartbeat contention.
+            if getattr(error, "sqlite_errorcode", 0) & 255 not in (5, 6):
+                raise
+    return False
+
+
+def _observed(path: Path, run: dict, row: dict) -> str | None:
+    if not (path / "device.json").exists():
+        return None
+    record = read(path / "device.json")
+    expected = "cuda:0" if row["gpu"] else "cpu"
+    require(
+        record
+        == {
+            "schema_version": "1",
+            **_evidence.identifiers(run),
+            "gpu": row["gpu"] or "",
+            "device": expected,
+        },
+        "Wrong device",
+    )
+    return expected
+
+
+def _monitor(db, row, run, path, pid):
+    deadline = time.monotonic() + row["walltime_s"]
+    while True:
+        # Hold the leader unreaped so its process-group ID cannot be reused.
+        done = os.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+        if time.monotonic() >= deadline:
+            return "timeout"
+        if done:
+            return None
+        if _pulse(db, row, _observed(path, run, row)):
+            return "cancelled"
+        time.sleep(0.1)
+
+
+def _work(db, row: dict, run: dict, work: Path) -> tuple[int, str | None]:
+    path = work.parent
+    write(path / "launch.json", run)
+    args = command("execute", digest(run), row["gpu"] or "")
+    with (
+        (path / "log.txt").open("ab") as log,
+        subprocess.Popen(  # noqa: S603
+            args,
+            cwd=work,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            process_group=0,
+            env=environment(row),
+        ) as child,
+    ):
+        try:
+            reason = _monitor(db, row, run, path, child.pid)
+        finally:
+            # This supervisor created the group and exclusively owns wait().
+            # Kill any remaining descendants even after a clean leader exit.
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            code = child.wait()
+    while not empty(os.getpid(), exclude=os.getpid()):
+        time.sleep(0.05)
+    return code, reason
+
+
+def _parent(db, root, run):
+    parent = run["parent"]
+    actual = plans.parent_binding(db, root, parent["run_id"], parent["attempt"])
+    require(actual == parent, "Parent changed", "integrity")
+    return plans.folder(root, parent) / "work" / "history.analysis"
+
+
+def _attempt(db, root, row, run, profile):
+    work = plans.prepare(root, row, run, profile)
+    path = work.parent
+    if "parent" in run:
+        shutil.copyfile(_parent(db, root, run), path / "parent.analysis")
+    if _pulse(db, row, None):
+        return None, "cancelled", None
+    code, reason = _work(db, row, run, work)
+    device = _observed(path, run, row)
+    if not reason and code == 0:
+        require(device is not None, "Missing device evidence")
+        if "parent" in run:
+            _parent(db, root, run)
+        _publish({**run, "device": device}, path)
+    return code, reason or ("execution" if code else None), device
+
+
+def supervise(base: str, run_id: str, attempt: str, token: str) -> None:
+    """Register under the inherited launch lock before spawning any work."""
+    root = Path(base)
+    path = plans.folder(root, {"run_id": run_id, "attempt": attempt})
+    require(
+        os.path.samestat(os.fstat(3), (root / (name(token) + ".lock")).stat()),
+        "Wrong launch lease",
+    )
+    profile = _queue.policy(root, path / "profile.json")
+    signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+    pid = os.getpid()
+    info = process(pid)
+    if info is None or info[1] != pid:
+        raise ComputeError("identity", "Missing supervisor session")
+    with _queue.connect(root, profile) as db:
+        with _queue.transaction(db):
+            changed = db.execute(
+                """UPDATE jobs SET state='running',pid=?,
+                generation=?,heartbeat=? WHERE attempt=? AND run_id=?
+                AND supervisor=? AND boot=? AND state='claimed'""",
+                (
+                    pid,
+                    info[2],
+                    time.time(),
+                    attempt,
+                    run_id,
+                    token,
+                    _queue.boot(),
+                ),
+            )
+            require(changed.rowcount == 1, "Retired launch")
+            row = _queue.get(db, run_id, attempt)
+        try:
+            run = plans.stored(root, row)
+            code, reason, device = _attempt(db, root, row, run, profile)
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            ArithmeticError,
+        ) as error:
+            code, device = None, None
+            reason = (
+                error.code if isinstance(error, ComputeError) else "worker_io"
+            )
+        require(empty(pid, exclude=pid), "Session still active")
+        write(
+            path / "exit.json",
+            {
+                "supervisor": token,
+                "boot": row["boot"],
+                "pid": pid,
+                "generation": row["generation"],
+                "attempt": attempt,
+                "exit_status": code,
+                "receipt_sha256": fingerprint(path / "receipt.json")["sha256"]
+                if reason is None
+                else None,
+                "failure": reason,
+                "device": device,
+            },
+        )
+        plans._sync(path)
