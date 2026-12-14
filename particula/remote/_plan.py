@@ -33,6 +33,7 @@ from particula.remote._records import (
 
 _ALLOW_MISSING = getattr(os.path, "ALLOW_MISSING", None)
 PACKAGE = Path(particula.__file__).resolve().parent
+RECIPE_OPERATION = "coagulation.brownian"
 BACKENDS = {"numpy": "cpu_native", "cpu_native": "cpu_native"}
 _SUFFIXES = {
     "simulation": (".json",),
@@ -379,6 +380,11 @@ def _recipe(job: dict, files: Path) -> dict:
     except ValueError as error:
         raise _recipe_error(error) from error
     config = json.loads(resolved.pop("canonical_json"))
+    require(
+        config["processes"][0]["operation"] == RECIPE_OPERATION,
+        "Unsupported Compute recipe operation",
+        "unsupported",
+    )
     require(
         BACKENDS.get(job["resources"]["backend"]) == config["execution_mode"],
         "Backend incompatible with recipe execution mode",

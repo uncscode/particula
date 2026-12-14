@@ -548,11 +548,12 @@ def probe(wheel, profile):
     if profile == "core":
         from particula.recipes import operation_catalog, simulation_schema
 
-        schema = simulation_schema()
+        schema = simulation_schema("coagulation.brownian")
         np.testing.assert_equal(
             schema["properties"]["schema_version"]["const"], "1"
         )
-        (operation,) = operation_catalog("cpu_native")
+        operation, water = operation_catalog("cpu_native")
+        np.testing.assert_equal(water["operation"], "condensation.isothermal")
         np.testing.assert_equal(operation["operation"], "coagulation.brownian")
     if research:
         check_research()

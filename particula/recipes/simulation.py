@@ -1,11 +1,11 @@
-"""Resolve deterministic discrete Brownian recipes and record native runs."""
+"""Resolve deterministic single-process recipes and record native runs."""
 
 import hashlib
 import json
 import math
 import sys
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
@@ -19,10 +19,22 @@ from particula.execution.analysis_io import (
     load_analysis,
     save_analysis,
 )
-from particula.execution.archive import _json_bytes, _json_load
+from particula.execution.archive import _json_bytes
 from particula.execution.recording import Recorder
+from particula.recipes._condensation import (
+    check_water,
+    inventory,
+    validate_parameters,
+)
+from particula.recipes._validation import _document, _integer, _keys
 from particula.recipes.aerosol import _UNITS, _read_input
-from particula.recipes.registry import _FACTORIES, _FIELDS, _build_process
+from particula.recipes.registry import (
+    _FACTORIES,
+    _FIELDS,
+    ISOTHERMAL,
+    _build_process,
+    _schema,
+)
 
 
 @dataclass(frozen=True)
@@ -37,7 +49,8 @@ class ResolvedSimulation:
         output_bytes: Retained numeric history bytes including times and
             volume. Neither estimate includes solver workspace or copies.
         total_substeps: Steps times equal substeps per execution call.
-        slot_pair_steps: Squared bin count times total substeps. This measures
+        slot_pair_steps: Zero for condensation. For Brownian coagulation this
+            is squared bin count times total substeps. This measures
             dense pair scaling, independent of observation frequency. Actual
             arithmetic depends on the algorithm and state.
     """
@@ -48,28 +61,6 @@ class ResolvedSimulation:
     output_bytes: int
     total_substeps: int
     slot_pair_steps: int
-
-
-def _keys(value, path, required, optional=()):
-    if not isinstance(value, dict):
-        raise ValueError(f"{path} must be an object")
-    missing = set(required) - value.keys()
-    unknown = value.keys() - set(required) - set(optional)
-    if missing or unknown:
-        raise ValueError(
-            f"{path}: missing {sorted(missing)}, unknown {sorted(unknown)}"
-        )
-
-
-def _integer(value, path, maximum=1_000_000):
-    # JSON Schema treats 1 and 1.0 as the same integer, but excludes true.
-    if (
-        type(value) not in (Decimal, int)
-        or not 1 <= value <= maximum
-        or int(value) != value
-    ):
-        raise ValueError(f"{path} must be an integer in [1, {maximum}]")
-    return int(value)
 
 
 def _process(processes):
@@ -90,14 +81,21 @@ def _process(processes):
     ):
         raise ValueError("unsupported processes[0].operation or version")
     parameters = process["parameters"]
-    _keys(parameters, "processes[0].parameters", ("distribution_type",))
-    if parameters["distribution_type"] != "discrete":
-        raise ValueError("parameters.distribution_type must be discrete")
-    if process.setdefault("algorithm_mode", "optimized") not in (
-        "optimized",
-        "reference",
-    ):
-        raise ValueError("unsupported processes[0].algorithm_mode")
+    if operation == ISOTHERMAL:
+        validate_parameters(
+            parameters, _schema("isothermal")["properties"]["parameters"]
+        )
+        if process.setdefault("algorithm_mode", "reference") != "reference":
+            raise ValueError("unsupported processes[0].algorithm_mode")
+    else:
+        _keys(parameters, "processes[0].parameters", ("distribution_type",))
+        if parameters["distribution_type"] != "discrete":
+            raise ValueError("parameters.distribution_type must be discrete")
+        if process.setdefault("algorithm_mode", "optimized") not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError("unsupported processes[0].algorithm_mode")
     process["sub_steps"] = _integer(
         process.get("sub_steps", 1), "processes[0].sub_steps", 10_000
     )
@@ -123,13 +121,16 @@ def _integration(settings, sub_steps):
     settings.update(time_step_s=float(dt), steps=steps)
 
 
-def _observations(obs, steps):
+def _observations(obs, steps, operation):
+    allowed = _FIELDS + (
+        ("gas_concentration",) if operation == ISOTHERMAL else ()
+    )
     _keys(obs, "observations", ("every_steps", "fields"))
     fields = obs["fields"]
     if (
         not isinstance(fields, list)
         or not fields
-        or any(name not in _FIELDS for name in fields)
+        or any(name not in allowed for name in fields)
         or len(set(fields)) != len(fields)
     ):
         raise ValueError("observations.fields requires unique supported names")
@@ -143,19 +144,7 @@ def _observations(obs, steps):
     return indices
 
 
-def _parse(recipe):
-    if not isinstance(recipe, (str, bytes)) or len(recipe) > 65536:
-        raise ValueError(
-            "simulation must be JSON text of at most 65536 characters"
-        )
-    try:
-        # Preserve fractional digits until integer controls have been
-        # validated. Only the physical timestep uses binary64 rounding.
-        config = _json_load(recipe, parse_float=Decimal)
-    except InvalidOperation as error:
-        raise ValueError("simulation JSON number out of range") from error
-    except RecursionError as error:
-        raise ValueError("simulation JSON nested too deeply") from error
+def _validate(config):
     header = {
         "schema_version": "1",
         "kind": "simulation",
@@ -173,7 +162,11 @@ def _parse(recipe):
     _process(config["processes"])
     settings = config["integration"]
     _integration(settings, config["processes"][0]["sub_steps"])
-    indices = _observations(config["observations"], settings["steps"])
+    indices = _observations(
+        config["observations"],
+        settings["steps"],
+        config["processes"][0]["operation"],
+    )
     return config, indices
 
 
@@ -207,15 +200,22 @@ def _check_transport(state: Aerosol) -> None:
 def _resolve(
     recipe: str | bytes, aerosol: str | Path
 ) -> tuple[ResolvedSimulation, Aerosol]:
-    config, indices = _parse(recipe)
+    config, indices = _validate(_document(recipe, "simulation"))
     state, digest, state_bytes = _read_input(aerosol)
-    _check_transport(state)
+    process = config["processes"][0]
+    water = process["operation"] == ISOTHERMAL
+    if water:
+        check_water(state, process["parameters"])
+    else:
+        _check_transport(state)
     obs = config["observations"]
     slots = state.particles.n_particles
-    width = 1 + sum(
-        slots if name in ("particle_population", "particle_masses") else 1
-        for name in obs["fields"]
-    )
+    widths = {
+        "particle_population": slots,
+        "particle_masses": slots,
+        "gas_concentration": len(state.gas.name),
+    }
+    width = 1 + sum(widths.get(name, 1) for name in obs["fields"])
     output_bytes = 8 * width * (len(indices) + 1)
     if output_bytes > 64 * 1024 * 1024:
         raise ValueError("observations exceed 64 MiB numeric history limit")
@@ -235,7 +235,7 @@ def _resolve(
         state_bytes,
         output_bytes,
         total_substeps,
-        slots**2 * total_substeps,
+        0 if water else slots**2 * total_substeps,
     ), state
 
 
@@ -283,7 +283,10 @@ def run_simulation(
     obs = config["observations"]
     settings = config["integration"]
     process = config["processes"][0]
-    runnable = _build_process(process)
+    runnable = _build_process(process, state)
+    water_index = process["parameters"].get("water_gas_index")
+    if water_index is not None:
+        initial = inventory(state, water_index)
     recorder = Recorder(
         obs["fields"],
         max_records=len(obs["times_s"]),
@@ -296,6 +299,10 @@ def run_simulation(
             time_step=settings["time_step_s"],
             sub_steps=process["sub_steps"],
         )
+        if water_index is not None and not math.isclose(
+            inventory(state, water_index), initial, rel_tol=1e-12, abs_tol=0.0
+        ):
+            raise ValueError("closed water inventory changed")
         if step % obs["every_steps"] == 0 or step == settings["steps"]:
             recorder.record(step * settings["time_step_s"], state)
     save_analysis(

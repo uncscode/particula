@@ -6,6 +6,7 @@ from particula.recipes import operation_catalog, simulation_schema
 from particula.remote import _analysis, _local, _results
 from particula.remote._plan import (
     BACKENDS,
+    RECIPE_OPERATION,
     check_store,
     pins,
     plan,
@@ -73,8 +74,12 @@ def _dispatch(
         return _capabilities()
     if operation == "operations":
         return {
-            "catalog": operation_catalog(),
-            "simulation": simulation_schema(),
+            "catalog": [
+                entry
+                for entry in operation_catalog()
+                if entry["operation"] == RECIPE_OPERATION
+            ],
+            "simulation": simulation_schema(RECIPE_OPERATION),
         }
     parent = None
     if "job" in args and ("run_id" in args or "attempt" in args):

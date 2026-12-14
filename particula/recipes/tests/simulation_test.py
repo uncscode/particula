@@ -201,7 +201,10 @@ def test_substep_underflow(binding):
 def test_catalog():
     """Offline discovery is detached and filtered to the requested mode."""
     assert operation_catalog("warp_prepared") == []
-    (entry,) = operation_catalog()
+    entry, water = operation_catalog()
+    assert water["operation"] == "condensation.isothermal"
+    assert "gas_concentration" in water["fields"]
+    assert "gas_concentration" not in entry["fields"]
     assert (entry["operation"], entry["version"]) == (
         "coagulation.brownian",
         "1",

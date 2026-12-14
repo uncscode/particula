@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Closed liquid-water isothermal condensation v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["operation", "version", "parameters"],
+  "properties": {
+    "operation": {"const": "condensation.isothermal"},
+    "version": {"const": "1"},
+    "algorithm_mode": {"const": "reference", "default": "reference"},
+    "sub_steps": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1},
+    "parameters": {
+      "type": "object", "additionalProperties": false,
+      "required": ["distribution_type", "gas_names", "water_gas_index", "particle_material_index", "diffusion_coefficient", "diffusion_coefficient_units", "accommodation_coefficient", "surface_tension", "surface_tension_units", "vapor_pressure", "activity", "update_gases"],
+      "properties": {
+        "distribution_type": {"const": "discrete"},
+        "gas_names": {
+          "type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true,
+          "items": {"type": "string", "pattern": "\\S", "maxLength": 128},
+          "description": "Complete aerosol gas order. Only the mapped lane partitions."
+        },
+        "water_gas_index": {"type": "integer", "minimum": 0, "maximum": 127, "description": "Liquid water, 0.01801528 kg/mol, 273.15 to 313.15 K"},
+        "particle_material_index": {"const": 0, "description": "Pure water at 1000 kg/m³"},
+        "diffusion_coefficient": {"type": "number", "minimum": 0.000001, "maximum": 0.001},
+        "diffusion_coefficient_units": {"const": "m^2/s"},
+        "accommodation_coefficient": {"type": "number", "minimum": 0.000001, "maximum": 1},
+        "surface_tension": {"type": "number", "minimum": 0.01, "maximum": 0.1},
+        "surface_tension_units": {"const": "N/m"},
+        "vapor_pressure": {"const": "water_buck"},
+        "activity": {"const": "ideal_mass"},
+        "update_gases": {"const": true}
+      }
+    }
+  }
+}

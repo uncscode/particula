@@ -1,4 +1,4 @@
-# Run a Brownian simulation from a recipe
+# Run native CPU simulations from recipes
 
 Use a simulation recipe to repeat a fixed-step calculation from two files.
 The JSON specifies the process, solver and observation times. A separate
@@ -6,8 +6,10 @@ aerosol archive supplies the initial conditions. The
 [two-volume tutorial](../../studies/tutorials/coagulation-populations/brownian_recipe.py)
 creates both files and checks the reopened history with the base package.
 
-For a fresh process with a durable submission ID and verified copies, use
-[Local Compute](local-compute.md).
+Choose [Brownian coagulation](#run-the-example-offline) or
+[isothermal water transfer](#check-closed-water-transfer). Each runs
+independently offline. [Local Compute](local-compute.md) accepts only the
+Brownian recipe.
 
 ## Run the example offline
 
@@ -86,13 +88,14 @@ can additionally check the structure of the recipe.
 from particula.recipes import operation_catalog, simulation_schema
 
 schema = simulation_schema()
-operation, = operation_catalog("cpu_native")
+operation, water = operation_catalog("cpu_native")
+assert water["operation"] == "condensation.isothermal"
 assert operation["operation"] == "coagulation.brownian"
 assert operation_catalog("warp_prepared") == []
 ```
 
-Version 1 accepts one discrete Brownian process in one native NumPy CPU
-box. The fixed bins retain destination composition, so this profile accepts
+Version 1 accepts one process per simulation. To validate only the
+Brownian profile, request `simulation_schema("coagulation.brownian")`. The fixed bins retain destination composition, so this profile accepts
 only one particle material. See the [fixed-bin limitations](../processes/coagulation.md).
 The following JSON uses the default optimized algorithm, one substep and
 a null seed. The operation is deterministic and has no forcing schedule.
@@ -135,7 +138,7 @@ a null seed. The operation is deterministic and has no forcing schedule.
   In float64, the total duration must remain finite and each substep
   duration must stay above zero after rounding. These checks establish
   representability alone and cannot guarantee numerical stability.
-- Select a nonempty, duplicate-free subset of the five fields above.
+- For Brownian runs, select a nonempty, unique subset of the five fields.
   Volume is always retained. Save both slot arrays for later size
   distributions. Totals alone cannot reconstruct them. Limits are
   100,000 observations and 64 MiB of retained numeric data.
@@ -220,3 +223,88 @@ differences. Comparing 0.025 s against 0.1 s changed number by less than
 These checks apply only to this distribution and interval. A separate
 40-bin trial at 10¹² m⁻³ over 600 s failed its 10⁻⁶ mass criterion with
 about 1.3% error. Its cause remains unresolved.
+
+## Check closed water transfer
+
+At 102% initial saturation, liquid mass grows while vapor mass falls.
+Use the installed `condensation.isothermal` v1 fixture to check both
+changes. Run the following snippets together in a fresh directory with
+the base package. Inspect the parameters before using a different aerosol.
+
+```python
+import json
+from importlib.resources import files
+from pathlib import Path
+
+import numpy as np
+import particula as par
+from particula.recipes import run_simulation, save_aerosol
+
+fixtures = files("particula.recipes").joinpath("fixtures")
+water = fixtures.joinpath("isothermal.json").read_bytes()
+print(json.loads(water)["processes"][0])
+```
+
+The recipe maps gas index 1 to particle material 0, with the full
+ordered names `["air", "water"]`. Indices start at zero. Only this gas
+may partition. Supply water at 0.01801528 kg/mol and liquid density
+1,000 kg/m³. The [native process](../processes/condensation.md) uses
+Buck water pressure at 273.15–313.15 K, ideal mass activity and a volume
+surface strategy. The fixture uses 0.072 N/m, diffusivity 2.5 × 10⁻⁵ m²/s
+and dimensionless accommodation 1. Use literal `N/m` and `m^2/s` in JSON.
+Gas concentration drives transfer. The stored initial saturation ratio
+does not impose a vapor reservoir.
+
+Create four bins in 0.25 m³. Multiplying by volume converts each input
+number density to a raw count. Keep the inert gas first.
+
+```python
+volume = 0.25
+saturation = par.gas.WaterBuckStrategy().saturation_concentration(
+    molar_mass=0.01801528, temperature=298.15
+)
+state = par.Aerosol(
+    particles=par.particles.create_particle_data_from_radii(
+        radii=np.array([0.5, 1., 2., 4.]) * 1e-6,
+        population=volume * np.arange(1., 5.) * 1e9,
+        density=1000., volume=volume, distribution_type="discrete",
+    ),
+    gas=par.gas.GasData(
+        name=["air", "water"], molar_mass=np.array([0.029, 0.01801528]),
+        partitioning=np.array([False, True]),
+        concentration=np.array([[1.1, 1.02 * saturation]]),
+    ),
+    environment=par.gas.EnvironmentData([298.15], [101325.], [[0., 1.02]]),
+)
+binding = Path("water.aerosol")
+save_aerosol(state, binding)
+history = Path("water.analysis")
+a = run_simulation(water, aerosol=binding, output=history).arrays
+```
+
+Check the change in each phase in kilograms. The five rows span 0–2 ms
+in 0.5 ms intervals. Expect about 1.685 × 10⁻⁶ kg of net uptake. Recording
+`gas_concentration` retains the entire gas axis in kg/m³ of air.
+
+```python
+liquid = (a["particle_population"] * a["particle_masses"][..., 0]).sum(axis=2)
+vapor = a["gas_concentration"][..., 1] * a["volume"]
+np.testing.assert_allclose(liquid - liquid[0], vapor[0] - vapor,
+                           rtol=1e-11, atol=0)
+print(liquid[-1] - liquid[0])
+```
+
+Only the simultaneous `reference` algorithm with gas updates is supported.
+A reordered gas axis, a second process, a different solver or a device
+override fails validation. The runner checks total water after each step
+against its initial value within 10⁻¹² relative before publishing. There
+are no pair interactions, so `slot_pair_steps` is zero.
+
+For both 98% and 102% saturation at 0.25 and 2 m³, the recorded masses
+and concentrations matched direct native stepping. Total water agreed
+within 2 × 10⁻¹⁵ relative. Subtracting the much larger vapor inventories
+costs precision, so the separate transfer check uses 10⁻¹¹. At matched
+times, halving the 100 µs step changed individual masses by at most
+4.68 × 10⁻⁴ relative and vapor by at most 8.07 × 10⁻⁸. Halving again
+roughly halved each difference. Repeat this check for new conditions.
+Conserving water alone cannot establish timestep accuracy.
