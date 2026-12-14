@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shlex
 import site
 import subprocess
 import sys
@@ -30,16 +31,23 @@ def _edit(path, **changes):
     path.write_text(json.dumps({**data, **changes}))
 
 
+def _install_cli(tmp_path, monkeypatch):
+    """Keep the selected interpreter out of the kernel's short shebang."""
+    script = tmp_path / "fake_colab.py"
+    script.write_bytes((FIXTURES / script.name).read_bytes())
+    command = shlex.join([sys.executable, str(script)])
+    cli = tmp_path / "colab"
+    cli.write_text(f'#!/bin/sh\nexec {command} "$@"\n')
+    cli.chmod(0o700)
+    # A broken test launcher must never fall through to an installed CLI.
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.delenv("SCENARIO", raising=False)
+
+
 @pytest.fixture
 def provider(tmp_path, client, monkeypatch):
     """Put a subprocess double on PATH and isolate the child imports."""
-    cli = tmp_path / "colab"
-    cli.write_text(
-        f"#!{sys.executable}\n" + (FIXTURES / "fake_colab.py").read_text()
-    )
-    cli.chmod(0o700)
-    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
-    monkeypatch.delenv("SCENARIO", raising=False)
+    _install_cli(tmp_path, monkeypatch)
     monkeypatch.setenv(
         "PARTICULA_COLAB_SSH_IDENTITY", str(tmp_path / "local-only")
     )
@@ -119,6 +127,32 @@ def _events(path, op):
         for line in (path.parent / "events").read_text().splitlines()
         if line.split()[0] == op
     ]
+
+
+def test_cli_launcher(tmp_path, monkeypatch):
+    """Long prefixes and spaces preserve argv and cannot select a host CLI."""
+    from particula.remote._records import ComputeError
+
+    prefix = tmp_path / ("conda prefix " + "a" * 125) / ("b" * 125)
+    prefix.mkdir(parents=True)
+    interpreter = prefix / "python"
+    interpreter.symlink_to(sys.executable)
+    monkeypatch.setattr(sys, "executable", str(interpreter))
+    fallback = tmp_path / "colab"
+    fallback.write_text("#!/bin/sh\nexit 1\n")
+    fallback.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    folder = tmp_path / "fixture's bin"
+    folder.mkdir()
+    _install_cli(folder, monkeypatch)
+    cli = _colab.Colab({})
+    assert cli.checked("--config", "a path", "version") == "Version: 0.8.1"
+    assert (folder / "events").read_text() == "version\n"
+
+    (folder / "colab").unlink()
+    with pytest.raises(ComputeError) as error:
+        cli.checked("version")
+    assert error.value.code == "missing_cli"
 
 
 def test_offline(client, script, provider, monkeypatch):
