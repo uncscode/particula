@@ -198,6 +198,67 @@ def _compute_failure(operation, stdout):
     return RuntimeError(f"Compute {operation} failed ({detail})")
 
 
+def _check_store_case(store, ref):
+    """Recover a completed run after changing only its store's spelling."""
+    from particula.remote import ComputeClient, _local
+
+    # An intermediate name forces the on-disk case change on Windows.
+    current = store.with_name(store.name.upper())
+    store.rename(store.with_name("staging")).rename(current)
+    same = store.exists() and store.samefile(current)
+    if (
+        _local._legacy_windows_store(
+            {"endpoint": str(store)}, {"endpoint": str(current)}
+        )
+        != same
+    ):
+        raise RuntimeError("Incorrect Windows directory identity")
+
+    client = ComputeClient(current)
+    ids = {key: ref[key] for key in ("run_id", "attempt")}
+    lookup = client.request("lookup", submission_id=ref["submission_id"])
+    status = client.request("status", **ids)
+    for reply in (lookup, status):
+        if same:
+            if not reply["ok"] or any(
+                reply["result"][key] != value for key, value in ids.items()
+            ):
+                raise RuntimeError(
+                    "Changed Compute reference after case change"
+                )
+        elif reply["ok"] or reply["error"]["code"] != "identity":
+            raise RuntimeError("Accepted a different case-sensitive store")
+    if same and status["result"]["state"] != "succeeded":
+        raise RuntimeError("Lost completed attempt after case change")
+
+
+def _check_windows_compute(work, store, ref):
+    """Test native case recovery and junction rejection in the core wheel."""
+    if os.name != "nt":
+        return
+
+    from particula.remote._records import ComputeError, directory
+
+    _check_store_case(store, ref)
+    target = work / "target"
+    target.mkdir()
+    link = work / "alias"
+    cmd = Path(os.environ["SystemRoot"]) / "System32/cmd.exe"
+    run(
+        cmd, "/d", "/c", "mklink", "/J", "alias", "target", cwd=work, timeout=30
+    )
+    if not link.is_junction() or not link.samefile(target):
+        raise RuntimeError("Could not create Windows junction")
+    try:
+        directory(link)
+    except ComputeError:
+        print("Windows Compute recovery and junction checks passed")
+    else:
+        raise RuntimeError("Compute accepted a junction")
+    finally:
+        link.rmdir()
+
+
 def check_compute(package, profile):
     """Check the installed CLI and run its reviewed fixture in core only."""
     name = "particula-compute" + (".exe" if os.name == "nt" else "")
@@ -269,6 +330,7 @@ def check_compute(package, profile):
         output = root / "copies" / ref["attempt"] / "result.txt"
         if output.read_bytes() != b"10.0":
             raise RuntimeError("Unexpected Compute output")
+        _check_windows_compute(work, root.parent, ref)
 
 
 def probe(wheel, profile):

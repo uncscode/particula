@@ -2,7 +2,6 @@
 
 import os
 import stat
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -10,7 +9,7 @@ from unittest.mock import Mock
 import pytest
 
 from particula.remote import _local, _plan
-from particula.remote._records import ComputeError, directory
+from particula.remote._records import ComputeError
 from particula.remote.tests.local_test import _attempt, _ids, _submit
 from particula.remote.tests.local_test import _plan as approval
 
@@ -172,24 +171,3 @@ def test_compute_junction(client, script, monkeypatch, level):
         assert client.request("runs")["error"]["code"] == "integrity"
     reply = client.request("fetch", **ids)
     assert reply["error"]["code"] == "integrity"
-
-
-@pytest.mark.skipif(os.name != "nt", reason="requires a Windows filesystem")
-def test_native_windows_paths(tmp_path):
-    """Use real directory IDs and a junction on a local Windows drive."""
-    store = tmp_path / "Runs"
-    store.mkdir()
-    legacy = tmp_path / "runs"
-    assert _local._legacy_windows_store(
-        {"endpoint": str(legacy)}, {"endpoint": str(store)}
-    ) == (legacy.exists() and legacy.samefile(store))
-    link = tmp_path / "alias"
-    cmd = Path(os.environ["SystemRoot"]) / "System32/cmd.exe"
-    subprocess.run(  # noqa: S603 - fixed local junction under tmp_path
-        [cmd, "/d", "/c", "mklink", "/J", "alias", "Runs"],
-        cwd=tmp_path,
-        check=True,
-    )
-    assert link.is_junction()
-    with pytest.raises(ComputeError):
-        directory(link)
