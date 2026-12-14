@@ -1971,3 +1971,95 @@ def test_uncertain_completion(client, script, provider, monkeypatch, damage):
     ref = _call(restarted, "status", **ids)["result"]
     assert ref["cleanup"] == "pending" and ref["possible_charges"]
     assert ref["retention"] == "unverified" and not _events(provider, "stop")
+
+
+@pytest.mark.parametrize(
+    "case", ["valid", "damaged", "wrong_id", "wrong_type", "oversized"]
+)
+def test_resume_existing_diagnostics(
+    client, script, provider, monkeypatch, case
+):
+    """Leave private diagnostics in place and qualify them independently."""
+    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    status = attempt / "status.json"
+    remote = Path(json.loads(status.read_bytes())["remote"]).relative_to(
+        "/content"
+    )
+    path = attempt / "diagnostics.json"
+    path.write_bytes((provider.parent / remote / path.name).read_bytes())
+    if case == "damaged":
+        _edit(path, stdout="unprintable")
+    elif case != "valid":
+        changes = {
+            "wrong_id": {"attempt": "other"},
+            "wrong_type": {"stderr": []},
+            "oversized": {"stdout": "x" * 8193},
+        }
+        _edit(path, **changes[case])
+        _edit(
+            attempt / "completion.json",
+            diagnostics_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+    _edit(status, diagnostics="unavailable" if case == "valid" else "saved")
+    saved = path.stat().st_ino, path.read_bytes()
+    monkeypatch.setenv("SCENARIO", "expensive")
+    restarted = ComputeClient(client.root)
+    reply = _call(restarted, "reconcile", **ids)
+    assert (path.stat().st_ino, path.read_bytes()) == saved
+    assert reply["ok"] and reply["result"]["cleanup"] == "released"
+    assert reply["result"]["retention"] == "verified_local"
+    expected = "saved" if case == "valid" else "unavailable"
+    assert reply["result"]["diagnostics"] == expected
+    assert (
+        _call(restarted, "status", **ids)["result"]["diagnostics"] == expected
+    )
+    assert _call(restarted, "outputs", **ids)["ok"]
+    # Only the manifest, receipt and declared product are missing.
+    assert len(_events(provider, "download")) == 3
+    assert _events(provider, "stop") == ["stop -s original"]
+    for op in ("new", "ssh", "upload"):
+        assert not _events(provider, op)
+
+
+@pytest.mark.parametrize(
+    "case", ["dangling", "directory", "hardlink", "denied", "valid"]
+)
+def test_resume_local_product(client, script, provider, monkeypatch, case):
+    """Refuse linked or non-file evidence without replacing any local entry."""
+    attempt, ids = _interrupt_completion(client, script, provider, monkeypatch)
+    output = attempt / "work/result.txt"
+    if case == "dangling":
+        output.symlink_to("missing")
+    elif case == "directory":
+        output.mkdir()
+    else:
+        output.write_bytes(b"10.0")
+        if case == "hardlink":
+            (attempt / "other").hardlink_to(output)
+    saved = output.lstat().st_ino
+    monkeypatch.setenv("SCENARIO", "expensive")
+    with monkeypatch.context() as patch:
+        if case == "denied":
+            copyfile = _colab._colab_transfer.shutil.copyfile
+
+            def deny(src, dst, **kwargs):
+                if src == output:
+                    raise PermissionError("unprintable")
+                return copyfile(src, dst, **kwargs)
+
+            patch.setattr(_colab._colab_transfer.shutil, "copyfile", deny)
+        reply = _call(ComputeClient(client.root), "reconcile", **ids)
+    assert output.lstat().st_ino == saved
+    ref = reply["result"]
+    assert _ids(ref) == ids and ref["cleanup"] == "released"
+    if case == "valid":
+        assert reply["ok"] and ref["retention"] == "verified_local"
+    else:
+        assert reply["error"]["code"] == (
+            "local_io" if case == "denied" else "integrity"
+        )
+        assert ref["retention"] == "unverified"
+    assert _call(client, "outputs", **ids)["ok"] == (case == "valid")
+    assert _events(provider, "stop") == ["stop -s original"]
+    for op in ("new", "ssh", "upload"):
+        assert not _events(provider, op)

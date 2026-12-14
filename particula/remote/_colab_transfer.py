@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import stat
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -410,43 +411,72 @@ def verify_local(
         raise ComputeError("local_io", "Cannot read local export") from error
 
 
+def _evidence_size(path: Path) -> int:
+    """Reject non-files and linked evidence without following the entry."""
+    info = path.lstat()
+    require(
+        stat.S_ISREG(info.st_mode) and info.st_nlink == 1,
+        "Expected a regular file with a single link",
+        "integrity",
+    )
+    return info.st_size
+
+
+def _valid_diagnostics(path: Path, run: dict, expected: str) -> bool:
+    """Apply the same private stream limits to existing and new records."""
+    if _evidence_size(path) > 131072 or fingerprint(path)["sha256"] != expected:
+        return False
+    data = read(path)
+    exact(
+        data, "schema_version", *_evidence.identifiers(run), "stdout", "stderr"
+    )
+    return _evidence.identifiers(data) == _evidence.identifiers(run) and all(
+        isinstance(data[k], str) and len(data[k].encode("utf-8")) <= 8192
+        for k in ("stdout", "stderr")
+    )
+
+
 def _diagnostics(
     cli: Colab, run: dict, status: dict, attempt: Path, folder: Path
 ) -> None:
-    """Keep bounded private JSON off the response path, after study export."""
+    """Check an existing private record before considering a new download."""
+    status["diagnostics"] = "unavailable"
     try:
-        expected = read(attempt / "completion.json")["diagnostics_sha256"]
-        if not expected or (cli.until and cli.until - time.time() < 5):
+        completion = read(attempt / "completion.json")
+        expected = completion["diagnostics_sha256"]
+        if not expected or digest(completion) != status["completion_sha256"]:
             return
-        cli.inspect(status, spending=False)
-        path = folder / "diagnostics.json"
-        cli.checked(
-            "download",
-            "-s",
-            status["name"],
-            status["remote"] + "/diagnostics.json",
-            str(path),
-            timeout=10,
-        )
-        if (
-            regular(path).stat().st_size > 131072
-            or fingerprint(path)["sha256"] != expected
-        ):
+        target = attempt / "diagnostics.json"
+        path = target
+        if not present(target):
+            if cli.until and cli.until - time.time() < 5:
+                return
+            cli.inspect(status, spending=False)
+            path = folder / target.name
+            cli.checked(
+                "download",
+                "-s",
+                status["name"],
+                status["remote"] + "/diagnostics.json",
+                str(path),
+                timeout=10,
+            )
+        if not _valid_diagnostics(path, run, expected):
             return
-        data = read(path)
-        exact(
-            data,
-            "schema_version",
-            *_evidence.identifiers(run),
-            "stdout",
-            "stderr",
-        )
-        if _evidence.identifiers(data) == _evidence.identifiers(run) and all(
-            isinstance(data[k], str) for k in ("stdout", "stderr")
-        ):
-            write(attempt / "diagnostics.json", data)
-            status["diagnostics"] = "saved"
-    except (ValueError, OSError, KeyError, TypeError, RecursionError):
+        if path != target:
+            # Publish the exact validated bytes without replacing a file
+            # that appeared while the download was in progress.
+            path.chmod(0o600)
+            target.hardlink_to(path)
+        status["diagnostics"] = "saved"
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        ArithmeticError,
+        RecursionError,
+    ):
         pass
 
 
@@ -490,14 +520,15 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         folder = Path(scratch)
         work = folder / "work"
         work.mkdir()
-        local_work = directory(attempt / "work")
+        local_work = directory(attempt / "work", code="integrity")
 
         def download(relative: str) -> None:
             # Reuse partial files only through the same completion, manifest
             # and receipt checks as a fresh transfer.
             local = attempt / relative
             if present(local):
-                shutil.copyfile(regular(local), folder / relative)
+                _evidence_size(local)
+                shutil.copyfile(local, folder / relative)
                 return
             cli.inspect(status, spending=False)
             cli.checked(
