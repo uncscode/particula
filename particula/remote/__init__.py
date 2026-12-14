@@ -1,4 +1,4 @@
-"""Local, offline Compute client for Particula jobs."""
+"""Private Compute client for Particula jobs."""
 
 from particula.remote.client import ComputeClient
 

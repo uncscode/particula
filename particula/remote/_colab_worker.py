@@ -1,0 +1,94 @@
+"""One installed foreground supervisor on a private Linux Colab runtime."""
+
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from particula.remote import _plan, _runner
+from particula.remote._evidence import identifiers, verify
+from particula.remote._records import digest, fingerprint, read, require, write
+
+
+def _resolve(attempt: Path, expected: str) -> dict:
+    """Reconstruct the job from the transferred bytes and installed pins."""
+    request = read(attempt / "request.json")
+    require(
+        fingerprint(attempt / "request.json")["sha256"] == expected,
+        "Unexpected request",
+    )
+    root = attempt.parents[2]
+    run = _plan.plan(request["job"], attempt / "work", root)
+    require(
+        run["environment"]["versions"] == request["versions"]
+        and run["request_sha256"] == request["request_sha256"]
+        and run["scientific_sha256"] == request["scientific_sha256"]
+        and attempt.name == request["attempt"]
+        and attempt.parents[1].name == request["run_id"],
+        "Staged plan changed",
+    )
+    return {**run, **identifiers(request)}
+
+
+def _supervise(attempt: Path, expected: str, deadline: float) -> int:
+    run = _resolve(attempt, expected)
+    _plan.check_workspace(run, attempt / "work")
+    write(attempt.parents[1] / "compute-run.json", run)
+    start = time.time()
+    limit = min(run["job"]["resources"]["walltime_s"], deadline - start)
+    require(limit > 0, "Expired attempt")
+    # The one-shot marker survives SSH loss and excludes a second launch.
+    (attempt / "started").touch(exist_ok=False)
+    write(attempt / "start.json", {**identifiers(run), "started_at": start})
+    timed_out = False
+    with (attempt / "log.txt").open("xb") as log:
+        process = subprocess.Popen(  # noqa: S603
+            [sys.executable, "-I", "-B", "-m", WORKER, "child", expected],
+            cwd=attempt / "work",
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            code = process.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            timed_out = True
+            code = 124
+    if code == 0:
+        if run["job"]["kind"] == "script":
+            os.chdir(attempt / "work")
+            _runner.finalize_script(digest(run))
+        verify(run, attempt)
+    write(
+        attempt / "completion.json",
+        {
+            **identifiers(run),
+            "started_at": start,
+            "finished_at": time.time(),
+            "exit_status": code,
+            "timeout": timed_out,
+        },
+    )
+    return code
+
+
+WORKER = "particula.remote._colab_worker"
+
+if __name__ == "__main__":
+    if sys.argv[1] == "child":
+        work = Path.cwd()
+        staged = _resolve(work.parent, sys.argv[2])
+        require(
+            digest(staged)
+            == digest(read(work.parents[2] / "compute-run.json")),
+            "Staging changed",
+        )
+        _runner.execute(staged, work, True)
+    else:
+        folder = Path(sys.argv[1])
+        sys.exit(_supervise(folder, sys.argv[2], float(sys.argv[3])))
