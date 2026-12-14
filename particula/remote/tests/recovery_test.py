@@ -168,6 +168,49 @@ def test_retained_submission(client, script, monkeypatch):
     assert repeat(original)["error"]["code"] == "input_changed"
 
 
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX permissions")
+def test_retained_store_permissions(client, script, monkeypatch):
+    """An inaccessible reservation cannot be treated as absent or replaced."""
+    key = {"submission_id": "private-001"}
+    assert client.request("lookup", **key)["error"]["code"] == "not_found"
+    ref = _submit(client, script)
+    ids = _ids(ref)
+    options = dict(
+        job=script, plan_sha256=ref["plan_sha256"], trust_script=True
+    )
+    monkeypatch.setattr(_local, "_reserve", lambda *_: pytest.fail("reserve"))
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    before = _snapshot(client.root)
+    mode = client.root.stat().st_mode
+    client.root.chmod(0)
+    try:
+        if os.access(client.root, os.X_OK):
+            pytest.skip("Account bypasses directory permissions")
+        for operation, args in (
+            ("runs", {}),
+            ("lookup", key),
+            ("status", ids),
+            ("fetch", ids),
+            ("submit", options),
+        ):
+            reply = client.request(operation, **args)
+            assert reply["error"]["code"] == "local_io", operation
+            assert "result" not in reply and str(client.root) not in json.dumps(
+                reply
+            )
+    finally:
+        client.root.chmod(mode)
+    assert _snapshot(client.root) == before
+    assert client.request("submit", **options)["result"] == ref
+
+
+def _snapshot(folder):
+    return {
+        p.relative_to(folder): p.read_bytes() if p.is_file() else None
+        for p in folder.rglob("*")
+    }
+
+
 def test_concurrent_first_fetch(client, script, monkeypatch):
     """Synchronize the rename so both callers observe an absent copy."""
     ref = _submit(client, script)

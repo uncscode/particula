@@ -80,6 +80,11 @@ def _probe(path: Path) -> os.stat_result | None:
         return None
 
 
+def present(path: Path) -> bool:
+    """Test for a directory entry without following links or hiding errors."""
+    return _probe(path) is not None
+
+
 def has_run_marker(path: Path) -> bool:
     """Include damaged reservations without traversing links or junctions."""
     info = _probe(path)
@@ -91,8 +96,7 @@ def has_run_marker(path: Path) -> bool:
     ):
         return True
     return stat.S_ISDIR(info.st_mode) and any(
-        _probe(path / marker) is not None
-        for marker in ("compute-run.json", "attempts")
+        present(path / marker) for marker in ("compute-run.json", "attempts")
     )
 
 

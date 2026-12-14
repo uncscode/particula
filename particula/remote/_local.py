@@ -34,6 +34,7 @@ from particula.remote._records import (
     digest,
     directory,
     name,
+    present,
     read,
     regular,
     require,
@@ -223,7 +224,7 @@ def lookup(root: Path, key: str, alias: str | None = None) -> dict:
     check_store(root)
     path = root / name(key)
     require(
-        path.exists(follow_symlinks=False),
+        present(path),
         "No retained submission",
         "not_found",
     )
@@ -371,7 +372,7 @@ def _reserve(root: Path, run: dict, files: Path) -> bool:
         try:
             pending.rename(path)
         except OSError:
-            if path.exists():
+            if present(path):
                 return False
             raise
     return True
@@ -531,9 +532,7 @@ def submit(
         "Review this private script and explicitly trust it",
         "trust_required",
     )
-    retained = (
-        lookup(root, key, alias) if path.exists(follow_symlinks=False) else None
-    )
+    retained = lookup(root, key, alias) if present(path) else None
     if (
         retained is not None
         and retained["request_sha256"] == digest(job)
