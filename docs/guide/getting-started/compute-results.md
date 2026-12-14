@@ -75,6 +75,12 @@ account privileges and can still cause damage. Keep independent backups.
 Changing physics or initial conditions requires a new simulation.
 Child analysis never submits the parent or restores a checkpoint.
 
+SSH and Colab workers record a SHA-256 digest of the resolved reservation
+in the completion record. Each remote child plan pins this digest alongside
+the workstation approval. You can still inspect and retrieve earlier results
+whose completion records lack the digest. They cannot authorize a new remote
+analysis because the worker cannot verify the original reservation.
+
 ## Fetch and compare
 
 Use the child IDs to retrieve only the two small distributions. This example

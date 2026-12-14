@@ -56,6 +56,9 @@ def _run_resolved(
 ) -> int:
     """Start a verified attempt once and publish its completion."""
     _plan.check_workspace(run, attempt / "work")
+    # The workstation approval replaces the worker's local plan digest.
+    # Pin the complete worker reservation before any study code can run.
+    reservation_sha256 = digest(run)
     write(attempt.parents[1] / "compute-run.json", run)
     start = time.time()
     limit = min(run["job"]["resources"]["walltime_s"], deadline - start)
@@ -81,6 +84,7 @@ def _run_resolved(
         attempt / "completion.json",
         {
             **identifiers(run),
+            "reservation_sha256": reservation_sha256,
             "started_at": start,
             "finished_at": time.time(),
             "exit_status": code,

@@ -373,7 +373,9 @@ def test_unrelated_hardlink(records):
         assert dest.samefile(other) and dest.read_bytes() == b"{}"
 
 
-@pytest.mark.parametrize("change", ["before", "during", "format"])
+@pytest.mark.parametrize(
+    "change", ["before", "during", "format", "before_code", "during_code"]
+)
 def test_worker_parent_reservation(records, monkeypatch, change):
     """Reject an inconsistent job or changed reservation on the shared worker."""
     from particula.remote import _analysis, _colab_worker, _plan
@@ -382,8 +384,9 @@ def test_worker_parent_reservation(records, monkeypatch, change):
     root = attempt.parents[2]
     parent["job"]["resources"] = {"walltime_s": 60}
     parent.update(
+        schema_version="1",
         identity=_plan.identity(root),
-        environment={"versions": {}},
+        environment={"versions": {}, "code_sha256": "f" * 64},
         request_sha256=digest(parent["job"]),
         scientific_sha256="e" * 64,
     )
@@ -404,7 +407,10 @@ def test_worker_parent_reservation(records, monkeypatch, change):
     write(attempt / "receipt.json", _evidence.receipt(parent, attempt))
     child = {
         **parent,
-        "parent": _analysis.binding(parent, manifest),
+        "parent": {
+            **_analysis.binding(parent, manifest),
+            "reservation_sha256": digest(parent),
+        },
         "run_id": "1" * 64,
         "attempt": "2" * 32,
     }
@@ -414,23 +420,28 @@ def test_worker_parent_reservation(records, monkeypatch, change):
 
     def mutate():
         data = json.loads(record.read_bytes())
-        if change != "format":
-            data["job"]["resources"]["walltime_s"] += 1
-        record.write_text(json.dumps(data))
+        if change.endswith("_code"):
+            data["environment"]["code_sha256"] = "0" * 64
+            write(record, data)
+        else:
+            if change != "format":
+                data["job"]["resources"]["walltime_s"] += 1
+            record.write_text(json.dumps(data))
 
     def execute(*_):
         launched.append(True)
-        mutate()
+        if not change.startswith("before"):
+            mutate()
         return 0, False, None
 
-    if change == "before":
+    if change.startswith("before"):
         mutate()
     monkeypatch.setattr(_colab_worker, "_execute", execute)
     assert (
         _colab_worker._run_resolved(folder, "unused", time.time() + 60, child)
         == 74
     )
-    assert bool(launched) == (change != "before")
+    assert bool(launched) == (not change.startswith("before"))
     assert (
         json.loads((folder / "completion.json").read_bytes())["exit_status"]
         == 74
@@ -495,3 +506,49 @@ def test_marker_unlink_failure(records, monkeypatch, persist):
         assert result["locations"][0]["durable" if persist else "downloaded"]
         assert dest.stat().st_ino == original and not marker.exists()
         assert not scratch.exists()
+
+
+def test_legacy_success_without_reservation_hash(records):
+    """Recover older exports but require durable evidence for a new child."""
+    from particula.remote import _analysis
+    from particula.remote._records import read
+
+    run, attempt, manifest, _ = records
+    start = {
+        "schema_version": "1",
+        **_evidence.identifiers(run),
+        "started_at": 1,
+    }
+    completion = {
+        **start,
+        "finished_at": 2,
+        "exit_status": 0,
+        "timeout": False,
+        "diagnostics_sha256": None,
+    }
+    products = {
+        "start.json": start,
+        "completion.json": completion,
+        "outputs.json": manifest,
+        "receipt.json": read(attempt / "receipt.json"),
+    }
+    status = {"state": "unknown"}
+    for invalid in (None, "bad", 0):
+        with pytest.raises(ComputeError, match="Invalid completion"):
+            _ssh._complete(
+                run,
+                status,
+                attempt,
+                {
+                    **products,
+                    "completion.json": {
+                        **completion,
+                        "reservation_sha256": invalid,
+                    },
+                },
+            )
+    _ssh._complete(run, status, attempt, products)
+    assert status["state"] == "succeeded"
+    assert _ssh._inventory(run, status, attempt) == manifest
+    with pytest.raises(ComputeError, match="did not record"):
+        _analysis.remote_binding(run, manifest, status, attempt)

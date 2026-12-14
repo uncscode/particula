@@ -219,8 +219,8 @@ def _proposal(root: Path, args: dict) -> dict:
             "Different host or parent attempt",
             "identity",
         )
-        parent = _analysis.binding(
-            original, _inventory(original, status, attempt)
+        parent = _analysis.remote_binding(
+            original, _inventory(original, status, attempt), status, attempt
         )
     return _analysis.bind({**terms, "plan_sha256": digest(terms)}, parent)
 

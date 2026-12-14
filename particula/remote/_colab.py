@@ -793,8 +793,11 @@ def _proposal(root: Path, paths: tuple[Path, Path], args: dict) -> dict:
             "Analysis requires the original retained runtime and profile",
             "identity",
         )
-        parent = _analysis.binding(
-            original, _colab_transfer.verify_local(original, status, attempt)
+        parent = _analysis.remote_binding(
+            original,
+            _colab_transfer.verify_local(original, status, attempt),
+            status,
+            attempt,
         )
         proposal["profile"] = {
             **original["profile"],

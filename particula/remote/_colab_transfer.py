@@ -1,6 +1,7 @@
 """Stage an approved private workload and verify immediate Colab copies."""
 
 import json
+import re
 import shutil
 import stat
 import time
@@ -215,9 +216,13 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
     start = read(folder / "start.json")
     result = read(folder / "completion.json")
     exact(start, "schema_version", *_evidence.identifiers(run), "started_at")
+    # Earlier v1 workers did not record the resolved reservation. Their
+    # completion and export evidence remains valid for recovery.
+    pinned = "reservation_sha256" in result
     exact(
         result,
         *start,
+        *(("reservation_sha256",) if pinned else ()),
         "finished_at",
         "exit_status",
         "timeout",
@@ -225,6 +230,12 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
     )
     require(
         _evidence.identifiers(start) == _evidence.identifiers(run)
+        and (
+            not pinned
+            or isinstance(result["reservation_sha256"], str)
+            and re.fullmatch("[0-9a-f]{64}", result["reservation_sha256"])
+            is not None
+        )
         and all(result[k] == v for k, v in start.items())
         and type(result["started_at"]) in (int, float)
         and type(result["finished_at"]) in (int, float)
