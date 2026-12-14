@@ -78,7 +78,11 @@ def resolve_store(root: str | Path) -> Path:
             pending.extend(reversed(target.parts[1:]))
         else:
             pending.extend(reversed(target.parts))
-    return resolved
+    # Only normalize spelling after checking every link. On POSIX this
+    # collapses a double root, including one introduced by a link target.
+    # Windows needs the original spelling to handle junction prefixes and
+    # preserve the on-disk case of existing components.
+    return Path(os.path.realpath(path if os.name == "nt" else resolved))
 
 
 def check_store(root: Path, files: Path | None = None) -> None:
@@ -127,6 +131,15 @@ def identity(root: Path) -> dict:
         "host": platform.node(),
         "owner": _owner(),
     }
+
+
+def check_run_store(run: dict, root: Path) -> None:
+    """Bind publication to the reservation's account and canonical store."""
+    require(
+        identity(resolve_store(root)) == run["identity"],
+        "Local store identity changed",
+        "identity",
+    )
 
 
 def pins() -> dict:

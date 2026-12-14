@@ -87,8 +87,10 @@ def _dispatch(root: Path, operation: str, args: dict) -> dict:
         return {
             "runs": [
                 _local.reference(_local.lookup(root, path.name))
-                for path in sorted(root.glob("?" * 64))
+                for path in sorted(root.glob("[0-9a-f]" * 64))
+                # A missing reservation must not hide retained attempts.
                 if (path / "compute-run.json").exists()
+                or (path / "attempts").exists()
             ]
         }
     return _local.inspect_attempt(
@@ -168,11 +170,13 @@ class ComputeClient:
             if operation == "submit" and result["error"] is not None:
                 message = "Attempt failed. Inspect logs."
                 if result["state"] == "unknown":
-                    message = (
-                        "Final status could not be saved. State unknown."
-                        if result["error"] == "local_io"
-                        else "Attempt state unknown. Check status."
-                    )
+                    message = "Attempt state unknown. Check status."
+                    if result["error"] == "local_io":
+                        message = (
+                            "Final status could not be saved. State unknown."
+                        )
+                    elif result["error"] == "identity":
+                        message = "Store changed. Restore it to check status."
                 return {
                     **_error(operation, result["error"], message),
                     "result": result,

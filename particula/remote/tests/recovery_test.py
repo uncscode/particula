@@ -562,3 +562,197 @@ def test_moved_store_identity(client, script, monkeypatch):
     assert (
         client.request("status", **_ids(ref))["result"]["state"] == "succeeded"
     )
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
+@pytest.mark.parametrize("legacy", [False, True])
+def test_double_root_store(script, monkeypatch, legacy):
+    """Equivalent absolute spellings must share plans and bundle exclusions."""
+    from particula.remote import ComputeClient
+
+    if legacy:
+        monkeypatch.setattr(_plan, "_ALLOW_MISSING", None)
+    files = script.parent / "files"
+    root = script.parent / "runs"
+    expected = ComputeClient(root)
+    approved = approval(expected, script)
+    for folder in (files, root):
+        doubled = "/" + str(folder)
+        alias = folder.with_suffix(".alias")
+        alias.symlink_to(doubled, target_is_directory=True)
+        for spelling in (Path(doubled), alias):
+            if folder == root:
+                client = ComputeClient(spelling)
+                assert client.root == expected.root
+                assert approval(client, script) == approved
+            else:
+                for store in (spelling, spelling / "runs"):
+                    reply = ComputeClient(store).request("plan", job=script)
+                    assert (
+                        not reply["ok"] and reply["error"]["code"] == "invalid"
+                    )
+    assert not root.exists() and not (files / "runs").exists()
+    alias_client = ComputeClient(root.with_suffix(".alias"))
+    ref = _submit(alias_client, script)
+    assert ref["state"] == "succeeded"
+    for spelling in (root, "/" + str(root), root.with_suffix(".alias")):
+        client = ComputeClient(spelling)
+        found = client.request("lookup", submission_id="private-001")
+        assert _ids(found["result"]) == _ids(ref)
+        assert _submit(client, script) == ref
+
+
+@pytest.mark.parametrize("stage", ["exit", "failed", "timeout", "verified"])
+def test_redirect_during_submission(client, script, monkeypatch, stage):
+    """Never publish through a redirected endpoint, even after failure."""
+    if stage == "failed":
+        source = script.parent / "files/scale.py"
+        source.write_text(source.read_text() + "\nraise SystemExit(7)\n")
+        job = json.loads(script.read_bytes())
+        job["entry_point"] = spec(source, "python")
+        script.write_text(json.dumps(job))
+    root = client.root
+    moved = root.with_name("moved")
+    launch = _local._launch
+    verify = _local.verify
+
+    def redirect():
+        root.rename(moved)
+        root.symlink_to(moved, target_is_directory=True)
+
+    def after_launch(run, attempt, trusted):
+        code = launch(run, attempt, trusted)
+        assert code == (7 if stage == "failed" else 0)
+        if stage != "verified":
+            redirect()
+        if stage == "timeout":
+            raise subprocess.TimeoutExpired("script", 1)
+        return code
+
+    def after_verify(run, attempt):
+        outputs = verify(run, attempt)
+        if stage == "verified":
+            redirect()
+        return outputs
+
+    monkeypatch.setattr(_local, "_launch", after_launch)
+    monkeypatch.setattr(_local, "verify", after_verify)
+    options = dict(
+        job=script, trust_script=True, plan_sha256=approval(client, script)
+    )
+    reply = client.request("submit", **options)
+    assert not reply["ok"] and reply["error"]["code"] == "identity"
+    ref = reply["result"]
+    assert ref["state"] == "unknown"
+    path = moved / ref["run_id"]
+    attempt = path / "attempts" / ref["attempt"]
+    assert not (path / "copies.json").exists()
+    for name in ("receipt.json", "outputs.json"):
+        assert (attempt / name).exists() == (stage == "verified")
+    assert (
+        json.loads((attempt / "status.json").read_bytes())["state"] == "unknown"
+    )
+
+    root.unlink()
+    moved.rename(root)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    ids = _ids(ref)
+    assert (
+        _ids(client.request("lookup", submission_id="private-001")["result"])
+        == ids
+    )
+    assert client.request("status", **ids)["result"]["state"] == "unknown"
+    duplicate = client.request("submit", **options)
+    assert not duplicate["ok"] and duplicate["error"]["code"] == "unknown"
+    assert _ids(duplicate["result"]) == ids
+
+
+def test_finalizer_rejects_moved_store(client, script, monkeypatch):
+    """The receipt writer must itself bind the workspace to the reservation."""
+    from particula.remote import _runner
+    from particula.remote._records import ComputeError, digest, read
+
+    ref = _submit(client, script)
+    moved = client.root.rename(client.root.with_name("moved"))
+    path = moved / ref["run_id"]
+    attempt = path / "attempts" / ref["attempt"]
+    for name in ("outputs.json", "receipt.json"):
+        (attempt / name).unlink()
+    run = read(path / "compute-run.json")
+    monkeypatch.chdir(attempt / "work")
+    with pytest.raises(ComputeError) as exc:
+        _runner.finalize_script(digest(run))
+    assert exc.value.code == "identity"
+    assert not (attempt / "outputs.json").exists()
+    assert not (attempt / "receipt.json").exists()
+
+
+def test_interrupted_attempt_binding(client, script, monkeypatch):
+    """Unknown attempts remain discoverable only with an intact reservation."""
+    from uuid import uuid4
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(_local, "_launch", interrupt)
+    options = dict(
+        job=script, trust_script=True, plan_sha256=approval(client, script)
+    )
+    with pytest.raises(KeyboardInterrupt):
+        client.request("submit", **options)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    key = {"submission_id": "private-001"}
+    # Ignore temporary and unrelated entries without hiding damaged runs.
+    (client.root / "temporary" / "attempts").mkdir(parents=True)
+    (client.root / ("x" * 64) / "attempts").mkdir(parents=True)
+    (client.root / ("a" * 64)).mkdir()
+    ref = client.request("lookup", **key)["result"]
+    assert client.request("runs")["result"]["runs"] == [ref]
+    attempt = _attempt(client, ref)
+    record = attempt.parents[1] / "compute-run.json"
+    original = record.read_bytes()
+    status = (attempt / "status.json").read_bytes()
+    assert json.loads(status)["state"] == "unknown"
+
+    def reject():
+        before = record.read_bytes() if record.exists() else None
+        for operation, args in (
+            ("lookup", key),
+            ("runs", {}),
+            ("status", _ids(ref)),
+            ("submit", options),
+        ):
+            reply = client.request(operation, **args)
+            assert not reply["ok"] and reply["error"]["code"] == "integrity"
+            assert "result" not in reply
+        if before is None:
+            assert not record.exists()
+        else:
+            assert record.read_bytes() == before
+
+    for data in (original[:50], b"[" * 20000 + b"]" * 20000):
+        record.write_bytes(data)
+        reject()
+    record.unlink()
+    reject()
+    for change in (
+        {"attempt": None},
+        {"attempt": "../outside"},
+        {"attempt": uuid4().hex},
+        {"parent_attempt": uuid4().hex},
+    ):
+        record.write_text(json.dumps({**json.loads(original), **change}))
+        reject()
+    invalid = attempt.rename(attempt.with_name("not-a-uuid"))
+    record.write_text(
+        json.dumps({**json.loads(original), "attempt": invalid.name})
+    )
+    reject()
+    record.write_bytes(original)
+    attempt.symlink_to(invalid, target_is_directory=True)
+    reject()
+    attempt.unlink()
+    invalid.rename(attempt)
+    assert (attempt / "status.json").read_bytes() == status
+    assert client.request("lookup", **key)["result"] == ref
+    assert client.request("runs")["result"]["runs"] == [ref]

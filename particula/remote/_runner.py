@@ -8,7 +8,7 @@ from types import ModuleType
 
 from particula.recipes import run_simulation
 from particula.remote._evidence import manifest, receipt, summary
-from particula.remote._plan import plan
+from particula.remote._plan import check_run_store, plan
 from particula.remote._records import digest, read, require, write
 
 
@@ -56,6 +56,7 @@ def main(approved: str, trusted: bool) -> None:
     )
     result = summary(run, work)
     if "summary.json" in job["outputs"]:
+        check_run_store(run, path.parent)
         write(work / "summary.json", result)
     _publish(run, work)
 
@@ -83,5 +84,10 @@ def _publish(run: dict, work: Path) -> None:
         "Unexpected workspace files",
     )
     attempt = work.parent
-    write(attempt / "outputs.json", manifest(run, work))
-    write(attempt / "receipt.json", receipt(run, attempt))
+    root = work.parents[3]
+    outputs = manifest(run, work)
+    check_run_store(run, root)
+    write(attempt / "outputs.json", outputs)
+    evidence = receipt(run, attempt)
+    check_run_store(run, root)
+    write(attempt / "receipt.json", evidence)
