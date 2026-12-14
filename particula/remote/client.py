@@ -66,7 +66,9 @@ def _capabilities() -> dict:
     }
 
 
-def _dispatch(root: Path, operation: str, args: dict) -> dict:
+def _dispatch(
+    root: Path, operation: str, args: dict, alias: str | None
+) -> dict:
     if operation == "capabilities":
         return _capabilities()
     if operation == "operations":
@@ -83,23 +85,24 @@ def _dispatch(root: Path, operation: str, args: dict) -> dict:
             Path(args["job"]),
             args["plan_sha256"],
             args.get("trust_script", False),
+            alias,
         )
     if operation == "lookup":
         return _local.reference(
-            _local.lookup(root, _local.run_id(args["submission_id"]))
+            _local.lookup(root, _local.run_id(args["submission_id"]), alias)
         )
     if operation == "runs":
         check_store(root)
         return {
             "runs": [
-                _local.reference(_local.lookup(root, path.name))
+                _local.reference(_local.lookup(root, path.name, alias))
                 for path in sorted(root.glob("[0-9a-f]" * 64))
                 if has_run_marker(path)
             ]
         }
     return _local.inspect_attempt(
         root,
-        _local.lookup(root, args["run_id"]),
+        _local.lookup(root, args["run_id"], alias),
         args["attempt"],
         operation,
         args.get("limit", 4096),
@@ -133,6 +136,7 @@ class ComputeClient:
                 because of a symlink loop or an ambiguous Windows store.
         """
         self.root = resolve_store(root)
+        self._alias = _local.configured_alias(root, self.root)
 
     def request(
         self, operation: str, *, target: str = "local", **options: object
@@ -170,7 +174,7 @@ class ComputeClient:
                 required <= options.keys() <= required | optional,
                 "Invalid operation arguments",
             )
-            result = _dispatch(self.root, operation, options)
+            result = _dispatch(self.root, operation, options, self._alias)
             if operation == "submit" and result["error"] is not None:
                 message = "Attempt failed. Inspect logs."
                 if result["state"] == "unknown":

@@ -3,6 +3,7 @@
 import ctypes
 import errno
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -109,7 +110,82 @@ def _windows_store_spelling(
     )
 
 
-def _legacy_windows_store(recorded: dict, current: dict) -> bool:
+def _same_directory(left: PureWindowsPath, right: PureWindowsPath) -> bool:
+    bound = os.lstat(left)
+    candidate = os.lstat(right)
+    for info in (bound, candidate):
+        attributes = getattr(info, "st_file_attributes", None)
+        if (
+            not stat.S_ISDIR(info.st_mode)
+            or attributes is None
+            or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            or not info.st_ino
+        ):
+            return False
+    return os.path.samestat(bound, candidate)
+
+
+def configured_alias(configured: str | Path, root: Path) -> str | None:
+    """Keep only an explicitly selected absolute Windows drive alias."""
+    if os.name == "nt":
+        parts = _windows_drive_parts(str(configured))
+        if (
+            parts
+            and parts[0].lower() != root.anchor.removeprefix("\\\\?\\").lower()
+        ):
+            return str(configured)
+    return None
+
+
+def _dos_device(drive: str) -> str | None:
+    """Read only the current target of a caller or bound drive letter."""
+    if not hasattr(ctypes, "WinDLL"):
+        return None
+    query = ctypes.WinDLL("kernel32.dll").QueryDosDeviceW
+    query.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_ulong]
+    query.restype = ctypes.c_ulong
+    buffer = ctypes.create_unicode_buffer(32768)
+    return buffer.value if query(drive, buffer, len(buffer)) else None
+
+
+def _subst_store(alias: str, root: str) -> bool:
+    """Verify one direct SUBST to a plain directory on a local disk."""
+    source = _windows_drive_parts(alias)
+    bound = _windows_drive_parts(root)
+    if not source or not bound or source[0].lower() == bound[0].lower():
+        return False
+    target = _dos_device(source[0][:2])
+    if not target or not re.match(r"^\\\?\?\\[A-Za-z]:\\", target):
+        return False
+    base = _windows_drive_parts(target[4:])
+    mapped = base + source[1:]
+    if (
+        not base
+        or len(mapped) != len(bound)
+        or not all(
+            _windows_name_equal(a, b)
+            for a, b in zip(mapped, bound, strict=True)
+        )
+        or not re.fullmatch(
+            r"\\Device\\HarddiskVolume[0-9]+", _dos_device(bound[0][:2]) or ""
+        )
+    ):
+        return False
+    # Never descend through an unchecked junction, even if it would point
+    # back at the store. Both paths come from the caller and the OS.
+    actual = PureWindowsPath(PureWindowsPath(root).anchor)
+    expanded = PureWindowsPath(mapped[0])
+    for component, other in zip(bound[1:], mapped[1:], strict=True):
+        actual /= component
+        expanded /= other
+        if not _same_directory(actual, expanded):
+            return False
+    return _same_directory(actual, PureWindowsPath(alias))
+
+
+def _legacy_windows_store(
+    recorded: dict, current: dict, alias: str | None = None
+) -> bool:
     """Recognize legacy spellings of the bound Windows drive during recovery."""
     if os.name != "nt" or not isinstance(recorded, dict):
         return False
@@ -123,33 +199,25 @@ def _legacy_windows_store(recorded: dict, current: dict) -> bool:
     names = _windows_drive_parts(root)
     prior_names = _windows_drive_parts(old)
     try:
+        if alias is not None and old == alias:
+            return _subst_store(alias, root)
         if not _windows_store_spelling(root, names, prior_names):
             return False
         # A Windows directory can be case sensitive. Check each differing
         # name beneath its canonical parent without following reparse points.
         parent = PureWindowsPath(PureWindowsPath(root).anchor)
         for actual, prior in zip(names[1:], prior_names[1:], strict=True):
-            if actual != prior:
-                bound = os.lstat(parent / actual)
-                candidate = os.lstat(parent / prior)
-                for info in (bound, candidate):
-                    attributes = getattr(info, "st_file_attributes", None)
-                    if (
-                        not stat.S_ISDIR(info.st_mode)
-                        or attributes is None
-                        or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
-                        or not info.st_ino
-                    ):
-                        return False
-                if not os.path.samestat(bound, candidate):
-                    return False
+            if actual != prior and not _same_directory(
+                parent / actual, parent / prior
+            ):
+                return False
             parent /= actual
     except OSError:
         return False
     return True
 
 
-def lookup(root: Path, key: str) -> dict:
+def lookup(root: Path, key: str, alias: str | None = None) -> dict:
     """Read an immutable reservation without creating a directory or index."""
     check_store(root)
     path = root / name(key)
@@ -179,7 +247,7 @@ def lookup(root: Path, key: str) -> dict:
         raise ComputeError("integrity", "Damaged reservation") from error
     current = identity(root)
     stored = run["identity"]
-    if stored != current and not _legacy_windows_store(stored, current):
+    if stored != current and not _legacy_windows_store(stored, current, alias):
         # Older POSIX resolvers could retain a second leading slash. Match
         # only that literal spelling, never resolve a path from the record.
         require(
@@ -437,7 +505,13 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     return status
 
 
-def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
+def submit(
+    root: Path,
+    job_path: Path,
+    approved: str,
+    trusted: bool,
+    alias: str | None = None,
+) -> dict:
     """Atomically reserve before launch and never retry uncertain work."""
     job = read(job_path)
     files = job_path.parent / "files"
@@ -448,7 +522,9 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
         "Review this private script and explicitly trust it",
         "trust_required",
     )
-    retained = lookup(root, key) if path.exists(follow_symlinks=False) else None
+    retained = (
+        lookup(root, key, alias) if path.exists(follow_symlinks=False) else None
+    )
     if (
         retained is not None
         and retained["request_sha256"] == digest(job)
@@ -472,7 +548,7 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
     }
     _preflight(run)
     if not _reserve(root, run, files):
-        return _existing(root, lookup(root, key), job)
+        return _existing(root, lookup(root, key, alias), job)
     # The reservation is durable. Preserve its reference even if we cannot
     # read the initial status or safely publish the terminal status.
     try:

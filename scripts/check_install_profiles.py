@@ -315,6 +315,38 @@ def _check_junction_parent(link, store, ref):
                 raise RuntimeError("Bypassed a previous Windows store")
 
 
+def _check_subst_store(store, ref):
+    """Exercise a temporary SUBST only in an isolated hosted Windows job."""
+    if (
+        os.name != "nt"
+        or os.environ.get("GITHUB_ACTIONS") != "true"
+        or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+    ):
+        return
+
+    from particula.remote import _local, _plan
+
+    subst = Path(os.environ["SystemRoot"]) / "System32/subst.exe"
+    used = {path[:2].upper() for path in os.listdrives()}
+    drive = next(d for d in ("R:", "S:", "T:", "U:", "V:") if d not in used)
+    bound = store.resolve(strict=True)
+    alias = Path(drive + "\\") / bound.name
+    run(subst, drive, bound.parent, cwd=bound.parent, timeout=30)
+    try:
+        if not alias.samefile(bound) or not _local._legacy_windows_store(
+            _plan.identity(alias),
+            _plan.identity(bound),
+            _local.configured_alias(alias, bound),
+        ):
+            raise RuntimeError("Lost the configured local SUBST drive")
+        _check_store_reference(alias, ref, True)
+    finally:
+        run(subst, drive, "/D", cwd=bound.parent, timeout=30)
+    if _local._dos_device(drive) is not None:
+        raise RuntimeError("Temporary SUBST mapping still present")
+    print("Windows Compute local SUBST recovery and cleanup passed")
+
+
 def _check_windows_compute(work, store, ref):
     """Test native case recovery and junction rejection in the core wheel."""
     if os.name != "nt":
@@ -327,6 +359,7 @@ def _check_windows_compute(work, store, ref):
     work = work.resolve(strict=True)
     _check_unicode_store(work)
     _check_short_store(work)
+    _check_subst_store(store, ref)
     target = work / ".artifacts" / "child"
     target.mkdir()
     link = work / "alias"

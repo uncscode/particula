@@ -12,6 +12,7 @@ from unittest.mock import Mock
 import pytest
 
 from particula.remote import ComputeClient, _local, _plan
+from particula.remote import client as client_api
 from particula.remote._records import ComputeError
 from particula.remote.tests.local_test import _attempt, _ids, _submit
 from particula.remote.tests.local_test import _plan as approval
@@ -24,6 +25,137 @@ def _info(file_id, attributes=0):
         st_file_attributes=attributes,
         st_mode=stat.S_IFDIR,
     )
+
+
+@pytest.mark.parametrize("extended_store", [True, False])
+def test_windows_bundle_suffix(monkeypatch, extended_store):
+    """An unusual suffix cannot hide that a store lies inside the bundle."""
+    prefix = "\\\\?\\"
+    store_prefix, files_prefix = (
+        (prefix, "") if extended_store else ("", prefix)
+    )
+    files = PureWindowsPath(files_prefix + r"C:\case\files")
+    monkeypatch.setattr(_plan, "resolve_store", lambda root: root)
+    monkeypatch.setattr(PureWindowsPath, "resolve", lambda p: p, raising=False)
+    for suffix in ("runs", "runs.", "runs ", "NUL", r"runs.\nested"):
+        store = PureWindowsPath(store_prefix + r"C:\case\files") / suffix
+        with pytest.raises(ComputeError, match="outside"):
+            _plan.check_store(store, files)
+    _plan.check_store(
+        PureWindowsPath(store_prefix + r"C:\case\files2\runs."), files
+    )
+    _plan.check_store(
+        PureWindowsPath(store_prefix + r"D:\case\files\runs."), files
+    )
+
+
+def test_current_dos_device(monkeypatch):
+    """A stale mapping after the first NUL never authorizes recovery."""
+
+    def query(drive, buffer, size):
+        assert size == len(buffer)
+        value = "\\??\\C:\\case\0\\??\\C:\\prior\0\0"
+        buffer[: len(value)] = value
+        return len(value) if drive == "R:" else 0
+
+    dll = SimpleNamespace(QueryDosDeviceW=query)
+    monkeypatch.setattr(_local.ctypes, "WinDLL", lambda _: dll, raising=False)
+    assert _local._dos_device("R:") == r"\??\C:\case"
+    assert _local._dos_device("S:") is None
+
+
+def test_subst_recovery(client, script, monkeypatch):
+    """Recover an interrupted alias only through the same current mapping."""
+    alias = r"R:\runs"
+    legacy = {**_plan.identity(client.root), "endpoint": alias}
+    current = {**legacy, "endpoint": r"C:\case\runs"}
+    with monkeypatch.context() as old:
+        old.setattr(_plan, "identity", lambda _: legacy)
+        old.setattr(
+            _local,
+            "_BOOTSTRAP",
+            _local._BOOTSTRAP
+            + "from particula.remote import _plan\n"
+            + f"_plan.identity = lambda _: {legacy!r}\n",
+        )
+        old.setattr(_local, "_launch", Mock(side_effect=KeyboardInterrupt))
+        original = approval(client, script)
+        with pytest.raises(KeyboardInterrupt):
+            _submit(client, script)
+
+    def snapshot():
+        return {
+            p: p.read_bytes() for p in client.root.rglob("*") if p.is_file()
+        }
+
+    before = snapshot()
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    monkeypatch.setattr(_local, "identity", lambda _: current)
+    monkeypatch.setattr(_plan, "identity", lambda _: current)
+    monkeypatch.setattr(client_api, "resolve_store", lambda _: client.root)
+    windows = SimpleNamespace(name="nt", path=os.path, lstat=lambda _: _info(7))
+    monkeypatch.setattr(_local, "os", windows)
+    mapping = {"R:": r"\??\C:\case", "C:": r"\Device\HarddiskVolume1"}
+    query = Mock(side_effect=mapping.get)
+    monkeypatch.setattr(_local, "_dos_device", query)
+    key = {"submission_id": "private-001"}
+    for spelling in (current["endpoint"], r"S:\runs", r"R:\other"):
+        assert (
+            ComputeClient(spelling).request("lookup", **key)["error"]["code"]
+            == "identity"
+        )
+    query.assert_not_called()
+    recovered = ComputeClient(alias)
+    for field in ("owner", "host", "target"):
+        assert not _local._legacy_windows_store(
+            {**legacy, field: "different"}, current, alias
+        )
+    query.assert_not_called()
+    ref = recovered.request("lookup", **key)["result"]
+    assert recovered.request("runs")["result"]["runs"] == [ref]
+    assert (
+        recovered.request("status", **_ids(ref))["result"]["state"] == "unknown"
+    )
+    for approved in (original, approval(recovered, script)):
+        reply = recovered.request(
+            "submit", job=script, plan_sha256=approved, trust_script=True
+        )
+        assert reply["error"]["code"] == "unknown"
+        assert _ids(reply["result"]) == _ids(ref)
+    assert {call.args[0] for call in query.call_args_list} == {"C:", "R:"}
+    with pytest.raises(ComputeError, match="workspace identity"):
+        _plan.check_workspace(
+            {**ref, "identity": legacy}, _attempt(client, ref) / "work"
+        )
+    windows.lstat = lambda path: _info(8 if path.drive == "R:" else 7)
+    assert recovered.request("lookup", **key)["error"]["code"] == "identity"
+
+    def redirected(path):
+        assert path.name == "case"
+        return _info(7, stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+    windows.lstat = redirected
+    assert recovered.request("lookup", **key)["error"]["code"] == "identity"
+    windows.lstat = Mock(side_effect=AssertionError("unexpected path probe"))
+    mapping["C:"] = r"\Device\Mup\server\share"
+    assert recovered.request("lookup", **key)["error"]["code"] == "identity"
+    mapping["C:"] = r"\Device\HarddiskVolume1"
+    for target in (
+        None,
+        r"\??\C:\other",
+        r"\??\UNC\host\share",
+        r"\??\\\?\C:\case",
+        r"\??\C:\other\..\case",
+        r"\Device\Mup",
+        r"\??\D:\case",
+    ):
+        mapping["R:"] = target
+        assert recovered.request("lookup", **key)["error"]["code"] == "identity"
+        reply = recovered.request(
+            "submit", job=script, plan_sha256=original, trust_script=True
+        )
+        assert reply["error"]["code"] == "identity" and "result" not in reply
+    assert before == snapshot()
 
 
 @pytest.mark.parametrize("native", [False, True])
