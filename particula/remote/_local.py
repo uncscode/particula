@@ -128,12 +128,17 @@ def _same_directory(left: PureWindowsPath, right: PureWindowsPath) -> bool:
 def configured_alias(configured: str | Path, root: Path) -> str | None:
     """Keep only an explicitly selected absolute Windows drive alias."""
     if os.name == "nt":
-        parts = _windows_drive_parts(str(configured))
+        alias = str(configured)
+        if re.match(r"^[A-Za-z]:[\\/]", alias):
+            # Keep the drive root and leave components for strict validation.
+            alias = alias.replace("/", "\\")
+            alias = alias[:3] + alias[3:].rstrip("\\")
+        parts = _windows_drive_parts(alias)
         if (
             parts
             and parts[0].lower() != root.anchor.removeprefix("\\\\?\\").lower()
         ):
-            return str(configured)
+            return alias
     return None
 
 
