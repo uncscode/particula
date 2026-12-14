@@ -188,7 +188,14 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
     start = read(folder / "start.json")
     result = read(folder / "completion.json")
     exact(start, "schema_version", *_evidence.identifiers(run), "started_at")
-    exact(result, *start, "finished_at", "exit_status", "timeout")
+    exact(
+        result,
+        *start,
+        "finished_at",
+        "exit_status",
+        "timeout",
+        "diagnostics_sha256",
+    )
     require(
         _evidence.identifiers(start) == _evidence.identifiers(run)
         and all(result[k] == v for k, v in start.items())
@@ -202,6 +209,8 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
     )
     code = result["exit_status"]
     status.update(
+        phase="exporting",
+        completion_sha256=digest(result),
         exit_status=code,
         started_at=start["started_at"],
         finished_at=result["finished_at"],
@@ -218,6 +227,68 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
         "Inconsistent transport status",
         "integrity",
     )
+
+
+def verify_local(run: dict, status: dict, attempt: Path) -> dict:
+    """Recheck execution evidence and downloaded bytes on every readback."""
+    checked = status.copy()
+    _completion(run, checked, attempt)
+    require(
+        checked["exit_status"] == 0
+        and checked["state"] == "succeeded"
+        and all(
+            status[key] == checked[key]
+            for key in (
+                "completion_sha256",
+                "started_at",
+                "finished_at",
+                "exit_status",
+            )
+        ),
+        "Changed completion record",
+        "integrity",
+    )
+    return _evidence.verify(run, attempt)
+
+
+def _diagnostics(
+    cli: Colab, run: dict, status: dict, attempt: Path, folder: Path
+) -> None:
+    """Keep bounded private JSON off the response path, after study export."""
+    try:
+        expected = read(attempt / "completion.json")["diagnostics_sha256"]
+        if not expected or (cli.until and cli.until - time.time() < 5):
+            return
+        cli.inspect(status, spending=False)
+        path = folder / "diagnostics.json"
+        cli.checked(
+            "download",
+            "-s",
+            status["name"],
+            status["remote"] + "/diagnostics.json",
+            str(path),
+            timeout=10,
+        )
+        if (
+            regular(path).stat().st_size > 131072
+            or fingerprint(path)["sha256"] != expected
+        ):
+            return
+        data = read(path)
+        exact(
+            data,
+            "schema_version",
+            *_evidence.identifiers(run),
+            "stdout",
+            "stderr",
+        )
+        if _evidence.identifiers(data) == _evidence.identifiers(run) and all(
+            isinstance(data[k], str) for k in ("stdout", "stderr")
+        ):
+            write(attempt / "diagnostics.json", data)
+            status["diagnostics"] = "saved"
+    except (ValueError, OSError, KeyError, TypeError, RecursionError):
+        pass
 
 
 def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
@@ -244,33 +315,37 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
         _completion(run, status, folder)
         for filename in ("start.json", "completion.json"):
             (folder / filename).replace(attempt / filename)
-        if status["state"] == "failed":
-            return
-        for filename in ("outputs.json", "receipt.json"):
-            download(filename)
-        for output in run["job"]["outputs"]:
-            download("work/" + name(output))
-        if run["job"]["kind"] == "recipe":
-            aerosol = name(run["job"]["inputs"]["aerosol"]["file"])
-            shutil.copyfile(
-                regular(directory(attempt / "work") / aerosol), work / aerosol
+        try:
+            if status["state"] == "failed":
+                return
+            for filename in ("outputs.json", "receipt.json"):
+                download(filename)
+            for output in run["job"]["outputs"]:
+                download("work/" + name(output))
+            if run["job"]["kind"] == "recipe":
+                aerosol = name(run["job"]["inputs"]["aerosol"]["file"])
+                shutil.copyfile(
+                    regular(directory(attempt / "work") / aerosol),
+                    work / aerosol,
+                )
+            expected = _evidence.verify(run, folder)
+            for output in run["job"]["outputs"]:
+                (work / output).replace(directory(attempt / "work") / output)
+            for filename in ("outputs.json", "receipt.json"):
+                (folder / filename).replace(attempt / filename)
+            require(
+                digest(_evidence.verify(run, attempt)) == digest(expected),
+                "Changed result",
+                "integrity",
             )
-        expected = _evidence.verify(run, folder)
-        for output in run["job"]["outputs"]:
-            (work / output).replace(directory(attempt / "work") / output)
-        for filename in ("outputs.json", "receipt.json"):
-            (folder / filename).replace(attempt / filename)
-        require(
-            digest(_evidence.verify(run, attempt)) == digest(expected),
-            "Changed result",
-            "integrity",
-        )
-        _evidence.record_copies(
-            run, attempt.parents[1], expected, fetched=False
-        )
-        status.update(
-            state="succeeded",
-            retention="verified_local",
-            error=None,
-            phase="complete",
-        )
+            _evidence.record_copies(
+                run, attempt.parents[1], expected, fetched=False
+            )
+            status.update(
+                state="succeeded",
+                retention="verified_local",
+                error=None,
+                phase="complete",
+            )
+        finally:
+            _diagnostics(cli, run, status, attempt, folder)

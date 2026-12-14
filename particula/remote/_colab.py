@@ -3,10 +3,12 @@
 import os
 import re
 import shlex
+import shutil
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import mkdtemp
 from uuid import uuid4
 
 from particula.remote import _colab_transfer, _evidence, _local, _plan
@@ -105,23 +107,46 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         "Changed runtime terms",
         "identity",
     )
-    if status["endpoint"] is not None:
-        name(status["endpoint"])
+    binding_path = attempt / "binding.json"
+    if present(binding_path):
+        binding = read(binding_path)
+        endpoint = name(binding["endpoint"])
+        attached = run["profile"]["attach"]
         require(
-            read(attempt / "binding.json")
+            binding
             == {
                 "schema_version": "1",
                 **_evidence.identifiers(run),
                 "name": status["name"],
-                "endpoint": status["endpoint"],
-            },
+                "endpoint": endpoint,
+            }
+            and status["endpoint"] in (None, endpoint)
+            and (not attached or attached["endpoint"] == endpoint),
             "Provider binding changed",
             "identity",
+        )
+        # The immutable binding precedes the mutable status update. Recover
+        # in memory even when the workstation died between those writes.
+        status["endpoint"] = endpoint
+    else:
+        require(
+            status["endpoint"] is None, "Missing runtime binding", "identity"
         )
     return run, status, attempt
 
 
-def _report(root: Path, status: dict) -> dict:
+def _report(root: Path, run: dict, status: dict, attempt: Path) -> dict:
+    if status["retention"] == "verified_local":
+        try:
+            _colab_transfer.verify_local(run, status, attempt)
+        except (ValueError, TypeError, KeyError, OSError, RecursionError):
+            # Preserve the historical execution and independent cleanup state.
+            status = {
+                **status,
+                "retention": "unverified",
+                "evidence_error": "integrity",
+            }
+
     args = shlex.join(
         [
             "--target",
@@ -173,6 +198,7 @@ def _reserve(
         "state": "unknown",
         "phase": "reserved",
         "retention": "unverified",
+        "diagnostics": "unavailable",
         "cleanup": "external" if attached else "pending",
         "error": "unknown",
         "owned": attached is None,
@@ -184,13 +210,20 @@ def _reserve(
             profile["deadline_unix"], time.time() + profile["duration_s"]
         ),
     }
-    attempt = path / "attempts" / run["attempt"]
-    path.mkdir(mode=0o700)
-    (attempt / "work").mkdir(parents=True)
-    write(path / "compute-run.json", run)
-    write(attempt / "status.json", status)
-    if attached:
-        _bind(attempt, status, attached["endpoint"])
+    pending = Path(mkdtemp(dir=root))
+    relative = Path("attempts") / run["attempt"]
+    try:
+        attempt = pending / relative
+        (attempt / "work").mkdir(parents=True)
+        write(pending / "compute-run.json", run)
+        write(attempt / "status.json", status)
+        if attached:
+            _bind(attempt, status, attached["endpoint"])
+        pending.rename(path)
+    except BaseException:
+        shutil.rmtree(pending, ignore_errors=True)
+        raise
+    attempt = path / relative
     return run, status, attempt
 
 
@@ -233,7 +266,13 @@ def _release(cli: Colab, status: dict) -> None:
         "Attached sessions belong to their operator",
         "external",
     )
-    cli.until = None
+    # Reserve separate slices for identity, stop and absence verification.
+    # Late recovery gets one bounded cleanup attempt, never more study time.
+    now = time.time()
+    window = min(cli.profile["cleanup_s"], status["deadline"] - now)
+    if window <= 0:
+        window = min(60, cli.profile["cleanup_s"])
+    cli.until = now + window / 3
     rows = cli.assignments()
     endpoint = status["endpoint"]
     require(
@@ -251,7 +290,13 @@ def _release(cli: Colab, status: dict) -> None:
             "Original runtime cannot be selected safely",
             "identity",
         )
-        cli.stop(endpoint)
+        cli.until = now + 2 * window / 3
+        try:
+            cli.stop(endpoint)
+        except ComputeError:
+            # Lost stop replies are settled only by independent discovery.
+            pass
+    cli.until = now + window
     rows, usage = cli.discover()
     require(
         all(row["endpoint"] != endpoint for row in rows),
@@ -266,6 +311,25 @@ def _recover(
 ) -> None:
     if status["cleanup"] == "released":
         return
+    # A durable launch intent precedes SSH. Earlier phases cannot have
+    # dispatched a worker. A completed export needs only its cleanup.
+    prelaunch = status["phase"] in ("allocating", "staging")
+    if (
+        status["owned"]
+        and status["endpoint"]
+        and status["cleanup"] == "pending"
+        and (prelaunch or status["phase"] == "complete")
+    ):
+        if prelaunch and status["state"] == "unknown":
+            status.update(state="failed", error="interrupted")
+        _finish(cli, run, status, attempt)
+        return
+    cutoff = status["deadline"] - cli.profile["cleanup_s"]
+    if status["owned"] and status["endpoint"] and time.time() >= cutoff:
+        _release(cli, status)
+        return
+    if status["endpoint"]:
+        cli.until = cutoff
     rows, usage = cli.discover()
     if not status["endpoint"]:
         require(
@@ -278,22 +342,52 @@ def _recover(
     if all(row["endpoint"] != status["endpoint"] for row in rows):
         _gone(status, usage)
         return
-    if (
-        status["owned"]
-        and time.time() >= status["deadline"] - cli.profile["cleanup_s"]
-    ):
-        _release(cli, status)
-        return
-    if status["phase"] == "running":
-        cli.until = status["deadline"] - cli.profile["cleanup_s"]
-        _colab_transfer.export(cli, run, status, attempt)
-        _finish(cli, run, status, attempt)
+    if status["phase"] in ("running", "exporting"):
+        try:
+            _colab_transfer.export(cli, run, status, attempt)
+        except (
+            ValueError,
+            OSError,
+            KeyError,
+            TypeError,
+            RecursionError,
+        ) as error:
+            status["error"] = (
+                error.code if isinstance(error, ComputeError) else "integrity"
+            )
+            raise ComputeError(
+                status["error"], "Could not verify export. Inspect status."
+            ) from error
+        finally:
+            _finish(cli, run, status, attempt)
+
+
+def _uncertain(status: dict) -> bool:
+    """Do not infer death from a lost SSH command or a missing receipt."""
+    return (
+        status["phase"] == "running"
+        and status["state"] == "unknown"
+        and status.get("transport_status") != 0
+    )
 
 
 def _finish(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
-    """A failed export never cancels the obligation to release compute."""
+    """Publish execution and export state before relinquishing the runtime."""
+    try:
+        write(attempt / "status.json", status)
+    finally:
+        _cleanup(cli, run, status)
+        write(attempt / "status.json", status)
+
+
+def _cleanup(cli: Colab, run: dict, status: dict) -> None:
     if status["owned"]:
         if (
+            _uncertain(status)
+            and time.time() < status["deadline"] - cli.profile["cleanup_s"]
+        ):
+            status.update(cleanup="pending", error="unknown")
+        elif (
             run["keep_session"]
             and status["state"] == "succeeded"
             and time.time() < status["deadline"] - cli.profile["cleanup_s"]
@@ -304,7 +398,6 @@ def _finish(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
                 _release(cli, status)
             except (OSError, ValueError):
                 status["error"] = status["error"] or "cleanup"
-    write(attempt / "status.json", status)
 
 
 def _operate(
@@ -357,6 +450,14 @@ def _operate(
         _finish(cli, run, status, attempt)
 
 
+def _check_deadline(profile: dict) -> None:
+    require(
+        time.time() + profile["duration_s"] <= profile["deadline_unix"],
+        "Approval window too short",
+        "deadline",
+    )
+
+
 def _admit(root: Path, operation: str, args: dict) -> dict:
     paths = Path(args["job"]), Path(args["profile"])
     proposal = plan(root, *paths, args.get("keep_session", False))
@@ -365,11 +466,7 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
     profile = proposal["profile"]
     cli = Colab(profile)
     if operation == "validate":
-        require(
-            time.time() + profile["duration_s"] <= profile["deadline_unix"],
-            "Approval window too short",
-            "deadline",
-        )
+        _check_deadline(profile)
         return {
             "usage": cli.inspect(profile["attach"]),
             "plan_sha256": proposal["plan_sha256"],
@@ -388,13 +485,13 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
     with _exclusive(root):
         key = _local.run_id(job["submission_id"])
         if present(root / key):
-            run, status, _ = _load(root, key)
+            run, status, attempt = _load(root, key)
             require(
                 run["plan_sha256"] == proposal["plan_sha256"],
                 "Submission ID already reserved",
                 "conflict",
             )
-            return _report(root, status)
+            return _report(root, run, status, attempt)
         for path in run_entries(root):
             _, prior, _ = _load(root, path.name)
             require(
@@ -402,15 +499,12 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
                 "Reconcile pending cleanup with runs and release",
                 "cleanup",
             )
+        _check_deadline(profile)
         usage = cli.inspect(profile["attach"])
-        require(
-            time.time() + profile["duration_s"] <= profile["deadline_unix"],
-            "Approval window too short",
-            "deadline",
-        )
+        _check_deadline(profile)
         run, status, attempt = _reserve(root, proposal, usage)
         _operate(cli, run, status, attempt, paths)
-        return _report(root, status)
+        return _report(root, run, status, attempt)
 
 
 def dispatch(
@@ -456,7 +550,7 @@ def dispatch(
     if operation == "runs":
         return {
             "runs": [
-                _report(root, _load(root, p.name)[1])
+                _report(root, *_load(root, p.name))
                 for p in sorted(run_entries(root))
             ]
             if present(root)
@@ -479,15 +573,14 @@ def dispatch(
             "No verified export",
             "integrity",
         )
-        return _evidence.verify(run, attempt)
+        return _colab_transfer.verify_local(run, status, attempt)
     if operation in ("reconcile", "release"):
         with _exclusive(root):
             run, status, attempt = _load(root, key)
             cli = Colab(run["profile"])
             if operation == "release":
                 require(
-                    status["phase"] != "running"
-                    or status["state"] != "unknown"
+                    not _uncertain(status)
                     or status["cleanup"] == "released"
                     or time.time()
                     >= status["deadline"] - cli.profile["cleanup_s"],
@@ -500,4 +593,4 @@ def dispatch(
                     cli, run, status, attempt, args.get("confirm_gone", False)
                 )
             write(attempt / "status.json", status)
-    return _report(root, status)
+    return _report(root, run, status, attempt)

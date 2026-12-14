@@ -11,6 +11,10 @@ from pathlib import Path
 root = Path(__file__).parent
 mode = os.environ.get("SCENARIO")
 op, *args = sys.argv[1:]
+if op == "ssh" and args[:1] == ["--identity"]:
+    if args[1] != os.environ.get("PARTICULA_COLAB_SSH_IDENTITY"):
+        sys.exit(2)
+    args = args[2:]
 if op == "--config":
     op, *args = args[1:]
 session = root / "active"
@@ -67,8 +71,24 @@ def ssh():
     command[-3] = str(remote(command[-3]))
     with (root / "worker.log").open("wb") as stream:
         code = subprocess.call(command, stdout=stream, stderr=stream)  # noqa: S603
-    sys.exit(255 if mode == "lost_reply" else code)
+    sys.exit(255 if mode in ("lost_reply", "late") else code)
 
+
+if op in ("sessions", "usage") and (label or (root / "stopped").exists()):
+    if mode == "banner":
+        if op == "sessions":
+            print(
+                "\n[colab] A new version of Colab CLI is available: "
+                "0.9.0 (current: 0.8.1)"
+            )
+            print("[colab] Run 'colab update' to update.\n")
+        print("\n[colab] Notice: Test notice")
+        print(
+            '[colab] To silence this check, set "enable_update_check": false '
+            "in ~/.config/colab-cli/settings.json\n"
+        )
+    elif mode == "unknown_line":
+        print("[colab] Notice: Missing hint")
 
 if op == "version":
     print("Version: 0.8.1")
@@ -118,6 +138,10 @@ elif not label or args[:2] != ["-s", label] or mode == op:
 elif op == "upload":
     shutil.copyfile(args[2], remote(args[3]))
 elif op == "download":
+    if mode == "late" and args[2].endswith("/completion.json"):
+        fail()
+    if mode == "missing_logs" and args[2].endswith("/diagnostics.json"):
+        fail()
     shutil.copyfile(remote(args[2]), args[3])
     if mode == "corrupt" and args[2].endswith("result.txt"):
         Path(args[3]).write_text("wrong")

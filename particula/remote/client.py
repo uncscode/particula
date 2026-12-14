@@ -121,6 +121,33 @@ def _error(operation: str, code: str, message: str) -> dict:
     }
 
 
+def _colab_response(operation: str, result: dict) -> dict:
+    if result.get("evidence_error") and operation != "release":
+        return {
+            **_error(
+                operation,
+                "integrity",
+                "Local evidence unavailable. Inspect cleanup.",
+            ),
+            "result": result,
+        }
+    if operation == "submit" and result["error"]:
+        return {
+            **_error(
+                operation,
+                result["error"],
+                "Inspect status and reconcile cleanup.",
+            ),
+            "result": result,
+        }
+    return {
+        "schema_version": VERSION,
+        "operation": operation,
+        "ok": True,
+        "result": result,
+    }
+
+
 class ComputeClient:
     """Plan, submit and inspect private jobs using versioned JSON responses.
 
@@ -174,21 +201,7 @@ class ComputeClient:
                 result = _colab.dispatch(
                     self.root, operation, options, [*SUPPORTED, *RESERVED]
                 )
-                if operation == "submit" and result["error"]:
-                    return {
-                        **_error(
-                            operation,
-                            result["error"],
-                            "Inspect status and reconcile cleanup.",
-                        ),
-                        "result": result,
-                    }
-                return {
-                    "schema_version": VERSION,
-                    "operation": operation,
-                    "ok": True,
-                    "result": result,
-                }
+                return _colab_response(operation, result)
             require(
                 target in ("local", "colab") and operation in SUPPORTED,
                 "Operation or target unavailable",
