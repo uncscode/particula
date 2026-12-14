@@ -168,9 +168,13 @@ def _check_parent(result: AnalysisResult):
     ):
         raise ValueError("invalid mass, volume or gas history")
     if water:
+        # Closed condensation changes per-particle mass at fixed bin counts.
+        population = arrays["particle_population"]
+        if np.any(population[1:] != population[0]):
+            raise ValueError("closed water population changed within a bin")
         # The saved samples can expose regrowth but cannot establish what
         # happened during unrecorded substeps of older simulations.
-        depleted = (arrays["particle_population"][:-1] > 0) & (masses[:-1] == 0)
+        depleted = (population[0] > 0) & (masses[:-1] == 0)
         if np.any(depleted & (masses[1:] > 0)):
             raise ValueError("depleted water bin regained mass")
 
@@ -269,8 +273,9 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
             and expanded. Only native v2 extensive discrete histories qualify.
             The selected row requires positive masses and radii in all bins.
             The initial grid and all Brownian grids require representable
-            positive radii. A terminal water row can contain evaporated bins
-            when analyzing an earlier wet row.
+            positive radii. Closed water histories require fixed counts per
+            bin. A terminal water row can contain evaporated bins when
+            analyzing an earlier wet row.
 
     Returns:
         Per-bin number density for spherical radii in the covered range.

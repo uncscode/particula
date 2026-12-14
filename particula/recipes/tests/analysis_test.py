@@ -40,6 +40,7 @@ def test_rebin_one_parent(tmp_path):
     a = result.arrays
     # Take radii independently from the tutorial's fixed input grid.
     grid = np.logspace(-8, -5, 150)
+    assert np.any(a["particle_population"][-1] != a["particle_population"][0])
     density = a["particle_population"][-1, 0] / 0.25
     ids = set()
     with patch("particula.recipes.simulation._build_process") as build:
@@ -291,3 +292,45 @@ def test_reject_recorded_water_regrowth(water_parent, row):
         run_analysis(
             request_for(water_parent, time_row=row), parent=water_parent
         )
+
+
+@pytest.mark.parametrize("row", [0, 3])
+def test_reject_water_population_gap(tmp_path, row):
+    """An empty intervening sample cannot hide regrowth from either wet row."""
+    binding, parent = tmp_path / "box", tmp_path / "history"
+    save_aerosol(water_box(), binding)
+    config = json.loads(WATER)
+    config["observations"]["fields"] = [
+        "particle_population",
+        "particle_masses",
+        "volume",
+    ]
+    run_simulation(json.dumps(config), aerosol=binding, output=parent)
+    meta, arrays, _ = read_archive(parent, kind="analysis")
+    arrays["particle_masses"][1:3, 0, 0, 0] = 0
+    arrays["particle_population"][2, 0, 0] = 0
+    write_archive(parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="population"):
+        run_analysis(request_for(parent, time_row=row), parent=parent)
+
+
+def test_reject_water_population_redistribution(water_parent):
+    """Keeping the total count fixed does not permit swapping bin counts."""
+    meta, arrays, _ = read_archive(water_parent, kind="analysis")
+    counts = arrays["particle_population"][2, 0]
+    counts[0], counts[1] = counts[1], counts[0]
+    write_archive(water_parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="population"):
+        run_analysis(request_for(water_parent, time_row=0), parent=water_parent)
+
+
+def test_empty_water_bin_stays_empty(tmp_path):
+    """A permanently empty bin contributes zero to the observed population."""
+    binding, parent = tmp_path / "box", tmp_path / "history"
+    box = water_box()
+    box.particles.population[0, 0] = 0
+    save_aerosol(box, binding)
+    result = run_simulation(WATER, aerosol=binding, output=parent)
+    assert np.all(result.arrays["particle_population"][:, 0, 0] == 0)
+    hist = run_analysis(request_for(parent, time_row=3), parent=parent)
+    assert hist.number_density_m3 == (2e9, 7e9)
