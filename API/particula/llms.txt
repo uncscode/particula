@@ -79,6 +79,7 @@ Expose prepared simulation types without loading optional runtimes.
 - `particula.optics`
 - `particula.particles`
 - `particula.plotting`
+- `particula.recipes`
 - `particula.runnable`
 - `particula.util`
 
@@ -101118,7 +101119,19 @@ detached before writing. Loading enforces a declared uncompressed byte budget.
 _FORMAT = 'particula-array-archive'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L22-L22)
+
+## particula.execution.archive._check_aerosol_encoding
+
+*function*
+
+```python
+def _check_aerosol_encoding(stream, entries)
+```
+
+Check the encoding in both ZIP headers before reading any member.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L164-L190)
 
 ## particula.execution.archive._decode_array
 
@@ -101130,7 +101143,7 @@ def _decode_array(data, descriptor)
 
 Validate NPY dimensions against actual bytes before allocating arrays.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L139-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L143-L161)
 
 ## particula.execution.archive._json_bytes
 
@@ -101140,17 +101153,17 @@ Validate NPY dimensions against actual bytes before allocating arrays.
 def _json_bytes(value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L24-L27)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L25-L28)
 
 ## particula.execution.archive._json_load
 
 *function*
 
 ```python
-def _json_load(data)
+def _json_load(data, *, parse_float=None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L39-L45)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L40-L49)
 
 ## particula.execution.archive._numeric
 
@@ -101160,7 +101173,7 @@ def _json_load(data)
 def _numeric(array)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L48-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L52-L58)
 
 ## particula.execution.archive._read_payloads
 
@@ -101172,7 +101185,7 @@ def _read_payloads(archive, manifest)
 
 Validate every named payload without extracting files.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L198-L219)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L237-L258)
 
 ## particula.execution.archive._unique_object
 
@@ -101182,22 +101195,24 @@ Validate every named payload without extracting files.
 def _unique_object(pairs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L30-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L31-L37)
 
 ## particula.execution.archive.read_archive
 
 *function*
 
 ```python
-def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024)
+def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024, preflight=None)
 ```
 
 Read a matching archive kind within a hard uncompressed byte budget.
 
 Returns metadata, detached numeric arrays, immutable binary payloads. No
 filesystem extraction is performed. Unknown versions/kinds fail explicitly.
+An optional schema preflight receives the manifest and member count before
+any numeric payload is read. It must raise ValueError for invalid layouts.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L160-L195)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L193-L234)
 
 ## particula.execution.archive.write_archive
 
@@ -101213,7 +101228,7 @@ A failure before os.replace leaves an existing destination unchanged.
 Parent directories must already exist. Compression occurs on host outside
 simulation execution/capture. blobs stores immutable checkpoint bytes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L57-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/archive.py#L61-L140)
 
 ---
 
@@ -218255,6 +218270,732 @@ Save the full TOC canvas as a reproducible SVG with accessible metadata.
 - `description` — Accessible description of the scientific comparison.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/plotting/toc.py#L65-L88)
+
+---
+
+# particula.recipes
+
+*module*
+
+Offline, versioned native CPU simulation recipes.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/__init__.py#L1-L1)
+
+## particula.recipes.ResolvedSimulation
+
+*class* · *dataclass*
+
+```python
+class ResolvedSimulation
+```
+
+Re-exported from: `particula.recipes.simulation`
+
+Describe a validated run without constructing a process.
+
+**Attributes**
+
+- `canonical_json` (`str`) — Sorted compact JSON with defaults, SI units, input identities and the physical observation schedule.
+- `sha256` (`str`) — Hex digest of the canonical UTF-8 bytes.
+- `state_bytes` (`int`) — Native initial-state array bytes.
+- `output_bytes` (`int`) — Retained numeric history bytes including times and volume. Neither estimate includes solver workspace or copies.
+- `total_substeps` (`int`) — Steps times equal substeps per execution call.
+- `slot_pair_steps` (`int`) — Squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L28-L50)
+
+### particula.recipes.ResolvedSimulation.canonical_json
+
+*attribute* · *instance attribute*
+
+```python
+canonical_json: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L45)
+
+### particula.recipes.ResolvedSimulation.output_bytes
+
+*attribute* · *instance attribute*
+
+```python
+output_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L48-L48)
+
+### particula.recipes.ResolvedSimulation.sha256
+
+*attribute* · *instance attribute*
+
+```python
+sha256: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L46-L46)
+
+### particula.recipes.ResolvedSimulation.slot_pair_steps
+
+*attribute* · *instance attribute*
+
+```python
+slot_pair_steps: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L50-L50)
+
+### particula.recipes.ResolvedSimulation.state_bytes
+
+*attribute* · *instance attribute*
+
+```python
+state_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L47-L47)
+
+### particula.recipes.ResolvedSimulation.total_substeps
+
+*attribute* · *instance attribute*
+
+```python
+total_substeps: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L49-L49)
+
+### particula.recipes.ResolvedSimulation.__init__
+
+*method*
+
+```python
+def __init__(canonical_json: str, sha256: str, state_bytes: int, output_bytes: int, total_substeps: int, slot_pair_steps: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L0-L0)
+
+## particula.recipes.load_aerosol
+
+*function*
+
+```python
+def load_aerosol(path: str | Path) -> Aerosol
+```
+
+Re-exported from: `particula.recipes.aerosol`
+
+Read a detached, validated version 1 initial state.
+
+**Parameters**
+
+- `path` (`str | Path`) — Aerosol archive of at most 1 MiB on disk and expanded. Members must be unencrypted and stored or DEFLATE-compressed.
+
+**Returns**
+
+- (`Aerosol`) — A native aerosol with ordered gas species and raw bin counts.
+
+**Raises**
+
+- `ValueError` — For corrupt archives or unsupported scientific inputs.
+- `OSError` — If the input file cannot be read.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L220-L234)
+
+## particula.recipes.operation_catalog
+
+*function*
+
+```python
+def operation_catalog(execution_mode: str = 'cpu_native') -> list[dict]
+```
+
+Re-exported from: `particula.recipes.registry`
+
+Describe installed operations for a particular execution mode.
+
+**Parameters**
+
+- `execution_mode` (`str`) (default: `'cpu_native'`) — Only native NumPy CPU execution is available in v1.
+
+**Returns**
+
+- (`list[dict]`) — Detached JSON records with operation, version, input and observable
+- (`list[dict]`) — axes and units, and parameter schemas. Unsupported modes return [].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L32-L73)
+
+## particula.recipes.resolve_simulation
+
+*function*
+
+```python
+def resolve_simulation(recipe: str | bytes, *, aerosol: str | Path) -> ResolvedSimulation
+```
+
+Re-exported from: `particula.recipes.simulation`
+
+Validate a simulation and its single named input offline.
+
+**Parameters**
+
+- `recipe` (`str | bytes`) — Original v1 JSON text or bytes. Duplicate keys are rejected.
+- `aerosol` (`str | Path`) — Path bound to the initial state, outside the recipe.
+
+**Returns**
+
+- (`ResolvedSimulation`) — Scientific identity, schedule, numeric storage and work estimates.
+
+**Raises**
+
+- `ValueError` — For invalid JSON, unsupported settings or invalid state.
+- `OSError` — If the input file cannot be read.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L242-L258)
+
+## particula.recipes.run_simulation
+
+*function*
+
+```python
+def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path) -> AnalysisResult
+```
+
+Re-exported from: `particula.recipes.simulation`
+
+Execute a fixed-step native CPU simulation and reopen its analysis.
+
+**Parameters**
+
+- `recipe` (`str | bytes`) — Original v1 JSON text or bytes with step duration in seconds.
+- `aerosol` (`str | Path`) — Version 1 input path. A detached state is advanced.
+- `output` (`str | Path`) — Separate analysis path, atomically replaced after recording.
+
+**Returns**
+
+- (`AnalysisResult`) — Reopened observations and provenance. Each array starts with time
+- (`AnalysisResult`) — and box axes, except the one-dimensional time coordinate in seconds.
+
+**Raises**
+
+- `ValueError` — On validation failure or identical input and output paths.
+- `OSError` — If an input or output file cannot be accessed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L317)
+
+## particula.recipes.save_aerosol
+
+*function*
+
+```python
+def save_aerosol(state: Aerosol, path: str | Path) -> None
+```
+
+Re-exported from: `particula.recipes.aerosol`
+
+Save a version 1 initial state without advancing or mutating it.
+
+**Parameters**
+
+- `state` (`Aerosol`) — One discrete box, one material, 4–1024 increasing radii. Supply finite float64 SI arrays and a boolean gas mask. Counts, gas concentrations and saturation ratios are nonnegative. Charge may have either sign. Other numeric inputs are positive.
+- `path` (`str | Path`) — Destination for the bounded numeric archive. Replaced atomically.
+
+**Raises**
+
+- `ValueError` — For unsupported layouts, extensions or invalid values.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L141-L181)
+
+## particula.recipes.simulation_schema
+
+*function*
+
+```python
+def simulation_schema() -> dict
+```
+
+Re-exported from: `particula.recipes.registry`
+
+Return a fresh copy of the installed simulation v1 JSON Schema.
+
+The schema describes JSON structure. Use resolve_simulation to
+check the input binding, physical state and numerical limits as well.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L22-L29)
+
+**Modules**
+
+- `particula.recipes.aerosol`
+- `particula.recipes.registry`
+- `particula.recipes.simulation`
+
+---
+
+# particula.recipes.aerosol
+
+*module*
+
+Single-box aerosol inputs for discrete, single-material simulations.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L1-L1)
+
+## particula.recipes.aerosol._AXES
+
+*attribute* · *module attribute*
+
+```python
+_AXES = {k: axes for (k, (_, _, axes)) in _FIELDS.items()}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L32-L32)
+
+## particula.recipes.aerosol._FIELDS
+
+*attribute* · *module attribute*
+
+```python
+_FIELDS = {'masses': ('particles', 'kg', ['box', 'slot', 'material']), 'population': ('particles', 'count', ['box', 'slot']), 'charge': ('particles', 'elementary_charge', ['box', 'slot']), 'density': ('particles', 'kg m^-3', ['material']), 'volume': ('particles', 'm^3', ['box']), 'molar_mass': ('gas', 'kg mol^-1', ['gas']), 'partitioning': ('gas', None, ['gas']), 'concentration': ('gas', 'kg m^-3', ['box', 'gas']), 'temperature': ('environment', 'K', ['box']), 'pressure': ('environment', 'Pa', ['box']), 'saturation_ratio': ('environment', None, ['box', 'gas'])}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L18-L30)
+
+## particula.recipes.aerosol._MAX_BYTES
+
+*attribute* · *module attribute*
+
+```python
+_MAX_BYTES = 1024 * 1024
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L15-L15)
+
+## particula.recipes.aerosol._UNITS
+
+*attribute* · *module attribute*
+
+```python
+_UNITS = {k: unit for (k, (_, unit, _)) in _FIELDS.items() if unit}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L31-L31)
+
+## particula.recipes.aerosol._check_layout
+
+*function*
+
+```python
+def _check_layout(metadata, descriptors)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L63-L78)
+
+## particula.recipes.aerosol._check_values
+
+*function*
+
+```python
+def _check_values(arrays)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L96-L132)
+
+## particula.recipes.aerosol._group
+
+*function*
+
+```python
+def _group(arrays, owner)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L135-L138)
+
+## particula.recipes.aerosol._metadata
+
+*function*
+
+```python
+def _metadata(names, slots)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L35-L60)
+
+## particula.recipes.aerosol._preflight
+
+*function*
+
+```python
+def _preflight(manifest, count)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L81-L93)
+
+## particula.recipes.aerosol._read_input
+
+*function*
+
+```python
+def _read_input(path)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L184-L217)
+
+## particula.recipes.aerosol.load_aerosol
+
+*function*
+
+```python
+def load_aerosol(path: str | Path) -> Aerosol
+```
+
+Read a detached, validated version 1 initial state.
+
+**Parameters**
+
+- `path` (`str | Path`) — Aerosol archive of at most 1 MiB on disk and expanded. Members must be unencrypted and stored or DEFLATE-compressed.
+
+**Returns**
+
+- (`Aerosol`) — A native aerosol with ordered gas species and raw bin counts.
+
+**Raises**
+
+- `ValueError` — For corrupt archives or unsupported scientific inputs.
+- `OSError` — If the input file cannot be read.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L220-L234)
+
+## particula.recipes.aerosol.save_aerosol
+
+*function*
+
+```python
+def save_aerosol(state: Aerosol, path: str | Path) -> None
+```
+
+Save a version 1 initial state without advancing or mutating it.
+
+**Parameters**
+
+- `state` (`Aerosol`) — One discrete box, one material, 4–1024 increasing radii. Supply finite float64 SI arrays and a boolean gas mask. Counts, gas concentrations and saturation ratios are nonnegative. Charge may have either sign. Other numeric inputs are positive.
+- `path` (`str | Path`) — Destination for the bounded numeric archive. Replaced atomically.
+
+**Raises**
+
+- `ValueError` — For unsupported layouts, extensions or invalid values.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L141-L181)
+
+---
+
+# particula.recipes.registry
+
+*module*
+
+Closed registry for offline simulation discovery and factory dispatch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L1-L1)
+
+## particula.recipes.registry._FACTORIES
+
+*attribute* · *module attribute*
+
+```python
+_FACTORIES = {('coagulation.brownian', '1'): (CoagulationFactory, 'brownian')}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L12-L12)
+
+## particula.recipes.registry._FIELDS
+
+*attribute* · *module attribute*
+
+```python
+_FIELDS = ('number_density', 'particle_mass_density', 'volume', 'particle_population', 'particle_masses')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L13-L19)
+
+## particula.recipes.registry._build_process
+
+*function*
+
+```python
+def _build_process(process: dict) -> Coagulation
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L76-L81)
+
+## particula.recipes.registry.operation_catalog
+
+*function*
+
+```python
+def operation_catalog(execution_mode: str = 'cpu_native') -> list[dict]
+```
+
+Describe installed operations for a particular execution mode.
+
+**Parameters**
+
+- `execution_mode` (`str`) (default: `'cpu_native'`) — Only native NumPy CPU execution is available in v1.
+
+**Returns**
+
+- (`list[dict]`) — Detached JSON records with operation, version, input and observable
+- (`list[dict]`) — axes and units, and parameter schemas. Unsupported modes return [].
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L32-L73)
+
+## particula.recipes.registry.simulation_schema
+
+*function*
+
+```python
+def simulation_schema() -> dict
+```
+
+Return a fresh copy of the installed simulation v1 JSON Schema.
+
+The schema describes JSON structure. Use resolve_simulation to
+check the input binding, physical state and numerical limits as well.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/registry.py#L22-L29)
+
+---
+
+# particula.recipes.simulation
+
+*module*
+
+Resolve deterministic discrete Brownian recipes and record native runs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L1-L1)
+
+## particula.recipes.simulation.ResolvedSimulation
+
+*class* · *dataclass*
+
+```python
+class ResolvedSimulation
+```
+
+Describe a validated run without constructing a process.
+
+**Attributes**
+
+- `canonical_json` (`str`) — Sorted compact JSON with defaults, SI units, input identities and the physical observation schedule.
+- `sha256` (`str`) — Hex digest of the canonical UTF-8 bytes.
+- `state_bytes` (`int`) — Native initial-state array bytes.
+- `output_bytes` (`int`) — Retained numeric history bytes including times and volume. Neither estimate includes solver workspace or copies.
+- `total_substeps` (`int`) — Steps times equal substeps per execution call.
+- `slot_pair_steps` (`int`) — Squared bin count times total substeps. This measures dense pair scaling, independent of observation frequency. Actual arithmetic depends on the algorithm and state.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L28-L50)
+
+### particula.recipes.simulation.ResolvedSimulation.canonical_json
+
+*attribute* · *instance attribute*
+
+```python
+canonical_json: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L45-L45)
+
+### particula.recipes.simulation.ResolvedSimulation.output_bytes
+
+*attribute* · *instance attribute*
+
+```python
+output_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L48-L48)
+
+### particula.recipes.simulation.ResolvedSimulation.sha256
+
+*attribute* · *instance attribute*
+
+```python
+sha256: str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L46-L46)
+
+### particula.recipes.simulation.ResolvedSimulation.slot_pair_steps
+
+*attribute* · *instance attribute*
+
+```python
+slot_pair_steps: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L50-L50)
+
+### particula.recipes.simulation.ResolvedSimulation.state_bytes
+
+*attribute* · *instance attribute*
+
+```python
+state_bytes: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L47-L47)
+
+### particula.recipes.simulation.ResolvedSimulation.total_substeps
+
+*attribute* · *instance attribute*
+
+```python
+total_substeps: int
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L49-L49)
+
+### particula.recipes.simulation.ResolvedSimulation.__init__
+
+*method*
+
+```python
+def __init__(canonical_json: str, sha256: str, state_bytes: int, output_bytes: int, total_substeps: int, slot_pair_steps: int) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L0-L0)
+
+## particula.recipes.simulation._check_transport
+
+*function*
+
+```python
+def _check_transport(state: Aerosol) -> None
+```
+
+Check the common per-bin Brownian inputs without a pair matrix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L180-L204)
+
+## particula.recipes.simulation._integer
+
+*function*
+
+```python
+def _integer(value, path, maximum=1000000)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L64-L72)
+
+## particula.recipes.simulation._integration
+
+*function*
+
+```python
+def _integration(settings, sub_steps)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L106-L123)
+
+## particula.recipes.simulation._keys
+
+*function*
+
+```python
+def _keys(value, path, required, optional=())
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L53-L61)
+
+## particula.recipes.simulation._observations
+
+*function*
+
+```python
+def _observations(obs, steps)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L126-L143)
+
+## particula.recipes.simulation._parse
+
+*function*
+
+```python
+def _parse(recipe)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L146-L177)
+
+## particula.recipes.simulation._process
+
+*function*
+
+```python
+def _process(processes)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L75-L103)
+
+## particula.recipes.simulation._resolve
+
+*function*
+
+```python
+def _resolve(recipe: str | bytes, aerosol: str | Path) -> tuple[ResolvedSimulation, Aerosol]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L207-L239)
+
+## particula.recipes.simulation.resolve_simulation
+
+*function*
+
+```python
+def resolve_simulation(recipe: str | bytes, *, aerosol: str | Path) -> ResolvedSimulation
+```
+
+Validate a simulation and its single named input offline.
+
+**Parameters**
+
+- `recipe` (`str | bytes`) — Original v1 JSON text or bytes. Duplicate keys are rejected.
+- `aerosol` (`str | Path`) — Path bound to the initial state, outside the recipe.
+
+**Returns**
+
+- (`ResolvedSimulation`) — Scientific identity, schedule, numeric storage and work estimates.
+
+**Raises**
+
+- `ValueError` — For invalid JSON, unsupported settings or invalid state.
+- `OSError` — If the input file cannot be read.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L242-L258)
+
+## particula.recipes.simulation.run_simulation
+
+*function*
+
+```python
+def run_simulation(recipe: str | bytes, *, aerosol: str | Path, output: str | Path) -> AnalysisResult
+```
+
+Execute a fixed-step native CPU simulation and reopen its analysis.
+
+**Parameters**
+
+- `recipe` (`str | bytes`) — Original v1 JSON text or bytes with step duration in seconds.
+- `aerosol` (`str | Path`) — Version 1 input path. A detached state is advanced.
+- `output` (`str | Path`) — Separate analysis path, atomically replaced after recording.
+
+**Returns**
+
+- (`AnalysisResult`) — Reopened observations and provenance. Each array starts with time
+- (`AnalysisResult`) — and box axes, except the one-dimensional time coordinate in seconds.
+
+**Raises**
+
+- `ValueError` — On validation failure or identical input and output paths.
+- `OSError` — If an input or output file cannot be accessed.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/simulation.py#L261-L317)
 
 ---
 
