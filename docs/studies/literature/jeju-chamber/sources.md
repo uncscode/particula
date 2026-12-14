@@ -6,6 +6,22 @@
 
 The plot-data download contains 13 CSVs and a figure-by-figure guide. It includes the measured and fitted Welas spectra on the original bins, the held-out size distributions and the plotted dust, chamber temperature, aircraft and atmospheric comparisons. The same Welas table supplies the contours, minute cuts, record means and reduced-resolution TOC. The column guide gives units, averaging windows and the residual formula. [Download the plotted data (ZIP)](../../../../website/public/study-data/jeju-chamber/figure-data.zip)
 
+### Read one Welas bin
+
+The height of the spectrum gives a concentration per decade of optical
+diameter. To find how many particles the counter recorded per cm³ in one
+bin, multiply that height by the bin width on a base-ten log scale.
+
+In `welas-spectra.csv`, select run 1, minute 20 and bin 45. Match the
+zero-based `bin` value to `welas-bins.csv`. The measured height is 825.04
+particles/cm³ per decade, and the edges are 17.7943 and 19.1219 µm. That
+bin contributes 825.04 × log₁₀(19.1219 / 17.7943) ≈ 25.78 particles/cm³.
+
+For the difference map, keep both heights in their original units. The
+individual fit falls below the measurement here. Using the `individual`
+column gives log₁₀((207.39 + 0.1) / (825.04 + 0.1)) ≈ −0.60. The offset
+keeps the calculation finite when either height is zero.
+
 ## Chamber observations
 
 The six-run size–time plots and measured size-distribution cuts use the original optical-counter bins in Park et al.’s Figshare version 1. Download the six `OPC_exp*.csv` files for the Welas spectra, the six chamber pressure and temperature tables for forcing, and the six CPI particle tables for projected sizes. Five LI-COR tables give water vapor. Run 6 has no deposited analyzer record. The manifest links all 29 files, including six CPI image archives, and records the publisher’s MD5 checksum for each. [Park et al., experiment](https://doi.org/10.1029/2026GL123395) · [Version 1 data and license](https://doi.org/10.6084/m9.figshare.31744108.v1) · [Versioned file catalog](https://api.figshare.com/v2/articles/31744108/versions/1)

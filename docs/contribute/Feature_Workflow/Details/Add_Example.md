@@ -16,16 +16,31 @@ and `EnvironmentData`; use process-owned physics and explicit species maps.
 Start with [native state access and replacement](../../../guide/data-model/ownership.md)
 and [scientific process contracts](../../../guide/processes/index.md).
 
-Declare the distribution type and representative volume. Resolved concentration
-stores counts; discrete concentration stores number density; continuous PDFs
-are radius densities dN/dr. Label plotted units and compute inventory using the
-appropriate count/volume or quadrature conversion. Preserve ordered gas names,
-unmapped inert gases and particle-material versus full-gas widths.
+Preserve ordered gas names, unmapped inert gases and particle-material
+versus full-gas widths.
 
 Use approved package exports. Required direct-GPU configuration and sidecars
 may come from documented concrete modules; keep those ownership boundaries
 explicit. Callers own transfers, synchronization and device selection. Optional
 CUDA skips do not establish capture, performance or cross-device equivalence.
+
+### Choose the quantity on the vertical axis
+
+State the represented air volume and distribution type before plotting a
+particle spectrum. For discrete bins and resolved slots, `particles.population`
+holds represented counts. Use `particles.slot_concentration_density` for a
+concentration in each bin or slot and `particles.number_density` for the
+total in each box. Both reads already account for volume.
+
+For example, a bin containing 60 particles in 2 L contributes
+60 / 0.002 = 30,000 m⁻³. Double both the count and the volume in a test.
+The plotted concentration should stay fixed. This check catches a missed
+volume conversion as well as a second division by volume.
+
+For a continuous radius distribution, the raw values are dN/dr in m⁻¹.
+The per-slot density is then in m⁻⁴. Integrate it over radius in metres
+to recover m⁻³ and compare with `particles.number_density`. See the
+[distribution and volume rules](../../../guide/data-model/construction.md#distribution-and-volume-rules).
 
 ## Python source and saved results
 

@@ -13,6 +13,24 @@ python studies/sabre-small-mode/render_figures.py
 
 The renderer reads the downloadable figure archive, including the original digitized observations. It writes the optical and chemical figures and the square graphical abstract to `docs/images/sabre-small-mode/`. The ZIP contains three CSV files of digitized measurements and `figure-values.json`, which stores the plotted model curves, flight medians, sensitivity points and annotations at up to eight significant digits. The main-page figures and tables also use the 81 paired cold-acid predictions and their humidities, three median area corrections, the two tracer-group contrast tests and two quartile predictions. The two laboratory uptake values at 230 K are transcribed from the [Fried et al. abstract](https://ntrs.nasa.gov/citations/19950051590). The replay reads the digitized values directly from this archive. The calculation scripts and the three flight-file manifests are under `studies/sabre-small-mode/` in the repository. [Download figure values and digitizations (ZIP)](../../../../website/public/study-data/sabre-small-mode/figure-data.zip)
 
+### Check the surface and extinction shares
+
+The fitted small mode accounts for most of the dry surface area in both
+tracer groups, yet only about a third of modeled extinction. To check the
+[optical comparison](optics.md) before downloading aircraft records, open
+`figure-values.json` in the figure ZIP. Under `annotations`, read the
+three arrays at the same position. The lower N₂O bound identifies the
+group. Multiply each fraction by 100 to read it as a percentage.
+
+| N₂O group (ppbv) | `n2o_lo_ppbv` | Dry area from `area_fraction` | 532 nm extinction from `ext_fraction` |
+| --- | ---: | ---: | ---: |
+| 270–300 | 270 | 70.9% | 38.6% |
+| 300–330 | 300 | 78.4% | 33.9% |
+
+These shares describe fits to two published size distributions. The
+`flights` arrays summarize individual flight dates. Use those for the
+separate comparison with the aircraft extinction instrument.
+
 ## Recover the original observations
 
 NOAA distributes the aircraft measurements as ZIP downloads after registration. The frozen manifests give the flight date, product ID, original filename, revision, file size and SHA-256 digest. Their URLs identify the archive landing page. Register there, choose each flight and its listed products, select **Download Selected**, and extract the original `.ict` files directly into `studies/sabre-small-mode/raw/`, preserving their names and bytes. The headers identify the instrument investigators and the product-specific terms. NOAA asks users to contact instrument investigators before use and to offer coauthorship as appropriate for publication. [NOAA archive and data-use policy](https://csl.noaa.gov/projects/sabre/data.html) · [2023 WB-57 download form](https://csl.noaa.gov/groups/csl7/measurements/2023sabre/wb57/DataDownload/)

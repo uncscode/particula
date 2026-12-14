@@ -7,6 +7,21 @@ Sagan and colleagues published the chamber measurement as time–diameter panels
 - [Digitized observations (ZIP)](../../../../website/public/study-data/reach-droplets/digitizations.zip) contains the occupied Figure 7 cells, plotted times including empty columns, separately drawn Figure 7c curves, Figure 6 gas and droplet traces and the five radial temperatures from supplemental Figure S2. The extraction is attributed to this Particula study. The underlying article is CC BY 4.0; the publisher lists the supplement as CC BY-NC 4.0. Consult its record when reusing the S2 transcription. [Publisher’s supplement and terms](https://aip.figshare.com/articles/figure/Supplementary_Material/32982017)
 - [Values behind every figure (ZIP)](../../../../website/public/study-data/reach-droplets/figure-data.zip) contains CSV tables and a figure-by-figure key. It includes the quarter-second spectra that produce both density and difference maps, the separately digitized pooled observation evaluated at the plotted bin centers, the within-record uncertainty bounds, the four-family fits and both cameras’ change in density and concentration. The placement table includes all six displacements, both normalizations and the beam offsets. Reuse the supplied observations, fitted curves and predicted second-camera series under their respective labels.
 
+## Check a difference in Figure 2a
+
+The forward model predicts fewer droplets than the hologram shows in
+the first size bin at 3.125 s. To check that blue cell in [Figure 2a](index.md), open
+`spectra.csv` in the figure archive. Match the `Hologram` and
+`Forward physics` rows on `run = forced`, `t_mid_s = 3.125` and
+`diameter_um = 11.5`. These are the centers of a quarter-second window
+and a 1 µm diameter bin.
+
+The hologram gives 0.13494 droplets/cm³/µm and the model gives 0.00617.
+The plotted value is log₁₀((0.00617 + 0.005) / (0.13494 + 0.005)) ≈ −1.10.
+Adding 0.005 to both densities allows empty cells on the log scale and
+pulls the ratio toward one. To calculate an unadjusted concentration
+ratio, use the original densities wherever the measured value is positive.
+
 ## How to read the optical reconstruction
 
 Figure 7a,b displays occupied cells on a time and diameter grid. We located that grid from the PDF vector coordinates and decoded cell colors relative to the color scale. Each published concentration already includes a size-dependent optical-volume correction. Some colors saturate. The extraction preserves the clipped-cell flag and uses the size-specific count quantum and neighboring occupancy to estimate compatible counts. The scored distribution covers the 68 interior bins from 11 to 79 µm. Time is seconds from recording start, with the expansion valve triggered at 0.5 s. Figure 7c independently renders the mean of the same holograms over 4–7 s. It checks the extraction over that window. [Measurement limits and uncertainty](camera.md)

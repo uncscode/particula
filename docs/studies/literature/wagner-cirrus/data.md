@@ -16,6 +16,22 @@ python plot.py --data figure-data.zip --output pulse.png
 | `toc.csv` | The two 900 s samples used for the numbers in the graphical abstract. The drawn crystal symbols illustrate the two size distributions. |
 | `crossings.csv`, `crossing-samples.csv` | Three crossover brackets and the ice water, projected area (m² m⁻³) and transmitted fraction of both populations at each distinct bounding time. Mass changes order at 744–746 s, area at 1,056–1,058 s and transmission at 1,058–1,060 s. |
 
+### Check the two markers at 15 minutes
+
+The cloud with less suspended ice removes more light at this point.
+Use the two rows at 900 s in `toc.csv`, or select the same time in
+`pulse.csv`. Subtract each `direct_fraction` from one before rounding.
+Both fractions would round to 1.00 at two decimal places.
+
+| Coating | Suspended ice (mg m⁻³) | Direct fraction transmitted | Direct light removed |
+| --- | ---: | ---: | ---: |
+| `dried` | 0.02468 | 0.9983147 | 0.1685% |
+| `compact` | 0.04468 | 0.9994041 | 0.0596% |
+
+For the dried case, 100 × (1 − 0.9983147) gives 0.1685%. The two
+clouds differ by about 0.109 percentage points. A larger transmitted
+fraction puts a marker lower on the light-removal plot.
+
 The direct beam traverses a 500 m layer at a solar zenith angle of 45°. The dry air is at 50% relative humidity with respect to ice and replaces half of the layer air over 20 minutes. The pulse figure uses a 0.5 s integration step and a 30 s output interval. A second integration with a 0.25 s step and 2 s outputs brackets the crossings. These are numerical time brackets for the modeled pulse. The 15-minute rows in `toc.csv` also reproduce the graphical abstract with `python studies/wagner-cirrus/toc.py --data figure-data.zip --output toc.svg` from the checkout. [Cloud assumptions and sensitivity](cloud-physics.md)
 
 ## Freezing spectra and dry particle sizes used to initialize the clouds

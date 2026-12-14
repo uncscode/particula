@@ -73,6 +73,31 @@ revision. Do not publish archived sources or include them in example discovery.
 An old scientific result can remain useful; do not confuse age with obsolescence
 or plan completion with measured qualification.
 
+## Publish a figure from a Python example
+
+The website build reads saved results. If a plot still shows the old
+labels after a rebuild, find the script in `website/examples.json` and use
+its registry key in place of `EXAMPLE_KEY` below. Work from the checkout
+root in the [documentation environment](../../website/README.md#run-locally)
+with a current `upstream/main`. For entries with `historical_run`, follow the
+[pinned checkout instructions](../../website/AUTHORING.md#refresh-results-deliberately)
+before attempting a replot or refresh.
+
+| What changed? | How to update the page |
+| --- | --- |
+| Only the explanatory Markdown cells | Keep the saved outputs. Run `python scripts/docs_examples.py check --changed --base upstream/main` to verify that the executable cells still match. |
+| Only the renderer, with a registered `replot_invoke` and compatible saved data | Run `python scripts/docs_examples.py replot EXAMPLE_KEY`. Check that the original simulation device and date remain in the manifest. |
+| The science changed, or the new plot cannot be drawn from saved data with a registered renderer | Run `python scripts/docs_examples.py refresh EXAMPLE_KEY` on the required device. Inspect the new results before committing them with the source. |
+
+For a [paper-sized panel](../guide/getting-started/figure-styles.md#check-the-exported-size),
+call `plotting.fit(fig)` after adding the last label or colorbar and set
+`"full_canvas": true` in the registry entry. The
+[figure gallery](../studies/tutorials/figure_styles.py) uses the key
+`figure-styles`. Compare the PNGs in `website/results/figure-styles/` with the
+built article. Check that the outside legend is visible and that each plot
+follows the code that produced it. See [Add Examples](Feature_Workflow/Details/Add_Example.md)
+for the source and result files to include in a change.
+
 ## Check the change
 
 From the repository root, follow the [website setup instructions](../../website/README.md#run-locally)
