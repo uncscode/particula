@@ -400,15 +400,12 @@ target the same physical models, conservation laws, and sampling distributions:
 
 Keep these implementation edges in mind when choosing a mode or sizing workloads:
 
-- **Dry-seed κ-Köhler startup in adaptive ROS3:** For a dry seed with zero
-  liquid water mass (`water_vol == 0`) and positive κ-weighted solute volume,
-  the optimized analytic Jacobian sets the local water-activity derivative to
-  zero at the initial boundary point rather than the one-sided right derivative.
-  The adaptive ROS3 error controller still enforces the requested `rtol`/`atol`
-  tolerances on the converged trajectory, though initial step-size selection can
-  differ from `"reference"` at exact zero water. Select
-  `algorithm_mode="reference"` if you need identical dry-seed startup Jacobian
-  entries.
+- **κ-Köhler startup in adaptive ROS3.** For a dry seed with positive
+  κ-weighted solute volume, water activity starts at zero. The analytic
+  Jacobian uses its one-sided slope with respect to water volume, the
+  reciprocal of that κ-weighted volume. For pure water it also includes
+  the initial response to adding a hygroscopic solute. If both water and
+  κ-weighted solute volume vanish, the solver uses a zero activity slope.
 - **Multi-row split statistical sources:** Optimized `WarpStatisticalSource`
   uses a single-row fast path when an emission fits in one matching or vacant
   point slot. When a single call must split across many point rows (for example,

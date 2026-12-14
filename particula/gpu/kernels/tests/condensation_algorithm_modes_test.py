@@ -928,3 +928,52 @@ def test_gpu_multivapor_4substep_parity_capture_and_conservation(
                 + snaps[mode].gas.concentration[:, g_idx]
             )
             np.testing.assert_allclose(after, before, rtol=1e-12, atol=1e-28)
+
+
+def test_mixed_precision_preserves_ideal_molar_equilibrium(device):
+    """Isolate ideal activities by making the Kelvin factor round to one."""
+    base, strategy = _multivapor_case(
+        boxes=1, slots=8, n_mat=2, n_vol=2, ratio=1.0
+    )
+    strategy.surface_strategy.surface_tension[:] = 1e-25
+    process = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="mixed_precision"
+    )
+    with process.prepare(
+        base, time_step=1e-3, device=device, condensation_reduction="chunked"
+    ) as sim:
+        if device != "cpu":
+            sim.capture()
+        sim.step()
+        result = sim.snapshot()
+    np.testing.assert_array_equal(
+        result.particles.masses, base.particles.masses
+    )
+    np.testing.assert_array_equal(
+        result.gas.concentration, base.gas.concentration
+    )
+
+
+@pytest.mark.parametrize("n_vol,absent", [(1, 0), (2, 0), (2, 1)])
+def test_kappa_ros3_endpoint_jacobian(device, n_vol, absent):
+    """Check the one-sided activity slope for dry seeds and pure water."""
+    base, strategy = _multivapor_case(boxes=1, slots=3, n_mat=2, n_vol=n_vol)
+    base.particles.masses[..., absent] = 0.0
+    strategy.activity_strategy = par.particles.ActivityKappaParameter(
+        kappa=np.array([0.0, 0.5]),
+        density=base.particles.density,
+        molar_mass=np.array([0.018, 0.14]),
+        water_index=0,
+    )
+    slopes = {}
+    for mode in ("reference", "optimized"):
+        owner = GPUCondensationODE(
+            base, strategy, device=device, method="ros3", algorithm_mode=mode
+        )
+        owner._ros3.linearize(owner)
+        local = owner._ros3.local.numpy().reshape(3, n_vol, n_vol)
+        slopes[mode] = local[:, 0, absent].copy()
+    # The reference kernel perturbs only into the admissible domain.
+    np.testing.assert_allclose(
+        slopes["optimized"], slopes["reference"], rtol=2e-6, atol=1e-10
+    )

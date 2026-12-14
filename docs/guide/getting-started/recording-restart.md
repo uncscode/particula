@@ -316,6 +316,12 @@ resumed = resume_condensation(load_cpu_checkpoint("growth.restart"), strategy)
 assert resumed.time == simulation.time
 ```
 
+Adaptive CPU checkpoints preserve `algorithm_mode`. For autonomous optimized
+RK23, they also save the last accepted derivative so the next step can reuse
+it without an extra rate evaluation. Native schema 5 and statistical schema 6
+store this information. Earlier CPU adaptive schemas 3 and 4 resume in
+`"reference"` mode to retain their original solver behavior.
+
 `CPUSimulation` instead supplies `simulation.checkpoint()` and resumes with
 `CPUSimulation.resume(load_cpu_checkpoint(path), process)`. It retains the
 accepted native state, process configuration, time/cycle count, timestep,

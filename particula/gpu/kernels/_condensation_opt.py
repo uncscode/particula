@@ -72,11 +72,8 @@ class _OptFixedScratch:
     sigma_molar: Any
     # Compact FP32 buffers allocated only for algorithm_mode="mixed_precision".
     inv_density_f32: Any = None
-    inv_molar_ref_f32: Any = None
     molar_mass_f32: Any = None
     sqrt_air_molar_f32: Any = None
-    surface_tension_f32: Any = None
-    accommodation_f32: Any = None
     fs_a_num_f32: Any = None
     fs_a_lin_f32: Any = None
     sigma_molar_f32: Any = None
@@ -307,18 +304,12 @@ def prepare_opt_scratch(
         )
 
     inv_density_f32 = wp.empty(n_species, dtype=wp.float32, device=device)
-    inv_molar_ref_f32 = wp.empty(n_species, dtype=wp.float32, device=device)
     molar_mass_f32 = wp.empty(n_gas, dtype=wp.float32, device=device)
     sqrt_air_molar_f32 = wp.empty(n_gas, dtype=wp.float32, device=device)
-    surface_tension_f32 = wp.empty(n_species, dtype=wp.float32, device=device)
-    accommodation_f32 = wp.empty(n_gas, dtype=wp.float32, device=device)
     for src, dst, dim in (
         (inv_density, inv_density_f32, n_species),
-        (inv_molar_ref, inv_molar_ref_f32, n_species),
         (gas_molar_mass, molar_mass_f32, n_gas),
         (sqrt_air_molar, sqrt_air_molar_f32, n_gas),
-        (surface_tension, surface_tension_f32, n_species),
-        (mass_accommodation, accommodation_f32, n_gas),
     ):
         wp.launch(
             _cast_vector_f64_to_f32_kernel,
@@ -336,11 +327,8 @@ def prepare_opt_scratch(
         fs_a_lin=fs_a_lin,
         sigma_molar=sigma_molar,
         inv_density_f32=inv_density_f32,
-        inv_molar_ref_f32=inv_molar_ref_f32,
         molar_mass_f32=molar_mass_f32,
         sqrt_air_molar_f32=sqrt_air_molar_f32,
-        surface_tension_f32=surface_tension_f32,
-        accommodation_f32=accommodation_f32,
         fs_a_num_f32=wp.empty(n_gas, dtype=wp.float32, device=device),
         fs_a_lin_f32=wp.empty(n_gas, dtype=wp.float32, device=device),
         sigma_molar_f32=wp.zeros(n_species, dtype=wp.float32, device=device),
@@ -768,7 +756,6 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
     inv_density: wp.array(dtype=wp.float64),
     inv_density_f32: wp.array(dtype=wp.float32),
     inv_molar_mass_reference: wp.array(dtype=wp.float64),
-    inv_molar_ref_f32: wp.array(dtype=wp.float32),
     partial_pressure: wp.array2d(dtype=wp.float64),
     rate_prefactor_f32: wp.array2d(dtype=wp.float32),
     vapor_pressure: wp.array2d(dtype=wp.float64),
@@ -821,7 +808,7 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
 
     tv32 = zero32
     tm32 = zero32
-    total_moles32 = zero32
+    total_moles = zero64
     water_vol = zero64
     solute_vol = zero64
     kappa_vol = zero64
@@ -841,7 +828,7 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
         tm32 += m32
         tv32 += m32 * inv_density_f32[p]
         if is_ideal:
-            total_moles32 += m32 * inv_molar_ref_f32[p]
+            total_moles += sm * inv_molar_mass_reference[p]
         elif is_kappa:
             sv = sm * inv_density[p]
             if p == wi:
@@ -873,9 +860,7 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
         )
 
     kn32 = mean_free_path_f32[box_idx] * inv_r32
-    inv_total_moles32 = (
-        one32 / total_moles32 if total_moles32 > zero32 else zero32
-    )
+    inv_total_moles = one64 / total_moles if total_moles > zero64 else zero64
     water_act = zero64
     if is_kappa and water_vol > zero64:
         water_act = (
@@ -933,16 +918,10 @@ def _fused_proposal_mixed_precision_kernel(  # noqa: C901
                 )
             elif is_ideal:
                 if wi < 0 or species_idx == wi:
-                    activity_factor = wp.float64(
-                        (
-                            wp.float32(
-                                masses[box_idx, particle_idx, species_idx]
-                                * _MASS_SCALE_UP
-                            )
-                            * inv_molar_ref_f32[species_idx]
-                        )
-                        * inv_total_moles32
-                    )
+                    activity_factor = (
+                        masses[box_idx, particle_idx, species_idx]
+                        * inv_molar_mass_reference[species_idx]
+                    ) * inv_total_moles
             elif species_idx == wi:
                 activity_factor = water_act
         surface_vapor_pressure = (
@@ -2234,7 +2213,6 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     opt.inv_density,
                     opt.inv_density_f32,
                     opt.inv_molar_mass_reference,
-                    opt.inv_molar_ref_f32,
                     opt.partial_pressure,
                     opt.rate_prefactor_f32,
                     p.gas_vapor_pressure,

@@ -1549,8 +1549,10 @@ def fused_block_jacobian(  # noqa: C901
                     )
                 da_dmc = zero
                 if activity_mode == 1 and target_r == wi:
-                    if water_vol > zero and solute_vol != zero:
-                        denom_k = water_vol + kappa_vol
+                    # a_w = Vw / (Vw + sum(kappa_i Vi)). Its one-sided
+                    # slope is defined at either pure endpoint if D > 0.
+                    denom_k = water_vol + kappa_vol
+                    if denom_k > zero:
                         inv_dk2 = (
                             one / (denom_k * denom_k)
                         ) * activity_density[tc]
@@ -2437,12 +2439,16 @@ def unpack_rates_and_analytic_jacobian(  # noqa: C901
 
     water_act = zero
     inv_dk2_base = zero
-    if activity_mode == 1 and water_vol > zero:
-        if solute_vol == zero:
-            water_act = one
-        else:
-            water_act = one / (one + kappa_vol / water_vol)
-            denom_k = water_vol + kappa_vol
+    if activity_mode == 1:
+        if water_vol > zero:
+            water_act = (
+                one
+                if solute_vol == zero
+                else one / (one + kappa_vol / water_vol)
+            )
+        # The derivative also exists at a dry seed with hygroscopic solute.
+        denom_k = water_vol + kappa_vol
+        if denom_k > zero:
             inv_dk2_base = one / (denom_k * denom_k)
 
     for material in range(n_mat):
@@ -2547,7 +2553,7 @@ def unpack_rates_and_analytic_jacobian(  # noqa: C901
                     )
                 da_dmc = zero
                 if activity_mode == 1 and material == wi:
-                    if water_vol > zero and solute_vol != zero:
+                    if inv_dk2_base > zero:
                         inv_dk2 = inv_dk2_base * activity_density[tc]
                         if tc == wi:
                             da_dmc = kappa_vol * inv_dk2

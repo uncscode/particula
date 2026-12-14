@@ -6,9 +6,9 @@ and Kelvin exponential with exact FP64 composition, pressure difference, and
 conservative inventory updates) for standard isothermal and latent-heat
 condensation strategies on native NumPy containers.
 
-Unqualified configurations (staggered sweeps, temperature-interpolated surface
-tables, hybrid/prepared activity providers, custom strategy subclasses, or
-particle extension fields) fall back automatically to the reference path.
+Staggered sweeps reuse frozen geometry while advancing gas sequentially.
+Optimized calls fall back to the reference path for unsupported material
+laws, surface tables and custom pressure calculations.
 """
 
 from __future__ import annotations
@@ -40,6 +40,7 @@ from particula.dynamics.condensation.species_mapping import (
 from particula.gas.properties.thermal_conductivity import (
     get_thermal_conductivity,
 )
+from particula.gas.vapor_pressure_strategies import VaporPressureStrategy
 from particula.particles.activity_strategies import (
     ActivityBAT,
     ActivityIdealMass,
@@ -124,10 +125,8 @@ class FastCPUPlan:
     bat_inv_molar: tuple[float, float] = (0.0, 0.0)
 
 
-def supports_fast_cpu_staggered(strategy: Any) -> bool:
-    """Return True when the exact staggered fast path applies."""
-    if type(strategy) is not CondensationIsothermalStaggered:
-        return False
+def _supports_fast_physics(strategy: Any) -> bool:
+    """Admit only material and pressure laws implemented by the fused rates."""
     if "step" in vars(strategy) or "mass_transfer_rate" in vars(strategy):
         return False
     activity = strategy.activity_strategy
@@ -135,6 +134,15 @@ def supports_fast_cpu_staggered(strategy: Any) -> bool:
     vapor = strategy.vapor_pressure_strategy
     if activity is None or surface is None or vapor is None:
         return False
+    # The rate and its analytic gas derivative both assume p = c R T / M.
+    vapors = vapor if isinstance(vapor, (list, tuple)) else (vapor,)
+    for item in vapors:
+        partial = getattr(item, "partial_pressure", None)
+        if (
+            getattr(partial, "__func__", None)
+            is not VaporPressureStrategy.partial_pressure
+        ):
+            return False
     if type(activity) not in (
         ActivityIdealMass,
         ActivityIdealMolar,
@@ -150,11 +158,20 @@ def supports_fast_cpu_staggered(strategy: Any) -> bool:
     ):
         return False
     if (
-        surface.surface_tension_table is not None
+        np.ndim(surface.surface_tension) > 1
+        or np.ndim(surface.get_density()) > 1
+        or surface.surface_tension_table is not None
         or surface.temperature_table is not None
     ):
         return False
     return True
+
+
+def supports_fast_cpu_staggered(strategy: Any) -> bool:
+    """Return whether both sweeps can share frozen transport and equilibrium."""
+    return type(
+        strategy
+    ) is CondensationIsothermalStaggered and _supports_fast_physics(strategy)
 
 
 def _compute_frozen_transport_and_equilibrium(
@@ -319,38 +336,12 @@ def execute_staggered_box_cpu(  # noqa: C901
 
 
 def supports_fast_cpu_condensation(strategy: Any, aerosol: Aerosol) -> bool:
-    """Return True when the standard vectorized CPU fast path applies."""
-    if type(strategy) not in (CondensationIsothermal, CondensationLatentHeat):
-        return False
-    if "step" in vars(strategy) or "mass_transfer_rate" in vars(strategy):
-        return False
-    if aerosol.fields.particle_names():
-        return False
-    activity = strategy.activity_strategy
-    surface = strategy.surface_strategy
-    vapor = strategy.vapor_pressure_strategy
-    if activity is None or surface is None or vapor is None:
-        return False
-    if type(activity) not in (
-        ActivityIdealMass,
-        ActivityIdealMolar,
-        ActivityIdealVolume,
-        ActivityKappaParameter,
-        ActivityBAT,
-    ):
-        return False
-    if type(surface) not in (
-        SurfaceStrategyMass,
-        SurfaceStrategyMolar,
-        SurfaceStrategyVolume,
-    ):
-        return False
-    if (
-        surface.surface_tension_table is not None
-        or surface.temperature_table is not None
-    ):
-        return False
-    return True
+    """Return whether the standard vectorized CPU fast path applies."""
+    return (
+        type(strategy) in (CondensationIsothermal, CondensationLatentHeat)
+        and not aerosol.fields.particle_names()
+        and _supports_fast_physics(strategy)
+    )
 
 
 def _broadcast_species(
@@ -556,6 +547,12 @@ def build_fast_cpu_plan(  # noqa: C901
             raise ValueError("temperature must be positive and finite")
         if not np.all(np.isfinite(press_all) & (press_all > 0.0)):
             raise ValueError("pressure must be positive and finite")
+        # Transport parameters are shared, but gas inventories vary by box.
+        concentrations = aerosol.gas.concentration
+        if not np.all(np.isfinite(concentrations)) or np.any(
+            concentrations < 0
+        ):
+            raise ValueError("gas concentration must be finite and nonnegative")
         view0 = _cpu_batch.box_view(aerosol, 0)
         sources0, targets0, molar0, diff0, acc0 = strategy._native_parameters(
             view0.particles,

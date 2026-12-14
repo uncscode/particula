@@ -857,3 +857,107 @@ def test_cpu_batched_and_blocked_latent_heat_cannot_omit_thermal_resistance():
             latent_heat=None,
             thermal_k=0.0,
         )
+
+
+@pytest.mark.parametrize("method", ["ros2", "ros3"])
+@pytest.mark.parametrize("n_vol", [1, 3])
+def test_empty_box_has_only_diagonal_gas_block(method, n_vol):
+    """Empty boxes have zero flux but still own mapped gas coordinates."""
+    state, strategy = _multivapor_fixture(boxes=2, slots=4, n_vol=n_vol)
+    particles = state.particles
+    particles.population[1] = 0
+    particles.charge[1] = 0
+    particles.masses[1] = 0
+    owner = CondensationODE(state, strategy, method=method)
+    h, gamma = 1e-3, 0.5
+    solve, matvec = owner.problem.linear_solver(0, owner.solver.state, h, gamma)
+    vector = np.arange(1, owner.solver.state.size + 1, dtype=np.float64)
+    empty = slice(-n_vol, None)
+    np.testing.assert_allclose(
+        solve(vector)[empty], vector[empty] * (h * gamma)
+    )
+    np.testing.assert_allclose(
+        matvec(vector)[empty], vector[empty] / (h * gamma)
+    )
+    owner.step(h)
+    np.testing.assert_array_equal(
+        owner.snapshot().gas.concentration[1], state.gas.concentration[1]
+    )
+
+
+@pytest.mark.parametrize("invalid", [-1e-15, np.nan, np.inf])
+@pytest.mark.parametrize("mode", ["optimized", "mixed_precision"])
+def test_multibox_gas_preflight_precedes_all_writes(mode, invalid):
+    """Every gas lane in every box must pass admission before transfer."""
+    state, strategy = _multivapor_fixture(boxes=4, slots=4, n_vol=1)
+    state.gas.concentration[-1, 0] = invalid
+    masses = state.particles.masses.copy()
+    gas = state.gas.concentration.copy()
+    process = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+    with pytest.raises(ValueError, match="gas concentration"):
+        process.rate(state)
+    with pytest.raises(ValueError, match="gas concentration"):
+        process.execute(state, 1e-4)
+    np.testing.assert_array_equal(state.particles.masses, masses)
+    np.testing.assert_array_equal(state.gas.concentration, gas)
+
+
+@pytest.mark.parametrize("law", ["custom", "sequence", "row_tension"])
+def test_optimized_respects_custom_pressures_and_surface_rows(law):
+    """Unsupported laws retain reference flux direction and broadcasting."""
+
+    class LowPressure(par.gas.ConstantVaporPressureStrategy):
+        def partial_pressure(self, **kwargs):
+            return 0.25 * super().partial_pressure(**kwargs)
+
+    state, strategy = _multivapor_fixture(boxes=4, slots=4, n_vol=1)
+    if law == "row_tension":
+        surface = strategy.surface_strategy
+        surface.surface_tension = surface.surface_tension[None, :]
+    else:
+        vapor = LowPressure(0.01)
+        strategy.vapor_pressure_strategy = (
+            [vapor] if law == "sequence" else vapor
+        )
+    reference = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    )
+    optimized = par.dynamics.MassCondensation(strategy)
+    expected = reference.rate(state)
+    if law != "row_tension":
+        assert np.all(expected[..., 0] < 0)
+    np.testing.assert_array_equal(optimized.rate(state), expected)
+    other = detached(state)
+    reference.execute(other, 1e-4)
+    optimized.execute(state, 1e-4)
+    np.testing.assert_array_equal(
+        state.particles.masses, other.particles.masses
+    )
+    np.testing.assert_array_equal(
+        state.gas.concentration, other.gas.concentration
+    )
+
+
+@pytest.mark.parametrize("absent", [0, 1])
+def test_kappa_cpu_ros3_endpoint_jacobian(absent):
+    """Compare the water row with a one-sided difference of reference rates."""
+    base, strategy = _multivapor_fixture(
+        boxes=1, slots=3, n_mat=2, n_vol=2, activity_kind="kappa"
+    )
+    base.particles.masses[..., absent] = 0.0
+    owner = CondensationODE(base, strategy, method="ros3")
+    ref = CondensationODE(
+        base, strategy, method="ros3", algorithm_mode="reference"
+    )
+    state = ref.solver.state
+    direction = np.zeros_like(state)
+    direction[absent] = 1.0
+    epsilon = np.sqrt(np.finfo(float).eps)
+    slope = (
+        ref._rate(0, state + epsilon * direction) - ref._rate(0, state)
+    ) / epsilon
+    # With h * gamma = 1 the operator is I - J.
+    _, matvec = owner.problem.linear_solver(0, state, 2.0, 0.5)
+    np.testing.assert_allclose(
+        (direction - matvec(direction))[0], slope[0], rtol=2e-6, atol=1e-10
+    )
