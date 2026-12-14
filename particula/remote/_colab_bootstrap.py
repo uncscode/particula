@@ -53,12 +53,7 @@ def install(base: Path, expected: str, deadline: float) -> None:
                 != spec["sha256"]
             ):
                 raise ValueError("Changed wheel")
-        extras = (
-            "[gpu,plot]"
-            if filename.startswith("particula-") and request["device"] == "L4"
-            else ""
-        )
-        wheels.append("./" + filename + extras)
+        wheels.append("./" + filename)
     for command in (
         [sys.executable, "-I", "-m", "venv", "env"],
         [
@@ -69,6 +64,7 @@ def install(base: Path, expected: str, deadline: float) -> None:
             "--isolated",
             "install",
             "--no-index",
+            "--no-deps",
             "--only-binary=:all:",
             "--no-cache-dir",
             *wheels,
@@ -77,6 +73,21 @@ def install(base: Path, expected: str, deadline: float) -> None:
     ):
         subprocess.run(  # noqa: S603
             command,
+            check=True,
+            timeout=deadline - time.time(),
+            stdout=subprocess.DEVNULL,
+        )
+    if request["device"] == "L4":
+        # pip check does not validate optional dependencies.
+        validate = """
+import matplotlib, warp
+from importlib.metadata import version
+for package, minimum in (("matplotlib", (3, 8)), ("warp-lang", (1, 11))):
+    if tuple(map(int, version(package).split(".")[:2])) < minimum:
+        raise ValueError("Unsupported optional dependency")
+"""
+        subprocess.run(  # noqa: S603
+            [base / "env/bin/python", "-I", "-c", validate],
             check=True,
             timeout=deadline - time.time(),
             stdout=subprocess.DEVNULL,

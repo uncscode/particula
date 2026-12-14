@@ -21,6 +21,30 @@ _USAGE = re.compile(
     r"Usage rate: (\d{1,12}\.\d\d)/hr\nActive assignments: (\d{1,6})"
 )
 
+# 0.8.1 auto_update.py emits at most one leading unsolicited banner.
+# Combined announcements separate the two blocks by two empty lines.
+_UPGRADE = (
+    r"\[colab\] A new version of Colab CLI is available: "
+    r"(?:\d+!)?\d+(?:\.\d+)*(?:\.post\d+)? \(current: 0\.8\.1\)\n"
+    r"(?:\[colab\] Run 'colab update' to update\.\n|"
+    r"(?:\[colab\] You can run 'colab update --install' "
+    r"to upgrade in place\.\n)?"
+    r"\[colab\] Run '(?:uv tool install -U|pip install --upgrade) "
+    r"google-colab-cli' to update\.\n)"
+)
+_NOTICES = r"(?:\[colab\] Notice: [^\x00-\x1f\x7f-\x9f]{1,500}\n){1,3}"
+_BANNER = re.compile(
+    rf"(?:{_UPGRADE}(?:\n\n{_NOTICES})?|{_NOTICES})"
+    r'\[colab\] To silence this check, set "enable_update_check": false in '
+    r"~/\.config/colab-cli/settings\.json\n\n"
+)
+
+
+def _payload(reply: str) -> str:
+    """Remove only the exact leading daily or cached update grammar."""
+    match = _BANNER.match(reply)
+    return reply[match.end() :] if match else reply
+
 
 @dataclass
 class Colab:
@@ -33,6 +57,9 @@ class Colab:
         self, *args: str, timeout: float = 30
     ) -> subprocess.CompletedProcess:
         """Keep raw streams transient. Never include them in responses."""
+        identity = os.environ.get("PARTICULA_COLAB_SSH_IDENTITY")
+        if identity and args[0] == "ssh":
+            args = ("ssh", "--identity", identity, *args[1:])
         if self.until is not None:
             timeout = min(timeout, self.until - time.time())
         require(timeout > 0, "Colab time reserve reached", "deadline")
@@ -89,7 +116,7 @@ class Colab:
     def assignments(self) -> list[dict]:
         """List without allocating. Do not delay binding on usage telemetry."""
         self.owner()
-        listing = self.checked("sessions")
+        listing = _payload(self.checked("sessions"))
         rows = []
         empty = False
         for line in listing.splitlines():
@@ -119,7 +146,7 @@ class Colab:
     def discover(self) -> tuple[list[dict], dict]:
         """Cross-check listing against the separate assignment count."""
         rows = self.assignments()
-        usage = _USAGE.fullmatch(self.checked("usage"))
+        usage = _USAGE.fullmatch(_payload(self.checked("usage")))
         if not usage or int(usage[3]) != len(rows):
             raise ComputeError("identity", "Cannot reconcile Colab assignments")
         return rows, dict(

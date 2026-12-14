@@ -6,6 +6,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryFile
+from typing import BinaryIO
 
 from particula.remote import _plan, _runner
 from particula.remote._evidence import identifiers, verify
@@ -32,6 +34,15 @@ def _resolve(attempt: Path, expected: str) -> dict:
     return {**run, **identifiers(request)}
 
 
+def _tail(stream: BinaryIO) -> str:
+    stream.seek(max(0, stream.seek(0, os.SEEK_END) - 8192))
+    text = stream.read(8192).decode("utf-8", errors="replace")
+    return "\n".join(
+        "[redacted]" if _plan._SECRET.search(line) else line
+        for line in text.splitlines()
+    )
+
+
 def _supervise(attempt: Path, expected: str, deadline: float) -> int:
     run = _resolve(attempt, expected)
     _plan.check_workspace(run, attempt / "work")
@@ -43,13 +54,14 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int:
     (attempt / "started").touch(exist_ok=False)
     write(attempt / "start.json", {**identifiers(run), "started_at": start})
     timed_out = False
-    with (attempt / "log.txt").open("xb") as log:
+    diagnostics = None
+    with TemporaryFile() as stdout, TemporaryFile() as stderr:
         process = subprocess.Popen(  # noqa: S603
             [sys.executable, "-I", "-B", "-m", WORKER, "child", expected],
             cwd=attempt / "work",
             stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
+            stdout=stdout,
+            stderr=stderr,
             start_new_session=True,
         )
         try:
@@ -59,6 +71,19 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int:
             process.wait()
             timed_out = True
             code = 124
+        try:
+            logs = attempt / "diagnostics.json"
+            write(
+                logs,
+                {
+                    **identifiers(run),
+                    "stdout": _tail(stdout),
+                    "stderr": _tail(stderr),
+                },
+            )
+            diagnostics = fingerprint(logs)["sha256"]
+        except OSError:
+            pass
     if code == 0:
         try:
             if run["job"]["kind"] == "script":
@@ -75,6 +100,7 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int:
             "finished_at": time.time(),
             "exit_status": code,
             "timeout": timed_out,
+            "diagnostics_sha256": diagnostics,
         },
     )
     return code
