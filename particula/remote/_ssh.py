@@ -168,7 +168,49 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         "Changed SSH status",
         "identity",
     )
+    if status["state"] == "unknown" and status["phase"] in (
+        "running",
+        "complete",
+    ):
+        try:
+            if present(attempt / "completion.json"):
+                status = _terminal(run, status, attempt)
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            ArithmeticError,
+            RecursionError,
+        ):
+            status["detail"] = "integrity"
+        except OSError:
+            status["detail"] = "local_io"
     return run, status, attempt
+
+
+def _terminal(run: dict, status: dict, folder: Path) -> dict:
+    """Validate a live or cached worker reply without changing the store."""
+    checked = status.copy()
+    _colab_transfer._completion(run, checked, folder)
+    if checked["state"] == "failed":
+        require(
+            "manifest_sha256" not in status
+            and not present(folder / "outputs.json")
+            and not present(folder / "receipt.json"),
+            "Contradictory failure",
+            "integrity",
+        )
+    else:
+        checked.update(
+            state="succeeded",
+            error=None,
+            manifest_sha256=_colab_transfer._verified_inventory(
+                run, checked, folder
+            ),
+        )
+    checked.pop("detail", None)
+    checked["phase"] = "complete"
+    return checked
 
 
 def _inventory(run: dict, status: dict, attempt: Path) -> dict:
@@ -232,7 +274,10 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
         require(isinstance(record, dict), "Invalid refusal", "unknown")
         code = record.get("error")
         require(
-            records == {"rejected.json": rejection(_request(run), code)},
+            "completion_sha256" not in status
+            and not present(attempt / "start.json")
+            and not present(attempt / "completion.json")
+            and records == {"rejected.json": rejection(_request(run), code)},
             "Ambiguous SSH refusal",
             "unknown",
         )
@@ -253,13 +298,7 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
         ):
             if key in records:
                 write(folder / key, records[key])
-        checked = status.copy()
-        _colab_transfer._completion(run, checked, folder)
-        if checked["exit_status"] == 0 and checked["state"] != "failed":
-            manifest = _results.metadata(run, folder)
-            checked.update(
-                state="succeeded", error=None, manifest_sha256=digest(manifest)
-            )
+        checked = _terminal(run, status, folder)
         if "diagnostics.json" in records:
             require(
                 _colab_transfer._valid_diagnostics(
@@ -270,12 +309,17 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None:
                 "Invalid logs",
                 "integrity",
             )
+        # Pin the verified reply before publishing its records one by one.
+        # Older interrupted attempts may have only the records themselves.
+        status["completion_sha256"] = checked["completion_sha256"]
+        if "manifest_sha256" in checked:
+            status["manifest_sha256"] = checked["manifest_sha256"]
+        write(attempt / "status.json", status)
         for path in folder.iterdir():
             _colab_transfer._save_product(path, attempt / path.name)
+        write(attempt / "status.json", checked)
         status.update(checked)
         status.pop("detail", None)
-        status["phase"] = "complete"
-        write(attempt / "status.json", status)
 
 
 def _submit(root: Path, args: dict, proposal: dict) -> dict:
@@ -379,6 +423,11 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
             if error.code not in ("unknown", "transport"):
                 raise
             return {**status, "detail": error.code}
+    elif (
+        operation == "reconcile"
+        and read(attempt / "status.json")["state"] == "unknown"
+    ):
+        write(attempt / "status.json", status)
     if operation in ("lookup", "status", "reconcile"):
         if status["state"] == "succeeded":
             _inventory(run, status, attempt)

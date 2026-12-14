@@ -220,12 +220,16 @@ A verified refusal before execution returns `failed`, `started: false` and
 a reason such as `capacity` or `input_changed`. Repeating the submission
 returns the recorded attempt without launching it again.
 
-An interrupted launch can be `unknown`. Run `particula-compute reconcile
---target ssh --run-id "$RUN" --attempt "$ID"` to read existing receipts or
-a recorded refusal. Never assume a disconnected job continued. Check the
-original host if the outcome stays unknown. A failed worker has a terminal
-record. Logs contain bounded stdout and stderr tails. Treat them as private,
-untrusted text.
+After an interruption, `status` and `outputs` check cached worker records
+without contacting the host or changing the store. A verified success
+shows which files existed on the host at completion. Their current
+availability and any local downloads are separate.
+
+Run `particula-compute reconcile --target ssh --run-id "$RUN" --attempt "$ID"`
+to save a verified outcome. If the outcome remains `unknown`, reconciliation
+asks the original host for existing receipts or a recorded refusal. It never
+relaunches the job. Check the host if the outcome stays unknown. Logs contain
+bounded stdout and stderr tails. Treat them as private, untrusted text.
 
 Live qualification remains open. With separate permission, use a matching
 single L4 host, set `device` to `L4`, and run the unchanged
