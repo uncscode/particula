@@ -279,6 +279,54 @@ def _verify_completion(run: dict, status: dict, attempt: Path) -> None:
     )
 
 
+def _journal(run: dict, status: dict, manifest: dict) -> dict:
+    """Commit the bound completion and the verified copies in one record."""
+    return {
+        **_evidence.copy_record(run, manifest, fetched=False),
+        "completion_sha256": status["completion_sha256"],
+        "manifest_sha256": digest(manifest),
+    }
+
+
+def resume_journal(run: dict, status: dict, attempt: Path) -> None:
+    """Recognize a committed export in memory before any remote recovery."""
+    if status["phase"] not in ("running", "exporting", "journaled"):
+        return
+    staged = attempt / "copies.pending.json"
+    try:
+        # The receipt is moved last, just before the journal. Its presence
+        # rules out a fresh download even if the journal has been deleted.
+        if (
+            status["phase"] != "journaled"
+            and not present(staged)
+            and not present(attempt / "receipt.json")
+        ):
+            return
+        checked = status.copy()
+        _completion(run, checked, attempt)
+        journal = read(staged)
+        require(
+            checked["phase"] == "exporting"
+            and _evidence.identifiers(journal) == _evidence.identifiers(run)
+            and journal["completion_sha256"] == checked["completion_sha256"],
+            "Invalid publication journal",
+        )
+    except (ValueError, TypeError, KeyError, ArithmeticError, RecursionError):
+        status.update(phase="journaled", evidence_error="integrity")
+    except OSError:
+        status.update(phase="journaled", evidence_error="local_io")
+    else:
+        # No success or retention claim until verify_local rechecks every
+        # output, the receipt, and the exact journal against the manifest.
+        status.update(
+            checked,
+            phase="publishing",
+            copies_sha256=digest(journal),
+            journal=True,
+        )
+        status.pop("evidence_error", None)
+
+
 def _publish_copies(attempt: Path, expected: str) -> None:
     """Publish only the exact staged record, without replacing any entry."""
     staged = regular(attempt / "copies.pending.json")
@@ -300,12 +348,18 @@ def verify_local(
     try:
         _verify_completion(run, status, attempt)
         manifest = _evidence.verify(run, attempt)
-        expected = digest(_evidence.copy_record(run, manifest, fetched=False))
+        expected = digest(
+            _journal(run, status, manifest)
+            if status.get("journal")
+            else _evidence.copy_record(run, manifest, fetched=False)
+        )
         publishing = status["phase"] == "publishing"
         if publishing or "copies_sha256" in status:
             require(status["copies_sha256"] == expected, "Wrong copy digest")
         final = attempt.parents[1] / "copies.json"
         if recover and publishing and not present(final):
+            # A second interruption after unlink must still find the digest.
+            write(attempt / "status.json", status)
             _publish_copies(attempt, expected)
         require(digest(read(final)) == expected, "Invalid local copy record")
         return manifest
@@ -413,11 +467,13 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
             )
             # Bind completion and the expected copy record before publishing
             # the last piece of evidence. A crash here never requires a replay.
-            copies = _evidence.copy_record(run, expected, fetched=False)
+            copies = _journal(run, status, expected)
             staged = attempt / "copies.pending.json"
             if not present(staged):
                 write(staged, copies)
-            status.update(phase="publishing", copies_sha256=digest(copies))
+            status.update(
+                phase="publishing", copies_sha256=digest(copies), journal=True
+            )
             write(attempt / "status.json", status)
             _publish_copies(attempt, status["copies_sha256"])
             status.update(
