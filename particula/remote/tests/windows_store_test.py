@@ -23,20 +23,43 @@ def _info(file_id, attributes=0):
     )
 
 
+@pytest.mark.parametrize("result", ["success", "unavailable", "too small"])
+def test_windows_short_path(monkeypatch, result):
+    """Do not accept a partial or unavailable DOS name from Windows."""
+    root = r"C:\Long Directory\Runs"
+    short = r"C:\LONGDI~1\Runs"
+
+    def query(path, buffer, size):
+        assert path == root and size == len(buffer)
+        buffer.value = short
+        return {"success": len(short), "unavailable": 0, "too small": size + 1}[
+            result
+        ]
+
+    dll = SimpleNamespace(GetShortPathNameW=query)
+    monkeypatch.setattr(_local.ctypes, "WinDLL", lambda _: dll, raising=False)
+    assert _local._windows_short_path(root) == (
+        short if result == "success" else None
+    )
+
+
 @pytest.mark.parametrize(
     ("state", "endpoint"),
     [
-        ("unknown", r"C:\cases\runs"),
-        ("failed", r"C:\cases\runs"),
-        ("succeeded", r"C:\cases\runs"),
-        ("unknown", r"\\?\C:\Cases\Runs"),
-        ("succeeded", r"\\?\C:\cases\runs"),
+        ("unknown", r"C:\long directory\output runs"),
+        ("failed", r"C:\long directory\output runs"),
+        ("succeeded", r"C:\long directory\output runs"),
+        ("unknown", r"\\?\C:\Long Directory\Output Runs"),
+        ("succeeded", r"\\?\C:\long directory\output runs"),
+        ("unknown", r"C:\LONGDI~1\output runs"),
+        ("failed", r"C:\Long Directory\OUTPUT~1"),
+        ("succeeded", r"\\?\c:\longdi~1\OUTPUT~1"),
     ],
 )
 def test_legacy_windows_recovery(client, script, monkeypatch, state, endpoint):
     """Recover real v1 records without changing their identity or approval."""
     legacy = {**_plan.identity(client.root), "endpoint": endpoint}
-    current = {**legacy, "endpoint": r"C:\Cases\Runs"}
+    current = {**legacy, "endpoint": r"C:\Long Directory\Output Runs"}
     with monkeypatch.context() as old:
         # Use the same legacy spelling in the supervisor and isolated runner.
         old.setattr(_plan, "identity", lambda _: legacy)
@@ -68,6 +91,12 @@ def test_legacy_windows_recovery(client, script, monkeypatch, state, endpoint):
     monkeypatch.setattr(_plan, "identity", lambda _: current)
     windows = SimpleNamespace(name="nt", path=os.path, lstat=lambda _: _info(5))
     monkeypatch.setattr(_local, "os", windows)
+
+    def short_path(root):
+        assert root == current["endpoint"]
+        return r"C:\LONGDI~1\OUTPUT~1"
+
+    monkeypatch.setattr(_local, "_windows_short_path", short_path)
     key = {"submission_id": "private-001"}
     ref = client.request("lookup", **key)["result"]
     assert ref["plan_sha256"] == original
@@ -108,15 +137,22 @@ def test_legacy_windows_recovery(client, script, monkeypatch, state, endpoint):
         FileNotFoundError(),
     ],
 )
-@pytest.mark.parametrize("endpoint", [r"C:\cases\runs", r"\\?\C:\cases\runs"])
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        r"C:\long directory\runs",
+        r"\\?\C:\long directory\runs",
+        r"C:\LONGDI~1\Runs",
+    ],
+)
 def test_distinct_windows_ancestor(monkeypatch, other, endpoint):
     """Stop at the first different, redirected or unverifiable component."""
-    current = {"endpoint": r"C:\Cases\Runs"}
+    current = {"endpoint": r"C:\Long Directory\Runs"}
     retained = {"endpoint": endpoint}
 
     def inspect(path):
-        assert path.name in ("Cases", "cases")
-        if path.name == "Cases":
+        assert path.name in ("Long Directory", "long directory", "LONGDI~1")
+        if path.name == "Long Directory":
             return _info(5)
         if isinstance(other, OSError):
             raise other
@@ -124,7 +160,42 @@ def test_distinct_windows_ancestor(monkeypatch, other, endpoint):
 
     windows = SimpleNamespace(name="nt", path=os.path, lstat=inspect)
     monkeypatch.setattr(_local, "os", windows)
+    monkeypatch.setattr(
+        _local, "_windows_short_path", lambda _: r"C:\LONGDI~1\Runs"
+    )
     assert not _local._legacy_windows_store(retained, current)
+
+
+def test_unverified_short_names(monkeypatch):
+    """Only aligned short names from the bound drive may reach lstat."""
+    probe = Mock(side_effect=AssertionError("unexpected path probe"))
+    windows = SimpleNamespace(name="nt", path=os.path, lstat=probe)
+    monkeypatch.setattr(_local, "os", windows)
+    current = {"endpoint": r"C:\Long Directory\Output Runs"}
+    short = Mock(return_value=r"C:\LONGDI~1\OUTPUT~1")
+    monkeypatch.setattr(_local, "_windows_short_path", short)
+    for endpoint in (
+        r"C:\LONGDI~2\OUTPUT~1",
+        r"C:\OUTPUT~1\LONGDI~1",
+        r"C:\LONGDI~1\OUTPUT~1.",
+        r"C:\LONGDI~1\\OUTPUT~1",
+        r"C:\LONGDI~1\.\OUTPUT~1",
+        r"C:\LONGDI~1\..\OUTPUT~1",
+        r"\\?\D:\LONGDI~1\OUTPUT~1",
+        r"C:\LONGDI~1\OUTPUT~1:stream",
+    ):
+        assert not _local._legacy_windows_store({"endpoint": endpoint}, current)
+    for value in (
+        None,
+        current["endpoint"],
+        r"D:\LONGDI~1\OUTPUT~1",
+        r"C:\LONGDI~1",
+    ):
+        short.return_value = value
+        assert not _local._legacy_windows_store(
+            {"endpoint": r"C:\LONGDI~1\Output Runs"}, current
+        )
+    assert all(c.args == (current["endpoint"],) for c in short.call_args_list)
 
 
 def test_windows_nonlocal_and_alias_paths(monkeypatch):
@@ -132,6 +203,7 @@ def test_windows_nonlocal_and_alias_paths(monkeypatch):
     probe = Mock(side_effect=AssertionError("unexpected path probe"))
     windows = SimpleNamespace(name="nt", path=os.path, lstat=probe)
     monkeypatch.setattr(_local, "os", windows)
+    monkeypatch.setattr(_local, "_windows_short_path", lambda _: None)
     for endpoint in (
         r"\\host\share\Runs",
         r"\\?\C:\Runs",
