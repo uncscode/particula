@@ -1,88 +1,97 @@
 # Linear Git Repository
 
-Use a **rebase‑then‑fast‑forward** strategy to keep a linear history.  
-Avoid the *“Update branch”* or *“Squash & merge”* buttons on GitHub—those create merge commits instead of a clean rebase.
-
-A linear timeline makes it trivial to:
-
-- read the progression of a feature from top to bottom,
-- bisect for bugs (`git bisect`), and
-- cherry‑pick or revert single commits.
-
-In short, it keeps the repository **human–readable** and
-**tool‑friendly**, so the extra rebase step pays off quickly.
-
-**Rule of thumb**
-
-1. **Rebase early, rebase often** – keep your PR branch current with `main`.
-2. **Squash before review** if your PR has dozens of commits.
-3. **Always force‑push (`--force-with-lease`)** after a rebase or squash so GitHub updates the PR without adding merge commits.
-
----
+A rebase replays your commits on the latest project history. Replayed
+commits get new IDs. Before rewriting a shared branch, agree with its
+other contributors on how to preserve their work.
 
 ## Rebase your feature branch onto `main`
 
-_Why rebase?_  
-
-Rebasing re‑plays your commits on top of the current
-`main`, avoiding the merge commit that GitHub’s
-*“Update branch”* button would create.  
-
-Reviewers now see *only* the changes relevant to the feature, not a
-noisy merge diff.
+Check `git status` for unfinished work and commit or set it aside first.
+Run `git remote -v`. These commands assume `origin` is your fork and
+`upstream` is [the project remote](../../CONTRIBUTING.md#3-github-flow).
+Substitute your branch name for `my-feature` throughout.
 
 ```bash
-# Make sure you have the latest main
-git fetch origin
-
-# Switch to your feature branch
-git switch my‑feature
-
-# Rebase onto the tip of main with conflict checking
-git rebase main
-# ‑‐rebase merges your commits one‑by‑one
-# If conflicts appear:
-#   edit the files → git add <files> → git rebase --continue
-#   or git rebase --abort to cancel the rebase
-
-# Push the rebased branch to the PR
-git push --force-with-lease   # safer than --force
+git switch my-feature
+git fetch upstream
+git log --oneline HEAD..upstream/main
 ```
 
-> **Why CLI?**  
-> GitHub’s *“Update branch”* option performs a **merge**, polluting history with an extra merge commit. Rebasing in the terminal keeps history linear and bisect‑friendly.
+The log shows project commits missing from your branch. An empty log
+means you already have them. Fetching updates `upstream/main` while your
+local `main` can still be several commits behind.
 
----
+If you already pushed this branch, record its current tip on your fork
+**before rewriting commits**. Use the same Bash terminal for the push.
+
+```bash
+git fetch origin
+expected=$(git rev-parse --verify refs/remotes/origin/my-feature)
+git log --oneline HEAD..origin/my-feature
+```
+
+Stop if a command fails or this second log lists commits. Review any
+work on your fork that your local branch lacks before continuing.
+
+To incorporate the missing project commits, rebase directly onto the
+branch you fetched.
+
+```bash
+git rebase upstream/main
+```
+
+If Git pauses, use `git status` to locate conflicts. Edit each file,
+stage it with `git add <file>` and run `git rebase --continue`. Repeat
+as needed. During the rebase, `git rebase --abort` returns you to the
+original branch state.
+
+### Push the reviewed branch
+
+Check what the pull request will contain and rerun the relevant tests.
+
+```bash
+git log --oneline upstream/main..HEAD
+git diff --stat upstream/main...HEAD
+```
+
+For a first push or an update that only adds commits, use a normal push.
+
+```bash
+git push -u origin my-feature
+```
+
+Only if you rewrote commits already on your fork, use the tip recorded
+above. This lease permits the rewrite only while the remote branch still
+points to that commit.
+
+```bash
+git push --force-with-lease="refs/heads/my-feature:${expected:?Missing original tip}" origin my-feature
+```
+
+If the lease fails, fetch `origin` and inspect `git log --oneline HEAD..origin/my-feature`.
+Reconcile new work with its author before trying again. Check **Files
+changed** on the PR against the local diff.
 
 ## Squash a long commit history
 
-Why squash?  
-
-A PR that contains dozens of “fix typo” or “WIP” commits is hard to
-review and clutters the permanent history.  Squashing groups these
-micro‑commits into logical units that tell a clear story.
-
-Interactive rebase lets you collapse many tiny commits into one (or a few) logical commits before review.
+To fold small corrections into the commits they fix, fetch the project
+and check the branch as above. For a published branch, record the fork's
+tip before starting the interactive rebase.
 
 ```bash
-# From your feature branch, start an interactive rebase
-git rebase -i origin/main
-# In the editor, mark commits you want to combine as 'squash' or 'fixup'
-# Save & close → Git opens a second editor window for the new commit message
-# Write a concise message, then save & close
-
-# Push the squashed branch back to the PR
-git push --force-with-lease
+git rebase -i upstream/main
 ```
 
----
+Leave the first commit as `pick`. Mark subsequent corrections `fixup` to
+discard their messages or `squash` to combine their messages with the
+previous one. Save the list and [review the result before pushing](#push-the-reviewed-branch).
 
 ## Troubleshooting & Quick Reference
 
 ### Reset, Rebase & History Repair
 | Task | Command |
 |------|---------|
-| Soft-reset all commits since `FIRST_COMMIT_HASH` into the index | `git reset --soft FIRST_COMMIT_HASH^` |
+| Find earlier local branch tips | `git reflog` |
 | Abort an in-progress rebase | `git rebase --abort` |
 | Continue after fixing conflicts in a rebase | `git rebase --continue` |
 | Amend the most recent commit | `git commit --amend` |
@@ -98,10 +107,10 @@ git push --force-with-lease
 ### Staging & Snapshot Creation
 | Task | Command |
 |------|---------|
-| Stage everything after a reset | `git add .` |
+| Stage one file | `git add <file>` |
 | Show unstaged changes | `git diff` |
 | Show staged changes | `git diff --cached` |
-| Discard local changes in a file | `git restore <file>` |
+| Unstage a file and keep your edits | `git restore --staged <file>` |
 | Commit staged changes (concise, present-tense message) | `git commit -m "message"` |
 
 ### Branch Management
@@ -112,7 +121,7 @@ git push --force-with-lease
 | Delete a local branch | `git branch -d <branch>` |
 | Delete a remote branch | `git push origin --delete <branch>` |
 | Pull with rebase (linear history) | `git pull --rebase` |
-| Force-push safely (checks upstream) | `git push --force-with-lease` |
+| Check the branch and its tracking information | `git status -sb` |
 | Fetch all refs and prune deleted branches | `git fetch --all --prune` |
 
 ### Stash (Shelve) Work
@@ -125,7 +134,7 @@ git push --force-with-lease
 ### Clean-up & Inspection
 | Task | Command |
 |------|---------|
-| Remove untracked files & dirs | `git clean -fd` |
+| Preview which untracked files and directories Git would remove | `git clean -nd` |
 | Compact one-line graph of history | `git log --oneline --graph --decorate --all` |
 
 

@@ -66,36 +66,40 @@ play (e.g., *Strategy*, *Builder*).  These conventions help human reviewers,
 implementation.
 
 ## Docstring Style
-_Focus: **R** — rich docstrings turn code into readable, searchable documentation._
 
-- Use the templates specifications for:
-  - Function docstrings: [Function_docstring_format](Details/Function_docstring_format.md).
-  - Class docstrings: [Class_docstring_format](Details/Class_docstring_format.md).
+Use Google-style sections and the project's 80-character line length.
+Start with what the caller can do. Keep types in the signature and
+describe physical units, array axes and accepted ranges in `Args:`.
 
-- Emphasize:
-    - Unicode equations for mathematical expressions.
-    - Parameter list format: `- parameter : Description`.
-    - Include **Examples** and **References** sections.
-    - Keep line length ≤ 79 characters.
+- For a [function](Details/Function_docstring_format.md), explain the
+  result and shape in `Returns:` and the conditions that raise errors in
+  `Raises:`. Check the example against an independent value.
+- For a [class](Details/Class_docstring_format.md), distinguish construction
+  inputs from public attributes. Say which methods modify a supplied object
+  and what the caller gets back.
 
-These templates are more than bureaucracy—they power the
-auto‑documentation pipeline (code → Starlight website) and give language
-models deterministic anchors when summarizing or refactoring code.
-
-The templates are also used by LLMs in a AI-developer-workflow to generate/revise the docstrings.
+Include relevant examples and cite the primary source for a model. Keep
+long derivations in [Theory](../Feature_Workflow/Details/Add_Theory.md).
 
 ## Code Style Guidelines
-_Focus: **W / E** — minimal, consistent style and vector‑friendly patterns improve writing and execution._
 
-- When not otherwise specified in templates, default to the
-  [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html).
-- Use `flake8` and `black` for linting and formatting.
+Use the Ruff version installed by [contributor setup](../setup.md).
+From the repository root, run the same read-only checks as the lint
+workflow. This checkout enables fixes by default, so keep `--no-fix`
+when inspecting a patch.
 
-Why automated style?  Tools such as `flake8` and `black` eliminate “formatting
-debate” noise from reviews, keep diffs minimal, and help first‑time
-contributors pass CI without memorizing an idiosyncratic style.
+```bash
+ruff check --no-fix particula/ examples_tests/ scripts/ _particula_build.py particula_docs.py
+ruff format particula/ examples_tests/ scripts/ _particula_build.py particula_docs.py --check
+```
+
+The first command reports lint violations. The second lists files that
+would change under formatting. To format just the file you edited, pass
+its path to `ruff format` without `--check`, inspect `git diff`, then
+repeat both checks. Use [the test guide](../Feature_Workflow/Details/Add_Unit_Test.md)
+to check the behavior separately.
 
 ## Git Repository
 
-The git repository follows a linear history model. For a clear and clean history.
-See more at [Linear Git Repository](Details/Linear_Git_Repository.md)
+See [Linear Git Repository](Details/Linear_Git_Repository.md) for updating
+a branch and checking which commits will appear in the pull request.
