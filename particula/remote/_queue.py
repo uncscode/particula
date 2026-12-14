@@ -134,6 +134,28 @@ def _store(root: Path, create: bool) -> Path:
     return path
 
 
+def _wal(db, create):
+    # SQLite may return BUSY immediately when two connections both try
+    # to upgrade an empty database from rollback mode. Bound that race too.
+    until = time.monotonic() + 0.25
+    while True:
+        try:
+            pragma = "PRAGMA journal_mode" + ("=WAL" if create else "")
+            require(
+                db.execute(pragma).fetchone()[0] == "wal",
+                "WAL unavailable",
+                "unsupported",
+            )
+            return
+        except sqlite3.OperationalError as error:
+            if (
+                getattr(error, "sqlite_errorcode", 0) & 255 != 5
+                or time.monotonic() >= until
+            ):
+                raise
+            time.sleep(0.01)
+
+
 @contextmanager
 def connect(root: Path, profile: dict, *, create: bool = False):
     """Open the same WAL ledger for all clients. Never reset a busy store."""
@@ -147,12 +169,7 @@ def connect(root: Path, profile: dict, *, create: bool = False):
         db = sqlite3.connect(path, timeout=0.25, isolation_level=None)
         try:
             db.row_factory = sqlite3.Row
-            pragma = "PRAGMA journal_mode" + ("=WAL" if create else "")
-            require(
-                db.execute(pragma).fetchone()[0] == "wal",
-                "WAL unavailable",
-                "unsupported",
-            )
+            _wal(db, create)
             db.execute("PRAGMA synchronous=FULL")
             if create:
                 db.executescript(_SCHEMA)
@@ -225,7 +242,7 @@ def admit(
             )
             return dict(found)
         if previous:
-            current = get(db, run_id, predecessor)
+            current = get(db, run_id, previous["attempt"])
             require(
                 current["state"] == "failed"
                 and current["plan_sha256"] == plan["plan_sha256"]

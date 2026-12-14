@@ -103,3 +103,30 @@ def test_reject(worker, script, monkeypatch):
     ):
         pytest.fail()
     assert not root.exists()
+
+
+def test_transient_dispatch_contention(worker, monkeypatch):
+    """A finite drain recovers from temporary WAL writer contention."""
+    import sqlite3
+
+    from particula.remote import _dispatcher
+
+    root, profile = worker
+    original = _queue.claim
+    calls = []
+
+    def collide(db, profile):
+        calls.append(None)
+        if len(calls) == 1:
+            error = sqlite3.OperationalError()
+            error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+            raise error
+        return original(db, profile)
+
+    monkeypatch.setattr(_queue, "claim", collide)
+    with _queue.connect(root, profile, create=True) as db:
+        assert _dispatcher.dispatch(db, root, profile) == {
+            "queued": 0,
+            "quarantined": 0,
+        }
+    assert len(calls) == 2

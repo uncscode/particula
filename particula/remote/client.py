@@ -1,5 +1,6 @@
-"""Shared Python and CLI operations for the private foreground targets."""
+"""Shared Python and CLI operations for the private Compute targets."""
 
+import sys
 from pathlib import Path
 
 from particula.recipes import operation_catalog, simulation_schema
@@ -226,7 +227,7 @@ def _response(operation: str, result: dict) -> dict:
             ),
             "result": result,
         }
-    if operation in ("submit", "analyze") and result["error"] is not None:
+    if operation in ("submit", "analyze") and result.get("error") is not None:
         message = "Attempt failed. Inspect logs."
         if result.get("started") is False:
             message = "SSH attempt refused before execution."
@@ -275,7 +276,8 @@ class ComputeClient:
 
         Args:
             operation: See the supported list returned by 'capabilities'.
-            target: Use 'local' (default), 'ssh' or experimental 'colab'.
+            target: Use 'local' (default), 'ssh' 'worker' (Linux) or
+                experimental 'colab'.
             **options: Pass job (JSON path) for plan, estimate or submit.
                 Submit also requires plan_sha256 and, for a reviewed private
                 script, trust_script=True. Lookup takes submission_id.
@@ -294,6 +296,12 @@ class ComputeClient:
                 keep_session. Validate and sessions contact the provider.
                 Reconcile and release take run_id and attempt. Reconcile
                 accepts confirm_gone after manual assignment inspection.
+                Worker operations use a pinned profile. Submit enqueues
+                approved work. Run serve in a persistent foreground
+                process or drain until idle. Use queue or runs to inspect
+                reservations. Cancel, reconcile and resolve (with reason)
+                require exact IDs. Retry requires the failed IDs, original
+                approval, fresh submission_id and renewed script trust.
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
@@ -304,7 +312,16 @@ class ComputeClient:
             status remain available to inspect the reservation.
         """
         try:
-            if target == "colab" and operation != "operations":
+            if target == "worker":
+                require(
+                    sys.platform == "linux",
+                    "Worker requires Linux",
+                    "unsupported",
+                )
+                from particula.remote import _worker
+
+                result = _worker.dispatch(self.root, operation, options)
+            elif target == "colab" and operation != "operations":
                 from particula.remote import _colab
 
                 result = _colab.dispatch(

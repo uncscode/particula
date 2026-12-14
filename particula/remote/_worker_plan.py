@@ -47,6 +47,7 @@ def stored(root: Path, row: dict) -> dict:
         **plan,
         "plan_sha256": sha,
         "run_id": row["run_id"],
+        "gpu": row["gpu"],
         "attempt": row["attempt"],
     }
 
@@ -255,6 +256,18 @@ def stage(root: Path, files: Path, plan: dict) -> None:
     _sync(root)
 
 
+def publish_run(root, plan, row):
+    """Keep the case plan stable while attempts accumulate in the ledger."""
+    immutable(
+        root / name(row["run_id"]) / "compute-run.json",
+        {
+            **plan,
+            "run_id": row["run_id"],
+            "submission_id": plan["job"]["submission_id"],
+        },
+    )
+
+
 def prepare(root: Path, row: dict, run: dict, profile: dict) -> Path:
     """Recheck approval after copying and before invoking the interpreter."""
     attempt = folder(root, row)
@@ -278,5 +291,5 @@ def prepare(root: Path, row: dict, run: dict, profile: dict) -> Path:
         "Stale worker plan",
         "stale_plan",
     )
-    immutable(attempt.parents[1] / "compute-run.json", current)
+    publish_run(root, current, row)
     return work

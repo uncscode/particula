@@ -23,13 +23,20 @@ class _Parser(argparse.ArgumentParser):
 def main() -> int:
     """Print one v1 JSON response and return nonzero on failure."""
     parser = _Parser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("operation", help=", ".join([*SUPPORTED, *RESERVED]))
+    parser.add_argument(
+        "operation",
+        help=", ".join([*SUPPORTED, *RESERVED, "serve", "drain", "resolve"]),
+    )
     parser.add_argument(
         "job", nargs="?", help="Job JSON for plan, estimate, submit or analyze"
     )
     parser.add_argument("--root", default=DEFAULT_ROOT)
-    parser.add_argument("--target", default="local", help="local, ssh or colab")
-    parser.add_argument("--profile", help="Personal SSH or Colab profile JSON")
+    parser.add_argument(
+        "--target", default="local", help="local, worker, ssh or colab"
+    )
+    parser.add_argument(
+        "--profile", help="Worker, personal SSH or Colab profile JSON"
+    )
     parser.add_argument(
         "--keep-session",
         action="store_true",
@@ -70,6 +77,7 @@ def main() -> int:
         "--from-store",
         help="Fetch from this previously verified storage directory",
     )
+    parser.add_argument("--reason", help="Audit label for worker resolution")
     parser.add_argument("--limit", type=int, help="Tail bytes for logs")
     parser.add_argument(
         "--trust-script",

@@ -173,11 +173,45 @@ def summary(run: dict, work: Path) -> dict:
         ),
         "Invalid observations",
     )
+    water = {}
+    if config_water(run):
+        water = _water_inventory(run, arrays)
     return {
+        **water,
         "schema_version": VERSION,
         "scientific_sha256": run["scientific_sha256"],
         "observations": len(arrays["time"]),
         "final_time_s": float(arrays["time"][-1]),
+    }
+
+
+def config_water(run: dict) -> bool:
+    return (
+        run["job"]["kind"] == "recipe"
+        and run["resolved"]["processes"][0]["operation"]
+        == "condensation.isothermal"
+    )
+
+
+def _water_inventory(run, arrays):
+    index = run["resolved"]["processes"][0]["parameters"]["water_gas_index"]
+    vapor = arrays["gas_concentration"][:, 0, index] * arrays["volume"][:, 0]
+    counts = arrays["particle_population"][:, 0]
+    masses = arrays["particle_masses"][:, 0, :, 0]
+    total = vapor + np.sum(counts * masses, axis=1)
+    require(
+        bool(
+            np.all(counts == counts[0])
+            and np.all(vapor >= 0)
+            and np.all(masses >= 0)
+            and np.isfinite(total).all()
+            and np.allclose(total, total[0], rtol=1e-12, atol=0)
+        ),
+        "Invalid closed water history",
+    )
+    return {
+        "initial_water_kg": float(total[0]),
+        "final_water_kg": float(total[-1]),
     }
 
 
@@ -190,6 +224,8 @@ def descriptor(run: dict, filename: str) -> dict:
             if filename == "history.analysis"
             else "compute-summary/v1"
         )
+    elif run["job"]["kind"] == "analysis":
+        schema = "size.histogram/v1"
     elif filename.endswith(_SUFFIXES["binary"]):
         schema = "private-binary"
     return {
@@ -226,15 +262,45 @@ def receipt(run: dict, attempt: Path) -> dict:
     checks = {"declared_outputs": True}
     if run["job"]["kind"] == "recipe":
         checks.update(provenance=True, observations=True)
+    if config_water(run):
+        checks["water_inventory"] = True
+    if run["job"]["kind"] == "analysis":
+        checks["pinned_histogram"] = True
+    worker = {}
+    if run.get("identity", {}).get("target") == "worker":
+        worker = {
+            "device": run["device"],
+            "gpu": run.get("gpu"),
+            "scientific_sha256": run["scientific_sha256"],
+        }
     return {
         "schema_version": VERSION,
         **identifiers(run),
         "exit_status": 0,
         "device": "cpu" if run["backend"] == "cpu_native" else None,
         "backend": run["backend"],
+        **worker,
         "checks": checks,
         "manifest_sha256": fingerprint(attempt / "outputs.json")["sha256"],
     }
+
+
+def _verify_histogram(run, attempt):
+    import json
+    from dataclasses import asdict
+
+    from particula.recipes import run_analysis
+
+    result = run_analysis(
+        json.dumps(run["job"]["analysis"]), parent=attempt / "parent.analysis"
+    )
+    expected = {"schema_version": "1", **asdict(result)}
+    require(
+        result.sha256 == run["scientific_sha256"]
+        and digest(read(attempt / "work" / "histogram.json"))
+        == digest(expected),
+        "Unexpected registered analysis",
+    )
 
 
 def verify(run: dict, attempt: Path) -> dict:
@@ -258,6 +324,8 @@ def verify(run: dict, attempt: Path) -> dict:
                     digest(read(work / "summary.json")) == digest(result),
                     "Wrong summary",
                 )
+        if run["job"]["kind"] == "analysis":
+            _verify_histogram(run, attempt)
         return expected
     except (
         ValueError,
