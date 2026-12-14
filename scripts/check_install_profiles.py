@@ -246,6 +246,27 @@ def _check_store_reference(spelling, ref, same):
         raise RuntimeError("Lost completed attempt after case change")
 
 
+def _check_unicode_store(work):
+    """Use the temp volume's directory identity as the Unicode case oracle."""
+    from particula.remote import _local, _plan
+
+    current = work / "ςRuns"
+    recorded = work / "ΣRuns"
+    current.mkdir()
+    # A case-sensitive volume can hold both names as distinct directories.
+    recorded.mkdir(exist_ok=True)
+    same = recorded.samefile(current)
+    for bound in (current, _extended_drive(current)):
+        if (
+            _local._legacy_windows_store(
+                _plan.identity(recorded), _plan.identity(bound)
+            )
+            != same
+        ):
+            raise RuntimeError("Incorrect Windows Unicode directory identity")
+    print(f"Windows Compute Unicode case check passed (samefile={same})")
+
+
 def _check_short_store(work):
     """Exercise real DOS aliases when the temp volume creates them."""
     from particula.remote import _local, _plan
@@ -282,6 +303,7 @@ def _check_windows_compute(work, store, ref):
     _check_store_case(store, ref)
     # Avoid introducing a second alias from a short TEMP directory name.
     work = work.resolve(strict=True)
+    _check_unicode_store(work)
     _check_short_store(work)
     target = work / "target"
     target.mkdir()

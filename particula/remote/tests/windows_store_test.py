@@ -175,6 +175,55 @@ def test_distinct_windows_ancestor(monkeypatch, other, endpoint):
     assert not _local._legacy_windows_store(retained, current)
 
 
+@pytest.mark.parametrize("prefix", ["", "\\\\?\\"])
+@pytest.mark.parametrize("mixed", [False, True])
+@pytest.mark.parametrize("same", [False, True])
+def test_windows_ordinal_case(monkeypatch, prefix, mixed, same):
+    """Final sigma can match capital sigma only with matching directory IDs."""
+    current = {"endpoint": prefix + r"C:\Long Directory\ςRuns"}
+    parent = "LONGDI~1" if mixed else "Long Directory"
+    retained = {"endpoint": f"C:\\{parent}\\ΣRuns"}
+    short = Mock(return_value=r"C:\LONGDI~1\RUNS~1" if mixed else None)
+    monkeypatch.setattr(_local, "_windows_short_path", short)
+
+    def compare(left, nleft, right, nright, ignore_case):
+        assert (nleft, nright, ignore_case) == (-1, -1, 1)
+        return 2 if {left, right} == {"ΣRuns", "ςRuns"} else 1
+
+    dll = SimpleNamespace(CompareStringOrdinal=compare)
+    monkeypatch.setattr(_local.ctypes, "WinDLL", lambda _: dll, raising=False)
+    inspected = []
+
+    def inspect(path):
+        assert path.anchor == prefix + "C:\\"
+        inspected.append(path.name)
+        return _info(6 if path.name == "ΣRuns" and not same else 5)
+
+    windows = SimpleNamespace(name="nt", path=os.path, lstat=inspect)
+    monkeypatch.setattr(_local, "os", windows)
+    assert _local._legacy_windows_store(retained, current) is same
+    assert inspected == (["Long Directory", "LONGDI~1"] if mixed else []) + [
+        "ςRuns",
+        "ΣRuns",
+    ]
+    assert short.called is mixed
+
+
+def test_windows_ordinal_rejection(monkeypatch):
+    """Do not probe near matches or names Windows could not compare."""
+    probe = Mock(side_effect=AssertionError("unexpected path probe"))
+    windows = SimpleNamespace(name="nt", path=os.path, lstat=probe)
+    monkeypatch.setattr(_local, "os", windows)
+    monkeypatch.setattr(_local, "_windows_short_path", lambda _: None)
+    dll = SimpleNamespace(CompareStringOrdinal=Mock())
+    monkeypatch.setattr(_local.ctypes, "WinDLL", lambda _: dll, raising=False)
+    for result in (0, 1, 3):
+        dll.CompareStringOrdinal.return_value = result
+        assert not _local._legacy_windows_store(
+            {"endpoint": r"C:\Straße"}, {"endpoint": r"C:\Strasse"}
+        )
+
+
 def test_unverified_short_names(monkeypatch):
     """Only aligned short names from the bound drive may reach lstat."""
     probe = Mock(side_effect=AssertionError("unexpected path probe"))

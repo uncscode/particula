@@ -85,6 +85,27 @@ def _windows_drive_parts(path: str) -> tuple[str, ...]:
     return parsed.parts
 
 
+def _windows_name_equal(left: str, right: str) -> bool:
+    """Filter candidate names using Windows ordinal case equivalence."""
+    if left == right:
+        return True
+    if left.isascii() and right.isascii():
+        return left.lower() == right.lower()
+    if not hasattr(ctypes, "WinDLL"):
+        return False
+    compare = ctypes.WinDLL("kernel32.dll").CompareStringOrdinal
+    compare.argtypes = [
+        ctypes.c_wchar_p,
+        ctypes.c_int,
+        ctypes.c_wchar_p,
+        ctypes.c_int,
+        ctypes.c_int,
+    ]
+    compare.restype = ctypes.c_int
+    # Only CSTR_EQUAL qualifies. The caller still checks both directory IDs.
+    return compare(left, -1, right, -1, 1) == 2
+
+
 def _windows_store_spelling(
     root: str, names: tuple[str, ...], prior: tuple[str, ...]
 ) -> bool:
@@ -95,14 +116,17 @@ def _windows_store_spelling(
         or names[0].lower() != prior[0].lower()
     ):
         return False
-    if all(a.lower() == b.lower() for a, b in zip(names, prior, strict=True)):
+    if all(
+        _windows_name_equal(a, b) for a, b in zip(names, prior, strict=True)
+    ):
         return True
     aliases = _windows_drive_parts(_windows_short_path(root) or "")
     return (
         len(aliases) == len(names)
         and aliases[0].lower() == names[0].lower()
         and all(
-            name.lower() in (actual.lower(), alias.lower())
+            _windows_name_equal(name, actual)
+            or _windows_name_equal(name, alias)
             for name, actual, alias in zip(prior, names, aliases, strict=True)
         )
     )
