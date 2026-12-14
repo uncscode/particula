@@ -12,6 +12,8 @@ from tempfile import NamedTemporaryFile
 from particula.execution.archive import _json_bytes, _json_load
 
 VERSION = "1"
+# Private exit code of the receipt writer, never the script's exit status.
+FINALIZER_IO_EXIT = 74
 
 
 class ComputeError(ValueError):

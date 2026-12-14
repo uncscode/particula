@@ -385,6 +385,119 @@ def _check_unverifiable_status(client, options, ref):
         assert reply["error"]["code"] == code and "result" not in reply
 
 
+@pytest.mark.parametrize("stage", ["before", "plan", "record", "publish"])
+def test_reservation_redirection(client, script, monkeypatch, stage):
+    """Do not write, publish or remove staging files through a changed root."""
+    root = client.root
+    root.mkdir()
+    moved = root.with_name("moved")
+    plan, write, reserve = _local.plan, _local.write, _local._reserve
+    snapshots = []
+
+    def redirect():
+        root.rename(moved)
+        root.symlink_to(moved, target_is_directory=True)
+        snapshots.append(_snapshot(moved))
+
+    def before(*args):
+        if stage == "before":
+            redirect()
+        return reserve(*args)
+
+    def after_plan(job, files, root):
+        if stage == "before":
+            assert files.name != "work"
+        result = plan(job, files, root)
+        if stage == "plan" and files.name == "work":
+            redirect()
+        return result
+
+    def after_write(path, record):
+        write(path, record)
+        if (stage, path.name) in (
+            ("record", "compute-run.json"),
+            ("publish", "status.json"),
+        ):
+            redirect()
+
+    monkeypatch.setattr(_local, "_reserve", before)
+    monkeypatch.setattr(_local, "plan", after_plan)
+    monkeypatch.setattr(_local, "write", after_write)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("launch"))
+    reply = client.request(
+        "submit",
+        job=script,
+        plan_sha256=approval(client, script),
+        trust_script=True,
+    )
+    assert reply["error"]["code"] == "identity" and "result" not in reply
+    assert snapshots == [_snapshot(moved)]
+    root.unlink()
+    moved.rename(root)
+    assert client.request("runs")["result"]["runs"] == []
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX permissions")
+def test_unsearchable_reserved_run(client, script, monkeypatch):
+    """After reservation a denied directory read retains the unknown IDs."""
+    reserve = _local._reserve
+    committed = {}
+
+    def block(root, run, files):
+        assert reserve(root, run, files)
+        path = root / run["run_id"]
+        committed.update(ids=_ids(run), path=path, mode=path.stat().st_mode)
+        path.chmod(0)
+        if os.access(path, os.X_OK):
+            pytest.skip("Account bypasses directory permissions")
+        return True
+
+    monkeypatch.setattr(_local, "_reserve", block)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("launch"))
+    try:
+        ref = _submit(client, script)
+        assert ref["state"] == "unknown" and ref["error"] == "local_io"
+        assert _ids(ref) == committed["ids"]
+    finally:
+        if committed:
+            committed["path"].chmod(committed["mode"])
+    assert client.request("status", **_ids(ref))["result"]["state"] == "unknown"
+    assert _submit(client, script) == {**ref, "error": "unknown"}
+
+
+@pytest.mark.parametrize("fault", ["denied", "missing", "binary"])
+def test_script_finalizer_failure(client, script, monkeypatch, fault):
+    """The finalizer's diagnostic must not replace the script's zero exit."""
+    launch = _local._launch
+
+    def change_output(run, attempt, trusted):
+        code = launch(run, attempt, trusted)
+        assert code == 0
+        output = attempt / "work/result.txt"
+        if fault == "denied":
+            if os.name != "posix" or os.geteuid() == 0:
+                pytest.skip("Requires enforced POSIX permissions")
+            output.chmod(0)
+        elif fault == "missing":
+            output.unlink()
+        else:
+            output.write_bytes(b"\xff")
+        return code
+
+    monkeypatch.setattr(_local, "_launch", change_output)
+    ref = _submit(client, script)
+    attempt = _attempt(client, ref)
+    if fault == "denied":
+        (attempt / "work/result.txt").chmod(0o600)
+    error = "local_io" if fault == "denied" else "integrity"
+    assert ref["state"] == "failed" and ref["error"] == error
+    assert not (attempt / "receipt.json").exists()
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["exit_status"] == 0 and status["error"] == error
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    assert _submit(client, script) == ref
+
+
 @pytest.mark.parametrize(
     ("fault", "code"),
     [

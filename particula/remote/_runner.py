@@ -9,7 +9,13 @@ from types import ModuleType
 from particula.recipes import run_simulation
 from particula.remote._evidence import manifest, receipt, summary
 from particula.remote._plan import check_workspace, plan
-from particula.remote._records import digest, read, require, write
+from particula.remote._records import (
+    FINALIZER_IO_EXIT,
+    digest,
+    read,
+    require,
+    write,
+)
 
 
 def _run_script(entry: Path, arguments: list[str]) -> None:
@@ -62,14 +68,21 @@ def main(approved: str, trusted: bool) -> None:
 
 def finalize_script(reservation_sha256: str) -> None:
     """Publish final script outputs without importing or running it again."""
-    work = Path.cwd()
-    run = read(work.parents[2] / "compute-run.json")
-    require(
-        digest(run) == reservation_sha256 and run["job"]["kind"] == "script",
-        "Unexpected script reservation",
-    )
-    check_workspace(run, work)
-    _publish(run, work)
+    try:
+        work = Path.cwd()
+        run = read(work.parents[2] / "compute-run.json")
+        require(
+            digest(run) == reservation_sha256
+            and run["job"]["kind"] == "script",
+            "Unexpected script reservation",
+        )
+        check_workspace(run, work)
+        _publish(run, work)
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError):
+        raise
+    except OSError as error:
+        print("Cannot read or publish script evidence.", file=sys.stderr)
+        raise SystemExit(FINALIZER_IO_EXIT) from error
 
 
 def _publish(run: dict, work: Path) -> None:
