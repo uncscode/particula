@@ -375,16 +375,15 @@ def _recipe(job: dict, files: Path) -> dict:
     aerosol = files / job["inputs"]["aerosol"]["file"]
     try:
         resolved = asdict(
-            resolve_simulation(source.read_bytes(), aerosol=aerosol)
+            resolve_simulation(
+                source.read_bytes(),
+                aerosol=aerosol,
+                required_operation=RECIPE_OPERATION,
+            )
         )
     except ValueError as error:
         raise _recipe_error(error) from error
     config = json.loads(resolved.pop("canonical_json"))
-    require(
-        config["processes"][0]["operation"] == RECIPE_OPERATION,
-        "Unsupported Compute recipe operation",
-        "unsupported",
-    )
     require(
         BACKENDS.get(job["resources"]["backend"]) == config["execution_mode"],
         "Backend incompatible with recipe execution mode",

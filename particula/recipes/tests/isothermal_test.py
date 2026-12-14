@@ -53,10 +53,8 @@ def water_box(volume=0.25, ratio=1.02):
     )
 
 
-def direct(volume=0.25, ratio=1.02, refinement=1):
-    """Bypass the recipe, factory and recorder at matched times."""
-    state = water_box(volume, ratio)
-    runnable = par.dynamics.MassCondensation(
+def _direct_runnable():
+    return par.dynamics.MassCondensation(
         par.dynamics.CondensationIsothermal(
             molar_mass=np.array([0.029, 0.01801528]),
             diffusion_coefficient=2.5e-5,
@@ -69,6 +67,12 @@ def direct(volume=0.25, ratio=1.02, refinement=1):
         ),
         algorithm_mode="reference",
     )
+
+
+def direct(volume=0.25, ratio=1.02, refinement=1):
+    """Bypass the recipe, factory and recorder at matched times."""
+    state = water_box(volume, ratio)
+    runnable = _direct_runnable()
     masses, gases = [], []
     for step in range(20 * refinement + 1):
         if step:
@@ -264,3 +268,60 @@ def test_equal_substeps(tmp_path):
     masses, gases = direct(refinement=2)
     np.testing.assert_array_equal(result.arrays["particle_masses"], masses)
     np.testing.assert_array_equal(result.arrays["gas_concentration"], gases)
+
+
+@pytest.mark.parametrize(
+    ("steps", "sub_steps", "stride"),
+    [
+        (121, 1, 1),
+        (200, 1, 100),
+        (61, 2, 61),
+    ],
+)
+def test_depletion_stops_before_next_native_update(
+    tmp_path, steps, sub_steps, stride
+):
+    """A depleted populated bin must never enter another native substep."""
+    binding, output = tmp_path / "box", tmp_path / "history"
+    save_aerosol(water_box(ratio=0.98), binding)
+    config = json.loads(WATER)
+    config["integration"].update(time_step_s=1e-4 * sub_steps, steps=steps)
+    config["processes"][0]["sub_steps"] = sub_steps
+    config["observations"]["every_steps"] = stride
+    output.write_bytes(b"previous")
+    masses = []
+    original = par.dynamics.CondensationIsothermal.step
+
+    def record_step(strategy, *args, **kwargs):
+        particle, gas = original(strategy, *args, **kwargs)
+        masses.append(particle.masses[0, 0, 0])
+        return particle, gas
+
+    with patch.object(par.dynamics.CondensationIsothermal, "step", record_step):
+        with pytest.raises(ValueError, match="depleted"):
+            run_simulation(json.dumps(config), aerosol=binding, output=output)
+    assert len(masses) == 119
+    assert masses[-2] > 0 and masses[-1] == 0
+    assert output.read_bytes() == b"previous"
+
+
+def test_terminal_depletion_preserves_native_result(tmp_path):
+    """A terminal zero retains the native liquid, gas and fixed counts."""
+    binding = tmp_path / "box"
+    state = water_box(ratio=0.98)
+    save_aerosol(state, binding)
+    config = json.loads(WATER)
+    config["integration"].update(time_step_s=1e-4, steps=119)
+    config["observations"]["every_steps"] = 119
+    result = run_simulation(
+        json.dumps(config), aerosol=binding, output=tmp_path / "history"
+    )
+    native = _direct_runnable()
+    native.execute(state, time_step=119 * 1e-4, sub_steps=119)
+    assert state.particles.masses[0, 0, 0] == 0
+    for key, expected in (
+        ("particle_population", state.particles.population),
+        ("particle_masses", state.particles.masses),
+        ("gas_concentration", state.gas.concentration),
+    ):
+        np.testing.assert_array_equal(result.arrays[key][-1], expected)

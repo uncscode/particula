@@ -180,37 +180,40 @@ def test_optional_schema():
         assert not check.is_valid(matrix)
 
 
-def test_unicode_replay_and_pinned_histogram(tmp_path):
+@pytest.mark.parametrize("count", [63, 127])
+def test_unicode_replay_and_pinned_histogram(tmp_path, count):
     """Keep Unicode replay compact while preserving canonical hash bytes."""
-    names = ["𝑁" * 120 + str(i) for i in range(63)] + ["water"]
+    names = ["𝑁" * 127 + chr(0x20000 + i) for i in range(count)] + ["water"]
     state = water_box()
     box = par.Aerosol(
         particles=state.particles,
         gas=par.gas.GasData(
             name=names,
-            molar_mass=np.array([0.029] * 63 + [0.01801528]),
+            molar_mass=np.array([0.029] * count + [0.01801528]),
             concentration=np.array(
-                [[0.01] * 63 + [state.gas.concentration[0, 1]]]
+                [[0.01] * count + [state.gas.concentration[0, 1]]]
             ),
-            partitioning=np.array([False] * 63 + [True]),
+            partitioning=np.array([False] * count + [True]),
         ),
         environment=par.gas.EnvironmentData(
-            [298.15], [101325.0], [[0.0] * 63 + [1.02]]
+            [298.15], [101325.0], [[0.0] * count + [1.02]]
         ),
     )
     binding = tmp_path / "input"
     save_aerosol(box, binding)
     base = json.loads(WATER)
     base["processes"][0]["parameters"].update(
-        gas_names=names, water_gas_index=63
+        gas_names=names, water_gas_index=count
     )
     base["integration"]["steps"] = 1
     matrix = json.loads(MATRIX)
     matrix.update(
         base=base, rows=[dict(time_step=1e-4, time_step_units="s", steps=1)]
     )
-    source = json.dumps(base, ensure_ascii=False).encode()
-    sweep = json.dumps(matrix, ensure_ascii=False).encode()
+    source = json.dumps(base, ensure_ascii=False)
+    sweep = json.dumps(matrix, ensure_ascii=False)
+    if count == 63:
+        source, sweep = source.encode(), sweep.encode()
     assert max(len(source), len(sweep)) < 65536
     direct = tmp_path / "direct"
     expected = run_simulation(source, aerosol=binding, output=direct)
@@ -226,9 +229,15 @@ def test_unicode_replay_and_pinned_histogram(tmp_path):
     (case,) = expand_sweep(sweep, aerosol=binding).cases
     assert case.simulation_sha256 == digest
     assert names[0] in case.recipe_json
+    path = tmp_path / "case.json"
+    path.write_text(case.recipe_json, encoding="utf-8")
+    if count == 127:
+        assert len(case.recipe_json) < 65536 < path.stat().st_size
+        with pytest.raises(ValueError, match="65536"):
+            resolve_simulation(path.read_bytes(), aerosol=binding)
     replay = tmp_path / "replay"
     actual = run_simulation(
-        case.recipe_json.encode(),
+        path.read_text(encoding="utf-8") if count == 127 else path.read_bytes(),
         aerosol=binding,
         output=replay,
         expected_sha256=digest,
@@ -260,3 +269,75 @@ def test_unicode_replay_and_pinned_histogram(tmp_path):
     write_archive(direct, kind="analysis", metadata=meta, arrays=arrays)
     with pytest.raises(ValueError, match="update_gases"):
         run_analysis(request_for(direct, time_row=1), parent=direct)
+
+
+@pytest.mark.parametrize("field", ["pressure", "inert"])
+def test_water_preflight_before_build(tmp_path, field):
+    """Validate all pressure lanes and water transport for each resolver."""
+    box = water_box()
+    if field == "pressure":
+        box.environment.pressure[0] = 1e-300
+    else:
+        box.gas.concentration[0, 0] = 1e305
+    binding = tmp_path / "input"
+    save_aerosol(box, binding)
+    original = binding.read_bytes()
+    with patch.object(
+        par.dynamics.CondensationFactory, "get_strategy"
+    ) as build:
+        for resolve, source in (
+            (resolve_simulation, WATER),
+            (expand_sweep, MATRIX),
+        ):
+            with pytest.raises(ValueError, match="transport|pressure"):
+                resolve(source, aerosol=binding)
+        build.assert_not_called()
+    assert binding.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("time_step_units", "ms"),
+        ("time_step", 0),
+        ("steps", 1.5),
+        ("diffusion_coefficient", 0.0),
+        ("diffusion_coefficient_units", "cm^2/s"),
+    ],
+)
+def test_last_row_precedes_missing_binding(tmp_path, key, value):
+    """An invalid final row rejects the matrix before any aerosol access."""
+    matrix = json.loads(MATRIX)
+    matrix["rows"][-1][key] = value
+    with pytest.raises(ValueError, match=key):
+        expand_sweep(json.dumps(matrix), aerosol=tmp_path / "absent")
+
+
+def test_escape_surrogate_and_preserve_unicode(tmp_path):
+    """Keep isolated surrogate escapes writable without expanding valid text."""
+    state = water_box()
+    state.gas.name[0] = "𝑁air\ud800"
+    binding = tmp_path / "input"
+    save_aerosol(state, binding)
+    matrix = json.loads(MATRIX)
+    matrix["base"]["processes"][0]["parameters"]["gas_names"] = state.gas.name
+    source = json.dumps(matrix)
+    case = expand_sweep(source, aerosol=binding).cases[0]
+    assert "𝑁air\\ud800" in case.recipe_json
+    path = tmp_path / "case.json"
+    path.write_text(case.recipe_json, encoding="utf-8")
+    direct = resolve_simulation(json.dumps(matrix["base"]), aerosol=binding)
+    assert resolve_simulation(path.read_bytes(), aerosol=binding) == direct
+    assert case.simulation_sha256 == direct.sha256
+
+
+def test_replay_size_before_binding(tmp_path):
+    """A short Python string may need too many escaped source characters."""
+    matrix = json.loads(MATRIX)
+    matrix["base"]["processes"][0]["parameters"]["gas_names"] = [
+        "\ud800" * 120 + str(i) for i in range(100)
+    ]
+    source = json.dumps(matrix, ensure_ascii=False)
+    assert len(source) < 65536
+    with pytest.raises(ValueError, match="simulation text limit"):
+        expand_sweep(source, aerosol=tmp_path / "absent")

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections import deque
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -128,7 +129,23 @@ def _apply_row(base, row, index):
         if not all(key in row for key in diffusion):
             raise ValueError(f"{path} requires diffusion_coefficient and units")
         process["parameters"].update({key: row[key] for key in diffusion})
-    return _validate(config)
+    config, indices = _validate(config)
+    # Preserve ordinary Unicode. Escape isolated UTF-16 surrogates so even
+    # names supplied as JSON escapes survive a UTF-8 file round trip.
+    source = (
+        json.dumps(
+            config,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        .encode("utf-8", errors="backslashreplace")
+        .decode("utf-8")
+    )
+    if len(source) > 65536:
+        raise ValueError(f"rows[{index}] exceeds simulation text limit")
+    return config, indices, source
 
 
 def expand_sweep(
@@ -170,23 +187,18 @@ def expand_sweep(
     # Validate even the settings that rows replace. Keep raw Decimal tokens
     # for exact integer checks on each independently expanded document.
     _validate(deepcopy(base))
+    # Validate every row before reading the shared archive. Keep schedules
+    # as ranges until the bound case passes its numeric history limit.
+    prepared = deque(_apply_row(base, row, i) for i, row in enumerate(rows))
+    if len({source for _, _, source in prepared}) != len(rows):
+        raise ValueError("duplicate sweep case")
     binding = _read_input(aerosol)
     cases = []
     seeds: set[int] = set()
     total = 0
-    for index, row in enumerate(rows):
-        config, indices = _apply_row(base, row, index)
-        # Replay text must fit the standalone source limit. Keep Unicode
-        # literal here and use canonical escaped bytes only for identities.
-        source = json.dumps(
-            config,
-            ensure_ascii=False,
-            allow_nan=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-        if len(source) > 65536:
-            raise ValueError(f"rows[{index}] exceeds simulation text limit")
+    for index in range(len(rows)):
+        # Release each expanded schedule before resolving the next case.
+        config, indices, source = prepared.popleft()
         plan = _resolve_bound(config, indices, binding)
         total += plan.output_bytes
         if total > budget:

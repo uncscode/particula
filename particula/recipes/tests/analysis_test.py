@@ -247,13 +247,47 @@ def test_invalid_mass_outside_selected_row(water_parent, value):
 
 
 @pytest.mark.parametrize("water", [True, False])
-def test_zero_mass_requires_evaporation(tmp_path, water):
-    """Zero mass is invalid initially and at every Brownian time."""
+@pytest.mark.parametrize("mass", [0.0, 5e-324])
+def test_positive_radius_required_outside_selected_row(tmp_path, water, mass):
+    """A positive mass can still give zero radius in the original grid."""
     path, parent = tmp_path / "input", tmp_path / "history"
     save_aerosol(water_box() if water else _initial(0.25), path)
     run_simulation(WATER if water else RECIPE, aerosol=path, output=parent)
     meta, arrays, _ = read_archive(parent, kind="analysis")
-    arrays["particle_masses"][0 if water else -1, 0, 0, 0] = 0
+    arrays["particle_masses"][0 if water else -1, 0, 0, 0] = mass
     write_archive(parent, kind="analysis", metadata=meta, arrays=arrays)
-    with pytest.raises(ValueError, match="mass"):
+    with pytest.raises(ValueError, match="mass|radius"):
         run_analysis(request_for(parent, time_row=1), parent=parent)
+
+
+@pytest.mark.parametrize("field", ["times", "molar_mass"])
+def test_reject_boolean_provenance(tmp_path, binding, field):
+    """Even a rehashed history cannot substitute booleans for numbers."""
+    config = json.loads(RECIPE)
+    config["integration"].update(steps=1, time_step_s=1)
+    parent = tmp_path / "history"
+    run_simulation(json.dumps(config), aerosol=binding, output=parent)
+    meta, arrays, _ = read_archive(parent, kind="analysis")
+    if field == "times":
+        resolved = meta["configuration"]
+        resolved["observations"]["times_s"] = [False, True]
+        meta["source_identity"]["simulation_sha256"] = hashlib.sha256(
+            json.dumps(resolved, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+    else:
+        meta["science"]["gas_molar_mass_kg_mol"][0] = True
+    write_archive(parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError):
+        run_analysis(request_for(parent, time_row=1), parent=parent)
+
+
+@pytest.mark.parametrize("row", [0, 2])
+def test_reject_recorded_water_regrowth(water_parent, row):
+    """A depleted populated bin cannot later regain liquid in this profile."""
+    meta, arrays, _ = read_archive(water_parent, kind="analysis")
+    arrays["particle_masses"][1, 0, 0, 0] = 0
+    write_archive(water_parent, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="depleted"):
+        run_analysis(
+            request_for(water_parent, time_row=row), parent=water_parent
+        )

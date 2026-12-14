@@ -10,8 +10,10 @@ Choose [Brownian coagulation](#run-the-example-offline) or
 [isothermal water transfer](#check-closed-water-transfer). Each runs
 independently offline. You can [expand a sweep](#expand-a-sweep-before-running-cases)
 or [rebin a saved history](#rebin-an-existing-history).
-[Local Compute](local-compute.md) accepts only the
-Brownian recipe.
+[Local Compute](local-compute.md) accepts only the Brownian recipe. It
+uses `resolve_simulation(..., required_operation="coagulation.brownian")`
+to reject an unsupported operation before interpreting the aerosol,
+even if the supplied aerosol would also be incompatible.
 
 ## Run the example offline
 
@@ -307,9 +309,26 @@ print(liquid[-1] - liquid[0])
 
 Only the simultaneous `reference` algorithm with gas updates is supported.
 A reordered gas axis, a second process, a different solver or a device
-override fails validation. The runner checks total water after each step
+override fails validation. Resolution and sweep expansion check for
+finite initial partial pressures in every gas lane, including inert
+gases, and finite positive transport coefficients for water in every bin.
+The runner checks total water after each step
 against its initial value within 10⁻¹² relative before publishing. There
 are no pair interactions, so `slot_pair_steps` is zero.
+
+**Stop at complete evaporation.** A pure-water droplet has no remaining
+surface after its liquid mass reaches zero. If a populated bin runs
+dry, version 1 permits that state only at the end of the final substep.
+The runner raises `ValueError` before any further substep and leaves
+the output file untouched. Recording less often cannot bypass this
+check. Shorten the interval to study the approach to evaporation.
+Running beyond it would require a model for removing droplets or
+retaining a nonvolatile core.
+
+For example, start the 0.25 m³ box at 98% saturation and step by 100 µs.
+The smallest bin first reaches zero at step 119. Ending there preserves
+the native result. A 120-step recipe fails before step 120. The same
+boundary applies with two 100 µs substeps per 200 µs step.
 
 For both 98% and 102% saturation at 0.25 and 2 m³, the recorded masses
 and concentrations matched direct native stepping. Total water agreed
@@ -351,14 +370,18 @@ assert gains[0] > gains[1] > 0
 
 A matrix accepts 1–256 distinct cases, up to 256 MiB total numeric
 history and 65,536 characters or bytes of JSON. Smaller caller limits
-apply to the entire expansion. Unsupported units, duplicate resolved
-cases and seed collisions reject the matrix. Pinning the simulation
-digest also catches a changed aerosol at execution.
+apply to the entire expansion. The resolver validates all rows and their
+replay text before reading the shared aerosol once. Unsupported units,
+duplicate resolved cases and seed collisions reject the matrix.
+Pinning the simulation digest also catches a changed aerosol at execution.
 
 Each `case.recipe_json` is compact Unicode text ready for standalone
-replay. The 65,536 limit counts characters for text and bytes for binary
-input. Canonical hashing still uses escaped JSON, whose length can exceed
-that of the submitted recipe.
+replay. Isolated surrogates remain escaped so the text can be saved
+as UTF-8. The 65,536 limit counts characters for text and bytes for binary
+input. A saved case can fit the character limit and exceed 65,536 UTF-8
+bytes. Replay such files with `path.read_text(encoding="utf-8")` instead of
+`path.read_bytes()`. Canonical hashing still uses escaped JSON, whose length
+can exceed that of the submitted recipe.
 
 Keep the original matrix and aerosol. Each case ID hashes the compact
 JSON array `["sweep-v1", root_seed, simulation_sha256]` using SHA-256.
@@ -408,8 +431,13 @@ characters or bytes. The parent limit is 128 MiB on disk and expanded.
 
 Every bin in the selected row must have positive mass and radius. If
 water evaporates completely in a later row, you can still analyze the
-earlier wet row. Initial masses and all Brownian masses must stay
-positive. Negative or nonfinite masses invalidate the entire history.
+earlier wet row. The initial grid and every Brownian grid must yield
+finite positive radii, even if a tiny positive mass would round to zero
+volume. Negative or nonfinite masses invalidate the entire history.
+The reader also rejects recorded regrowth of an exhausted populated
+water bin. Older sparse histories cannot reveal depletion and regrowth
+between recorded rows. Observation times and gas molar masses must be
+numeric, even when a boolean would compare equal to zero or one.
 
 A different parent digest, missing row, incompatible units or axes,
 inconsistent totals, totals-only history, PDF, legacy or restart archive

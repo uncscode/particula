@@ -145,7 +145,8 @@ def test_cli_error_protocol(client, script, monkeypatch):
     assert responses == json.loads((FIXTURES / "errors.json").read_bytes())
 
 
-def test_offline_only_condensation(client, recipe):
+@pytest.mark.parametrize("use_water", [True, False])
+def test_offline_only_condensation(client, recipe, use_water):
     """Keep foreground discovery and plan admission on the same operation."""
     from particula.recipes import save_aerosol
     from particula.recipes.tests.isothermal_test import WATER, water_box
@@ -159,7 +160,8 @@ def test_offline_only_condensation(client, recipe):
     source.write_bytes(WATER)
     job["recipe"] = spec(source, "simulation")
     aerosol = files / job["inputs"]["aerosol"]["file"]
-    save_aerosol(water_box(), aerosol)
-    job["inputs"]["aerosol"] = spec(aerosol, "aerosol")
+    if use_water:
+        save_aerosol(water_box(), aerosol)
+        job["inputs"]["aerosol"] = spec(aerosol, "aerosol")
     recipe.write_text(json.dumps(job))
     assert client.request("plan", job=recipe)["error"]["code"] == "unsupported"
