@@ -1,15 +1,18 @@
 """Re-qualify locally rehashed archives against the approved scientific input."""
 
+import errno
 import json
+import os
 import zipfile
 from copy import deepcopy
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from particula.execution.analysis_io import load_analysis
 from particula.execution.archive import write_archive
-from particula.remote import _evidence
+from particula.remote import _evidence, _local
 from particula.remote._records import read, write
 from particula.remote.tests.conftest import spec
 from particula.remote.tests.local_test import _attempt, _cli, _ids, _submit
@@ -183,7 +186,7 @@ def test_safe_diagnostics(client, recipe, section, field, value, code):
     assert not client.root.exists()
 
 
-_STREAM_FAULTS = ["deflate", "lzma"]
+_STREAM_FAULTS = ["deflate", "lzma", "bzip2"]
 if hasattr(zipfile, "ZIP_ZSTANDARD"):
     _STREAM_FAULTS.append("zstd")
 
@@ -199,8 +202,12 @@ def _damage_archive(path, fault):
             manifest = json.loads(archive.read(member))
         with ZipFile(path, "w") as archive:
             archive.writestr(member, json.dumps({**manifest, "arrays": []}))
-    elif fault in ("lzma", "zstd"):
-        if fault == "lzma":
+    elif fault in ("lzma", "zstd", "bzip2"):
+        if fault == "bzip2":
+            pytest.importorskip("bz2")
+            codec = zipfile.ZIP_BZIP2
+            error = OSError
+        elif fault == "lzma":
             codec = ZIP_LZMA
             error = pytest.importorskip("lzma").LZMAError
         else:
@@ -219,8 +226,10 @@ def _damage_archive(path, fault):
         else:
             data[start] ^= 255
         path.write_bytes(data)
-        with pytest.raises(error):
+        with pytest.raises(error) as caught:
             load_analysis(path)
+        if fault == "bzip2":
+            assert caught.value.errno is None
     elif fault == "deflate":
         with ZipFile(path) as archive:
             info = archive.getinfo(member)
@@ -263,6 +272,94 @@ def test_malformed_history_recovery(client, recipe, fault):
         )
         assert result.returncode != 0 and not result.stderr
         assert json.loads(result.stdout)["error"]["code"] == "integrity"
+
+
+def test_verification_io_after_exit(client, recipe, monkeypatch):
+    """A real zero exit followed by a disk failure is a failed attempt."""
+
+    def fail(path):
+        raise OSError(errno.EIO, "private read failure", str(path))
+
+    monkeypatch.setattr(_evidence, "load_analysis", fail)
+    ref = _submit(client, recipe)
+    assert ref["state"] == "failed" and ref["error"] == "local_io"
+    status = client.request("status", **_ids(ref))["result"]
+    assert status["exit_status"] == 0 and status["error"] == "local_io"
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    assert _submit(client, recipe) == ref
+
+
+def _check_read_failure(client, recipe, ref):
+    for op in ("status", "outputs", "fetch"):
+        reply = client.request(op, **_ids(ref))
+        assert reply["error"]["code"] == "local_io" and "result" not in reply
+        assert str(client.root) not in json.dumps(reply)
+    duplicate = client.request(
+        "submit", job=recipe, plan_sha256=ref["plan_sha256"]
+    )
+    assert duplicate["error"]["code"] == "local_io"
+    assert duplicate["result"] == {
+        **ref,
+        "state": "unknown",
+        "error": "local_io",
+    }
+    assert not (client.root / ref["run_id"] / "copies").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires POSIX permissions")
+def test_evidence_permissions(client, recipe, monkeypatch):
+    """Temporary read denials never damage a successful reservation."""
+    ref = _submit(client, recipe)
+    attempt = _attempt(client, ref)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    for name in ("status.json", "receipt.json", "work/history.analysis"):
+        path = attempt / name
+        mode = path.stat().st_mode
+        path.chmod(0)
+        try:
+            if os.access(path, os.R_OK):
+                pytest.skip("Account bypasses read permissions")
+            _check_read_failure(client, recipe, ref)
+            cli = _cli(
+                client.root,
+                "status",
+                "--run-id",
+                ref["run_id"],
+                "--attempt",
+                ref["attempt"],
+            )
+            assert cli.returncode == 1 and not cli.stderr
+            assert json.loads(cli.stdout)["error"]["code"] == "local_io"
+            assert str(client.root) not in cli.stdout
+        finally:
+            path.chmod(mode)
+        assert _submit(client, recipe) == ref
+    assert client.request("fetch", **_ids(ref))["ok"]
+
+
+def test_evidence_stat_errors(client, recipe, monkeypatch):
+    """Path predicates can hide I/O errors on Python 3.14."""
+    ref = _submit(client, recipe)
+    attempt = _attempt(client, ref)
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    lstat = Path.lstat
+
+    def fail(path):
+        if path == blocked:
+            raise OSError(errno.EIO, "private read failure", str(path))
+        return lstat(path)
+
+    for name in (
+        "status.json",
+        "outputs.json",
+        "work",
+        "work/history.analysis",
+    ):
+        blocked = attempt / name
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "lstat", fail)
+            _check_read_failure(client, recipe, ref)
+    assert _submit(client, recipe) == ref
 
 
 @pytest.mark.parametrize("fault", _STREAM_FAULTS)

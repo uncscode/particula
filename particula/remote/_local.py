@@ -335,7 +335,15 @@ def _status(run: dict, attempt: Path) -> dict:
                 expected.update(error=error, exit_status=code)
         require(digest(status) == digest(expected), "Unexpected status")
         return status
-    except (ValueError, TypeError, KeyError, OSError, RecursionError) as exc:
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        RecursionError,
+        FileNotFoundError,
+        NotADirectoryError,
+        IsADirectoryError,
+    ) as exc:
         raise ComputeError("integrity", "Invalid attempt status") from exc
 
 
@@ -569,6 +577,8 @@ def _existing(root: Path, run: dict, job: dict) -> dict:
     )
     try:
         status = inspect_attempt(root, run, run["attempt"], "status")
+    except OSError:
+        status = {"state": "unknown", "error": "local_io"}
     except ComputeError as error:
         if error.code != "integrity":
             raise

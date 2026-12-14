@@ -53,13 +53,19 @@ def digest(value: object) -> str:
 
 
 def regular(path: Path) -> Path:
-    require(not path.is_symlink() and path.is_file(), "Expected regular file")
+    info = _probe(path)
+    require(
+        info is not None and stat.S_ISREG(info.st_mode), "Expected regular file"
+    )
     return path
 
 
 def directory(path: Path, *, code: str = "invalid") -> Path:
+    info = _probe(path)
     require(
-        not path.is_symlink() and not path.is_junction() and path.is_dir(),
+        info is not None
+        and stat.S_ISDIR(info.st_mode)
+        and not path.is_junction(),
         "Expected directory",
         code,
     )

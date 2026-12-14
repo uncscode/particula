@@ -268,7 +268,12 @@ def _check_unverifiable_status(client, options, ref):
 
 @pytest.mark.parametrize(
     ("fault", "code"),
-    [("move", "identity"), ("invalid", "integrity"), ("io", "local_io")],
+    [
+        ("move", "identity"),
+        ("invalid", "integrity"),
+        ("io", "local_io"),
+        ("read", "local_io"),
+    ],
 )
 def test_supervisor_initialization(client, script, monkeypatch, fault, code):
     """Preserve the committed IDs even if supervision cannot start."""
@@ -284,6 +289,17 @@ def test_supervisor_initialization(client, script, monkeypatch, fault, code):
             root.rename(moved)
         elif fault == "invalid":
             status.write_bytes(b"{")
+        elif fault == "read":
+            read = _local.read
+
+            def denied(path):
+                if path == status:
+                    raise PermissionError(
+                        errno.EACCES, "private status", str(path)
+                    )
+                return read(path)
+
+            patch.setattr(_local, "read", denied)
         else:
             patch.setattr(
                 _local, "check_workspace", mock.Mock(side_effect=OSError)
@@ -297,6 +313,9 @@ def test_supervisor_initialization(client, script, monkeypatch, fault, code):
     with monkeypatch.context() as patch:
         patch.setattr(_local, "_reserve", after_reserve)
         reply = client.request("submit", **options)
+        if fault == "read":
+            assert client.request("submit", **options) == reply
+            assert str(client.root) not in json.dumps(reply)
     assert not reply["ok"] and reply["error"]["code"] == code
     ref = reply["result"]
     ids = committed["ids"]
