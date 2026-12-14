@@ -4,11 +4,12 @@ import ctypes
 import errno
 import json
 import os
+import shutil
 import subprocess
 import sys
 import venv
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PosixPath, PureWindowsPath
 from threading import Barrier
 from types import SimpleNamespace
 from unittest import mock
@@ -611,16 +612,37 @@ def test_nonterminal_link_loop(tmp_path, monkeypatch, legacy):
     assert set(tmp_path.iterdir()) == before
 
 
-def test_moved_store_identity(client, script, monkeypatch):
+@pytest.mark.parametrize("case_only", [False, True])
+def test_moved_store_identity(client, script, monkeypatch, case_only):
     """A retained client must reject the same redirection as a fresh one."""
     from particula.remote import ComputeClient
 
     ref = _submit(client, script)
     assert ref["state"] == "succeeded"
-    moved = client.root.rename(client.root.with_name("moved"))
+    original = client.root.with_name("original")
+    moved = original
+    if case_only:
+        moved = client.root.with_name("Runs")
+        if os.name != "posix" or moved.exists():
+            pytest.skip("Requires distinct case-sensitive POSIX paths")
+        shutil.copytree(client.root, moved)
+        assert not client.root.samefile(moved)
+
+        # Model WindowsPath comparison while keeping real filesystem access.
+        class FoldedPath(PosixPath):
+            def __eq__(self, other):
+                return PureWindowsPath(self) == PureWindowsPath(other)
+
+        resolve = _plan.resolve_store
+        monkeypatch.setattr(
+            _plan, "resolve_store", lambda p: FoldedPath(resolve(p))
+        )
+        assert _plan.resolve_store(moved) == client.root
+    client.root.rename(original)
     client.root.symlink_to(moved, target_is_directory=True)
     monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     requests = {
+        "fetch": _ids(ref),
         "runs": {},
         "lookup": {"submission_id": "private-001"},
         "submit": {
@@ -628,21 +650,27 @@ def test_moved_store_identity(client, script, monkeypatch):
             "plan_sha256": ref["plan_sha256"],
             "trust_script": True,
         },
-        **{op: _ids(ref) for op in ("status", "logs", "outputs", "fetch")},
+        **{op: _ids(ref) for op in ("status", "logs", "outputs")},
     }
-    for bound in (client, ComputeClient(client.root)):
+    record = moved / ref["run_id"] / "copies.json"
+    before = record.read_bytes()
+    for bound in (ComputeClient(client.root), client):
         for operation, args in requests.items():
             response = bound.request(operation, **args)
             assert not response["ok"], operation
             assert response["error"]["code"] == "identity"
             assert "result" not in response
     assert not (moved / ref["run_id"] / "copies").exists()
+    assert record.read_bytes() == before
     assert [p.name for p in moved.iterdir()] == [ref["run_id"]]
     client.root.unlink()
-    moved.rename(client.root)
+    original.rename(client.root)
     assert (
         client.request("status", **_ids(ref))["result"]["state"] == "succeeded"
     )
+    assert client.request("fetch", **_ids(ref))["ok"]
+    copy = client.root / ref["run_id"] / "copies" / ref["attempt"]
+    assert (copy / "result.txt").read_bytes() == b"10.0"
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
