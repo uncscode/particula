@@ -1,0 +1,53 @@
+"""Command-line adapter for the offline Compute client."""
+
+import argparse
+import json
+import sys
+from typing import Never
+
+from particula.remote.client import (
+    DEFAULT_ROOT,
+    RESERVED,
+    SUPPORTED,
+    ComputeClient,
+    _error,
+)
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> Never:
+        raise ValueError(message)
+
+
+def main() -> int:
+    """Print one v1 JSON response and return nonzero on failure."""
+    parser = _Parser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("operation", help=", ".join([*SUPPORTED, *RESERVED]))
+    parser.add_argument("job", nargs="?", help="Job JSON for plan or submit")
+    parser.add_argument("--root", default=DEFAULT_ROOT)
+    parser.add_argument("--target", default="local")
+    parser.add_argument("--json", action="store_true", help="Default output")
+    for flag in ("plan-sha256", "submission-id", "run-id", "attempt"):
+        parser.add_argument("--" + flag)
+    parser.add_argument("--limit", type=int, help="Tail bytes for logs")
+    parser.add_argument(
+        "--trust-script",
+        action="store_true",
+        default=None,
+        help="Run reviewed code with your account privileges",
+    )
+    try:
+        args = vars(parser.parse_args())
+        client = ComputeClient(args.pop("root"))
+        args.pop("json")
+        response = client.request(
+            **{k: v for k, v in args.items() if v is not None}
+        )
+    except ValueError:
+        response = _error("cli", "invalid", "Invalid arguments. See --help.")
+    print(json.dumps(response, allow_nan=False, sort_keys=True))
+    return 0 if response["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

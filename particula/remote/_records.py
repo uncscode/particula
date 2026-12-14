@@ -72,6 +72,7 @@ def read(path: Path) -> dict:
         data = stream.read(8 * 1024**2 + 1)
     require(len(data) <= 8 * 1024**2, "Oversized JSON record")
     record = _json_load(data)
+    _json_bytes(record)  # Reject binary64 overflow as well as NaN literals.
     require(
         isinstance(record, dict) and record.get("schema_version") == VERSION,
         "Expected a version 1 JSON object",

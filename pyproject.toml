@@ -39,6 +39,7 @@ repository = "https://github.com/uncscode/particula"
 particula = "particula.dynamics.chemistry.catalog.cli:main"
 particula-docs = "particula_docs:main"
 particula-data = "particula.data.sources.__main__:main"
+particula-compute = "particula.remote.__main__:main"
 
 [project.optional-dependencies]
 # Keep acceleration and external property lookup independent of research tools.
