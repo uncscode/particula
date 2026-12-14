@@ -609,6 +609,29 @@ def test_private_diagnostics(client, script, provider, monkeypatch, missing):
         assert logs["stderr"] == "private-error"
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux Colab probe")
+def test_probe_target_filesystem(tmp_path, monkeypatch):
+    """Use the deepest existing ancestor, even when SSH starts elsewhere."""
+    from types import SimpleNamespace
+
+    from particula.remote import _colab_bootstrap as bootstrap
+
+    content = tmp_path / "content"
+    content.mkdir()
+    target = content / "particula/run/attempts/attempt"
+    observed = []
+
+    def usage(path):
+        observed.append(path)
+        return SimpleNamespace(free=27 * 1024**2)
+
+    monkeypatch.setattr(bootstrap.shutil, "disk_usage", usage)
+    assert bootstrap.probe("CPU", target)["free_mib"] == 27
+    target.parent.mkdir(parents=True)
+    bootstrap.probe("CPU", target)
+    assert observed == [content, target.parent] and not target.exists()
+
+
 @pytest.mark.parametrize(
     "case, label",
     [
@@ -617,6 +640,8 @@ def test_private_diagnostics(client, script, provider, monkeypatch, missing):
         ("l4", "ready"),
         ("old_warp", "extras"),
         ("old_plot", "extras"),
+        ("rc_warp", "extras"),
+        ("dev_plot", "extras"),
         ("missing_import", "extras"),
     ],
 )
@@ -650,11 +675,16 @@ def test_bootstrap_no_direct_dependency(tmp_path, case, label):
         wheels += [
             wheel(
                 "warp_lang",
-                version="1.10.0" if case == "old_warp" else "1.11.0",
+                version={"old_warp": "1.10.0", "rc_warp": "1.11.0rc1"}.get(
+                    case, "1.11.0"
+                ),
                 module=None if case == "missing_import" else "warp",
             ),
             wheel(
-                "matplotlib", version="3.7.0" if case == "old_plot" else "3.8.0"
+                "matplotlib",
+                version={"old_plot": "3.7.0", "dev_plot": "3.8.0.dev1"}.get(
+                    case, "3.8.0"
+                ),
             ),
         ]
     write(
@@ -1339,3 +1369,215 @@ def test_reserved_write_failure(
         len(_events(provider, "new")) == 1
         and _events(provider, "ssh") == commands
     )
+
+
+def _journal_fault(case, provider, monkeypatch, status, attempt):
+    if case == "gone":
+        (provider.parent / "active").unlink()
+    elif case == "reuse":
+        monkeypatch.setenv("SCENARIO", "reuse")
+    elif case == "reserve":
+        monkeypatch.setattr(
+            _colab.time, "time", lambda: status["deadline"] - 60
+        )
+    elif case == "output":
+        (attempt / "work/result.txt").write_text("damaged")
+    elif case == "completion":
+        _edit(attempt / "completion.json", diagnostics_sha256="0" * 64)
+    elif case == "journal":
+        _edit(attempt / "copies.pending.json", copies=[])
+    elif case == "missing":
+        (attempt / "copies.pending.json").unlink()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "active",
+        "gone",
+        "reserve",
+        "output",
+        "completion",
+        "journal",
+        "missing",
+        "reuse",
+    ],
+)
+def test_journal_before_status(client, script, provider, monkeypatch, case):
+    """Interrupt after the atomic journal but before publishing status."""
+    transfer = _colab._colab_transfer
+    original = transfer.write
+
+    def crash(path, record):
+        original(path, record)
+        if path.name == "copies.pending.json":
+            raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(transfer, "write", crash)
+        patch.setattr(_colab, "_finish", lambda *args: None)
+        with pytest.raises(KeyboardInterrupt):
+            _submit(client, script, provider, keep_session=True)
+    (file,) = (client.root / "colab").glob("*/attempts/*/status.json")
+    status = json.loads(file.read_bytes())
+    assert status["phase"] == "running"
+    ids = _ids(status)
+    attempt = file.parent
+    staged = attempt / "copies.pending.json"
+    final = attempt.parents[1] / "copies.json"
+    output = attempt / "work/result.txt"
+    _journal_fault(case, provider, monkeypatch, status, attempt)
+    damaged = case in ("output", "completion", "journal", "missing")
+
+    def snapshot():
+        return (
+            staged.read_bytes() if staged.exists() else None,
+            output.read_bytes(),
+        )
+
+    saved = snapshot()
+    calls = {
+        op: _events(provider, op) for op in ("new", "ssh", "upload", "download")
+    }
+    restarted = ComputeClient(client.root)
+    for op in ("status", "outputs"):
+        assert not _call(restarted, op, **ids)["ok"]
+    _submit(restarted, script, provider, keep_session=True)
+    assert json.loads(file.read_bytes()) == status and not final.exists()
+    assert snapshot() == saved
+    for _ in range(2):
+        reply = _call(restarted, "reconcile", **ids)
+        result = reply["result"]
+        assert _ids(result) == ids
+        assert result["cleanup"] == ("kept" if case == "active" else "released")
+        if damaged:
+            assert reply["error"]["code"] == "integrity"
+            assert result["retention"] == "unverified" and not final.exists()
+            assert snapshot() == saved
+        else:
+            assert reply["ok"] and result["retention"] == "verified_local"
+            assert _call(restarted, "outputs", **ids)["ok"]
+            assert final.read_bytes() == saved[0] and not staged.exists()
+    assert _events(provider, "stop") == (
+        [] if case in ("active", "gone", "reuse") else ["stop -s original"]
+    )
+    assert all(_events(provider, op) == log for op, log in calls.items())
+
+
+@pytest.mark.parametrize("failure", ["stopped", "stop", "all_writes", "marker"])
+def test_release_intent(client, script, provider, monkeypatch, failure):
+    """Reconcile a release across final status loss without restoring a keep."""
+    status, attempt = _interrupt_publication(
+        client, script, provider, monkeypatch, True, True
+    )
+    ids = _ids(status)
+    downloads = _events(provider, "download")
+    original = _colab.write
+
+    def fail(path, record):
+        if (
+            failure == "all_writes"
+            or (failure == "marker" and path.name == "release.json")
+            or (
+                path.name == "status.json"
+                and (
+                    record.get("cleanup_error")
+                    or record["cleanup"] == "released"
+                )
+            )
+        ):
+            raise PermissionError("unprintable")
+        original(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_colab, "write", fail)
+        if failure != "stopped":
+            patch.setenv("SCENARIO", "stop")
+        reply = _call(client, "release", **ids)
+        assert reply["error"]["code"] == "local_io"
+        ref = reply["result"]
+        assert _ids(ref) == ids and ref["release"]
+        assert ref["possible_charges"] == (failure != "stopped")
+        assert ref["release_intent_unconfirmed"] == (failure == "all_writes")
+        if failure == "all_writes":
+            assert (
+                "repeat the returned release command"
+                in reply["error"]["message"]
+            )
+        if failure != "stopped":
+            assert ref["cleanup_error"] == "cleanup"
+    assert _events(provider, "stop") == ["stop -s original"]
+    if failure in ("stopped", "stop"):
+        assert (attempt / "release.json").read_bytes() == (
+            attempt / "binding.json"
+        ).read_bytes()
+    restarted = ComputeClient(client.root)
+    if failure == "all_writes":
+        assert _call(restarted, "release", **ids)["ok"]
+    for _ in range(2):
+        reply = _call(restarted, "reconcile", **ids)
+        assert reply["ok"], reply
+        result = reply["result"]
+        assert (
+            result["cleanup"] == "released" and not result["possible_charges"]
+        )
+        assert (
+            result["state"] == "succeeded"
+            and result["retention"] == "verified_local"
+        )
+    assert _events(provider, "stop") == ["stop -s original"] * (
+        1 if failure == "stopped" else 2
+    )
+    assert _events(provider, "download") == downloads
+    assert len(_events(provider, "new")) == 1
+
+
+@pytest.mark.parametrize(
+    "action", ["reconcile", "submit", "attached", "status"]
+)
+def test_cutoff_during_readback(client, script, provider, monkeypatch, action):
+    """Honor the cleanup reserve even if the last local verification is slow."""
+    if action == "reconcile":
+        status, _ = _interrupt_publication(
+            client, script, provider, monkeypatch, True, True
+        )
+    elif action == "status":
+        status = _submit(client, script, provider, keep_session=True)["result"]
+    elif action == "attached":
+        (provider.parent / "active").write_text("existing")
+        _edit(provider, attach=dict(name="existing", endpoint="original"))
+    verify = _colab._colab_transfer.verify_local
+    clock = time.time()
+    checked = []
+
+    def slow_verify(run, current, attempt, **kwargs):
+        nonlocal clock
+        manifest = verify(run, current, attempt, **kwargs)
+        checked.append(current["cleanup"])
+        if current["cleanup"] in ("kept", "external"):
+            clock = current["deadline"] - run["profile"]["cleanup_s"]
+        return manifest
+
+    monkeypatch.setattr(_colab.time, "time", lambda: clock)
+    monkeypatch.setattr(_colab._colab_transfer, "verify_local", slow_verify)
+    if action in ("reconcile", "status"):
+        reply = _call(ComputeClient(client.root), action, **_ids(status))
+    else:
+        reply = _submit(
+            client, script, provider, keep_session=action == "submit"
+        )
+    assert reply["ok"], reply
+    result = reply["result"]
+    expected = {"status": "kept", "attached": "external"}.get(
+        action, "released"
+    )
+    assert result["cleanup"] == expected
+    assert result["possible_charges"] == (expected != "released")
+    assert result["retention"] == "verified_local"
+    assert checked[-1] == ("external" if action == "attached" else "kept")
+    assert _events(provider, "stop") == (
+        ["stop -s original"] if expected == "released" else []
+    )
+    count = len(checked)
+    again = _call(ComputeClient(client.root), "status", **_ids(result))
+    assert again["result"]["cleanup"] == expected and len(checked) == count + 1

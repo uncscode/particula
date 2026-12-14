@@ -164,13 +164,16 @@ particula-compute submit case/job.json --target colab --profile pilot/profile.js
 Compute saves intent before `colab new`, then binds the unique name to the
 endpoint from a fresh listing after a successful creation reply. It checks
 the reported hardware, Python patch version, ABI, available processors,
-memory and disk. CPU and memory are admission checks, not quotas. The
-isolated environment verifies wheel hashes, installs only named wheels with
+memory and free space on the filesystem that will hold the attempt. CPU
+and memory are admission checks. The isolated environment verifies wheel
+hashes, installs only named wheels with
 `--no-index --no-deps`, and runs `pip check`. L4 additionally requires both
 stable wheels for Warp (`warp-lang>=1.11`) and Matplotlib
 (`matplotlib>=3.8`). Planning checks these pins offline. Setup checks the
-installed versions and imports on the VM. A fresh worker checks the input bytes and versions, starts a timed process, and
-publishes completion evidence. The workstation rechecks declared products
+installed versions against the same stable release rules and verifies
+imports on the VM. A fresh worker checks the input bytes and versions,
+starts a timed process, and publishes completion evidence. The workstation
+rechecks declared products
 against the manifest, receipt and recipe metadata. For the simulated
 0.25 m³ case, the downloaded summary contained these fields.
 
@@ -209,16 +212,30 @@ Read execution state, retention and cleanup separately. Only
 the start, completion, receipt, manifest, files and copy record. Missing or
 damaged evidence reports `integrity`. Permission or I/O failures report
 `local_io`. Either leaves retention unverified while preserving execution
-history and cleanup commands. After interruption, reconciliation can finish
-publishing the exact staged copy record after rechecking the proof, even
-after release. Read-only operations never publish it. If neither a valid
-staged record nor a valid final record survives, the export is unverified.
-An approved keep requires valid evidence and time before the cleanup reserve.
+history and cleanup commands.
+
+The workstation saves the completion, manifest and output hashes together
+in a publication journal. After interruption, `reconcile` can finish
+publishing that exact record after rechecking the proof, even after
+release. Read-only operations never publish it. Recovery preserves damaged
+files and skips further downloads once the journal is committed. A missing
+or invalid copy record leaves the export unverified. Recovering an approved
+keep also requires a fresh check of the original assignment and time before
+the cleanup reserve.
 
 If saving status fails after reservation, the response includes the IDs,
 cleanup state and recovery command with `status_error` set to `local_io`.
 Restore workstation access and reconcile that attempt before trusting the
 outcome. Check `cleanup_error` separately even when status could not be saved.
+
+Explicit `release` records the request for the original owned endpoint
+before attempting shutdown. This request takes precedence over a previous
+keep on restart. If the store cannot save the request, Compute still attempts
+shutdown. **If `release_intent_unconfirmed` is true**, check the original
+account and endpoint, then repeat the returned `release` command before
+reconciling. A restarted client may still see the earlier keep. If the
+store remains unavailable, use the manual stop procedure below and verify
+absence and usage. Charges may continue until shutdown.
 
 A stop failure can leave a successful result with possible charges.
 If an owned teardown attempt fails, `cleanup_error` records the reason

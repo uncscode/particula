@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 
-def probe(device: str) -> dict:
+def probe(device: str, folder: Path) -> dict:
     """Inspect the actual VM before sending any study data."""
     gpu = None
     if device == "L4":
@@ -26,11 +26,23 @@ def probe(device: str) -> dict:
         for line in Path("/proc/meminfo").read_text().splitlines()
         if line.startswith("MemAvailable:")
     )
+    # The SSH working directory may be on a different filesystem.
+    parent = folder.parent
+    while True:
+        try:
+            parent.stat()
+            break
+        except FileNotFoundError:
+            if parent == parent.parent:
+                raise
+            parent = parent.parent
+    if not parent.is_dir():
+        raise NotADirectoryError
     return {
         "gpu": gpu,
         "cpus": len(os.sched_getaffinity(0)),
         "memory_mib": int(available.split()[1]) // 1024,
-        "free_mib": shutil.disk_usage(".").free // 1024**2,
+        "free_mib": shutil.disk_usage(parent).free // 1024**2,
         "architecture": platform.machine(),
         "system": platform.system(),
         "python": platform.python_version(),
@@ -115,11 +127,14 @@ def install(base: Path, expected: str, deadline: float) -> None:
 
 
 # pip check does not validate optional dependencies.
-_VALIDATE_EXTRAS = """
-import matplotlib, warp
+_VALIDATE_EXTRAS = r"""
+import matplotlib, re, warp
 from importlib.metadata import version
 for package, minimum in (("matplotlib", (3, 8)), ("warp-lang", (1, 11))):
-    if tuple(map(int, version(package).split(".")[:2])) < minimum:
+    pin = version(package)
+    if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)*(?:\.post[0-9]+)?", pin):
+        raise ValueError("Expected stable optional dependency")
+    if tuple(map(int, pin.split(".")[:2])) < minimum:
         raise ValueError("Unsupported optional dependency")
 """
 
@@ -127,7 +142,7 @@ for package, minimum in (("matplotlib", (3, 8)), ("warp-lang", (1, 11))):
 if __name__ == "__main__":
     action, folder, *args = sys.argv[1:]
     if action == "probe":
-        print(json.dumps(probe(args[0])))
+        print(json.dumps(probe(args[0], Path(folder))))
     elif action == "create":
         (Path(folder) / "work").mkdir(parents=True, exist_ok=False)
     elif action == "install":

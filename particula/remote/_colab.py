@@ -113,13 +113,7 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         endpoint = name(binding["endpoint"])
         attached = run["profile"]["attach"]
         require(
-            binding
-            == {
-                "schema_version": "1",
-                **_evidence.identifiers(run),
-                "name": status["name"],
-                "endpoint": endpoint,
-            }
+            binding == {"schema_version": "1", **_binding(status, endpoint)}
             and status["endpoint"] in (None, endpoint)
             and (not attached or attached["endpoint"] == endpoint),
             "Provider binding changed",
@@ -128,10 +122,22 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         # The immutable binding precedes the mutable status update. Recover
         # in memory even when the workstation died between those writes.
         status["endpoint"] = endpoint
+        if (
+            status["owned"]
+            and status["cleanup"] != "released"
+            and present(attempt / "release.json")
+        ):
+            require(
+                read(attempt / "release.json") == binding,
+                "Changed release binding",
+                "identity",
+            )
+            status.update(release_requested=True, cleanup="pending")
     else:
         require(
             status["endpoint"] is None, "Missing runtime binding", "identity"
         )
+    _colab_transfer.resume_journal(run, status, attempt)
     return run, status, attempt
 
 
@@ -143,19 +149,17 @@ def _report(
     *,
     outputs: bool = False,
     persist_recovery: bool = False,
+    cli: Colab | None = None,
 ) -> dict:
     publishing = status["phase"] == "publishing"
+    evidence_error = status.get("evidence_error")
     if publishing or status["retention"] == "verified_local":
         try:
             manifest = _colab_transfer.verify_local(
                 run, status, attempt, recover=persist_recovery
             )
         except ComputeError as error:
-            status = {
-                **status,
-                "retention": "unverified",
-                "evidence_error": error.code,
-            }
+            evidence_error = error.code
         else:
             if outputs:
                 return manifest
@@ -170,7 +174,27 @@ def _report(
                 if persist_recovery:
                     write(attempt / "status.json", status)
     elif outputs:
-        status = {**status, "evidence_error": "integrity"}
+        evidence_error = evidence_error or "integrity"
+
+    # The last local readback may itself consume the remaining keep window.
+    # Only a mutating action may act on that observation.
+    if (
+        cli is not None
+        and status["owned"]
+        and status["cleanup"] == "kept"
+        and (
+            evidence_error
+            or time.time() >= status["deadline"] - cli.profile["cleanup_s"]
+        )
+    ):
+        _attempt_release(cli, status)
+        write(attempt / "status.json", status)
+    if evidence_error:
+        status = {
+            **status,
+            "retention": "unverified",
+            "evidence_error": evidence_error,
+        }
 
     return _reference(root, status)
 
@@ -189,6 +213,9 @@ def _status_failure(root: Path, status: dict) -> dict:
             "state": "unknown",
             "retention": "unverified",
             "status_error": "local_io",
+            "release_intent_unconfirmed": status.get(
+                "release_intent_unconfirmed", False
+            ),
             "error": "local_io",
         },
     )
@@ -218,15 +245,16 @@ def _reference(root: Path, status: dict) -> dict:
     }
 
 
+def _binding(status: dict, endpoint: str) -> dict:
+    return {
+        **_evidence.identifiers(status),
+        "name": status["name"],
+        "endpoint": name(endpoint),
+    }
+
+
 def _bind(attempt: Path, status: dict, endpoint: str) -> None:
-    write(
-        attempt / "binding.json",
-        {
-            **_evidence.identifiers(status),
-            "name": status["name"],
-            "endpoint": name(endpoint),
-        },
-    )
+    write(attempt / "binding.json", _binding(status, endpoint))
     status["endpoint"] = endpoint
     write(attempt / "status.json", status)
 
@@ -392,6 +420,10 @@ def _settle_pending(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
     ):
         try:
             _colab_transfer.verify_local(run, status, attempt, recover=True)
+            # A local result cannot attest that a kept assignment still
+            # exists. Recheck the original owner, endpoint and spending terms.
+            cli.until = status["deadline"] - cli.profile["cleanup_s"]
+            cli.inspect(status)
         except ComputeError:
             _attempt_release(cli, status)
             return
@@ -421,7 +453,10 @@ def _recover(
         status["owned"]
         and status["endpoint"]
         and status["cleanup"] == "pending"
-        and (prelaunch or status["phase"] in ("complete", "publishing"))
+        and (
+            prelaunch
+            or status["phase"] in ("complete", "publishing", "journaled")
+        )
     ):
         _settle_pending(cli, run, status, attempt)
         return
@@ -474,7 +509,7 @@ def _resume_export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
 def _uncertain(status: dict) -> bool:
     """Do not infer death from a lost SSH command or a missing receipt."""
     return (
-        status["phase"] == "running"
+        status["phase"] in ("running", "journaled")
         and status["state"] == "unknown"
         and status.get("transport_status") != 0
     )
@@ -615,9 +650,9 @@ def _admit(root: Path, operation: str, args: dict) -> dict:
         run, status, attempt = _reserve(root, proposal, usage)
         try:
             _operate(cli, run, status, attempt, paths)
+            return _report(root, run, status, attempt, cli=cli)
         except OSError:
             return _status_failure(root, status)
-        return _report(root, run, status, attempt)
 
 
 def dispatch(
@@ -687,21 +722,51 @@ def dispatch(
     return _report(root, run, status, attempt)
 
 
+def _request_release(cli: Colab, status: dict, attempt: Path) -> bool:
+    """Attempt teardown and report whether the intent was saved first."""
+    recorded = True
+    require(
+        not _uncertain(status)
+        or status["cleanup"] == "released"
+        or time.time() >= status["deadline"] - cli.profile["cleanup_s"],
+        "Reconcile uncertain work before release",
+        "busy",
+    )
+    if (
+        status["owned"]
+        and status["endpoint"]
+        and status["cleanup"] != "released"
+    ):
+        status.update(release_requested=True, cleanup="pending")
+        try:
+            write(
+                attempt / "release.json", _binding(status, status["endpoint"])
+            )
+        except OSError:
+            # A separate status write may still be possible. Even a full
+            # or read-only store must not suppress a bounded stop attempt.
+            try:
+                write(attempt / "status.json", status)
+            except OSError:
+                recorded = False
+    _attempt_release(cli, status)
+    return recorded
+
+
 def _control(root: Path, key: str, operation: str, args: dict) -> dict:
     """Retain the reserved reference if a recovery update fails."""
     with _exclusive(root):
         run, status, attempt = _load(root, key)
+        recorded = True
         try:
             cli = Colab(run["profile"])
             if operation == "release":
-                require(
-                    not _uncertain(status)
-                    or status["cleanup"] == "released"
-                    or time.time()
-                    >= status["deadline"] - cli.profile["cleanup_s"],
-                    "Reconcile uncertain work before release",
-                    "busy",
-                )
+                recorded = _request_release(cli, status, attempt)
+            elif (
+                status["owned"]
+                and status["endpoint"]
+                and status.get("release_requested")
+            ):
                 _attempt_release(cli, status)
             else:
                 _recover(
@@ -712,6 +777,10 @@ def _control(root: Path, key: str, operation: str, args: dict) -> dict:
                     args.get("confirm_gone", False),
                 )
             write(attempt / "status.json", status)
-            return _report(root, run, status, attempt, persist_recovery=True)
+            recorded = True
+            return _report(
+                root, run, status, attempt, persist_recovery=True, cli=cli
+            )
         except OSError:
+            status["release_intent_unconfirmed"] = not recorded
             return _status_failure(root, status)

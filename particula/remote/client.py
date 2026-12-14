@@ -127,7 +127,10 @@ def _colab_response(operation: str, result: dict) -> dict:
             **_error(
                 operation,
                 "local_io",
-                "Local update failed. Reconcile the reserved attempt.",
+                "Release intent was not saved. Verify the original assignment "
+                "and repeat the returned release command before reconciling."
+                if result.get("release_intent_unconfirmed")
+                else "Local update failed. Reconcile the reserved attempt.",
             ),
             "result": result,
         }
