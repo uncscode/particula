@@ -140,12 +140,16 @@ reject `case/files` itself and any directory inside it, even through a symlink.
 If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
 
-On Windows, older reservations may record a drive path with different
-capitalization. Compute can recover them when each differently spelled
-directory has the same filesystem identity. It keeps the original record
-and approval. Use ordinary directories for the input bundle, run, attempts,
-workspace and fetched copies. Compute rejects symlinks and Windows junctions
-at those locations.
+On Windows, older reservations may record a local drive path with different
+capitalization or an extended junction target such as `\\?\C:\Runs`.
+Compute can recover the same drive path when each differently spelled
+directory has the same filesystem identity. On POSIX, an older reservation
+that recorded two leading slashes instead of one can still identify the
+attempt, but it cannot establish success or authorize a fetch.
+
+Use ordinary directories for the input bundle, run, attempts, workspace
+and fetched copies. Compute rejects symlinks and Windows junctions at
+those locations.
 
 If a directory moves or a symlink redirects the workspace, keep any
 returned run and attempt IDs. Restore the original directory at its
@@ -197,19 +201,29 @@ trust, returns a structured error without creating an attempt. Correct the
 job or environment, regenerate any changed file declarations, then plan and
 review again. Grant trust only after reviewing the script. If you are unsure
 whether the submission reached reservation, use `lookup` with the original
-submission ID before trying again. An `unknown` state means the reservation
-has no final supervisor result. Never automatically resubmit an unknown
+submission ID before trying again. An `unknown` state means Compute cannot
+verify a final outcome. Never automatically resubmit an unknown
 attempt. Check whether the original process is still running and inspect
 its logs, outputs and any other side effects. If you decide to run the
 work again, use a new submission ID, generate a new plan and approve it.
 
 If the supervisor cannot save the final status, submission returns a
 `local_io` error with the reserved IDs and state `unknown`. The receipt
-alone cannot establish success. Submitting
-again while the outcome is unknown returns an `unknown` error and the same
-attempt reference, with a nonzero CLI exit. This also applies when two
-submissions race and the first is still running. Use `lookup` and `status`
-to inspect the reservation. Neither operation launches another process.
+alone cannot establish success.
+
+If the reservation is valid, `lookup` and `runs` can recover its IDs even
+when the attempt status is missing or damaged. An approved repeat with
+an unresolved outcome returns one of two errors.
+
+- `unknown` means the status record is intact and still pending. The
+  original process may still be running.
+- `integrity` means the status is missing or invalid, or Compute cannot
+  verify the evidence for a reported success.
+
+In both cases the CLI exits nonzero and returns the validated run and
+attempt IDs with state `unknown`. It does not launch another attempt.
+If the reservation itself fails validation, Compute returns no IDs.
+Use `status` to inspect the attempt before relying on its outputs.
 
 Use `elapsed_s` for duration. It comes from a monotonic clock. The start and
 finish timestamps are UTC readings. If the system clock moves back past
