@@ -110,6 +110,53 @@ def test_identity_changes(binding, path, value):
     )
 
 
+@pytest.mark.parametrize(
+    ("path", "literal"),
+    [
+        ("integration.steps", "100.0000000000000000001"),
+        ("processes.0.sub_steps", "1.0000000000000001"),
+        ("observations.every_steps", "10.0000000000000001"),
+        ("integration.steps", "9.99999999999999999999e1"),
+        ("processes.0.sub_steps", "1e-400"),
+    ],
+)
+def test_fractional_controls_before_rounding(path, literal, binding):
+    """Validate raw tokens before binary rounding can erase a fraction."""
+    source = changed(path, "TOKEN").replace('"TOKEN"', literal)
+    key = path.split(".")[-1]
+    with pytest.raises(ValueError, match=key):
+        resolve_simulation(source, aerosol=binding)
+
+
+def test_exact_integer_forms_and_float64_timestep(binding):
+    """Integral decimals and exponents retain the canonical identity."""
+    source = (
+        RECIPE.decode()
+        .replace('"steps": 100', '"steps": 1.00e2')
+        .replace('"sub_steps": 1', '"sub_steps": 1.0')
+        .replace('"every_steps": 10', '"every_steps": 100e-1')
+        .replace('"time_step_s": 0.1', '"time_step_s": 0.100000000000000001')
+    )
+    assert resolve_simulation(source, aerosol=binding) == resolve_simulation(
+        RECIPE, aerosol=binding
+    )
+
+
+@pytest.mark.parametrize("field", ["temperature", "pressure"])
+def test_brownian_transport_preflight(field, state, binding, tmp_path):
+    """Reject positive inputs that cannot produce finite native transport."""
+    getattr(state.environment, field)[0] = 5e-324
+    save_aerosol(state, binding)
+    output = tmp_path / "history"
+    with patch.object(CoagulationFactory, "get_strategy") as build:
+        with pytest.raises(ValueError, match=field):
+            resolve_simulation(RECIPE, aerosol=binding)
+        with pytest.raises(ValueError, match=field):
+            run_simulation(RECIPE, aerosol=binding, output=output)
+        build.assert_not_called()
+    assert not output.exists()
+
+
 @pytest.mark.parametrize(("path", "value"), INVALID)
 def test_invalid_before_input_or_builder(tmp_path, path, value):
     """Reject unsupported requests before reading the absent binding."""

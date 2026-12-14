@@ -160,3 +160,18 @@ def test_output_budget(tmp_path):
     config["integration"]["steps"] = 500000
     with pytest.raises(ValueError, match="64 MiB"):
         resolve_simulation(json.dumps(config), aerosol=binding)
+
+
+def test_sparse_observations_preserve_work_estimate(tmp_path):
+    """Equal history sizes can conceal very different amounts of work."""
+    binding = tmp_path / "initial"
+    save_aerosol(_initial(0.25), binding)
+    config = json.loads(RECIPE)
+    config["observations"]["every_steps"] = 1_000_000
+    short = resolve_simulation(json.dumps(config), aerosol=binding)
+    config["integration"]["steps"] = 1_000_000
+    config["processes"][0]["sub_steps"] = 10_000
+    long = resolve_simulation(json.dumps(config), aerosol=binding)
+    assert short.output_bytes == long.output_bytes == 4864
+    assert (short.total_substeps, short.slot_pair_steps) == (100, 2_250_000)
+    assert (long.total_substeps, long.slot_pair_steps) == (10**10, 225 * 10**12)

@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -142,7 +143,9 @@ def save_aerosol(state: Aerosol, path: str | Path) -> None:
 
     Args:
         state: One discrete box, one material, 4–1024 increasing radii.
-            Supply float64 SI arrays, raw counts and a boolean gas mask.
+            Supply finite float64 SI arrays and a boolean gas mask.
+            Counts, gas concentrations and saturation ratios are nonnegative.
+            Charge may have either sign. Other numeric inputs are positive.
         path: Destination for the bounded numeric archive. Replaced atomically.
 
     Raises:
@@ -191,6 +194,8 @@ def _read_input(path):
             max_bytes=_MAX_BYTES,
             preflight=_preflight,
         )
+    except zlib.error as error:
+        raise ValueError("corrupt compressed aerosol archive") from error
     except (AttributeError, RecursionError) as error:
         raise ValueError("invalid aerosol manifest") from error
     particles = _check_values(arrays)
@@ -220,5 +225,6 @@ def load_aerosol(path: str | Path) -> Aerosol:
 
     Raises:
         ValueError: For corrupt archives or unsupported scientific inputs.
+        OSError: If the input file cannot be read.
     """
     return _read_input(path)[0]

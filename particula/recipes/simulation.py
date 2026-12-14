@@ -5,9 +5,15 @@ import json
 import math
 import sys
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import numpy as np
+
 from particula import Aerosol
+from particula.dynamics.coagulation.brownian_kernel import (
+    _get_brownian_transport,
+)
 from particula.execution.analysis_io import (
     AnalysisResult,
     load_analysis,
@@ -30,12 +36,18 @@ class ResolvedSimulation:
         state_bytes: Native initial-state array bytes.
         output_bytes: Retained numeric history bytes including times and
             volume. Neither estimate includes solver workspace or copies.
+        total_substeps: Steps times equal substeps per execution call.
+        slot_pair_steps: Squared bin count times total substeps. This measures
+            dense pair scaling, independent of observation frequency. Actual
+            arithmetic depends on the algorithm and state.
     """
 
     canonical_json: str
     sha256: str
     state_bytes: int
     output_bytes: int
+    total_substeps: int
+    slot_pair_steps: int
 
 
 def _keys(value, path, required, optional=()):
@@ -52,7 +64,7 @@ def _keys(value, path, required, optional=()):
 def _integer(value, path, maximum=1_000_000):
     # JSON Schema treats 1 and 1.0 as the same integer, but excludes true.
     if (
-        type(value) not in (float, int)
+        type(value) not in (Decimal, int)
         or not 1 <= value <= maximum
         or int(value) != value
     ):
@@ -97,6 +109,8 @@ def _integration(settings, sub_steps):
         raise ValueError("integration.root_seed must be null")
     steps = _integer(settings["steps"], "integration.steps")
     dt = settings["time_step_s"]
+    if isinstance(dt, Decimal):
+        dt = float(dt)
     if (
         type(dt) not in (int, float)
         or not 0 < dt <= sys.float_info.max
@@ -135,7 +149,11 @@ def _parse(recipe):
             "simulation must be JSON text of at most 65536 characters"
         )
     try:
-        config = _json_load(recipe)
+        # Preserve fractional digits until integer controls have been
+        # validated. Only the physical timestep uses binary64 rounding.
+        config = _json_load(recipe, parse_float=Decimal)
+    except InvalidOperation as error:
+        raise ValueError("simulation JSON number out of range") from error
     except RecursionError as error:
         raise ValueError("simulation JSON nested too deeply") from error
     header = {
@@ -159,11 +177,39 @@ def _parse(recipe):
     return config, indices
 
 
+def _check_transport(state: Aerosol) -> None:
+    """Check the common per-bin Brownian inputs without a pair matrix."""
+    particles = state.particles
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            diffusion, length, speed = _get_brownian_transport(
+                particles.radii[0],
+                particles.total_mass[0],
+                state.environment.temperature[0],
+                state.environment.pressure[0],
+            )
+    except (ArithmeticError, ValueError) as error:
+        raise ValueError(
+            "Brownian transport out of range for aerosol.temperature, "
+            "pressure or particle grid"
+        ) from error
+    if (
+        not np.isfinite((diffusion, length, speed)).all()
+        or np.any(diffusion <= 0)
+        or np.any(speed <= 0)
+    ):
+        raise ValueError(
+            "invalid Brownian transport for aerosol.temperature, "
+            "pressure or particle grid"
+        )
+
+
 def _resolve(
     recipe: str | bytes, aerosol: str | Path
 ) -> tuple[ResolvedSimulation, Aerosol]:
     config, indices = _parse(recipe)
     state, digest, state_bytes = _read_input(aerosol)
+    _check_transport(state)
     obs = config["observations"]
     slots = state.particles.n_particles
     width = 1 + sum(
@@ -181,12 +227,15 @@ def _resolve(
         "aerosol": {"schema_version": "1", "sha256": digest, "units": _UNITS}
     }
     config["forcing"] = None
+    total_substeps = settings["steps"] * config["processes"][0]["sub_steps"]
     canonical = _json_bytes(config)
     return ResolvedSimulation(
         canonical.decode(),
         hashlib.sha256(canonical).hexdigest(),
         state_bytes,
         output_bytes,
+        total_substeps,
+        slots**2 * total_substeps,
     ), state
 
 
@@ -196,11 +245,11 @@ def resolve_simulation(
     """Validate a simulation and its single named input offline.
 
     Args:
-        recipe: Unparsed v1 simulation JSON. Duplicate keys are rejected.
+        recipe: Original v1 JSON text or bytes. Duplicate keys are rejected.
         aerosol: Path bound to the initial state, outside the recipe.
 
     Returns:
-        Scientific identity, resolved schedule and numeric storage estimates.
+        Scientific identity, schedule, numeric storage and work estimates.
 
     Raises:
         ValueError: For invalid JSON, unsupported settings or invalid state.
@@ -215,7 +264,7 @@ def run_simulation(
     """Execute a fixed-step native CPU simulation and reopen its analysis.
 
     Args:
-        recipe: Unparsed simulation v1 JSON with step duration in seconds.
+        recipe: Original v1 JSON text or bytes with step duration in seconds.
         aerosol: Version 1 input path. A detached state is advanced.
         output: Separate analysis path, atomically replaced after recording.
 

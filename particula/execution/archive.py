@@ -36,12 +36,15 @@ def _unique_object(pairs):
     return result
 
 
-def _json_load(data):
+def _json_load(data, *, parse_float=None):
     def invalid_constant(value):
         raise ValueError("nonfinite JSON constant")
 
     return json.loads(
-        data, object_pairs_hook=_unique_object, parse_constant=invalid_constant
+        data,
+        object_pairs_hook=_unique_object,
+        parse_constant=invalid_constant,
+        parse_float=parse_float,
     )
 
 
