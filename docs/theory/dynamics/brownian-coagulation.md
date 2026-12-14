@@ -119,6 +119,10 @@ $$
 +\frac{1}{\pi R^2\alpha c_{ij}}.
 $$
 
+The [two-volume example](../../studies/tutorials/coagulation-populations/brownian_recipe.py)
+uses this kernel to check that doubling both the bin counts and air volume
+preserves the number density trajectory.
+
 In the continuum limit, $\Delta/R$ tends to zero and the diffusive
 resistance dominates, giving $K_{ij}\simeq4\pi D_{ij}R$. In the
 free-molecular limit the ballistic resistance dominates, giving

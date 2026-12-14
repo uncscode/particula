@@ -153,6 +153,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Recovering initial particle sizes after condensation](validation/condensation/initial-size/infer_initial_radius.py)
 - [Redraw the Abu Dhabi filter drying and humidity-cycle comparisons](literature/oxford-filter-water/filter_water.py)
 - [Repeated source pulses in a cooling and warming aerosol](examples/coupled-populations/chambers/gpu_prepared_cyclic_chamber.py)
+- [Replay Brownian coagulation at two air volumes](tutorials/coagulation-populations/brownian_recipe.py)
 - [Replay the measured Raman changes and carrier-gas switch](literature/angle-glycine/raman_replay.py)
 - [Replay the measured sulfur response in a cooling flue gas](literature/straw-combustion/straw_combustion.py)
 - [Reproduce the CLOUD ion balance and clearing test](literature/cloud-ion-humidity/cloud_ion_humidity.py)

@@ -2481,6 +2481,34 @@
       }
     },
     {
+      "source": "docs/studies/tutorials/coagulation-populations/brownian_recipe.py",
+      "title": "Replay Brownian coagulation at two air volumes",
+      "topic": "brownian-binned",
+      "also": [
+        "cpu"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "brownian-recipe",
+        "runs": [
+          "brownian-recipe"
+        ],
+        "companions": [],
+        "relations": [
+          {
+            "target": "docs/guide/getting-started/simulation-recipes.md",
+            "label": "How to use this"
+          },
+          {
+            "target": "docs/theory/dynamics/brownian-coagulation.md",
+            "label": "Theory and derivation"
+          }
+        ],
+        "order": 16
+      }
+    },
+    {
       "source": "docs/studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py",
       "title": "Brownian coagulation in a PMF population",
       "topic": "brownian-binned",
@@ -4859,6 +4887,16 @@
         ],
         "order": 1
       }
+    },
+    {
+      "source": "docs/guide/getting-started/simulation-recipes.md",
+      "title": "Run a Brownian simulation from a recipe",
+      "topic": "cpu",
+      "also": [
+        "brownian-binned"
+      ],
+      "role": "Guide",
+      "start_here": false
     },
     {
       "source": "docs/guide/getting-started/recording-restart.md",
