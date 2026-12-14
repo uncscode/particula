@@ -1,11 +1,16 @@
 """Shared Python and CLI operations for the private local target."""
 
-import os
 from pathlib import Path
 
 from particula.recipes import operation_catalog, simulation_schema
 from particula.remote import _local
-from particula.remote._plan import BACKENDS, pins, plan
+from particula.remote._plan import (
+    BACKENDS,
+    check_store,
+    pins,
+    plan,
+    resolve_store,
+)
 from particula.remote._records import VERSION, ComputeError, read, require
 
 DEFAULT_ROOT = ".artifacts/remote-compute"
@@ -78,6 +83,7 @@ def _dispatch(root: Path, operation: str, args: dict) -> dict:
             _local.lookup(root, _local.run_id(args["submission_id"]))
         )
     if operation == "runs":
+        check_store(root)
         return {
             "runs": [
                 _local.reference(_local.lookup(root, path.name))
@@ -120,12 +126,7 @@ class ComputeClient:
             OSError: The store path cannot be resolved, for example
                 because of a symlink loop.
         """
-        # Strict realpath reports loops as OSError across Python versions.
-        # A new store may still have missing parent directories.
-        try:
-            self.root = Path(os.path.realpath(root, strict=True))
-        except FileNotFoundError:
-            self.root = Path(root).resolve()
+        self.root = resolve_store(root)
 
     def request(
         self, operation: str, *, target: str = "local", **options: object

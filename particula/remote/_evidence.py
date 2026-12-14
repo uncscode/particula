@@ -21,6 +21,22 @@ from particula.remote._records import (
     write,
 )
 
+_ARCHIVE_ERRORS: tuple[type[Exception], ...] = (
+    zlib.error,
+    NotImplementedError,
+    AttributeError,
+    IndexError,
+    OverflowError,
+    RecursionError,
+)
+try:
+    import lzma
+except ImportError:
+    # zipfile reports an unavailable optional codec when opening the member.
+    pass
+else:
+    _ARCHIVE_ERRORS += (lzma.LZMAError,)
+
 
 def identifiers(run: dict) -> dict:
     return {
@@ -70,14 +86,7 @@ def summary(run: dict, work: Path) -> dict:
     """Check native v2 provenance, sampling, initial values and air volume."""
     try:
         result = load_analysis(work / "history.analysis")
-    except (
-        zlib.error,
-        NotImplementedError,
-        AttributeError,
-        IndexError,
-        OverflowError,
-        RecursionError,
-    ) as error:
+    except _ARCHIVE_ERRORS as error:
         raise ComputeError("integrity", "Malformed analysis archive") from error
     except RuntimeError as error:
         # zipfile uses plain RuntimeError for encryption and missing codecs.
