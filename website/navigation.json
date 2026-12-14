@@ -46,6 +46,10 @@
             "slug": "guide/getting-started/figure-styles"
           },
           {
+            "label": "Simulation recipes",
+            "slug": "guide/getting-started/simulation-recipes"
+          },
+          {
             "label": "Record, save and restart",
             "slug": "guide/getting-started/recording-restart"
           },

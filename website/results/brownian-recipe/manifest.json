@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 2.83345599801396,
+  "package_source_sha256": "9593f09bdce62c6f309ff492665f0e0b0ccd2ba43e27f89655dd4303e4709a5d",
+  "scientific_source_sha256": "0f39f95a615402b14bafbf0217eaa3ae61edb05ae4e0cfa663cd6997db1a8c8c",
+  "input_sha256": {},
+  "example": "brownian-recipe",
+  "fingerprint": "6e9c7e19fa323412eef19cbdcd877aa3ea3c323c5ebdf0261f9385092b3ceb73",
+  "source": "docs/studies/tutorials/coagulation-populations/brownian_recipe.py",
+  "revision": "710c7a1c03df4049574a91454c6be29f0ca152ac",
+  "package_dirty": false,
+  "executed_at": "2026-12-14T02:04:10.861874+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Relative number change = -7.16895e-05\nRelative mass change = -3.2412e-06\n"
+      },
+      {
+        "image": "figure-7-1.png"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "064ba305673444a6bbe8e4df30096bdc5f4591485ada6ad1024b7621bf4fce2e",
+    "data.json": "0896d60352b5f6ff595d8fc845e18a55e5b1955cab966b969e10f0fcf5f3fadb",
+    "figure-7-1.png": "742f05d5595498a56ac09fcda324d2232c2f8089b0bd03443b0483914550f187"
+  },
+  "simulation_fingerprint": "dc4c264d4fa3970b3720925f9a5e5c432aceaf49d86195a960c9eb5875e6eccf"
+}

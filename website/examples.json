@@ -279,6 +279,22 @@
     "inputs": [],
     "full_canvas": true
   },
+  "brownian-recipe": {
+    "title": "Replay Brownian coagulation at two air volumes",
+    "source": "docs/studies/tutorials/coagulation-populations/brownian_recipe.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 120,
+    "inputs": [],
+    "invoke": "report = run_example()",
+    "data_expression": "report",
+    "replot_invoke": "report = saved_data\nplot_results(report)",
+    "render_functions": [
+      "plot_results"
+    ],
+    "plot_inputs": [],
+    "full_canvas": true
+  },
   "examples-processes-coagulation-coagulation-1-pmf-pattern": {
     "title": "Brownian coagulation in a PMF population",
     "source": "docs/studies/tutorials/coagulation-populations/coagulation_1_pmf_pattern.py",

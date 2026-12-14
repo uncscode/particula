@@ -49,6 +49,7 @@ to the requested times if you also need the initial state.
 | Set up agent plugins | [Agent plugins](agent-plugins/index.md) |
 | Find observations, reanalysis or terrain and check access requirements | [Data sources](data-sources/index.md) |
 | Configure particle, gas, and environment state | [Data model](data-model/index.md) |
+| Replay a discrete Brownian calculation from files | [Simulation recipes](getting-started/simulation-recipes.md) |
 | Record selected output and continue a saved run | [Recording and restart](getting-started/recording-restart.md) |
 | Simulate growth, collisions, sources, or losses | [Processes](processes/index.md) |
 | Use explicit Warp transfers and device execution | [GPU selection](gpu/backend-selection.md), then [resident checkpoints](gpu/resident/checkpoints.md) |
