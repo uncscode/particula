@@ -1,0 +1,248 @@
+"""Resolve a closed, local-only v1 job before copying or launching it."""
+
+import getpass
+import json
+import os
+import platform
+import re
+import sys
+from dataclasses import asdict
+from importlib import metadata
+from pathlib import Path
+
+import numpy
+import particula
+import scipy
+from particula.recipes import resolve_simulation
+from particula.remote._records import (
+    VERSION,
+    digest,
+    directory,
+    exact,
+    fingerprint,
+    name,
+    regular,
+    require,
+)
+
+PACKAGE = Path(particula.__file__).resolve().parent
+BACKENDS = {"numpy": "cpu_native", "cpu_native": "cpu_native"}
+_SUFFIXES = {
+    "simulation": (".json",),
+    "aerosol": (".aerosol",),
+    "python": (".py",),
+    "text": (".txt", ".csv", ".json"),
+}
+_SECRET = re.compile(
+    r"(?i)private key-----|password|secret|api[_-]?key|token|credential|"
+    r"bearer |://|gh[pousr]_|AKIA[A-Z0-9]{16}"
+)
+
+
+def identity(root: Path) -> dict:
+    """Scope recovery to the same machine, OS user and resolved store."""
+    return {
+        "target": "local",
+        "endpoint": str(root),
+        "host": platform.node(),
+        "owner": str(os.geteuid())
+        if hasattr(os, "geteuid")
+        else getpass.getuser(),
+    }
+
+
+def pins() -> dict:
+    return {
+        "python": platform.python_version(),
+        "particula": particula.__version__,
+        "numpy": numpy.__version__,
+        "scipy": scipy.__version__,
+    }
+
+
+def _wheel_hash() -> str | None:
+    # Only a direct wheel installation may supply an original archive hash.
+    try:
+        dist = metadata.distribution("particula")
+    except metadata.PackageNotFoundError:
+        return None
+    if Path(str(dist.locate_file("particula"))).resolve() == PACKAGE:
+        source = json.loads(dist.read_text("direct_url.json") or "{}")
+        if source.get("url", "").endswith(".whl"):
+            return (
+                source.get("archive_info", {}).get("hashes", {}).get("sha256")
+            )
+    return None
+
+
+def environment() -> dict:
+    # Also bind editable installs, where package metadata can be stale.
+    code = {
+        path.relative_to(PACKAGE).as_posix(): fingerprint(path)["sha256"]
+        for path in PACKAGE.rglob("*.py")
+        if "tests" not in path.relative_to(PACKAGE).parts
+        and "docs" not in path.relative_to(PACKAGE).parts
+    }
+    return {
+        "versions": pins(),
+        "executable": sys.executable,
+        "architecture": platform.machine(),
+        "system": platform.system(),
+        "code_sha256": digest(code),
+        "wheel_sha256": _wheel_hash(),
+    }
+
+
+def _public(text: str) -> None:
+    require(
+        isinstance(text, str)
+        and "\x00" not in text
+        and not _SECRET.search(text),
+        "Only public, credential-free text is supported",
+    )
+
+
+def _file(files: Path, spec: dict, role: str) -> Path:
+    exact(spec, "file", "type", "bytes", "sha256")
+    filename = name(spec["file"])
+    _public(filename)
+    require(
+        spec["type"] == role and filename.endswith(_SUFFIXES[role]),
+        "Incompatible file type",
+    )
+    path = regular(files / filename)
+    size = spec["bytes"]
+    require(
+        type(size) is int
+        and 0 <= size <= 1024**2
+        and size == path.stat().st_size
+        and spec["sha256"] == fingerprint(path)["sha256"],
+        "Input size or digest mismatch",
+        "input_changed",
+    )
+    if role != "aerosol":
+        _public(path.read_text(encoding="utf-8"))
+    return path
+
+
+def _recipe(job: dict, files: Path) -> dict:
+    exact(job["inputs"], "aerosol")
+    require(
+        job["outputs"]
+        in (["history.analysis"], ["history.analysis", "summary.json"]),
+        "Expected history.analysis and optionally summary.json",
+    )
+    source = _file(files, job["recipe"], "simulation")
+    aerosol = _file(files, job["inputs"]["aerosol"], "aerosol")
+    resolved = asdict(resolve_simulation(source.read_bytes(), aerosol=aerosol))
+    config = json.loads(resolved.pop("canonical_json"))
+    require(
+        BACKENDS.get(job["resources"]["backend"]) == config["execution_mode"],
+        "Backend incompatible with recipe execution mode",
+        "unsupported",
+    )
+    return {
+        "resolved": config,
+        "scientific_sha256": resolved.pop("sha256"),
+        "estimates": resolved,
+        "backend": config["execution_mode"],
+    }
+
+
+def _script(job: dict, files: Path) -> dict:
+    require(
+        job["resources"]["backend"] == "python",
+        "Expected python",
+        "unsupported",
+    )
+    require(job["environment"] == pins(), "Environment mismatch", "environment")
+    require(isinstance(job["arguments"], list), "Expected argument array")
+    for argument in job["arguments"]:
+        _public(argument)
+    _file(files, job["entry_point"], "python")
+    for key, spec in job["inputs"].items():
+        _public(name(key))
+        _file(files, spec, "text")
+    for output in job["outputs"]:
+        _public(output)
+        require(output.endswith(_SUFFIXES["text"]), "Expected text output")
+    workload = {
+        key: job[key]
+        for key in ("entry_point", "arguments", "inputs", "environment")
+    }
+    return {
+        "resolved": workload,
+        "scientific_sha256": digest(workload),
+        "estimates": None,
+        "backend": "python",
+    }
+
+
+def _validate(job: dict) -> None:
+    kind = job.get("kind")
+    require(kind in ("recipe", "script"), "Unknown job kind", "unsupported")
+    extra = (
+        ("recipe",)
+        if kind == "recipe"
+        else ("entry_point", "arguments", "environment")
+    )
+    exact(
+        job,
+        "schema_version",
+        "submission_id",
+        "kind",
+        "inputs",
+        "outputs",
+        "resources",
+        *extra,
+    )
+    _public(name(job["submission_id"]))
+    resources = job["resources"]
+    exact(resources, "backend", "cpus", "memory_mib", "walltime_s")
+    require(isinstance(resources["backend"], str), "Expected backend name")
+    for key in ("cpus", "memory_mib", "walltime_s"):
+        value = resources[key]
+        require(type(value) is int and 0 < value <= 2**31 - 1, f"Invalid {key}")
+    require(
+        isinstance(job["inputs"], dict) and len(job["inputs"]) <= 16,
+        "Invalid inputs",
+    )
+    require(
+        isinstance(job["outputs"], list) and 1 <= len(job["outputs"]) <= 16,
+        "Invalid outputs",
+    )
+
+
+def plan(job: dict, files: Path, root: Path) -> dict:
+    """Resolve only explicitly bound files. Never invoke the submitted code."""
+    _validate(job)
+    directory(files)
+    recipe = job["kind"] == "recipe"
+    workload = _recipe(job, files) if recipe else _script(job, files)
+    specs = [
+        job["recipe" if recipe else "entry_point"],
+        *job["inputs"].values(),
+    ]
+    paths = [spec["file"] for spec in specs]
+    require(
+        set(paths) == {p.name for p in files.iterdir()}, "Unlisted bundle file"
+    )
+    names = paths + [name(item) for item in job["outputs"]]
+    require(
+        len(set(s.casefold() for s in names)) == len(names), "Duplicate file"
+    )
+    terms = {
+        "schema_version": VERSION,
+        "identity": identity(root),
+        "request_sha256": digest(job),
+        "job": job,
+        "environment": environment(),
+        "staged_bytes": sum(spec["bytes"] for spec in specs),
+        "transfer_bytes": 0,
+        "rate_per_hour": 0,
+        "retention": "until removed",
+        "cleanup": "manual",
+        "export": "<run_id>/copies/<attempt>",
+        **workload,
+    }
+    return {**terms, "plan_sha256": digest(terms)}
