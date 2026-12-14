@@ -443,6 +443,9 @@ def _valid_tail(value: object) -> bool:
     # A replacement character can come from a single split UTF-8 byte.
     # Only whole lines are redacted, and the shortest match is "://".
     size = len(value.replace("\ufffd", "?").encode("utf-8"))
+    # splitlines() consumes one final separator before the worker joins lines.
+    if value.endswith("\n"):
+        size += 1
     redactions = value.split("\n").count("[redacted]")
     return size - redactions * (len("[redacted]") - len("://")) <= 8192
 

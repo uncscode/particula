@@ -221,6 +221,13 @@ products if the workstation has yet to save the receipt. It rechecks
 existing files and preserves conflicting bytes. A failed download leaves
 retention unverified and triggers owned cleanup.
 
+If SSH returned successfully but local access to the worker records is
+temporarily blocked before the receipt, owned cleanup proceeds by default.
+With an approved keep, `reconcile` rechecks the session and spending terms
+before leaving cleanup `pending`. Charges may continue. Restore access and
+reconcile again before the original cleanup reserve, or use `release`
+immediately. The deadline stays unchanged.
+
 The workstation saves the completion, manifest and output hashes together
 in a publication journal. If the client dies after saving the receipt but
 before writing the journal, the export remains unverified. Once the journal
