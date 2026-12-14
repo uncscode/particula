@@ -73,7 +73,10 @@ def metadata(run: dict, attempt: Path) -> dict:
 
 
 def _matches(path: Path, item: dict, *, links: int = 1) -> bool:
-    return regular(path).stat().st_nlink == links and fingerprint(path) == {
+    info = regular(path).stat()
+    if info.st_nlink != links or info.st_size != item["bytes"]:
+        return False
+    return fingerprint(path) == {
         "bytes": item["bytes"],
         "sha256": item["sha256"],
     }
@@ -186,10 +189,39 @@ def _link(dest: Path, item: dict, staged: Path) -> None:
     staged.unlink()
 
 
-def _resume_link(pending: Path, dest: Path, item: dict) -> None:
-    """Check the destination independently once the staged link is gone."""
+def _scratch(pending: Path, dest: Path) -> Path:
     scratch = dest.parent.parent / name(read(pending)["scratch"])
     require(scratch.name.startswith("particula-"), "Invalid staging directory")
+    return scratch
+
+
+def publication_size(attempt: Path, dest: Path, item: dict) -> int | None:
+    """Find a local length for a digest-only receipt, even before linking.
+
+    The size selects the journal for _publish. Only _resume_link may
+    act on it after checking the staging identities, links and content.
+    """
+    if present(dest):
+        return regular(dest).stat().st_size
+    for pending in attempt.iterdir():
+        if not re.fullmatch(
+            r"publish-[0-9a-f]{64}-[0-9a-f]{64}\.json", pending.name
+        ):
+            continue
+        try:
+            staged = directory(_scratch(pending, dest)) / dest.name
+            size = regular(staged).stat().st_size
+        except (ValueError, TypeError, KeyError, OSError, RecursionError):
+            # Other publications can use different destination filesystems.
+            continue
+        if pending.name.startswith(_prefix(dest, {**item, "bytes": size})):
+            return size
+    return None
+
+
+def _resume_link(pending: Path, dest: Path, item: dict) -> None:
+    """Check the destination independently once the staged link is gone."""
+    scratch = _scratch(pending, dest)
     staged = scratch / dest.name
     if not present(scratch) or not present(directory(scratch) / dest.name):
         # TemporaryDirectory may already have cleaned up. An equal winner

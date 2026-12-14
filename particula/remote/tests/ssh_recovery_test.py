@@ -349,16 +349,13 @@ def test_no_diagnostics_promised(client, target, monkeypatch):
     assert len(target[1]) == 2
 
 
-def test_interrupted_log_publication(client, target, monkeypatch):
-    """Recover only our interrupted link pair, offline after process exit."""
+def _crash_log_publication(client, ids, point, *, offline=False):
+    """Exit without cleanup during the initial publication or a retry."""
     import subprocess
     import sys
 
     import particula
 
-    _, ids, attempt, _ = _interrupt_status(
-        client, target, monkeypatch, 1, logs="pending"
-    )
     code = """
 import json, os, platform, sys
 from pathlib import Path
@@ -366,25 +363,43 @@ from particula.remote import ComputeClient, _ssh, _ssh_worker
 
 root = Path(sys.argv[1])
 platform.node = lambda: "fixture-host"
-link = Path.hardlink_to
+link, unlink = Path.hardlink_to, Path.unlink
+point, offline = sys.argv[3:]
+trace = root / "stage.txt"
 
 def inspect(run, action):
-    assert action == "inspect"
+    assert action == "inspect" and offline == "False"
     return _ssh_worker._evidence(Path(_ssh._remote(run)))
 
-def crash(dest, staged):
+def publish(dest, staged):
     if dest.name == "diagnostics.json":
-        (root / "stage.txt").write_text(str(staged))
-        link(dest, staged)
-        os._exit(77)
+        trace.write_text(str(staged))
+        if point == "before-link":
+            os._exit(77)
     link(dest, staged)
+    if dest.name == "diagnostics.json" and point == "after-link":
+        os._exit(77)
+
+def remove(path, *args, **kwargs):
+    unlink(path, *args, **kwargs)
+    if point == "after-unlink" and str(path) == trace.read_text():
+        os._exit(77)
 
 _ssh._control = inspect
-Path.hardlink_to = crash
+Path.hardlink_to = publish
+Path.unlink = remove
 ComputeClient(root).request("reconcile", **json.loads(sys.argv[2]))
 """
     process = subprocess.run(  # noqa: S603
-        [sys.executable, "-c", code, str(client.root), json.dumps(ids)],
+        [
+            sys.executable,
+            "-c",
+            code,
+            str(client.root),
+            json.dumps(ids),
+            point,
+            str(offline),
+        ],
         cwd=client.root,
         env={
             **os.environ,
@@ -393,8 +408,111 @@ ComputeClient(root).request("reconcile", **json.loads(sys.argv[2]))
         check=False,
     )
     assert process.returncode == 77
+    return Path((client.root / "stage.txt").read_text())
+
+
+@pytest.mark.parametrize(
+    ("code", "retry_exits"),
+    [
+        (0, ()),
+        (1, ("before-link", "after-link")),
+        (124, ("after-link", "after-unlink")),
+    ],
+)
+def test_staged_log_recovery(client, target, monkeypatch, code, retry_exits):
+    """Finish a pre-link crash offline, even across further interruptions."""
+    _, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, code, logs="pending"
+    )
+    staged = _crash_log_publication(client, ids, "before-link")
     logs = attempt / "diagnostics.json"
-    staged = Path((client.root / "stage.txt").read_text())
+    original = staged.read_bytes()
+    inode = staged.stat().st_ino
+    (marker,) = attempt.glob("publish-*.json")
+    assert not logs.exists() and staged.stat().st_nlink == 1
+    state = read(attempt / "status.json")
+    assert state["exit_status"] == code
+    for point in retry_exits:
+        assert (
+            _crash_log_publication(client, ids, point, offline=True) == staged
+        )
+        assert marker.exists()
+        if point == "after-unlink":
+            assert not staged.exists() and logs.stat().st_nlink == 1
+
+    for _ in range(2):
+        fresh = ComputeClient(client.root)
+        assert fresh.request("reconcile", **ids)["result"] == state
+        assert len(target[1]) == 2
+        assert fresh.request("logs", **ids)["result"]["stdout"] == "done"
+        assert logs.stat().st_ino == inode and logs.stat().st_nlink == 1
+        assert logs.read_bytes() == original
+        assert not staged.exists() and not marker.exists()
+
+
+def test_staged_log_conflicts(client, target, monkeypatch):
+    """Only publish the exact verified stage and never clobber a winner."""
+    _, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, 1, logs="pending"
+    )
+    staged = _crash_log_publication(client, ids, "before-link")
+    logs = attempt / "diagnostics.json"
+    (marker,) = attempt.glob("publish-*.json")
+    original = staged.read_bytes()
+    state = read(attempt / "status.json")
+
+    def reconcile():
+        fresh = ComputeClient(client.root)
+        assert fresh.request("reconcile", **ids)["result"] == state
+        assert len(target[1]) == 2
+
+    def blocked():
+        reconcile()
+        assert marker.exists() and staged.exists() and not logs.exists()
+
+    staged.write_bytes(original.replace(b"done", b"edit"))
+    blocked()
+    staged.write_bytes(original)
+    extra = attempt / "extra"
+    extra.hardlink_to(staged)
+    blocked()
+    assert extra.samefile(staged)
+    extra.unlink()
+
+    # Keep the file inode and scratch name but change the directory inode.
+    scratch = staged.parent
+    saved = scratch.rename(attempt / "saved")
+    scratch.mkdir()
+    (saved / logs.name).rename(staged)
+    blocked()
+    staged.rename(saved / logs.name)
+    scratch.rmdir()
+    saved.rename(scratch)
+
+    link = Path.hardlink_to
+
+    def compete(dest, source):
+        assert dest == logs and source == staged
+        dest.write_bytes(b"existing")
+        link(dest, source)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "hardlink_to", compete)
+        reconcile()
+    assert logs.read_bytes() == b"existing" and staged.read_bytes() == original
+    assert marker.exists()
+    logs.unlink()
+    reconcile()
+    assert logs.read_bytes() == original and not marker.exists()
+
+
+def test_interrupted_log_publication(client, target, monkeypatch):
+    """Recover only our interrupted link pair, offline after process exit."""
+    _, ids, attempt, _ = _interrupt_status(
+        client, target, monkeypatch, 1, logs="pending"
+    )
+    staged = _crash_log_publication(client, ids, "after-link")
+    logs = attempt / "diagnostics.json"
     assert logs.samefile(staged) and logs.stat().st_nlink == 2
     original = logs.read_bytes()
 
