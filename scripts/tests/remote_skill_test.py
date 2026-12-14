@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from particula.remote import _colab_transfer
 from particula.remote.__main__ import main
 from particula.remote.tests.colab_test import (  # noqa: F401
     _edit,
@@ -123,6 +124,34 @@ def test_expired_profile(example, provider):  # noqa: F811
     assert example("plan", "$PROFILE", **args)["profile"]["deadline_unix"] == 1
     example("validate", error="deadline", **args)
     assert not (provider.parent / "events").exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX provider double")
+def test_busy_foreground_submit(example, provider, monkeypatch):  # noqa: F811
+    """A monitor cannot count on interrupting a locked foreground attempt."""
+    launch = _colab_transfer.launch
+    observed = []
+
+    def monitor(cli, run, status, attempt, expected):
+        ids = dict(TARGET="colab", RUN=run["run_id"], ATTEMPT=run["attempt"])
+        events = provider.parent / "events"
+        before = events.read_bytes()
+        binding = (attempt / "binding.json").read_bytes()
+        for action in ("release", "reconcile"):
+            example(action, error="busy", **ids)
+        assert events.read_bytes() == before
+        assert (attempt / "binding.json").read_bytes() == binding
+        assert example("status", **ids)["state"] == "unknown"
+        observed.append(run["attempt"])
+        return launch(cli, run, status, attempt, expected)
+
+    monkeypatch.setattr(_colab_transfer, "launch", monitor)
+    args = dict(TARGET="colab", PROFILE=provider)
+    plan = example("plan", "$PROFILE", **args)
+    result = example("submit", "$PROFILE", PLAN=plan["plan_sha256"], **args)
+    assert observed == [result["attempt"]]
+    assert result["cleanup"] == "released"
+    assert len(_events(provider, "new")) == 1
 
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX provider double")

@@ -68,6 +68,10 @@ version control, accessible to the next authorized session. Include these fields
 - `submission_id`, `scientific_sha256`, `request_sha256`, approved
   `plan_sha256`, parent IDs if applicable, and a pointer to the approved
   scope, destinations, budget, deadline, export and cleanup decisions.
+- Approved scientific acceptance criteria with units and tolerances, plus
+  the reference location and digest when available. If criteria or required
+  reference evidence are missing, mark physical acceptance unresolved.
+  Never infer tolerances from the recovered result.
 
 Keep credentials in provider tools. Exclude secrets, raw logs and account
 names. Append the verified run ID, attempt, reservation path, any assignment
