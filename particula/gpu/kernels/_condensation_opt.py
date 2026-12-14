@@ -1991,9 +1991,14 @@ def _tiled_energy_transfer(
     energy: wp.array2d(dtype=wp.float64),
     gas_to_particle: wp.array(dtype=wp.int32),
     concentration: wp.array2d(dtype=wp.float64),
+    failure: wp.array(dtype=wp.int32),
 ):
     """Block-cooperative extensive latent energy transfer (J) in gas order."""
     box, g, tid = wp.tid()
+    # A failed first substep may leave the previous call's total in scratch.
+    if failure:
+        if failure[0] != 0:
+            return
     bdim = wp.block_dim()
     p = gas_to_particle[g]
     loc = wp.float64(0.0)
@@ -2489,6 +2494,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.energy_transfer,
                     p.gas_to_particle,
                     p.particle_concentration,
+                    p.failure,
                 ],
                 block_dim=BLOCK_DIM,
                 device=p.device,
@@ -2505,6 +2511,7 @@ def advance_fixed_substeps_optimized(  # noqa: C901
                     p.particle_concentration,
                     p.particle_volume,
                     wp.int32(p.distribution_kind),
+                    p.failure,
                 ],
                 device=p.device,
             )
