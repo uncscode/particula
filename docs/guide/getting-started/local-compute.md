@@ -172,7 +172,10 @@ and fetched copies. Compute rejects symlinks and Windows junctions at
 those locations.
 
 If a directory moves or a symlink redirects the workspace, keep any
-returned run and attempt IDs. Restore the original directory at its
+returned run and attempt IDs. A redirection detected before reservation
+returns no IDs. Compute may leave a temporary directory for manual
+inspection to avoid deleting files through a changed path.
+Restore the original directory at its
 original resolved path before checking the reservation. If the supervisor
 has stopped because the redirection prevented publication, restoring the
 path lets you inspect the reservation. It cannot complete that abandoned
@@ -304,6 +307,10 @@ the script process exits with code zero, a separate runner process checks
 that the working directory contains exactly the entry point, inputs and
 declared outputs. It hashes the final files and writes the receipt without
 running the script again. The supervisor then verifies the receipt and files.
+If a permission or storage error prevents the receipt writer from reading
+or publishing the outputs, the attempt fails with `local_io`. Missing or
+invalid outputs fail with `integrity`. Both preserve the script's zero
+exit status.
 
 ```python
 private = Path("private/files")

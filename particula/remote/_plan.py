@@ -229,14 +229,12 @@ def check_workspace(run: dict, work: Path) -> None:
         and path.name == run["run_id"]
         and attempts.name == "attempts"
         and attempt.name == run["attempt"]
-        and work.name == "work"
-        and all(
-            not part.is_symlink() and not part.is_junction() and part.is_dir()
-            for part in (path, attempts, attempt, work)
-        ),
+        and work.name == "work",
         "Local workspace identity changed",
         "identity",
     )
+    for part in (path, attempts, attempt, work):
+        directory(part, code="identity")
 
 
 def pins() -> dict:

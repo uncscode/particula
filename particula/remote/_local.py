@@ -10,7 +10,7 @@ import subprocess
 import time
 from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
-from tempfile import TemporaryDirectory, mkdtemp
+from tempfile import mkdtemp
 from uuid import UUID, uuid4
 
 from particula.remote._evidence import (
@@ -29,6 +29,7 @@ from particula.remote._plan import (
     plan,
 )
 from particula.remote._records import (
+    FINALIZER_IO_EXIT,
     VERSION,
     ComputeError,
     digest,
@@ -350,13 +351,19 @@ def _status(run: dict, attempt: Path) -> dict:
 
 def _reserve(root: Path, run: dict, files: Path) -> bool:
     """Publish a nonempty run directory once, even with concurrent clients."""
+    check_store(root, files)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    check_store(root)
     path = root / run["run_id"]
-    with TemporaryDirectory(dir=root) as temp:
-        pending = Path(temp)
-        attempt = pending / "attempts" / run["attempt"]
-        work = attempt / "work"
+    pending = Path(mkdtemp(dir=root))
+    published = False
+    attempt = None
+    try:
+        _check_store_paths(pending)
+        work = pending / "attempts" / run["attempt"] / "work"
         work.mkdir(parents=True)
+        attempt = work.parent
+        _check_store_paths(pending, attempt)
         job = run["job"]
         primary = job["recipe" if job["kind"] == "recipe" else "entry_point"]
         for spec in (primary, *job["inputs"].values()):
@@ -367,14 +374,23 @@ def _reserve(root: Path, run: dict, files: Path) -> bool:
             "Staged plan changed",
             "stale_plan",
         )
+        _check_store_paths(pending, attempt)
         write(pending / "compute-run.json", run)
+        _check_store_paths(pending, attempt)
         write(attempt / "status.json", _initial(run, _now()))
+        _check_store_paths(pending, attempt)
         try:
             pending.rename(path)
+            published = True
         except OSError:
             if present(path):
                 return False
             raise
+    finally:
+        if not published:
+            # Never remove another store's staging files after redirection.
+            _check_store_paths(pending, attempt)
+            shutil.rmtree(pending)
     return True
 
 
@@ -474,6 +490,9 @@ def _finalize_script(run: dict, attempt: Path) -> None:
             cwd=attempt / "work",
             stdout=stream,
         )
+    require(
+        code != FINALIZER_IO_EXIT, "Script evidence unavailable", "local_io"
+    )
     require(code == 0, "Invalid script outputs", "integrity")
 
 
@@ -616,18 +635,22 @@ def _verify_copy(run: dict, folder: Path, expected: dict) -> None:
     )
 
 
-def _check_fetch(path: Path, attempt: Path, folder: Path | None = None) -> None:
-    """Recheck the client's bound store, including for legacy reservations."""
+def _check_store_paths(
+    path: Path, attempt: Path | None = None, folder: Path | None = None
+) -> None:
+    """Check the bound store and ordinary directories before local writes."""
     check_store(path.parent)
-    for part in (path, attempt.parent, attempt, attempt / "work"):
-        directory(part, code="identity")
+    directory(path, code="identity")
+    if attempt is not None:
+        for part in (attempt.parent, attempt, attempt / "work"):
+            directory(part, code="identity")
     if folder is not None:
         directory(folder.parent, code="integrity")
         directory(folder, code="integrity")
 
 
 def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
-    _check_fetch(path, attempt)
+    _check_store_paths(path, attempt)
     copies = path / "copies"
     if not present(copies):
         copies.mkdir(exist_ok=True)
@@ -640,7 +663,7 @@ def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
                 src = regular(attempt / "work" / name(entry["path"]))
                 shutil.copyfile(src, staged / src.name)
             _verify_copy(run, staged, expected)
-            _check_fetch(path, attempt, staged)
+            _check_store_paths(path, attempt, staged)
             try:
                 staged.rename(destination)
                 published = True
@@ -652,11 +675,11 @@ def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
         finally:
             if not published:
                 # Automatic cleanup could delete a different store's files.
-                _check_fetch(path, attempt, staged)
+                _check_store_paths(path, attempt, staged)
                 shutil.rmtree(staged)
-    _check_fetch(path, attempt, destination)
+    _check_store_paths(path, attempt, destination)
     _verify_copy(run, destination, expected)
-    _check_fetch(path, attempt, destination)
+    _check_store_paths(path, attempt, destination)
     return record_copies(run, path, expected, fetched=True)
 
 
