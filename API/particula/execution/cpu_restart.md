@@ -16,11 +16,21 @@ class CondensationCheckpoint
 
 Keep scaled state, controller history and native configuration.
 
-Schema 3 stores the detached native aerosol. In schema 4, the base also
-contains the statistical template and its binding time in seconds, used
-to restore the accepted node coordinates into independently owned boxes.
+Schemas 5 (native) and 6 (statistical) retain the algorithm mode and
+the accepted RK23 derivative. Statistical bases also store the template
+and binding time in seconds. Earlier schemas 3 and 4 use reference rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L22-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L22-L49)
+
+### particula.execution.cpu_restart.CondensationCheckpoint.algorithm_mode
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+algorithm_mode: str = 'reference'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L48-L48)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.atol
 
@@ -61,6 +71,16 @@ forcing: EnvironmentForcing | None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L47-L47)
+
+### particula.execution.cpu_restart.CondensationCheckpoint.fsal_k1
+
+*attribute* · *class attribute* · *instance attribute*
+
+```python
+fsal_k1: np.ndarray | None = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L49-L49)
 
 ### particula.execution.cpu_restart.CondensationCheckpoint.last_error
 
@@ -197,10 +217,22 @@ viscosity: np.ndarray | None
 *method*
 
 ```python
-def __init__(schema_version: int, base: tuple, configuration: object, state: np.ndarray, scale: np.ndarray, time: float, method: str, rtol: np.ndarray, atol: np.ndarray, next_step: float, min_step: float, max_step: float, max_trials: int, last_error: float | None, statistics: StepStatistics, viscosity: np.ndarray | None, forcing: EnvironmentForcing | None) -> None
+def __init__(schema_version: int, base: tuple, configuration: object, state: np.ndarray, scale: np.ndarray, time: float, method: str, rtol: np.ndarray, atol: np.ndarray, next_step: float, min_step: float, max_step: float, max_trials: int, last_error: float | None, statistics: StepStatistics, viscosity: np.ndarray | None, forcing: EnvironmentForcing | None, algorithm_mode: str = 'reference', fsal_k1: np.ndarray | None = None) -> None
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L0-L0)
+
+## particula.execution.cpu_restart._restore_rk23_derivative
+
+*function*
+
+```python
+def _restore_rk23_derivative(solver, saved)
+```
+
+Restore the derivative at the accepted state without a new rate call.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L88-L105)
 
 ## particula.execution.cpu_restart.checkpoint_condensation
 
@@ -212,7 +244,7 @@ def checkpoint_condensation(owner)
 
 Capture adaptive state without advancing or resetting its controller.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L50-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L52-L85)
 
 ## particula.execution.cpu_restart.load_cpu_checkpoint
 
@@ -224,7 +256,7 @@ def load_cpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Read CPU restart data; resume separately with matching physics.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L189-L224)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L222-L257)
 
 ## particula.execution.cpu_restart.resume_condensation
 
@@ -236,7 +268,7 @@ def resume_condensation(saved, strategy)
 
 Restore the same scaled coordinates and adaptive continuation policy.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L84-L159)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L108-L192)
 
 ## particula.execution.cpu_restart.save_cpu_checkpoint
 
@@ -248,4 +280,4 @@ def save_cpu_checkpoint(checkpoint, path, *, compressed=True)
 
 Atomically save supported native CPU or adaptive controller data only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L162-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/cpu_restart.py#L195-L219)

@@ -20,7 +20,77 @@ class ROS3Stages
 
 Allocate linear-storage scratch on the owner's requested device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L15-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L15-L371)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._gas_3d
+
+*attribute* · *instance attribute*
+
+```python
+_gas_3d = self.gas_column.reshape((particles, 1, 1))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L33-L33)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._local_3d
+
+*attribute* · *instance attribute*
+
+```python
+_local_3d = self.local.reshape((particles, 1, 1))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L32-L32)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._mb_blocks
+
+*attribute* · *instance attribute*
+
+```python
+_mb_blocks = 0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L34-L34)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._mb_cor
+
+*attribute* · *instance attribute*
+
+```python
+_mb_cor = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L36-L36)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._mb_num
+
+*attribute* · *instance attribute*
+
+```python
+_mb_num = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L35-L35)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._sources
+
+*attribute* · *instance attribute*
+
+```python
+_sources = owner._array([self.source], wp.int32)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L30-L30)
+
+### particula.execution._gpu_condensation_ros3.ROS3Stages._targets
+
+*attribute* · *instance attribute*
+
+```python
+_targets = owner._array([self.target], wp.int32)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L29-L29)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages.increments
 
@@ -40,7 +110,7 @@ increments = tuple((owner._array(np.zeros(owner._size)) for _ in range(3)))
 def __init__(owner, pair)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L18-L28)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L18-L48)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages.linearize
 
@@ -52,7 +122,7 @@ def linearize(owner)
 
 Differentiate local particle/gas columns at the accepted state.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L30-L98)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L50-L169)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages.solve
 
@@ -64,7 +134,7 @@ def solve(owner, h, result)
 
 Eliminate gas coupling and back-substitute particle increments.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L100-L164)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L171-L274)
 
 ### particula.execution._gpu_condensation_ros3.ROS3Stages.trial
 
@@ -76,4 +146,4 @@ def trial(owner, h)
 
 Check the full candidate and return the embedded maximum error.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L166-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/_gpu_condensation_ros3.py#L276-L371)

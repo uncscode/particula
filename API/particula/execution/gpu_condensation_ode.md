@@ -44,7 +44,7 @@ impose knot boundaries; opaque discontinuous callbacks require explicit
 step boundaries. No arbitrary/stochastic runnable is adapted.
 Capture is unsupported because each trial reads control reductions on host.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L39-L853)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L39-L931)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._atol
 
@@ -95,6 +95,16 @@ _forcing = forcing
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L143-L143)
+
+### particula.execution.gpu_condensation_ode.GPUCondensationODE._fsal_valid
+
+*attribute* · *instance attribute*
+
+```python
+_fsal_valid = False
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L234-L234)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._gas_shape
 
@@ -436,7 +446,7 @@ time
 
 Return the accepted shared physical time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L757-L759)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L820-L822)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE.__init__
 
@@ -466,7 +476,7 @@ Validate the initial condition and upload fixed transport buffers.
 - `statistical_water_index` (default: `None`) — Liquid-water material lane in solver order, defaulting to the last lane.
 - `statistical_flank_intervals` (default: `1`) — Minimum number of integration intervals on each fitted mass flank.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L66-L233)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L66-L234)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._activity_failure
 
@@ -476,7 +486,7 @@ Validate the initial condition and upload fixed transport buffers.
 def _activity_failure()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L374-L377)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L459-L462)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._allocate_physics
 
@@ -486,7 +496,7 @@ def _activity_failure()
 def _allocate_physics()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L255-L319)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L256-L357)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._array
 
@@ -496,7 +506,7 @@ def _allocate_physics()
 def _array(values, dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L248-L253)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L249-L254)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._begin_activity_trial
 
@@ -506,7 +516,7 @@ def _array(values, dtype=wp.float64)
 def _begin_activity_trial()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L697-L700)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L752-L755)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._check_ready
 
@@ -516,7 +526,7 @@ def _begin_activity_trial()
 def _check_ready()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L344-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L382-L390)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._combine
 
@@ -526,7 +536,7 @@ def _check_ready()
 def _combine(h, coefficients, output)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L684-L695)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L739-L750)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._environment
 
@@ -536,7 +546,7 @@ def _combine(h, coefficients, output)
 def _environment(time)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L379-L391)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L464-L476)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._launch
 
@@ -546,7 +556,17 @@ def _environment(time)
 def _launch(kernel, dim, inputs)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L354-L355)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L392-L393)
+
+### particula.execution.gpu_condensation_ode.GPUCondensationODE._launch_pack_gas_rate
+
+*method*
+
+```python
+def _launch_pack_gas_rate(result)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L395-L440)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._launch_tiled
 
@@ -556,7 +576,7 @@ def _launch(kernel, dim, inputs)
 def _launch_tiled(kernel, dim, inputs, block_dim)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L357-L364)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L442-L449)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._material_rates
 
@@ -566,7 +586,7 @@ def _launch_tiled(kernel, dim, inputs, block_dim)
 def _material_rates(activities, dest)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L448-L476)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L533-L561)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._rate
 
@@ -576,7 +596,7 @@ def _material_rates(activities, dest)
 def _rate(time, state, result, *, linearize=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L478-L682)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L563-L737)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._refresh_environment_cache
 
@@ -588,7 +608,7 @@ def _refresh_environment_cache()
 
 Refresh vapor pressure, viscosity, and mfp from current T and P.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L321-L342)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L359-L380)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._restore_snapshot
 
@@ -609,7 +629,7 @@ Restore a statistical packet using only accepted physical state.
 - Detached aerosol in the input representation. Each statistical
 - parcel clock advances by the accepted elapsed time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L836-L853)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L914-L931)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._status
 
@@ -619,7 +639,7 @@ Restore a statistical packet using only accepted physical state.
 def _status()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L366-L372)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L451-L457)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._step
 
@@ -631,7 +651,7 @@ def _step(bound)
 
 Advance within one smooth forcing interval.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L768-L815)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L831-L893)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._tolerance
 
@@ -641,7 +661,7 @@ Advance within one smooth forcing interval.
 def _tolerance(value, shape, name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L235-L246)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L236-L247)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._trial
 
@@ -651,7 +671,7 @@ def _tolerance(value, shape, name)
 def _trial(h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L702-L754)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L757-L817)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE._unpack_trial
 
@@ -663,7 +683,7 @@ def _unpack_trial(state)
 
 Validate and unpack device coordinates without a physical rate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L393-L446)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L478-L531)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE.snapshot
 
@@ -675,7 +695,7 @@ def snapshot()
 
 Download detached accepted native state, never trial buffers.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L817-L834)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L895-L912)
 
 ### particula.execution.gpu_condensation_ode.GPUCondensationODE.step
 
@@ -687,4 +707,4 @@ def step(bound)
 
 Accept one bounded device trial with scalar control readbacks.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L761-L766)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_condensation_ode.py#L824-L829)

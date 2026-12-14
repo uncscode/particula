@@ -68,7 +68,7 @@ def compile_condensation(plan: _ProcessPlan, context: BuiltinPreparationContext)
 
 Allocate retained thermodynamics, species maps and transport sidecars.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L369-L517)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L391-L540)
 
 ## particula.execution.prepared_condensation.configure_reduction
 
@@ -80,7 +80,7 @@ def configure_reduction(plans, mode, shape, device, *, statistical=False)
 
 Freeze the summation order in built-in condensation checkpoints.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L332-L366)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L345-L388)
 
 ## particula.execution.prepared_condensation.plan_condensation
 
@@ -92,4 +92,4 @@ def plan_condensation(process, aerosol, *, allow_zero_vapor=False) -> _ProcessPl
 
 Freeze representable physical parameters before any upload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L329)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/prepared_condensation.py#L223-L342)

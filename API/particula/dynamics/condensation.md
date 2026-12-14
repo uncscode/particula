@@ -3990,6 +3990,7 @@ invalid.
 **Modules**
 
 - `particula.dynamics.condensation._native_step`
+- `particula.dynamics.condensation._optimized_cpu`
 - `particula.dynamics.condensation.condensation_builder`
 - `particula.dynamics.condensation.condensation_factories`
 - `particula.dynamics.condensation.condensation_strategies`

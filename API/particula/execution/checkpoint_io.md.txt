@@ -96,7 +96,7 @@ def _decode(value, arrays, blobs, records, enums, depth=0)
 def _record_class(value, records)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L310-L321)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/checkpoint_io.py#L310-L328)
 
 ## particula.execution.checkpoint_io._types
 

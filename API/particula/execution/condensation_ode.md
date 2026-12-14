@@ -34,7 +34,17 @@ Statistical particles use physical number-weighted nodes on each mass
 flank. The controller measures mass error at each mapped node; snapshots
 reconstruct the deformed distribution from accepted node coordinates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L28-L623)
+
+### particula.execution.condensation_ode.CondensationODE._active_mask
+
+*attribute* · *instance attribute*
+
+```python
+_active_mask = self._base.particles.population > 0
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L189-L189)
 
 ### particula.execution.condensation_ode.CondensationODE._base
 
@@ -44,7 +54,27 @@ reconstruct the deformed distribution from accepted node coordinates.
 _base = _cpu_batch.detached(aerosol)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L106-L106)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L120-L120)
+
+### particula.execution.condensation_ode.CondensationODE._fast_linear_plan
+
+*attribute* · *instance attribute*
+
+```python
+_fast_linear_plan = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L195-L195)
+
+### particula.execution.condensation_ode.CondensationODE._fast_plan
+
+*attribute* · *instance attribute*
+
+```python
+_fast_plan = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L194-L194)
 
 ### particula.execution.condensation_ode.CondensationODE._forcing
 
@@ -54,7 +84,17 @@ _base = _cpu_batch.detached(aerosol)
 _forcing = forcing
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L122-L122)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L136-L136)
+
+### particula.execution.condensation_ode.CondensationODE._gas_b
+
+*attribute* · *instance attribute*
+
+```python
+_gas_b = np.array([b for (b, _) in self._gas_indices], dtype=np.intp)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L187-L187)
 
 ### particula.execution.condensation_ode.CondensationODE._gas_indices
 
@@ -64,7 +104,17 @@ _forcing = forcing
 _gas_indices = tuple(gas_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L176-L176)
+
+### particula.execution.condensation_ode.CondensationODE._gas_s
+
+*attribute* · *instance attribute*
+
+```python
+_gas_s = np.array([s for (_, s) in self._gas_indices], dtype=np.intp)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L188-L188)
 
 ### particula.execution.condensation_ode.CondensationODE._initial_physical
 
@@ -74,7 +124,7 @@ _gas_indices = tuple(gas_indices)
 _initial_physical = values.copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L175-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L247-L247)
 
 ### particula.execution.condensation_ode.CondensationODE._initial_scaled
 
@@ -84,7 +134,7 @@ _initial_physical = values.copy()
 _initial_scaled = values / self._scale
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L176-L176)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L248-L248)
 
 ### particula.execution.condensation_ode.CondensationODE._layout_time
 
@@ -94,7 +144,7 @@ _initial_scaled = values / self._scale
 _layout_time = self.solver.time
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L210-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L293-L293)
 
 ### particula.execution.condensation_ode.CondensationODE._linear_strategy
 
@@ -104,7 +154,7 @@ _layout_time = self.solver.time
 _linear_strategy = self._strategy
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L109-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L123-L123)
 
 ### particula.execution.condensation_ode.CondensationODE._maps
 
@@ -114,7 +164,17 @@ _linear_strategy = self._strategy
 _maps = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L135-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L149-L149)
+
+### particula.execution.condensation_ode.CondensationODE._mass_b
+
+*attribute* · *instance attribute*
+
+```python
+_mass_b = np.array([b for (b, _, _) in self._mass_indices], dtype=np.intp)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L178-L180)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_count
 
@@ -124,7 +184,7 @@ _maps = []
 _mass_count = len(self._mass_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L163-L163)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L177-L177)
 
 ### particula.execution.condensation_ode.CondensationODE._mass_indices
 
@@ -134,7 +194,37 @@ _mass_count = len(self._mass_indices)
 _mass_indices = tuple(mass_indices)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L161-L161)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L175-L175)
+
+### particula.execution.condensation_ode.CondensationODE._mass_n
+
+*attribute* · *instance attribute*
+
+```python
+_mass_n = np.array([n for (_, n, _) in self._mass_indices], dtype=np.intp)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L181-L183)
+
+### particula.execution.condensation_ode.CondensationODE._mass_t
+
+*attribute* · *instance attribute*
+
+```python
+_mass_t = np.array([t for (_, _, t) in self._mass_indices], dtype=np.intp)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L184-L186)
+
+### particula.execution.condensation_ode.CondensationODE._ode_batched_meta
+
+*attribute* · *instance attribute*
+
+```python
+_ode_batched_meta = None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L196-L196)
 
 ### particula.execution.condensation_ode.CondensationODE._scale
 
@@ -144,7 +234,7 @@ _mass_indices = tuple(mass_indices)
 _scale = np.array(mass_scale + gas_scale)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L174-L174)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L246-L246)
 
 ### particula.execution.condensation_ode.CondensationODE._shape
 
@@ -154,7 +244,7 @@ _scale = np.array(mass_scale + gas_scale)
 _shape = aerosol.particles.masses.shape
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L146-L146)
 
 ### particula.execution.condensation_ode.CondensationODE._statistical_layout
 
@@ -164,7 +254,7 @@ _shape = aerosol.particles.masses.shape
 _statistical_layout = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L89-L89)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L103-L103)
 
 ### particula.execution.condensation_ode.CondensationODE._strategy
 
@@ -174,7 +264,7 @@ _statistical_layout = None
 _strategy = deepcopy(strategy)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L107-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L121-L121)
 
 ### particula.execution.condensation_ode.CondensationODE._viscosity
 
@@ -184,7 +274,7 @@ _strategy = deepcopy(strategy)
 _viscosity = None if dynamic_viscosity is None else self._tolerances(dynamic_viscosity, (aerosol.particles.n_boxes), 'dynamic_viscosity').copy()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L123-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L137-L145)
 
 ### particula.execution.condensation_ode.CondensationODE._weights
 
@@ -194,27 +284,77 @@ _viscosity = None if dynamic_viscosity is None else self._tolerances(dynamic_vis
 _weights = []
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L136-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L150-L150)
+
+### particula.execution.condensation_ode.CondensationODE._work_gas
+
+*attribute* · *instance attribute*
+
+```python
+_work_gas = self._base.gas.concentration.copy()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L191-L191)
+
+### particula.execution.condensation_ode.CondensationODE._work_gas_rate
+
+*attribute* · *instance attribute*
+
+```python
+_work_gas_rate = np.zeros_like(self._work_gas)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L193-L193)
+
+### particula.execution.condensation_ode.CondensationODE._work_mass_rate
+
+*attribute* · *instance attribute*
+
+```python
+_work_mass_rate = np.zeros_like(self._work_masses)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L192-L192)
+
+### particula.execution.condensation_ode.CondensationODE._work_masses
+
+*attribute* · *instance attribute*
+
+```python
+_work_masses = self._base.particles.masses.copy()
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L190-L190)
+
+### particula.execution.condensation_ode.CondensationODE.algorithm_mode
+
+*attribute* · *instance attribute*
+
+```python
+algorithm_mode = algorithm_mode
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L95-L95)
 
 ### particula.execution.condensation_ode.CondensationODE.problem
 
 *attribute* · *instance attribute*
 
 ```python
-problem = ODEProblem(self._rate, self._admissible, self._jacobian, self._partial_time, validate_candidate=self._rate if getattr(self._strategy.activity_strategy, 'prepared_provider_version', None) == 1 else None)
+problem = ODEProblem(self._rate, self._admissible, self._jacobian, self._partial_time, validate_candidate=self._rate if getattr(self._strategy.activity_strategy, 'prepared_provider_version', None) == 1 else None, linear_solver=linear_solver)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L185-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L266-L282)
 
 ### particula.execution.condensation_ode.CondensationODE.solver
 
 *attribute* · *instance attribute*
 
 ```python
-solver = AdaptiveSolver(self.problem, self._initial_scaled, time=time, method=method, atol=tolerance / self._scale, rtol=rtol, **controls)
+solver = AdaptiveSolver(self.problem, self._initial_scaled, time=time, method=method, atol=tolerance / self._scale, rtol=rtol, fsal=self.algorithm_mode == 'optimized' and self._forcing is None, **controls)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L201-L209)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L283-L292)
 
 ### particula.execution.condensation_ode.CondensationODE.time
 
@@ -226,14 +366,14 @@ time
 
 Return accepted absolute time [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L368-L370)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L604-L606)
 
 ### particula.execution.condensation_ode.CondensationODE.__init__
 
 *method*
 
 ```python
-def __init__(aerosol, strategy, *, particle_atol=1e-24, gas_atol=1e-12, rtol=1e-05, time=0.0, method='rk23', forcing=None, dynamic_viscosity=None, statistical_water_index=None, statistical_flank_intervals=1, **controls)
+def __init__(aerosol, strategy, *, particle_atol=1e-24, gas_atol=1e-12, rtol=1e-05, time=0.0, method='rk23', forcing=None, dynamic_viscosity=None, statistical_water_index=None, statistical_flank_intervals=1, algorithm_mode='optimized', **controls)
 ```
 
 Validate physics and construct scaled continuous coordinates.
@@ -251,9 +391,10 @@ Validate physics and construct scaled continuous coordinates.
 - `dynamic_viscosity` (default: `None`) — Optional gas viscosity (Pa s), scalar or per box.
 - `statistical_water_index` (default: `None`) — Material lane of liquid water in the statistical solver. The default puts water after dry materials.
 - `statistical_flank_intervals` (default: `1`) — Minimum number of integration intervals per statistical mass-triangle flank.
+- `algorithm_mode` (default: `'optimized'`) — Implementation mode: ``"optimized"`` (default, vectorized NumPy gather/scatter, workspace reuse, fast validated rate evaluation, and vectorized sparse Jacobian) or ``"reference"`` (literal implementation for auditing and A/B verification).
 - `**controls` (default: `{}`) — AdaptiveSolver step sizes (s) and trial budget.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L45-L212)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L45-L295)
 
 ### particula.execution.condensation_ode.CondensationODE._admissible
 
@@ -263,7 +404,17 @@ Validate physics and construct scaled continuous coordinates.
 def _admissible(values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L267-L278)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L374-L393)
+
+### particula.execution.condensation_ode.CondensationODE._eval_forcing
+
+*method*
+
+```python
+def _eval_forcing(time)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L324-L342)
 
 ### particula.execution.condensation_ode.CondensationODE._jacobian
 
@@ -273,7 +424,7 @@ def _admissible(values)
 def _jacobian(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L322-L352)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L558-L588)
 
 ### particula.execution.condensation_ode.CondensationODE._pack
 
@@ -283,7 +434,7 @@ def _jacobian(time, values)
 def _pack(state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L227-L231)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L310-L322)
 
 ### particula.execution.condensation_ode.CondensationODE._partial_time
 
@@ -293,7 +444,7 @@ def _pack(state)
 def _partial_time(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L354-L365)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L590-L601)
 
 ### particula.execution.condensation_ode.CondensationODE._rate
 
@@ -303,7 +454,7 @@ def _partial_time(time, values)
 def _rate(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L280-L281)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L395-L396)
 
 ### particula.execution.condensation_ode.CondensationODE._strategy_rate
 
@@ -313,7 +464,7 @@ def _rate(time, values)
 def _strategy_rate(time, values, strategy)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L283-L320)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L398-L556)
 
 ### particula.execution.condensation_ode.CondensationODE._tolerances
 
@@ -323,7 +474,7 @@ def _strategy_rate(time, values, strategy)
 def _tolerances(value, shape, name)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L214-L225)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L297-L308)
 
 ### particula.execution.condensation_ode.CondensationODE._unpack
 
@@ -333,7 +484,7 @@ def _tolerances(value, shape, name)
 def _unpack(time, values)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L233-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L344-L372)
 
 ### particula.execution.condensation_ode.CondensationODE.snapshot
 
@@ -345,7 +496,7 @@ def snapshot()
 
 Return detached accepted native state, including forcing.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L378-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L614-L623)
 
 ### particula.execution.condensation_ode.CondensationODE.step
 
@@ -357,4 +508,4 @@ def step(bound)
 
 Accept one physical step no later than bound [s].
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L372-L376)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/condensation_ode.py#L608-L612)

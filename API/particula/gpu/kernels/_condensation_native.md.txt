@@ -27,12 +27,12 @@ Check physical native values without writing caller storage.
 *function*
 
 ```python
-def energy_transfer(total: Any, latent_heat: Any, energy: Any, gas_to_particle: Any, concentration: Any, volume: Any, kind: wp.int32) -> None
+def energy_transfer(total: Any, latent_heat: Any, energy: Any, gas_to_particle: Any, concentration: Any, volume: Any, kind: wp.int32, failure: wp.array(dtype=wp.int32)) -> None
 ```
 
-Write signed extensive energy in J in full gas order.
+Write signed extensive energy in J for a successful transfer.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L229-L247)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L229-L252)
 
 ## particula.gpu.kernels._condensation_native.finalize_transfer
 
@@ -98,7 +98,7 @@ def retire_evaporated_slots(masses: Any, concentration: Any, charge: Any) -> Non
 
 Run the shared device operation through the direct kernel API.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L269-L276)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L274-L281)
 
 ## particula.gpu.kernels._condensation_native.retire_evaporated_slots_body
 
@@ -110,7 +110,7 @@ def retire_evaporated_slots_body(masses: Any, concentration: Any, charge: Any, b
 
 Clear fully evaporated resolved slots after gas/energy accounting.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L250-L266)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L255-L271)
 
 ## particula.gpu.kernels._condensation_native.retire_evaporated_slots_guarded
 
@@ -122,7 +122,7 @@ def retire_evaporated_slots_guarded(masses: Any, concentration: Any, charge: Any
 
 Skip this resident writer after a latched simulation failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L279-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/_condensation_native.py#L284-L296)
 
 ## particula.gpu.kernels._condensation_native.validate_primary_state
 

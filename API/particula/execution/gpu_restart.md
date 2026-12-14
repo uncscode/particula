@@ -314,7 +314,7 @@ def load_gpu_checkpoint(path, *, max_bytes=512 * 1024 * 1024)
 
 Load validated adaptive host data without creating a device owner.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L321-L338)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L332-L349)
 
 ## particula.execution.gpu_restart.resume_gpu_condensation
 
@@ -326,7 +326,7 @@ def resume_gpu_condensation(saved, strategy, *, device)
 
 Restore exact coordinates and controller on the same explicit device.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L254-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L254-L310)
 
 ## particula.execution.gpu_restart.save_gpu_checkpoint
 
@@ -338,4 +338,4 @@ def save_gpu_checkpoint(checkpoint, path, *, compressed=True)
 
 Atomically store downloaded adaptive state as non-executable data.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L302-L318)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/gpu_restart.py#L313-L329)

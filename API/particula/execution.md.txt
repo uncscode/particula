@@ -3573,6 +3573,7 @@ invalid.
 - `particula.execution._bat_table`
 - `particula.execution._ccn_device`
 - `particula.execution._condensation_block_kernels`
+- `particula.execution._condensation_cpu_ros3`
 - `particula.execution._condensation_device_control`
 - `particula.execution._condensation_jacobian`
 - `particula.execution._condensation_ode_kernels`
