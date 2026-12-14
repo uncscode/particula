@@ -1187,20 +1187,14 @@ def _fast_weighted_sum(
     values: NDArray[np.float64], weights: NDArray[np.float64]
 ) -> float:
     """Weighted sum with exact fsum for small arrays and BLAS dot for large."""
-    if values.size <= 256:
+    try:
         with np.errstate(over="raise", invalid="raise"):
-            products = values * weights
-        if not np.all(np.isfinite(products)):
-            raise ValueError("native condensation inventory must remain finite")
-        try:
-            result = math.fsum(products)
-        except (OverflowError, ValueError) as error:
-            raise ValueError(
-                "native condensation inventory must remain finite"
-            ) from error
-    else:
-        with np.errstate(over="raise", invalid="raise"):
-            result = float(np.dot(values, weights))
+            if values.size <= 256:
+                result = math.fsum(values * weights)
+            else:
+                result = float(np.dot(values, weights))
+    except (FloatingPointError, OverflowError) as error:
+        raise ValueError("native condensation inventory overflow") from error
     if not math.isfinite(result):
         raise ValueError("native condensation inventory must remain finite")
     return result
@@ -1674,8 +1668,9 @@ def execute_mass_condensation_cpu(  # noqa: C901
             )
             # Fast vectorized pure-growth path across all (box, lane) pairs
             # when every particle has positive weight and nonnegative proposal.
+            # Nonfinite reductions fall through to checked per-lane accounting.
             if all(all_pos_by_box) and float(np.min(props_3d)) >= 0.0:
-                with np.errstate(over="raise", invalid="raise"):
+                with np.errstate(over="ignore", invalid="ignore"):
                     demands = np.einsum("bnv,bn->bv", props_3d, w_all)
                 gas_avail = next_gas[:, bp0.sources]
                 if np.all(np.isfinite(demands)) and np.all(
@@ -1683,7 +1678,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                 ):
                     old_sub = next_masses[:, :, bp0.targets]
                     updated_sub = old_sub + props_3d
-                    with np.errstate(over="raise", invalid="raise"):
+                    with np.errstate(over="ignore", invalid="ignore"):
                         transferred = np.einsum(
                             "bnv,bn->bv", updated_sub - old_sub, w_all
                         )
@@ -1789,13 +1784,14 @@ def execute_mass_condensation_cpu(  # noqa: C901
                 all_pos = all_pos_by_box[box]
                 # Fast vectorized pure-growth update across all volatile lanes
                 # (avoids per-lane copies & repeated dots for 4-16+ species).
+                # As above, retry nonfinite reductions per lane.
                 if (
                     all_pos
                     and bp.targets.size > 1
                     and proposals.size > 0
                     and float(np.min(proposals)) >= 0.0
                 ):
-                    with np.errstate(over="raise", invalid="raise"):
+                    with np.errstate(over="ignore", invalid="ignore"):
                         demands = weights @ proposals
                     gas_avail = g_box[bp.sources]
                     if np.all(np.isfinite(demands)) and np.all(
@@ -1810,7 +1806,7 @@ def execute_mass_condensation_cpu(  # noqa: C901
                             m_box if full_contiguous else m_box[:, bp.targets]
                         )
                         updated_sub = old_sub + proposals
-                        with np.errstate(over="raise", invalid="raise"):
+                        with np.errstate(over="ignore", invalid="ignore"):
                             transferred = weights @ (updated_sub - old_sub)
                         if (
                             np.all(np.isfinite(updated_sub))

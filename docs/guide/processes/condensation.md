@@ -301,7 +301,8 @@ strategy dispatch.
   multi-box batched, and L2-cache-blocked NumPy on CPU; exact frozen
   geometry/transport reuse across staggered Gauss-Seidel batches; and fused
   device proposals/reductions on prepared GPU), automatically falling back to
-  `"reference"` for custom subclasses, surface tables, or extension fields.
+  `"reference"` on CPU for custom pressure laws, row-shaped surface tension,
+  surface tables, or particle extension fields.
 - `"reference"`: literal textbook implementation retained for auditing, A/B
   parity checks, and exact pre-optimization replay.
 - `"mixed_precision"` (opt-in): evaluates particle radius, Fuchs–Sutugin
@@ -309,8 +310,10 @@ strategy dispatch.
   fallback above Kelvin ratio 80) while retaining exact FP64 activity, pressure
   difference, latent heat, and conservative inventory updates. Near rapid
   Kelvin evaporation of small droplets, per-slot relative errors can reach
-  `~10⁻⁴` while preserving exact FP64 mass conservation. Rejected on
-  statistical GPU condensation, hybrid flux-guard activity providers, and
+  `~10⁻⁴` even when the FP64 inventory check passes. For ordinary CPU
+  particles, both `rate` and `execute` reject unsupported physics in this
+  mode. Mixed precision is also unavailable for statistical GPU
+  condensation, hybrid flux-guard activity providers, and
   adaptive ODE solvers (`CondensationODE`, `GPUCondensationODE`, and
   `GPUResidentCondensation` accept `"optimized"` or `"reference"` only).
 
