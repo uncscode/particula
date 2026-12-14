@@ -5,13 +5,28 @@ import math
 import numpy as np
 
 from particula import Aerosol
-from particula.dynamics import CondensationFactory, MassCondensation
+from particula.dynamics import (
+    CondensationFactory,
+    MassCondensation,
+    get_first_order_mass_transport_k,
+)
+from particula.dynamics.condensation.condensation_strategies import (
+    MIN_PARTICLE_RADIUS_M,
+)
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
     validate_condensation_state,
 )
-from particula.gas import WaterBuckStrategy
-from particula.particles import ActivityIdealMass, SurfaceStrategyVolume
+from particula.gas import (
+    WaterBuckStrategy,
+    get_molecule_mean_free_path,
+    get_partial_pressure,
+)
+from particula.particles import (
+    ActivityIdealMass,
+    SurfaceStrategyVolume,
+    get_vapor_transition_correction,
+)
 from particula.recipes._validation import _integer, _keys, _number
 from particula.recipes.aerosol import _check_names
 
@@ -48,8 +63,42 @@ def _mapping(params):
     )
 
 
-def check_water(state: Aerosol, params: dict) -> float:
-    """Require one mapped water lane and return its initial inventory in kg."""
+def _check_transport(state: Aerosol, params: dict) -> None:
+    """Mirror native full-gas pressures and mapped-lane transport read-only."""
+    gas = state.gas
+    temperature = state.environment.temperature[0]
+    try:
+        with np.errstate(over="raise", divide="raise", invalid="raise"):
+            partial = get_partial_pressure(
+                gas.concentration[0], gas.molar_mass, temperature
+            )
+            radius = np.maximum(state.particles.radii[0], MIN_PARTICLE_RADIUS_M)
+            path = get_molecule_mean_free_path(
+                molar_mass=float(gas.molar_mass[params["water_gas_index"]]),
+                temperature=temperature,
+                pressure=state.environment.pressure[0],
+            )
+            transition = get_vapor_transition_correction(
+                knudsen_number=path / radius,
+                mass_accommodation=params["accommodation_coefficient"],
+            )
+            transport = get_first_order_mass_transport_k(
+                radius, transition, params["diffusion_coefficient"]
+            )
+    except (ArithmeticError, ValueError) as error:
+        raise ValueError(
+            "water transport or gas partial pressure out of range"
+        ) from error
+    if (
+        not np.isfinite(partial).all()
+        or not np.isfinite(transport).all()
+        or np.any(np.asarray(transport) <= 0)
+    ):
+        raise ValueError("invalid water transport or gas partial pressure")
+
+
+def check_water(state: Aerosol, params: dict) -> None:
+    """Check the water mapping, initial transport and closed inventory."""
     gas, particles = state.gas, state.particles
     temperature = state.environment.temperature[0]
     validate_condensation_state(
@@ -68,7 +117,24 @@ def check_water(state: Aerosol, params: dict) -> float:
         raise ValueError(
             "water requires aerosol.temperature in [273.15, 313.15] K"
         )
-    return inventory(state, index)
+    _check_transport(state, params)
+    inventory(state, index)
+
+
+def advance_water(
+    runnable: MassCondensation, state: Aerosol, time_step: float, sub_steps: int
+) -> None:
+    """Advance equal native substeps only while populated bins contain water.
+
+    A completely evaporated pure-water bin has no surface for further
+    condensation. Check before each update so terminal depletion is valid.
+    """
+    duration = time_step / sub_steps
+    particles = state.particles
+    for _ in range(sub_steps):
+        if np.any((particles.population > 0) & (particles.masses[..., 0] <= 0)):
+            raise ValueError("cannot advance a depleted populated water bin")
+        runnable.execute(state, time_step=duration, sub_steps=1)
 
 
 def inventory(state: Aerosol, index: int) -> float:

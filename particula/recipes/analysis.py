@@ -122,6 +122,18 @@ def _parent(path, digest):
     return result
 
 
+def _positive_radii(masses, density):
+    """Require representable single-material radii using ParticleData order."""
+    with np.errstate(
+        over="ignore", under="ignore", invalid="ignore", divide="ignore"
+    ):
+        volumes = masses / density
+        radii = np.cbrt(3.0 * volumes / (4.0 * np.pi))
+    if not np.isfinite(radii).all() or np.any(radii <= 0):
+        raise ValueError("invalid particle radius from mass and density")
+    return radii
+
+
 def _check_parent(result: AnalysisResult):
     metadata, arrays = result.metadata, result.arrays
     science = metadata["science"]
@@ -133,17 +145,21 @@ def _check_parent(result: AnalysisResult):
         or not set(_REQUIRED).issubset(arrays)
         or any(a.dtype != np.float64 for a in arrays.values())
         or type(science["material_density_kg_m3"][0]) not in (float, int)
+        or any(
+            type(value) not in (float, int)
+            for value in science["gas_molar_mass_kg_mol"]
+        )
     ):
         raise ValueError("requires discrete analysis v2 slot histories")
     _check_provenance(metadata, arrays)
-    process = metadata["configuration"]["processes"][0]
-    masses = arrays["particle_masses"]
+    water = metadata["configuration"]["processes"][0]["operation"] == ISOTHERMAL
+    masses = arrays["particle_masses"][..., 0]
     # Only the closed water process can exhaust a bin's initial mass.
-    # The selected row must also have positive radii before binning.
+    _positive_radii(
+        masses[0] if water else masses, science["material_density_kg_m3"][0]
+    )
     if (
         np.any(masses < 0)
-        or np.any(masses[0] == 0)
-        or (process["operation"] != ISOTHERMAL and np.any(masses == 0))
         or np.any(arrays["volume"] != arrays["volume"][0])
         or (
             "gas_concentration" in arrays
@@ -151,6 +167,12 @@ def _check_parent(result: AnalysisResult):
         )
     ):
         raise ValueError("invalid mass, volume or gas history")
+    if water:
+        # The saved samples can expose regrowth but cannot establish what
+        # happened during unrecorded substeps of older simulations.
+        depleted = (arrays["particle_population"][:-1] > 0) & (masses[:-1] == 0)
+        if np.any(depleted & (masses[1:] > 0)):
+            raise ValueError("depleted water bin regained mass")
 
 
 def _check_provenance(metadata, arrays):
@@ -198,8 +220,10 @@ def _check_provenance(metadata, arrays):
         _json_bytes(config) != _json_bytes(raw)
         or _json_bytes(metadata["numerical_settings"]) != _json_bytes(expected)
         or set(arrays) != {"time", *obs["fields"]}
-        or times
-        != [i * settings["time_step_s"] for i in (*indices, settings["steps"])]
+        or _json_bytes(times)
+        != _json_bytes(
+            [i * settings["time_step_s"] for i in (*indices, settings["steps"])]
+        )
         or not np.array_equal(arrays["time"], times)
     ):
         raise ValueError("inconsistent simulation settings or observations")
@@ -244,7 +268,9 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
         parent: Single-material simulation archive, at most 128 MiB on disk
             and expanded. Only native v2 extensive discrete histories qualify.
             The selected row requires positive masses and radii in all bins.
-            Other water rows may contain fully evaporated bins.
+            The initial grid and all Brownian grids require representable
+            positive radii. A terminal water row can contain evaporated bins
+            when analyzing an earlier wet row.
 
     Returns:
         Per-bin number density for spherical radii in the covered range.
@@ -263,18 +289,13 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
         raise ValueError("time_row outside parent history")
     density = result.metadata["science"]["material_density_kg_m3"][0]
     edges = request["radius_edges"]
+    radii = _positive_radii(arrays["particle_masses"][row, 0, :, 0], density)
     with np.errstate(over="ignore", invalid="ignore"):
-        volumes = arrays["particle_masses"][row, 0, :, 0] / density
-        radii = np.cbrt(3.0 * volumes / (4.0 * np.pi))
         weights = (
             arrays["particle_population"][row, 0] / arrays["volume"][row, 0]
         )
-    if (
-        not np.isfinite(radii).all()
-        or np.any(radii <= 0)
-        or not np.isfinite(weights).all()
-    ):
-        raise ValueError("invalid radius or number density")
+    if not np.isfinite(weights).all():
+        raise ValueError("invalid number density")
     _check_totals(arrays, row, weights)
     # Accumulate directly per interval to avoid cancellation between
     # cumulative sums when an abundant mode precedes a sparse tail.

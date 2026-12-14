@@ -22,6 +22,7 @@ from particula.execution.analysis_io import (
 from particula.execution.archive import _json_bytes
 from particula.execution.recording import Recorder
 from particula.recipes._condensation import (
+    advance_water,
     check_water,
     inventory,
     validate_parameters,
@@ -198,9 +199,16 @@ def _check_transport(state: Aerosol) -> None:
 
 
 def _resolve(
-    recipe: str | bytes, aerosol: str | Path
+    recipe: str | bytes,
+    aerosol: str | Path,
+    required_operation: str | None = None,
 ) -> tuple[ResolvedSimulation, Aerosol]:
     config, indices = _validate(_document(recipe, "simulation"))
+    if (
+        required_operation is not None
+        and config["processes"][0]["operation"] != required_operation
+    ):
+        raise ValueError("unsupported processes[0].operation or version")
     binding = _read_input(aerosol)
     return _resolve_bound(config, indices, binding), binding[0]
 
@@ -246,13 +254,18 @@ def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
 
 
 def resolve_simulation(
-    recipe: str | bytes, *, aerosol: str | Path
+    recipe: str | bytes,
+    *,
+    aerosol: str | Path,
+    required_operation: str | None = None,
 ) -> ResolvedSimulation:
     """Validate a simulation and its single named input offline.
 
     Args:
         recipe: Original v1 JSON text or bytes. Duplicate keys are rejected.
         aerosol: Path bound to the initial state, outside the recipe.
+        required_operation: Restrict a target to this registered operation
+            ID after structural validation and before opening the aerosol.
 
     Returns:
         Scientific identity, schedule, numeric storage and work estimates.
@@ -261,7 +274,7 @@ def resolve_simulation(
         ValueError: For invalid JSON, unsupported settings or invalid state.
         OSError: If the input file cannot be read.
     """
-    return _resolve(recipe, aerosol)[0]
+    return _resolve(recipe, aerosol, required_operation)[0]
 
 
 def run_simulation(
@@ -285,7 +298,8 @@ def run_simulation(
         and box axes, except the one-dimensional time coordinate in seconds.
 
     Raises:
-        ValueError: On validation failure or identical input and output paths.
+        ValueError: On validation failure, identical input and output paths,
+            or a populated water bin depleted before the final substep.
         OSError: If an input or output file cannot be accessed.
     """
     resolved, state = _resolve(recipe, aerosol)
@@ -308,15 +322,23 @@ def run_simulation(
     )
     recorder.record(0.0, state)
     for step in range(1, settings["steps"] + 1):
-        runnable.execute(
-            state,
-            time_step=settings["time_step_s"],
-            sub_steps=process["sub_steps"],
-        )
-        if water_index is not None and not math.isclose(
-            inventory(state, water_index), initial, rel_tol=1e-12, abs_tol=0.0
-        ):
-            raise ValueError("closed water inventory changed")
+        if water_index is None:
+            runnable.execute(
+                state,
+                time_step=settings["time_step_s"],
+                sub_steps=process["sub_steps"],
+            )
+        else:
+            advance_water(
+                runnable, state, settings["time_step_s"], process["sub_steps"]
+            )
+            if not math.isclose(
+                inventory(state, water_index),
+                initial,
+                rel_tol=1e-12,
+                abs_tol=0.0,
+            ):
+                raise ValueError("closed water inventory changed")
         if step % obs["every_steps"] == 0 or step == settings["steps"]:
             recorder.record(step * settings["time_step_s"], state)
     save_analysis(
