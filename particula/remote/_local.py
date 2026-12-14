@@ -130,9 +130,7 @@ def lookup(root: Path, key: str) -> dict:
         # only that literal spelling, never resolve a path from the record.
         require(
             os.name == "posix"
-            and stored == {**current, "endpoint": "/" + str(root)}
-            and _status(run, path / "attempts" / attempt)["state"]
-            in ("failed", "unknown"),
+            and stored == {**current, "endpoint": "/" + str(root)},
             "Local store identity changed",
             "identity",
         )
@@ -523,6 +521,13 @@ def inspect_attempt(
     if status["state"] != "succeeded":
         require(operation == "status", "No successful attempt", "unavailable")
         return status
+    # The old POSIX double-root spelling can recover a reservation, but the
+    # runner could not confirm that spelling in its canonical workspace.
+    require(
+        os.name != "posix" or run["identity"]["endpoint"] == str(root),
+        "Cannot verify success for a legacy double-root store",
+        "integrity",
+    )
     expected = verify(run, attempt)
     if operation == "fetch":
         return _fetch(run, path, attempt, expected)

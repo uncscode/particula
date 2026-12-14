@@ -239,15 +239,16 @@ def test_clock_rollback(client, script, monkeypatch):
     assert client.request("fetch", **_ids(ref))["ok"]
 
 
-def _check_corrupt_initial_status(client, options, ref):
+def _check_unverifiable_status(client, options, ref):
     """Only an approved repeat may return the bound reference."""
     ids = _ids(ref)
     found = client.request("lookup", submission_id=ref["submission_id"])
     assert _ids(found["result"]) == ids
+    assert client.request("runs")["result"]["runs"] == [found["result"]]
     duplicate = client.request("submit", **options)
     assert not duplicate["ok"] and duplicate["error"]["code"] == "integrity"
     assert duplicate["result"] == ref
-    for operation in ("status", "fetch"):
+    for operation in ("status", "outputs", "fetch"):
         reply = client.request(operation, **ids)
         assert reply["error"]["code"] == "integrity" and "result" not in reply
 
@@ -305,7 +306,7 @@ def test_supervisor_initialization(client, script, monkeypatch, fault, code):
     attempt = _attempt(client, ref)
     status = attempt / "status.json"
     if fault == "invalid":
-        _check_corrupt_initial_status(client, options, ref)
+        _check_unverifiable_status(client, options, ref)
         assert status.read_bytes() == b"{"
         status.write_bytes(committed["status"])
     assert status.read_bytes() == committed["status"]
@@ -682,12 +683,8 @@ def test_double_root_store(script, monkeypatch, legacy):
         assert _submit(client, script) == ref
 
 
-@pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
-@pytest.mark.parametrize("state", ["unknown", "failed"])
-def test_legacy_double_root_recovery(client, script, monkeypatch, state):
-    """Read an older reservation without rebinding or relaunching it."""
-    from particula.remote import ComputeClient
-
+def _legacy_double_root(client, script, monkeypatch, state):
+    """Create a reservation with the spelling used by the older resolver."""
     root = client.root
     doubled = "/" + str(root)
     legacy = {**_plan.identity(root), "endpoint": doubled}
@@ -709,11 +706,24 @@ def test_legacy_double_root_recovery(client, script, monkeypatch, state):
         else:
             assert _submit(client, script)["error"] == "runner_failed"
 
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    return original, legacy
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
+@pytest.mark.parametrize("state", ["unknown", "failed"])
+def test_legacy_double_root_recovery(client, script, monkeypatch, state):
+    """Read an older reservation without rebinding or relaunching it."""
+    from particula.remote import ComputeClient
+
+    root = client.root
+    original, legacy = _legacy_double_root(client, script, monkeypatch, state)
+    doubled = legacy["endpoint"]
+
     def snapshot():
         return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
     before = snapshot()
-    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     key = {"submission_id": "private-001"}
     current = approval(client, script)
     assert current != original
@@ -741,6 +751,56 @@ def test_legacy_double_root_recovery(client, script, monkeypatch, state):
     root.symlink_to(moved, target_is_directory=True)
     for bound in (client, ComputeClient(doubled)):
         assert bound.request("lookup", **key)["error"]["code"] == "identity"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
+@pytest.mark.parametrize("state", ["unknown", "failed"])
+@pytest.mark.parametrize("fault", ["missing", "corrupt", "success"])
+def test_legacy_double_root_status(client, script, monkeypatch, state, fault):
+    """Recover IDs independently of status without qualifying legacy outputs."""
+    from particula.remote import ComputeClient, _evidence
+    from particula.remote._records import read, write
+
+    original, legacy = _legacy_double_root(client, script, monkeypatch, state)
+    ref = client.request("lookup", submission_id="private-001")["result"]
+    attempt = _attempt(client, ref)
+    path = attempt / "status.json"
+    if fault == "missing":
+        path.unlink()
+    elif fault == "corrupt":
+        path.write_bytes(b"{")
+    else:
+        # Even internally consistent success evidence cannot authorize a copy.
+        run = read(attempt.parents[1] / "compute-run.json")
+        work = attempt / "work"
+        (work / "result.txt").write_bytes(b"10.0")
+        write(attempt / "outputs.json", _evidence.manifest(run, work))
+        write(attempt / "receipt.json", _evidence.receipt(run, attempt))
+        _evidence.verify(run, attempt)
+        status = read(path)
+        status.pop("error", None)
+        status.update(
+            state="succeeded",
+            exit_status=0,
+            finished_at=status["started_at"],
+            elapsed_s=0.0,
+        )
+        write(path, status)
+        assert _local._status(run, attempt)["state"] == "succeeded"
+
+    def snapshot():
+        return {
+            p: p.read_bytes() for p in client.root.rglob("*") if p.is_file()
+        }
+
+    before = snapshot()
+    expected = {**ref, "state": "unknown", "error": "integrity"}
+    for bound in (client, ComputeClient(legacy["endpoint"])):
+        for approved in (original, approval(bound, script)):
+            options = dict(job=script, plan_sha256=approved, trust_script=True)
+            _check_unverifiable_status(bound, options, expected)
+    assert snapshot() == before
+    assert not (attempt.parents[1] / "copies").exists()
 
 
 def _redirect_submission(monkeypatch, stage, level, root):
