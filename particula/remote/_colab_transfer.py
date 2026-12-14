@@ -597,18 +597,82 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
             _diagnostics(cli, run, status, attempt, folder)
 
 
-def _inventory(run: dict, status: dict, attempt: Path, folder: Path) -> None:
-    inventory = _results.metadata(run, folder)
-    for filename in ("outputs.json", "receipt.json"):
-        _save_product(folder / filename, attempt / filename)
+def _verified_inventory(run: dict, status: dict, folder: Path) -> str:
+    checksum = digest(_results.metadata(run, folder))
+    require(
+        status.get("manifest_sha256", checksum) == checksum,
+        "Changed remote inventory",
+        "integrity",
+    )
+    return checksum
+
+
+def _remote_success(status: dict, checksum: str) -> None:
     status.pop("evidence_error", None)
     status.update(
         state="succeeded",
         retention="remote",
         phase="complete",
-        manifest_sha256=digest(inventory),
+        manifest_sha256=checksum,
         error=None,
     )
+
+
+def _inventory(run: dict, status: dict, attempt: Path, folder: Path) -> None:
+    checksum = _verified_inventory(run, status, folder)
+    # Pin both hashes before moving the last two records. A later recovery
+    # may have only these records, with no way to contact the original VM.
+    status["manifest_sha256"] = checksum
+    write(attempt / "status.json", status)
+    for filename in ("outputs.json", "receipt.json"):
+        _save_product(folder / filename, attempt / filename)
+    _remote_success(status, checksum)
+
+
+def resume_selective(run: dict, status: dict, attempt: Path) -> None:
+    """Settle cached selective evidence without claiming a local export."""
+    if (
+        not status["endpoint"]
+        or status["state"] != "unknown"
+        or status["phase"] not in ("running", "exporting")
+    ):
+        return
+    try:
+        if not present(attempt / "completion.json"):
+            return
+        checked = status.copy()
+        for filename in ("start.json", "completion.json"):
+            _evidence_size(attempt / filename)
+        _completion(run, checked, attempt)
+        products = (attempt / "outputs.json", attempt / "receipt.json")
+        if checked["state"] == "failed":
+            require(
+                "manifest_sha256" not in status
+                and not any(map(present, products)),
+                "Contradictory failure",
+            )
+        else:
+            if not all(map(present, products)):
+                return
+            for path in products:
+                _evidence_size(path)
+            _remote_success(checked, _verified_inventory(run, checked, attempt))
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        ArithmeticError,
+        RecursionError,
+        FileNotFoundError,
+        NotADirectoryError,
+        IsADirectoryError,
+    ):
+        status["evidence_error"] = "integrity"
+    except OSError:
+        status["evidence_error"] = "local_io"
+    else:
+        status.update(checked)
+        status.pop("evidence_error", None)
 
 
 def _save_export(

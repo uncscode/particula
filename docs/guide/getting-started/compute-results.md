@@ -111,7 +111,7 @@ particula-compute outputs --run-id "$CHILD" --attempt "$CHILD_ID"
 particula-compute fetch --run-id "$CHILD" --attempt "$CHILD_ID" --only groups.json
 ```
 
-Read `outputs.locations` in the result for each filename and SHA-256.
+In the `outputs` response, read `result.locations` for each filename and SHA-256.
 
 - `source` records a verified local source, a verified local Colab export,
   or the remote host at completion. Remote completion is historical evidence.
@@ -119,7 +119,10 @@ Read `outputs.locations` in the result for each filename and SHA-256.
   can lose every unexported file.
 - `downloaded` gives the current verified path under the run, or null.
   Compute skips matching files and checks size and SHA-256 before atomic
-  publication. A damaged or conflicting download needs inspection. Use
+  publication. If publication stops after creating the destination link,
+  retry the same fetch or persist operation. Compute verifies its staged
+  link and the bytes before cleanup. Unrelated links block replacement.
+  A damaged or conflicting download needs inspection. Use
   `--overwrite` only to replace the selected conflicting regular file.
 - `durable` records the last verified copy in an explicitly selected store
   and any expiry. The operator supplies retention. Only a new read confirms
@@ -194,11 +197,18 @@ particula-compute logs --target ssh --run-id "$RUN" --attempt "$ID"
 ```
 
 Use the child commands above with `--target ssh --profile host.json`.
+Validation and preparation check space for the input bundle and any
+parent snapshot. After upload, launch checks space for the snapshot alone.
+A verified refusal before execution returns `failed`, `started: false` and
+a reason such as `capacity` or `input_changed`. Repeating the submission
+returns the recorded attempt without launching it again.
+
 An interrupted launch can be `unknown`. Run `particula-compute reconcile
---target ssh --run-id "$RUN" --attempt "$ID"` to read existing receipts.
-Never assume a disconnected job continued. Check the original host if the
-outcome stays unknown. A failed worker has a terminal record. Logs contain
-bounded stdout and stderr tails. Treat them as private, untrusted text.
+--target ssh --run-id "$RUN" --attempt "$ID"` to read existing receipts or
+a recorded refusal. Never assume a disconnected job continued. Check the
+original host if the outcome stays unknown. A failed worker has a terminal
+record. Logs contain bounded stdout and stderr tails. Treat them as private,
+untrusted text.
 
 Live qualification remains open. With separate permission, use a matching
 single L4 host, set `device` to `L4`, and run the unchanged
@@ -221,3 +231,9 @@ deadline and defaults to selective transfer. Include that setup and export
 time in the approved budget. Reconcile any uncertain child before ordinary
 release. Fetch or persist the files you need before releasing the parent by
 its run and attempt IDs. Check cleanup independently even after an error.
+
+If the workstation stops after saving all four selective records, a fresh
+client can verify the start, completion, inventory and receipt even after
+the VM disappears. Reconcile to record the outcome and check cleanup.
+A successful run can show `retention` as `released` with no downloaded files.
+Check `result.locations` in the `outputs` response before relying on a copy.

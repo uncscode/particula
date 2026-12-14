@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from particula.remote import ComputeClient
+from particula.remote import ComputeClient, _colab
 from particula.remote.tests.colab_test import (  # noqa: F401
     _edit,
+    _events,
     _ids,
     provider,
 )
@@ -229,16 +230,20 @@ def test_foreground(client, script, ssh_profile, monkeypatch):
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Private Colab test double")
-def test_colab_selective(client, script, provider):  # noqa: F811
+def test_colab_selective(client, script, provider, monkeypatch):  # noqa: F811
     """Borrow one kept VM and fetch previously unselected bytes after release."""
     _simulation(script)
     parent = _job(
         client, script, "colab", provider, keep_session=True, selective=True
     )
     assert parent["cleanup"] == "kept" and parent["retention"] == "remote"
-    child = _job(client, _analysis(script, 4), "colab", provider, parent)
+    with monkeypatch.context() as patch:
+        patch.setattr(_colab, "_finish", lambda *_: None)
+        child = _job(client, _analysis(script, 4), "colab", provider, parent)
     assert child["endpoint"] == parent["endpoint"] and not child["owned"]
     ids = dict(target="colab", **_ids(child))
+    client = ComputeClient(client.root)
+    _check_child_proof(client, parent, ids)
     store = provider.parent / "archive"
     store.mkdir()
     assert client.request("persist", **ids, to=store, only=["bins.json"])["ok"]
@@ -247,21 +252,12 @@ def test_colab_selective(client, script, provider):  # noqa: F811
         client.root / "colab" / child["run_id"] / "copies" / child["attempt"]
     )
     assert not (copies / "bins.json").exists()
-    child_status = (
-        copies.parents[1] / "attempts" / child["attempt"] / "status.json"
-    )
-    saved = child_status.read_bytes()
-    _edit(
-        child_status, state="unknown", phase="running", retention="unverified"
-    )
-    assert (
-        client.request("release", target="colab", **_ids(parent))["error"][
-            "code"
-        ]
-        == "busy"
-    )
-    child_status.write_bytes(saved)
     assert client.request("release", target="colab", **_ids(parent))["ok"]
+    recovered = ComputeClient(client.root).request("reconcile", **ids)
+    assert recovered["ok"] and recovered["result"]["state"] == "succeeded", (
+        recovered
+    )
+    assert recovered["result"]["retention"] == "released"
     events = (provider.parent / "events").read_bytes()
     fresh = ComputeClient(client.root)
     assert (
@@ -289,3 +285,89 @@ def test_colab_selective(client, script, provider):  # noqa: F811
     assert json.loads((copies / "bins.json").read_bytes()) == [1, 1, 0, 2]
     assert events == (provider.parent / "events").read_bytes()
     assert events.count(b"new ") == 1
+
+
+def _check_child_proof(client, parent, ids):
+    """Protect the parent until the child's closed proof is intact."""
+    attempt = (
+        client.root / "colab" / ids["run_id"] / "attempts" / ids["attempt"]
+    )
+    original = (attempt / "status.json").read_bytes()
+    assert json.loads(original)["state"] == "unknown"
+    for filename, damage in (
+        ("start.json", dict(attempt="another")),
+        ("completion.json", dict(run_id="other")),
+        ("completion.json", dict(finished_at=10**10)),
+        ("outputs.json", dict(files=[])),
+        ("receipt.json", dict(manifest_sha256="0" * 64)),
+        ("receipt.json", None),
+    ):
+        path = attempt / filename
+        saved = path.read_bytes()
+        if damage:
+            _edit(path, **damage)
+        else:
+            path.unlink()
+        assert not client.request("outputs", **ids)["ok"]
+        assert client.request("status", **ids)["result"]["state"] == "unknown"
+        refusal = client.request("release", target="colab", **_ids(parent))
+        assert refusal["error"]["code"] == "busy", refusal
+        path.write_bytes(saved)
+    status = client.request("status", **ids)["result"]
+    assert status["state"] == "succeeded" and status["retention"] == "remote"
+    locations = client.request("outputs", **ids)["result"]["locations"]
+    assert all(item["downloaded"] is None for item in locations)
+    assert (attempt / "status.json").read_bytes() == original
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Private Colab test double")
+def test_selective_endpoint_lost(client, script, provider, monkeypatch):  # noqa: F811
+    """Recover a finished attempt after losing the VM before status commit."""
+    with monkeypatch.context() as patch:
+        patch.setattr(_colab, "_finish", lambda *_: None)
+        parent = _job(
+            client, script, "colab", provider, keep_session=True, selective=True
+        )
+    ids = dict(target="colab", **_ids(parent))
+    attempt = (
+        client.root
+        / "colab"
+        / parent["run_id"]
+        / "attempts"
+        / parent["attempt"]
+    )
+    assert (
+        json.loads((attempt / "status.json").read_bytes())["state"] == "unknown"
+    )
+    # Also recover the original running intent from clients that saved
+    # only the four evidence records before interruption.
+    path = attempt / "status.json"
+    intent = json.loads(path.read_bytes())
+    for field in (
+        "completion_sha256",
+        "manifest_sha256",
+        "started_at",
+        "finished_at",
+        "exit_status",
+    ):
+        intent.pop(field, None)
+    path.write_text(json.dumps({**intent, "phase": "running"}))
+    (provider.parent / "active").unlink()
+    events = {
+        key: _events(provider, key)
+        for key in ("new", "ssh", "upload", "download", "stop")
+    }
+    fresh = ComputeClient(client.root)
+    recovered = fresh.request("reconcile", **ids)
+    result = recovered["result"]
+    assert recovered["ok"] and result["state"] == "succeeded", recovered
+    assert result["cleanup"] == result["retention"] == "released"
+    assert result["manifest_sha256"] == parent["manifest_sha256"]
+    assert not (attempt / "work" / "result.txt").exists()
+    fresh = ComputeClient(client.root)
+    proof = fresh.request("outputs", **ids)["result"]
+    (location,) = proof["locations"]
+    assert location["source"] == "released"
+    assert location["durable"] is None and location["downloaded"] is None
+    assert fresh.request("fetch", **ids)["error"]["code"] == "unavailable"
+    assert all(_events(provider, key) == calls for key, calls in events.items())

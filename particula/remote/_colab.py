@@ -153,7 +153,9 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         require(
             status["endpoint"] is None, "Missing runtime binding", "identity"
         )
-    if not run.get("selective"):
+    if run.get("selective"):
+        _colab_transfer.resume_selective(run, status, attempt)
+    else:
         _colab_transfer.resume_journal(run, status, attempt)
     return run, status, attempt
 
@@ -712,7 +714,7 @@ def _source(root: Path, run: dict, status: dict) -> str:
     if not run.get("selective"):
         return "local_export_verified"
     session = _session(root, run, status)
-    if session["cleanup"] == "released":
+    if "released" in (status["cleanup"], session["cleanup"]):
         return "released"
     if (
         session["cleanup"] not in ("kept", "external")
