@@ -89,7 +89,9 @@ def _dispatch(root: Path, operation: str, args: dict) -> dict:
                 _local.reference(_local.lookup(root, path.name))
                 for path in sorted(root.glob("[0-9a-f]" * 64))
                 # A missing reservation must not hide retained attempts.
-                if (path / "compute-run.json").exists()
+                if path.is_symlink()
+                or path.is_junction()
+                or (path / "compute-run.json").exists()
                 or (path / "attempts").exists()
             ]
         }

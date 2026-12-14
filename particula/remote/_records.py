@@ -54,8 +54,12 @@ def regular(path: Path) -> Path:
     return path
 
 
-def directory(path: Path) -> Path:
-    require(not path.is_symlink() and path.is_dir(), "Expected directory")
+def directory(path: Path, *, code: str = "invalid") -> Path:
+    require(
+        not path.is_symlink() and not path.is_junction() and path.is_dir(),
+        "Expected directory",
+        code,
+    )
     return path
 
 
