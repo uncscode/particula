@@ -14,7 +14,7 @@ Durable local admission, foreground supervision and verified retrieval.
 _BOOTSTRAP = '\nimport importlib.util, sys\nimport numpy, scipy, typing_extensions, yaml\nspec = importlib.util.spec_from_file_location("particula", sys.argv[1])\npackage = importlib.util.module_from_spec(spec)\nsys.modules["particula"] = package\nspec.loader.exec_module(package)\nfrom particula.remote._runner import finalize_script, main\n'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L399-L407)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L410-L418)
 
 ## particula.remote._local._check_store_paths
 
@@ -26,7 +26,7 @@ def _check_store_paths(path: Path, attempt: Path | None = None, folder: Path | N
 
 Check the bound store and ordinary directories before local writes.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L638-L649)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L658-L669)
 
 ## particula.remote._local._dos_device
 
@@ -38,17 +38,17 @@ def _dos_device(drive: str) -> str | None
 
 Read only the current target of a caller or bound drive letter.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L147-L155)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L148-L156)
 
 ## particula.remote._local._existing
 
 *function*
 
 ```python
-def _existing(root: Path, run: dict, job: dict) -> dict
+def _existing(root: Path, run: dict, job: dict, parent: dict | None = None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L590-L606)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L608-L626)
 
 ## particula.remote._local._fetch
 
@@ -58,7 +58,7 @@ def _existing(root: Path, run: dict, job: dict) -> dict
 def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L652-L683)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L672-L716)
 
 ## particula.remote._local._finalize_script
 
@@ -70,7 +70,7 @@ def _finalize_script(run: dict, attempt: Path) -> None
 
 Run the installed receipt writer after the timed script has exited.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L482-L496)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L493-L507)
 
 ## particula.remote._local._initial
 
@@ -80,7 +80,7 @@ Run the installed receipt writer after the timed script has exited.
 def _initial(run: dict, started: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L274-L290)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L277-L293)
 
 ## particula.remote._local._isolated
 
@@ -90,7 +90,7 @@ def _initial(run: dict, started: str) -> dict
 def _isolated(run: dict, action: str, *args: str, **options) -> int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L410-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L421-L442)
 
 ## particula.remote._local._launch
 
@@ -100,7 +100,7 @@ def _isolated(run: dict, action: str, *args: str, **options) -> int
 def _launch(run: dict, attempt: Path, trusted: bool) -> int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L468-L479)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L479-L490)
 
 ## particula.remote._local._legacy_windows_store
 
@@ -112,7 +112,7 @@ def _legacy_windows_store(recorded: dict, current: dict, alias: str | None = Non
 
 Recognize legacy spellings of the bound Windows drive during recovery.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L189-L220)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L190-L221)
 
 ## particula.remote._local._now
 
@@ -122,7 +122,7 @@ Recognize legacy spellings of the bound Windows drive during recovery.
 def _now() -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L46-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L47-L48)
 
 ## particula.remote._local._preflight
 
@@ -134,7 +134,7 @@ def _preflight(run: dict) -> None
 
 Verify the isolated base runtime without importing submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L434-L465)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L445-L476)
 
 ## particula.remote._local._reserve
 
@@ -146,7 +146,7 @@ def _reserve(root: Path, run: dict, files: Path) -> bool
 
 Publish a nonempty run directory once, even with concurrent clients.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L352-L394)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L360-L405)
 
 ## particula.remote._local._same_directory
 
@@ -156,7 +156,7 @@ Publish a nonempty run directory once, even with concurrent clients.
 def _same_directory(left: PureWindowsPath, right: PureWindowsPath) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L115-L127)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L116-L128)
 
 ## particula.remote._local._status
 
@@ -168,7 +168,7 @@ def _status(run: dict, attempt: Path) -> dict
 
 Accept only states the supervisor can publish for this reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L313-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L318-L357)
 
 ## particula.remote._local._submission
 
@@ -178,7 +178,7 @@ Accept only states the supervisor can publish for this reservation.
 def _submission(run: dict, status: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L609-L616)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L629-L636)
 
 ## particula.remote._local._subst_store
 
@@ -190,7 +190,7 @@ def _subst_store(alias: str, root: str) -> bool
 
 Verify one direct SUBST to a plain directory on a local disk.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L158-L186)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L159-L187)
 
 ## particula.remote._local._supervise
 
@@ -200,7 +200,7 @@ Verify one direct SUBST to a plain directory on a local disk.
 def _supervise(run: dict, path: Path, trusted: bool) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L499-L534)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L510-L549)
 
 ## particula.remote._local._timestamp
 
@@ -210,17 +210,17 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict
 def _timestamp(value: str) -> datetime
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L293-L299)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L296-L302)
 
 ## particula.remote._local._valid_failure
 
 *function*
 
 ```python
-def _valid_failure(error: str, code: int | None) -> bool
+def _valid_failure(error: str, code: int | None, child: bool) -> bool
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L302-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L305-L315)
 
 ## particula.remote._local._verify_copy
 
@@ -232,7 +232,7 @@ def _verify_copy(run: dict, folder: Path, expected: dict) -> None
 
 Verify staged and published copies, preserving unrelated I/O errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L619-L635)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L639-L655)
 
 ## particula.remote._local._windows_name_equal
 
@@ -244,7 +244,7 @@ def _windows_name_equal(left: str, right: str) -> bool
 
 Filter candidate names using Windows ordinal case equivalence.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L68-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L69-L87)
 
 ## particula.remote._local._windows_short_path
 
@@ -256,7 +256,7 @@ def _windows_short_path(root: str) -> str | None
 
 Ask Windows for the DOS spelling of the bound store only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L56-L65)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L57-L66)
 
 ## particula.remote._local._windows_store_spelling
 
@@ -268,7 +268,7 @@ def _windows_store_spelling(root: str, names: tuple[str, ...], prior: tuple[str,
 
 Match long and DOS components positionally, before probing any name.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L89-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L90-L113)
 
 ## particula.remote._local.configured_alias
 
@@ -280,7 +280,7 @@ def configured_alias(configured: str | Path, root: Path) -> str | None
 
 Keep only an explicitly selected absolute Windows drive alias.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L130-L144)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L131-L145)
 
 ## particula.remote._local.inspect_attempt
 
@@ -292,7 +292,7 @@ def inspect_attempt(root: Path, run: dict, attempt_id: str, operation: str, limi
 
 Never act on an implicit latest attempt or an unchecked manifest.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L686-L719)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L719-L756)
 
 ## particula.remote._local.lookup
 
@@ -304,7 +304,7 @@ def lookup(root: Path, key: str, alias: str | None = None) -> dict
 
 Read an immutable reservation without creating a directory or index.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L223-L262)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L224-L264)
 
 ## particula.remote._local.reference
 
@@ -314,7 +314,7 @@ Read an immutable reservation without creating a directory or index.
 def reference(run: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L265-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L267-L274)
 
 ## particula.remote._local.run_id
 
@@ -324,16 +324,16 @@ def reference(run: dict) -> dict
 def run_id(submission_id: str) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L50-L53)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L51-L54)
 
 ## particula.remote._local.submit
 
 *function*
 
 ```python
-def submit(root: Path, job_path: Path, approved: str, trusted: bool, alias: str | None = None) -> dict
+def submit(root: Path, job_path: Path, approved: str, trusted: bool, alias: str | None = None, parent: dict | None = None) -> dict
 ```
 
 Atomically reserve before launch and never retry uncertain work.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L537-L587)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_local.py#L552-L605)

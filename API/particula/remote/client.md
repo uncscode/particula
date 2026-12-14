@@ -2,7 +2,7 @@
 
 *module*
 
-Shared Python and CLI operations for the private local and Colab targets.
+Shared Python and CLI operations for the private foreground targets.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L1-L1)
 
@@ -21,20 +21,20 @@ DEFAULT_ROOT = '.artifacts/remote-compute'
 *attribute* · *module attribute*
 
 ```python
-RESERVED = ('validate', 'upload', 'queue', 'sessions', 'analyze', 'cancel', 'retry', 'reconcile', 'persist', 'release')
+RESERVED = ('validate', 'upload', 'queue', 'sessions', 'cancel', 'retry', 'reconcile', 'release')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L36-L47)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L38-L47)
 
 ## particula.remote.client.SUPPORTED
 
 *attribute* · *module attribute*
 
 ```python
-SUPPORTED = {'capabilities': (), 'operations': (), 'plan': ('job'), 'estimate': ('job'), 'submit': ('job', 'plan_sha256'), 'lookup': ('submission_id'), 'runs': (), 'status': ('run_id', 'attempt'), 'logs': ('run_id', 'attempt'), 'outputs': ('run_id', 'attempt'), 'fetch': ('run_id', 'attempt')}
+SUPPORTED = {'capabilities': (), 'operations': (), 'plan': ('job'), 'estimate': ('job'), 'submit': ('job', 'plan_sha256'), 'lookup': ('submission_id'), 'runs': (), 'status': ('run_id', 'attempt'), 'logs': ('run_id', 'attempt'), 'outputs': ('run_id', 'attempt'), 'fetch': ('run_id', 'attempt'), 'analyze': ('job', 'run_id', 'attempt', 'plan_sha256'), 'persist': ('run_id', 'attempt', 'to')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L23-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L23-L37)
 
 ## particula.remote.client.ComputeClient
 
@@ -49,7 +49,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L174-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L246-L349)
 
 ### particula.remote.client.ComputeClient._alias
 
@@ -59,7 +59,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L192-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L264-L264)
 
 ### particula.remote.client.ComputeClient.root
 
@@ -69,7 +69,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L191-L191)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L263-L263)
 
 ### particula.remote.client.ComputeClient.__init__
 
@@ -90,7 +90,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L181-L192)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L253-L264)
 
 ### particula.remote.client.ComputeClient.request
 
@@ -105,8 +105,8 @@ Perform one operation synchronously.
 **Parameters**
 
 - `operation` (`str`) — See the supported list returned by 'capabilities'.
-- `target` (`str`) (default: `'local'`) — Use 'local' (default) or the opt-in 'colab' target.
-- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Colab job operations also take a profile path and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection.
+- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh' or experimental 'colab'.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names), overwrite (bool) and from_store (previously verified absolute directory). A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection.
 
 **Returns**
 
@@ -117,7 +117,7 @@ Perform one operation synchronously.
 - (`dict`) — Submit reports an error for an unknown attempt. Lookup and
 - (`dict`) — status remain available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L194-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L266-L349)
 
 ## particula.remote.client._capabilities
 
@@ -137,7 +137,7 @@ def _capabilities() -> dict
 def _colab_response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L124-L171)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L164-L211)
 
 ## particula.remote.client._dispatch
 
@@ -147,7 +147,7 @@ def _colab_response(operation: str, result: dict) -> dict
 def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L69-L112)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L69-L116)
 
 ## particula.remote.client._error
 
@@ -157,4 +157,24 @@ def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _error(operation: str, code: str, message: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L115-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L155-L161)
+
+## particula.remote.client._inspect
+
+*function*
+
+```python
+def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L119-L152)
+
+## particula.remote.client._response
+
+*function*
+
+```python
+def _response(operation: str, result: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L214-L243)

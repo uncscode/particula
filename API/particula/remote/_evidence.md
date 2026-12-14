@@ -14,7 +14,7 @@ Reconstruct expected evidence independently of manifest-provided paths.
 _ARCHIVE_ERRORS: tuple[type[Exception], ...] = (zlib.error, NotImplementedError, AttributeError, IndexError, OverflowError, RecursionError)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L27-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L28-L35)
 
 ## particula.remote._evidence._ArchiveIOError
 
@@ -28,7 +28,7 @@ Bases: `Exception`
 
 Carry a file error past zipfile's OSError-to-bad-ZIP conversion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L91-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L92-L96)
 
 ### particula.remote._evidence._ArchiveIOError.error
 
@@ -38,7 +38,7 @@ Carry a file error past zipfile's OSError-to-bad-ZIP conversion.
 error = error
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L95-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L96-L96)
 
 ### particula.remote._evidence._ArchiveIOError.__init__
 
@@ -48,7 +48,7 @@ error = error
 def __init__(error: OSError)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L94-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L95-L96)
 
 ## particula.remote._evidence._ArchiveReader
 
@@ -60,7 +60,7 @@ class _ArchiveReader
 
 Forward seekable reads without buffering the archive in memory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L98-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L99-L125)
 
 ### particula.remote._evidence._ArchiveReader.seekable
 
@@ -70,7 +70,7 @@ Forward seekable reads without buffering the archive in memory.
 seekable = stream.seekable
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L103-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L104-L104)
 
 ### particula.remote._evidence._ArchiveReader.stream
 
@@ -80,7 +80,7 @@ seekable = stream.seekable
 stream = stream
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L102-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L103-L103)
 
 ### particula.remote._evidence._ArchiveReader.__init__
 
@@ -90,7 +90,7 @@ stream = stream
 def __init__(stream)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L101-L103)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L102-L104)
 
 ### particula.remote._evidence._ArchiveReader.read
 
@@ -100,7 +100,7 @@ def __init__(stream)
 def read(size=-1)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L105-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L106-L110)
 
 ### particula.remote._evidence._ArchiveReader.seek
 
@@ -110,7 +110,7 @@ def read(size=-1)
 def seek(offset, whence=0)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L117-L124)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L118-L125)
 
 ### particula.remote._evidence._ArchiveReader.tell
 
@@ -120,7 +120,7 @@ def seek(offset, whence=0)
 def tell()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L111-L115)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L112-L116)
 
 ## particula.remote._evidence._initial_record
 
@@ -132,7 +132,7 @@ def _initial_record(run: dict, work: Path) -> Recorder
 
 Reconstruct the first row from the approved staged bytes only.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L54-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L55-L65)
 
 ## particula.remote._evidence._metadata
 
@@ -142,7 +142,7 @@ Reconstruct the first row from the approved staged bytes only.
 def _metadata(run: dict, initial: Recorder) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L67-L88)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L68-L89)
 
 ## particula.remote._evidence.copy_record
 
@@ -154,7 +154,19 @@ def copy_record(run: dict, manifest_data: dict, *, fetched: bool) -> dict
 
 Derive expected local locations from verified outputs and attempt IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L268-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L276-L291)
+
+## particula.remote._evidence.descriptor
+
+*function*
+
+```python
+def descriptor(run: dict, filename: str) -> dict
+```
+
+Derive trusted metadata from the declared output, never the wire.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L184-L204)
 
 ## particula.remote._evidence.identifiers
 
@@ -164,7 +176,7 @@ Derive expected local locations from verified outputs and attempt IDs.
 def identifiers(run: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L47-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L48-L52)
 
 ## particula.remote._evidence.manifest
 
@@ -176,7 +188,7 @@ def manifest(run: dict, work: Path) -> dict
 
 Build from declared names, never from untrusted manifest entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L183-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L207-L222)
 
 ## particula.remote._evidence.receipt
 
@@ -186,7 +198,7 @@ Build from declared names, never from untrusted manifest entries.
 def receipt(run: dict, attempt: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L217-L229)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L225-L237)
 
 ## particula.remote._evidence.record_copies
 
@@ -198,7 +210,7 @@ def record_copies(run: dict, path: Path, manifest_data: dict, *, fetched: bool) 
 
 Keep a complete snapshot of observed local locations by hash.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L286-L292)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L294-L300)
 
 ## particula.remote._evidence.summary
 
@@ -210,7 +222,7 @@ def summary(run: dict, work: Path) -> dict
 
 Check native v2 provenance, sampling, initial values and air volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L127-L180)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L128-L181)
 
 ## particula.remote._evidence.verify
 
@@ -222,4 +234,4 @@ def verify(run: dict, attempt: Path) -> dict
 
 Recheck the closed outputs and every required success field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L232-L265)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L240-L273)
