@@ -7,8 +7,18 @@ from particula.recipes.simulation import (
     resolve_simulation,
     run_simulation,
 )
+from particula.recipes.sweep import (
+    ResolvedSweep,
+    SweepCase,
+    expand_sweep,
+    sweep_schema,
+)
 
 __all__ = [
+    "ResolvedSweep",
+    "SweepCase",
+    "expand_sweep",
+    "sweep_schema",
     "load_aerosol",
     "save_aerosol",
     "operation_catalog",

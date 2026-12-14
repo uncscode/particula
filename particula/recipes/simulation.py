@@ -201,7 +201,13 @@ def _resolve(
     recipe: str | bytes, aerosol: str | Path
 ) -> tuple[ResolvedSimulation, Aerosol]:
     config, indices = _validate(_document(recipe, "simulation"))
-    state, digest, state_bytes = _read_input(aerosol)
+    binding = _read_input(aerosol)
+    return _resolve_bound(config, indices, binding), binding[0]
+
+
+def _resolve_bound(config, indices, binding) -> ResolvedSimulation:
+    """Resolve a validated document against one immutable input snapshot."""
+    state, digest, state_bytes = binding
     process = config["processes"][0]
     water = process["operation"] == ISOTHERMAL
     if water:
@@ -236,7 +242,7 @@ def _resolve(
         output_bytes,
         total_substeps,
         0 if water else slots**2 * total_substeps,
-    ), state
+    )
 
 
 def resolve_simulation(
@@ -259,7 +265,11 @@ def resolve_simulation(
 
 
 def run_simulation(
-    recipe: str | bytes, *, aerosol: str | Path, output: str | Path
+    recipe: str | bytes,
+    *,
+    aerosol: str | Path,
+    output: str | Path,
+    expected_sha256: str | None = None,
 ) -> AnalysisResult:
     """Execute a fixed-step native CPU simulation and reopen its analysis.
 
@@ -267,6 +277,8 @@ def run_simulation(
         recipe: Original v1 JSON text or bytes with step duration in seconds.
         aerosol: Version 1 input path. A detached state is advanced.
         output: Separate analysis path, atomically replaced after recording.
+        expected_sha256: Optional resolved simulation digest. Supply the
+            planned digest to reject changed inputs before execution.
 
     Returns:
         Reopened observations and provenance. Each array starts with time
@@ -277,6 +289,8 @@ def run_simulation(
         OSError: If an input or output file cannot be accessed.
     """
     resolved, state = _resolve(recipe, aerosol)
+    if expected_sha256 is not None and expected_sha256 != resolved.sha256:
+        raise ValueError("resolved simulation does not match expected_sha256")
     if Path(output).resolve() == Path(aerosol).resolve():
         raise ValueError("output must differ from aerosol input")
     config = json.loads(resolved.canonical_json)
