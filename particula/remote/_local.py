@@ -10,7 +10,7 @@ import subprocess
 import time
 from datetime import UTC, datetime
 from pathlib import Path, PureWindowsPath
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from uuid import UUID, uuid4
 
 from particula.remote._evidence import (
@@ -616,25 +616,47 @@ def _verify_copy(run: dict, folder: Path, expected: dict) -> None:
     )
 
 
+def _check_fetch(path: Path, attempt: Path, folder: Path | None = None) -> None:
+    """Recheck the client's bound store, including for legacy reservations."""
+    check_store(path.parent)
+    for part in (path, attempt.parent, attempt, attempt / "work"):
+        directory(part, code="identity")
+    if folder is not None:
+        directory(folder.parent, code="integrity")
+        directory(folder, code="integrity")
+
+
 def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
+    _check_fetch(path, attempt)
     copies = path / "copies"
-    if not copies.exists(follow_symlinks=False):
+    if not present(copies):
         copies.mkdir(exist_ok=True)
     destination = directory(copies, code="integrity") / attempt.name
-    if not destination.exists(follow_symlinks=False):
-        with TemporaryDirectory(dir=copies) as temp:
+    if not present(destination):
+        staged = Path(mkdtemp(dir=copies))
+        published = False
+        try:
             for entry in expected["files"]:
                 src = regular(attempt / "work" / name(entry["path"]))
-                shutil.copyfile(src, Path(temp) / src.name)
-            _verify_copy(run, Path(temp), expected)
+                shutil.copyfile(src, staged / src.name)
+            _verify_copy(run, staged, expected)
+            _check_fetch(path, attempt, staged)
             try:
-                Path(temp).rename(destination)
+                staged.rename(destination)
+                published = True
             except OSError as error:
                 # A competing fetch may have published first. Validate that
                 # destination below exactly as for any pre-existing copy.
                 if error.errno not in (errno.ENOTEMPTY, errno.EEXIST):
                     raise
+        finally:
+            if not published:
+                # Automatic cleanup could delete a different store's files.
+                _check_fetch(path, attempt, staged)
+                shutil.rmtree(staged)
+    _check_fetch(path, attempt, destination)
     _verify_copy(run, destination, expected)
+    _check_fetch(path, attempt, destination)
     return record_copies(run, path, expected, fetched=True)
 
 
