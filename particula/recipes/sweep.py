@@ -1,6 +1,7 @@
 """Expand explicit parameter rows without stepping or scheduling physics."""
 
 import hashlib
+import json
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -175,7 +176,15 @@ def expand_sweep(
     total = 0
     for index, row in enumerate(rows):
         config, indices = _apply_row(base, row, index)
-        source = _json_bytes(config).decode()
+        # Replay text must fit the standalone source limit. Keep Unicode
+        # literal here and use canonical escaped bytes only for identities.
+        source = json.dumps(
+            config,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
         if len(source) > 65536:
             raise ValueError(f"rows[{index}] exceeds simulation text limit")
         plan = _resolve_bound(config, indices, binding)

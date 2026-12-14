@@ -1,5 +1,6 @@
 """Stable case identities, resource bounds and standalone replay."""
 
+import hashlib
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -7,13 +8,17 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
+import particula as par
+from particula.execution.archive import read_archive, write_archive
 from particula.recipes import (
     expand_sweep,
     resolve_simulation,
+    run_analysis,
     run_simulation,
     save_aerosol,
     sweep_schema,
 )
+from particula.recipes.tests.analysis_test import request_for
 from particula.recipes.tests.isothermal_test import WATER, water_box
 from particula.recipes.tests.simulation_test import RECIPE
 
@@ -173,3 +178,85 @@ def test_optional_schema():
     check.validate(brownian())
     for matrix in invalid():
         assert not check.is_valid(matrix)
+
+
+def test_unicode_replay_and_pinned_histogram(tmp_path):
+    """Keep Unicode replay compact while preserving canonical hash bytes."""
+    names = ["𝑁" * 120 + str(i) for i in range(63)] + ["water"]
+    state = water_box()
+    box = par.Aerosol(
+        particles=state.particles,
+        gas=par.gas.GasData(
+            name=names,
+            molar_mass=np.array([0.029] * 63 + [0.01801528]),
+            concentration=np.array(
+                [[0.01] * 63 + [state.gas.concentration[0, 1]]]
+            ),
+            partitioning=np.array([False] * 63 + [True]),
+        ),
+        environment=par.gas.EnvironmentData(
+            [298.15], [101325.0], [[0.0] * 63 + [1.02]]
+        ),
+    )
+    binding = tmp_path / "input"
+    save_aerosol(box, binding)
+    base = json.loads(WATER)
+    base["processes"][0]["parameters"].update(
+        gas_names=names, water_gas_index=63
+    )
+    base["integration"]["steps"] = 1
+    matrix = json.loads(MATRIX)
+    matrix.update(
+        base=base, rows=[dict(time_step=1e-4, time_step_units="s", steps=1)]
+    )
+    source = json.dumps(base, ensure_ascii=False).encode()
+    sweep = json.dumps(matrix, ensure_ascii=False).encode()
+    assert max(len(source), len(sweep)) < 65536
+    direct = tmp_path / "direct"
+    expected = run_simulation(source, aerosol=binding, output=direct)
+    canonical = json.dumps(
+        expected.metadata["configuration"],
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+    assert len(canonical) > 65536
+    digest = hashlib.sha256(canonical).hexdigest()
+    assert digest == expected.metadata["source_identity"]["simulation_sha256"]
+
+    (case,) = expand_sweep(sweep, aerosol=binding).cases
+    assert case.simulation_sha256 == digest
+    assert names[0] in case.recipe_json
+    replay = tmp_path / "replay"
+    actual = run_simulation(
+        case.recipe_json.encode(),
+        aerosol=binding,
+        output=replay,
+        expected_sha256=digest,
+    )
+    assert actual.metadata == expected.metadata
+    for name, values in expected.arrays.items():
+        np.testing.assert_array_equal(actual.arrays[name], values)
+    for parent in (direct, replay):
+        hist = run_analysis(request_for(parent, time_row=1), parent=parent)
+        assert hist.number_density_m3 == (3e9, 7e9)
+
+    # Equivalent ASCII-escaped *external* documents are still too large.
+    with pytest.raises(ValueError, match="65536"):
+        resolve_simulation(json.dumps(base), aerosol=binding)
+    with pytest.raises(ValueError, match="65536"):
+        expand_sweep(json.dumps(matrix).encode(), aerosol=binding)
+    with pytest.raises(ValueError, match="65536"):
+        run_analysis(
+            request_for(direct, time_row=1).ljust(65537), parent=direct
+        )
+
+    # A matching digest cannot authorize invalid archived process settings.
+    meta, arrays, _ = read_archive(direct, kind="analysis")
+    config = meta["configuration"]
+    config["processes"][0]["parameters"]["update_gases"] = False
+    meta["source_identity"]["simulation_sha256"] = hashlib.sha256(
+        json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    write_archive(direct, kind="analysis", metadata=meta, arrays=arrays)
+    with pytest.raises(ValueError, match="update_gases"):
+        run_analysis(request_for(direct, time_row=1), parent=direct)
