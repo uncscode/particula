@@ -436,3 +436,62 @@ def test_worker_parent_reservation(records, monkeypatch, change):
         == 74
     )
     assert record.read_bytes() != original
+
+
+@pytest.mark.parametrize("persist", [False, True])
+def test_marker_unlink_failure(records, monkeypatch, persist):
+    """A transient journal cleanup error must not strand a published file."""
+    import errno
+
+    _, attempt, manifest, store = records
+    args = {"only": ["sample.png"]}
+    if persist:
+        args["to"] = store
+    source = _results.local_source(attempt / "work")
+    unlink = Path.unlink
+
+    def deny_marker(path, *args, **kwargs):
+        if path.name.startswith("publish-"):
+            raise OSError(errno.EIO, "temporary removal failure")
+        unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", deny_marker)
+        failed = _results.transfer(
+            attempt, manifest, "ssh_at_completion", source, args
+        )
+    assert failed["transfer_error"] == "local_io"
+    (marker,) = attempt.glob("publish-*.json")
+    folder = (
+        store / manifest["run_id"] if persist else attempt.parents[1] / "copies"
+    ) / attempt.name
+    dest = folder / "sample.png"
+    assert dest.stat().st_nlink == 1 and dest.read_bytes() == b"\x89PNG"
+    original = dest.stat().st_ino
+    scratch = folder.parent / json.loads(marker.read_bytes())["scratch"]
+    assert scratch.is_dir()
+    if not persist:
+        # Older clients cleaned the directory even if the marker survived.
+        scratch.rmdir()
+
+    def offline(*_):
+        pytest.fail("unexpected re-transfer")
+
+    def retry():
+        return _results.transfer(attempt, manifest, "released", offline, args)
+
+    other = store / "unrelated"
+    other.hardlink_to(dest)
+    assert retry()["transfer_error"] == "conflict"
+    assert other.samefile(dest) and marker.exists()
+    other.unlink()
+    dest.write_bytes(b"fake")
+    assert retry()["transfer_error"] == "conflict"
+    assert dest.read_bytes() == b"fake" and marker.exists()
+    dest.write_bytes(b"\x89PNG")
+    for _ in range(2):
+        result = retry()
+        assert result["verified"] == ["sample.png"], result
+        assert result["locations"][0]["durable" if persist else "downloaded"]
+        assert dest.stat().st_ino == original and not marker.exists()
+        assert not scratch.exists()

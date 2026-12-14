@@ -186,55 +186,69 @@ def _link(dest: Path, item: dict, staged: Path) -> None:
     staged.unlink()
 
 
-def _resume_link(attempt: Path, dest: Path, item: dict) -> None:
-    """Resume a verified no-clobber publication on either side of link()."""
-    prefix = _prefix(dest, item)
-    for pending in attempt.iterdir():
-        if not pending.name.startswith(prefix) or pending.suffix != ".json":
-            continue
-        scratch = dest.parent.parent / name(read(pending)["scratch"])
+def _resume_link(pending: Path, dest: Path, item: dict) -> None:
+    """Check the destination independently once the staged link is gone."""
+    scratch = dest.parent.parent / name(read(pending)["scratch"])
+    require(scratch.name.startswith("particula-"), "Invalid staging directory")
+    staged = scratch / dest.name
+    if not present(scratch) or not present(directory(scratch) / dest.name):
+        # TemporaryDirectory may already have cleaned up. An equal winner
+        # of a no-clobber race can also have a different inode from ours.
         require(
-            scratch.name.startswith("particula-"), "Invalid staging directory"
-        )
-        staged = directory(scratch) / dest.name
-        exists = present(staged)
-        require(
-            pending
-            == _pending(
-                attempt, dest, item, scratch, staged if exists else dest
-            ),
-            "Unrelated publication",
+            present(dest) and _matches(dest, item),
+            "Conflicting copy",
             "conflict",
         )
-        if exists:
-            if present(dest):
-                require(
-                    regular(dest).samefile(staged)
-                    and _matches(dest, item, links=2),
-                    "Conflicting copy",
-                    "conflict",
-                )
-                staged.unlink()
-            else:
-                require(
-                    _matches(staged, item), "Changed staging file", "integrity"
-                )
-                _link(dest, item, staged)
-        require(_matches(dest, item), "Conflicting copy", "conflict")
-        # An interruption after removing the marker can leave only an
-        # empty sibling. Never scan or remove unrecorded directories.
         pending.unlink()
-        scratch.rmdir()
+        if present(scratch) and pending == _pending(
+            pending.parent, dest, item, scratch, dest
+        ):
+            scratch.rmdir()
+        return
+
+    require(
+        pending == _pending(pending.parent, dest, item, scratch, staged),
+        "Unrelated publication",
+        "conflict",
+    )
+    if present(dest) and regular(dest).samefile(staged):
+        require(_matches(dest, item, links=2), "Conflicting copy", "conflict")
+        staged.unlink()
+    else:
+        require(_matches(staged, item), "Changed staging file", "integrity")
+        _link(dest, item, staged)
+    require(_matches(dest, item), "Conflicting copy", "conflict")
+    pending.unlink()
+    scratch.rmdir()
 
 
 def _publish(
-    attempt: Path, folder: Path, item: dict, receive: Receiver, overwrite: bool
+    attempt: Path,
+    folder: Path,
+    item: dict,
+    receive: Receiver,
+    overwrite: bool,
+    archive: Path | None = None,
 ) -> None:
     """An interrupted or corrupt transfer cannot replace existing bytes."""
     _check(attempt, folder)
     filename = name(item["path"])
     dest = folder / filename
-    _resume_link(attempt, dest, item)
+    prefix = _prefix(dest, item)
+    journals = [
+        p
+        for p in attempt.iterdir()
+        if p.name.startswith(prefix)
+        and re.fullmatch(r"[0-9a-f]{64}\.json", p.name[len(prefix) :])
+    ]
+    if archive is not None:
+        # Reuse bypasses receive(), so verify the explicitly selected source
+        # before publishing any staged bytes or accepting an existing file.
+        if journals or present(dest):
+            require(_matches(archive, item), "Changed stored copy", "integrity")
+        receive = local_source(archive.parent)
+    for pending in journals:
+        _resume_link(pending, dest, item)
     if present(dest):
         if _matches(dest, item):
             return
@@ -254,10 +268,15 @@ def _publish(
         "Separate copy mount",
         "identity",
     )
-    with TemporaryDirectory(
-        dir=folder.parent, prefix="particula-", ignore_cleanup_errors=True
-    ) as scratch:
-        staged = Path(scratch) / filename
+    temporary = TemporaryDirectory(
+        dir=folder.parent,
+        prefix="particula-",
+        ignore_cleanup_errors=True,
+        delete=False,
+    )
+    marker = None
+    try:
+        staged = Path(temporary.name) / filename
         receive(filename, staged)
         _check(attempt, folder)
         require(_matches(staged, item), "Wrong size or SHA-256", "integrity")
@@ -265,12 +284,14 @@ def _publish(
         if overwrite:
             staged.replace(dest)
         else:
-            pending = _pending(attempt, dest, item, staged.parent, staged)
-            write(pending, {"scratch": staged.parent.name})
-            try:
-                _link(dest, item, staged)
-            finally:
-                pending.unlink(missing_ok=True)
+            marker = _pending(attempt, dest, item, staged.parent, staged)
+            write(marker, {"scratch": staged.parent.name})
+            _link(dest, item, staged)
+    finally:
+        # If marker removal fails, leave its staging directory for retry.
+        if marker is not None:
+            marker.unlink(missing_ok=True)
+        temporary.cleanup()
     _check(attempt, folder)
     require(_matches(dest, item), "Published copy changed", "integrity")
 
@@ -283,9 +304,7 @@ def _folder(root: Path, run_id: str, attempt: str, *, create: bool) -> Path:
     return directory(root)
 
 
-def _from_store(
-    store: Path, attempt: Path, item: dict, manifest: dict
-) -> Receiver:
+def _from_store(store: Path, attempt: Path, item: dict, manifest: dict) -> Path:
     saved = read(_record(attempt, item))
     require(
         digest(saved["file"]) == digest(item)
@@ -304,11 +323,7 @@ def _from_store(
     filename = name(item["path"])
     archived = regular(source / filename)
     require(archived.stat().st_nlink == 1, "Linked stored copy", "integrity")
-    # New transfers verify the actual staged bytes after the capacity check.
-    # A matching download skips transfer, so check its explicit source here.
-    if present(_copies(attempt) / filename):
-        require(_matches(archived, item), "Changed stored copy", "integrity")
-    return local_source(source)
+    return archived
 
 
 def local_source(folder: Path) -> Receiver:
@@ -353,12 +368,12 @@ def transfer(
         for item in manifest["files"]:
             if item["path"] not in only:
                 continue
-            sender = receive
+            archive = None
             if "from_store" in args:
-                sender = _from_store(
+                archive = _from_store(
                     _store(args["from_store"], attempt), attempt, item, manifest
                 )
-            _publish(attempt, folder, item, sender, overwrite)
+            _publish(attempt, folder, item, receive, overwrite, archive)
             if store:
                 write(
                     _record(attempt, item),

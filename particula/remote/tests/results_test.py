@@ -393,6 +393,9 @@ def stop(here):
 
 def publish(dest, src):
     stop("before-link")
+    if point == "competing":
+        dest.write_bytes(src.read_bytes())
+        assert not dest.samefile(src)
     link(dest, src)
     stop("after-link")
 
@@ -400,6 +403,7 @@ def remove(path, *args, **kwargs):
     unlink(path, *args, **kwargs)
     if path.name == "bins.json":
         stop("after-stage")
+        stop("competing")
     if path.name.startswith("publish-"):
         stop("after-marker")
 
@@ -452,6 +456,7 @@ def test_selective_then_full_after_exit(client, script, monkeypatch):
         "before-link",
         "after-link",
         "after-stage",
+        "competing",
         "after-marker",
     ):
         transfers.clear()
@@ -459,6 +464,11 @@ def test_selective_then_full_after_exit(client, script, monkeypatch):
         sibling = copies.parent / "particula-unrelated"
         sibling.mkdir()
         fresh = ComputeClient(client.root)
+        incumbent = (
+            (copies / "bins.json").stat().st_ino
+            if point == "competing"
+            else None
+        )
         selective = fresh.request("fetch", **ids, only=["bins.json"])
         assert selective["ok"] and selective["result"]["verified"] == [
             "bins.json"
@@ -466,6 +476,8 @@ def test_selective_then_full_after_exit(client, script, monkeypatch):
         full = ComputeClient(client.root).request("fetch", **ids)
         assert full["ok"], (point, full)
         assert _ids(full["result"]) == ids
+        if incumbent is not None:
+            assert (copies / "bins.json").stat().st_ino == incumbent
         for key in ("plan_sha256", "request_sha256"):
             assert full["result"][key] == child[key]
         assert transfers == (
@@ -666,3 +678,35 @@ def test_persisted_after_output_loss(client, script, target, request):
     work.write_bytes(original)
     assert fresh.request("fetch", **ids)["ok"]
     assert (copies / "other.txt").read_bytes() == b"second"
+
+
+def test_pending_archive_recheck(client, script, monkeypatch):
+    """Verify the explicit archive before reusing a staged download."""
+    from particula.remote import _results
+
+    source = script.parent / "files/scale.py"
+    source.write_text(
+        'from pathlib import Path\nPath("bins.json").write_bytes(b"[1]")\n'
+    )
+    _edit(script, entry_point=spec(source, "python"), outputs=["bins.json"])
+    ids = _ids(_job(client, script))
+    store = script.parent / "archive"
+    store.mkdir()
+    assert client.request("persist", **ids, to=store)["ok"]
+    args = {**ids, "from_store": str(store)}
+    _crash_fetch(client.root, args, "before-link")
+    archive = store / ids["run_id"] / ids["attempt"] / "bins.json"
+    dest = client.root / ids["run_id"] / "copies" / ids["attempt"] / "bins.json"
+    archive.write_bytes(b"[2]")
+    monkeypatch.setattr(
+        _results.shutil,
+        "copyfile",
+        lambda *_: pytest.fail("unexpected re-transfer"),
+    )
+    fresh = ComputeClient(client.root)
+    denied = fresh.request("fetch", **args)
+    assert not denied["ok"] and denied["error"]["code"] == "integrity", denied
+    assert not dest.exists()
+    archive.write_bytes(b"[1]")
+    assert fresh.request("fetch", **args)["ok"]
+    assert dest.read_bytes() == b"[1]"
