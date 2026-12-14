@@ -161,14 +161,10 @@ def _subst_store(alias: str, root: str) -> bool:
     mapped = base + source[1:]
     if (
         not base
-        or len(mapped) != len(bound)
-        or not all(
-            _windows_name_equal(a, b)
-            for a, b in zip(mapped, bound, strict=True)
-        )
         or not re.fullmatch(
             r"\\Device\\HarddiskVolume[0-9]+", _dos_device(bound[0][:2]) or ""
         )
+        or not _windows_store_spelling(root, bound, mapped)
     ):
         return False
     # Never descend through an unchecked junction, even if it would point
