@@ -32,9 +32,7 @@ _UNITS = {k: unit for k, (_, unit, _) in _FIELDS.items() if unit}
 _AXES = {k: axes for k, (_, _, axes) in _FIELDS.items()}
 
 
-def _metadata(names, slots):
-    if type(slots) is not int or not 4 <= slots <= 1024:
-        raise ValueError("aerosol.slot requires 4 to 1024 bins")
+def _check_names(names):
     if (
         not isinstance(names, list)
         or not 1 <= len(names) <= 128
@@ -45,6 +43,12 @@ def _metadata(names, slots):
         or len(set(names)) != len(names)
     ):
         raise ValueError("aerosol.gas_names requires unique ordered names")
+
+
+def _metadata(names, slots):
+    if type(slots) is not int or not 4 <= slots <= 1024:
+        raise ValueError("aerosol.slot requires 4 to 1024 bins")
+    _check_names(names)
     return {
         "schema_version": "1",
         "distribution_type": "discrete",

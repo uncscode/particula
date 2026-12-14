@@ -4890,9 +4890,10 @@
     },
     {
       "source": "docs/guide/getting-started/simulation-recipes.md",
-      "title": "Run a Brownian simulation from a recipe",
+      "title": "Run native CPU simulations from recipes",
       "topic": "cpu",
       "also": [
+        "condensation",
         "brownian-binned"
       ],
       "role": "Guide",
