@@ -237,9 +237,12 @@ def _check_windows_compute(work, store, ref):
     if os.name != "nt":
         return
 
+    from particula.remote import _local, _plan
     from particula.remote._records import ComputeError, directory
 
     _check_store_case(store, ref)
+    # Avoid introducing a second alias from a short TEMP directory name.
+    work = work.resolve(strict=True)
     target = work / "target"
     target.mkdir()
     link = work / "alias"
@@ -249,6 +252,11 @@ def _check_windows_compute(work, store, ref):
     )
     if not link.is_junction() or not link.samefile(target):
         raise RuntimeError("Could not create Windows junction")
+    if not _local._legacy_windows_store(
+        _plan.identity(link.readlink()),
+        _plan.identity(_plan.resolve_store(link)),
+    ):
+        raise RuntimeError("Lost the Windows junction target spelling")
     try:
         directory(link)
     except ComputeError:
