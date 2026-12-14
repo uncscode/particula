@@ -140,10 +140,13 @@ reject `case/files` itself and any directory inside it, even through a symlink.
 If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
 
-If the store moves or a symlink redirects it, an `identity` error can
-leave the outcome unknown. Restore the original directory at its original
-resolved path before checking the reservation. Keep any returned run and
-attempt IDs.
+If a directory moves or a symlink redirects the workspace, keep any
+returned run and attempt IDs. Restore the original directory at its
+original resolved path before checking the reservation. If the supervisor
+has stopped because the redirection prevented publication, restoring the
+path lets you inspect the reservation. It cannot complete that abandoned
+attempt or enable `outputs` or `fetch`. Inspect the files manually and
+follow the rerun guidance below. A still-running attempt can finish normally.
 
 After Ctrl+C or a lost response, look up your submission ID in a new process.
 If a reservation exists, replace `RUN` and `ID` with the returned `run_id`
@@ -307,5 +310,6 @@ installed recipe catalog and schema. `estimate` returns the offline plan.
 `runs` lists retained local references. Authenticated validation, upload,
 queues, sessions, analysis jobs, cancellation, retry, reconciliation,
 persistence and release return `unsupported`. For versioned example
-responses, read `tests/fixtures/v1/responses.json` under the installed
-`particula.remote` package. Angle brackets mark variable fields.
+responses and errors, read `tests/fixtures/v1/responses.json` and
+`tests/fixtures/v1/errors.json` under the installed `particula.remote`
+package. Angle brackets mark variable fields.

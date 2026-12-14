@@ -602,9 +602,142 @@ def test_double_root_store(script, monkeypatch, legacy):
         assert _submit(client, script) == ref
 
 
-@pytest.mark.parametrize("stage", ["exit", "failed", "timeout", "verified"])
-def test_redirect_during_submission(client, script, monkeypatch, stage):
-    """Never publish through a redirected endpoint, even after failure."""
+@pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
+@pytest.mark.parametrize("state", ["unknown", "failed"])
+def test_legacy_double_root_recovery(client, script, monkeypatch, state):
+    """Read an older reservation without rebinding or relaunching it."""
+    from particula.remote import ComputeClient
+
+    root = client.root
+    doubled = "/" + str(root)
+    legacy = {**_plan.identity(root), "endpoint": doubled}
+
+    def interrupted(*args):
+        if state == "unknown":
+            raise KeyboardInterrupt
+        return 1
+
+    # Older resolvers kept the double slash in both approval and status.
+    with monkeypatch.context() as old:
+        old.setattr(_plan, "identity", lambda _: legacy)
+        old.setattr(_local, "_preflight", lambda *_: None)
+        old.setattr(_local, "_launch", interrupted)
+        original = approval(client, script)
+        if state == "unknown":
+            with pytest.raises(KeyboardInterrupt):
+                _submit(client, script)
+        else:
+            assert _submit(client, script)["error"] == "runner_failed"
+
+    def snapshot():
+        return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    before = snapshot()
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    key = {"submission_id": "private-001"}
+    current = approval(client, script)
+    assert current != original
+    for bound in (client, ComputeClient(doubled)):
+        ref = bound.request("lookup", **key)["result"]
+        assert ref["plan_sha256"] == original
+        assert bound.request("runs")["result"]["runs"] == [ref]
+        status = bound.request("status", **_ids(ref))["result"]
+        assert status["identity"] == legacy and status["state"] == state
+        for approved in (original, current):
+            reply = bound.request(
+                "submit", job=script, plan_sha256=approved, trust_script=True
+            )
+            error = "unknown" if state == "unknown" else "runner_failed"
+            assert not reply["ok"] and reply["error"]["code"] == error
+            assert reply["result"] == {**ref, "state": state, "error": error}
+    assert snapshot() == before
+    for module, func in ((_plan, "_owner"), (_plan.platform, "node")):
+        with monkeypatch.context() as changed:
+            changed.setattr(module, func, lambda: "other")
+            assert (
+                client.request("lookup", **key)["error"]["code"] == "identity"
+            )
+    moved = root.rename(root.with_name("moved"))
+    root.symlink_to(moved, target_is_directory=True)
+    for bound in (client, ComputeClient(doubled)):
+        assert bound.request("lookup", **key)["error"]["code"] == "identity"
+
+
+def _redirect_submission(monkeypatch, stage, level, root):
+    """Replace one directory at a specific boundary of a real submission."""
+    launch = _local._launch
+    verify = _local.verify
+    isolated = _local._isolated
+    links = []
+
+    def redirect(attempt):
+        folder = {
+            "root": root,
+            "run": attempt.parents[1],
+            "attempts": attempt.parent,
+            "attempt": attempt,
+            "work": attempt / "work",
+        }[level]
+        # Move verified data outside the store. For the child cases only
+        # a literal workspace component changes under the run.
+        parent = root.parent if stage == "verified" else folder.parent
+        moved = folder.rename(parent / ("archived-" + level))
+        folder.symlink_to(moved, target_is_directory=True)
+        links.append((folder, moved))
+
+    def around_launch(run, attempt, trusted):
+        if stage == "launch":
+            redirect(attempt)
+        code = launch(run, attempt, trusted)
+        if stage in ("exit", "failed", "timeout"):
+            assert code == (7 if stage == "failed" else 0)
+            redirect(attempt)
+        if stage == "timeout":
+            raise subprocess.TimeoutExpired("script", 1)
+        return code
+
+    def before_child(run, action, *args, **options):
+        # Redirect after the parent has checked and opened the log.
+        if "cwd" in options and (
+            (stage == "child" and action.startswith("main("))
+            or (stage == "finalizer" and action.startswith("finalize_script("))
+        ):
+            redirect(options["cwd"].parent)
+        return isolated(run, action, *args, **options)
+
+    def after_verify(run, attempt):
+        outputs = verify(run, attempt)
+        if stage == "verified":
+            redirect(attempt)
+        return outputs
+
+    monkeypatch.setattr(_local, "_launch", around_launch)
+    monkeypatch.setattr(_local, "_isolated", before_child)
+    monkeypatch.setattr(_local, "verify", after_verify)
+    return links
+
+
+@pytest.mark.parametrize(
+    ("stage", "level"),
+    [
+        ("exit", "root"),
+        ("failed", "root"),
+        ("timeout", "root"),
+        ("verified", "root"),
+        ("verified", "run"),
+        ("verified", "attempts"),
+        ("verified", "attempt"),
+        ("failed", "attempt"),
+        ("timeout", "attempts"),
+        ("launch", "attempts"),
+        ("launch", "work"),
+        ("child", "attempts"),
+        ("child", "work"),
+        ("finalizer", "work"),
+    ],
+)
+def test_redirect_during_submission(client, script, monkeypatch, stage, level):
+    """Never launch or publish through a redirected workspace."""
     if stage == "failed":
         source = script.parent / "files/scale.py"
         source.write_text(source.read_text() + "\nraise SystemExit(7)\n")
@@ -612,31 +745,7 @@ def test_redirect_during_submission(client, script, monkeypatch, stage):
         job["entry_point"] = spec(source, "python")
         script.write_text(json.dumps(job))
     root = client.root
-    moved = root.with_name("moved")
-    launch = _local._launch
-    verify = _local.verify
-
-    def redirect():
-        root.rename(moved)
-        root.symlink_to(moved, target_is_directory=True)
-
-    def after_launch(run, attempt, trusted):
-        code = launch(run, attempt, trusted)
-        assert code == (7 if stage == "failed" else 0)
-        if stage != "verified":
-            redirect()
-        if stage == "timeout":
-            raise subprocess.TimeoutExpired("script", 1)
-        return code
-
-    def after_verify(run, attempt):
-        outputs = verify(run, attempt)
-        if stage == "verified":
-            redirect()
-        return outputs
-
-    monkeypatch.setattr(_local, "_launch", after_launch)
-    monkeypatch.setattr(_local, "verify", after_verify)
+    links = _redirect_submission(monkeypatch, stage, level, root)
     options = dict(
         job=script, trust_script=True, plan_sha256=approval(client, script)
     )
@@ -644,8 +753,17 @@ def test_redirect_during_submission(client, script, monkeypatch, stage):
     assert not reply["ok"] and reply["error"]["code"] == "identity"
     ref = reply["result"]
     assert ref["state"] == "unknown"
-    path = moved / ref["run_id"]
-    attempt = path / "attempts" / ref["attempt"]
+    [(folder, moved)] = links
+    folder.unlink()
+    moved.rename(folder)
+    path = root / ref["run_id"]
+    attempt = _attempt(client, ref)
+    if stage == "launch":
+        assert not (attempt / "log.txt").exists()
+    if stage in ("launch", "child"):
+        assert not (attempt / "work/result.txt").exists()
+    if stage == "finalizer":
+        assert (attempt / "work/result.txt").read_bytes() == b"10.0"
     assert not (path / "copies.json").exists()
     for name in ("receipt.json", "outputs.json"):
         assert (attempt / name).exists() == (stage == "verified")
@@ -653,8 +771,6 @@ def test_redirect_during_submission(client, script, monkeypatch, stage):
         json.loads((attempt / "status.json").read_bytes())["state"] == "unknown"
     )
 
-    root.unlink()
-    moved.rename(root)
     monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     ids = _ids(ref)
     assert (
@@ -662,6 +778,10 @@ def test_redirect_during_submission(client, script, monkeypatch, stage):
         == ids
     )
     assert client.request("status", **ids)["result"]["state"] == "unknown"
+    for operation in ("outputs", "fetch"):
+        assert (
+            client.request(operation, **ids)["error"]["code"] == "unavailable"
+        )
     duplicate = client.request("submit", **options)
     assert not duplicate["ok"] and duplicate["error"]["code"] == "unknown"
     assert _ids(duplicate["result"]) == ids
