@@ -1,6 +1,7 @@
 """Re-qualify locally rehashed archives against the approved scientific input."""
 
 import json
+import zipfile
 from copy import deepcopy
 
 import numpy as np
@@ -11,7 +12,7 @@ from particula.execution.archive import write_archive
 from particula.remote import _evidence
 from particula.remote._records import read, write
 from particula.remote.tests.conftest import spec
-from particula.remote.tests.local_test import _attempt, _ids, _submit
+from particula.remote.tests.local_test import _attempt, _cli, _ids, _submit
 
 
 def _republish(client, ref):
@@ -182,6 +183,11 @@ def test_safe_diagnostics(client, recipe, section, field, value, code):
     assert not client.root.exists()
 
 
+_STREAM_FAULTS = ["deflate", "lzma"]
+if hasattr(zipfile, "ZIP_ZSTANDARD"):
+    _STREAM_FAULTS.append("zstd")
+
+
 def _damage_archive(path, fault):
     from zipfile import ZIP_DEFLATED, ZIP_LZMA, ZipFile
 
@@ -193,18 +199,27 @@ def _damage_archive(path, fault):
             manifest = json.loads(archive.read(member))
         with ZipFile(path, "w") as archive:
             archive.writestr(member, json.dumps({**manifest, "arrays": []}))
-    elif fault == "lzma":
-        lzma = pytest.importorskip("lzma")
+    elif fault in ("lzma", "zstd"):
+        if fault == "lzma":
+            codec = ZIP_LZMA
+            error = pytest.importorskip("lzma").LZMAError
+        else:
+            codec = zipfile.ZIP_ZSTANDARD
+            error = pytest.importorskip("compression.zstd").ZstdError
         with ZipFile(path) as archive:
             payload = archive.read(member)
-        with ZipFile(path, "w", compression=ZIP_LZMA) as archive:
+        with ZipFile(path, "w", compression=codec) as archive:
             archive.writestr(member, payload)
             info = archive.getinfo(member)
         data = bytearray(path.read_bytes())
-        # The ZIP LZMA stream begins with four bytes of version and size.
-        data[info.header_offset + 30 + len(member) + 4] = 255
+        start = info.header_offset + 30 + len(member)
+        if fault == "lzma":
+            # The LZMA stream begins with four bytes of version and size.
+            data[start + 4] = 255
+        else:
+            data[start] ^= 255
         path.write_bytes(data)
-        with pytest.raises(lzma.LZMAError):
+        with pytest.raises(error):
             load_analysis(path)
     elif fault == "deflate":
         with ZipFile(path) as archive:
@@ -223,7 +238,7 @@ def _damage_archive(path, fault):
 
 
 @pytest.mark.parametrize(
-    "fault", ["deflate", "lzma", "encrypted", "method", "version", "manifest"]
+    "fault", [*_STREAM_FAULTS, "encrypted", "method", "version", "manifest"]
 )
 def test_malformed_history_recovery(client, recipe, fault):
     """Fresh hashes cannot qualify an unreadable or malformed analysis."""
@@ -237,9 +252,20 @@ def test_malformed_history_recovery(client, recipe, fault):
         "submit", job=recipe, plan_sha256=ref["plan_sha256"]
     )
     assert duplicate["error"]["code"] == "integrity"
+    if fault == "zstd":
+        result = _cli(
+            client.root,
+            "status",
+            "--run-id",
+            ref["run_id"],
+            "--attempt",
+            ref["attempt"],
+        )
+        assert result.returncode != 0 and not result.stderr
+        assert json.loads(result.stdout)["error"]["code"] == "integrity"
 
 
-@pytest.mark.parametrize("fault", ["deflate", "lzma"])
+@pytest.mark.parametrize("fault", _STREAM_FAULTS)
 def test_malformed_history_supervision(client, recipe, monkeypatch, fault):
     """A zero-exit child with a corrupt stream fails supervision."""
     from particula.remote import _local
@@ -266,8 +292,6 @@ def test_malformed_history_supervision(client, recipe, monkeypatch, fault):
 
 def test_missing_lzma_codec(client, recipe, monkeypatch):
     """An unavailable optional ZIP decoder is a local integrity failure."""
-    import zipfile
-
     from particula.recipes.tests.aerosol_test import _change_encoding
 
     ref = _submit(client, recipe)
@@ -286,3 +310,59 @@ def test_unrelated_runtime_error(monkeypatch, tmp_path):
     monkeypatch.setattr(_evidence, "load_analysis", error)
     with pytest.raises(RuntimeError, match="application failure"):
         _evidence.summary({}, tmp_path)
+
+
+def _deep_json():
+    return (
+        b'{"schema_version":"1","files":' + b"[" * 20000 + b"]" * 20000 + b"}"
+    )
+
+
+def test_deep_manifest_supervision(client, recipe, monkeypatch):
+    """Malformed evidence after zero exit must leave a durable failure."""
+    from particula.remote import _local
+
+    launch = _local._launch
+
+    def damaged(run, attempt, trusted):
+        code = launch(run, attempt, trusted)
+        assert code == 0
+        (attempt / "outputs.json").write_bytes(_deep_json())
+        return code
+
+    monkeypatch.setattr(_local, "_launch", damaged)
+    plan = client.request("plan", job=recipe)["result"]
+    reply = client.request(
+        "submit", job=recipe, plan_sha256=plan["plan_sha256"]
+    )
+    assert not reply["ok"] and reply["error"]["code"] == "integrity"
+    ref = reply["result"]
+    assert ref["state"] == "failed"
+    retained = client.request("lookup", submission_id="brownian-001")["result"]
+    assert _ids(retained) == _ids(ref)
+    status = client.request("status", **_ids(retained))["result"]
+    assert status["state"] == "failed" and status["error"] == "integrity"
+    assert status["exit_status"] == 0
+
+
+@pytest.mark.parametrize(
+    "record", ["outputs.json", "receipt.json", "work/summary.json"]
+)
+def test_deep_json_readback(client, recipe, record):
+    """Excessive nesting in a retained record is an integrity failure."""
+    ref = _submit(client, recipe)
+    (_attempt(client, ref) / record).write_bytes(_deep_json())
+    if record == "work/summary.json":
+        # Refresh hashes so verification reaches the summary JSON itself.
+        _republish(client, ref)
+    for operation in ("status", "outputs", "fetch"):
+        reply = client.request(operation, **_ids(ref))
+        assert not reply["ok"] and reply["error"]["code"] == "integrity"
+
+
+def test_deep_job_json(client, recipe):
+    """Malformed submissions still fail before reservation as invalid."""
+    recipe.write_bytes(_deep_json())
+    reply = client.request("submit", job=recipe, plan_sha256="unused")
+    assert not reply["ok"] and reply["error"]["code"] == "invalid"
+    assert "result" not in reply and not client.root.exists()

@@ -166,11 +166,12 @@ assert history.arrays["time"].tolist() == list(range(11))
 assert history.metadata["source_identity"]["simulation_sha256"] == ref["scientific_sha256"]
 ```
 
-Repeating the same request with matching files returns the retained attempt,
-even if the local runtime has changed. You may use its original approval or
-a freshly reviewed plan for that same request. Neither launches it again.
-Scripts still require explicit trust. A changed request needs a fresh
-submission ID and approval.
+Repeating the same request with matching files returns the retained attempt
+without launching it again. You can use the original approval or a freshly
+reviewed plan. A fresh script plan requires the current runtime to match the
+unchanged version pins. If versions have drifted, use `lookup` or repeat the
+original request with its original approval, matching files and explicit
+script trust. A changed request needs a fresh submission ID and approval.
 
 A rejection before reservation, such as a stale plan or missing script
 trust, returns a structured error without creating an attempt. Correct the
@@ -217,8 +218,9 @@ a run also removes its recovery record and duplicate protection.
 
 Only run code you have reviewed and trust with your OS account. Scripts have
 full account privileges. Keep credentials and private keys out of files,
-arguments, logs and outputs. The client screens text conservatively for
-credential markers. Even a harmless URL in a comment or the substring
+arguments, logs and outputs. The client screens submission names, arguments,
+source and input text for credential markers. It does not scan logs or output
+contents for secrets. Even a harmless URL in a comment or the substring
 `token` in a variable name can cause rejection. The runner starts with a
 minimal environment. Compute cannot identify every secret, isolate code
 or constrain descendant processes.

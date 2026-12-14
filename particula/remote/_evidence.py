@@ -1,6 +1,8 @@
 """Reconstruct expected evidence independently of manifest-provided paths."""
 
+import sys
 import zlib
+from contextlib import suppress
 from pathlib import Path
 
 import numpy as np
@@ -29,13 +31,16 @@ _ARCHIVE_ERRORS: tuple[type[Exception], ...] = (
     OverflowError,
     RecursionError,
 )
-try:
+# zipfile reports unavailable optional codecs when opening the member.
+with suppress(ImportError):
     import lzma
-except ImportError:
-    # zipfile reports an unavailable optional codec when opening the member.
-    pass
-else:
+
     _ARCHIVE_ERRORS += (lzma.LZMAError,)
+if sys.version_info >= (3, 14):
+    with suppress(ImportError):
+        from compression import zstd
+
+        _ARCHIVE_ERRORS += (zstd.ZstdError,)
 
 
 def identifiers(run: dict) -> dict:
@@ -201,7 +206,7 @@ def verify(run: dict, attempt: Path) -> dict:
                     "Wrong summary",
                 )
         return expected
-    except (ValueError, OSError, KeyError, TypeError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, RecursionError) as exc:
         raise ComputeError(
             "integrity", "Invalid receipt, manifest or output"
         ) from exc

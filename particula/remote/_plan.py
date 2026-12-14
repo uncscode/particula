@@ -1,12 +1,13 @@
 """Resolve a closed, local-only v1 job before copying or launching it."""
 
 import ctypes
+import errno
 import json
 import os
 import platform
 import re
+import stat
 import sys
-from contextlib import suppress
 from dataclasses import asdict
 from importlib import metadata
 from pathlib import Path
@@ -48,24 +49,35 @@ def resolve_store(root: str | Path) -> Path:
     if _ALLOW_MISSING is not None:
         return Path(os.path.realpath(root, strict=_ALLOW_MISSING))
 
-    # Earlier Python patch versions lack ALLOW_MISSING. Resume strict
-    # resolution after every missing component, including after a "..".
+    # On older patch versions, expand each link before processing any
+    # following "..". A permissive realpath can silently erase a loop.
     path = Path(root).absolute()
     resolved = Path(path.anchor)
-    for part in path.parts[1:]:
+    pending = list(reversed(path.parts[1:]))
+    links_left = 40
+    while pending:
+        part = pending.pop()
         if part == "..":
             resolved = resolved.parent
             continue
         candidate = resolved / part
         try:
-            resolved = Path(os.path.realpath(candidate, strict=True))
+            mode = candidate.lstat().st_mode
         except FileNotFoundError:
-            # A link target may itself contain "missing/../loop". Check
-            # the expanded path before accepting it as a new directory.
-            resolved = Path(os.path.realpath(candidate))
-            if resolved != candidate:
-                with suppress(FileNotFoundError):
-                    resolved.stat()
+            resolved = candidate
+            continue
+        if not stat.S_ISLNK(mode) and not candidate.is_junction():
+            resolved = candidate
+            continue
+        if not links_left:
+            raise OSError(errno.ELOOP, "Too many symbolic links", candidate)
+        links_left -= 1
+        target = candidate.readlink()
+        if target.anchor:
+            resolved = resolved / target.anchor
+            pending.extend(reversed(target.parts[1:]))
+        else:
+            pending.extend(reversed(target.parts))
     return resolved
 
 
