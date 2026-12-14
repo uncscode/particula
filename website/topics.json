@@ -4909,9 +4909,9 @@
     {
       "source": "docs/guide/getting-started/colab-compute.md",
       "title": "Plan and recover a personal Colab run",
-      "topic": "gpu",
+      "topic": "cpu",
       "also": [
-        "cpu"
+        "gpu"
       ],
       "role": "Guide",
       "start_here": false
