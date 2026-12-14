@@ -3,9 +3,9 @@
 Exploits the condensation coupling structure: particles in each box couple only
 through their box's mapped gas species, so ``(1/(gamma*h))*I - J`` is a block
 arrowhead matrix per box with ``N_active`` independent ``V x V`` particle
-blocks and one ``V x V`` gas Schur complement. Solving via batched NumPy
-``linalg.solve`` avoids both finite-difference RHS evaluations and general
-sparse LU fill-in while preserving exact iterative residual refinement.
+blocks and one ``V x V`` gas Schur complement. Reusing the batched particle
+block inverses across stages avoids finite-difference RHS evaluations and
+general sparse LU fill-in while preserving iterative residual refinement.
 """
 
 from __future__ import annotations
@@ -16,7 +16,8 @@ from typing import Any, Callable
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.linalg import lu_factor, lu_solve
+from scipy.linalg import lu_solve
+from scipy.linalg.lapack import dgetrf
 
 from particula.dynamics.condensation._optimized_cpu import (
     _INV_SPHERE,
@@ -162,7 +163,8 @@ def _analytic_box_blocks(  # noqa: C901
     r_unclamped = raw_radius > MIN_PARTICLE_RADIUS_M
     radius = np.maximum(raw_radius, MIN_PARTICLE_RADIUS_M)
     inv_r = 1.0 / radius  # (N,)
-    r_over_3vol = np.where(r_unclamped, radius / (3.0 * total_vol), 0.0)
+    r_over_3vol = np.zeros_like(radius)
+    np.divide(radius, 3.0 * total_vol, out=r_over_3vol, where=r_unclamped)
     # dr_dm[n, c] = (r / (3 * V)) * inv_density[targets[c]]
     dr_dm = r_over_3vol[:, None] * plan.inv_density[targets][None, :]  # (N, V)
 
@@ -448,33 +450,27 @@ def make_cpu_arrowhead_linear_solver(  # noqa: C901
                         )
                     )
                 else:
-                    # Batched V x V solve for A_inv_B: (N, V, V)
-                    b_full = np.zeros_like(a_mat)
-                    b_full[:, diag_idx, diag_idx] = b_diag
-                    try:
-                        a_inv_b_nd = np.asarray(
-                            np.linalg.solve(a_mat, b_full), dtype=np.float64
-                        )
-                    except np.linalg.LinAlgError as err:
-                        raise TrialDomainError(
-                            "singular local condensation block"
-                        ) from err
-                    schur = np.diag(d_diag) - np.einsum(
-                        "nij,njk->ik", c_mat, a_inv_b_nd
-                    )
-                    try:
-                        schur_lu = lu_factor(schur)
-                    except np.linalg.LinAlgError as err:
-                        raise TrialDomainError(
-                            "singular Schur complement"
-                        ) from err
-                    # Pre-invert A_mat once per step for fast solves.
+                    # Reuse each particle inverse for the stages and the
+                    # Schur complement. Right multiplication by the diagonal
+                    # gas coupling B scales the columns of A⁻¹.
                     try:
                         a_inv = np.linalg.inv(a_mat)
                     except np.linalg.LinAlgError as err:
                         raise TrialDomainError(
                             "singular local condensation block"
                         ) from err
+                    a_inv_b_nd = a_inv * b_diag[:, None, :]
+                    schur = np.diag(d_diag) - np.einsum(
+                        "nij,njk->ik", c_mat, a_inv_b_nd
+                    )
+                    # LAPACK reports a zero pivot directly. lu_factor only
+                    # warns, which lets a singular trial reach the solve.
+                    if not np.all(np.isfinite(schur)):
+                        raise TrialDomainError("nonfinite Schur complement")
+                    lu, piv, info = dgetrf(schur)
+                    if info != 0 or not np.all(np.isfinite(lu)):
+                        raise TrialDomainError("singular Schur complement")
+                    schur_lu = (lu, piv)
                     box_factors.append(
                         (
                             lay,

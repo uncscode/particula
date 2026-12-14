@@ -673,41 +673,50 @@ class MassCondensation(_NativeBatchRunnable):
             return statistical_condensation._execute_statistical(
                 self, aerosol, time_step, sub_steps, context, time
             )
-        if (
-            self.algorithm_mode in ("optimized", "mixed_precision")
-            and isinstance(aerosol, Aerosol)
-            and type(self) is MassCondensation
-        ):
+        if self._use_fast_cpu_rates(aerosol):
             from particula.dynamics.condensation._optimized_cpu import (
                 execute_mass_condensation_cpu,
-                supports_fast_cpu_condensation,
-                supports_fast_cpu_staggered,
             )
 
-            if supports_fast_cpu_condensation(
-                self.condensation_strategy, aerosol
-            ):
-                return execute_mass_condensation_cpu(
-                    self,
-                    aerosol,
-                    time_step,
-                    sub_steps,
-                    context=context,
-                    time=time,
-                )
-            if self.algorithm_mode == "mixed_precision" and not (
-                not aerosol.fields.particle_names()
-                and supports_fast_cpu_staggered(self.condensation_strategy)
-            ):
-                raise ValueError(
-                    "algorithm_mode='mixed_precision' requires a standard "
-                    "isothermal, staggered, or latent-heat condensation "
-                    "strategy without surface tables, hybrid activity "
-                    "providers, or particle extension fields"
-                )
+            return execute_mass_condensation_cpu(
+                self,
+                aerosol,
+                time_step,
+                sub_steps,
+                context=context,
+                time=time,
+            )
         return super().execute(
             aerosol, time_step, sub_steps, context=context, time=time
         )
+
+    def _use_fast_cpu_rates(self, aerosol: Aerosol) -> bool:
+        """Apply the same physics and precision checks to rate and execute."""
+        if (
+            self.algorithm_mode not in ("optimized", "mixed_precision")
+            or not isinstance(aerosol, Aerosol)
+            or type(self) is not MassCondensation
+        ):
+            return False
+        from particula.dynamics.condensation._optimized_cpu import (
+            supports_fast_cpu_condensation,
+            supports_fast_cpu_staggered,
+        )
+
+        if supports_fast_cpu_condensation(self.condensation_strategy, aerosol):
+            return True
+        # Staggered steps select their fused sweeps in _execute_box.
+        if self.algorithm_mode == "mixed_precision" and (
+            aerosol.fields.particle_names()
+            or not supports_fast_cpu_staggered(self.condensation_strategy)
+        ):
+            raise ValueError(
+                "algorithm_mode='mixed_precision' requires a standard "
+                "isothermal, staggered, or latent-heat condensation "
+                "strategy with supported pressure, activity, and surface "
+                "laws and no particle extension fields"
+            )
+        return False
 
     def rate(self, aerosol):
         """Get material mass-rate contributions by box and particle row.
@@ -734,20 +743,12 @@ class MassCondensation(_NativeBatchRunnable):
                 self, aerosol
             )
             return layout.get_row_rates(super().rate(physical))
-        if (
-            self.algorithm_mode in ("optimized", "mixed_precision")
-            and isinstance(aerosol, Aerosol)
-            and type(self) is MassCondensation
-        ):
+        if self._use_fast_cpu_rates(aerosol):
             from particula.dynamics.condensation._optimized_cpu import (
                 rate_mass_condensation_cpu,
-                supports_fast_cpu_condensation,
             )
 
-            if supports_fast_cpu_condensation(
-                self.condensation_strategy, aerosol
-            ):
-                return rate_mass_condensation_cpu(self, aerosol)
+            return rate_mass_condensation_cpu(self, aerosol)
         return super().rate(aerosol)
 
     def _execute_box(

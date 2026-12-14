@@ -872,6 +872,8 @@ def test_empty_box_has_only_diagonal_gas_block(method, n_vol):
     h, gamma = 1e-3, 0.5
     solve, matvec = owner.problem.linear_solver(0, owner.solver.state, h, gamma)
     vector = np.arange(1, owner.solver.state.size + 1, dtype=np.float64)
+    # Exercise the coupled active block as well as the empty gas block.
+    np.testing.assert_allclose(matvec(solve(vector)), vector, rtol=1e-12)
     empty = slice(-n_vol, None)
     np.testing.assert_allclose(
         solve(vector)[empty], vector[empty] * (h * gamma)
@@ -923,6 +925,13 @@ def test_optimized_respects_custom_pressures_and_surface_rows(law):
         strategy, algorithm_mode="reference"
     )
     optimized = par.dynamics.MassCondensation(strategy)
+    mixed = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="mixed_precision"
+    )
+    with pytest.raises(ValueError, match="mixed_precision"):
+        mixed.rate(state)
+    with pytest.raises(ValueError, match="mixed_precision"):
+        mixed.execute(state, 1e-4)
     expected = reference.rate(state)
     if law != "row_tension":
         assert np.all(expected[..., 0] < 0)
@@ -961,3 +970,74 @@ def test_kappa_cpu_ros3_endpoint_jacobian(absent):
     np.testing.assert_allclose(
         (direction - matvec(direction))[0], slope[0], rtol=2e-6, atol=1e-10
     )
+
+
+def test_singular_gas_block_rejects_trial(monkeypatch):
+    """A zero Schur pivot must trigger a retry even with warnings as errors."""
+    from particula.execution import _condensation_cpu_ros3 as ros
+    from particula.execution.ode import TrialDomainError
+
+    state, strategy = _multivapor_fixture(boxes=1, slots=1, n_vol=2)
+    owner = CondensationODE(state, strategy, method="ros3")
+
+    def uncoupled_blocks(*args, **kwargs):
+        # With h * gamma = 1 the first gas diagonal cancels exactly.
+        return np.zeros((1, 2, 2)), np.zeros((1, 2)), np.array([1.0, 0.0])
+
+    monkeypatch.setattr(ros, "_analytic_box_blocks", uncoupled_blocks)
+    with pytest.raises(TrialDomainError, match="singular Schur"):
+        owner.problem.linear_solver(0, owner.solver.state, 2.0, 0.5)
+    solve, matvec = owner.problem.linear_solver(0, owner.solver.state, 1.0, 0.5)
+    rhs = np.ones_like(owner.solver.state)
+    np.testing.assert_allclose(matvec(solve(rhs)), rhs)
+
+
+@pytest.mark.parametrize("slots", [2, 257])
+def test_inventory_overflow_raises_value_error(slots):
+    """Both direct and BLAS reductions follow the native inventory contract."""
+    from particula.dynamics.condensation._optimized_cpu import (
+        _fast_weighted_sum,
+    )
+
+    with pytest.raises(ValueError, match="inventory"):
+        _fast_weighted_sum(
+            np.full(slots, np.finfo(float).max), np.full(slots, 2.0)
+        )
+
+
+@pytest.mark.parametrize("boxes", [1, 4])
+def test_growth_overflow_rejects_before_commit(boxes, monkeypatch):
+    """Finite proposals can still overflow when weighted by number density."""
+    from particula.dynamics.condensation import _optimized_cpu as fast
+
+    state, strategy = _multivapor_fixture(
+        boxes=boxes, slots=4, n_mat=2, n_vol=2
+    )
+    before = detached(state)
+    rates = np.full_like(state.particles.masses, 1e305)
+    monkeypatch.setattr(
+        fast, "evaluate_fast_box_rates", lambda *a, **kw: rates[0]
+    )
+    monkeypatch.setattr(
+        fast, "_evaluate_batched_3d_rates", lambda *a, **kw: rates
+    )
+    with pytest.raises(ValueError, match="inventory"):
+        par.dynamics.MassCondensation(strategy).execute(state, 1.0)
+    np.testing.assert_array_equal(
+        state.particles.masses, before.particles.masses
+    )
+    np.testing.assert_array_equal(
+        state.gas.concentration, before.gas.concentration
+    )
+
+
+def test_zero_volume_trial_uses_clamped_radius_derivative():
+    """The derivative of the clamped radius is zero at vanishing volume."""
+    state, strategy = _multivapor_fixture(boxes=1, slots=2, n_mat=2, n_vol=2)
+    owner = CondensationODE(state, strategy, method="ros3")
+    values = owner.solver.state.copy()
+    values[:2] = 0.0
+    with np.errstate(over="raise", invalid="raise", divide="raise"):
+        solve, matvec = owner.problem.linear_solver(0, values, 1e-3, 0.5)
+        rhs = np.ones_like(values)
+        np.testing.assert_allclose(matvec(solve(rhs)), rhs)
