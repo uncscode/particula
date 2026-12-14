@@ -211,6 +211,82 @@ def _snapshot(folder):
     }
 
 
+@pytest.mark.parametrize(
+    ("stage", "level"),
+    [
+        ("source", "root"),
+        ("source", "run"),
+        ("source", "attempts"),
+        ("source", "attempt"),
+        ("source", "work"),
+        ("staged", "root"),
+        ("staged", "copies"),
+        ("staged", "copy"),
+        ("published", "root"),
+        ("published", "work"),
+        ("published", "copies"),
+        ("published", "copy"),
+    ],
+)
+def test_fetch_redirection(client, script, monkeypatch, stage, level):
+    """A path changed after verification must not receive data or records."""
+    ref = _submit(client, script)
+    attempt = _attempt(client, ref)
+    run = attempt.parents[1]
+    copies = run / "copies"
+    record = run / "copies.json"
+    original = record.read_bytes()
+    clone = client.root.parent / "clone"
+    saved = client.root.parent / "saved"
+    verify = _local.verify
+    verify_copy = _local._verify_copy
+    redirected = []
+
+    def redirect(folder):
+        selected = {
+            "root": client.root,
+            "run": run,
+            "attempts": attempt.parent,
+            "attempt": attempt,
+            "work": attempt / "work",
+            "copies": copies,
+            "copy": folder,
+        }[level]
+        shutil.copytree(selected, clone)
+        selected.rename(saved)
+        selected.symlink_to(clone, target_is_directory=True)
+        redirected.append((selected, _snapshot(clone)))
+
+    def after_source(*args):
+        expected = verify(*args)
+        if stage == "source":
+            redirect(None)
+        return expected
+
+    def after_copy(run, folder, expected):
+        verify_copy(run, folder, expected)
+        if stage == (
+            "published" if folder.name == ref["attempt"] else "staged"
+        ):
+            redirect(folder)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_local, "verify", after_source)
+        patch.setattr(_local, "_verify_copy", after_copy)
+        reply = client.request("fetch", **_ids(ref))
+    [(selected, before)] = redirected
+    assert not reply["ok"] and "result" not in reply
+    assert reply["error"]["code"] == (
+        "integrity" if level in ("copies", "copy") else "identity"
+    )
+    assert _snapshot(clone) == before
+    assert record.read_bytes() == original
+    selected.unlink()
+    saved.rename(selected)
+    assert client.request("fetch", **_ids(ref))["ok"]
+    assert (copies / ref["attempt"] / "result.txt").read_bytes() == b"10.0"
+
+
 def test_concurrent_first_fetch(client, script, monkeypatch):
     """Synchronize the rename so both callers observe an absent copy."""
     ref = _submit(client, script)
