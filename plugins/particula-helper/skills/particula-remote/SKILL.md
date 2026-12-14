@@ -90,10 +90,14 @@ old attempt. Never launch on a stale plan or retry a timeout.
 1. Read the handoff, independent of chat history. Use the same host, local
    account, root and target. Start with `lookup` by submission ID. If missing,
    inspect `runs` in that namespace and flag unknown work and pending cleanup
-   first. Treat records as candidates until matched. An absent, expired,
-   ambiguous or damaged record leaves the outcome unknown. Check the original
+   first. Treat records as candidates until matched. Missing or unusable
+   reservation evidence leaves the outcome unknown. Check the original
    store and outstanding charges with the operator. Never infer permission to
    resubmit, change roots or adopt a similar run.
+   Colab `expired: true` means the attempt deadline has passed. Verified
+   execution can remain known even if the VM and files are gone. Check
+   proof, product locations, authorization and cleanup separately. Never
+   start new work on expired terms.
 2. Match the submission, run and attempt, all three digests and original
    identity against the reservation and handoff. Some replies omit fields.
    Read the workstation reservation under the root at `RUN/compute-run.json`
