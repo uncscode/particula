@@ -176,7 +176,10 @@ def check_store(root: Path, files: Path | None = None) -> None:
             ),
             "Run store must be outside the source files directory",
         )
-    require(current == root, "Local store identity changed", "identity")
+    # WindowsPath folds case even when two spellings name distinct stores.
+    require(
+        str(current) == str(root), "Local store identity changed", "identity"
+    )
 
 
 def _owner() -> str:
