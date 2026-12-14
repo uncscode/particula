@@ -51,8 +51,7 @@ Build a Particula wheel from the selected revision. Resolve and review the
 **complete** binary dependency set on a matching Linux x86-64 CPython 3.12+
 environment. For example, from a clean checkout with a single candidate wheel,
 use the following commands for CPU. Use an empty wheel directory for each
-profile. For the CUDA study use `"$wheel[gpu,plot]"` in the download command
-and include compatible Warp and Matplotlib wheels.
+profile. Prepare the CUDA wheelhouse separately in the manual pilot below.
 
 ```sh
 python -m build --wheel
@@ -98,7 +97,9 @@ Use SHA-256 of the lowercase UTF-8 OAuth email with no newline for
 `owner_sha256`. Treat that fingerprint as private. Set `deadline_unix` to the
 approved UTC epoch second. Allow the entire duration before that instant,
 including setup, the job wall time, export and cleanup. The maximum rate
-times duration in hours must fit the budget. Keep `attach` null for a new
+times duration in hours must fit the budget. Each spending check requires
+the full approved budget to remain available in the account. Allow headroom
+for consumption during setup and execution. Keep `attach` null for a new
 session. To use a separately authorized, existing private session, set it to
 `{"name": "chosen-name", "endpoint": "verified-endpoint"}` using both values
 from the authenticated listing. Its operator handles cleanup.
@@ -126,9 +127,16 @@ in a separate environment on PATH. Inspect `colab version` and
 [command-mode SSH](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/commands/ssh.py),
 [file commands](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/commands/files.py)
 and [identity diagnostic](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/commands/utility.py)
-define the interface. Check the provider's OAuth consent screen, including
+define the interface. The adapter recognizes the pinned CLI’s leading
+[update and notice banners](https://github.com/googlecolab/google-colab-cli/blob/v0.8.1/src/colab_cli/auto_update.py)
+without changing your settings. Unknown listing or usage text blocks
+automatic selection. Check the provider's OAuth consent screen, including
 Drive-related scopes, and SSH key requirements with the operator first.
 Keep authentication in the provider CLI. Never copy credentials to Compute.
+If the default SSH keys are unavailable, set
+`PARTICULA_COLAB_SSH_IDENTITY` on the workstation to the path of an approved
+local identity. Compute passes this path to the CLI's `ssh --identity`.
+Keep key files outside every bundle and remove temporary keys after use.
 
 After approval, use `colab whoami`, `colab usage` and `colab sessions`
 privately. Check the identity, available units, price and absence of other
@@ -153,7 +161,9 @@ Compute saves intent before `colab new`, then binds the unique name to the
 endpoint from a fresh listing after a successful creation reply. It checks
 the reported hardware, Python patch version, ABI, available processors,
 memory and disk. CPU and memory are admission checks, not quotas. The
-isolated environment verifies wheel hashes and runs pip offline. A fresh
+isolated environment verifies wheel hashes, installs only named wheels with
+`--no-index --no-deps`, and runs `pip check`. L4 additionally requires both
+Warp and Matplotlib to import at supported versions. A fresh
 worker checks the input bytes and versions, starts a timed process, and
 publishes completion evidence. The workstation rechecks declared products
 against the manifest, receipt and recipe metadata. For the simulated
@@ -178,8 +188,10 @@ particula-compute outputs --target colab --run-id "$RUN" --attempt "$ATTEMPT"
 ```
 
 Read execution state, retention and cleanup separately. Only
-`verified_local` confirms transfer. A stop failure can leave a successful
-result with possible charges. Keep the store intact. On interruption check
+`verified_local` confirms transfer. Status and repeated submit recheck
+the start, completion, receipt, manifest and data. Damaged evidence changes retention to `unverified` with an integrity
+error. The execution history and cleanup commands remain available.
+A stop failure can leave a successful result with possible charges. Keep the store intact. On interruption check
 the recorded recovery command immediately. These actions contact the provider.
 
 ```sh
@@ -187,7 +199,13 @@ particula-compute reconcile --target colab --run-id "$RUN" --attempt "$ATTEMPT"
 particula-compute release --target colab --run-id "$RUN" --attempt "$ATTEMPT"
 ```
 
-- A timeout or lost reply can leave execution unknown. Reconciliation
+- If staging was interrupted before launch, reconciliation uses the saved
+  binding to release an owned runtime and records a failed attempt.
+- A lost SSH reply can leave execution unknown while the study continues.
+  Without a completion record, do not stop uncertain work early. Check the
+  original attempt with `reconcile` until export completes or the cleanup
+  reserve begins. Run reconciliation at that cutoff even if no receipt
+  arrived. The CLI cannot act while the workstation is offline. Reconciliation
   discovers the original assignment first and can recover a completed
   export before the cleanup reserve. It never launches a replacement.
   A repeated submission reads the reservation. Use a new ID and approval
@@ -206,11 +224,56 @@ particula-compute release --target colab --run-id "$RUN" --attempt "$ATTEMPT"
   in the reserve or later attempts owned cleanup. A process timeout alone
   cannot release compute.
 
+### Manual release if automation cannot verify cleanup
+
+Work privately. Compare `colab whoami` with the approved OAuth identity,
+then inspect `colab sessions` and `colab usage`. Require an owned assignment,
+the exact original endpoint from the durable binding, its original name and
+no other label equal to that endpoint. If any check fails, stop here and
+resolve the discrepancy with the provider. Never terminate by label.
+Set `ORIGINAL_ENDPOINT` from the verified binding. Use an empty temporary
+session cache to bypass name-first lookup.
+
+```sh
+scratch=$(mktemp -d) || exit 1
+colab --config "$scratch/sessions.json" stop -s "${ORIGINAL_ENDPOINT:?}"
+colab whoami
+colab sessions
+colab usage
+```
+
+Even when stop reports an error, confirm the account still matches, the
+original endpoint is absent and the active count and rate agree with the
+listing. Until then, assume charges may continue. Remove the temporary
+cache and run the recorded reconciliation command to update the store.
+
+### Inspect private diagnostics
+
+After a completed study, including a failed one, `diagnostics: saved` means
+the workstation retrieved a digest-checked `diagnostics.json` next to the
+attempt's status. It contains separate UTF-8 tails of stdout and stderr,
+each drawn from at most 8 KiB. Some credential-like lines are redacted.
+Treat the file as untrusted private text. Never execute, render or share
+its contents automatically. No raw log is returned by the CLI. A missing
+receipt, failed diagnostic transfer or short cleanup window can leave
+diagnostics unavailable. Verify the study products separately.
+
 ## Manual CUDA pilot and two analyses
 
 Qualify this separately from the CPU run. Use an approved L4 profile with
 the GPU and plot wheels, a new duration and budget, and sufficient time for
-compilation and two analyses. Use the same checkout as the wheel. Copy the
+compilation and two analyses. From the same checkout as the wheel, prepare
+a separate reviewed lock.
+
+```sh
+python -m pip download --only-binary=:all: --dest l4/wheels "$wheel[gpu,plot]"
+```
+
+Repeat the profile construction above using `l4/wheels` and
+`l4/profile.json`, with `device` set to `L4`, the approved interpreter,
+new spending terms and a fresh deadline. Verify the plan lists L4, Warp and
+Matplotlib before submission. Recheck the actual device after allocation.
+Copy the
 [prepared tutorial](../../studies/tutorials/working-with-gpu/gpu_prepared_quick_start.py)
 as a declared text input. The reviewed wrapper runs that source unchanged.
 Use the same `declare` helper as Local Compute and the reviewed L4 profile.
@@ -226,7 +289,9 @@ shutil.copyfile("scripts/colab_pilot.py", entry)
 shutil.copyfile(
     "docs/studies/tutorials/working-with-gpu/gpu_prepared_quick_start.py", source
 )
-profile = json.loads(Path("pilot/profile.json").read_text())
+profile = json.loads(Path("l4/profile.json").read_text())
+if profile["device"] != "L4" or profile["attach"] is not None:
+    raise ValueError("Expected a new L4 runtime")
 job = {
     "schema_version": "1", "kind": "script", "submission_id": "cooling-001",
     "entry_point": declare(entry, "python"), "arguments": ["simulate"],
@@ -243,9 +308,9 @@ Authorize the script and interactive retention separately. Plan and validate
 before submitting. The `--keep-session` choice is part of the approval.
 
 ```sh
-particula-compute plan cuda/job.json --target colab --profile pilot/profile.json --keep-session
-particula-compute validate cuda/job.json --target colab --profile pilot/profile.json --keep-session
-particula-compute submit cuda/job.json --target colab --profile pilot/profile.json \
+particula-compute plan cuda/job.json --target colab --profile l4/profile.json --keep-session
+particula-compute validate cuda/job.json --target colab --profile l4/profile.json --keep-session
+particula-compute submit cuda/job.json --target colab --profile l4/profile.json \
   --trust-script --keep-session --plan-sha256 "$APPROVED_PLAN"
 ```
 
@@ -261,10 +326,12 @@ versions and hashes. This file cannot resume a checkpoint.
 Set `S` and `D` from the returned `name` and `remote`. Before **each**
 manual command compare the OAuth account, endpoint, rate, device and
 remaining time with the reservation using `particula-compute sessions
---target colab --profile pilot/profile.json` and the stored status.
+--target colab --profile l4/profile.json` and the stored status.
 Stop on any discrepancy. Run the following commands individually only
 while there is time for the command, export and cleanup. Use command mode
-with multiple arguments. Bare interactive SSH may allocate a replacement.
+with multiple arguments. If using an explicit identity, add
+`--identity "$PARTICULA_COLAB_SSH_IDENTITY"` after `colab ssh` in every
+manual SSH command. Bare interactive SSH may allocate a replacement.
 
 ```sh
 colab ssh -s "$S" -- "$D/env/bin/particula" doctor --json
