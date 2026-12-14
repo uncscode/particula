@@ -52,10 +52,44 @@ def bind(plan: dict, parent: dict | None) -> dict:
     return {**terms, "plan_sha256": digest(terms)}
 
 
-def check_parent(run: dict, attempt: Path, *, stage: bool = False) -> None:
-    """Check original evidence and a physically separate child snapshot."""
+def _reservation(original: dict, run: dict, source: Path) -> None:
+    """Check local plan terms or the worker's original approved request."""
+    require(
+        original["identity"] == run["identity"]
+        and digest(original["job"]) == run["parent"]["request_sha256"],
+        "Changed parent job",
+    )
+    if "parent_attempt" in run:
+        reserved = {"run_id", "attempt", "parent_attempt", "plan_sha256"}
+        terms = {k: v for k, v in original.items() if k not in reserved}
+        require(
+            original["parent_attempt"] is None
+            and digest(terms) == original["plan_sha256"],
+            "Changed parent plan",
+        )
+    else:
+        # Remote workers resolve local terms but retain the workstation's
+        # approval digest. Check the transferred request against both.
+        request = read(source / "request.json")
+        require(
+            _evidence.identifiers(request) == _evidence.identifiers(original)
+            and digest(request["job"]) == original["request_sha256"]
+            and request["scientific_sha256"] == original["scientific_sha256"]
+            and request["versions"] == original["environment"]["versions"],
+            "Changed parent request",
+        )
+
+
+def check_parent(
+    run: dict,
+    attempt: Path,
+    *,
+    stage: bool = False,
+    expected: str | None = None,
+) -> str | None:
+    """Check the original reservation, closed evidence and isolated snapshot."""
     if "parent" not in run:
-        return
+        return None
     try:
         parent = run["parent"]
         root = attempt.parents[2]
@@ -63,7 +97,11 @@ def check_parent(run: dict, attempt: Path, *, stage: bool = False) -> None:
         source = directory(
             directory(path / "attempts") / name(parent["attempt"])
         )
-        original = read(path / "compute-run.json")
+        record = path / "compute-run.json"
+        original = read(record)
+        checksum = fingerprint(record)["sha256"]
+        require(expected is None or checksum == expected, "Changed reservation")
+        _reservation(original, run, source)
         require(
             binding(original, _evidence.verify(original, source)) == parent,
             "Changed parent evidence",
@@ -84,6 +122,7 @@ def check_parent(run: dict, attempt: Path, *, stage: bool = False) -> None:
             len(list(snapshot.iterdir())) == len(parent["files"]),
             "Unexpected snapshot files",
         )
+        return checksum
     except (
         ValueError,
         KeyError,

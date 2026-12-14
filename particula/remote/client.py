@@ -121,7 +121,13 @@ def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict:
     if operation in ("outputs", "persist") or (
         operation == "fetch" and args.keys() & _results.OPTIONS["fetch"]
     ):
-        manifest = _local.inspect_attempt(root, run, args["attempt"], "outputs")
+        stored = "from_store" in args
+        manifest = _local.inspect_attempt(
+            root,
+            run,
+            args["attempt"],
+            "stored_outputs" if stored else "outputs",
+        )
         attempt = root / run["run_id"] / "attempts" / run["attempt"]
         if operation == "outputs":
             return {
@@ -133,7 +139,7 @@ def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict:
         return _results.transfer(
             attempt,
             manifest,
-            "local_verified",
+            "local_unverified" if stored else "local_verified",
             _results.local_source(attempt / "work"),
             args,
         )
@@ -275,6 +281,8 @@ class ComputeClient:
                 trust_script=True. Remote jobs also take a profile path.
                 Fetch accepts only (list of names), overwrite (bool) and
                 from_store (previously verified absolute directory).
+                A stored fetch verifies the archived product and writes
+                a download without repairing the original work files.
                 Persist requires to (a separate, operator-managed directory)
                 and accepts only and optional expires_unix (UTC seconds).
                 Colab job operations accept selective (bool) and optional

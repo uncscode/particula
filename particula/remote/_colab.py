@@ -733,8 +733,15 @@ def _transfer(root: Path, key: str, args: dict) -> dict:
             "No successful attempt",
             "unavailable",
         )
-        manifest = _colab_transfer.verify_local(run, status, attempt)
-        source = _source(root, run, status)
+        stored = "from_store" in args
+        manifest = _colab_transfer.verify_local(
+            run, status, attempt, from_store=stored
+        )
+        source = (
+            "local_export_unverified"
+            if stored and not run.get("selective")
+            else _source(root, run, status)
+        )
 
         def download(filename: str, destination: Path) -> None:
             require(
@@ -826,15 +833,40 @@ def _window(proposal: dict) -> None:
     )
 
 
-def _check_active(root: Path, key: str) -> None:
+def _check_active(root: Path, key: str, *, owner: dict | None = None) -> bool:
+    """Block unknown work. Only cleanup may independently confirm absence."""
+    confirm_absence = False
     for path in run_entries(root):
         run, status, _ = _load(root, path.name)
-        if run.get("parent", {}).get("run_id") == key:
+        parent = run.get("parent", {})
+        if parent.get("run_id") == key and status["state"] == "unknown":
             require(
-                status["state"] != "unknown",
+                owner is not None
+                and status["cleanup"] == "released"
+                and _evidence.identifiers(parent)
+                == _evidence.identifiers(owner)
+                and all(
+                    status[field] == owner[field]
+                    for field in ("endpoint", "name", "owner_sha256")
+                ),
                 "Reconcile pending child before release or analysis",
                 "busy",
             )
+            confirm_absence = True
+    return confirm_absence
+
+
+def _confirm_absence(cli: Colab, status: dict) -> None:
+    """Settle cleanup by discovery alone, never by attempting a stop."""
+    cli.until = min(status["deadline"], time.time() + 30)
+    rows, usage = cli.discover()
+    require(
+        status["endpoint"] is not None
+        and all(row["endpoint"] != status["endpoint"] for row in rows),
+        "Original runtime still active with uncertain child",
+        "busy",
+    )
+    _gone(status, usage)
 
 
 def _admit(root: Path, operation: str, args: dict) -> dict:
@@ -1018,12 +1050,12 @@ def _control(root: Path, key: str, operation: str, args: dict) -> dict:
         recorded = True
         try:
             cli = Colab(run["profile"])
-            if (
+            confirm_absence = (
                 status["owned"]
                 and status["cleanup"] == "kept"
                 and time.time() < status["deadline"] - cli.profile["cleanup_s"]
-            ):
-                _check_active(root, key)
+                and _check_active(root, key, owner=status)
+            )
             # A broken marker authorizes neither a keep nor an early stop.
             # Explicit release and the approved cleanup cutoff stand alone.
             if (
@@ -1033,7 +1065,9 @@ def _control(root: Path, key: str, operation: str, args: dict) -> dict:
             ):
                 return _status_failure(root, status)
             status.pop("release_marker_error", None)
-            if operation == "release":
+            if confirm_absence:
+                _confirm_absence(cli, status)
+            elif operation == "release":
                 recorded = _request_release(cli, status, attempt)
             elif (
                 status["owned"]

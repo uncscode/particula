@@ -1075,6 +1075,11 @@ def test_legacy_double_root_status(client, script, monkeypatch, state, fault):
     before = snapshot()
     expected = {**ref, "state": "unknown", "error": "integrity"}
     for bound in (client, ComputeClient(legacy["endpoint"])):
+        if fault == "success":
+            result = bound.request(
+                "fetch", **_ids(ref), from_store=script.parent
+            )
+            assert result["error"]["code"] == "integrity"
         for approved in (original, approval(bound, script)):
             options = dict(job=script, plan_sha256=approved, trust_script=True)
             _check_unverifiable_status(bound, options, expected)

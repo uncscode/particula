@@ -391,9 +391,14 @@ def _publish_copies(attempt: Path, expected: str) -> None:
 
 
 def verify_local(
-    run: dict, status: dict, attempt: Path, *, recover: bool = False
+    run: dict,
+    status: dict,
+    attempt: Path,
+    *,
+    recover: bool = False,
+    from_store: bool = False,
 ) -> dict:
-    """Verify local proof before finishing an interrupted publication."""
+    """Verify completion and publication, using metadata for archive reads."""
     try:
         _verify_completion(run, status, attempt)
         if run.get("selective"):
@@ -403,7 +408,11 @@ def verify_local(
                 "Changed remote inventory",
             )
             return manifest
-        manifest = _evidence.verify(run, attempt)
+        manifest = (
+            _results.metadata(run, attempt)
+            if from_store
+            else _evidence.verify(run, attempt)
+        )
         expected = digest(
             _journal(run, status, manifest)
             if status.get("journal")

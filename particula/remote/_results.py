@@ -162,44 +162,69 @@ def _check(attempt: Path, folder: Path) -> None:
     _plan.check_store(folder)
 
 
-def _pending(attempt: Path, dest: Path, item: dict, path: Path) -> Path:
+def _prefix(dest: Path, item: dict) -> str:
+    return "publish-" + digest([str(dest), item]) + "-"
+
+
+def _pending(
+    attempt: Path, dest: Path, item: dict, scratch: Path, path: Path
+) -> Path:
     info = regular(path).stat()
-    key = digest([str(dest), item, info.st_dev, info.st_ino])
-    return attempt / f"publish-{key}.json"
-
-
-def _finish_link(attempt: Path, dest: Path, item: dict) -> None:
-    """Recover only our own verified pair after an interrupted publication."""
-    pending = _pending(attempt, dest, item, dest)
-    require(
-        present(pending) and _matches(dest, item, links=2),
-        "Conflicting copy",
-        "conflict",
+    folder = directory(scratch).stat()
+    key = digest(
+        [scratch.name, folder.st_dev, folder.st_ino, info.st_dev, info.st_ino]
     )
-    scratch = directory(dest.parent / name(read(pending)["scratch"]))
-    staged = regular(scratch / dest.name)
-    require(
-        scratch.name.startswith("particula-") and staged.samefile(dest),
-        "Unrelated link",
-        "conflict",
-    )
-    staged.unlink()
-    scratch.rmdir()
-    pending.unlink()
+    return attempt / (_prefix(dest, item) + key + ".json")
 
 
-def _link(attempt: Path, dest: Path, item: dict, staged: Path) -> None:
-    """Record the exact temporary link before atomic no-clobber publication."""
-    pending = _pending(attempt, dest, item, staged)
-    write(pending, {"scratch": staged.parent.name})
+def _link(dest: Path, item: dict, staged: Path) -> None:
+    """Create the destination without replacing a competing publication."""
     try:
         dest.hardlink_to(staged)
     except FileExistsError:
         require(_matches(dest, item), "Conflicting copy", "conflict")
-    else:
-        staged.unlink()
-    finally:
-        pending.unlink(missing_ok=True)
+    staged.unlink()
+
+
+def _resume_link(attempt: Path, dest: Path, item: dict) -> None:
+    """Resume a verified no-clobber publication on either side of link()."""
+    prefix = _prefix(dest, item)
+    for pending in attempt.iterdir():
+        if not pending.name.startswith(prefix) or pending.suffix != ".json":
+            continue
+        scratch = dest.parent.parent / name(read(pending)["scratch"])
+        require(
+            scratch.name.startswith("particula-"), "Invalid staging directory"
+        )
+        staged = directory(scratch) / dest.name
+        exists = present(staged)
+        require(
+            pending
+            == _pending(
+                attempt, dest, item, scratch, staged if exists else dest
+            ),
+            "Unrelated publication",
+            "conflict",
+        )
+        if exists:
+            if present(dest):
+                require(
+                    regular(dest).samefile(staged)
+                    and _matches(dest, item, links=2),
+                    "Conflicting copy",
+                    "conflict",
+                )
+                staged.unlink()
+            else:
+                require(
+                    _matches(staged, item), "Changed staging file", "integrity"
+                )
+                _link(dest, item, staged)
+        require(_matches(dest, item), "Conflicting copy", "conflict")
+        # An interruption after removing the marker can leave only an
+        # empty sibling. Never scan or remove unrecorded directories.
+        pending.unlink()
+        scratch.rmdir()
 
 
 def _publish(
@@ -209,9 +234,8 @@ def _publish(
     _check(attempt, folder)
     filename = name(item["path"])
     dest = folder / filename
+    _resume_link(attempt, dest, item)
     if present(dest):
-        if regular(dest).stat().st_nlink == 2:
-            _finish_link(attempt, dest, item)
         if _matches(dest, item):
             return
         require(
@@ -224,8 +248,14 @@ def _publish(
         "Insufficient disk space",
         "capacity",
     )
+    # Keep transient entries outside the exact, manifest-only copy directory.
+    require(
+        folder.parent.stat().st_dev == folder.stat().st_dev,
+        "Separate copy mount",
+        "identity",
+    )
     with TemporaryDirectory(
-        dir=folder, prefix="particula-", ignore_cleanup_errors=True
+        dir=folder.parent, prefix="particula-", ignore_cleanup_errors=True
     ) as scratch:
         staged = Path(scratch) / filename
         receive(filename, staged)
@@ -235,7 +265,12 @@ def _publish(
         if overwrite:
             staged.replace(dest)
         else:
-            _link(attempt, dest, item, staged)
+            pending = _pending(attempt, dest, item, staged.parent, staged)
+            write(pending, {"scratch": staged.parent.name})
+            try:
+                _link(dest, item, staged)
+            finally:
+                pending.unlink(missing_ok=True)
     _check(attempt, folder)
     require(_matches(dest, item), "Published copy changed", "integrity")
 
@@ -253,7 +288,7 @@ def _from_store(
 ) -> Receiver:
     saved = read(_record(attempt, item))
     require(
-        saved["file"] == item
+        digest(saved["file"]) == digest(item)
         and saved["manifest_sha256"] == digest(manifest)
         and saved["store"] == str(store),
         "No verified copy here",
@@ -261,11 +296,18 @@ def _from_store(
     )
     expires = saved["expires_unix"]
     require(
-        expires is None or time.time() < expires,
+        expires is None or type(expires) is int and time.time() < expires,
         "Storage location expired",
         "expired",
     )
     source = _folder(store, manifest["run_id"], attempt.name, create=False)
+    filename = name(item["path"])
+    archived = regular(source / filename)
+    require(archived.stat().st_nlink == 1, "Linked stored copy", "integrity")
+    # New transfers verify the actual staged bytes after the capacity check.
+    # A matching download skips transfer, so check its explicit source here.
+    if present(_copies(attempt) / filename):
+        require(_matches(archived, item), "Changed stored copy", "integrity")
     return local_source(source)
 
 
@@ -300,7 +342,7 @@ def transfer(
     result = {**_evidence.identifiers(manifest), "verified": []}
     try:
         store = _store(args["to"], attempt) if "to" in args else None
-        if not store and source == "local_verified":
+        if not store and source in ("local_verified", "local_unverified"):
             write(attempt / "selective.json", _evidence.identifiers(manifest))
         folder = _folder(
             store or attempt.parents[1],
