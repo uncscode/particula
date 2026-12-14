@@ -1,5 +1,6 @@
 """Admission, replay, recovery and verification at the public boundary."""
 
+import errno
 import hashlib
 import json
 import os
@@ -436,6 +437,7 @@ def test_script_shutdown_outputs(client, script, source):
     ("source", "exit_code", "error"),
     [
         ("atexit.register(finish)\nsys.exit(7)", 7, "runner_failed"),
+        ("finish()\nsys.exit(74)", 74, "runner_failed"),
         ("finish()\natexit.register(Path('scratch').touch)", 0, "integrity"),
     ],
 )
@@ -450,6 +452,33 @@ def test_script_shutdown_rejections(client, script, source, exit_code, error):
     assert status["exit_status"] == exit_code
     assert not (attempt / "receipt.json").exists()
     assert not client.request("outputs", **_ids(ref))["ok"]
+
+
+def test_nonzero_exit_workspace_io(client, script, monkeypatch):
+    """A blocked failure publication must leave the pending status intact."""
+    _shutdown_job(script, "raise SystemExit(7)")
+    launch = _local._launch
+    check = _local.check_workspace
+
+    def fail_once(*args):
+        monkeypatch.setattr(_local, "check_workspace", check)
+        raise OSError(errno.EIO, "transient workspace failure")
+
+    def after_launch(*args):
+        code = launch(*args)
+        assert code == 7
+        monkeypatch.setattr(_local, "check_workspace", fail_once)
+        return code
+
+    monkeypatch.setattr(_local, "_launch", after_launch)
+    ref = _submit(client, script)
+    ids = _ids(ref)
+    status = client.request("status", **ids)
+    assert status["ok"] and status["result"]["state"] == "unknown"
+    assert status["result"]["exit_status"] is None
+    assert ref["state"] == "unknown" and ref["error"] == "local_io"
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    assert _submit(client, script) == {**ref, "error": "unknown"}
 
 
 def test_script_shutdown_timeout(client, script, monkeypatch):

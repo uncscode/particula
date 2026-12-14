@@ -507,8 +507,8 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     status["state"] = "failed"
     try:
         status["exit_status"] = _launch(run, attempt, trusted)
-        check_workspace(run, attempt / "work")
         require(status["exit_status"] == 0, "Runner failed", "runner_failed")
+        check_workspace(run, attempt / "work")
         if run["job"]["kind"] == "script":
             _finalize_script(run, attempt)
         outputs = verify(run, attempt)
