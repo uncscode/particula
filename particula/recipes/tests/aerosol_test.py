@@ -1,5 +1,6 @@
 """Bounded numeric inputs are neither analysis nor restart records."""
 
+import io
 import json
 import zipfile
 from pathlib import Path
@@ -137,6 +138,7 @@ def test_missing_input_keeps_filesystem_error(tmp_path):
 
 
 @pytest.mark.parametrize("member", ["manifest.json", "arrays/0.npy"])
+@pytest.mark.parametrize("header", ["local", "central", "both"])
 @pytest.mark.parametrize(
     ("offset", "value"),
     [
@@ -148,8 +150,14 @@ def test_missing_input_keeps_filesystem_error(tmp_path):
         pytest.param(4, zipfile.ZIP_BZIP2, id="non-profile-method"),
     ],
 )
-def test_unsupported_zip_encoding(binding, member, offset, value):
-    """Change one ZIP field in both headers of an otherwise valid input."""
+def test_unsupported_zip_encoding(binding, member, header, offset, value):
+    """Reject unsupported fields in either header or both together."""
+    _change_encoding(binding, member, header, offset, value)
+    with pytest.raises(ValueError, match="aerosol ZIP"):
+        load_aerosol(binding)
+
+
+def _change_encoding(binding, member, header, offset, value):
     with zipfile.ZipFile(binding) as archive:
         local = archive.getinfo(member).header_offset
     data = bytearray(binding.read_bytes())
@@ -157,12 +165,64 @@ def test_unsupported_zip_encoding(binding, member, offset, value):
     central = data.rindex(member.encode()) - 46
     assert data[central : central + 4] == b"PK\x01\x02"
     # Version needed, flags and compression are consecutive 16-bit fields.
-    for start in (local + 4, central + 6):
-        pos = start + offset
-        data[pos : pos + 2] = value.to_bytes(2, "little")
+    for name, start in (("local", local + 4), ("central", central + 6)):
+        if header in (name, "both"):
+            pos = start + offset
+            data[pos : pos + 2] = value.to_bytes(2, "little")
     binding.write_bytes(data)
+
+
+@pytest.mark.parametrize("member", ["manifest.json", "arrays/0.npy"])
+@pytest.mark.parametrize("header", ["local", "central"])
+@pytest.mark.parametrize(
+    ("offset", "value"),
+    [(0, 45), (2, 0x0800), (4, zipfile.ZIP_STORED)],
+    ids=["version", "utf8", "stored-vs-deflate"],
+)
+def test_inconsistent_allowed_encoding(
+    binding, member, header, offset, value, monkeypatch
+):
+    """Individually valid fields must agree before even the manifest loads."""
+    _change_encoding(binding, member, header, offset, value)
+    monkeypatch.setattr(
+        zipfile.ZipFile, "read", lambda *a, **kw: pytest.fail("read member")
+    )
     with pytest.raises(ValueError, match="aerosol ZIP"):
         load_aerosol(binding)
+
+
+def test_local_header_out_of_bounds(binding):
+    """Reject a local header that would extend past the end of the file."""
+    data = bytearray(binding.read_bytes())
+    # The last four bytes before the central filename hold the local offset.
+    name = data.rindex(b"arrays/0.npy")
+    data[name - 4 : name] = (len(data) - 1).to_bytes(4, "little")
+    binding.write_bytes(data)
+    with pytest.raises(ValueError, match="aerosol ZIP local header offset"):
+        load_aerosol(binding)
+
+
+@pytest.mark.parametrize("method", [zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED])
+def test_data_descriptors(binding, state, method):
+    """Allow streamed members with sizes and CRC in trailing descriptors."""
+
+    class Stream(io.BytesIO):
+        def seek(self, *args):
+            raise io.UnsupportedOperation("non-seekable")
+
+    stream = Stream()
+    with (
+        zipfile.ZipFile(binding) as source,
+        zipfile.ZipFile(stream, "w", compression=method) as target,
+    ):
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+    binding.write_bytes(stream.getvalue())
+    with zipfile.ZipFile(binding) as archive:
+        assert all(entry.flag_bits & 8 for entry in archive.infolist())
+    np.testing.assert_array_equal(
+        load_aerosol(binding).particles.population, state.particles.population
+    )
 
 
 def test_stored_input(binding):
