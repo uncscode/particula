@@ -20,6 +20,22 @@ BOOTSTRAP = Path(__file__).with_name("_colab_bootstrap.py")
 TARGET = "colab"
 
 
+def _check_extras(packages: dict[str, str]) -> None:
+    """Accept unambiguous stable releases of both required L4 packages."""
+    for package, minimum in (("warp_lang", (1, 11)), ("matplotlib", (3, 8))):
+        version = packages.get(package, "")
+        require(
+            bool(
+                re.fullmatch(
+                    r"[0-9]+\.[0-9]+(?:\.[0-9]+)*(?:\.post[0-9]+)?", version
+                )
+            )
+            and tuple(map(int, version.split(".")[:2])) >= minimum,
+            f"Missing or unsupported {package} wheel",
+            "environment",
+        )
+
+
 def _lock(profile: dict, wheels: Path) -> int:
     """Require a complete, flat wheelhouse with one version per package."""
     pins = profile["versions"]
@@ -61,14 +77,12 @@ def _lock(profile: dict, wheels: Path) -> int:
     require(
         total <= 1024**3
         and {"pyyaml", "typing_extensions"} <= packages.keys()
-        and all(packages.get(k) == v for k, v in pins.items() if k != "python")
-        and (
-            profile["device"] == "CPU"
-            or {"warp_lang", "matplotlib"} <= packages.keys()
-        ),
+        and all(packages.get(k) == v for k, v in pins.items() if k != "python"),
         "Incomplete or oversized wheel lock",
         "environment",
     )
+    if profile["device"] == "L4":
+        _check_extras(packages)
     return total
 
 

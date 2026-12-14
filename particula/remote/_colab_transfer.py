@@ -10,6 +10,7 @@ from particula.remote import _evidence, _plan
 from particula.remote._colab_cli import Colab
 from particula.remote._colab_plan import BOOTSTRAP
 from particula.remote._records import (
+    ComputeError,
     digest,
     directory,
     exact,
@@ -77,7 +78,7 @@ def _bootstrap(
         "Bootstrap changed",
         "stale_plan",
     )
-    return cli.checked(
+    command = (
         "ssh",
         "-s",
         status["name"],
@@ -89,8 +90,29 @@ def _bootstrap(
         action,
         status["remote"],
         *args,
-        timeout=300,
     )
+    if action != "install":
+        return cli.checked(*command, timeout=300)
+    reply = cli.call(*command, timeout=300)
+    prefix = f"particula-setup-v1 {args[0]} ".encode()
+    if reply.returncode == 1:
+        for step in (
+            "request",
+            "wheels",
+            "venv",
+            "install",
+            "pip_check",
+            "extras",
+        ):
+            if reply.stdout == prefix + step.encode() + b"\n":
+                status["setup_failure"] = step
+                break
+    require(
+        reply.returncode == 0 and reply.stdout == prefix + b"ready\n",
+        "Colab setup was not confirmed",
+        "provider",
+    )
+    return ""
 
 
 def stage(
@@ -229,13 +251,18 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
     )
 
 
-def verify_local(run: dict, status: dict, attempt: Path) -> dict:
-    """Recheck execution evidence and downloaded bytes on every readback."""
+def _verify_completion(run: dict, status: dict, attempt: Path) -> None:
     checked = status.copy()
     _completion(run, checked, attempt)
     require(
         checked["exit_status"] == 0
-        and checked["state"] == "succeeded"
+        and checked["phase"] == "exporting"
+        and (
+            status["state"] == "succeeded"
+            or (
+                status["phase"] == "publishing" and status["state"] == "unknown"
+            )
+        )
         and all(
             status[key] == checked[key]
             for key in (
@@ -248,7 +275,40 @@ def verify_local(run: dict, status: dict, attempt: Path) -> dict:
         "Changed completion record",
         "integrity",
     )
-    return _evidence.verify(run, attempt)
+
+
+def verify_local(run: dict, status: dict, attempt: Path) -> dict:
+    """Recheck the bound completion, declared products and local copy record."""
+    try:
+        _verify_completion(run, status, attempt)
+        manifest = _evidence.verify(run, attempt)
+        copies = read(attempt.parents[1] / "copies.json")
+        expected = digest(_evidence.copy_record(run, manifest, fetched=False))
+        require(
+            digest(copies) == expected
+            and (
+                status.get("copies_sha256") == expected
+                or (
+                    "copies_sha256" not in status
+                    and status["state"] == "succeeded"
+                )
+            ),
+            "Invalid local copy record",
+        )
+        return manifest
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        ArithmeticError,
+        RecursionError,
+        FileNotFoundError,
+        NotADirectoryError,
+        IsADirectoryError,
+    ) as error:
+        raise ComputeError("integrity", "Invalid local export") from error
+    except OSError as error:
+        raise ComputeError("local_io", "Cannot read local export") from error
 
 
 def _diagnostics(
@@ -338,9 +398,12 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
                 "Changed result",
                 "integrity",
             )
-            _evidence.record_copies(
-                run, attempt.parents[1], expected, fetched=False
-            )
+            # Bind completion and the expected copy record before publishing
+            # the last piece of evidence. A crash here never requires a replay.
+            copies = _evidence.copy_record(run, expected, fetched=False)
+            status.update(phase="publishing", copies_sha256=digest(copies))
+            write(attempt / "status.json", status)
+            write(attempt.parents[1] / "copies.json", copies)
             status.update(
                 state="succeeded",
                 retention="verified_local",

@@ -10,6 +10,7 @@ from pathlib import Path
 
 root = Path(__file__).parent
 mode = os.environ.get("SCENARIO")
+l4 = mode in ("wrong_gpu", "l4")
 op, *args = sys.argv[1:]
 if op == "ssh" and args[:1] == ["--identity"]:
     if args[1] != os.environ.get("PARTICULA_COLAB_SSH_IDENTITY"):
@@ -48,7 +49,9 @@ def ssh():
                     dict(
                         python=platform.python_version(),
                         abi=sys.implementation.cache_tag,
-                        gpu="NVIDIA T4" if mode == "wrong_gpu" else None,
+                        gpu={"wrong_gpu": "NVIDIA T4", "l4": "NVIDIA L4"}.get(
+                            mode
+                        ),
                         system="Linux",
                         architecture="x86_64",
                         cpus=4,
@@ -62,6 +65,11 @@ def ssh():
         elif action == "install":
             if mode == "install":
                 fail()
+            if mode == "setup_failure":
+                print("token=unprintable", file=sys.stderr)
+                print(f"particula-setup-v1 {command[6]} venv")
+                sys.exit(1)
+            print(f"particula-setup-v1 {command[6]} ready")
         else:
             fail()
         return
@@ -103,10 +111,11 @@ elif op == "whoami":
     )
 elif op == "sessions":
     if label:
-        device = "L4" if mode == "wrong_gpu" else "CPU"
+        device = "L4" if l4 else "CPU"
+        shape = "High-RAM" if l4 else "Standard"
         variant = "GPU" if device == "L4" else "DEFAULT"
         print(
-            f"[{label}] {endpoint} | Hardware: {device} | Shape: Standard"
+            f"[{label}] {endpoint} | Hardware: {device} | Shape: {shape}"
             f" | Variant: {variant}"
         )
     else:
@@ -118,11 +127,11 @@ elif op == "usage":
     print(f"Current balance: {balance}.00 compute units")
     rate = (42 if mode == "expensive" else 2) if label else 0
     print(f"Usage rate: {rate}.00/hr")
-    print(f"Active assignments: {int(bool(label))}")
+    print(f"Active assignments: {1 if mode == 'count' else int(bool(label))}")
 elif op == "new":
     if os.environ.get("COLAB_CLI_ASSIGN_RETRIES") != "0":
         fail()
-    if label or (args[2:] != (["--gpu", "L4"] if mode == "wrong_gpu" else [])):
+    if label or (args[2:] != (["--gpu", "L4"] if l4 else [])):
         fail()
     session.write_text(args[1])
     if mode == "lost_new":

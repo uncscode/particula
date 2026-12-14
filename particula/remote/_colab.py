@@ -135,17 +135,40 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
     return run, status, attempt
 
 
-def _report(root: Path, run: dict, status: dict, attempt: Path) -> dict:
-    if status["retention"] == "verified_local":
+def _report(
+    root: Path,
+    run: dict,
+    status: dict,
+    attempt: Path,
+    *,
+    outputs: bool = False,
+    persist_recovery: bool = False,
+) -> dict:
+    publishing = status["phase"] == "publishing"
+    if publishing or status["retention"] == "verified_local":
         try:
-            _colab_transfer.verify_local(run, status, attempt)
-        except (ValueError, TypeError, KeyError, OSError, RecursionError):
-            # Preserve the historical execution and independent cleanup state.
+            manifest = _colab_transfer.verify_local(run, status, attempt)
+        except ComputeError as error:
             status = {
                 **status,
                 "retention": "unverified",
-                "evidence_error": "integrity",
+                "evidence_error": error.code,
             }
+        else:
+            if outputs:
+                return manifest
+            if publishing:
+                status = {
+                    **status,
+                    "phase": "complete",
+                    "state": "succeeded",
+                    "retention": "verified_local",
+                    "error": None,
+                }
+                if persist_recovery:
+                    write(attempt / "status.json", status)
+    elif outputs:
+        status = {**status, "evidence_error": "integrity"}
 
     args = shlex.join(
         [
@@ -248,6 +271,7 @@ def _allocate(cli: Colab, status: dict, attempt: Path) -> None:
 
 
 def _gone(status: dict, usage: dict) -> None:
+    status.pop("cleanup_error", None)
     status.update(
         cleanup="released",
         after=usage,
@@ -306,6 +330,21 @@ def _release(cli: Colab, status: dict) -> None:
     _gone(status, usage)
 
 
+def _attempt_release(cli: Colab, status: dict) -> None:
+    """Record teardown errors separately from the study outcome."""
+    try:
+        _release(cli, status)
+    except (OSError, ValueError) as error:
+        if not status["owned"] or not status["endpoint"]:
+            raise
+        status.update(
+            cleanup="pending",
+            cleanup_error=error.code
+            if isinstance(error, ComputeError)
+            else "cleanup",
+        )
+
+
 def _recover(
     cli: Colab, run: dict, status: dict, attempt: Path, confirm_gone: bool
 ) -> None:
@@ -313,23 +352,29 @@ def _recover(
         return
     # A durable launch intent precedes SSH. Earlier phases cannot have
     # dispatched a worker. A completed export needs only its cleanup.
-    prelaunch = status["phase"] in ("allocating", "staging")
+    prelaunch = status["phase"] in ("reserved", "allocating", "staging")
+    if prelaunch and status["endpoint"] and status["state"] == "unknown":
+        status.update(state="failed", error="interrupted")
+        if not status["owned"]:
+            write(attempt / "status.json", status)
     if (
         status["owned"]
         and status["endpoint"]
         and status["cleanup"] == "pending"
-        and (prelaunch or status["phase"] == "complete")
+        and (prelaunch or status["phase"] in ("complete", "publishing"))
     ):
-        if prelaunch and status["state"] == "unknown":
-            status.update(state="failed", error="interrupted")
         _finish(cli, run, status, attempt)
         return
     cutoff = status["deadline"] - cli.profile["cleanup_s"]
-    if status["owned"] and status["endpoint"] and time.time() >= cutoff:
-        _release(cli, status)
+    now = time.time()
+    if status["owned"] and status["endpoint"] and now >= cutoff:
+        _attempt_release(cli, status)
         return
+    discovery_only = not status["owned"] and now >= cutoff
     if status["endpoint"]:
-        cli.until = cutoff
+        # An operator-owned assignment can disappear long after approval.
+        # A fresh discovery budget must never reach the export path.
+        cli.until = now + 30 if discovery_only else cutoff
     rows, usage = cli.discover()
     if not status["endpoint"]:
         require(
@@ -342,24 +387,31 @@ def _recover(
     if all(row["endpoint"] != status["endpoint"] for row in rows):
         _gone(status, usage)
         return
-    if status["phase"] in ("running", "exporting"):
-        try:
-            _colab_transfer.export(cli, run, status, attempt)
-        except (
-            ValueError,
-            OSError,
-            KeyError,
-            TypeError,
-            RecursionError,
-        ) as error:
-            status["error"] = (
-                error.code if isinstance(error, ComputeError) else "integrity"
-            )
-            raise ComputeError(
-                status["error"], "Could not verify export. Inspect status."
-            ) from error
-        finally:
-            _finish(cli, run, status, attempt)
+    if not discovery_only and status["phase"] in ("running", "exporting"):
+        _resume_export(cli, run, status, attempt)
+
+
+def _resume_export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
+    failure = None
+    try:
+        _colab_transfer.export(cli, run, status, attempt)
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        RecursionError,
+    ) as error:
+        status["error"] = (
+            error.code if isinstance(error, ComputeError) else "integrity"
+        )
+        failure = ComputeError(
+            status["error"], "Could not verify export. Inspect status."
+        )
+    finally:
+        _finish(cli, run, status, attempt)
+    if failure and not status.get("cleanup_error"):
+        raise failure
 
 
 def _uncertain(status: dict) -> bool:
@@ -389,15 +441,13 @@ def _cleanup(cli: Colab, run: dict, status: dict) -> None:
             status.update(cleanup="pending", error="unknown")
         elif (
             run["keep_session"]
+            and not status.get("cleanup_error")
             and status["state"] == "succeeded"
             and time.time() < status["deadline"] - cli.profile["cleanup_s"]
         ):
             status["cleanup"] = "kept"
         elif status["endpoint"]:
-            try:
-                _release(cli, status)
-            except (OSError, ValueError):
-                status["error"] = status["error"] or "cleanup"
+            _attempt_release(cli, status)
 
 
 def _operate(
@@ -568,12 +618,7 @@ def dispatch(
         "not_found",
     )
     if operation == "outputs":
-        require(
-            status["retention"] == "verified_local",
-            "No verified export",
-            "integrity",
-        )
-        return _colab_transfer.verify_local(run, status, attempt)
+        return _report(root, run, status, attempt, outputs=True)
     if operation in ("reconcile", "release"):
         with _exclusive(root):
             run, status, attempt = _load(root, key)
@@ -587,10 +632,11 @@ def dispatch(
                     "Reconcile uncertain work before release",
                     "busy",
                 )
-                _release(cli, status)
+                _attempt_release(cli, status)
             else:
                 _recover(
                     cli, run, status, attempt, args.get("confirm_gone", False)
                 )
             write(attempt / "status.json", status)
+            return _report(root, run, status, attempt, persist_recovery=True)
     return _report(root, run, status, attempt)

@@ -122,11 +122,22 @@ def _error(operation: str, code: str, message: str) -> dict:
 
 
 def _colab_response(operation: str, result: dict) -> dict:
+    if operation in ("submit", "reconcile", "release") and result.get(
+        "cleanup_error"
+    ):
+        return {
+            **_error(
+                operation,
+                result["cleanup_error"],
+                "Cleanup unconfirmed. Check the account and assignment.",
+            ),
+            "result": result,
+        }
     if result.get("evidence_error") and operation != "release":
         return {
             **_error(
                 operation,
-                "integrity",
+                result["evidence_error"],
                 "Local evidence unavailable. Inspect cleanup.",
             ),
             "result": result,
