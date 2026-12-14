@@ -144,6 +144,18 @@ def _metadata(run: dict, initial: Recorder) -> dict
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L67-L88)
 
+## particula.remote._evidence.copy_record
+
+*function*
+
+```python
+def copy_record(run: dict, manifest_data: dict, *, fetched: bool) -> dict
+```
+
+Derive expected local locations from verified outputs and attempt IDs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L268-L283)
+
 ## particula.remote._evidence.identifiers
 
 *function*
@@ -186,7 +198,7 @@ def record_copies(run: dict, path: Path, manifest_data: dict, *, fetched: bool) 
 
 Keep a complete snapshot of observed local locations by hash.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L268-L287)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L286-L292)
 
 ## particula.remote._evidence.summary
 

@@ -2,7 +2,7 @@
 
 *module*
 
-Command-line adapter for the offline Compute client.
+Command-line adapter for the private Compute client.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L1-L1)
 
@@ -38,4 +38,4 @@ def main() -> int
 
 Print one v1 JSON response and return nonzero on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L70)
