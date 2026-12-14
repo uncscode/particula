@@ -109,7 +109,8 @@ from the authenticated listing. Its operator handles cleanup.
 
 Review the plan from the directory where you will run the job. Use the same
 absolute `--root` everywhere if overriding the default. Keep the root on
-private persistent storage.
+private persistent storage. Use a filesystem that supports hard links within
+the store for atomic copy-record publication without overwriting files.
 
 ```sh
 particula-compute plan case/job.json --target colab --profile pilot/profile.json
@@ -208,8 +209,16 @@ Read execution state, retention and cleanup separately. Only
 the start, completion, receipt, manifest, files and copy record. Missing or
 damaged evidence reports `integrity`. Permission or I/O failures report
 `local_io`. Either leaves retention unverified while preserving execution
-history and cleanup commands. If the client died after publishing the copy
-record, reconciliation can verify the local proof even after release.
+history and cleanup commands. After interruption, reconciliation can finish
+publishing the exact staged copy record after rechecking the proof, even
+after release. Read-only operations never publish it. If neither a valid
+staged record nor a valid final record survives, the export is unverified.
+An approved keep requires valid evidence and time before the cleanup reserve.
+
+If saving status fails after reservation, the response includes the IDs,
+cleanup state and recovery command with `status_error` set to `local_io`.
+Restore workstation access and reconcile that attempt before trusting the
+outcome. Check `cleanup_error` separately even when status could not be saved.
 
 A stop failure can leave a successful result with possible charges.
 If an owned teardown attempt fails, `cleanup_error` records the reason
@@ -274,7 +283,7 @@ colab usage
 Even when stop reports an error, confirm the account still matches, the
 original endpoint is absent and the active count and rate agree with the
 listing. Until then, assume charges may continue. Remove the temporary
-cache and run the recorded reconciliation command to update the store.
+cache. For a Compute attempt, run its recorded reconciliation command too.
 
 ### Inspect private diagnostics
 
@@ -333,6 +342,106 @@ job = {
 Path("cuda/job.json").write_text(json.dumps(job))
 ```
 
+### Direct CLI pilot (C0, unqualified)
+
+This is a separate, manually supervised attempt. Choose either this pilot
+or the Compute replay below for each approval. Never run one as an automatic
+retry of the other. Use the [authorization checks](#run-only-after-authorization)
+and the same approved L4 lock, unchanged tutorial and wrapper above. Keep
+the profile and private records local. Stage only the declared files in a fresh
+`l4/work` directory. Check every filename, byte count and hash against
+the lock and job before allocation.
+
+```sh
+umask 077
+mkdir l4/work
+cp cuda/files/colab_pilot.py cuda/files/tutorial.txt l4/work/
+(cd l4 && sha256sum work/colab_pilot.py work/tutorial.txt wheels/*.whl > SHA256SUMS)
+sha256sum l4/SHA256SUMS
+```
+
+Record the manifest digest, a unique unused name `S`, UTC start and deadline,
+approved positive setup and simulation seconds (`SETUP_S`, `RUN_S`), fresh
+private download directory (`EXPORT`) and cleanup reserve. Start an independent timer. Run commands
+individually and check each result. Require the approved identity, positive
+units, idle rate and empty listing before the single creation command.
+
+```sh
+export COLAB_CLI_ASSIGN_RETRIES=0
+colab whoami
+colab usage
+colab sessions
+colab new -s "${S:?}" --gpu L4
+colab sessions
+colab usage
+```
+
+Require a successful READY reply and exactly one new matching L4 assignment.
+Record its original endpoint privately and verify the active rate. On an
+uncertain allocation stop and reconcile manually. Never adopt by name.
+Before **each** action recheck identity, name, endpoint, usage and time left
+for export and teardown. Use command-mode SSH with the approved local identity
+as described below. On failure skip further work and follow the
+[manual release procedure](#manual-release-if-automation-cannot-verify-cleanup)
+for the verified original endpoint.
+
+```sh
+D="/content/$S"
+colab ssh -s "$S" -- timeout 15 python3 -I -c 'import platform,sys,os; print(platform.python_version(),sys.implementation.cache_tag,platform.system(),platform.machine(),len(os.sched_getaffinity(0)))'
+colab ssh -s "$S" -- timeout 15 nvidia-smi --query-gpu=name --format=csv,noheader
+colab ssh -s "$S" -- timeout 15 sh -c 'df -Pm /content && grep MemAvailable /proc/meminfo'
+```
+
+Require the pinned Linux x86-64 Python and ABI, one NVIDIA L4, and sufficient
+CPU, memory and free space. Create a new remote directory. Set `REL` to each
+approved relative path in turn, including `SHA256SUMS` itself, and run the
+upload once per file. Match the remote manifest digest to the local one
+before using it. Confirm the remote wheel directory contains only the lock.
+
+```sh
+colab ssh -s "$S" -- mkdir -m 700 "$D" "$D/work" "$D/wheels"
+colab upload -s "$S" "l4/${REL:?}" "$D/$REL"
+colab ssh -s "$S" -- sha256sum "$D/SHA256SUMS"
+colab ssh -s "$S" -- ls -A "$D/wheels"
+colab ssh -s "$S" -- timeout -k 5 "${SETUP_S:?}" sh -ec '
+  cd "$1"
+  sha256sum --strict -c SHA256SUMS
+  python3 -I -m venv env
+  env/bin/python -I -m pip --isolated install --no-index --no-deps --only-binary=:all: wheels/*.whl
+  env/bin/python -I -m pip --isolated check
+  env/bin/python -I -c "import matplotlib,warp,particula,numpy,scipy; print(matplotlib.__version__,warp.__version__,particula.__version__,numpy.__version__,scipy.__version__)"
+' sh "$D"
+```
+
+Match the versions to the lock. Run the wrapper once with time reserved
+for the two analyses, transfer and stop. Keep the streams private. A lost
+reply leaves execution uncertain. Never repeat the launch.
+
+```sh
+colab ssh -s "$S" -- sh -ec '
+  cd "$1/work"
+  mkdir started
+  exec timeout -k 5 "$2" ../env/bin/python -I -B colab_pilot.py simulate >simulate.out 2>simulate.err
+' sh "$D" "${RUN_S:?}"
+colab ssh -s "$S" -- sha256sum "$D/work/final.json"
+colab download -s "$S" "$D/work/final.json" "${EXPORT:?}/final.json"
+sha256sum "$EXPORT/final.json"
+```
+
+Require zero exit, matching hashes, the expected source digests and CUDA
+provenance. Preserve and hash-check private logs separately when time allows,
+including after failure. On success continue with
+[both analyses](#two-fresh-analyses)
+using this same `S` and `D`. Finish with manual endpoint-only release,
+verified absence and a final usage reading even if export fails.
+
+### Independent Compute replay (C2, unqualified)
+
+After verified cleanup, a separately approved replay uses fresh time and
+budget terms, a new submission ID and a new session. Compare the same
+reviewed inputs, tutorial checks and eight-box results with the direct
+attempt. The CPU Brownian recipe remains a separate workload.
+
 Authorize the script and interactive retention separately. Plan and validate
 before submitting. The `--keep-session` choice is part of the approval.
 
@@ -352,10 +461,14 @@ condensation and exact same-device continuation. The wrapper saves detached
 final arrays with units, material and gas order, represented air volumes,
 versions and hashes. This file cannot resume a checkpoint.
 
-Set `S` and `D` from the returned `name` and `remote`. Before **each**
-manual command compare the OAuth account, endpoint, rate, device and
-remaining time with the reservation using `particula-compute sessions
---target colab --profile l4/profile.json` and the stored status.
+Set `S` and `D` from the returned `name` and `remote`.
+
+### Two fresh analyses
+
+Before **each** manual command compare the OAuth account, endpoint, rate,
+device and remaining time with the reservation. For C0 use the direct CLI
+checks above. For C2 use `particula-compute sessions --target colab
+--profile l4/profile.json` and the stored status.
 Stop on any discrepancy. Run the following commands individually only
 while there is time for the command, export and cleanup. Use command mode
 with multiple arguments. If using an explicit identity, add
@@ -387,7 +500,8 @@ Compare each digest with the matching line and both source hashes with the
 verified simulation hash. Reject missing or different bytes. The comparison
 checks all eight integrated densities and sums adjacent fine bins onto the
 coarse grid. It rebuilds `rebuilt.png` from the 32-bin numerical subset alone.
-Use the recorded release command even if an analysis or transfer fails.
+For C0 use manual release. For C2 use the recorded release command.
+Release even if an analysis or transfer fails.
 Confirm the original endpoint disappeared and check usage after release.
 
 Keep private evidence of the revision, flags, environment, input and output
