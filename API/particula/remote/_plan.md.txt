@@ -14,7 +14,7 @@ Resolve a closed, local-only v1 job before copying or launching it.
 BACKENDS = {'numpy': 'cpu_native', 'cpu_native': 'cpu_native'}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L36-L36)
 
 ## particula.remote._plan.PACKAGE
 
@@ -24,7 +24,7 @@ BACKENDS = {'numpy': 'cpu_native', 'cpu_native': 'cpu_native'}
 PACKAGE = Path(particula.__file__).resolve().parent
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L35-L35)
 
 ## particula.remote._plan._ALLOW_MISSING
 
@@ -34,7 +34,7 @@ PACKAGE = Path(particula.__file__).resolve().parent
 _ALLOW_MISSING = getattr(os.path, 'ALLOW_MISSING', None)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L34-L34)
 
 ## particula.remote._plan._SECRET
 
@@ -44,7 +44,7 @@ _ALLOW_MISSING = getattr(os.path, 'ALLOW_MISSING', None)
 _SECRET = re.compile('(?i)private key-----|password|secret|api[_-]?key|token|credential|bearer |://|gh[pousr]_|AKIA[A-Z0-9]{16}')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L41-L44)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L43-L46)
 
 ## particula.remote._plan._SUFFIXES
 
@@ -54,7 +54,67 @@ _SECRET = re.compile('(?i)private key-----|password|secret|api[_-]?key|token|cre
 _SUFFIXES = {'simulation': ('.json'), 'aerosol': ('.aerosol'), 'python': ('.py'), 'text': ('.txt', '.csv', '.json')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L35-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L37-L42)
+
+## particula.remote._plan.AmbiguousStoreError
+
+*class*
+
+```python
+class AmbiguousStoreError(OSError)
+```
+
+Bases: `OSError`
+
+An older Windows resolver selected a different store with run data.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L80-L81)
+
+## particula.remote._plan._bundle_path
+
+*function*
+
+```python
+def _bundle_path(path: Path) -> Path | PureWindowsPath
+```
+
+Compare drive anchors for containment, independent of the suffix.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L162-L166)
+
+## particula.remote._plan._canonical
+
+*function*
+
+```python
+def _canonical(path: str | Path) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L84-L87)
+
+## particula.remote._plan._check_previous_store
+
+*function*
+
+```python
+def _check_previous_store(previous: Path, current: Path) -> None
+```
+
+Never bypass retained runs at a formerly selected lexical path.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L90-L107)
+
+## particula.remote._plan._expand_store
+
+*function*
+
+```python
+def _expand_store(path: Path) -> Path
+```
+
+Expand links before processing '..' so a loop cannot disappear.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L131-L159)
 
 ## particula.remote._plan._file
 
@@ -64,7 +124,19 @@ _SUFFIXES = {'simulation': ('.json'), 'aerosol': ('.aerosol'), 'python': ('.py')
 def _file(files: Path, spec: dict, role: str) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L184-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L292-L312)
+
+## particula.remote._plan._ordinary_drive
+
+*function*
+
+```python
+def _ordinary_drive(path: Path) -> Path
+```
+
+Drop an extended prefix only for an unambiguous local drive.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L71-L77)
 
 ## particula.remote._plan._owner
 
@@ -76,7 +148,7 @@ def _owner() -> str
 
 Read the effective account without trusting environment variables.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L95-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L185-L209)
 
 ## particula.remote._plan._public
 
@@ -86,7 +158,7 @@ Read the effective account without trusting environment variables.
 def _public(text: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L175-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L283-L289)
 
 ## particula.remote._plan._recipe
 
@@ -96,7 +168,7 @@ def _public(text: str) -> None
 def _recipe(job: dict, files: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L258-L283)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L366-L391)
 
 ## particula.remote._plan._recipe_error
 
@@ -108,7 +180,7 @@ def _recipe_error(error: ValueError) -> ComputeError
 
 Translate known resolver fields without echoing submitted content.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L207-L255)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L315-L363)
 
 ## particula.remote._plan._script
 
@@ -118,7 +190,7 @@ Translate known resolver fields without echoing submitted content.
 def _script(job: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L286-L310)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L394-L418)
 
 ## particula.remote._plan._validate
 
@@ -128,7 +200,7 @@ def _script(job: dict) -> dict
 def _validate(job: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L313-L346)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L421-L454)
 
 ## particula.remote._plan._wheel_hash
 
@@ -138,7 +210,19 @@ def _validate(job: dict) -> None
 def _wheel_hash() -> str | None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L141-L153)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L249-L261)
+
+## particula.remote._plan._windows_drive_parts
+
+*function*
+
+```python
+def _windows_drive_parts(path: str) -> tuple[str, ...]
+```
+
+Compare one optional extended prefix only on ordinary drive paths.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L49-L68)
 
 ## particula.remote._plan.bundle
 
@@ -150,7 +234,7 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]
 
 Check declared bytes independently of the current runtime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L349-L374)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L457-L482)
 
 ## particula.remote._plan.check_store
 
@@ -162,7 +246,19 @@ def check_store(root: Path, files: Path | None = None) -> None
 
 Recheck the bound endpoint before accessing a local reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L84-L92)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L169-L182)
+
+## particula.remote._plan.check_workspace
+
+*function*
+
+```python
+def check_workspace(run: dict, work: Path) -> None
+```
+
+Check the actual launch or publication path against the reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L222-L237)
 
 ## particula.remote._plan.environment
 
@@ -172,7 +268,7 @@ Recheck the bound endpoint before accessing a local reservation.
 def environment() -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L156-L172)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L264-L280)
 
 ## particula.remote._plan.identity
 
@@ -184,7 +280,7 @@ def identity(root: Path) -> dict
 
 Scope recovery to the same machine, OS user and resolved store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L122-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L212-L219)
 
 ## particula.remote._plan.pins
 
@@ -194,7 +290,7 @@ Scope recovery to the same machine, OS user and resolved store.
 def pins() -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L132-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L240-L246)
 
 ## particula.remote._plan.plan
 
@@ -206,7 +302,7 @@ def plan(job: dict, files: Path, root: Path) -> dict
 
 Resolve only explicitly bound files. Never invoke the submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L377-L395)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L485-L503)
 
 ## particula.remote._plan.resolve_store
 
@@ -218,4 +314,4 @@ def resolve_store(root: str | Path) -> Path
 
 Allow a new store without suppressing symlink loops or access errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L47-L81)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L110-L128)

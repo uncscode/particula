@@ -21,7 +21,17 @@ Plan, submit and inspect local jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L112-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L124-L210)
+
+### particula.remote.ComputeClient._alias
+
+*attribute* · *instance attribute*
+
+```python
+_alias = _local.configured_alias(root, self.root)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L142-L142)
 
 ### particula.remote.ComputeClient.root
 
@@ -31,7 +41,7 @@ private and retain it for as long as submission recovery is needed.
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L141-L141)
 
 ### particula.remote.ComputeClient.__init__
 
@@ -50,9 +60,9 @@ Select a run store without creating it.
 **Raises**
 
 - `OSError` — The store path cannot be resolved, for example
-because of a symlink loop.
+because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L119-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L131-L142)
 
 ### particula.remote.ComputeClient.request
 
@@ -79,7 +89,7 @@ Perform one operation synchronously.
 - (`dict`) — Submit reports an error for an unknown attempt. Lookup and
 - (`dict`) — status remain available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L131-L197)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L144-L210)
 
 **Modules**
 

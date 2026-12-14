@@ -16,7 +16,7 @@ class _Parser(argparse.ArgumentParser)
 
 Bases: `argparse.ArgumentParser`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L17-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L18-L20)
 
 ### particula.remote.__main__._Parser.error
 
@@ -26,7 +26,7 @@ Bases: `argparse.ArgumentParser`
 def error(message: str) -> Never
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L18-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L19-L20)
 
 ## particula.remote.__main__.main
 
@@ -38,4 +38,4 @@ def main() -> int
 
 Print one v1 JSON response and return nonzero on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L22-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L57)

@@ -14,7 +14,7 @@ Private child process for one explicitly authorized local attempt.
 def _publish(run: dict, work: Path) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L77-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L88-L102)
 
 ## particula.remote._runner._run_script
 
@@ -26,7 +26,7 @@ def _run_script(entry: Path, arguments: list[str]) -> None
 
 Keep the script's main module installed through interpreter shutdown.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L15-L30)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L21-L36)
 
 ## particula.remote._runner.finalize_script
 
@@ -38,7 +38,7 @@ def finalize_script(reservation_sha256: str) -> None
 
 Publish final script outputs without importing or running it again.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L63-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L69-L85)
 
 ## particula.remote._runner.main
 
@@ -50,4 +50,4 @@ def main(approved: str, trusted: bool) -> None
 
 Recompute from staged bytes before invoking any workload.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L33-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_runner.py#L39-L66)

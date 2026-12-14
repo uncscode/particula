@@ -14,7 +14,7 @@ Resident fp64 capture rates for compact polarizable spheres.
 _Indices = wp.types.vector(RADIAL_INTERVALS + 1, wp.int32)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L25-L25)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L27-L27)
 
 ## particula.gpu.dynamics.van_der_waals._KB
 
@@ -46,6 +46,16 @@ _LOG_STEP = wp.constant(wp.float64(LOG_RATIO_STEP))
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L21-L21)
 
+## particula.gpu.dynamics.van_der_waals._MAX_SEPARATION_RATIO
+
+*attribute* · *module attribute*
+
+```python
+_MAX_SEPARATION_RATIO = wp.constant(wp.float64(np.nextafter(1.0, 0.0)))
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L25-L25)
+
 ## particula.gpu.dynamics.van_der_waals._Profile
 
 *attribute* · *module attribute*
@@ -54,7 +64,7 @@ _LOG_STEP = wp.constant(wp.float64(LOG_RATIO_STEP))
 _Profile = wp.types.vector(RADIAL_INTERVALS + 1, wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L24-L24)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L26-L26)
 
 ## particula.gpu.dynamics.van_der_waals._RATIO_LIMIT
 
@@ -76,7 +86,7 @@ class CaptureData
 
 Immutable geometry and material for one prepared mechanism.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L28-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L30-L37)
 
 ### particula.gpu.dynamics.van_der_waals.CaptureData.hamaker
 
@@ -86,7 +96,7 @@ Immutable geometry and material for one prepared mechanism.
 hamaker: wp.float64
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L32-L32)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L34-L34)
 
 ### particula.gpu.dynamics.van_der_waals.CaptureData.polarizable
 
@@ -96,7 +106,7 @@ hamaker: wp.float64
 polarizable: wp.int32
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L33-L33)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L35-L35)
 
 ### particula.gpu.dynamics.van_der_waals.CaptureData.response
 
@@ -106,7 +116,7 @@ polarizable: wp.int32
 response: wp.array3d(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L35-L35)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L37-L37)
 
 ### particula.gpu.dynamics.van_der_waals.CaptureData.x
 
@@ -116,7 +126,7 @@ response: wp.array3d(dtype=wp.float64)
 x: wp.array(dtype=wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L34-L34)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L36-L36)
 
 ## particula.gpu.dynamics.van_der_waals._expm1
 
@@ -126,7 +136,7 @@ x: wp.array(dtype=wp.float64)
 def _expm1(x: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L52-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L54-L61)
 
 ## particula.gpu.dynamics.van_der_waals._hamaker
 
@@ -136,7 +146,7 @@ def _expm1(x: wp.float64)
 def _hamaker(x: wp.float64, fraction: wp.float64)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L62-L90)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L64-L92)
 
 ## particula.gpu.dynamics.van_der_waals.capture_pair_wp
 
@@ -148,7 +158,7 @@ def capture_pair_wp(data: CaptureData, radius_i: wp.float64, radius_j: wp.float6
 
 Evaluate the actual pair; negative return signals domain rejection.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L93-L232)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L95-L234)
 
 ## particula.gpu.dynamics.van_der_waals.prepare_capture
 
@@ -160,4 +170,4 @@ def prepare_capture(hamaker, epsilon, device)
 
 Transfer the dielectric response once, outside native graph capture.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L38-L49)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/dynamics/van_der_waals.py#L40-L51)
