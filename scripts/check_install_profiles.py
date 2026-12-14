@@ -546,8 +546,18 @@ def probe(wheel, profile):
         )
     check_compute(Path(par.__file__).parent, profile)
     if profile == "core":
-        from particula.recipes import operation_catalog, simulation_schema
+        from particula.recipes import (
+            analysis_catalog,
+            operation_catalog,
+            simulation_schema,
+            sweep_schema,
+        )
 
+        (histogram,) = analysis_catalog()
+        np.testing.assert_equal(histogram["operation"], "size.histogram")
+        np.testing.assert_equal(
+            sweep_schema()["properties"]["kind"]["const"], "sweep"
+        )
         schema = simulation_schema("coagulation.brownian")
         np.testing.assert_equal(
             schema["properties"]["schema_version"]["const"], "1"

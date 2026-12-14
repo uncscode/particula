@@ -1,0 +1,10 @@
+{
+  "kind": "analysis",
+  "schema_version": "1",
+  "operation": "size.histogram",
+  "version": "1",
+  "parent_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "time_row": 4,
+  "radius_edges": [0, 1.5e-6, 5e-6],
+  "radius_units": "m"
+}
