@@ -2,13 +2,14 @@
 
 import json
 import zipfile
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from particula.execution.analysis_io import load_analysis
 from particula.execution.archive import read_archive, write_archive
-from particula.recipes import load_aerosol, save_aerosol
+from particula.recipes import load_aerosol, resolve_simulation, save_aerosol
 
 
 def test_input_roundtrip(state, binding):
@@ -133,3 +134,52 @@ def test_missing_input_keeps_filesystem_error(tmp_path):
     """A missing file is distinct from corrupt archive contents."""
     with pytest.raises(FileNotFoundError):
         load_aerosol(tmp_path / "absent")
+
+
+@pytest.mark.parametrize("member", ["manifest.json", "arrays/0.npy"])
+@pytest.mark.parametrize(
+    ("offset", "value"),
+    [
+        pytest.param(0, 255, id="unsupported-version"),
+        pytest.param(2, 1, id="encrypted"),
+        pytest.param(2, 1 << 5, id="patched"),
+        pytest.param(2, 1 << 6, id="strong-encryption"),
+        pytest.param(4, 255, id="unknown-method"),
+        pytest.param(4, zipfile.ZIP_BZIP2, id="non-profile-method"),
+    ],
+)
+def test_unsupported_zip_encoding(binding, member, offset, value):
+    """Change one ZIP field in both headers of an otherwise valid input."""
+    with zipfile.ZipFile(binding) as archive:
+        local = archive.getinfo(member).header_offset
+    data = bytearray(binding.read_bytes())
+    # The writer uses a 46-byte central header followed by the ASCII name.
+    central = data.rindex(member.encode()) - 46
+    assert data[central : central + 4] == b"PK\x01\x02"
+    # Version needed, flags and compression are consecutive 16-bit fields.
+    for start in (local + 4, central + 6):
+        pos = start + offset
+        data[pos : pos + 2] = value.to_bytes(2, "little")
+    binding.write_bytes(data)
+    with pytest.raises(ValueError, match="aerosol ZIP"):
+        load_aerosol(binding)
+
+
+def test_stored_input(binding):
+    """Changing ZIP compression preserves values and scientific identity."""
+    recipe = Path(__file__).with_name("simulation.json").read_bytes()
+    compressed = resolve_simulation(recipe, aerosol=binding)
+    metadata, arrays, _ = read_archive(binding, kind="aerosol")
+    write_archive(
+        binding,
+        kind="aerosol",
+        metadata=metadata,
+        arrays=arrays,
+        compressed=False,
+    )
+    np.testing.assert_array_equal(
+        load_aerosol(binding).particles.population, arrays["population"]
+    )
+    stored = resolve_simulation(recipe, aerosol=binding)
+    assert stored.canonical_json == compressed.canonical_json
+    assert stored.sha256 == compressed.sha256

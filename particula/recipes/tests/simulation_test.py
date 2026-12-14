@@ -59,7 +59,7 @@ def changed(path, value):
 
 
 def test_canonical_defaults(state, binding, tmp_path):
-    """Defaults, filenames, ZIP compression and object order are incidental."""
+    """Defaults, filenames and object order are incidental."""
     resolved = resolve_simulation(RECIPE, aerosol=binding)
     assert (
         resolved.canonical_json

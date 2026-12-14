@@ -194,6 +194,9 @@ def _read_input(path):
             max_bytes=_MAX_BYTES,
             preflight=_preflight,
         )
+    except NotImplementedError as error:
+        # ZipFile can reject the required extraction version on open.
+        raise ValueError("unsupported aerosol ZIP encoding") from error
     except zlib.error as error:
         raise ValueError("corrupt compressed aerosol archive") from error
     except (AttributeError, RecursionError) as error:
@@ -219,6 +222,7 @@ def load_aerosol(path: str | Path) -> Aerosol:
 
     Args:
         path: Aerosol archive of at most 1 MiB on disk and expanded.
+            Members must be unencrypted and stored or DEFLATE-compressed.
 
     Returns:
         A native aerosol with ordered gas species and raw bin counts.
