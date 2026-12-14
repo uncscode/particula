@@ -41,6 +41,13 @@ class ODEProblem:
     jacobian: Jacobian | None = None
     time_derivative: Rate | None = None
     validate_candidate: Rate | None = None
+    linear_solver: (
+        Callable[
+            [float, Array, float, float],
+            tuple[Callable[[Array], Array], Callable[[Array], Array]],
+        ]
+        | None
+    ) = None
 
 
 @dataclass
@@ -87,6 +94,7 @@ class AdaptiveSolver:
         min_step=1e-14,
         max_step=1.0,
         max_trials=100,
+        fsal=False,
     ):
         """Validate configuration and detach initial state before any rates."""
         if not isinstance(problem, ODEProblem):
@@ -124,6 +132,9 @@ class AdaptiveSolver:
         self.next_step = first_step
         self.statistics = StepStatistics()
         self.last_error = None
+        self._fsal = bool(fsal)
+        self._fsal_k1: Array | None = None
+        self._trial_k4: Array | None = None
 
     @staticmethod
     def _scalar(value, name, positive=True):
@@ -174,22 +185,58 @@ class AdaptiveSolver:
         return result.copy()
 
     def _rk23(self, t, y, h):
-        k1 = self._rate(t, y)
+        if self._fsal and self._fsal_k1 is not None:
+            k1 = self._fsal_k1
+        else:
+            k1 = self._rate(t, y)
+            if self._fsal:
+                self._fsal_k1 = k1
         k2 = self._rate(t + h / 2, y + h * k1 / 2)
         k3 = self._rate(t + 3 * h / 4, y + 3 * h * k2 / 4)
         candidate = y + h * (2 * k1 / 9 + k2 / 3 + 4 * k3 / 9)
         k4 = self._rate(t + h, candidate)
+        self._trial_k4 = k4
         error = h * (-5 * k1 / 72 + k2 / 12 + k3 / 9 - k4 / 8)
         return candidate, error
 
-    def _linearize(self, t, y, h, gamma):
+    def _linearize(self, t, y, h, gamma):  # noqa: C901
         """Factor the Rosenbrock matrix once for all stages of one trial."""
         jacobian = self.problem.jacobian
         time_derivative = self.problem.time_derivative
-        if jacobian is None or time_derivative is None:
+        if (
+            self.problem.linear_solver is None and jacobian is None
+        ) or time_derivative is None:
             raise ValueError("Rosenbrock requires both derivative callbacks")
         rate = self._rate(t, y)
         self.statistics.jacobian_calls += 1
+        if self.problem.linear_solver is not None:
+            raw_solve, matvec = self.problem.linear_solver(
+                t, _readonly(y), h, gamma
+            )
+            self.statistics.time_derivative_calls += 1
+            partial = np.asarray(
+                time_derivative(t, _readonly(y)), dtype=np.float64
+            )
+            if partial.shape != y.shape:
+                raise ValueError(
+                    "Jacobian or time derivative has incorrect shape"
+                )
+            if not np.all(np.isfinite(partial)):
+                raise TrialDomainError("nonfinite linearization")
+            self.statistics.factorizations += 1
+
+            def solve_custom(rhs):
+                result = raw_solve(rhs)
+                self.statistics.linear_solves += 1
+                for _ in range(2):
+                    result = result + raw_solve(rhs - matvec(result))
+                    self.statistics.linear_solves += 1
+                return result
+
+            return rate, partial, solve_custom
+
+        if jacobian is None:
+            raise ValueError("Rosenbrock requires both derivative callbacks")
         raw_jac = cast(Any, jacobian(t, _readonly(y)))
         sparse = issparse(raw_jac)
         jac = (
@@ -333,6 +380,11 @@ class AdaptiveSolver:
             if norm <= 1:
                 self._state = candidate
                 self._time = bound if h == bound - self.time else self.time + h
+                self._fsal_k1 = (
+                    self._trial_k4
+                    if (self._fsal and self.method == "rk23")
+                    else None
+                )
                 self.statistics.accepted += 1
                 self.last_error = norm
                 exponent = -1 / (2 if self.method == "ros2" else 3)

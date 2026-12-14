@@ -231,6 +231,7 @@ class GPUCondensationODE:
                 self._ros3 = BlockROS3Stages(self, pairs)
         self.statistics = StepStatistics()
         self.control_readbacks = 0
+        self._fsal_valid = False
 
     @staticmethod
     def _tolerance(value, shape, name):
@@ -260,7 +261,13 @@ class GPUCondensationODE:
         self._counts = self._array(base.particles.population)
         self._volume = self._array(base.particles.volume)
         self._density = self._array(base.particles.density)
+        self._inv_density = self._array(
+            1.0 / np.asarray(base.particles.density, dtype=np.float64)
+        )
         self._molar = self._array(base.gas.molar_mass)
+        self._inv_molar = self._array(
+            1.0 / np.asarray(base.gas.molar_mass, dtype=np.float64)
+        )
         self._sqrt_air_molar = self._array(
             np.sqrt(MOLECULAR_WEIGHT_AIR / base.gas.molar_mass)
         )
@@ -276,13 +283,44 @@ class GPUCondensationODE:
         )
         self._tension = self._array(config["tensions"])
         self._surface_density = self._array(config["surface_density"])
+        self._inv_surface_density = self._array(
+            1.0 / np.asarray(config["surface_density"], dtype=np.float64)
+        )
         self._surface_reference = self._array(config["surface_reference"])
+        self._inv_surface_reference = self._array(
+            1.0 / np.asarray(config["surface_reference"], dtype=np.float64)
+        )
         self._phases = self._array(config["phases"], wp.int32)
+        phase_vals = list(config["phases"])
+        opt_phases = [-1 if phase_vals.count(p) == 1 else p for p in phase_vals]
+        self._opt_phases = self._array(opt_phases, wp.int32)
         self._activity_density = self._array(config["activity_density"])
+        self._inv_activity_density = self._array(
+            1.0 / np.asarray(config["activity_density"], dtype=np.float64)
+        )
         self._bat_table = self._array(config["bat_table"])
         self._kappas = self._array(config["kappas"])
         self._references = self._array(config["references"])
-        self._accommodation = self._array(config["accommodation"])
+        self._inv_references = self._array(
+            1.0 / np.asarray(config["references"], dtype=np.float64)
+        )
+        self._mb_gas_blocks = 0
+        self._mb_gas_parts = None
+        if (
+            self.device.is_cuda
+            and self._shape[0] * self._gas_shape[1] < 32
+            and self._shape[1] >= 32768
+        ):
+            self._mb_gas_blocks = min(
+                64, max(4, (self._shape[1] + 1023) // 1024)
+            )
+            self._mb_gas_parts = self._array(
+                np.zeros((*self._gas_shape, self._mb_gas_blocks))
+            )
+        acc_arr = np.asarray(config["accommodation"], dtype=np.float64)
+        self._accommodation = self._array(acc_arr)
+        self._fs_a_num = self._array(0.75 * acc_arr)
+        self._fs_a_lin = self._array(1.0 + 0.283 * acc_arr)
         self._diffusion = self._array(config["diffusion"])
         self._latent = self._array(np.zeros(self._gas_shape[1]))
         self._vapor_modes = self._array(
@@ -353,6 +391,53 @@ class GPUCondensationODE:
 
     def _launch(self, kernel, dim, inputs):
         wp.launch(kernel, dim=dim, inputs=inputs, device=self.device)
+
+    def _launch_pack_gas_rate(self, result):
+        from particula.execution import _condensation_ode_opt as ode_opt
+
+        if self._mb_gas_blocks > 0:
+            self._launch_tiled(
+                ode_opt.pack_gas_rate_multiblock,
+                [self._gas_shape[0], self._gas_shape[1], self._mb_gas_blocks],
+                [
+                    self._mass_rate,
+                    self._counts,
+                    self._volume,
+                    self._reverse,
+                    self._mb_gas_parts,
+                ],
+                ode_opt.BLOCK_DIM,
+            )
+            self._launch_tiled(
+                ode_opt.pack_gas_rate_finish,
+                list(self._gas_shape),
+                [
+                    self._mb_gas_parts,
+                    self._mass_size,
+                    self._gas_shape[1],
+                    self._scale,
+                    result,
+                    self._invalid,
+                ],
+                64,
+            )
+            return
+        self._launch_tiled(
+            ode_opt.pack_gas_rate_tiled,
+            list(self._gas_shape),
+            [
+                self._mass_rate,
+                self._counts,
+                self._volume,
+                self._reverse,
+                self._mass_size,
+                self._gas_shape[1],
+                self._scale,
+                result,
+                self._invalid,
+            ],
+            ode_opt.BLOCK_DIM,
+        )
 
     def _launch_tiled(self, kernel, dim, inputs, block_dim):
         wp.launch_tiled(
@@ -476,11 +561,7 @@ class GPUCondensationODE:
         )
 
     def _rate(self, time, state, result, *, linearize=False):
-        if (
-            self.algorithm_mode == "optimized"
-            and self._provider is None
-            and getattr(self, "_device_control", False)
-        ):
+        if self.algorithm_mode == "optimized" and self._provider is None:
             from particula.execution import _condensation_ode_opt as ode_opt
 
             if not getattr(self, "_device_control", False):
@@ -504,22 +585,24 @@ class GPUCondensationODE:
                     self._initial_physical,
                     self._masses,
                     self._counts,
-                    self._density,
+                    self._inv_density,
                     self._gas,
                     self._vapor,
                     self._molar,
+                    self._inv_molar,
                     self._sqrt_air_molar,
                     self._tension,
-                    self._surface_density,
-                    self._surface_reference,
-                    self._phases,
-                    self._references,
-                    self._activity_density,
+                    self._inv_surface_density,
+                    self._inv_surface_reference,
+                    self._opt_phases,
+                    self._inv_references,
+                    self._inv_activity_density,
                     self._kappas,
                     self._bat_table,
                     wp.int32(self._plan.values["activity_mode"]),
                     wp.int32(self._plan.values["water"]),
-                    self._accommodation,
+                    self._fs_a_num,
+                    self._fs_a_lin,
                     self._diffusion,
                     self._mean_free_path,
                     self._temperature,
@@ -530,22 +613,7 @@ class GPUCondensationODE:
                     self._invalid,
                 ],
             )
-            self._launch_tiled(
-                ode_opt.pack_gas_rate_tiled,
-                list(self._gas_shape),
-                [
-                    self._mass_rate,
-                    self._counts,
-                    self._volume,
-                    self._reverse,
-                    self._mass_size,
-                    self._gas_shape[1],
-                    self._scale,
-                    result,
-                    self._invalid,
-                ],
-                ode_opt.BLOCK_DIM,
-            )
+            self._launch_pack_gas_rate(result)
             self._status()
             return
         self._unpack_trial(state)
@@ -591,22 +659,24 @@ class GPUCondensationODE:
                 [
                     self._masses,
                     self._counts,
-                    self._density,
+                    self._inv_density,
                     self._gas,
                     self._vapor,
                     self._molar,
+                    self._inv_molar,
                     self._sqrt_air_molar,
                     self._tension,
-                    self._surface_density,
-                    self._surface_reference,
-                    self._phases,
-                    self._references,
-                    self._activity_density,
+                    self._inv_surface_density,
+                    self._inv_surface_reference,
+                    self._opt_phases,
+                    self._inv_references,
+                    self._inv_activity_density,
                     self._kappas,
                     self._bat_table,
                     wp.int32(self._plan.values["activity_mode"]),
                     wp.int32(self._plan.values["water"]),
-                    self._accommodation,
+                    self._fs_a_num,
+                    self._fs_a_lin,
                     self._diffusion,
                     self._mean_free_path,
                     self._temperature,
@@ -617,22 +687,7 @@ class GPUCondensationODE:
                     self._invalid,
                 ],
             )
-            self._launch_tiled(
-                ode_opt.pack_gas_rate_tiled,
-                list(self._gas_shape),
-                [
-                    self._mass_rate,
-                    self._counts,
-                    self._volume,
-                    self._reverse,
-                    self._mass_size,
-                    self._gas_shape[1],
-                    self._scale,
-                    result,
-                    self._invalid,
-                ],
-                ode_opt.BLOCK_DIM,
-            )
+            self._launch_pack_gas_rate(result)
             self._status()
             return
         self._material_rates(self._bat_table, self._mass_rate)
@@ -704,7 +759,15 @@ class GPUCondensationODE:
         if self._ros3 is not None:
             return self._ros3.trial(self, h)
         k1, k2, k3, k4 = self._rates
-        self._rate(self.time, self._state, k1)
+        use_fsal = (
+            self.algorithm_mode == "optimized"
+            and self._forcing is None
+            and self._provider is None
+        )
+        if not (use_fsal and self._fsal_valid):
+            self._rate(self.time, self._state, k1)
+            if use_fsal:
+                self._fsal_valid = True
         self._combine(h, (0.5, 0, 0), self._stage)
         self._rate(self.time + h / 2, self._stage, k2)
         self._combine(h, (0, 0.75, 0), self._stage)
@@ -791,6 +854,21 @@ class GPUCondensationODE:
             if norm <= 1:
                 self._state, self._candidate = self._candidate, self._state
                 self._time = bound if h == bound - self.time else self.time + h
+                if (
+                    self._ros3 is None
+                    and self.algorithm_mode == "optimized"
+                    and self._forcing is None
+                    and self._provider is None
+                ):
+                    self._rates = (
+                        self._rates[3],
+                        self._rates[1],
+                        self._rates[2],
+                        self._rates[0],
+                    )
+                    self._fsal_valid = True
+                else:
+                    self._fsal_valid = False
                 self.statistics.accepted += 1
                 self.last_error = norm
                 factor = (

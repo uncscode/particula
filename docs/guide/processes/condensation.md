@@ -295,6 +295,28 @@ the same particle and gas containers; replacement results reject. Physics and
 species mappings belong to the strategy. Non-native aggregates reject before
 strategy dispatch.
 
+`MassCondensation` also accepts `algorithm_mode`:
+
+- `"optimized"` (default): algebraically equivalent FP64 fast path (vectorized,
+  multi-box batched, and L2-cache-blocked NumPy on CPU; exact frozen
+  geometry/transport reuse across staggered Gauss-Seidel batches; and fused
+  device proposals/reductions on prepared GPU), automatically falling back to
+  `"reference"` for custom subclasses, surface tables, or extension fields.
+- `"reference"`: literal textbook implementation retained for auditing, A/B
+  parity checks, and exact pre-optimization replay.
+- `"mixed_precision"` (opt-in): evaluates particle radius, Fuchs–Sutugin
+  transition correction, and Kelvin exponentials in FP32 (with automatic FP64
+  fallback above Kelvin ratio 80) while retaining exact FP64 activity, pressure
+  difference, latent heat, and conservative inventory updates. Near rapid
+  Kelvin evaporation of small droplets, per-slot relative errors can reach
+  `~10⁻⁴` while preserving exact FP64 mass conservation. Rejected on
+  statistical GPU condensation, hybrid flux-guard activity providers, and
+  adaptive ODE solvers (`CondensationODE`, `GPUCondensationODE`, and
+  `GPUResidentCondensation` accept `"optimized"` or `"reference"` only).
+
+Both `CPUSimulation` and prepared GPU checkpoints record `algorithm_mode` so a
+checkpoint cannot silently resume under a different numerical path.
+
 ```python
 aerosol, physics = make_example(0.018)
 particle, gas = aerosol.particles, aerosol.gas
@@ -962,6 +984,7 @@ see [Statistical particles in an adaptive box](numerical-integration.md#statisti
 | `shuffle_each_step` | Shuffle particle order each step (staggered). | `True` |
 | `random_state` | Seed / RNG for theta draws and shuffling. | `None` |
 | `sub_steps` | Runnable-only: split `time_step` into `sub_steps`. | `1` |
+| `algorithm_mode` | Runnable-only: `"optimized"`, `"reference"`, or opt-in `"mixed_precision"` (adaptive ODEs accept `"optimized"` or `"reference"`). | `"optimized"` |
 
 ## Best Practices
 

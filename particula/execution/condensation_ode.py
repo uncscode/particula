@@ -42,7 +42,7 @@ class CondensationODE:
     reconstruct the deformed distribution from accepted node coordinates.
     """
 
-    def __init__(
+    def __init__(  # noqa: C901
         self,
         aerosol,
         strategy,
@@ -56,6 +56,7 @@ class CondensationODE:
         dynamic_viscosity=None,
         statistical_water_index=None,
         statistical_flank_intervals=1,
+        algorithm_mode="optimized",
         **controls,
     ):
         """Validate physics and construct scaled continuous coordinates.
@@ -77,8 +78,21 @@ class CondensationODE:
                 statistical solver. The default puts water after dry materials.
             statistical_flank_intervals: Minimum number of integration
                 intervals per statistical mass-triangle flank.
+            algorithm_mode: Implementation mode: ``"optimized"`` (default,
+                vectorized NumPy gather/scatter, workspace reuse, fast
+                validated rate evaluation, and vectorized sparse Jacobian) or
+                ``"reference"`` (literal implementation for auditing and A/B
+                verification).
             **controls: AdaptiveSolver step sizes (s) and trial budget.
         """
+        if not isinstance(algorithm_mode, str) or algorithm_mode not in (
+            "optimized",
+            "reference",
+        ):
+            raise ValueError(
+                "algorithm_mode must be 'optimized' or 'reference'"
+            )
+        self.algorithm_mode = algorithm_mode
         if type(strategy) not in (
             CondensationIsothermal,
             CondensationIsothermalStaggered,
@@ -161,6 +175,64 @@ class CondensationODE:
         self._mass_indices = tuple(mass_indices)
         self._gas_indices = tuple(gas_indices)
         self._mass_count = len(self._mass_indices)
+        self._mass_b = np.array(
+            [b for b, _, _ in self._mass_indices], dtype=np.intp
+        )
+        self._mass_n = np.array(
+            [n for _, n, _ in self._mass_indices], dtype=np.intp
+        )
+        self._mass_t = np.array(
+            [t for _, _, t in self._mass_indices], dtype=np.intp
+        )
+        self._gas_b = np.array([b for b, _ in self._gas_indices], dtype=np.intp)
+        self._gas_s = np.array([s for _, s in self._gas_indices], dtype=np.intp)
+        self._active_mask = self._base.particles.population > 0
+        self._work_masses = self._base.particles.masses.copy()
+        self._work_gas = self._base.gas.concentration.copy()
+        self._work_mass_rate = np.zeros_like(self._work_masses)
+        self._work_gas_rate = np.zeros_like(self._work_gas)
+        self._fast_plan = None
+        self._fast_linear_plan = None
+        self._ode_batched_meta = None
+        if self.algorithm_mode == "optimized":
+            from particula.dynamics.condensation._optimized_cpu import (
+                _can_batch_multibox_cpu,
+                build_fast_cpu_plan,
+                supports_fast_cpu_condensation,
+            )
+
+            if supports_fast_cpu_condensation(self._strategy, self._base):
+                self._fast_plan = build_fast_cpu_plan(
+                    self._strategy, self._base, self._viscosity
+                )
+                if _can_batch_multibox_cpu(self._fast_plan):
+                    self._ode_batched_meta = (
+                        np.array(
+                            [bp.temperature for bp in self._fast_plan.boxes],
+                            dtype=np.float64,
+                        ),
+                        np.array(
+                            [bp.pressure for bp in self._fast_plan.boxes],
+                            dtype=np.float64,
+                        ),
+                        np.array(
+                            [bp.mfp_air for bp in self._fast_plan.boxes],
+                            dtype=np.float64,
+                        ),
+                        np.stack(
+                            [bp.pure_vp for bp in self._fast_plan.boxes],
+                            axis=0,
+                        ),
+                        np.stack(self._weights, axis=0),
+                    )
+            if self._linear_strategy is self._strategy:
+                self._fast_linear_plan = self._fast_plan
+            elif supports_fast_cpu_condensation(
+                self._linear_strategy, self._base
+            ):
+                self._fast_linear_plan = build_fast_cpu_plan(
+                    self._linear_strategy, self._base, self._viscosity
+                )
         values = self._pack(self._base)
         # Initial slot mass scales empty material lanes too.
         mass_scale = [
@@ -182,6 +254,15 @@ class CondensationODE:
             [mass_tol[index] for index in self._mass_indices]
             + [gas_tol[index] for index in self._gas_indices]
         )
+        linear_solver = None
+        if self.algorithm_mode == "optimized" and method in ("ros2", "ros3"):
+            from particula.execution._condensation_cpu_ros3 import (
+                make_cpu_arrowhead_linear_solver,
+                supports_cpu_analytic_arrowhead,
+            )
+
+            if supports_cpu_analytic_arrowhead(self._fast_linear_plan):
+                linear_solver = make_cpu_arrowhead_linear_solver(self)
         self.problem = ODEProblem(
             self._rate,
             self._admissible,
@@ -197,6 +278,7 @@ class CondensationODE:
                 == 1
                 else None
             ),
+            linear_solver=linear_solver,
         )
         self.solver = AdaptiveSolver(
             self.problem,
@@ -205,6 +287,7 @@ class CondensationODE:
             method=method,
             atol=tolerance / self._scale,
             rtol=rtol,
+            fsal=(self.algorithm_mode == "optimized" and self._forcing is None),
             **controls,
         )
         self._layout_time = self.solver.time
@@ -225,10 +308,38 @@ class CondensationODE:
         return np.broadcast_to(result, shape)
 
     def _pack(self, state):
+        if self.algorithm_mode == "optimized":
+            m_vals = state.particles.masses[
+                self._mass_b, self._mass_n, self._mass_t
+            ]
+            if self._gas_b.size:
+                g_vals = state.gas.concentration[self._gas_b, self._gas_s]
+                return np.concatenate((m_vals, g_vals))
+            return m_vals.copy()
         return np.array(
             [state.particles.masses[index] for index in self._mass_indices]
             + [state.gas.concentration[index] for index in self._gas_indices]
         )
+
+    def _eval_forcing(self, time):
+        temperature, pressure = self._forcing(time)
+        out = []
+        for name, value in (
+            ("temperature", temperature),
+            ("pressure", pressure),
+        ):
+            target_shape = getattr(self._base.environment, name).shape
+            arr = np.asarray(value, dtype=np.float64)
+            if (
+                arr.shape not in ((), target_shape)
+                or not np.all(np.isfinite(arr))
+                or np.any(arr <= 0)
+            ):
+                raise ValueError(
+                    "forcing requires positive finite scalar or box arrays"
+                )
+            out.append(np.broadcast_to(arr, target_shape))
+        return out[0], out[1]
 
     def _unpack(self, time, values):
         candidate = _cpu_batch.detached(self._base)
@@ -237,36 +348,40 @@ class CondensationODE:
         # exactly. Changed coordinates retain their ordinary physical value.
         unchanged = values == self._initial_scaled
         physical[unchanged] = self._initial_physical[unchanged]
-        for index, value in zip(
-            self._mass_indices, physical[: self._mass_count], strict=True
-        ):
-            candidate.particles.masses[index] = value
-        for gas_index, value in zip(
-            self._gas_indices, physical[self._mass_count :], strict=True
-        ):
-            candidate.gas.concentration[gas_index] = value
-        if self._forcing is not None:
-            temperature, pressure = self._forcing(time)
-            for name, value in (
-                ("temperature", temperature),
-                ("pressure", pressure),
+        if self.algorithm_mode == "optimized":
+            candidate.particles.masses[
+                self._mass_b, self._mass_n, self._mass_t
+            ] = physical[: self._mass_count]
+            if self._gas_b.size:
+                candidate.gas.concentration[self._gas_b, self._gas_s] = (
+                    physical[self._mass_count :]
+                )
+        else:
+            for index, value in zip(
+                self._mass_indices, physical[: self._mass_count], strict=True
             ):
-                target = getattr(candidate.environment, name)
-                value = np.asarray(value, dtype=np.float64)
-                if (
-                    value.shape not in ((), target.shape)
-                    or not np.all(np.isfinite(value))
-                    or np.any(value <= 0)
-                ):
-                    raise ValueError(
-                        "forcing requires positive finite scalar or box arrays"
-                    )
-                target[:] = value
+                candidate.particles.masses[index] = value
+            for gas_index, value in zip(
+                self._gas_indices, physical[self._mass_count :], strict=True
+            ):
+                candidate.gas.concentration[gas_index] = value
+        if self._forcing is not None:
+            temp, pres = self._eval_forcing(time)
+            candidate.environment.temperature[:] = temp
+            candidate.environment.pressure[:] = pres
         return candidate
 
     def _admissible(self, values):
         if np.any(values < 0) or not np.all(np.isfinite(values)):
             return False
+        if self.algorithm_mode == "optimized":
+            np.copyto(self._work_masses, self._base.particles.masses)
+            self._work_masses[self._mass_b, self._mass_n, self._mass_t] = (
+                values[: self._mass_count] * self._scale[: self._mass_count]
+            )
+            return bool(
+                np.all(self._work_masses.sum(axis=2)[self._active_mask] > 0)
+            )
         masses = self._base.particles.masses.copy()
         for index, value in zip(
             self._mass_indices,
@@ -280,9 +395,124 @@ class CondensationODE:
     def _rate(self, time, values):
         return self._strategy_rate(time, values, self._strategy)
 
-    def _strategy_rate(self, time, values, strategy):
+    def _strategy_rate(self, time, values, strategy):  # noqa: C901
         if not self._admissible(values):
             raise TrialDomainError("condensation trial has invalid inventory")
+        plan = (
+            self._fast_plan
+            if strategy is self._strategy
+            else self._fast_linear_plan
+        )
+        if self.algorithm_mode == "optimized" and plan is not None:
+            from particula.dynamics.condensation._optimized_cpu import (
+                evaluate_fast_box_rates,
+            )
+
+            physical = values * self._scale
+            unchanged = values == self._initial_scaled
+            physical[unchanged] = self._initial_physical[unchanged]
+            np.copyto(self._work_masses, self._base.particles.masses)
+            self._work_masses[self._mass_b, self._mass_n, self._mass_t] = (
+                physical[: self._mass_count]
+            )
+            np.copyto(self._work_gas, self._base.gas.concentration)
+            if self._gas_b.size:
+                self._work_gas[self._gas_b, self._gas_s] = physical[
+                    self._mass_count :
+                ]
+            temps = None
+            press = None
+            if self._forcing is not None:
+                temps, press = self._eval_forcing(time)
+            self._work_mass_rate.fill(0.0)
+            self._work_gas_rate.fill(0.0)
+            if (
+                self._ode_batched_meta is not None
+                and plan is self._fast_plan
+                and plan.boxes[0].latent_heat is None
+            ):
+                from particula.dynamics.condensation._optimized_cpu import (
+                    _batched_box_thermo,
+                    _evaluate_batched_3d_rates,
+                )
+
+                (
+                    b_temps_0,
+                    b_press_0,
+                    b_mfps_0,
+                    b_vp_0,
+                    b_weights,
+                ) = self._ode_batched_meta
+                b_temps, b_mfps, b_vp = _batched_box_thermo(
+                    plan,
+                    temps,
+                    press,
+                    self._viscosity,
+                    b_temps_0,
+                    b_press_0,
+                    b_mfps_0,
+                    b_vp_0,
+                )
+                bp0 = plan.boxes[0]
+                rates_3d = _evaluate_batched_3d_rates(
+                    plan,
+                    self._work_masses,
+                    self._base.particles.population,
+                    self._work_gas,
+                    b_temps,
+                    b_mfps,
+                    b_vp,
+                    None,
+                    None,
+                    mixed_precision=False,
+                )
+                self._work_mass_rate[:, :, bp0.targets] = rates_3d
+                if strategy.update_gases and bp0.sources.size:
+                    self._work_gas_rate[:, bp0.sources] = -np.einsum(
+                        "bn,bnv->bv", b_weights, rates_3d
+                    )
+            else:
+                for box, bp in enumerate(plan.boxes):
+                    visc_b = (
+                        None
+                        if self._viscosity is None
+                        else float(self._viscosity[box])
+                    )
+                    try:
+                        rates_vol = evaluate_fast_box_rates(
+                            plan,
+                            box,
+                            self._work_masses[box],
+                            self._base.particles.population[box],
+                            self._work_gas[box],
+                            temperature=None
+                            if temps is None
+                            else float(temps[box]),
+                            pressure=None
+                            if press is None
+                            else float(press[box]),
+                            dynamic_viscosity=visc_b,
+                        )
+                    except getattr(
+                        strategy.activity_strategy, "trial_failure_types", ()
+                    ) as error:
+                        raise TrialDomainError(
+                            f"condensation activity at box {box}, "
+                            f"rate at t={time:g}: {error}"
+                        ) from error
+                    self._work_mass_rate[box, :, bp.targets] = rates_vol.T
+                    if strategy.update_gases and bp.sources.size:
+                        self._work_gas_rate[box, bp.sources] = -(
+                            self._weights[box] @ rates_vol
+                        )
+            m_rates = self._work_mass_rate[
+                self._mass_b, self._mass_n, self._mass_t
+            ]
+            if self._gas_b.size:
+                g_rates = self._work_gas_rate[self._gas_b, self._gas_s]
+                return np.concatenate((m_rates, g_rates)) / self._scale
+            return m_rates / self._scale
+
         state = self._unpack(time, values)
         mass_rate = np.zeros_like(state.particles.masses)
         gas_rate = np.zeros_like(state.gas.concentration)
@@ -311,6 +541,12 @@ class CondensationODE:
                     gas_rate[box, source] = -np.dot(
                         self._weights[box], rate[:, target]
                     )
+        if self.algorithm_mode == "optimized":
+            m_rates = mass_rate[self._mass_b, self._mass_n, self._mass_t]
+            if self._gas_b.size:
+                g_rates = gas_rate[self._gas_b, self._gas_s]
+                return np.concatenate((m_rates, g_rates)) / self._scale
+            return m_rates / self._scale
         return (
             np.array(
                 [mass_rate[index] for index in self._mass_indices]

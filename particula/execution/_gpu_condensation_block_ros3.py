@@ -34,6 +34,9 @@ class BlockROS3Stages(ROS3Stages):
         self.schur = owner._array(
             np.zeros((owner._shape[0], self.width, self.width + 1))
         )
+        self.schur_saved = owner._array(
+            np.zeros((owner._shape[0], self.width, self.width))
+        )
         self.parts = owner._array(
             np.zeros(
                 (
@@ -53,16 +56,31 @@ class BlockROS3Stages(ROS3Stages):
         self.reverse_source = owner._array(reverse_source, wp.int32)
         self.h = owner._array(np.ones(1))
         self._factorized = False
+        self._schur_h: float | None = None
 
-    def linearize(self, owner):
+    def linearize(self, owner):  # noqa: C901
         """Color independent particles, retaining every cross-material row."""
         self._factorized = False
-        owner.statistics.jacobian_calls += 1
-        owner._rate(owner.time, owner._state, owner._rates[0])
         if (
             getattr(owner, "algorithm_mode", "reference") == "optimized"
             and owner._provider is None
+            and owner._plan.values["activity_mode"] != 2
         ):
+            if not getattr(owner, "_device_control", False):
+                owner._invalid.zero_()
+            if owner._forcing is not None:
+                temperature, pressure = owner._environment(owner.time)
+                owner._temperature.assign(np.array(temperature, copy=True))
+                owner._pressure.assign(np.array(pressure, copy=True))
+                owner._refresh_environment_cache()
+            self.linearize_fused_device(owner, invert_1d=False)
+            owner._status()
+        elif (
+            getattr(owner, "algorithm_mode", "reference") == "optimized"
+            and owner._provider is None
+        ):
+            owner.statistics.jacobian_calls += 1
+            owner._rate(owner.time, owner._state, owner._rates[0])
             from particula.execution import _condensation_ode_opt as ode_opt
 
             owner._launch(
@@ -75,17 +93,17 @@ class BlockROS3Stages(ROS3Stages):
                     owner._initial_physical,
                     owner._masses,
                     owner._counts,
-                    owner._density,
+                    owner._inv_density,
                     owner._gas,
                     owner._vapor,
                     owner._molar,
                     owner._sqrt_air_molar,
                     owner._tension,
-                    owner._surface_density,
-                    owner._surface_reference,
-                    owner._phases,
-                    owner._references,
-                    owner._activity_density,
+                    owner._inv_surface_density,
+                    owner._inv_surface_reference,
+                    owner._opt_phases,
+                    owner._inv_references,
+                    owner._inv_activity_density,
                     owner._kappas,
                     owner._bat_table,
                     wp.int32(owner._plan.values["activity_mode"]),
@@ -104,6 +122,8 @@ class BlockROS3Stages(ROS3Stages):
             )
             owner._status()
         else:
+            owner.statistics.jacobian_calls += 1
+            owner._rate(owner.time, owner._state, owner._rates[0])
             for column, (source, target) in enumerate(self.pairs):
                 for gas_column, derivative in enumerate(
                     (self.local, self.gas_column)
@@ -204,22 +224,24 @@ class BlockROS3Stages(ROS3Stages):
                 owner._initial_physical,
                 owner._masses,
                 owner._counts,
-                owner._density,
+                owner._inv_density,
                 owner._gas,
                 owner._vapor,
                 owner._molar,
+                owner._inv_molar,
                 owner._sqrt_air_molar,
                 owner._tension,
-                owner._surface_density,
-                owner._surface_reference,
-                owner._phases,
-                owner._references,
-                owner._activity_density,
+                owner._inv_surface_density,
+                owner._inv_surface_reference,
+                owner._opt_phases,
+                owner._inv_references,
+                owner._inv_activity_density,
                 owner._kappas,
                 owner._bat_table,
                 wp.int32(owner._plan.values["activity_mode"]),
                 wp.int32(owner._plan.values["water"]),
-                owner._accommodation,
+                owner._fs_a_num,
+                owner._fs_a_lin,
                 owner._diffusion,
                 owner._mean_free_path,
                 owner._temperature,
@@ -239,22 +261,7 @@ class BlockROS3Stages(ROS3Stages):
                 owner._invalid,
             ],
         )
-        owner._launch_tiled(
-            ode_opt.pack_gas_rate_tiled,
-            list(owner._gas_shape),
-            [
-                owner._mass_rate,
-                owner._counts,
-                owner._volume,
-                owner._reverse,
-                owner._mass_size,
-                owner._gas_shape[1],
-                owner._scale,
-                owner._rates[0],
-                owner._invalid,
-            ],
-            ode_opt.BLOCK_DIM,
-        )
+        owner._launch_pack_gas_rate(owner._rates[0])
 
     def factorize_only(self, owner):
         """Factorize particle blocks once per trial using device step h."""
@@ -278,52 +285,140 @@ class BlockROS3Stages(ROS3Stages):
         from particula.execution import _condensation_ode_opt as ode_opt
 
         rhs_vec = self.rhs if rhs is None else rhs
+        use_mb = (
+            owner.device.is_cuda
+            and owner._shape[0] * self.width < 16
+            and owner._shape[1] >= 32768
+            and self.parts.shape[2] >= 4
+        )
         if self.width == 1:
             source_gas, target_mat = self.pairs[0]
-            owner._launch_tiled(
-                ode_opt.assemble_and_solve_schur_1d_tiled,
-                [owner._shape[0]],
-                [
-                    self.local,
-                    self.response,
-                    self.particular,
-                    owner._counts,
-                    owner._volume,
-                    owner._scale,
-                    rhs_vec,
-                    target_mat,
-                    source_gas,
-                    owner._shape[2],
-                    owner._gas_shape[1],
-                    self.h,
-                    stage,
-                    self.schur,
-                    result,
-                    owner._invalid,
-                ],
-                ode_opt.BLOCK_DIM,
-            )
+            if use_mb:
+                owner._launch_tiled(
+                    ode_opt.assemble_schur_1d_multiblock,
+                    [owner._shape[0], self.parts.shape[2]],
+                    [
+                        self.local,
+                        self.response,
+                        self.particular,
+                        owner._counts,
+                        owner._volume,
+                        owner._scale,
+                        target_mat,
+                        source_gas,
+                        owner._shape[2],
+                        owner._gas_shape[1],
+                        stage,
+                        self.parts,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
+                owner._launch_tiled(
+                    ode_opt.finish_schur_1d_multiblock,
+                    [owner._shape[0]],
+                    [
+                        self.parts,
+                        rhs_vec,
+                        source_gas,
+                        owner._mass_size,
+                        owner._gas_shape[1],
+                        self.h,
+                        stage,
+                        self.schur,
+                        result,
+                        owner._invalid,
+                    ],
+                    64,
+                )
+            else:
+                owner._launch_tiled(
+                    ode_opt.assemble_and_solve_schur_1d_tiled,
+                    [owner._shape[0]],
+                    [
+                        self.local,
+                        self.response,
+                        self.particular,
+                        owner._counts,
+                        owner._volume,
+                        owner._scale,
+                        rhs_vec,
+                        target_mat,
+                        source_gas,
+                        owner._shape[2],
+                        owner._gas_shape[1],
+                        self.h,
+                        stage,
+                        self.schur,
+                        result,
+                        owner._invalid,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
         else:
-            owner._launch_tiled(
-                ode_opt.assemble_schur_tiled,
-                [owner._shape[0], self.width, self.width + 1],
-                [
-                    self.local,
-                    self.response,
-                    self.particular,
-                    owner._counts,
-                    owner._volume,
-                    owner._scale,
-                    rhs_vec,
-                    self.targets,
-                    self.sources,
-                    owner._shape[2],
-                    owner._gas_shape[1],
-                    self.h,
-                    self.schur,
-                ],
-                ode_opt.BLOCK_DIM,
-            )
+            if use_mb:
+                # Warp supports up to 4 launch dims; fold (box, row) into dim0.
+                owner._launch_tiled(
+                    ode_opt.assemble_schur_multiblock,
+                    [
+                        owner._shape[0] * self.width,
+                        self.width + 1,
+                        self.parts.shape[2],
+                    ],
+                    [
+                        self.local,
+                        self.response,
+                        self.particular,
+                        owner._counts,
+                        owner._volume,
+                        owner._scale,
+                        self.targets,
+                        self.sources,
+                        owner._shape[2],
+                        owner._gas_shape[1],
+                        stage,
+                        self.parts,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
+                owner._launch_tiled(
+                    ode_opt.finish_schur_multiblock,
+                    [owner._shape[0], self.width, self.width + 1],
+                    [
+                        self.parts,
+                        rhs_vec,
+                        self.sources,
+                        owner._mass_size,
+                        owner._gas_shape[1],
+                        self.h,
+                        stage,
+                        self.schur_saved,
+                        self.schur,
+                    ],
+                    64,
+                )
+            else:
+                owner._launch_tiled(
+                    ode_opt.assemble_schur_stage_tiled,
+                    [owner._shape[0], self.width, self.width + 1],
+                    [
+                        self.local,
+                        self.response,
+                        self.particular,
+                        owner._counts,
+                        owner._volume,
+                        owner._scale,
+                        rhs_vec,
+                        self.targets,
+                        self.sources,
+                        owner._shape[2],
+                        owner._gas_shape[1],
+                        self.h,
+                        stage,
+                        self.schur_saved,
+                        self.schur,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
             owner._launch(
                 block.solve_reservoirs,
                 owner._shape[0],
@@ -360,6 +455,9 @@ class BlockROS3Stages(ROS3Stages):
 
     def solve(self, owner, h, result):
         """Factor once per trial and solve each stage on device."""
+        fresh_factor = not self._factorized or (
+            h is not None and self._schur_h != h
+        )
         if not self._factorized:
             if h is not None:
                 self.h.assign(np.array([h]))
@@ -375,42 +473,112 @@ class BlockROS3Stages(ROS3Stages):
                 ],
             )
             self._factorized = True
-        owner._launch(
-            block.eliminate_local,
-            self.particular.shape,
-            [
-                self.inverse,
-                self.gas_column,
-                self.rhs,
-                self.targets,
-                owner._shape[2],
-                self.response,
-                self.particular,
-            ],
-        )
+        stage = 1 if fresh_factor else 2
+        if h is not None:
+            self._schur_h = h
+        if (
+            getattr(owner, "algorithm_mode", "optimized") == "optimized"
+            and not fresh_factor
+        ):
+            from particula.execution import _condensation_ode_opt as ode_opt
+
+            owner._launch(
+                ode_opt.eliminate_particular_only,
+                self.particular.shape,
+                [
+                    self.inverse,
+                    self.rhs,
+                    self.targets,
+                    owner._shape[2],
+                    self.particular,
+                ],
+            )
+        else:
+            owner._launch(
+                block.eliminate_local,
+                self.particular.shape,
+                [
+                    self.inverse,
+                    self.gas_column,
+                    self.rhs,
+                    self.targets,
+                    owner._shape[2],
+                    self.response,
+                    self.particular,
+                ],
+            )
         if getattr(owner, "algorithm_mode", "optimized") == "optimized":
             from particula.execution import _condensation_ode_opt as ode_opt
 
-            owner._launch_tiled(
-                ode_opt.assemble_schur_tiled,
-                [owner._shape[0], self.width, self.width + 1],
-                [
-                    self.local,
-                    self.response,
-                    self.particular,
-                    owner._counts,
-                    owner._volume,
-                    owner._scale,
-                    self.rhs,
-                    self.targets,
-                    self.sources,
-                    owner._shape[2],
-                    owner._gas_shape[1],
-                    self.h,
-                    self.schur,
-                ],
-                ode_opt.BLOCK_DIM,
+            use_mb = (
+                owner.device.is_cuda
+                and owner._shape[0] * self.width < 16
+                and owner._shape[1] >= 32768
+                and self.parts.shape[2] >= 4
             )
+            if use_mb:
+                owner._launch_tiled(
+                    ode_opt.assemble_schur_multiblock,
+                    [
+                        owner._shape[0] * self.width,
+                        self.width + 1,
+                        self.parts.shape[2],
+                    ],
+                    [
+                        self.local,
+                        self.response,
+                        self.particular,
+                        owner._counts,
+                        owner._volume,
+                        owner._scale,
+                        self.targets,
+                        self.sources,
+                        owner._shape[2],
+                        owner._gas_shape[1],
+                        stage,
+                        self.parts,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
+                owner._launch_tiled(
+                    ode_opt.finish_schur_multiblock,
+                    [owner._shape[0], self.width, self.width + 1],
+                    [
+                        self.parts,
+                        self.rhs,
+                        self.sources,
+                        owner._mass_size,
+                        owner._gas_shape[1],
+                        self.h,
+                        stage,
+                        self.schur_saved,
+                        self.schur,
+                    ],
+                    64,
+                )
+            else:
+                owner._launch_tiled(
+                    ode_opt.assemble_schur_stage_tiled,
+                    [owner._shape[0], self.width, self.width + 1],
+                    [
+                        self.local,
+                        self.response,
+                        self.particular,
+                        owner._counts,
+                        owner._volume,
+                        owner._scale,
+                        self.rhs,
+                        self.targets,
+                        self.sources,
+                        owner._shape[2],
+                        owner._gas_shape[1],
+                        self.h,
+                        stage,
+                        self.schur_saved,
+                        self.schur,
+                    ],
+                    ode_opt.BLOCK_DIM,
+                )
         else:
             owner._launch(
                 reservoirs.assemble_parts,

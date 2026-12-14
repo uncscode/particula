@@ -298,11 +298,21 @@ def test_cpu_configuration_ignores_gpu_only_algorithm_mode():
     for cls, strat in (
         (Dilution, DilutionStrategy(0.2)),
         (WallLoss, wl_strat),
-        (MassCondensation, cond_strat),
     ):
         assert cpu_process_identity(
             cls(strat, algorithm_mode="reference")
         ) == cpu_process_identity(cls(strat, algorithm_mode="optimized"))
+
+    assert cpu_process_identity(
+        MassCondensation(cond_strat, algorithm_mode="reference")
+    ) != cpu_process_identity(
+        MassCondensation(cond_strat, algorithm_mode="optimized")
+    )
+    assert cpu_process_identity(
+        MassCondensation(cond_strat, algorithm_mode="mixed_precision")
+    ) != cpu_process_identity(
+        MassCondensation(cond_strat, algorithm_mode="optimized")
+    )
 
     coag_strat = BrownianCoagulationStrategy("particle_resolved")
     assert cpu_process_identity(

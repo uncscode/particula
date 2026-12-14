@@ -193,6 +193,32 @@ Focused fixed-four-substep direct-kernel evidence commands are:
 `python docs/studies/validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py` and
 `pytest examples_tests/gpu_condensation_parity_walkthrough_test.py -q -Werror`.
 
+#### Algorithm modes (`optimized`, `reference`, `mixed_precision`)
+
+`condensation_step_gpu` accepts keyword-only `algorithm_mode` alongside
+`reduction` (`"auto"`, `"serial"`, or `"chunked"`):
+
+- `"optimized"` (default): algebraically equivalent FP64 execution that fuses
+  proposal evaluation, gating, and evaporation bounding with hoisted
+  reciprocals, Fuchs–Sutugin coefficients, static surface-tension-times-molar-mass
+  factors, and per-box-gas transport prefactors. Reductions use fused serial
+  Kahan passes (`"serial"`), block-cooperative tiled reductions (`"chunked"`),
+  deterministic multi-block reductions for large low-box CUDA workloads
+  (`n_particles >= 16,384` and `n_boxes * n_gas < 32`), or a single-launch
+  four-substep cooperative CUDA kernel for compact single-vapor ideal/κ
+  static-surface workloads (`n_particles <= 1,024`).
+- `"reference"`: literal multi-stage textbook kernels retained for auditing,
+  A/B parity verification, and exact pre-optimization replay.
+- `"mixed_precision"` (opt-in): evaluates particle radius (with `1e18` mass
+  rescaling to prevent FP32 subnormal underflow), Fuchs–Sutugin transition
+  correction, and Kelvin exponential (with automatic FP64 fallback above Kelvin
+  ratio 80) in FP32 while keeping activity, pressure difference, latent-heat
+  correction, and inventory-limited mass/gas updates in exact FP64. Rejected
+  for hybrid flux-guard activity providers and statistical GPU condensation.
+
+See the [prepared GPU qualification benchmark tables](../../../studies/benchmarks/prepared-scaling/qualification.md#fixed-step-resolved-condensation-modes)
+for measured RTX 5060 speedups, fusion ablations, and terminal parity bounds.
+
 #### Direct-condensation evidence
 
 | Evidence | Discoverable wrapper | Bounded result and backend |

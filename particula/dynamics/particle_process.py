@@ -76,6 +76,22 @@ def _validate_algorithm_mode(algorithm_mode: object) -> str:
     return algorithm_mode
 
 
+_CONDENSATION_ALGORITHM_MODES = ("optimized", "reference", "mixed_precision")
+
+
+def _validate_condensation_algorithm_mode(algorithm_mode: object) -> str:
+    """Validate an implementation mode selector for fixed-step condensation."""
+    if (
+        not isinstance(algorithm_mode, str)
+        or algorithm_mode not in _CONDENSATION_ALGORITHM_MODES
+    ):
+        raise ValueError(
+            "algorithm_mode must be 'optimized', 'reference', or "
+            "'mixed_precision'"
+        )
+    return algorithm_mode
+
+
 def _native_process_state(
     aerosol: Aerosol,
 ) -> tuple[ParticleData, GasData, float, float]:
@@ -604,11 +620,13 @@ class MassCondensation(_NativeBatchRunnable):
         Args:
             condensation_strategy: The condensation strategy to use,
                 responsible for calculating mass transfer.
-            algorithm_mode: Implementation mode for device-resident GPU
-                evaluation: ``"optimized"`` (default, fused proposal/gate/bound
-                and block-cooperative tiled reductions with early-exit
-                reconciliation) or ``"reference"`` (textbook multi-stage
-                implementation for auditing and A/B benchmarking).
+            algorithm_mode: Implementation mode for CPU and device-resident GPU
+                evaluation: ``"optimized"`` (default, algebraically equivalent
+                FP64 fast path), ``"reference"`` (textbook multi-stage
+                implementation for auditing and A/B benchmarking), or
+                ``"mixed_precision"`` (opt-in FP32 geometry/transport/Kelvin
+                with exact FP64 composition, pressure difference, and
+                conservative inventory updates).
             statistical_water_index: Optional material lane for liquid water
                 in statistical condensation. By default water follows the dry
                 species. All solver material parameters use this order.
@@ -620,7 +638,9 @@ class MassCondensation(_NativeBatchRunnable):
             result (None): No return value.
         """
         self.condensation_strategy = condensation_strategy
-        self.algorithm_mode = _validate_algorithm_mode(algorithm_mode)
+        self.algorithm_mode = _validate_condensation_algorithm_mode(
+            algorithm_mode
+        )
         self.statistical_water_index = statistical_water_index
         self.statistical_flank_intervals = statistical_flank_intervals
 
@@ -653,6 +673,38 @@ class MassCondensation(_NativeBatchRunnable):
             return statistical_condensation._execute_statistical(
                 self, aerosol, time_step, sub_steps, context, time
             )
+        if (
+            self.algorithm_mode in ("optimized", "mixed_precision")
+            and isinstance(aerosol, Aerosol)
+            and type(self) is MassCondensation
+        ):
+            from particula.dynamics.condensation._optimized_cpu import (
+                execute_mass_condensation_cpu,
+                supports_fast_cpu_condensation,
+                supports_fast_cpu_staggered,
+            )
+
+            if supports_fast_cpu_condensation(
+                self.condensation_strategy, aerosol
+            ):
+                return execute_mass_condensation_cpu(
+                    self,
+                    aerosol,
+                    time_step,
+                    sub_steps,
+                    context=context,
+                    time=time,
+                )
+            if self.algorithm_mode == "mixed_precision" and not (
+                not aerosol.fields.particle_names()
+                and supports_fast_cpu_staggered(self.condensation_strategy)
+            ):
+                raise ValueError(
+                    "algorithm_mode='mixed_precision' requires a standard "
+                    "isothermal, staggered, or latent-heat condensation "
+                    "strategy without surface tables, hybrid activity "
+                    "providers, or particle extension fields"
+                )
         return super().execute(
             aerosol, time_step, sub_steps, context=context, time=time
         )
@@ -682,6 +734,20 @@ class MassCondensation(_NativeBatchRunnable):
                 self, aerosol
             )
             return layout.get_row_rates(super().rate(physical))
+        if (
+            self.algorithm_mode in ("optimized", "mixed_precision")
+            and isinstance(aerosol, Aerosol)
+            and type(self) is MassCondensation
+        ):
+            from particula.dynamics.condensation._optimized_cpu import (
+                rate_mass_condensation_cpu,
+                supports_fast_cpu_condensation,
+            )
+
+            if supports_fast_cpu_condensation(
+                self.condensation_strategy, aerosol
+            ):
+                return rate_mass_condensation_cpu(self, aerosol)
         return super().rate(aerosol)
 
     def _execute_box(
@@ -711,6 +777,22 @@ class MassCondensation(_NativeBatchRunnable):
         if not isinstance(aerosol, Aerosol):
             raise TypeError("MassCondensation requires a native Aerosol")
         duration = _native_duration(time_step, sub_steps)
+        if self.algorithm_mode in ("optimized", "mixed_precision"):
+            from particula.dynamics.condensation._optimized_cpu import (
+                execute_staggered_box_cpu,
+                supports_fast_cpu_staggered,
+            )
+
+            if supports_fast_cpu_staggered(self.condensation_strategy):
+                mixed = self.algorithm_mode == "mixed_precision"
+                for _ in range(sub_steps):
+                    execute_staggered_box_cpu(
+                        self.condensation_strategy,
+                        aerosol,
+                        duration,
+                        mixed_precision=mixed,
+                    )
+                return aerosol
         for _ in range(sub_steps):
             particles, gas, temperature, pressure = _native_process_state(
                 aerosol

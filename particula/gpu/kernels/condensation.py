@@ -313,7 +313,9 @@ class _PreparedCondensationCall:
     committed_transfer: Any = None
     after_substep: Any = None
     algorithm_mode: str = "optimized"
-    sqrt_air_over_molar_mass: Any = None
+    opt_scratch: Any = None
+    has_unmapped_species: bool = False
+    write_work_proposal: bool = False
 
 
 def _read_float64_array(array: Any) -> np.ndarray:
@@ -467,10 +469,15 @@ def validate_condensation_activity_surface_config(  # noqa: C901
     _validate_int32_selector(
         "surface_tension_mode", activity_surface.surface_tension_mode, (0, 1)
     )
+    allowed_water = (
+        (-1, *range(n_species))
+        if activity_surface.activity_mode == 0
+        else tuple(range(n_species))
+    )
     water_index = _validate_int32_selector(
         "water_species_index",
         activity_surface.water_species_index,
-        tuple(range(n_species)),
+        allowed_water,
     )
     if water_index >= n_species:
         raise ValueError(
@@ -676,7 +683,13 @@ def _condensation_mass_transfer_impl(  # noqa: C901
             gas_constant,
         )
         activity_factor = wp.float64(1.0)
-        if activity_enabled == wp.int32(1) and water_species_index == 0:
+        if activity_enabled == wp.int32(1) and (
+            water_species_index == 0
+            or (
+                activity_mode == ACTIVITY_MODE_IDEAL
+                and int(water_species_index) < 0
+            )
+        ):
             if activity_mode == wp.int32(3):
                 activity_factor = activity_parameters[
                     box_idx * masses.shape[1] + particle_idx
@@ -823,20 +836,28 @@ def _condensation_mass_transfer_impl(  # noqa: C901
             activity_factor = binary_activity_wp(
                 activity_parameters, organic / (water + organic), species_idx
             )
-        elif (
-            activity_enabled == wp.int32(1)
-            and species_idx == water_species_index
+        elif activity_enabled == wp.int32(1) and (
+            species_idx == water_species_index
+            or (
+                activity_mode == ACTIVITY_MODE_IDEAL
+                and int(water_species_index) < 0
+            )
         ):
-            water_species_index_int = int(water_species_index)
             if activity_mode == ACTIVITY_MODE_IDEAL:
+                ideal_species_idx = (
+                    species_idx
+                    if int(water_species_index) < 0
+                    else int(water_species_index)
+                )
                 activity_factor = water_activity_ideal_wp(
                     masses,
                     molar_mass_reference,
                     box_idx,
                     particle_idx,
-                    water_species_index_int,
+                    ideal_species_idx,
                 )
             else:
+                water_species_index_int = int(water_species_index)
                 activity_factor = water_activity_kappa_wp(
                     masses,
                     density,
@@ -2551,8 +2572,22 @@ def _prepare_condensation_step_gpu(  # noqa: C901
     if not isinstance(algorithm_mode, str) or algorithm_mode not in (
         "optimized",
         "reference",
+        "mixed_precision",
     ):
-        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
+        raise ValueError(
+            "algorithm_mode must be 'optimized', 'reference', or "
+            "'mixed_precision'"
+        )
+    if (
+        algorithm_mode == "mixed_precision"
+        and activity_surface is not None
+        and getattr(activity_surface, "provider", None) is not None
+        and getattr(activity_surface.provider, "hybrid", False)
+    ):
+        raise ValueError(
+            "algorithm_mode='mixed_precision' does not support hybrid "
+            "flux-guard activity providers"
+        )
     if reduction == "auto":
         reduction = parallel_kernels.default_reduction(
             (n_boxes, n_particles, n_gas), device
@@ -3006,15 +3041,29 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             device=device,
         )
 
-    sqrt_air_molar = None
-    if algorithm_mode == "optimized" and n_gas > 0:
+    opt_scratch = None
+    has_unmapped = any(
+        int(idx) < 0 for idx in species_binding.particle_to_gas.numpy()
+    )
+    if (
+        algorithm_mode in ("optimized", "mixed_precision")
+        and n_gas > 0
+        and n_particles > 0
+    ):
         from particula.gpu.kernels import _condensation_opt as cond_opt
 
-        sqrt_air_molar = wp.empty(n_gas, dtype=wp.float64, device=device)
-        wp.launch(
-            cond_opt._prepare_sqrt_air_molar_kernel,
-            dim=n_gas,
-            inputs=[gas.molar_mass, sqrt_air_molar],
+        opt_scratch = cond_opt.prepare_opt_scratch(
+            n_boxes=n_boxes,
+            n_particles=n_particles,
+            n_species=n_species,
+            n_gas=n_gas,
+            density=particles.density,
+            molar_mass_reference=molar_mass_reference,
+            gas_molar_mass=gas.molar_mass,
+            surface_tension=surface_tension,
+            mass_accommodation=mass_accommodation,
+            diffusion_coefficient_vapor=diffusion_coefficient_vapor,
+            algorithm_mode=algorithm_mode,
             device=device,
         )
 
@@ -3073,7 +3122,12 @@ def _prepare_condensation_step_gpu(  # noqa: C901
             else None
         ),
         algorithm_mode=algorithm_mode,
-        sqrt_air_over_molar_mass=sqrt_air_molar,
+        opt_scratch=opt_scratch,
+        has_unmapped_species=has_unmapped,
+        write_work_proposal=bool(
+            scratch_buffers is not None
+            and scratch_buffers.work_mass_transfer is not None
+        ),
     )
 
     if activity_surface is None or activity_surface.provider is None:
@@ -3234,9 +3288,15 @@ def _advance_fixed_substeps(  # noqa: C901
 
     p = prepared
     if (
-        p.algorithm_mode == "optimized"
+        p.algorithm_mode in ("optimized", "mixed_precision")
         and p.flux_guard is None
-        and p.parallel_reductions is not None
+        and p.dimensions[1] > 0
+        and p.opt_scratch is not None
+        and (
+            p.algorithm_mode == "mixed_precision"
+            or p.parallel_reductions is not None
+            or wp.get_device(p.device).is_cuda
+        )
     ):
         from particula.gpu.kernels._condensation_opt import (
             advance_fixed_substeps_optimized,

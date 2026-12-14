@@ -165,13 +165,27 @@ def test_domain_rejection_and_trial_exhaustion_preserve_accepted_state(device):
     assert owner.statistics.accepted > 0
 
 
-@pytest.mark.parametrize("method,readbacks", [("rk23", 9), ("ros3", 19)])
+@pytest.mark.parametrize(
+    "method,algorithm_mode,readbacks",
+    [
+        ("rk23", "reference", 9),
+        ("ros3", "reference", 19),
+        ("rk23", "optimized", 5),
+        ("ros3", "optimized", 8),
+    ],
+)
 def test_normal_steps_download_only_control_scalars_and_never_cpu_rates(
-    device, monkeypatch, method, readbacks
+    device, monkeypatch, method, algorithm_mode, readbacks
 ):
     """The host handles control; physical arrays and derivatives stay on device."""
     initial, strategy = case()
-    owner = GPUCondensationODE(initial, strategy, device=device, method=method)
+    owner = GPUCondensationODE(
+        initial,
+        strategy,
+        device=device,
+        method=method,
+        algorithm_mode=algorithm_mode,
+    )
     original_numpy = wp.array.numpy
 
     def scalar_only(array, *args, **kwargs):

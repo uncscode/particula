@@ -419,8 +419,23 @@ Keep these implementation edges in mind when choosing a mode or sizing workloads
   chemistry include their cached transport and reduction scratch in preflight
   `workspace_bytes` / `max_workspace_bytes` checks. Adaptive GPU condensation
   checkpoints persist `algorithm_mode` directly; prepared GPU plans and
-  checkpoints record non-default (`"reference"`) modes and reject cross-mode
-  resume within the same runtime version. Native CPU checkpoints for runnables
-  whose NumPy path does not branch on `algorithm_mode` (`MassCondensation`,
-  `WallLoss`, `Dilution`, `Nucleation`) keep identical CPU identities across
-  modes.
+  checkpoints record non-default (`"reference"`, `"mixed_precision"`) modes and
+  reject cross-mode resume within the same runtime version. Native CPU
+  checkpoints record `algorithm_mode` for runnables with mode-dependent CPU
+  implementations (`Coagulation` and `MassCondensation`), while runnables
+  whose NumPy path does not branch on `algorithm_mode` (`WallLoss`,
+  `Dilution`, `Nucleation`) keep identical CPU identities across modes.
+- **Fixed-step condensation modes (`"optimized"`, `"reference"`, and opt-in
+  `"mixed_precision"`):** `MassCondensation` and `condensation_step_gpu`
+  select `"optimized"` (default, exact FP64 fused proposals, precomputed
+  reciprocals and box-gas factors, fused serial or block-cooperative tiled
+  reductions, and vectorized NumPy CPU evaluation), `"reference"` (textbook
+  multi-stage kernels), or opt-in `"mixed_precision"` (FP32 geometry,
+  transition correction, and Kelvin exponential with automatic FP64 fallback
+  above Kelvin ratio 80, combined with exact FP64 pressure differences and
+  conservative inventory updates). `"mixed_precision"` is rejected on
+  statistical GPU condensation and hybrid flux-guard activity providers.
+  Prepared fixed-step GPU condensation supports multi-vapor
+  `ActivityIdealMolar` in addition to binary `ActivityBAT` and prepared
+  activity providers. CPU `CondensationODE` also accepts
+  `algorithm_mode="optimized"` (default) or `"reference"`.
