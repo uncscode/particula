@@ -140,6 +140,13 @@ reject `case/files` itself and any directory inside it, even through a symlink.
 If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
 
+On Windows, older reservations may record a drive path with different
+capitalization. Compute can recover them when each differently spelled
+directory has the same filesystem identity. It keeps the original record
+and approval. Use ordinary directories for the input bundle, run, attempts,
+workspace and fetched copies. Compute rejects symlinks and Windows junctions
+at those locations.
+
 If a directory moves or a symlink redirects the workspace, keep any
 returned run and attempt IDs. Restore the original directory at its
 original resolved path before checking the reservation. If the supervisor

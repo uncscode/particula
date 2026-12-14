@@ -2,11 +2,13 @@
 
 import errno
 import os
+import re
 import shutil
+import stat
 import subprocess
 import time
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
@@ -47,11 +49,55 @@ def run_id(submission_id: str) -> str:
     return digest(name(submission_id))
 
 
+def _legacy_windows_store(recorded: dict, current: dict) -> bool:
+    """Recognize only case changes on a bound Windows drive during recovery."""
+    if os.name != "nt" or not isinstance(recorded, dict):
+        return False
+    old = recorded.get("endpoint")
+    root = current["endpoint"]
+    if (
+        not isinstance(old, str)
+        or recorded != {**current, "endpoint": old}
+        or not re.match(r"^[A-Za-z]:\\", root)
+        or old.lower() != root.lower()
+    ):
+        return False
+
+    # A Windows directory can be case sensitive. Check each differing name
+    # beneath its canonical parent, never following a persisted alias or
+    # descending through an unverified directory.
+    canonical = PureWindowsPath(root)
+    parent = PureWindowsPath(canonical.anchor)
+    try:
+        for actual, prior in zip(
+            canonical.parts[1:], PureWindowsPath(old).parts[1:], strict=True
+        ):
+            if actual != prior:
+                info = os.lstat(parent / prior)
+                attributes = getattr(info, "st_file_attributes", None)
+                if (
+                    not stat.S_ISDIR(info.st_mode)
+                    or attributes is None
+                    or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+                    or not info.st_ino
+                    or not os.path.samestat(info, os.lstat(parent / actual))
+                ):
+                    return False
+            parent /= actual
+    except OSError:
+        return False
+    return True
+
+
 def lookup(root: Path, key: str) -> dict:
     """Read an immutable reservation without creating a directory or index."""
     check_store(root)
     path = root / name(key)
-    require(path.exists(), "No retained submission", "not_found")
+    require(
+        path.exists(follow_symlinks=False),
+        "No retained submission",
+        "not_found",
+    )
     try:
         run = read(directory(path) / "compute-run.json")
         attempt = run["attempt"]
@@ -72,12 +118,13 @@ def lookup(root: Path, key: str) -> dict:
     except (ValueError, TypeError, KeyError, RecursionError) as error:
         raise ComputeError("integrity", "Damaged reservation") from error
     current = identity(root)
-    if run["identity"] != current:
+    stored = run["identity"]
+    if stored != current and not _legacy_windows_store(stored, current):
         # Older POSIX resolvers could retain a second leading slash. Match
         # only that literal spelling, never resolve a path from the record.
         require(
             os.name == "posix"
-            and run["identity"] == {**current, "endpoint": "/" + str(root)}
+            and stored == {**current, "endpoint": "/" + str(root)}
             and _status(run, path / "attempts" / attempt)["state"]
             in ("failed", "unknown"),
             "Local store identity changed",
@@ -346,7 +393,7 @@ def submit(root: Path, job_path: Path, approved: str, trusted: bool) -> dict:
         "Review this private script and explicitly trust it",
         "trust_required",
     )
-    retained = lookup(root, key) if path.exists() else None
+    retained = lookup(root, key) if path.exists(follow_symlinks=False) else None
     if (
         retained is not None
         and retained["request_sha256"] == digest(job)
@@ -416,9 +463,10 @@ def _verify_copy(run: dict, folder: Path, expected: dict) -> None:
 
 def _fetch(run: dict, path: Path, attempt: Path, expected: dict) -> dict:
     copies = path / "copies"
-    copies.mkdir(exist_ok=True)
-    destination = directory(copies) / attempt.name
-    if not destination.exists():
+    if not copies.exists(follow_symlinks=False):
+        copies.mkdir(exist_ok=True)
+    destination = directory(copies, code="integrity") / attempt.name
+    if not destination.exists(follow_symlinks=False):
         with TemporaryDirectory(dir=copies) as temp:
             for entry in expected["files"]:
                 src = regular(attempt / "work" / name(entry["path"]))
