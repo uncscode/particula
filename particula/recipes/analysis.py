@@ -172,11 +172,12 @@ def _check_parent(result: AnalysisResult):
         population = arrays["particle_population"]
         if np.any(population[1:] != population[0]):
             raise ValueError("closed water population changed within a bin")
-        # The saved samples can expose regrowth but cannot establish what
-        # happened during unrecorded substeps of older simulations.
-        depleted = (population[0] > 0) & (masses[:-1] == 0)
-        if np.any(depleted & (masses[1:] > 0)):
-            raise ValueError("depleted water bin regained mass")
+        # A later observation proves the run advanced after depletion,
+        # even if the next recorded mass is also zero.
+        if np.any((population[0] > 0) & (masses[:-1] == 0)):
+            raise ValueError(
+                "populated water bin depleted before the final row"
+            )
 
 
 def _check_provenance(metadata, arrays):
@@ -274,8 +275,9 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
             The selected row requires positive masses and radii in all bins.
             The initial grid and all Brownian grids require representable
             positive radii. Closed water histories require fixed counts per
-            bin. A terminal water row can contain evaporated bins when
-            analyzing an earlier wet row.
+            bin. A populated bin may reach zero mass only in the final
+            recorded row, which still permits analysis of earlier wet rows.
+            Depletion between observations can go undetected.
 
     Returns:
         Per-bin number density for spherical radii in the covered range.
