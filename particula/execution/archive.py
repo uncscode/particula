@@ -11,6 +11,7 @@ import io
 import json
 import math
 import os
+import struct
 import sys
 import tempfile
 import zipfile
@@ -160,8 +161,9 @@ def _decode_array(data, descriptor):
     return np.load(io.BytesIO(data), allow_pickle=False)
 
 
-def _check_aerosol_encoding(entries):
-    """Allow only stored or DEFLATE members, including the manifest."""
+def _check_aerosol_encoding(stream, entries):
+    """Check the encoding in both ZIP headers before reading any member."""
+    size = stream.seek(0, io.SEEK_END)
     for entry in entries:
         # Allow UTF-8 names, data descriptors and DEFLATE level hints.
         allowed_flags = 0x0800 | 0x0008
@@ -171,6 +173,21 @@ def _check_aerosol_encoding(entries):
             raise ValueError("unsupported aerosol ZIP compression")
         if entry.flag_bits & ~allowed_flags:
             raise ValueError("unsupported aerosol ZIP flags")
+        # zipfile decodes using the central directory. Compare only the
+        # signature, version needed, flags and method of the local header.
+        # Streamed members may defer their CRC and sizes to a descriptor.
+        if not 0 <= entry.header_offset <= size - 30:
+            raise ValueError("invalid aerosol ZIP local header offset")
+        expected = struct.pack(
+            "<4sHHH",
+            b"PK\x03\x04",
+            entry.extract_version,
+            entry.flag_bits,
+            entry.compress_type,
+        )
+        stream.seek(entry.header_offset)
+        if entry.reserved or stream.read(len(expected)) != expected:
+            raise ValueError("inconsistent aerosol ZIP encoding")
 
 
 def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024, preflight=None):
@@ -199,7 +216,7 @@ def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024, preflight=None):
             ).file_size > min(max_bytes, 4 * 1024 * 1024):
                 raise ValueError("missing or oversized archive manifest")
             if kind == "aerosol":
-                _check_aerosol_encoding(entries)
+                _check_aerosol_encoding(archive.fp, entries)
             manifest = _json_load(archive.read("manifest.json"))
             if (
                 manifest["format"] != _FORMAT

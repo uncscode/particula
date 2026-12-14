@@ -188,6 +188,16 @@ def test_invalid_json_or_schedule(source, message, tmp_path):
         resolve_simulation(source, aerosol=tmp_path / "missing")
 
 
+def test_substep_underflow(binding):
+    """The smallest positive timestep is representable until divided by two."""
+    source = changed("integration.time_step_s", 5e-324)
+    resolve_simulation(source, aerosol=binding)
+    config = json.loads(source)
+    config["processes"][0]["sub_steps"] = 2
+    with pytest.raises(ValueError, match="integration.time_step_s"):
+        resolve_simulation(json.dumps(config), aerosol=binding)
+
+
 def test_catalog():
     """Offline discovery is detached and filtered to the requested mode."""
     assert operation_catalog("warp_prepared") == []
