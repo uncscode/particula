@@ -265,14 +265,12 @@ def verify(run: dict, attempt: Path) -> dict:
         ) from exc
 
 
-def record_copies(
-    run: dict, path: Path, manifest_data: dict, *, fetched: bool
-) -> dict:
-    """Keep a complete snapshot of observed local locations by hash."""
+def copy_record(run: dict, manifest_data: dict, *, fetched: bool) -> dict:
+    """Derive expected local locations from verified outputs and attempt IDs."""
     locations = [f"attempts/{run['attempt']}/work"]
     if fetched:
         locations.append(f"copies/{run['attempt']}")
-    record = {
+    return {
         "schema_version": VERSION,
         **identifiers(run),
         "retention": "local",
@@ -283,5 +281,12 @@ def record_copies(
             for item in manifest_data["files"]
         ],
     }
+
+
+def record_copies(
+    run: dict, path: Path, manifest_data: dict, *, fetched: bool
+) -> dict:
+    """Keep a complete snapshot of observed local locations by hash."""
+    record = copy_record(run, manifest_data, fetched=fetched)
     write(path / "copies.json", record)
     return record

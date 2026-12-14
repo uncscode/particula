@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -37,13 +38,9 @@ def probe(device: str) -> dict:
     }
 
 
-def install(base: Path, expected: str, deadline: float) -> None:
-    """Verify the exact wheel set and create an offline isolated environment."""
-    os.chdir(base)
-    raw = Path("request.json").read_bytes()
-    if hashlib.sha256(raw).hexdigest() != expected:
-        raise ValueError("Changed request")
-    request = json.loads(raw)
+def _wheels(request: dict) -> list[str]:
+    if not isinstance(request["wheels"], dict) or not request["wheels"]:
+        raise ValueError("Missing wheel lock")
     wheels = []
     for filename, spec in request["wheels"].items():
         with Path(filename).open("rb") as stream:
@@ -54,44 +51,77 @@ def install(base: Path, expected: str, deadline: float) -> None:
             ):
                 raise ValueError("Changed wheel")
         wheels.append("./" + filename)
-    for command in (
-        [sys.executable, "-I", "-m", "venv", "env"],
-        [
-            "env/bin/python",
-            "-I",
-            "-m",
-            "pip",
-            "--isolated",
-            "install",
-            "--no-index",
-            "--no-deps",
-            "--only-binary=:all:",
-            "--no-cache-dir",
-            *wheels,
-        ],
-        ["env/bin/python", "-I", "-m", "pip", "--isolated", "check"],
-    ):
-        subprocess.run(  # noqa: S603
-            command,
-            check=True,
-            timeout=deadline - time.time(),
-            stdout=subprocess.DEVNULL,
+    return wheels
+
+
+def _run(command: list[str], deadline: float) -> None:
+    subprocess.run(  # noqa: S603
+        command,
+        check=True,
+        timeout=deadline - time.time(),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def install(base: Path, expected: str, deadline: float) -> None:
+    """Report only a request-bound setup stage, never subprocess diagnostics."""
+    if not re.fullmatch(r"[a-f0-9]{64}", expected):
+        raise SystemExit(1)
+    stage = "request"
+    try:
+        os.chdir(base)
+        raw = Path("request.json").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Changed request")
+        request = json.loads(raw)
+        device = request["device"]
+        if device not in ("CPU", "L4"):
+            raise ValueError("Unexpected device")
+        stage = "wheels"
+        wheels = _wheels(request)
+        stage = "venv"
+        _run([sys.executable, "-I", "-m", "venv", "env"], deadline)
+        python = "env/bin/python"
+        pip = [python, "-I", "-m", "pip", "--isolated"]
+        stage = "install"
+        _run(
+            [
+                *pip,
+                "install",
+                "--no-index",
+                "--no-deps",
+                "--only-binary=:all:",
+                "--no-cache-dir",
+                *wheels,
+            ],
+            deadline,
         )
-    if request["device"] == "L4":
-        # pip check does not validate optional dependencies.
-        validate = """
+        stage = "pip_check"
+        _run([*pip, "check"], deadline)
+        if device == "L4":
+            stage = "extras"
+            _run([python, "-I", "-c", _VALIDATE_EXTRAS], deadline)
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        subprocess.SubprocessError,
+    ):
+        print(f"particula-setup-v1 {expected} {stage}")
+        raise SystemExit(1) from None
+    print(f"particula-setup-v1 {expected} ready")
+
+
+# pip check does not validate optional dependencies.
+_VALIDATE_EXTRAS = """
 import matplotlib, warp
 from importlib.metadata import version
 for package, minimum in (("matplotlib", (3, 8)), ("warp-lang", (1, 11))):
     if tuple(map(int, version(package).split(".")[:2])) < minimum:
         raise ValueError("Unsupported optional dependency")
 """
-        subprocess.run(  # noqa: S603
-            [base / "env/bin/python", "-I", "-c", validate],
-            check=True,
-            timeout=deadline - time.time(),
-            stdout=subprocess.DEVNULL,
-        )
 
 
 if __name__ == "__main__":

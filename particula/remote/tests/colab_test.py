@@ -56,8 +56,8 @@ def provider(tmp_path, client, monkeypatch):
         **pins,
         "pyyaml": "6",
         "typing_extensions": "4",
-        "warp_lang": "1",
-        "matplotlib": "3",
+        "warp_lang": "1.11.0",
+        "matplotlib": "3.8.0",
     }.items():
         if package == "python":
             continue
@@ -510,7 +510,8 @@ def test_cleanup_reserve(monkeypatch, seconds):
         )
 
 
-def test_readback_damage(client, script, provider):
+@pytest.mark.parametrize("release_error", ["local_io", "integrity"])
+def test_readback_damage(client, script, provider, monkeypatch, release_error):
     """A historical success cannot certify missing evidence or changed data."""
     status = _submit(client, script, provider, keep_session=True)["result"]
     ids = _ids(status)
@@ -518,6 +519,25 @@ def test_readback_damage(client, script, provider):
         client.root / "colab" / ids["run_id"] / "attempts" / ids["attempt"]
     )
     restarted = ComputeClient(client.root)
+
+    def check_readback(error=None):
+        for reply in (
+            _call(restarted, "status", **ids),
+            _call(restarted, "outputs", **ids),
+            _submit(restarted, script, provider, keep_session=True),
+        ):
+            if error is None:
+                assert reply["ok"]
+                continue
+            assert reply["error"]["code"] == error
+            ref = reply["result"]
+            assert (
+                ref["state"] == "succeeded" and ref["retention"] == "unverified"
+            )
+            assert (
+                _ids(ref) == ids and ref["release"] and ref["possible_charges"]
+            )
+
     for item in (
         "start.json",
         "completion.json",
@@ -527,27 +547,33 @@ def test_readback_damage(client, script, provider):
         path = attempt / item
         data = path.read_bytes()
         path.unlink()
-        if item.endswith(".txt"):
-            path.write_text("changed")
-        for reply in (
-            _call(restarted, "status", **ids),
-            _submit(restarted, script, provider, keep_session=True),
-        ):
-            assert reply["error"]["code"] == "integrity"
-            ref = reply["result"]
-            assert (
-                ref["state"] == "succeeded" and ref["retention"] == "unverified"
-            )
-            assert (
-                _ids(ref) == ids and ref["release"] and ref["possible_charges"]
-            )
+        check_readback("integrity")
+        path.write_text("changed")
+        check_readback("integrity")
         path.write_bytes(data)
-    (attempt / "start.json").unlink()
+    check_readback()
+    original = Path.open
+
+    def deny(path, *args, **kwargs):
+        if path == attempt / "work/result.txt":
+            raise PermissionError("unprintable")
+        return original(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", deny)
+        check_readback("local_io")
+    check_readback()
+    if release_error == "local_io":
+        monkeypatch.setattr(Path, "open", deny)
+    else:
+        (attempt / "start.json").unlink()
     result = _call(restarted, "release", **ids)["result"]
+    assert result["evidence_error"] == release_error
     assert (
         result["cleanup"] == "released" and result["retention"] == "unverified"
     )
     assert len(_events(provider, "new")) == 1
+    assert _events(provider, "stop") == ["stop -s original"]
 
 
 @pytest.mark.parametrize("missing", [True, False])
@@ -583,35 +609,57 @@ def test_private_diagnostics(client, script, provider, monkeypatch, missing):
         assert logs["stderr"] == "private-error"
 
 
-@pytest.mark.parametrize("complete", [True, False])
-def test_bootstrap_no_direct_dependency(tmp_path, complete):
-    """A local direct dependency outside the lock must never be installed."""
+@pytest.mark.parametrize(
+    "case, label",
+    [
+        ("complete", "ready"),
+        ("omitted", "pip_check"),
+        ("l4", "ready"),
+        ("old_warp", "extras"),
+        ("old_plot", "extras"),
+        ("missing_import", "extras"),
+    ],
+)
+def test_bootstrap_no_direct_dependency(tmp_path, case, label):
+    """Install only locked bytes and check L4 versions and imports offline."""
     from particula.remote._colab_plan import BOOTSTRAP
     from particula.remote._records import fingerprint, write
 
-    def wheel(package, dependency=""):
-        path = tmp_path / f"{package}-1.0-py3-none-any.whl"
-        meta = f"{package}-1.0.dist-info/"
+    def wheel(package, dependency="", version="1.0", module=None):
+        path = tmp_path / f"{package}-{version}-py3-none-any.whl"
+        meta = f"{package}-{version}.dist-info/"
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr(
                 meta + "METADATA",
-                f"Metadata-Version: 2.1\nName: {package}\nVersion: 1.0\n{dependency}\n",
+                f"Metadata-Version: 2.1\nName: {package}\nVersion: {version}\n{dependency}\n",
             )
             archive.writestr(
                 meta + "WHEEL",
                 "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
             )
             archive.writestr(meta + "RECORD", "")
-            archive.writestr(package + ".py", "")
+            archive.writestr((module or package) + ".py", "")
         return path
 
     other = wheel("unlisted")
     locked = wheel("locked", f"Requires-Dist: unlisted @ {other.as_uri()}")
     request = tmp_path / "request.json"
-    wheels = [locked, other] if complete else [locked]
+    wheels = [locked] if case == "omitted" else [locked, other]
+    device = "CPU" if case in ("complete", "omitted") else "L4"
+    if device == "L4":
+        wheels += [
+            wheel(
+                "warp_lang",
+                version="1.10.0" if case == "old_warp" else "1.11.0",
+                module=None if case == "missing_import" else "warp",
+            ),
+            wheel(
+                "matplotlib", version="3.7.0" if case == "old_plot" else "3.8.0"
+            ),
+        ]
     write(
         request,
-        {"device": "CPU", "wheels": {p.name: fingerprint(p) for p in wheels}},
+        {"device": device, "wheels": {p.name: fingerprint(p) for p in wheels}},
     )
     result = subprocess.run(  # noqa: S603
         [
@@ -627,9 +675,13 @@ def test_bootstrap_no_direct_dependency(tmp_path, complete):
         capture_output=True,
         check=False,
     )
-    assert (result.returncode == 0) is complete
+    expected = f"particula-setup-v1 {fingerprint(request)['sha256']} {label}\n"
+    assert result.stdout == expected.encode() and not result.stderr
+    assert (result.returncode == 0) == (label == "ready")
     assert list((tmp_path / "env").rglob("locked.py"))
-    assert bool(list((tmp_path / "env").rglob("unlisted.py"))) is complete
+    assert bool(list((tmp_path / "env").rglob("unlisted.py"))) == (
+        case != "omitted"
+    )
 
 
 def test_expired_submit(client, script, provider):
@@ -727,3 +779,342 @@ def test_daily_banner():
             assert _payload(banner + "data") != "data"
             assert _payload("other\n" + banner + hint + "data") != "data"
             assert _payload(banner + hint + "other\ndata") == "other\ndata"
+
+
+@pytest.mark.parametrize("mode", ["attached", "lost_launch"])
+def test_late_attached(client, script, provider, monkeypatch, mode):
+    """After cutoff only bounded discovery can settle an external assignment."""
+    active = provider.parent / "active"
+    active.write_text("existing")
+    _edit(provider, attach=dict(name="existing", endpoint="original"))
+    monkeypatch.setenv("SCENARIO", mode)
+    status = _submit(client, script, provider)["result"]
+    assert status["state"] == ("succeeded" if mode == "attached" else "unknown")
+    ids = _ids(status)
+    events = provider.parent / "events"
+    events.write_text("")
+    restarted = ComputeClient(client.root)
+    original = _colab.Colab.call
+
+    def bounded(cli, *args, **kwargs):
+        assert 0 < cli.until - time.time() <= 30
+        assert args[0] in ("version", "whoami", "sessions", "usage")
+        return original(cli, *args, **kwargs)
+
+    monkeypatch.setattr(_colab.Colab, "call", bounded)
+    for offset in (-60, 1):
+        now = status["deadline"] + offset
+        monkeypatch.setattr(_colab.time, "time", lambda now=now: now)
+        current = _call(restarted, "reconcile", **ids)["result"]
+        assert _ids(current) == ids and current["cleanup"] == "external"
+        assert current["state"] == status["state"]
+        assert current["deadline"] == status["deadline"]
+        assert current["possible_charges"] and current["release"] is None
+    active.unlink()
+    for invalid in ("owner", "count"):
+        monkeypatch.setenv("SCENARIO", invalid)
+        assert (
+            _call(restarted, "reconcile", **ids)["error"]["code"] == "identity"
+        )
+        assert (
+            _call(restarted, "status", **ids)["result"]["cleanup"] == "external"
+        )
+    monkeypatch.delenv("SCENARIO")
+    gone = _call(restarted, "reconcile", **ids)["result"]
+    assert gone["cleanup"] == "released" and not gone["possible_charges"]
+    assert gone["after"]["rate_per_hour"] == 0 and _ids(gone) == ids
+    assert gone["state"] == status["state"] and gone["endpoint"] == "original"
+    assert not gone["owned"] and gone["release"] is None
+    assert len(_events(provider, "usage")) == 4
+
+
+@pytest.mark.parametrize("mode", ["setup_failure", "install"])
+def test_setup_failure(client, script, provider, monkeypatch, mode):
+    """Keep recognized setup failures private and never dispatch the worker."""
+    monkeypatch.setenv("SCENARIO", mode)
+    reply = _submit(client, script, provider)
+    assert reply["error"]["code"] == "provider"
+    result = reply["result"]
+    expected = "venv" if mode == "setup_failure" else None
+    assert result.get("setup_failure") == expected
+    assert result["state"] == "failed" and result["cleanup"] == "released"
+    restored = _call(ComputeClient(client.root), "status", **_ids(result))
+    assert restored["result"].get("setup_failure") == expected
+    assert len(_events(provider, "ssh")) == 3
+    assert _events(provider, "stop") == ["stop -s original"]
+
+
+@pytest.mark.parametrize("scenario", ["active", "gone", "damaged"])
+def test_export_before_finish(client, script, provider, monkeypatch, scenario):
+    """Recover a complete copy after client death, independent of teardown."""
+    from particula.remote._colab_transfer import verify_local
+
+    def crash(cli, run, status, attempt):
+        assert verify_local(run, status, attempt)["files"]
+        assert (attempt.parents[1] / "copies.json").is_file()
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_colab, "_finish", crash)
+        with pytest.raises(KeyboardInterrupt):
+            _submit(client, script, provider)
+    client = ComputeClient(client.root)
+    ref = _call(client, "runs")["result"]["runs"][0]
+    ids = _ids(ref)
+    run = client.root / "colab" / ids["run_id"]
+    attempt = run / "attempts" / ids["attempt"]
+    monkeypatch.setattr(_colab.time, "time", lambda: ref["deadline"] - 50)
+    calls = {op: _events(provider, op) for op in ("new", "ssh", "download")}
+    if scenario == "gone":
+        (provider.parent / "active").unlink()
+    if scenario == "damaged":
+        # First prove cleanup can proceed without the last record. Then
+        # challenge every other link after the original assignment is gone.
+        for path, changes in (
+            (run / "copies.json", None),
+            (run / "copies.json", {"attempt": "other"}),
+            (run / "copies.json", {"copies": []}),
+            (attempt / "start.json", {"run_id": "other"}),
+            (attempt / "completion.json", {"exit_status": 1}),
+            (attempt / "completion.json", {"timeout": True}),
+            (attempt / "completion.json", {"diagnostics_sha256": "0" * 64}),
+            (attempt / "outputs.json", {"files": []}),
+            (attempt / "receipt.json", {"exit_status": 1}),
+            (attempt / "work/result.txt", None),
+        ):
+            old = path.read_bytes()
+            if changes is None:
+                path.unlink()
+            else:
+                _edit(path, **changes)
+            reply = _call(client, "reconcile", **ids)
+            assert reply["error"]["code"] == "integrity"
+            status = reply["result"]
+            assert status["cleanup"] == "released"
+            assert (
+                status["retention"] == "unverified"
+                and status["state"] == "unknown"
+            )
+            assert not _call(client, "outputs", **ids)["ok"]
+            path.write_bytes(old)
+
+    for _ in range(2):
+        recovery = _call(ComputeClient(client.root), "reconcile", **ids)
+        assert recovery["ok"]
+        status = recovery["result"]
+        assert _ids(status) == ids and status["cleanup"] == "released"
+        assert (
+            status["state"] == "succeeded"
+            and status["retention"] == "verified_local"
+        )
+        assert _call(client, "outputs", **ids)["ok"]
+        assert (
+            json.loads((attempt / "status.json").read_bytes())["state"]
+            == "succeeded"
+        )
+    assert _events(provider, "stop") == (
+        [] if scenario == "gone" else ["stop -s original"]
+    )
+    assert all(
+        _events(provider, op) == previous for op, previous in calls.items()
+    )
+
+
+@pytest.mark.parametrize(
+    "failure", ["request", "wheels", "venv", "install", "pip_check", "extras"]
+)
+def test_setup_stage(tmp_path, monkeypatch, capsys, failure):
+    """A setup failure reports only its fixed stage and approved digest."""
+    from particula.remote import _colab_bootstrap as bootstrap
+    from particula.remote._records import fingerprint, write
+
+    wheel = tmp_path / "locked.whl"
+    wheel.write_text("synthetic")
+    request = tmp_path / "request.json"
+    write(request, {"device": "L4", "wheels": {wheel.name: fingerprint(wheel)}})
+    expected = fingerprint(request)["sha256"]
+    if failure == "request":
+        request.write_text("changed")
+    if failure == "wheels":
+        wheel.write_text("changed")
+    stages = iter(["venv", "install", "pip_check", "extras"])
+
+    def run(command, **kwargs):
+        assert kwargs["stdout"] == kwargs["stderr"] == subprocess.DEVNULL
+        if next(stages) == failure:
+            raise OSError("unprintable")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(bootstrap.subprocess, "run", run)
+    with pytest.raises(SystemExit) as caught:
+        bootstrap.install(tmp_path, expected, time.time() + 60)
+    assert caught.value.code == 1
+    output = capsys.readouterr()
+    assert output.out == f"particula-setup-v1 {expected} {failure}\n"
+    assert output.err == ""
+
+
+@pytest.mark.parametrize(
+    "code,marker",
+    [
+        (0, ""),
+        (0, "venv"),
+        (1, "ready"),
+        (255, "install"),
+        (1, "unprintable"),
+        (0, "ready\nunprintable"),
+        (0, "wrong_hash"),
+    ],
+)
+def test_unconfirmed_setup(monkeypatch, code, marker):
+    """Reject contradictory, stale and unrecognized setup replies."""
+    from particula.remote._colab_plan import BOOTSTRAP
+    from particula.remote._colab_transfer import _bootstrap
+    from particula.remote._records import ComputeError, fingerprint
+
+    digest = "a" * 64
+    output = f"particula-setup-v1 {digest} {marker}\n".encode()
+    if not marker:
+        output = b""
+    if marker == "wrong_hash":
+        output = f"particula-setup-v1 {'b' * 64} ready\n".encode()
+    cli = _colab.Colab({})
+    monkeypatch.setattr(cli, "inspect", lambda status: None)
+    monkeypatch.setattr(
+        cli,
+        "call",
+        lambda *a, **kw: subprocess.CompletedProcess(
+            a, code, output, b"unprintable"
+        ),
+    )
+    run = {
+        "environment": {"bootstrap_sha256": fingerprint(BOOTSTRAP)["sha256"]}
+    }
+    status = {"name": "original", "remote": "/content/study"}
+    with pytest.raises(ComputeError) as error:
+        _bootstrap(cli, status, run, "install", digest, "60")
+    assert error.value.code == "provider"
+    assert (
+        "unprintable" not in str(error.value) and "setup_failure" not in status
+    )
+
+
+@pytest.mark.parametrize("case", ["complete", "staging", "attached"])
+def test_teardown_outcome(client, script, provider, monkeypatch, capsys, case):
+    """A failed stop must be actionable without masking the study result."""
+    from particula.remote.__main__ import main
+
+    def crash(*args):
+        raise KeyboardInterrupt
+
+    if case == "complete":
+        monkeypatch.setenv("SCENARIO", "stop")
+        submission = _submit(client, script, provider)
+        assert not submission["ok"] and submission["error"]["code"] == "cleanup"
+    else:
+        if case == "attached":
+            (provider.parent / "active").write_text("existing")
+            _edit(provider, attach=dict(name="existing", endpoint="original"))
+        with monkeypatch.context() as patch:
+            patch.setattr(_colab._colab_transfer, "stage", crash)
+            patch.setattr(_colab, "_finish", lambda *args: None)
+            with pytest.raises(KeyboardInterrupt):
+                _submit(client, script, provider)
+    restarted = ComputeClient(client.root)
+    ref = _call(restarted, "runs")["result"]["runs"][0]
+    ids = _ids(ref)
+    if case == "attached":
+        response = _call(restarted, "reconcile", **ids)
+        status = response["result"]
+        assert response["ok"] and status["state"] == "failed"
+        assert (
+            status["error"] == "interrupted" and status["cleanup"] == "external"
+        )
+        assert not status.get("cleanup_error") and status["release"] is None
+        assert not _events(provider, "stop")
+        return
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "particula-compute",
+            "reconcile",
+            "--target",
+            "colab",
+            "--root",
+            str(client.root),
+            "--run-id",
+            ids["run_id"],
+            "--attempt",
+            ids["attempt"],
+        ],
+    )
+    for mode, code in (("owner", "identity"), ("stop", "cleanup")):
+        stops = len(_events(provider, "stop"))
+        monkeypatch.setenv("SCENARIO", mode)
+        assert main() == 1
+        raw = capsys.readouterr().out
+        assert "unprintable" not in raw and "https://" not in raw
+        failed = json.loads(raw)
+        assert not failed["ok"] and failed["error"]["code"] == code
+        status = failed["result"]
+        assert (
+            status["cleanup"] == "pending" and status["cleanup_error"] == code
+        )
+        assert (
+            status["possible_charges"]
+            and status["release"]
+            and status["recovery"]
+        )
+        assert _ids(status) == ids
+        assert status["error"] == ("interrupted" if case == "staging" else None)
+        assert status["state"] == (
+            "failed" if case == "staging" else "succeeded"
+        )
+        assert len(_events(provider, "stop")) == stops + int(mode == "stop")
+        stored = _call(restarted, "status", **ids)["result"]
+        assert stored["cleanup_error"] == code
+
+    monkeypatch.delenv("SCENARIO")
+    assert main() == 0
+    recovered = json.loads(capsys.readouterr().out)["result"]
+    assert recovered["cleanup"] == "released" and not recovered.get(
+        "cleanup_error"
+    )
+    assert (
+        not recovered["possible_charges"]
+        and recovered["state"] == status["state"]
+    )
+    assert recovered["error"] == status["error"] and _ids(recovered) == ids
+    assert _events(provider, "stop")[-1] == "stop -s original"
+
+
+@pytest.mark.parametrize(
+    "package, version", [("warp_lang", "1.10.0"), ("matplotlib", "3.7.0")]
+)
+def test_l4_pins(client, script, provider, package, version):
+    """Reject incompatible optional wheels before any provider command."""
+    wheels = provider.parent / "wheels"
+    old = next(wheels.glob(f"{package}-*.whl"))
+    new = old.with_name(f"{package}-{version}-py3-none-any.whl")
+    old.rename(new)
+    lock = json.loads(provider.read_bytes())["wheels"]
+    lock[new.name] = lock.pop(old.name)
+    _edit(provider, device="L4", wheels=lock)
+    for operation in ("plan", "validate"):
+        reply = _call(client, operation, job=script, profile=provider)
+        assert reply["error"]["code"] == "environment"
+    assert not (provider.parent / "events").exists()
+
+
+def test_high_ram_l4(client, script, provider, monkeypatch):
+    """Simulate High-RAM L4 admission with a synthetic script, without CUDA."""
+    monkeypatch.setenv("SCENARIO", "l4")
+    _edit(provider, device="L4")
+    response = _submit(client, script, provider)
+    assert (
+        response["ok"] and response["result"]["observed"]["gpu"] == "NVIDIA L4"
+    )
+    assert response["result"]["cleanup"] == "released"
+    assert len(_events(provider, "new")) == 1

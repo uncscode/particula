@@ -1,9 +1,12 @@
 # Plan and recover a personal Colab run
 
-Use this experimental target to review a small private job offline. A live
-pilot is still required. The adapter has been exercised with a simulated CLI,
-including a real CPU calculation on the test machine. No Colab hardware,
-price, transfer, account, or storage behavior has been qualified.
+This target is experimental (`qualified: false`). A short hosted L4 check
+verified a synchronized CUDA calculation on `cuda:0` with CPython 3.13.18.
+A separate hosted CPU check acknowledged all eight uploads but failed during
+setup before the Brownian worker launched. The failing setup step is unknown.
+Both owned assignments were confirmed absent afterward. The full prepared
+CUDA tutorial and CPU recipe have passed locally. Hosted Particula execution,
+verified downloads and disconnect recovery remain unqualified.
 
 Start with [Local Compute](local-compute.md) and a trusted POSIX workstation.
 Run these discovery commands without installing Colab or signing in.
@@ -163,8 +166,9 @@ the reported hardware, Python patch version, ABI, available processors,
 memory and disk. CPU and memory are admission checks, not quotas. The
 isolated environment verifies wheel hashes, installs only named wheels with
 `--no-index --no-deps`, and runs `pip check`. L4 additionally requires both
-Warp and Matplotlib to import at supported versions. A fresh
-worker checks the input bytes and versions, starts a timed process, and
+stable wheels for Warp (`warp-lang>=1.11`) and Matplotlib
+(`matplotlib>=3.8`). Planning checks these pins offline. Setup checks the
+installed versions and imports on the VM. A fresh worker checks the input bytes and versions, starts a timed process, and
 publishes completion evidence. The workstation rechecks declared products
 against the manifest, receipt and recipe metadata. For the simulated
 0.25 m³ case, the downloaded summary contained these fields.
@@ -173,6 +177,18 @@ against the manifest, receipt and recipe metadata. For the simulated
 {"schema_version":"1","observations":11,"final_time_s":10.0,
  "scientific_sha256":"a5805b7bae2abac0273b98c4bfa9643bb1f290cd5ad81056acf4adbf6997eefd"}
 ```
+
+### Diagnose a setup failure
+
+Check cleanup first. If setup returned a recognized failure for this exact
+request, the attempt records `setup_failure`. For `request` or `wheels`,
+check the approved bytes and digests. For `venv`, check whether the pinned
+interpreter can create an isolated environment with pip. For `install`,
+`pip_check` or `extras`, reproduce the offline installation on the target
+ABI and check wheel compatibility, dependency completeness and optional
+imports. Raw subprocess output stays out of the response. A generic
+`provider` or `transport` error without a stage leaves the cause unknown.
+Do not retry automatically.
 
 ## Recover or release
 
@@ -188,11 +204,19 @@ particula-compute outputs --target colab --run-id "$RUN" --attempt "$ATTEMPT"
 ```
 
 Read execution state, retention and cleanup separately. Only
-`verified_local` confirms transfer. Status and repeated submit recheck
-the start, completion, receipt, manifest and data. Damaged evidence changes retention to `unverified` with an integrity
-error. The execution history and cleanup commands remain available.
-A stop failure can leave a successful result with possible charges. Keep the store intact. On interruption check
-the recorded recovery command immediately. These actions contact the provider.
+`verified_local` confirms transfer. Status, outputs and repeated submit check
+the start, completion, receipt, manifest, files and copy record. Missing or
+damaged evidence reports `integrity`. Permission or I/O failures report
+`local_io`. Either leaves retention unverified while preserving execution
+history and cleanup commands. If the client died after publishing the copy
+record, reconciliation can verify the local proof even after release.
+
+A stop failure can leave a successful result with possible charges.
+If an owned teardown attempt fails, `cleanup_error` records the reason
+separately from the study outcome. The CLI exits with status 1. Verify
+the original account and assignment before using the recovery command.
+Confirmed absence clears the cleanup error. Keep the store intact. On interruption check the recorded recovery command immediately.
+These actions can contact the provider.
 
 ```sh
 particula-compute reconcile --target colab --run-id "$RUN" --attempt "$ATTEMPT"
@@ -218,11 +242,16 @@ particula-compute release --target colab --run-id "$RUN" --attempt "$ATTEMPT"
   count are required. If the account changed, restore the original account.
 - Owned sessions normally stop even after failed export. Release selects
   the original endpoint and verifies its absence. Inspect usage again after
-  a failed stop. Never substitute another endpoint. An attached session is
-  never stopped. Keep-session requires explicit release before the cleanup
-  reserve. There is no background timer. After client death, reconciliation
-  in the reserve or later attempts owned cleanup. A process timeout alone
-  cannot release compute.
+  a failed stop. Never substitute another endpoint. Keep-session requires
+  explicit release before the cleanup reserve. There is no background timer.
+  After client death, reconcile in the reserve or later to attempt owned
+  cleanup. A process timeout alone cannot release compute.
+- Only the operator stops an attached session. From the start of the cleanup
+  reserve onward, even after expiry, `reconcile` allows up to 30 seconds for
+  read-only discovery. It cannot extend study time, export files or stop the
+  VM. Cleanup remains `external` while the original endpoint is present.
+  After the operator stops it, reconcile again to confirm absence under the
+  approved account with a matching usage count.
 
 ### Manual release if automation cannot verify cleanup
 
