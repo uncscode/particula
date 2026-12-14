@@ -292,12 +292,33 @@ def _check_short_store(work):
     print("Windows Compute 8.3 recovery check passed")
 
 
+def _check_junction_parent(link, store, ref):
+    """Keep the same junction parent across Python patch versions."""
+    from unittest.mock import patch
+
+    from particula.remote import ComputeClient, _plan
+
+    selected = link / ".." / store.name
+    old = link.parent / "previous"
+    (old / ref["run_id"] / "attempts").mkdir(parents=True)
+    for mode in dict.fromkeys((_plan._ALLOW_MISSING, None)):
+        with patch.object(_plan, "_ALLOW_MISSING", mode):
+            if _plan.resolve_store(selected) != store.resolve(strict=True):
+                raise RuntimeError("Lost Windows junction parent")
+            _check_store_reference(selected, ref, True)
+            try:
+                ComputeClient(link / ".." / old.name)
+            except _plan.AmbiguousStoreError:
+                resolver = "native" if mode is not None else "fallback"
+                print(f"Windows Compute {resolver} junction checks passed")
+            else:
+                raise RuntimeError("Bypassed a previous Windows store")
+
+
 def _check_windows_compute(work, store, ref):
     """Test native case recovery and junction rejection in the core wheel."""
     if os.name != "nt":
         return
-
-    from unittest.mock import patch
 
     from particula.remote import _local, _plan
     from particula.remote._records import ComputeError, directory
@@ -328,12 +349,7 @@ def _check_windows_compute(work, store, ref):
         _plan.identity(_plan.resolve_store(link)),
     ):
         raise RuntimeError("Lost the Windows junction target spelling")
-    selected = link / ".." / store.name
-    with patch.object(_plan, "_ALLOW_MISSING", None):
-        if _plan.resolve_store(selected) != store.resolve(strict=True):
-            raise RuntimeError("Lost Windows junction parent")
-        _check_store_reference(selected, ref, True)
-    print("Windows Compute fallback junction parent recovery passed")
+    _check_junction_parent(link, store, ref)
     try:
         directory(link)
     except ComputeError:

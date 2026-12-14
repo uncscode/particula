@@ -140,6 +140,14 @@ reject `case/files` itself and any directory inside it, even through a symlink.
 If the store path cannot be resolved, the Python constructor raises
 `OSError` and the CLI returns a `local_io` error.
 
+On Windows, Compute follows a junction before applying `..`. For example,
+if `C:\case\alias` points to `C:\archive\child`, then
+`C:\case\alias\..\runs` selects `C:\archive\runs`. Older installations
+could select `C:\case\runs` instead. If that other directory contains
+run records, Compute stops with an ambiguous store error. Use each
+explicit canonical path with `--root` or `ComputeClient(root)` and
+`lookup` to locate the original submission before doing anything else.
+
 On Windows, older reservations may record a local drive path with different
 capitalization, an extended junction target such as `\\?\C:\Runs`, or an
 8.3 short name. Compute checks short names against the aliases Windows

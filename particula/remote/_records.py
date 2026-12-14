@@ -63,6 +63,16 @@ def directory(path: Path, *, code: str = "invalid") -> Path:
     return path
 
 
+def has_run_marker(path: Path) -> bool:
+    """Include damaged reservations, even those with dangling links."""
+    return (
+        path.is_symlink()
+        or path.is_junction()
+        or (path / "compute-run.json").exists(follow_symlinks=False)
+        or (path / "attempts").exists(follow_symlinks=False)
+    )
+
+
 def fingerprint(path: Path) -> dict:
     with regular(path).open("rb") as stream:
         return {

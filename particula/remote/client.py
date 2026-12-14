@@ -11,7 +11,13 @@ from particula.remote._plan import (
     plan,
     resolve_store,
 )
-from particula.remote._records import VERSION, ComputeError, read, require
+from particula.remote._records import (
+    VERSION,
+    ComputeError,
+    has_run_marker,
+    read,
+    require,
+)
 
 DEFAULT_ROOT = ".artifacts/remote-compute"
 SUPPORTED = {
@@ -88,11 +94,7 @@ def _dispatch(root: Path, operation: str, args: dict) -> dict:
             "runs": [
                 _local.reference(_local.lookup(root, path.name))
                 for path in sorted(root.glob("[0-9a-f]" * 64))
-                # Even a dangling marker is evidence of a damaged run.
-                if path.is_symlink()
-                or path.is_junction()
-                or (path / "compute-run.json").exists(follow_symlinks=False)
-                or (path / "attempts").exists(follow_symlinks=False)
+                if has_run_marker(path)
             ]
         }
     return _local.inspect_attempt(
@@ -128,7 +130,7 @@ class ComputeClient:
 
         Raises:
             OSError: The store path cannot be resolved, for example
-                because of a symlink loop.
+                because of a symlink loop or an ambiguous Windows store.
         """
         self.root = resolve_store(root)
 
