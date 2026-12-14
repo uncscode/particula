@@ -1868,7 +1868,9 @@ def test_initial_keep_after_launch(client, script, provider, monkeypatch, mode):
     )
 
 
-def _interrupt_completion(client, script, provider, monkeypatch):
+def _interrupt_completion(
+    client, script, provider, monkeypatch, *, lost_reply=True, keep=True
+):
     """Kill the workstation just after saving the worker's terminal record."""
     replace = Path.replace
 
@@ -1879,14 +1881,15 @@ def _interrupt_completion(client, script, provider, monkeypatch):
         return result
 
     with monkeypatch.context() as patch:
-        patch.setenv("SCENARIO", "lost_reply")
+        patch.setenv("SCENARIO", "lost_reply" if lost_reply else "valid")
         patch.setattr(Path, "replace", crash)
         patch.setattr(_colab, "_finish", lambda *args: None)
         with pytest.raises(KeyboardInterrupt):
-            _submit(client, script, provider, keep_session=True)
+            _submit(client, script, provider, keep_session=keep)
     (record,) = (client.root / "colab").glob("*/attempts/*/status.json")
     status = json.loads(record.read_bytes())
-    assert status["phase"] == "running" and status["transport_status"] == 255
+    assert status["phase"] == "running"
+    assert status["transport_status"] == (255 if lost_reply else 0)
     assert (record.parent / "start.json").is_file()
     assert not (record.parent / "receipt.json").exists()
     (provider.parent / "events").write_text("")
@@ -2072,6 +2075,17 @@ def test_resume_local_product(client, script, provider, monkeypatch, case):
         assert not _events(provider, op)
 
 
+def _deny_completion(attempt):
+    read = _colab._colab_transfer.read
+
+    def deny(path):
+        if path == attempt / "completion.json":
+            raise PermissionError("unprintable")
+        return read(path)
+
+    return deny
+
+
 def _deny_completion_access(client, script, provider, monkeypatch, case):
     """Persist two denied reads from separate clients before restoring access."""
     if case == "post_receipt":
@@ -2085,13 +2099,7 @@ def _deny_completion_access(client, script, provider, monkeypatch, case):
             client, script, provider, monkeypatch
         )
     transfer = _colab._colab_transfer
-    read = transfer.read
-    terminal = attempt / "completion.json"
-
-    def deny(path):
-        if path == terminal:
-            raise PermissionError("unprintable")
-        return read(path)
+    deny = _deny_completion(attempt)
 
     with monkeypatch.context() as patch:
         patch.setattr(transfer, "read", deny)
@@ -2110,7 +2118,7 @@ def _deny_completion_access(client, script, provider, monkeypatch, case):
     if case == "still_denied":
         monkeypatch.setattr(transfer, "read", deny)
     if case == "invalid":
-        _edit(terminal, attempt="other")
+        _edit(attempt / "completion.json", attempt="other")
     return ids
 
 
@@ -2150,6 +2158,97 @@ def test_transient_completion_access(
         assert not _events(provider, op)
 
 
+@pytest.mark.parametrize("scenario", ["valid", "download"])
+def test_blocked_export_after_ssh_success(
+    client, script, provider, monkeypatch, scenario
+):
+    """Resume a blocked export under the original keep without replay."""
+    attempt, ids = _interrupt_completion(
+        client, script, provider, monkeypatch, lost_reply=False
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr(_colab._colab_transfer, "read", _deny_completion(attempt))
+        denied = _call(ComputeClient(client.root), "reconcile", **ids)
+        ref = denied["result"]
+        assert denied["error"]["code"] == "local_io"
+        assert _ids(ref) == ids and ref["phase"] == "export_blocked"
+        assert ref["cleanup"] == "pending" and ref["possible_charges"]
+        assert ref["retention"] == "unverified" and _events(provider, "usage")
+        assert not _events(provider, "stop") and not _events(
+            provider, "download"
+        )
+
+    monkeypatch.setenv("SCENARIO", scenario)
+    fresh = ComputeClient(client.root)
+    restored = _call(fresh, "reconcile", **ids)
+    current = restored["result"]
+    assert _ids(current) == ids and current["deadline"] == ref["deadline"]
+    assert _events(provider, "download")
+    if scenario == "valid":
+        assert restored["ok"] and current["retention"] == "verified_local"
+        assert (
+            current["cleanup"] == "kept"
+            and _call(fresh, "outputs", **ids)["ok"]
+        )
+        assert _call(fresh, "release", **ids)["result"]["cleanup"] == "released"
+    else:
+        assert restored["error"]["code"] == "provider"
+        assert current["retention"] == "unverified"
+        assert current["cleanup"] == "released"
+    assert _events(provider, "stop") == ["stop -s original"]
+    for op in ("new", "ssh", "upload"):
+        assert not _events(provider, op)
+
+
+@pytest.mark.parametrize(
+    "case", ["default", "release", "cutoff", "expensive_stop", "owner"]
+)
+def test_blocked_export_cleanup(client, script, provider, monkeypatch, case):
+    """A blocked local read cannot override release or spending limits."""
+    attempt, ids = _interrupt_completion(
+        client,
+        script,
+        provider,
+        monkeypatch,
+        lost_reply=False,
+        keep=case != "default",
+    )
+    monkeypatch.setattr(
+        _colab._colab_transfer, "read", _deny_completion(attempt)
+    )
+    monkeypatch.setenv(
+        "SCENARIO", case if case in ("expensive_stop", "owner") else "valid"
+    )
+    first = _call(ComputeClient(client.root), "reconcile", **ids)
+    ref = first["result"]
+    if case == "default":
+        assert ref["cleanup"] == "released" and not ref["possible_charges"]
+    else:
+        assert ref["cleanup"] == "pending" and ref["possible_charges"]
+        assert _events(provider, "stop") == (
+            ["stop -s original"] if case == "expensive_stop" else []
+        )
+        if case in ("expensive_stop", "owner"):
+            assert ref["cleanup_error"] == (
+                "identity" if case == "owner" else "cleanup"
+            )
+            monkeypatch.delenv("SCENARIO")
+        if case == "cutoff":
+            monkeypatch.setattr(
+                _colab.time, "time", lambda: ref["deadline"] - 60
+            )
+        op = "release" if case == "release" else "reconcile"
+        settled = _call(ComputeClient(client.root), op, **ids)["result"]
+        assert (
+            settled["cleanup"] == "released" and not settled["possible_charges"]
+        )
+    assert _events(provider, "stop") == ["stop -s original"] * (
+        2 if case == "expensive_stop" else 1
+    )
+    for op in ("new", "ssh", "upload", "download"):
+        assert not _events(provider, op)
+
+
 def test_worker_tail_limits(tmp_path):
     """Validate bounded raw tails after split UTF-8 and whole-line redaction."""
     from io import BytesIO
@@ -2167,11 +2266,15 @@ def test_worker_tail_limits(tmp_path):
     path = tmp_path / "diagnostics.json"
     split = _tail(BytesIO(("€" + "a" * 8191).encode("utf-8")))
     redacted = _tail(BytesIO(b"://\n" * 2048))
+    trailing = _tail(BytesIO(b"://\n" * 2047 + b"\n" * 4))
     assert split == "\ufffd" + "a" * 8191
     assert redacted.split("\n") == ["[redacted]"] * 2048
+    assert trailing == "[redacted]\n" * 2047 + "\n" * 3
     for stream, valid in (
         (split, True),
         (redacted, True),
+        (trailing, True),
+        ("[redacted]\n" * 2048, False),
         ("a" * 8193, False),
         ("[redacted]" * 820, False),
         (redacted + "\n[redacted]", False),

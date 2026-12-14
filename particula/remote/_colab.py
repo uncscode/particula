@@ -568,12 +568,22 @@ def _cleanup(cli: Colab, run: dict, status: dict) -> None:
     if _uncertain(status) and time.time() < cutoff:
         status.update(cleanup="pending", error="unknown")
         return
+    # After a successful SSH exit, only an approved keep permits waiting
+    # for local access to recover before the receipt is saved.
+    blocked = (
+        status["phase"] == "export_blocked"
+        and status.get("transport_status") == 0
+        and status.get("evidence_error") == "local_io"
+    )
+    verified = (
+        status["state"] == "succeeded"
+        and status["retention"] == "verified_local"
+    )
     if (
         run["keep_session"]
         and not status.get("cleanup_error")
         and not status.get("release_requested")
-        and status["state"] == "succeeded"
-        and status["retention"] == "verified_local"
+        and (verified or blocked)
         and time.time() < cutoff
     ):
         cli.until = cutoff
@@ -583,7 +593,7 @@ def _cleanup(cli: Colab, run: dict, status: dict) -> None:
             pass  # Teardown independently checks the owner and endpoint.
         else:
             if time.time() < cutoff:
-                status["cleanup"] = "kept"
+                status["cleanup"] = "pending" if blocked else "kept"
                 return
     if status["endpoint"]:
         _attempt_release(cli, status)
