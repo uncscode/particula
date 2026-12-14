@@ -193,3 +193,27 @@ def test_unknown_validation_raises_clear_error():
         match="Unknown validation 'mystery' for argument 'x'.",
     ):
         sample_function6(1)
+
+
+def test_validation_preserves_mixed_and_keyword_call_signatures():
+    """Incomplete or invalid calls still use the original signature rules."""
+
+    @validate_inputs({"x": "positive", "y": "positive"})
+    def ordinary(x, y):
+        return x + y
+
+    assert ordinary(y=2, x=1) == ordinary(1, y=2) == ordinary(1, 2)
+    with pytest.raises(TypeError):
+        ordinary(x=-1, z=2)
+    with pytest.raises(TypeError):
+        ordinary(1, x=-1)
+
+    @validate_inputs({"x": "positive"})
+    def restricted(x, /, *, y):
+        return x + y
+
+    assert restricted(1, y=2) == 3
+    with pytest.raises(TypeError):
+        restricted(x=-1, y=2)
+    with pytest.raises(TypeError):
+        restricted(-1, 2)

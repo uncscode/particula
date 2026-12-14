@@ -381,7 +381,8 @@ def _finish_maxima(
 
 
 @no_type_check
-@wp.kernel
+# Specializing a collision selector should only compile its own module.
+@wp.kernel(module="unique")
 def _select_brownian(  # noqa: C901
     masses: Any,
     concentration: Any,
@@ -500,7 +501,7 @@ def _select_brownian(  # noqa: C901
 
 
 @no_type_check
-@wp.kernel
+@wp.kernel(module="unique")
 def _additive_pair_maxima(  # noqa: C901
     masses: Any,
     concentration: Any,
@@ -740,7 +741,7 @@ def _properties_reference(
 
 
 @no_type_check
-@wp.kernel
+@wp.kernel(module="unique")
 def _select_brownian_reference(  # noqa: C901
     masses: Any,
     concentration: Any,
@@ -846,7 +847,7 @@ def _select_brownian_reference(  # noqa: C901
 
 
 @no_type_check
-@wp.kernel
+@wp.kernel(module="unique")
 def _additive_pair_maxima_reference(  # noqa: C901
     masses: Any,
     concentration: Any,

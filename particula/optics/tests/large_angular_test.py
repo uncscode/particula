@@ -8,7 +8,8 @@ https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.eval_jacobi.h
 """
 
 import json
-from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
@@ -125,7 +126,17 @@ def test_large_sphere_angular_integral(x, size_per_panel):
     weights = np.broadcast_to(weights * width / 2, theta.shape).ravel()
     theta = theta.ravel()
     weights *= np.sin(theta)
-    s1, s2 = get_scattering_amplitudes(coefficients, theta)
+    # Each angle has its own recurrence. Split the largest grid across two
+    # workers, then restore the original node order for both integrals.
+    if theta.size >= 32000:
+        evaluate = partial(get_scattering_amplitudes, coefficients)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            halves = pool.map(evaluate, np.array_split(theta, 2))
+            s1, s2 = (
+                np.concatenate(values) for values in zip(*halves, strict=True)
+            )
+    else:
+        s1, s2 = get_scattering_amplitudes(coefficients, theta)
     intensity = (abs(s1) ** 2 + abs(s2) ** 2) / 2
     integral = np.sum(weights * intensity)
     efficiencies = get_mie_efficiencies(x / (2 * np.pi), 1.0, m)
