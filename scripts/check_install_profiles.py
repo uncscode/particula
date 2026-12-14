@@ -438,6 +438,22 @@ def check_compute(package, profile):
             return
 
         fixtures = package / "remote/tests/fixtures/v1"
+        colab = run(
+            cli,
+            "capabilities",
+            "--target",
+            "colab",
+            cwd=work,
+            capture=True,
+            timeout=60,
+        )
+        if (
+            colab
+            != json.loads((fixtures / "colab.json").read_bytes())[
+                "capabilities"
+            ]
+        ):
+            raise RuntimeError("Unexpected installed Colab capabilities")
         responses = json.loads((fixtures / "responses.json").read_bytes())
         errors = json.loads((fixtures / "errors.json").read_bytes())
         if errors["unknown"]["result"]["state"] != "unknown":
