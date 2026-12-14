@@ -60,10 +60,13 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int:
             timed_out = True
             code = 124
     if code == 0:
-        if run["job"]["kind"] == "script":
-            os.chdir(attempt / "work")
-            _runner.finalize_script(digest(run))
-        verify(run, attempt)
+        try:
+            if run["job"]["kind"] == "script":
+                os.chdir(attempt / "work")
+                _runner.finalize_script(digest(run))
+            verify(run, attempt)
+        except (OSError, ValueError, SystemExit):
+            code = 74
     write(
         attempt / "completion.json",
         {
@@ -90,5 +93,7 @@ if __name__ == "__main__":
         )
         _runner.execute(staged, work, True)
     else:
+        # Keep the foreground deadline active if the SSH channel hangs up.
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
         folder = Path(sys.argv[1])
         sys.exit(_supervise(folder, sys.argv[2], float(sys.argv[3])))

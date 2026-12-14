@@ -209,6 +209,7 @@ def _completion(run: dict, status: dict, folder: Path) -> None:
     if code or result["timeout"]:
         status.update(
             state="failed",
+            phase="complete",
             error="timeout" if result["timeout"] else "runner_failed",
         )
         return

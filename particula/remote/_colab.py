@@ -205,7 +205,7 @@ def _allocate(cli: Colab, status: dict, attempt: Path) -> None:
         "Allocation uncertain",
         "unknown",
     )
-    rows, _ = cli.discover()
+    rows = cli.assignments()
     require(
         len(rows) == 1 and rows[0]["name"] == status["name"],
         "Cannot identify new assignment",
@@ -234,7 +234,7 @@ def _release(cli: Colab, status: dict) -> None:
         "external",
     )
     cli.until = None
-    rows, usage = cli.discover()
+    rows = cli.assignments()
     endpoint = status["endpoint"]
     require(
         endpoint is not None,
@@ -252,21 +252,21 @@ def _release(cli: Colab, status: dict) -> None:
             "identity",
         )
         cli.stop(endpoint)
-        rows, usage = cli.discover()
-        require(
-            all(row["endpoint"] != endpoint for row in rows),
-            "Original endpoint still active",
-            "cleanup",
-        )
+    rows, usage = cli.discover()
+    require(
+        all(row["endpoint"] != endpoint for row in rows),
+        "Original endpoint still active",
+        "cleanup",
+    )
     _gone(status, usage)
 
 
 def _recover(
     cli: Colab, run: dict, status: dict, attempt: Path, confirm_gone: bool
 ) -> None:
-    rows, usage = cli.discover()
     if status["cleanup"] == "released":
         return
+    rows, usage = cli.discover()
     if not status["endpoint"]:
         require(
             not rows and confirm_gone is True,
@@ -287,6 +287,7 @@ def _recover(
     if status["phase"] == "running":
         cli.until = status["deadline"] - cli.profile["cleanup_s"]
         _colab_transfer.export(cli, run, status, attempt)
+        _finish(cli, run, status, attempt)
 
 
 def _finish(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
@@ -484,6 +485,15 @@ def dispatch(
             run, status, attempt = _load(root, key)
             cli = Colab(run["profile"])
             if operation == "release":
+                require(
+                    status["phase"] != "running"
+                    or status["state"] != "unknown"
+                    or status["cleanup"] == "released"
+                    or time.time()
+                    >= status["deadline"] - cli.profile["cleanup_s"],
+                    "Reconcile uncertain work before release",
+                    "busy",
+                )
                 _release(cli, status)
             else:
                 _recover(

@@ -86,8 +86,8 @@ class Colab:
             "identity",
         )
 
-    def discover(self) -> tuple[list[dict], dict]:
-        """Only list assignments and usage. Cross-check empty replies."""
+    def assignments(self) -> list[dict]:
+        """List without allocating. Do not delay binding on usage telemetry."""
         self.owner()
         listing = self.checked("sessions")
         rows = []
@@ -113,8 +113,14 @@ class Colab:
                     variant=variant,
                 )
             )
+        require(empty == (not rows), "Incomplete session listing", "identity")
+        return rows
+
+    def discover(self) -> tuple[list[dict], dict]:
+        """Cross-check listing against the separate assignment count."""
+        rows = self.assignments()
         usage = _USAGE.fullmatch(self.checked("usage"))
-        if not usage or empty != (not rows) or int(usage[3]) != len(rows):
+        if not usage or int(usage[3]) != len(rows):
             raise ComputeError("identity", "Cannot reconcile Colab assignments")
         return rows, dict(
             balance=float(usage[1]),
