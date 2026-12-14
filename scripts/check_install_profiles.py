@@ -178,6 +178,26 @@ def check_research():
     )
 
 
+def _compute_failure(operation, stdout):
+    """Report only the v1 diagnostic, never raw CLI output or run data."""
+    try:
+        reply = json.loads(stdout)
+    except (TypeError, ValueError, RecursionError):
+        reply = None
+    detail = "invalid response"
+    if (
+        isinstance(reply, dict)
+        and reply.get("schema_version") == "1"
+        and reply.get("operation") == operation
+        and reply.get("ok") is False
+        and isinstance(error := reply.get("error"), dict)
+        and isinstance(error.get("code"), str)
+        and isinstance(error.get("message"), str)
+    ):
+        detail = f"{error['code']}: {error['message']}"
+    return RuntimeError(f"Compute {operation} failed ({detail})")
+
+
 def check_compute(package, profile):
     """Check the installed CLI and run its reviewed fixture in core only."""
     name = "particula-compute" + (".exe" if os.name == "nt" else "")
@@ -186,18 +206,30 @@ def check_compute(package, profile):
         work = Path(directory)
         run(cli, "--help", cwd=work, timeout=60)
 
-        def request(*args):
-            reply = run(
-                cli,
-                *args,
-                "--target",
-                "local",
-                cwd=work,
-                capture=True,
-                timeout=180,
-            )
-            if not reply["ok"] or reply["schema_version"] != "1":
-                raise RuntimeError("Unexpected Compute response")
+        def request(operation, *args):
+            try:
+                reply = run(
+                    cli,
+                    operation,
+                    *args,
+                    "--target",
+                    "local",
+                    cwd=work,
+                    capture=True,
+                    timeout=180,
+                )
+            except subprocess.CalledProcessError as exc:
+                raise _compute_failure(operation, exc.stdout) from None
+            except (ValueError, RecursionError):
+                reply = None
+            if (
+                not isinstance(reply, dict)
+                or reply.get("schema_version") != "1"
+                or reply.get("operation") != operation
+                or reply.get("ok") is not True
+                or not isinstance(reply.get("result"), dict)
+            ):
+                raise RuntimeError(f"Invalid Compute {operation} response")
             return reply["result"]
 
         capabilities = request("capabilities")

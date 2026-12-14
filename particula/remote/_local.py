@@ -19,8 +19,9 @@ from particula.remote._evidence import (
 from particula.remote._plan import (
     PACKAGE,
     bundle,
-    check_run_store,
     check_store,
+    check_workspace,
+    identity,
     plan,
 )
 from particula.remote._records import (
@@ -70,7 +71,18 @@ def lookup(root: Path, key: str) -> dict:
         directory(directory(path / "attempts") / attempt)
     except (ValueError, TypeError, KeyError, RecursionError) as error:
         raise ComputeError("integrity", "Damaged reservation") from error
-    check_run_store(run, root)
+    current = identity(root)
+    if run["identity"] != current:
+        # Older POSIX resolvers could retain a second leading slash. Match
+        # only that literal spelling, never resolve a path from the record.
+        require(
+            os.name == "posix"
+            and run["identity"] == {**current, "endpoint": "/" + str(root)}
+            and _status(run, path / "attempts" / attempt)["state"]
+            in ("failed", "unknown"),
+            "Local store identity changed",
+            "identity",
+        )
     return run
 
 
@@ -255,6 +267,7 @@ def _preflight(run: dict) -> None:
 
 
 def _launch(run: dict, attempt: Path, trusted: bool) -> int:
+    check_workspace(run, attempt / "work")
     with (attempt / "log.txt").open("xb") as stream:
         return _isolated(
             run,
@@ -269,6 +282,7 @@ def _launch(run: dict, attempt: Path, trusted: bool) -> int:
 
 def _finalize_script(run: dict, attempt: Path) -> None:
     """Run the installed receipt writer after the timed script has exited."""
+    check_workspace(run, attempt / "work")
     with (attempt / "log.txt").open("ab") as stream:
         code = _isolated(
             run,
@@ -287,12 +301,12 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     status["state"] = "failed"
     try:
         status["exit_status"] = _launch(run, attempt, trusted)
-        check_run_store(run, path.parent)
+        check_workspace(run, attempt / "work")
         require(status["exit_status"] == 0, "Runner failed", "runner_failed")
         if run["job"]["kind"] == "script":
             _finalize_script(run, attempt)
         outputs = verify(run, attempt)
-        check_run_store(run, path.parent)
+        check_workspace(run, attempt / "work")
         record_copies(run, path, outputs, fetched=False)
         status["state"] = "succeeded"
     except subprocess.TimeoutExpired:
@@ -310,7 +324,7 @@ def _supervise(run: dict, path: Path, trusted: bool) -> dict:
     )
     try:
         # Failure paths, including timeouts, also need a bound endpoint.
-        check_run_store(run, path.parent)
+        check_workspace(run, attempt / "work")
         write(attempt / "status.json", status)
     except ComputeError as error:
         return {"state": "unknown", "error": error.code}

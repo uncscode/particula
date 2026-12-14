@@ -133,11 +133,22 @@ def identity(root: Path) -> dict:
     }
 
 
-def check_run_store(run: dict, root: Path) -> None:
-    """Bind publication to the reservation's account and canonical store."""
+def check_workspace(run: dict, work: Path) -> None:
+    """Check the actual launch or publication path against the reservation."""
+    attempt = work.parent
+    attempts = attempt.parent
+    path = attempts.parent
     require(
-        identity(resolve_store(root)) == run["identity"],
-        "Local store identity changed",
+        identity(resolve_store(path.parent)) == run["identity"]
+        and path.name == run["run_id"]
+        and attempts.name == "attempts"
+        and attempt.name == run["attempt"]
+        and work.name == "work"
+        and all(
+            not part.is_symlink() and not part.is_junction() and part.is_dir()
+            for part in (path, attempts, attempt, work)
+        ),
+        "Local workspace identity changed",
         "identity",
     )
 

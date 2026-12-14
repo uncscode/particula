@@ -8,7 +8,7 @@ from types import ModuleType
 
 from particula.recipes import run_simulation
 from particula.remote._evidence import manifest, receipt, summary
-from particula.remote._plan import check_run_store, plan
+from particula.remote._plan import check_workspace, plan
 from particula.remote._records import digest, read, require, write
 
 
@@ -36,11 +36,10 @@ def main(approved: str, trusted: bool) -> None:
     attempt = work.parent
     path = attempt.parents[1]
     run = read(path / "compute-run.json")
+    check_workspace(run, work)
     staged = plan(run["job"], work, path.parent)
     require(
-        staged["plan_sha256"] == approved == run["plan_sha256"]
-        and attempt.name == run["attempt"]
-        and path.name == run["run_id"],
+        staged["plan_sha256"] == approved == run["plan_sha256"],
         "Stale local plan",
     )
     job = run["job"]
@@ -56,7 +55,7 @@ def main(approved: str, trusted: bool) -> None:
     )
     result = summary(run, work)
     if "summary.json" in job["outputs"]:
-        check_run_store(run, path.parent)
+        check_workspace(run, work)
         write(work / "summary.json", result)
     _publish(run, work)
 
@@ -66,12 +65,10 @@ def finalize_script(reservation_sha256: str) -> None:
     work = Path.cwd()
     run = read(work.parents[2] / "compute-run.json")
     require(
-        digest(run) == reservation_sha256
-        and run["job"]["kind"] == "script"
-        and work.parent.name == run["attempt"]
-        and work.parents[2].name == run["run_id"],
+        digest(run) == reservation_sha256 and run["job"]["kind"] == "script",
         "Unexpected script reservation",
     )
+    check_workspace(run, work)
     _publish(run, work)
 
 
@@ -84,10 +81,9 @@ def _publish(run: dict, work: Path) -> None:
         "Unexpected workspace files",
     )
     attempt = work.parent
-    root = work.parents[3]
     outputs = manifest(run, work)
-    check_run_store(run, root)
+    check_workspace(run, work)
     write(attempt / "outputs.json", outputs)
     evidence = receipt(run, attempt)
-    check_run_store(run, root)
+    check_workspace(run, work)
     write(attempt / "receipt.json", evidence)
