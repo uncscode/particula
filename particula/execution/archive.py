@@ -160,6 +160,19 @@ def _decode_array(data, descriptor):
     return np.load(io.BytesIO(data), allow_pickle=False)
 
 
+def _check_aerosol_encoding(entries):
+    """Allow only stored or DEFLATE members, including the manifest."""
+    for entry in entries:
+        # Allow UTF-8 names, data descriptors and DEFLATE level hints.
+        allowed_flags = 0x0800 | 0x0008
+        if entry.compress_type == zipfile.ZIP_DEFLATED:
+            allowed_flags |= 0x0006
+        elif entry.compress_type != zipfile.ZIP_STORED:
+            raise ValueError("unsupported aerosol ZIP compression")
+        if entry.flag_bits & ~allowed_flags:
+            raise ValueError("unsupported aerosol ZIP flags")
+
+
 def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024, preflight=None):
     """Read a matching archive kind within a hard uncompressed byte budget.
 
@@ -185,6 +198,8 @@ def read_archive(path, *, kind, max_bytes=128 * 1024 * 1024, preflight=None):
                 "manifest.json"
             ).file_size > min(max_bytes, 4 * 1024 * 1024):
                 raise ValueError("missing or oversized archive manifest")
+            if kind == "aerosol":
+                _check_aerosol_encoding(entries)
             manifest = _json_load(archive.read("manifest.json"))
             if (
                 manifest["format"] != _FORMAT

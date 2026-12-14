@@ -129,7 +129,9 @@ a null seed. The operation is deterministic and has no forcing schedule.
   (up to 1,000,000) and the last step once. It never shortens a step.
   All three counts must be mathematically integral. For example, `1.0`
   and `10e-1` are valid, while `1.0000000000000001` is rejected.
-  The physical timestep uses float64 precision.
+  In float64, the total duration must remain finite and each substep
+  duration must stay above zero after rounding. These checks establish
+  representability alone and cannot guarantee numerical stability.
 - Select a nonempty, duplicate-free subset of the five fields above.
   Volume is always retained. Save both slot arrays for later size
   distributions. Totals alone cannot reconstruct them. Limits are
@@ -170,7 +172,8 @@ speed before building the pair kernel.
 Use 4–1,024 positive, strictly increasing radii derived from masses and
 material density. Omit `radius_grid` and histogram edges. Match all gas
 lanes to 1–128 unique, nonblank names of up to 128 characters. The archive
-limit is 1 MiB on disk and expanded. Object arrays, extra members,
+limit is 1 MiB on disk and expanded. Use unencrypted ZIP members, either
+stored or DEFLATE-compressed. Object arrays, extra members,
 extensions, unit expressions and units on flags or ratios are rejected.
 The supported dimensions are storage limits. Check accuracy for each new
 distribution and step size.
