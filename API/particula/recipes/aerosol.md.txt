@@ -54,7 +54,17 @@ _UNITS = {k: unit for (k, (_, unit, _)) in _FIELDS.items() if unit}
 def _check_layout(metadata, descriptors)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L63-L78)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L67-L82)
+
+## particula.recipes.aerosol._check_names
+
+*function*
+
+```python
+def _check_names(names)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L35-L45)
 
 ## particula.recipes.aerosol._check_values
 
@@ -64,7 +74,7 @@ def _check_layout(metadata, descriptors)
 def _check_values(arrays)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L96-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L100-L136)
 
 ## particula.recipes.aerosol._group
 
@@ -74,7 +84,7 @@ def _check_values(arrays)
 def _group(arrays, owner)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L135-L138)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L139-L142)
 
 ## particula.recipes.aerosol._metadata
 
@@ -84,7 +94,7 @@ def _group(arrays, owner)
 def _metadata(names, slots)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L35-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L48-L64)
 
 ## particula.recipes.aerosol._preflight
 
@@ -94,7 +104,7 @@ def _metadata(names, slots)
 def _preflight(manifest, count)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L81-L93)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L85-L97)
 
 ## particula.recipes.aerosol._read_input
 
@@ -104,7 +114,7 @@ def _preflight(manifest, count)
 def _read_input(path)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L184-L217)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L188-L221)
 
 ## particula.recipes.aerosol.load_aerosol
 
@@ -129,7 +139,7 @@ Read a detached, validated version 1 initial state.
 - `ValueError` — For corrupt archives or unsupported scientific inputs.
 - `OSError` — If the input file cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L220-L234)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L224-L238)
 
 ## particula.recipes.aerosol.save_aerosol
 
@@ -150,4 +160,4 @@ Save a version 1 initial state without advancing or mutating it.
 
 - `ValueError` — For unsupported layouts, extensions or invalid values.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L141-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/aerosol.py#L145-L185)

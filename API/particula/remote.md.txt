@@ -21,7 +21,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L246-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L251-L354)
 
 ### particula.remote.ComputeClient._alias
 
@@ -31,7 +31,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L264-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L269-L269)
 
 ### particula.remote.ComputeClient.root
 
@@ -41,7 +41,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L263-L263)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L268-L268)
 
 ### particula.remote.ComputeClient.__init__
 
@@ -62,7 +62,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L253-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L258-L269)
 
 ### particula.remote.ComputeClient.request
 
@@ -89,7 +89,7 @@ Perform one operation synchronously.
 - (`dict`) — Submit reports an error for an unknown attempt. Lookup and
 - (`dict`) — status remain available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L266-L349)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L354)
 
 **Modules**
 
