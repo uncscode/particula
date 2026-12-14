@@ -54,6 +54,10 @@
             "slug": "guide/getting-started/local-compute"
           },
           {
+            "label": "Colab Compute",
+            "slug": "guide/getting-started/colab-compute"
+          },
+          {
             "label": "Record, save and restart",
             "slug": "guide/getting-started/recording-restart"
           },
