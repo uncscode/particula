@@ -422,15 +422,14 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
             or _evidence.identifiers(completion) != _evidence.identifiers(run)
         ):
             return
-        # A worker pins the digest but not the length. After a crash the
-        # local size only selects a journal. Recovery still checks the hash,
-        # staging directory and inode before releasing a second link.
+        item = {
+            "path": logs.name,
+            "sha256": expected,
+            "completion_sha256": status["completion_sha256"],
+        }
+        size = _results.publication_size(attempt, logs, item)
         record = None
-        if present(logs):
-            size = regular(logs).stat().st_size
-            if size > 131072:  # Bound hashing as in _valid_diagnostics.
-                return
-        else:
+        if size is None:
             records = _control(run, "inspect")
             if (
                 digest(records["completion.json"])
@@ -439,6 +438,8 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
                 return
             record = records[logs.name]
             size = len(_json_bytes(record))
+        if size > 131072:  # Bound hashing as in _valid_diagnostics.
+            return
 
         def receive(_: str, staged: Path) -> None:
             if not isinstance(record, dict):
@@ -450,13 +451,9 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None:
                 "integrity",
             )
 
-        item = {
-            "path": logs.name,
-            "sha256": expected,
-            "bytes": size,
-            "completion_sha256": status["completion_sha256"],
-        }
-        _results._publish(attempt, attempt, item, receive, overwrite=False)
+        _results._publish(
+            attempt, attempt, {**item, "bytes": size}, receive, overwrite=False
+        )
     except (
         ValueError,
         OSError,
