@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Particula size histogram analysis v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["kind", "schema_version", "operation", "version", "parent_sha256", "time_row", "radius_edges", "radius_units"],
+  "properties": {
+    "kind": {"const": "analysis"},
+    "schema_version": {"const": "1"},
+    "operation": {"const": "size.histogram"},
+    "version": {"const": "1"},
+    "parent_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64, "description": "SHA-256 of the complete analysis v2 archive"},
+    "time_row": {"type": "integer", "minimum": 0, "maximum": 99999, "description": "Zero-based time index"},
+    "radius_edges": {
+      "type": "array", "minItems": 2, "maxItems": 4097, "uniqueItems": true,
+      "items": {"type": "number", "minimum": 0},
+      "description": "Strictly increasing spherical radii. Include the final right edge."
+    },
+    "radius_units": {"const": "m"}
+  }
+}

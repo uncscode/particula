@@ -8,7 +8,9 @@ creates both files and checks the reopened history with the base package.
 
 Choose [Brownian coagulation](#run-the-example-offline) or
 [isothermal water transfer](#check-closed-water-transfer). Each runs
-independently offline. [Local Compute](local-compute.md) accepts only the
+independently offline. You can [expand a sweep](#expand-a-sweep-before-running-cases)
+or [rebin a saved history](#rebin-an-existing-history).
+[Local Compute](local-compute.md) accepts only the
 Brownian recipe.
 
 ## Run the example offline
@@ -95,7 +97,8 @@ assert operation_catalog("warp_prepared") == []
 ```
 
 Version 1 accepts one process per simulation. To validate only the
-Brownian profile, request `simulation_schema("coagulation.brownian")`. The fixed bins retain destination composition, so this profile accepts
+Brownian profile, request `simulation_schema("coagulation.brownian")`.
+The fixed bins retain destination composition, so this profile accepts
 only one particle material. See the [fixed-bin limitations](../processes/coagulation.md).
 The following JSON uses the default optimized algorithm, one substep and
 a null seed. The operation is deterministic and has no forcing schedule.
@@ -352,3 +355,45 @@ an unsigned integer. Both survive reordering and reloading. Changing
 the matrix seed changes assignments while the deterministic simulations
 retain their scientific identities and null integration seeds. Neither
 process consumes random numbers. Expansion performs no scheduling.
+
+## Rebin an existing history
+
+Use `size.histogram` v1 to compare bin choices at a fixed physical time.
+The input is an immutable [analysis v2 archive](recording-restart.md#save-analysis-output)
+from either simulation above. Record `particle_population`,
+`particle_masses` and `volume`. The archive supplies the material density.
+Use `analysis_catalog()` and `analysis_schema()` for offline discovery.
+
+For the water history, use the SHA-256 of the complete archive bytes to
+replace the template's zero placeholder. For an archive from another
+source, obtain the expected digest from its trusted output record. Pin
+row 4 (2 ms) and compare two grids without advancing physics.
+
+```python
+import hashlib
+from particula.recipes import run_analysis
+
+request = json.loads(fixtures.joinpath("histogram.json").read_bytes())
+request["parent_sha256"] = hashlib.sha256(history.read_bytes()).hexdigest()
+coarse = run_analysis(json.dumps(request), parent=history)
+request["radius_edges"] = [0, 0.75e-6, 1.5e-6, 3e-6, 5e-6]
+fine = run_analysis(json.dumps(request), parent=history)
+assert coarse.number_density_m3 == (3e9, 7e9)
+assert fine.number_density_m3 == (1e9, 2e9, 3e9, 4e9)
+assert sum(fine.number_density_m3) == sum(coarse.number_density_m3) == 1e10
+```
+
+Both grids cover the same population. Each bin sums raw count divided
+by air volume, giving m⁻³ of air per interval. Sum the bins directly.
+When restricting the range, compare only with counts inside that range.
+
+Supply 2–4,097 strictly increasing, nonnegative radius edges in metres.
+Spherical radius follows from per-particle mass divided by material
+density. An exact interior edge goes into the bin on its right. The
+last bin includes the final edge. The request takes at most 65,536
+characters or bytes. The parent limit is 128 MiB on disk and expanded.
+
+A different parent digest, missing row, incompatible units or axes,
+nonpositive mass, inconsistent totals, totals-only history, PDF, legacy or restart archive
+fails validation. The schema accepts no callbacks or process parameters.
+To change the physics, run a new simulation and pin its new archive.
