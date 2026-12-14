@@ -8,8 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from particula.remote import ComputeClient, _analysis, _ssh, _ssh_worker
-from particula.remote._records import ComputeError, digest, write
+from particula.remote import (
+    ComputeClient,
+    _analysis,
+    _evidence,
+    _ssh,
+    _ssh_worker,
+)
+from particula.remote._records import ComputeError, digest, read, write
 from particula.remote.tests.conftest import spec
 
 pytestmark = pytest.mark.skipif(
@@ -205,3 +211,160 @@ def test_launch_outcomes(client, target, scenario, monkeypatch):
     else:
         assert recovered["state"] == "unknown"
     assert sum(event["action"] == "launch" for event in events) == 1
+
+
+def _interrupt_status(client, target, monkeypatch, code=0):
+    """Stop after receiving worker proof, then disconnect the fixture."""
+    args, events = target
+    approved = client.request("plan", **args)["result"]["plan_sha256"]
+    submit = {**args, "trust_script": True, "plan_sha256": approved}
+
+    def execute(attempt, *_):
+        run = read(attempt.parents[1] / "compute-run.json")
+        if not code:
+            work = attempt / "work"
+            (work / "result.txt").write_bytes(b"10.0")
+            write(attempt / "outputs.json", _evidence.manifest(run, work))
+            write(attempt / "receipt.json", _evidence.receipt(run, attempt))
+        logs = {
+            "schema_version": "1",
+            **_evidence.identifiers(run),
+            "stdout": "done",
+            "stderr": "",
+        }
+        write(attempt / "diagnostics.json", logs)
+        return code, code == 124, digest(logs)
+
+    def interrupt(path, record):
+        if path.name == "status.json" and record["state"] != "unknown":
+            assert record["exit_status"] == code
+            raise SystemExit(72)
+        write(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh_worker._colab_worker, "_execute", execute)
+        patch.setattr(_ssh, "write", interrupt)
+        with pytest.raises(SystemExit, match="72"):
+            client.request("submit", **submit)
+    assert [event["action"] for event in events] == ["prepare", "launch"]
+    req = events[-1]["request"]
+    ids = dict(target="ssh", run_id=req["run_id"], attempt=req["attempt"])
+    attempt = client.root / "ssh" / req["run_id"] / "attempts" / req["attempt"]
+
+    def offline(_, action):
+        events.append({"action": action})
+        raise ComputeError("transport", "Disconnected")
+
+    monkeypatch.setattr(_ssh, "_control", offline)
+    return ComputeClient(client.root), ids, attempt, submit
+
+
+@pytest.mark.parametrize(
+    ("code", "error"), [(0, None), (1, "runner_failed"), (124, "timeout")]
+)
+def test_cached_terminal(client, target, monkeypatch, code, error):
+    """Read terminal evidence offline and persist only on reconcile."""
+    fresh, ids, attempt, submit = _interrupt_status(
+        client, target, monkeypatch, code
+    )
+    path = attempt / "status.json"
+    before = path.read_bytes()
+    assert read(path)["state"] == "unknown"
+    state = fresh.request("status", **ids)["result"]
+    assert state["state"] == ("failed" if code else "succeeded")
+    assert state["error"] == error and state["exit_status"] == code
+    assert fresh.request("runs", target="ssh")["result"]["runs"] == [state]
+    assert (
+        fresh.request(
+            "lookup", target="ssh", submission_id=state["submission_id"]
+        )["result"]
+        == state
+    )
+    assert fresh.request("submit", **submit)["result"] == state
+    assert fresh.request("logs", **ids)["result"]["stdout"] == "done"
+    outputs = fresh.request("outputs", **ids)
+    if code:
+        assert outputs["error"]["code"] == "unavailable"
+    else:
+        (location,) = outputs["result"]["locations"]
+        assert location["source"] == "ssh_at_completion"
+        assert location["downloaded"] is location["durable"] is None
+    wrong = {**ids, "attempt": "wrong"}
+    assert fresh.request("reconcile", **wrong)["error"]["code"] == "not_found"
+    assert path.read_bytes() == before
+    assert fresh.request("reconcile", **ids)["result"] == state
+    assert read(path) == state and len(target[1]) == 2
+
+
+def test_legacy_cached_success(client, target, monkeypatch):
+    """Older interrupted attempts have no prepublication or worker pins."""
+    fresh, ids, attempt, _ = _interrupt_status(client, target, monkeypatch)
+    path = attempt / "status.json"
+    status = read(path)
+    for field in ("completion_sha256", "manifest_sha256"):
+        status.pop(field, None)
+    write(path, status)
+    completion = attempt / "completion.json"
+    record = read(completion)
+    del record["reservation_sha256"]
+    write(completion, record)
+    assert fresh.request("outputs", **ids)["ok"]
+    assert read(path) == status
+    assert fresh.request("reconcile", **ids)["result"]["state"] == "succeeded"
+    assert read(path)["completion_sha256"] == digest(record)
+    assert len(target[1]) == 2
+
+
+@pytest.mark.parametrize(
+    "damage",
+    ["partial", "attempt", "receipt", "reservation", "failure", "manifest"],
+)
+def test_unproven_cache(client, target, monkeypatch, damage):
+    """Incomplete or inconsistent local records cannot settle an attempt."""
+    fresh, ids, attempt, _ = _interrupt_status(client, target, monkeypatch)
+    if damage == "partial":
+        (attempt / "receipt.json").unlink()
+    elif damage == "receipt":
+        path = attempt / "receipt.json"
+        write(path, {**read(path), "manifest_sha256": "a" * 64})
+    elif damage == "manifest":
+        run = read(attempt.parents[1] / "compute-run.json")
+        path = attempt / "outputs.json"
+        manifest = read(path)
+        manifest["files"][0]["bytes"] += 1
+        write(path, manifest)
+        write(attempt / "receipt.json", _evidence.receipt(run, attempt))
+    else:
+        path = attempt / "completion.json"
+        changed = {
+            "attempt": {"attempt": "a" * 32},
+            "reservation": {"reservation_sha256": "a" * 64},
+            "failure": {"exit_status": 1},
+        }[damage]
+        write(path, {**read(path), **changed})
+    assert fresh.request("status", **ids)["result"]["state"] == "unknown"
+    assert not fresh.request("outputs", **ids)["ok"]
+    assert fresh.request("reconcile", **ids)["result"]["state"] == "unknown"
+    assert [e["action"] for e in target[1]] == ["prepare", "launch", "inspect"]
+
+
+def test_resume_partial_cache(client, target, monkeypatch):
+    """A missing receipt permits inspection, never a contradictory refusal."""
+    control = _ssh._control
+    fresh, ids, attempt, _ = _interrupt_status(client, target, monkeypatch)
+    (attempt / "receipt.json").unlink()
+
+    def refusal(run, action):
+        assert action == "inspect"
+        return {
+            "rejected.json": _ssh_worker.rejection(
+                _ssh._request(run), "capacity"
+            )
+        }
+
+    monkeypatch.setattr(_ssh, "_control", refusal)
+    assert fresh.request("reconcile", **ids)["result"]["state"] == "unknown"
+    monkeypatch.setattr(_ssh, "_control", control)
+    assert fresh.request("reconcile", **ids)["result"]["state"] == "succeeded"
+    assert fresh.request("outputs", **ids)["ok"]
+    assert [e["action"] for e in target[1]] == ["prepare", "launch", "inspect"]
