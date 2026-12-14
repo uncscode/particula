@@ -2,9 +2,7 @@
 
 import ctypes
 import errno
-import ntpath
 import os
-import re
 import shutil
 import stat
 import subprocess
@@ -22,6 +20,7 @@ from particula.remote._evidence import (
 )
 from particula.remote._plan import (
     PACKAGE,
+    _windows_drive_parts,
     bundle,
     check_store,
     check_workspace,
@@ -61,28 +60,6 @@ def _windows_short_path(root: str) -> str | None:
     buffer = ctypes.create_unicode_buffer(32768)
     length = short_path(root, buffer, len(buffer))
     return buffer.value if 0 < length < len(buffer) else None
-
-
-def _windows_drive_parts(path: str) -> tuple[str, ...]:
-    """Compare one optional extended prefix only on ordinary drive paths."""
-    drive = path.removeprefix("\\\\?\\")
-    if not re.match(r"^[A-Za-z]:\\", drive):
-        return ()
-    parsed = PureWindowsPath(drive)
-    # Reject separators or dot components that pathlib would silently drop.
-    if str(parsed) != drive or ".." in parsed.parts:
-        return ()
-    if hasattr(ntpath, "isreserved"):
-        if ntpath.isreserved(drive):
-            return ()
-    elif any(
-        part.endswith((" ", "."))
-        or re.search(r'[\x00-\x1f:*?"<>|]', part)
-        or PureWindowsPath(part).is_reserved()
-        for part in parsed.parts[1:]
-    ):
-        return ()
-    return parsed.parts
 
 
 def _windows_name_equal(left: str, right: str) -> bool:

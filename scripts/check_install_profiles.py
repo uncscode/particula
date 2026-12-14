@@ -297,20 +297,29 @@ def _check_windows_compute(work, store, ref):
     if os.name != "nt":
         return
 
+    from unittest.mock import patch
+
     from particula.remote import _local, _plan
     from particula.remote._records import ComputeError, directory
 
-    _check_store_case(store, ref)
     # Avoid introducing a second alias from a short TEMP directory name.
     work = work.resolve(strict=True)
     _check_unicode_store(work)
     _check_short_store(work)
-    target = work / "target"
+    target = work / ".artifacts" / "child"
     target.mkdir()
     link = work / "alias"
     cmd = Path(os.environ["SystemRoot"]) / "System32/cmd.exe"
     run(
-        cmd, "/d", "/c", "mklink", "/J", "alias", "target", cwd=work, timeout=30
+        cmd,
+        "/d",
+        "/c",
+        "mklink",
+        "/J",
+        "alias",
+        r".artifacts\child",
+        cwd=work,
+        timeout=30,
     )
     if not link.is_junction() or not link.samefile(target):
         raise RuntimeError("Could not create Windows junction")
@@ -319,6 +328,12 @@ def _check_windows_compute(work, store, ref):
         _plan.identity(_plan.resolve_store(link)),
     ):
         raise RuntimeError("Lost the Windows junction target spelling")
+    selected = link / ".." / store.name
+    with patch.object(_plan, "_ALLOW_MISSING", None):
+        if _plan.resolve_store(selected) != store.resolve(strict=True):
+            raise RuntimeError("Lost Windows junction parent")
+        _check_store_reference(selected, ref, True)
+    print("Windows Compute fallback junction parent recovery passed")
     try:
         directory(link)
     except ComputeError:
@@ -327,6 +342,7 @@ def _check_windows_compute(work, store, ref):
         raise RuntimeError("Compute accepted a junction")
     finally:
         link.rmdir()
+    _check_store_case(store, ref)
 
 
 def check_compute(package, profile):

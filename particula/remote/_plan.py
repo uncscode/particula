@@ -3,6 +3,7 @@
 import ctypes
 import errno
 import json
+import ntpath
 import os
 import platform
 import re
@@ -10,7 +11,7 @@ import stat
 import sys
 from dataclasses import asdict
 from importlib import metadata
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy
 import scipy
@@ -44,14 +45,56 @@ _SECRET = re.compile(
 )
 
 
+def _windows_drive_parts(path: str) -> tuple[str, ...]:
+    """Compare one optional extended prefix only on ordinary drive paths."""
+    drive = path.removeprefix("\\\\?\\")
+    if not re.match(r"^[A-Za-z]:\\", drive):
+        return ()
+    parsed = PureWindowsPath(drive)
+    # Reject separators or dot components that pathlib would silently drop.
+    if str(parsed) != drive or ".." in parsed.parts:
+        return ()
+    if hasattr(ntpath, "isreserved"):
+        if ntpath.isreserved(drive):
+            return ()
+    elif any(
+        part.endswith((" ", "."))
+        or re.search(r'[\x00-\x1f:*?"<>|]', part)
+        or PureWindowsPath(part).is_reserved()
+        for part in parsed.parts[1:]
+    ):
+        return ()
+    return parsed.parts
+
+
+def _ordinary_drive(path: Path) -> Path:
+    """Drop an extended prefix only for an unambiguous local drive."""
+    if path.drive.startswith("\\\\?\\"):
+        parts = _windows_drive_parts(str(path))
+        if parts:
+            return Path(*parts)
+    return path
+
+
 def resolve_store(root: str | Path) -> Path:
     """Allow a new store without suppressing symlink loops or access errors."""
     if _ALLOW_MISSING is not None:
         return Path(os.path.realpath(root, strict=_ALLOW_MISSING))
 
-    # On older patch versions, expand each link before processing any
-    # following "..". A permissive realpath can silently erase a loop.
     path = Path(root).absolute()
+    resolved = _expand_store(path)
+    # Windows realpath folds ".." before following junctions. Canonicalize
+    # the expanded path, keeping caller prefixes but not readlink's prefix.
+    if os.name == "nt":
+        if not path.drive.startswith("\\\\?\\"):
+            resolved = _ordinary_drive(resolved)
+        elif re.fullmatch(r"[A-Za-z]:", resolved.drive):
+            resolved = Path("\\\\?\\" + str(resolved))
+    return Path(os.path.realpath(resolved))
+
+
+def _expand_store(path: Path) -> Path:
+    """Expand links before processing '..' so a loop cannot disappear."""
     resolved = Path(path.anchor)
     pending = list(reversed(path.parts[1:]))
     links_left = 40
@@ -78,11 +121,7 @@ def resolve_store(root: str | Path) -> Path:
             pending.extend(reversed(target.parts[1:]))
         else:
             pending.extend(reversed(target.parts))
-    # Only normalize spelling after checking every link. On POSIX this
-    # collapses a double root, including one introduced by a link target.
-    # Windows needs the original spelling to handle junction prefixes and
-    # preserve the on-disk case of existing components.
-    return Path(os.path.realpath(path if os.name == "nt" else resolved))
+    return resolved
 
 
 def check_store(root: Path, files: Path | None = None) -> None:
@@ -90,7 +129,9 @@ def check_store(root: Path, files: Path | None = None) -> None:
     current = resolve_store(root)
     if files is not None:
         require(
-            not current.is_relative_to(files.resolve()),
+            not _ordinary_drive(current).is_relative_to(
+                _ordinary_drive(files.resolve())
+            ),
             "Run store must be outside the source files directory",
         )
     require(current == root, "Local store identity changed", "identity")

@@ -1,14 +1,15 @@
 """Exercise Windows recovery boundaries, including on POSIX test hosts."""
 
+import ntpath
 import os
 import stat
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from particula.remote import _local, _plan
+from particula.remote import ComputeClient, _local, _plan
 from particula.remote._records import ComputeError
 from particula.remote.tests.local_test import _attempt, _ids, _submit
 from particula.remote.tests.local_test import _plan as approval
@@ -21,6 +22,67 @@ def _info(file_id, attributes=0):
         st_file_attributes=attributes,
         st_mode=stat.S_IFDIR,
     )
+
+
+@pytest.mark.parametrize("prefix", ["", "\\\\?\\"])
+@pytest.mark.parametrize("target_prefix", ["", "\\\\?\\"])
+def test_windows_junction_parent(monkeypatch, prefix, target_prefix):
+    """Expand a junction before '..' and keep only a caller's drive prefix."""
+
+    class Drive(PureWindowsPath):
+        def absolute(self):
+            return self
+
+        def lstat(self):
+            return _info(5)
+
+        def is_junction(self):
+            return self.name == "alias"
+
+        def readlink(self):
+            return Drive(target_prefix + r"C:\archive\child")
+
+        def resolve(self):
+            return self
+
+    windows = SimpleNamespace(
+        name="nt", path=SimpleNamespace(realpath=ntpath.normpath)
+    )
+    monkeypatch.setattr(_plan, "_ALLOW_MISSING", None)
+    monkeypatch.setattr(_plan, "os", windows)
+    monkeypatch.setattr(_plan, "Path", Drive)
+    selected = ComputeClient(prefix + r"C:\case\alias\..\runs")
+    assert str(selected.root) == prefix + r"C:\archive\runs"
+    _plan.check_store(selected.root, Drive(r"C:\case"))
+    with pytest.raises(ComputeError, match="outside"):
+        _plan.check_store(selected.root, Drive(r"C:\archive"))
+
+
+def test_windows_ordered_recovery(tmp_path, script, monkeypatch):
+    """Simulate Windows realpath collapsing '..' before opening a link."""
+    archive = tmp_path / "archive"
+    child = archive / "child"
+    child.mkdir(parents=True)
+    case = tmp_path / "case"
+    case.mkdir()
+    link = case / "alias"
+    link.symlink_to(child, target_is_directory=True)
+    original = ComputeClient(archive / "runs")
+    ref = _submit(original, script)
+    with monkeypatch.context() as windows:
+        windows.setattr(_plan, "_ALLOW_MISSING", None)
+        windows.setattr(
+            _plan,
+            "os",
+            SimpleNamespace(
+                name="nt", path=SimpleNamespace(realpath=os.path.normpath)
+            ),
+        )
+        recovered = ComputeClient(link / ".." / "runs")
+    assert recovered.root == original.root
+    monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
+    assert _submit(recovered, script) == ref
+    assert not (case / "runs").exists()
 
 
 @pytest.mark.parametrize("result", ["success", "unavailable", "too small"])
