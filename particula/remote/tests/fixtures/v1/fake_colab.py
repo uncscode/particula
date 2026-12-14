@@ -1,0 +1,127 @@
+"""Offline executable fixture. All paths live below the test directory."""
+
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(__file__).parent
+mode = os.environ.get("SCENARIO")
+op, *args = sys.argv[1:]
+if op == "--config":
+    op, *args = args[1:]
+session = root / "active"
+label = session.read_text() if session.exists() else ""
+endpoint = "replacement" if mode == "reuse" else "original"
+with (root / "events").open("a") as log:
+    print(op, *args[:2], file=log)
+
+
+def fail():
+    """Deliberately produce sensitive-looking, unusable diagnostics."""
+    print("https://example.invalid/?signed=no")
+    print("token=unprintable", file=sys.stderr)
+    sys.exit(1)
+
+
+def remote(path):
+    """Translate VM paths to a temporary test namespace."""
+    return root / Path(path).relative_to("/content")
+
+
+def ssh():
+    """Exercise the real installed supervisor with synthetic dependencies."""
+    command = args[3:]
+    if command[0] == "python3":
+        action = command[4]
+        base = remote(command[5])
+        if action == "probe":
+            print(
+                json.dumps(
+                    dict(
+                        python=platform.python_version(),
+                        abi=sys.implementation.cache_tag,
+                        gpu="NVIDIA T4" if mode == "wrong_gpu" else None,
+                        system="Linux",
+                        architecture="x86_64",
+                        cpus=4,
+                        memory_mib=4096,
+                        free_mib=4096,
+                    )
+                )
+            )
+        elif action == "create":
+            (base / "work").mkdir(parents=True)
+        elif action == "install":
+            if mode == "install":
+                fail()
+        else:
+            fail()
+        return
+    if mode == "lost_launch":
+        sys.exit(255)
+    command[0] = str(root / "env/bin/python")
+    command[-3] = str(remote(command[-3]))
+    with (root / "worker.log").open("wb") as stream:
+        code = subprocess.call(command, stdout=stream, stderr=stream)  # noqa: S603
+    sys.exit(255 if mode == "lost_reply" else code)
+
+
+if op == "version":
+    print("Version: 0.8.1")
+elif op == "whoami":
+    if mode == "refused":
+        fail()
+    print("Auth provider: oauth2")
+    print(
+        "Email:         "
+        + ("other" if mode == "owner" else "me")
+        + "@example.org"
+    )
+elif op == "sessions":
+    if label:
+        device = "L4" if mode == "wrong_gpu" else "CPU"
+        variant = "GPU" if device == "L4" else "DEFAULT"
+        print(
+            f"[{label}] {endpoint} | Hardware: {device} | Shape: Standard"
+            f" | Variant: {variant}"
+        )
+    else:
+        print("[colab] No active sessions found on server.")
+elif op == "usage":
+    balance = (
+        0 if mode == "zero" else 98 if (root / "stopped").exists() else 100
+    )
+    print(f"Current balance: {balance}.00 compute units")
+    rate = (42 if mode == "expensive" else 2) if label else 0
+    print(f"Usage rate: {rate}.00/hr")
+    print(f"Active assignments: {int(bool(label))}")
+elif op == "new":
+    if os.environ.get("COLAB_CLI_ASSIGN_RETRIES") != "0":
+        fail()
+    if label or (args[2:] != (["--gpu", "L4"] if mode == "wrong_gpu" else [])):
+        fail()
+    session.write_text(args[1])
+    if mode == "lost_new":
+        fail()
+    print("[colab] Session READY.")
+elif op == "stop":
+    if mode == "stop" or args != ["-s", "original"] or endpoint != "original":
+        fail()
+    session.unlink()
+    (root / "stopped").touch()
+elif not label or args[:2] != ["-s", label] or mode == op:
+    fail()
+elif op == "upload":
+    shutil.copyfile(args[2], remote(args[3]))
+elif op == "download":
+    shutil.copyfile(remote(args[2]), args[3])
+    if mode == "corrupt" and args[2].endswith("result.txt"):
+        Path(args[3]).write_text("wrong")
+elif op == "ssh" and args[2] == "--":
+    ssh()
+else:
+    fail()
