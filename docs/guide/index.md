@@ -49,6 +49,7 @@ to the requested times if you also need the initial state.
 | Set up agent plugins | [Agent plugins](agent-plugins/index.md) |
 | Find observations, reanalysis or terrain and check access requirements | [Data sources](data-sources/index.md) |
 | Configure particle, gas, and environment state | [Data model](data-model/index.md) |
+| Plan a local job and recover verified results | [Local Compute](getting-started/local-compute.md) |
 | Replay a discrete Brownian calculation from files | [Simulation recipes](getting-started/simulation-recipes.md) |
 | Record selected output and continue a saved run | [Recording and restart](getting-started/recording-restart.md) |
 | Simulate growth, collisions, sources, or losses | [Processes](processes/index.md) |

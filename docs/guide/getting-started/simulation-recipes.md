@@ -6,6 +6,9 @@ aerosol archive supplies the initial conditions. The
 [two-volume tutorial](../../studies/tutorials/coagulation-populations/brownian_recipe.py)
 creates both files and checks the reopened history with the base package.
 
+For a fresh process with a durable submission ID and verified copies, use
+[Local Compute](local-compute.md).
+
 ## Run the example offline
 
 In a checkout with Particula installed, run the following command from

@@ -50,6 +50,10 @@
             "slug": "guide/getting-started/simulation-recipes"
           },
           {
+            "label": "Local Compute",
+            "slug": "guide/getting-started/local-compute"
+          },
+          {
             "label": "Record, save and restart",
             "slug": "guide/getting-started/recording-restart"
           },
