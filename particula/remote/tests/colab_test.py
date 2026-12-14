@@ -1118,3 +1118,224 @@ def test_high_ram_l4(client, script, provider, monkeypatch):
     )
     assert response["result"]["cleanup"] == "released"
     assert len(_events(provider, "new")) == 1
+
+
+def _interrupt_publication(
+    client, script, provider, monkeypatch, pending, keep
+):
+    """Simulate death at either edge of the final copy record publication."""
+
+    def crash(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        if pending:
+            patch.setattr(_colab._colab_transfer, "_publish_copies", crash)
+            patch.setattr(_colab, "_finish", lambda *args: None)
+        else:
+            patch.setattr(_colab, "_finish", crash)
+        with pytest.raises(KeyboardInterrupt):
+            _submit(client, script, provider, keep_session=keep)
+    (file,) = (client.root / "colab").glob("*/attempts/*/status.json")
+    status = json.loads(file.read_bytes())
+    assert status["phase"] == "publishing" and status["cleanup"] == "pending"
+    assert (file.parent / "copies.pending.json").exists() == pending
+    assert (file.parents[2] / "copies.json").exists() != pending
+    return status, file.parent
+
+
+@pytest.mark.parametrize("pending", [True, False])
+@pytest.mark.parametrize("keep", [True, False])
+@pytest.mark.parametrize("reserve", [True, False])
+def test_publication_recovery(
+    client, script, provider, monkeypatch, pending, keep, reserve
+):
+    """A verified export can justify a keep only inside the study window."""
+    status, attempt = _interrupt_publication(
+        client, script, provider, monkeypatch, pending, keep
+    )
+    ids = _ids(status)
+    call_counts = {
+        op: _events(provider, op) for op in ("new", "upload", "ssh", "download")
+    }
+    if reserve:
+        monkeypatch.setattr(
+            _colab.time, "time", lambda: status["deadline"] - 60
+        )
+    client = ComputeClient(client.root)
+    final = attempt.parents[1] / "copies.json"
+    staged = attempt / "copies.pending.json"
+    for op in ("status", "outputs"):
+        assert _call(client, op, **ids)["ok"] == (not pending)
+    _submit(client, script, provider, keep_session=keep)
+    assert staged.exists() == pending and final.exists() != pending
+    assert json.loads((attempt / "status.json").read_bytes()) == status
+    kept = keep and not reserve
+    for _ in range(2):
+        reply = _call(client, "reconcile", **ids)
+        assert reply["ok"], reply
+        ref = reply["result"]
+        assert _ids(ref) == ids and ref["retention"] == "verified_local"
+        assert ref["cleanup"] == ("kept" if kept else "released")
+        assert ref["state"] == "succeeded" and ref["possible_charges"] == kept
+        assert _call(client, "outputs", **ids)["ok"]
+        assert not staged.exists()
+        assert (
+            hashlib.sha256(final.read_bytes()).hexdigest()
+            == status["copies_sha256"]
+        )
+    if kept:
+        assert not _events(provider, "stop")
+        assert (
+            _call(client, "release", **ids)["result"]["cleanup"] == "released"
+        )
+    assert _events(provider, "stop") == ["stop -s original"]
+    assert all(
+        _events(provider, op) == calls for op, calls in call_counts.items()
+    )
+
+
+@pytest.mark.parametrize(
+    "damage", ["missing", "staged", "existing", "output", "completion"]
+)
+def test_invalid_publication(client, script, provider, monkeypatch, damage):
+    """No keep, overwrite or reconstruction when any required proof is damaged."""
+    status, attempt = _interrupt_publication(
+        client, script, provider, monkeypatch, True, True
+    )
+    final = attempt.parents[1] / "copies.json"
+    staged = attempt / "copies.pending.json"
+    if damage == "missing":
+        staged.unlink()
+    elif damage == "staged":
+        _edit(staged, attempt="other")
+    elif damage == "existing":
+        final.write_text("existing")
+    elif damage == "output":
+        (attempt / "work/result.txt").write_text("changed")
+    else:
+        _edit(attempt / "completion.json", exit_status=1)
+    downloads = _events(provider, "download")
+    for _ in range(2):
+        reply = _call(client, "reconcile", **_ids(status))
+        assert reply["error"]["code"] == "integrity"
+        assert reply["result"]["cleanup"] == "released"
+        assert reply["result"]["retention"] == "unverified"
+        assert staged.exists() == (damage != "missing")
+        if damage == "existing":
+            assert final.read_text() == "existing"
+        else:
+            assert not final.exists()
+    assert _events(provider, "stop") == ["stop -s original"]
+    assert _events(provider, "download") == downloads
+
+
+@pytest.mark.parametrize(
+    "reason", ["release", "prior_failure", "reserve", "elapsed"]
+)
+def test_publication_teardown_priority(
+    client, script, provider, monkeypatch, reason
+):
+    """Release has priority unless proof can still authorize a bounded keep."""
+    status, _ = _interrupt_publication(
+        client, script, provider, monkeypatch, True, True
+    )
+    ids = _ids(status)
+    if reason == "prior_failure":
+        monkeypatch.setenv("SCENARIO", "stop")
+        assert _call(client, "release", **ids)["error"]["code"] == "cleanup"
+        monkeypatch.delenv("SCENARIO")
+    now = time.time() if reason != "reserve" else status["deadline"] - 50
+    monkeypatch.setattr(_colab.time, "time", lambda: now)
+    original = _colab._colab_transfer.verify_local
+
+    def verify(*args, **kwargs):
+        nonlocal now
+        if reason == "elapsed":
+            now = status["deadline"] - 60
+        else:
+            assert not (provider.parent / "active").exists()
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(_colab._colab_transfer, "verify_local", verify)
+    op = "release" if reason == "release" else "reconcile"
+    result = _call(client, op, **ids)["result"]
+    assert result["cleanup"] == "released" and result["state"] == "succeeded"
+
+
+@pytest.mark.parametrize(
+    "point", ["reserve", "bind", "launch", "finish", "stop", "cli"]
+)
+def test_reserved_write_failure(
+    client, script, provider, monkeypatch, capsys, point
+):
+    """Expose the original reference when a post-reservation write fails."""
+    from particula.remote.__main__ import main
+
+    original = _colab.write
+
+    def fail(path, record):
+        phase = record.get("phase")
+        if (
+            (point == "reserve" and phase == "reserved")
+            or (point == "bind" and path.name == "binding.json")
+            or (point == "launch" and phase == "running")
+            or (
+                point in ("finish", "cli")
+                and record.get("cleanup") == "released"
+            )
+            or (point == "stop" and record.get("cleanup_error"))
+        ):
+            raise PermissionError("unprintable")
+        original(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_colab, "write", fail)
+        if point == "launch":
+            patch.setattr(_colab._colab_transfer, "write", fail)
+        if point == "stop":
+            patch.setenv("SCENARIO", "stop")
+        if point == "cli":
+            plan = _call(client, "plan", job=script, profile=provider)["result"]
+            patch.setattr(
+                sys,
+                "argv",
+                [
+                    "particula-compute",
+                    "submit",
+                    str(script),
+                    "--target",
+                    "colab",
+                    "--root",
+                    str(client.root),
+                    "--profile",
+                    str(provider),
+                    "--trust-script",
+                    "--plan-sha256",
+                    plan["plan_sha256"],
+                ],
+            )
+            assert main() == 1
+            reply = json.loads(capsys.readouterr().out)
+        else:
+            reply = _submit(client, script, provider)
+    assert not reply["ok"] and reply["error"]["code"] == "local_io"
+    assert "unprintable" not in str(reply)
+    if point == "reserve":
+        assert "result" not in reply and not _events(provider, "new")
+        return
+    ref = reply["result"]
+    assert ref["state"] == "unknown" and ref["retention"] == "unverified"
+    assert ref["owned"] and ref["recovery"] and ref["release"]
+    assert ref["possible_charges"] == (point == "stop")
+    assert ref["cleanup_error"] == ("cleanup" if point == "stop" else None)
+    assert _events(provider, "stop") == ["stop -s original"]
+    commands = _events(provider, "ssh")
+    restarted = ComputeClient(client.root)
+    current = _call(restarted, "reconcile", **_ids(ref))["result"]
+    assert current["cleanup"] == "released"
+    assert _ids(_submit(restarted, script, provider)["result"]) == _ids(ref)
+    assert (
+        len(_events(provider, "new")) == 1
+        and _events(provider, "ssh") == commands
+    )

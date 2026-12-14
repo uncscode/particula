@@ -16,6 +16,7 @@ from particula.remote._records import (
     exact,
     fingerprint,
     name,
+    present,
     read,
     regular,
     require,
@@ -185,8 +186,9 @@ def launch(
         "Too little time to launch",
         "deadline",
     )
-    status.update(phase="running", state="unknown")
-    write(attempt / "status.json", status)
+    intent = {**status, "phase": "running", "state": "unknown"}
+    write(attempt / "status.json", intent)
+    status.update(intent)
     reply = cli.call(
         "ssh",
         "-s",
@@ -277,24 +279,35 @@ def _verify_completion(run: dict, status: dict, attempt: Path) -> None:
     )
 
 
-def verify_local(run: dict, status: dict, attempt: Path) -> dict:
-    """Recheck the bound completion, declared products and local copy record."""
+def _publish_copies(attempt: Path, expected: str) -> None:
+    """Publish only the exact staged record, without replacing any entry."""
+    staged = regular(attempt / "copies.pending.json")
+    require(
+        staged.stat().st_nlink == 1
+        and fingerprint(staged)["sha256"] == expected,
+        "Changed staged copy record",
+        "integrity",
+    )
+    # Link creation fails atomically if the destination already exists.
+    (attempt.parents[1] / "copies.json").hardlink_to(staged)
+    staged.unlink()
+
+
+def verify_local(
+    run: dict, status: dict, attempt: Path, *, recover: bool = False
+) -> dict:
+    """Verify local proof before finishing an interrupted publication."""
     try:
         _verify_completion(run, status, attempt)
         manifest = _evidence.verify(run, attempt)
-        copies = read(attempt.parents[1] / "copies.json")
         expected = digest(_evidence.copy_record(run, manifest, fetched=False))
-        require(
-            digest(copies) == expected
-            and (
-                status.get("copies_sha256") == expected
-                or (
-                    "copies_sha256" not in status
-                    and status["state"] == "succeeded"
-                )
-            ),
-            "Invalid local copy record",
-        )
+        publishing = status["phase"] == "publishing"
+        if publishing or "copies_sha256" in status:
+            require(status["copies_sha256"] == expected, "Wrong copy digest")
+        final = attempt.parents[1] / "copies.json"
+        if recover and publishing and not present(final):
+            _publish_copies(attempt, expected)
+        require(digest(read(final)) == expected, "Invalid local copy record")
         return manifest
     except (
         ValueError,
@@ -401,9 +414,12 @@ def export(cli: Colab, run: dict, status: dict, attempt: Path) -> None:
             # Bind completion and the expected copy record before publishing
             # the last piece of evidence. A crash here never requires a replay.
             copies = _evidence.copy_record(run, expected, fetched=False)
+            staged = attempt / "copies.pending.json"
+            if not present(staged):
+                write(staged, copies)
             status.update(phase="publishing", copies_sha256=digest(copies))
             write(attempt / "status.json", status)
-            write(attempt.parents[1] / "copies.json", copies)
+            _publish_copies(attempt, status["copies_sha256"])
             status.update(
                 state="succeeded",
                 retention="verified_local",

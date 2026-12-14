@@ -122,6 +122,15 @@ def _error(operation: str, code: str, message: str) -> dict:
 
 
 def _colab_response(operation: str, result: dict) -> dict:
+    if result.get("status_error") == "local_io":
+        return {
+            **_error(
+                operation,
+                "local_io",
+                "Local update failed. Reconcile the reserved attempt.",
+            ),
+            "result": result,
+        }
     if operation in ("submit", "reconcile", "release") and result.get(
         "cleanup_error"
     ):
