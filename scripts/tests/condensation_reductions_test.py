@@ -5,6 +5,46 @@ import pytest
 wp = pytest.importorskip("warp")
 
 
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"])
+@pytest.mark.parametrize("mode", ["reference", "optimized"])
+def test_resolved_mode_restart(device, mode):
+    """Compare replay with same-mode restart through a flux reversal."""
+    if device != "cpu" and not wp.is_cuda_available():
+        pytest.skip("CUDA unavailable")
+    import numpy as np
+    from particula.dynamics import MassCondensation
+    from scripts.gpu_studies.condensation_modes import DT, initial_state
+
+    aerosol, strategy = initial_state(2, 641, 4, 2.0, sparse=True)
+    process = MassCondensation(strategy, algorithm_mode=mode)
+    with process.prepare(
+        aerosol, time_step=DT, device=device, condensation_reduction="chunked"
+    ) as simulation:
+        simulation.run(3)
+        before = simulation.snapshot().gas.concentration
+        assert np.all(before < aerosol.gas.concentration)
+        simulation.update_gas(concentration=before / 4)
+        saved = simulation.checkpoint()
+        if device != "cpu":
+            simulation.capture()
+        simulation.run(5)
+        expected = simulation.snapshot()
+        assert np.all(expected.gas.concentration > before / 4)
+
+    with process.resume(saved) as continuation:
+        continuation.run(5)
+        actual = continuation.snapshot()
+    np.testing.assert_array_equal(
+        actual.particles.masses, expected.particles.masses
+    )
+    np.testing.assert_array_equal(
+        actual.gas.concentration, expected.gas.concentration
+    )
+    other = "optimized" if mode == "reference" else "reference"
+    with pytest.raises(ValueError, match="configuration/order differs"):
+        MassCondensation(strategy, algorithm_mode=other).resume(saved)
+
+
 @pytest.mark.parametrize(
     "boxes,slots,expected",
     [

@@ -1,0 +1,859 @@
+"""Verify CPU fixed-step and adaptive condensation algorithm modes."""
+
+import numpy as np
+import particula as par
+import pytest
+from particula._cpu_batch import detached
+from particula.dynamics.condensation.species_mapping import (
+    CondensationSpeciesMap,
+)
+from particula.execution.condensation_ode import CondensationODE
+from particula.util.constants import GAS_CONSTANT
+
+
+def _multivapor_fixture(
+    boxes=2,
+    slots=64,
+    n_mat=4,
+    n_vol=4,
+    *,
+    ratio=2.0,
+    sparse=False,
+    permute=False,
+    latent=False,
+    phased=False,
+    activity_kind="ideal_molar",
+    update_gases=True,
+):
+    """Build a multi-box resolved aerosol with configurable physics."""
+    radii = np.geomspace(60e-9, 240e-9, slots)
+    density = np.linspace(1000.0, 1500.0, n_mat)
+    masses_1 = (4.0 * np.pi / 3.0) * radii[:, None] ** 3 * density / n_mat
+    masses = np.broadcast_to(masses_1, (boxes, slots, n_mat)).copy()
+    population = np.ones((boxes, slots), dtype=np.float64)
+    if sparse:
+        population[:, ::3] = 0.0
+        masses[:, ::3, :] = 0.0
+    volumes = np.linspace(1.0, 2.5, boxes) * (slots / 1e10)
+    particles = par.particles.create_resolved_particle_data(
+        masses=masses,
+        density=density,
+        population=population,
+        volume=volumes,
+        charge=np.ones((boxes, slots), dtype=np.float64),
+    )
+
+    molar = np.linspace(0.018, 0.14, n_mat)
+    if permute and n_vol >= 2:
+        pairs = tuple((n_vol - 1 - i, i) for i in range(n_vol))
+        gas_molar = np.array([molar[n_vol - 1 - i] for i in range(n_vol)])
+    else:
+        pairs = tuple((i, i) for i in range(n_vol))
+        gas_molar = molar[:n_vol].copy()
+
+    temp = 298.15
+    vp_vals = np.geomspace(0.01, 0.08, n_vol)
+    moles = density / molar
+    acts_mat = moles / moles.sum()
+    conc = np.empty((boxes, n_vol), dtype=np.float64)
+    for g_idx, p_idx in pairs:
+        eq_c = (
+            acts_mat[p_idx]
+            * vp_vals[g_idx]
+            * gas_molar[g_idx]
+            / (GAS_CONSTANT * temp)
+        )
+        conc[:, g_idx] = ratio * eq_c
+    names = tuple(f"G{i}" for i in range(n_vol))
+    gas = par.gas.GasData(
+        name=list(names),
+        molar_mass=gas_molar,
+        concentration=conc,
+        partitioning=np.ones(n_vol, dtype=bool),
+    )
+    env = par.gas.EnvironmentData(
+        temperature=np.linspace(295.0, 300.0, boxes),
+        pressure=np.linspace(98000.0, 102000.0, boxes),
+        saturation_ratio=np.full((boxes, n_vol), ratio),
+    )
+    aerosol = par.Aerosol(particles=particles, gas=gas, environment=env)
+
+    if activity_kind == "ideal_molar":
+        act = par.particles.ActivityIdealMolar(molar_mass=molar)
+    elif activity_kind == "ideal_mass":
+        act = par.particles.ActivityIdealMass()
+    elif activity_kind == "ideal_volume":
+        from particula.particles.activity_strategies import (
+            ActivityIdealVolume,
+        )
+
+        act = ActivityIdealVolume(density=density)
+    elif activity_kind == "kappa":
+        kappas = np.linspace(0.0, 0.6, n_mat)
+        kappas[0] = 0.0
+        act = par.particles.ActivityKappaParameter(
+            kappa=kappas,
+            density=density,
+            molar_mass=molar,
+            water_index=0,
+        )
+    elif activity_kind == "bat":
+        act = par.particles.ActivityBAT(
+            molar_mass=float(molar[1]),
+            oxygen2carbon=0.6,
+            density=float(density[1]),
+        )
+    else:
+        raise ValueError(activity_kind)
+
+    surface = par.particles.SurfaceStrategyVolume(
+        surface_tension=np.linspace(0.072, 0.04, n_mat),
+        density=density if phased else 1000.0,
+        phase_index=np.zeros(n_mat, dtype=int) if phased else None,
+    )
+    vapor = par.gas.ConstantVaporPressureStrategy(vp_vals)
+    smap = CondensationSpeciesMap(names, pairs)
+    cls = (
+        par.dynamics.CondensationLatentHeat
+        if latent
+        else par.dynamics.CondensationIsothermal
+    )
+    kwargs = dict(
+        molar_mass=gas_molar,
+        diffusion_coefficient=np.linspace(2.4e-5, 1.1e-5, n_vol),
+        accommodation_coefficient=np.linspace(1.0, 0.7, n_vol),
+        update_gases=update_gases,
+        activity_strategy=act,
+        surface_strategy=surface,
+        vapor_pressure_strategy=vapor,
+        species_map=smap,
+    )
+    if latent:
+        kwargs["latent_heat"] = 2.26e6
+    strategy = cls(**kwargs)
+    return aerosol, strategy
+
+
+@pytest.mark.parametrize(
+    "activity_kind,n_mat,n_vol,phased",
+    [
+        ("ideal_molar", 4, 4, False),
+        ("ideal_molar", 4, 2, True),
+        ("ideal_mass", 3, 2, False),
+        ("ideal_volume", 3, 2, False),
+        ("kappa", 3, 1, False),
+        ("bat", 2, 2, False),
+    ],
+)
+@pytest.mark.parametrize("latent", [False, True])
+def test_cpu_fixed_step_modes_match_reference(
+    activity_kind, n_mat, n_vol, phased, latent
+):
+    """CPU optimized matches reference to fp64 and mixed_precision conserves mass."""
+    base, strategy = _multivapor_fixture(
+        boxes=2,
+        slots=300,
+        n_mat=n_mat,
+        n_vol=n_vol,
+        ratio=1.8,
+        sparse=True,
+        permute=(n_vol > 1 and activity_kind != "bat"),
+        latent=latent,
+        phased=phased,
+        activity_kind=activity_kind,
+    )
+    results = {}
+    energies = {}
+    for mode in ("reference", "optimized", "mixed_precision"):
+        state = detached(base)
+        proc = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+        out = proc.execute(state, time_step=2e-4, sub_steps=4)
+        assert out is state
+        results[mode] = state
+        if latent:
+            energies[mode] = proc.last_latent_heat_energy.copy()
+
+    ref = results["reference"]
+    opt = results["optimized"]
+    mp = results["mixed_precision"]
+    np.testing.assert_allclose(
+        opt.particles.masses, ref.particles.masses, rtol=1e-13, atol=1e-30
+    )
+    np.testing.assert_allclose(
+        opt.gas.concentration, ref.gas.concentration, rtol=1e-13, atol=1e-28
+    )
+    np.testing.assert_array_equal(
+        opt.particles.population, ref.particles.population
+    )
+    np.testing.assert_allclose(
+        mp.particles.masses, ref.particles.masses, rtol=2e-5, atol=1e-28
+    )
+    np.testing.assert_allclose(
+        mp.gas.concentration, ref.gas.concentration, rtol=2e-5, atol=1e-26
+    )
+    if latent:
+        np.testing.assert_allclose(
+            energies["optimized"], energies["reference"], rtol=1e-12, atol=1e-25
+        )
+        np.testing.assert_allclose(
+            energies["mixed_precision"],
+            energies["reference"],
+            rtol=2e-5,
+            atol=1e-23,
+        )
+
+    # Verify MassCondensation.rate() parity across modes.
+    r_ref = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    ).rate(base)
+    r_opt = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="optimized"
+    ).rate(base)
+    r_mp = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="mixed_precision"
+    ).rate(base)
+    np.testing.assert_allclose(r_opt, r_ref, rtol=1e-13, atol=1e-24)
+    np.testing.assert_allclose(r_mp, r_ref, rtol=2e-5, atol=1e-16)
+
+    # Independent mass conservation check across all modes.
+    weights = base.particles.population / base.particles.volume[:, None]
+    for mode in ("reference", "optimized", "mixed_precision"):
+        state = results[mode]
+        for g_idx, p_idx in strategy.species_map.gas_to_particle:
+            before = (
+                np.sum(base.particles.masses[..., p_idx] * weights, axis=1)
+                + base.gas.concentration[:, g_idx]
+            )
+            after = (
+                np.sum(state.particles.masses[..., p_idx] * weights, axis=1)
+                + state.gas.concentration[:, g_idx]
+            )
+            np.testing.assert_allclose(after, before, rtol=1e-13, atol=1e-28)
+
+
+def test_cpu_fixed_step_edge_cases():
+    """Verify full evaporation retirement, uptake limiting, zero dt, and errors."""
+    # Full evaporation & slot retirement.
+    base, strategy = _multivapor_fixture(
+        boxes=2, slots=32, n_mat=2, n_vol=2, ratio=0.0, sparse=False
+    )
+    strategy.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        np.array([1e6, 1e6])
+    )
+    for mode in ("reference", "optimized", "mixed_precision"):
+        state = detached(base)
+        par.dynamics.MassCondensation(strategy, algorithm_mode=mode).execute(
+            state, time_step=1.0, sub_steps=2
+        )
+        assert np.all(state.particles.masses == 0.0)
+        assert np.all(state.particles.population == 0.0)
+        assert np.all(state.particles.charge == 0.0)
+        weights = base.particles.population / base.particles.volume[:, None]
+        for g_idx, p_idx in strategy.species_map.gas_to_particle:
+            before = np.sum(base.particles.masses[..., p_idx] * weights, axis=1)
+            np.testing.assert_allclose(
+                state.gas.concentration[:, g_idx], before, rtol=1e-13
+            )
+
+    # Uptake-limited scaling with finite tiny vapor reservoir.
+    base_lim, strat_lim = _multivapor_fixture(
+        boxes=2, slots=300, n_mat=2, n_vol=2, ratio=100.0
+    )
+    strat_lim.vapor_pressure_strategy = par.gas.ConstantVaporPressureStrategy(
+        np.array([1e-10, 1e-10])
+    )
+    base_lim.gas.concentration[:] = 1e-11
+    ref_lim = detached(base_lim)
+    opt_lim = detached(base_lim)
+    par.dynamics.MassCondensation(
+        strat_lim, algorithm_mode="reference"
+    ).execute(ref_lim, time_step=10.0, sub_steps=2)
+    par.dynamics.MassCondensation(
+        strat_lim, algorithm_mode="optimized"
+    ).execute(opt_lim, time_step=10.0, sub_steps=2)
+    assert np.all(opt_lim.gas.concentration >= 0.0)
+    np.testing.assert_allclose(
+        opt_lim.particles.masses,
+        ref_lim.particles.masses,
+        rtol=1e-12,
+        atol=1e-30,
+    )
+
+    # Zero timestep is a validated no-op.
+    zero_state = detached(base_lim)
+    par.dynamics.MassCondensation(
+        strat_lim, algorithm_mode="optimized"
+    ).execute(zero_state, time_step=0.0, sub_steps=2)
+    np.testing.assert_array_equal(
+        zero_state.particles.masses, base_lim.particles.masses
+    )
+    np.testing.assert_array_equal(
+        zero_state.gas.concentration, base_lim.gas.concentration
+    )
+
+    # Invalid algorithm_mode rejected.
+    with pytest.raises(ValueError, match="algorithm_mode"):
+        par.dynamics.MassCondensation(strat_lim, algorithm_mode="bogus")
+
+
+def test_cpu_zero_flux_equilibrium_preserves_state():
+    """Exact Kelvin + ideal-activity equilibrium produces zero drift."""
+    radii = np.array([150e-9, 150e-9])
+    density = np.array([1000.0, 1200.0])
+    masses = np.broadcast_to(
+        (4.0 * np.pi / 3.0) * radii[:, None] ** 3 * density / 2.0, (1, 2, 2)
+    ).copy()
+    particles = par.particles.create_resolved_particle_data(
+        masses=masses, density=density, population=1.0, volume=1e-6
+    )
+    molar = np.array([0.018, 0.1])
+    temp = 298.15
+    vp = np.array([0.02, 0.05])
+    surface = par.particles.SurfaceStrategyVolume(
+        surface_tension=0.072, density=1000.0
+    )
+    activity = par.particles.ActivityIdealMolar(molar_mass=molar)
+    acts = activity.activity(masses[0])
+    eq_conc = np.empty((1, 2), dtype=np.float64)
+    for i in range(2):
+        kel = float(
+            surface.kelvin_term(radii[0], float(molar[i]), masses[0, 0], temp)
+        )
+        eq_conc[0, i] = (
+            acts[0, i] * vp[i] * kel * molar[i] / (GAS_CONSTANT * temp)
+        )
+    gas = par.gas.GasData(
+        name=["A", "B"],
+        molar_mass=molar,
+        concentration=eq_conc,
+        partitioning=np.array([True, True]),
+    )
+    env = par.gas.EnvironmentData(
+        temperature=np.array([temp]),
+        pressure=np.array([101325.0]),
+        saturation_ratio=np.ones((1, 2)),
+    )
+    base = par.Aerosol(particles=particles, gas=gas, environment=env)
+    strategy = par.dynamics.CondensationIsothermal(
+        molar_mass=molar,
+        diffusion_coefficient=2.4e-5,
+        accommodation_coefficient=1.0,
+        activity_strategy=activity,
+        surface_strategy=surface,
+        vapor_pressure_strategy=par.gas.ConstantVaporPressureStrategy(vp),
+        species_map=CondensationSpeciesMap(("A", "B"), ((0, 0), (1, 1))),
+    )
+    for mode, atol in (
+        ("reference", 1e-34),
+        ("optimized", 1e-34),
+        ("mixed_precision", 1e-26),
+    ):
+        state = detached(base)
+        par.dynamics.MassCondensation(strategy, algorithm_mode=mode).execute(
+            state, time_step=1e-3, sub_steps=4
+        )
+        np.testing.assert_allclose(
+            state.particles.masses, base.particles.masses, rtol=1e-7, atol=atol
+        )
+
+
+@pytest.mark.parametrize("method", ["rk23", "ros2", "ros3"])
+@pytest.mark.parametrize("forcing_enabled", [False, True])
+def test_cpu_adaptive_condensation_ode_modes_match(method, forcing_enabled):
+    """CPU CondensationODE optimized matches reference across multi-vapor ODEs."""
+    base, strategy = _multivapor_fixture(
+        boxes=2,
+        slots=40,
+        n_mat=4,
+        n_vol=4,
+        ratio=1.6,
+        sparse=True,
+        permute=True,
+        phased=True,
+    )
+    forcing = (
+        (lambda t: (298.15 - 2.0 * t, 101325.0)) if forcing_enabled else None
+    )
+    snaps = {}
+    for mode in ("reference", "optimized"):
+        ode = CondensationODE(
+            base,
+            strategy,
+            method=method,
+            rtol=1e-6,
+            forcing=forcing,
+            algorithm_mode=mode,
+        )
+        while ode.time < 0.02:
+            ode.step(0.02)
+        snaps[mode] = ode.snapshot()
+
+    np.testing.assert_allclose(
+        snaps["optimized"].particles.masses,
+        snaps["reference"].particles.masses,
+        rtol=1e-8,
+        atol=1e-28,
+    )
+    np.testing.assert_allclose(
+        snaps["optimized"].gas.concentration,
+        snaps["reference"].gas.concentration,
+        rtol=1e-8,
+        atol=1e-26,
+    )
+    with pytest.raises(ValueError, match="algorithm_mode"):
+        CondensationODE(base, strategy, algorithm_mode="invalid")
+
+
+@pytest.mark.parametrize(
+    "theta_mode,shuffle", [("half", False), ("random", True)]
+)
+def test_cpu_staggered_modes_match_reference_and_rng(theta_mode, shuffle):
+    """Staggered CPU fast path preserves exact geometry reuse and RNG stream."""
+    base, iso = _multivapor_fixture(
+        boxes=1,
+        slots=128,
+        n_mat=4,
+        n_vol=4,
+        ratio=1.8,
+        sparse=True,
+        permute=True,
+    )
+    results = {}
+    for mode in ("reference", "optimized", "mixed_precision"):
+        strat = par.dynamics.CondensationIsothermalStaggered(
+            molar_mass=iso.molar_mass,
+            diffusion_coefficient=iso.diffusion_coefficient,
+            accommodation_coefficient=iso.accommodation_coefficient,
+            activity_strategy=iso.activity_strategy,
+            surface_strategy=iso.surface_strategy,
+            vapor_pressure_strategy=iso.vapor_pressure_strategy,
+            species_map=iso.species_map,
+            num_batches=8,
+            theta_mode=theta_mode,
+            shuffle_each_step=shuffle,
+            random_state=np.random.default_rng(77),
+        )
+        state = detached(base)
+        par.dynamics.MassCondensation(strat, algorithm_mode=mode).execute(
+            state, time_step=2e-4, sub_steps=3
+        )
+        results[mode] = state
+
+    np.testing.assert_allclose(
+        results["optimized"].particles.masses,
+        results["reference"].particles.masses,
+        rtol=1e-13,
+        atol=1e-30,
+    )
+    np.testing.assert_allclose(
+        results["optimized"].gas.concentration,
+        results["reference"].gas.concentration,
+        rtol=1e-13,
+        atol=1e-28,
+    )
+    np.testing.assert_allclose(
+        results["mixed_precision"].particles.masses,
+        results["reference"].particles.masses,
+        rtol=2e-5,
+        atol=1e-28,
+    )
+
+
+def test_cpu_adaptive_kappa_and_fixed_gas_arrowhead_solver():
+    """Verify analytic CPU arrowhead ROS3 on kappa activity and fixed gas."""
+    for update_gases in (True, False):
+        base, strategy = _multivapor_fixture(
+            boxes=2,
+            slots=32,
+            n_mat=3,
+            n_vol=1,
+            ratio=1.5,
+            activity_kind="kappa",
+            update_gases=update_gases,
+        )
+        snaps = {}
+        for mode in ("reference", "optimized"):
+            ode = CondensationODE(
+                base, strategy, method="ros3", rtol=1e-6, algorithm_mode=mode
+            )
+            while ode.time < 0.01:
+                ode.step(0.01)
+            snaps[mode] = ode.snapshot()
+        np.testing.assert_allclose(
+            snaps["optimized"].particles.masses,
+            snaps["reference"].particles.masses,
+            rtol=1e-8,
+            atol=1e-28,
+        )
+        np.testing.assert_allclose(
+            snaps["optimized"].gas.concentration,
+            snaps["reference"].gas.concentration,
+            rtol=1e-8,
+            atol=1e-26,
+        )
+
+
+@pytest.mark.parametrize("ratio", [2.0, 0.5, 1.015])
+@pytest.mark.parametrize(
+    "activity_kind,latent", [("ideal_molar", False), ("kappa", True)]
+)
+def test_cpu_multibox_batched_3d_matches_reference(
+    ratio, activity_kind, latent
+):
+    """Verify batched 3D (B, N, V) CPU path across ideal, kappa, and latent."""
+    n_vol = 1 if activity_kind == "kappa" else 4
+    base, strategy = _multivapor_fixture(
+        boxes=8,
+        slots=64,
+        n_mat=4,
+        n_vol=n_vol,
+        ratio=ratio,
+        permute=(n_vol > 1),
+        latent=latent,
+        activity_kind=activity_kind,
+    )
+    results = {}
+    energies = {}
+    for mode in ("reference", "optimized", "mixed_precision"):
+        state = detached(base)
+        proc = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+        proc.execute(state, time_step=2e-4, sub_steps=4)
+        results[mode] = state
+        if latent:
+            energies[mode] = proc.last_latent_heat_energy.copy()
+    np.testing.assert_allclose(
+        results["optimized"].particles.masses,
+        results["reference"].particles.masses,
+        rtol=1e-13,
+        atol=1e-30,
+    )
+    np.testing.assert_allclose(
+        results["optimized"].gas.concentration,
+        results["reference"].gas.concentration,
+        rtol=1e-13,
+        atol=1e-28,
+    )
+    np.testing.assert_allclose(
+        results["mixed_precision"].particles.masses,
+        results["reference"].particles.masses,
+        rtol=2e-5,
+        atol=1e-28,
+    )
+    if latent:
+        np.testing.assert_allclose(
+            energies["optimized"], energies["reference"], rtol=1e-12, atol=1e-25
+        )
+        np.testing.assert_allclose(
+            energies["mixed_precision"],
+            energies["reference"],
+            rtol=2e-5,
+            atol=1e-22,
+        )
+
+
+@pytest.mark.parametrize(
+    "o2c,func_group",
+    [
+        (0.15, None),
+        (0.6, None),
+        (1.4, None),
+        (0.45, "carboxylic_acid"),
+    ],
+)
+def test_cpu_bat_all_oc_blending_regimes_and_pure_water(o2c, func_group):
+    """Verify precomputed BAT fast path across low/mid/high O:C and pure water."""
+    base, strategy = _multivapor_fixture(
+        boxes=1,
+        slots=48,
+        n_mat=2,
+        n_vol=2,
+        ratio=1.5,
+        activity_kind="bat",
+    )
+    # Include a pure-water slot (organic mass = 0) and a vacant slot.
+    base.particles.masses[0, 0, 1] = 0.0
+    base.particles.population[0, 1] = 0.0
+    base.particles.masses[0, 1, :] = 0.0
+    strategy.activity_strategy = par.particles.ActivityBAT(
+        molar_mass=0.14,
+        oxygen2carbon=o2c,
+        density=1400.0,
+        functional_group=func_group,
+    )
+    ref = detached(base)
+    opt = detached(base)
+    par.dynamics.MassCondensation(strategy, algorithm_mode="reference").execute(
+        ref, time_step=2e-4, sub_steps=4
+    )
+    par.dynamics.MassCondensation(strategy, algorithm_mode="optimized").execute(
+        opt, time_step=2e-4, sub_steps=4
+    )
+    np.testing.assert_allclose(
+        opt.particles.masses, ref.particles.masses, rtol=1e-13, atol=1e-30
+    )
+    np.testing.assert_allclose(
+        opt.gas.concentration, ref.gas.concentration, rtol=1e-13, atol=1e-28
+    )
+
+
+@pytest.mark.parametrize("permute", [False, True])
+def test_cpu_l2_blocked_large_rate_path_matches_reference(permute):
+    """Verify L2-cache-blocked rate kernel (N*V >= 100,000) & zero-pop masking."""
+    # 7,000 x 16 = 112,000 elements triggers _evaluate_box_rates_blocked.
+    base, strategy = _multivapor_fixture(
+        boxes=1,
+        slots=7000,
+        n_mat=16,
+        n_vol=16,
+        ratio=1.8,
+        sparse=True,
+        permute=permute,
+    )
+    r_ref = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    ).rate(base)
+    r_opt = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="optimized"
+    ).rate(base)
+    np.testing.assert_allclose(r_opt, r_ref, rtol=1e-13, atol=1e-28)
+
+    ref = detached(base)
+    opt = detached(base)
+    par.dynamics.MassCondensation(strategy, algorithm_mode="reference").execute(
+        ref, time_step=1e-4, sub_steps=2
+    )
+    par.dynamics.MassCondensation(strategy, algorithm_mode="optimized").execute(
+        opt, time_step=1e-4, sub_steps=2
+    )
+    np.testing.assert_allclose(
+        opt.particles.masses, ref.particles.masses, rtol=1e-13, atol=1e-30
+    )
+    np.testing.assert_allclose(
+        opt.gas.concentration, ref.gas.concentration, rtol=1e-13, atol=1e-28
+    )
+
+
+@pytest.mark.parametrize("method", ["rk23", "ros3"])
+@pytest.mark.parametrize("activity_kind", ["ideal_molar", "kappa"])
+def test_cpu_multibox_batched_condensation_ode_matches_reference(
+    method, activity_kind
+):
+    """Verify multi-box 3D batched RHS in CondensationODE (B >= 4)."""
+    n_vol = 1 if activity_kind == "kappa" else 4
+    base, strategy = _multivapor_fixture(
+        boxes=6,
+        slots=16,
+        n_mat=4,
+        n_vol=n_vol,
+        ratio=1.6,
+        sparse=True,
+        permute=(n_vol > 1),
+        activity_kind=activity_kind,
+    )
+    snaps = {}
+    for mode in ("reference", "optimized"):
+        ode = CondensationODE(
+            base, strategy, method=method, rtol=1e-6, algorithm_mode=mode
+        )
+        while ode.time < 0.02:
+            ode.step(0.02)
+        snaps[mode] = ode.snapshot()
+    np.testing.assert_allclose(
+        snaps["optimized"].particles.masses,
+        snaps["reference"].particles.masses,
+        rtol=1e-8,
+        atol=1e-28,
+    )
+    np.testing.assert_allclose(
+        snaps["optimized"].gas.concentration,
+        snaps["reference"].gas.concentration,
+        rtol=1e-8,
+        atol=1e-26,
+    )
+
+
+@pytest.mark.parametrize("activity_kind", ["ideal_molar", "kappa"])
+@pytest.mark.parametrize("latent", [False, True])
+def test_cpu_l2_blocked_mixed_precision_kappa_and_latent_heat(
+    activity_kind, latent
+):
+    """Verify blocked rate kernel (N*V >= 100,000) for mp, kappa, and latent."""
+    # 25,000 x 4 = 100,000 triggers _evaluate_box_rates_blocked for both
+    # ideal_molar and kappa (with water at lane 0 + 3 volatile species).
+    base, strategy = _multivapor_fixture(
+        boxes=1,
+        slots=25_000,
+        n_mat=4,
+        n_vol=4,
+        ratio=1.8,
+        sparse=True,
+        permute=True,
+        latent=latent,
+        activity_kind=activity_kind,
+    )
+    r_ref = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="reference"
+    ).rate(base)
+    r_opt = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="optimized"
+    ).rate(base)
+    r_mp = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="mixed_precision"
+    ).rate(base)
+    np.testing.assert_allclose(r_opt, r_ref, rtol=1e-13, atol=1e-26)
+    np.testing.assert_allclose(r_mp, r_ref, rtol=2e-5, atol=1e-18)
+
+    results = {}
+    energies = {}
+    for mode in ("reference", "optimized", "mixed_precision"):
+        state = detached(base)
+        proc = par.dynamics.MassCondensation(strategy, algorithm_mode=mode)
+        proc.execute(state, time_step=1e-4, sub_steps=2)
+        results[mode] = state
+        if latent:
+            energies[mode] = proc.last_latent_heat_energy.copy()
+
+    np.testing.assert_allclose(
+        results["optimized"].particles.masses,
+        results["reference"].particles.masses,
+        rtol=1e-13,
+        atol=1e-30,
+    )
+    np.testing.assert_allclose(
+        results["optimized"].gas.concentration,
+        results["reference"].gas.concentration,
+        rtol=1e-13,
+        atol=1e-28,
+    )
+    np.testing.assert_allclose(
+        results["mixed_precision"].particles.masses,
+        results["reference"].particles.masses,
+        rtol=2e-5,
+        atol=1e-28,
+    )
+    if latent:
+        np.testing.assert_allclose(
+            energies["optimized"], energies["reference"], rtol=1e-12, atol=1e-24
+        )
+        np.testing.assert_allclose(
+            energies["mixed_precision"],
+            energies["reference"],
+            rtol=2e-5,
+            atol=1e-22,
+        )
+
+
+@pytest.mark.parametrize("method", ["rk23", "ros3"])
+@pytest.mark.parametrize("vp_mode", ["constant", "buck_list"])
+def test_cpu_multibox_batched_ode_with_forcing_and_viscosity(method, vp_mode):
+    """Verify batched multi-box ODE RHS under per-box T/P forcing and viscosity."""
+    boxes = 6
+    base, strategy = _multivapor_fixture(
+        boxes=boxes,
+        slots=16,
+        n_mat=4,
+        n_vol=4,
+        ratio=1.6,
+        sparse=True,
+        permute=True,
+        activity_kind="ideal_molar",
+    )
+    if vp_mode == "buck_list":
+        strategy.vapor_pressure_strategy = [
+            par.gas.WaterBuckStrategy(),
+            par.gas.ConstantVaporPressureStrategy(0.02),
+            par.gas.ConstantVaporPressureStrategy(0.04),
+            par.gas.ConstantVaporPressureStrategy(0.08),
+        ]
+        # Scale gas lane 0 near Buck equilibrium for its mapped particle lane.
+        p_idx0 = dict(strategy.species_map.gas_to_particle)[0]
+        acts0 = strategy.activity_strategy.activity(base.particles.masses[0])[
+            1, p_idx0
+        ]
+        p_sat = float(par.gas.WaterBuckStrategy().pure_vapor_pressure(298.15))
+        base.gas.concentration[:, 0] = (
+            1.05
+            * acts0
+            * p_sat
+            * base.gas.molar_mass[0]
+            / (GAS_CONSTANT * 298.15)
+        )
+    horizon = 2e-5 if vp_mode == "buck_list" else 0.015
+    base_t = np.linspace(296.0, 299.0, boxes)
+    base_p = np.linspace(95000.0, 103000.0, boxes)
+
+    def forcing(t):
+        return (base_t - 40.0 * t, base_p - 5000.0 * t)
+
+    visc = np.linspace(1.75e-5, 1.90e-5, boxes)
+    snaps = {}
+    for mode in ("reference", "optimized"):
+        ode = CondensationODE(
+            base,
+            strategy,
+            method=method,
+            rtol=1e-6,
+            first_step=horizon / 10.0,
+            forcing=forcing,
+            dynamic_viscosity=visc,
+            algorithm_mode=mode,
+        )
+        while ode.time < horizon:
+            ode.step(horizon)
+        snaps[mode] = ode.snapshot()
+    np.testing.assert_allclose(
+        snaps["optimized"].particles.masses,
+        snaps["reference"].particles.masses,
+        rtol=1e-8,
+        atol=1e-28,
+    )
+    np.testing.assert_allclose(
+        snaps["optimized"].gas.concentration,
+        snaps["reference"].gas.concentration,
+        rtol=1e-8,
+        atol=1e-26,
+    )
+
+
+def test_cpu_batched_and_blocked_latent_heat_cannot_omit_thermal_resistance():
+    """Guard against silently omitting thermal resistance for latent plans."""
+    from particula.dynamics.condensation._optimized_cpu import (
+        _evaluate_batched_3d_rates,
+        _evaluate_box_rates_blocked,
+        build_fast_cpu_plan,
+    )
+
+    base, strategy = _multivapor_fixture(
+        boxes=4, slots=16, n_mat=2, n_vol=2, ratio=1.8, latent=True
+    )
+    plan = build_fast_cpu_plan(strategy, base)
+    bp0 = plan.boxes[0]
+    temps = np.array([bp.temperature for bp in plan.boxes], dtype=np.float64)
+    mfps = np.array([bp.mfp_air for bp in plan.boxes], dtype=np.float64)
+    pure_vp = np.stack([bp.pure_vp for bp in plan.boxes], axis=0)
+    with pytest.raises(ValueError, match="latent_heat"):
+        _evaluate_batched_3d_rates(
+            plan,
+            base.particles.masses,
+            base.particles.population,
+            base.gas.concentration,
+            temps,
+            mfps,
+            pure_vp,
+            None,
+            None,
+            mixed_precision=False,
+        )
+    with pytest.raises(ValueError, match="latent_heat"):
+        _evaluate_box_rates_blocked(
+            plan,
+            bp0,
+            base.particles.masses[0],
+            base.particles.population[0],
+            base.gas.concentration[0],
+            bp0.temperature,
+            bp0.mfp_air,
+            bp0.pure_vp,
+            latent_heat=None,
+            thermal_k=0.0,
+        )

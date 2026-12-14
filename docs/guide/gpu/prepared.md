@@ -769,12 +769,47 @@ See [Warp profiling guidance](https://nvidia.github.io/warp/v1.11/deep_dive/prof
 
 The `condensation_reduction` preparation option accepts `"auto"` (the
 default), `"serial"`, or `"chunked"`. Serial summation scans slots in one
-lane per box and gas species. Chunked summation uses fixed groups of 256 slots
-and a second reduction over the groups. For one vapor on CUDA, automatic
+lane per box and gas species. For one vapor on CUDA, automatic
 dispatch starts chunking at 512 slots for a single box and 640 slots per box
 for two through eight boxes. Other shapes and Warp CPU use the historical
 4,096-slot cutoff. The process plan records the selected
-order so a checkpoint can resume it exactly.
+reduction choice. Resume with the same `algorithm_mode`; switching modes
+requires a fresh preparation.
+
+For fixed-step condensation (both CPU and prepared/direct GPU), select the
+implementation on the runnable:
+
+```python
+import particula as par
+
+reference = par.dynamics.MassCondensation(strategy, algorithm_mode="reference")
+optimized = par.dynamics.MassCondensation(strategy, algorithm_mode="optimized")
+mixed = par.dynamics.MassCondensation(
+    strategy, algorithm_mode="mixed_precision"
+)
+```
+
+| Reduction / Backend | `reference` | `optimized` (default) | `mixed_precision` (opt-in) |
+| --- | --- | --- | --- |
+| GPU serial | Separate proposal, bounds, Kahan reduction, and update stages | Fused FP64 proposal/bounds with hoisted reciprocals and single-launch Kahan serial budget/update | FP32 geometry, transition, and Kelvin (FP64 fallback above ratio 80) + FP64 pressure delta and Kahan serial budget/update |
+| GPU chunked | Sum groups of 256 slots, then sum the groups | Fused FP64 proposal/bounds + one 256-thread block per box and gas for cooperative budget, reconciliation, and update | Same fused cooperative FP64 budget/update with FP32 geometry/transport/Kelvin proposal |
+| GPU with hybrid flux guard | Separate stages | Same separate stages | Explicitly rejected at preflight |
+| Native NumPy CPU | Per-box textbook strategy loop with scalar `math.fsum` | Hoisted validation, vectorized multi-species rates, shared geometry, and BLAS-dot/exact-fsum conservative finalizer | Same vectorized CPU path with FP32 geometry/transition/Kelvin and FP64 pressure delta/inventory |
+
+Both exact FP64 paths compute spherical radius once per active slot in each
+proposal before looping over materials, reusing current masses on every
+substep (freezing radius across substeps misses rapid Kelvin evaporation
+feedback on small droplets). Prepared fixed-step GPU condensation also
+supports multi-vapor `ActivityIdealMolar` in addition to binary `ActivityBAT`
+and prepared activity providers. For multi-vapor workloads with fewer than
+4,096 slots on CUDA, passing `condensation_reduction="chunked"` selects the
+block-cooperative tiled path instead of the historical 4,096-slot serial
+cutoff.
+
+To reproduce the fixed-step, fusion-ablation, CPU, and adaptive (RK23/ROS3)
+comparisons from the checkout, run
+`python -m scripts.gpu_studies.condensation_modes --large --cpu --adaptive --ablation`.
+See the [resolved CUDA and CPU measurements](../../studies/benchmarks/prepared-scaling/qualification.md#fixed-step-resolved-condensation-modes).
 
 To choose for your own GPU, supply an initial aerosol, the production process
 or sequence, and a reference final aerosol for the same duration and forcing.

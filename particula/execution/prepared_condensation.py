@@ -165,11 +165,11 @@ def _activity_plan(activity, particles, gas, pairs, vapor):  # noqa: C901
         if gas.partitioning[source]
         and (vapor[source][0] or vapor[source][1] > 0)
     ]
-    if len(volatile) > 1:
+    if len(volatile) > 1 and type(activity) is not ActivityIdealMolar:
         raise ValueError(
             "GPU activity supports only one volatile material lane"
         )
-    water = volatile[0] if volatile else 0
+    water = -1 if len(volatile) > 1 else (volatile[0] if volatile else 0)
     mode = 0
     kappas = np.zeros(width)
     references = np.ones(width)
@@ -220,7 +220,7 @@ def _activity_plan(activity, particles, gas, pairs, vapor):  # noqa: C901
     )
 
 
-def plan_condensation(
+def plan_condensation(  # noqa: C901
     process, aerosol, *, allow_zero_vapor=False
 ) -> _ProcessPlan:
     """Freeze representable physical parameters before any upload."""
@@ -289,8 +289,21 @@ def plan_condensation(
     if not isinstance(algorithm_mode, str) or algorithm_mode not in (
         "optimized",
         "reference",
+        "mixed_precision",
     ):
-        raise ValueError("algorithm_mode must be 'optimized' or 'reference'")
+        raise ValueError(
+            "algorithm_mode must be 'optimized', 'reference', or "
+            "'mixed_precision'"
+        )
+    if (
+        algorithm_mode == "mixed_precision"
+        and activity_mode == 3
+        and getattr(strategy.activity_strategy, "evaluation", None) == "hybrid"
+    ):
+        raise ValueError(
+            "algorithm_mode='mixed_precision' does not support hybrid "
+            "flux-guard activity providers"
+        )
     return _ProcessPlan(
         "condensation",
         tuple(
@@ -337,6 +350,15 @@ def configure_reduction(plans, mode, shape, device, *, statistical=False):
         )
     for index, plan in enumerate(plans):
         if type(plan) is _ProcessPlan and plan.family == "condensation":
+            if (
+                statistical
+                and plan.values.get("algorithm_mode", "optimized")
+                == "mixed_precision"
+            ):
+                raise ValueError(
+                    "statistical GPU condensation supports algorithm_mode "
+                    "'optimized' or 'reference'"
+                )
             if mode == "auto":
                 from particula.gpu.kernels._condensation_parallel import (
                     default_reduction,
@@ -504,6 +526,7 @@ def compile_condensation(
             else None,
             ion_material_indices=ion_materials,
             kelvin_density=config.get("kelvin_density", 0.0),
+            write_work_proposal=False,
         ),
     )
     if config.get("statistical_gpu_rate_mode", "full") != "full":

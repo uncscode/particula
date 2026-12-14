@@ -56,8 +56,9 @@ def population(device, slots, kind, scenario):
 @pytest.mark.parametrize("slots", [257, 513, 4097])
 @pytest.mark.parametrize("kind", ["discrete", "particle_resolved"])
 @pytest.mark.parametrize("scenario", ["mixed", "uptake", "evaporation"])
+@pytest.mark.parametrize("algorithm_mode", ["reference", "optimized"])
 def test_chunk_reduction_matches_independent_physics_and_legacy(
-    device, slots, kind, scenario
+    device, slots, kind, scenario, algorithm_mode
 ):
     """Different summation grouping retains mapped mass and latent energy."""
     from particula.gpu.kernels import _condensation_parallel as parallel
@@ -67,7 +68,7 @@ def test_chunk_reduction_matches_independent_physics_and_legacy(
     legacy = population(device, slots, kind, scenario)
     oracle = _oracle(state)
     prepared = module._prepare_condensation_step_gpu(
-        state.p, state.g, **state.kwargs
+        state.p, state.g, algorithm_mode=algorithm_mode, **state.kwargs
     )
     if slots >= 4096:  # This fixture has four gas lanes.
         assert prepared.parallel_reductions is not None

@@ -126,12 +126,18 @@ def test_sparse_rosenbrock_matches_independent_stiff_linear_solution(method):
     npt.assert_allclose(solver.state.sum(), 1.0, rtol=0, atol=1e-13)
 
 
+@pytest.mark.parametrize(
+    "algorithm_mode,expected_calls",
+    [("reference", 1 + 2 * 2 + 2 * 4), ("optimized", 1 + 2 * 2 + 2 * 2)],
+)
 def test_large_native_owner_uses_sparse_without_particle_squared_work(
-    monkeypatch,
+    monkeypatch, algorithm_mode, expected_calls
 ):
     """Rate calls scale with material and gas width, not particle count."""
     initial, strategy = mixture(24)
-    owner = CondensationODE(initial, strategy, method="ros2")
+    owner = CondensationODE(
+        initial, strategy, method="ros2", algorithm_mode=algorithm_mode
+    )
     calls = 0
     rate = owner._rate
 
@@ -143,7 +149,7 @@ def test_large_native_owner_uses_sparse_without_particle_squared_work(
     monkeypatch.setattr(owner, "_rate", counted)
     jac = owner._jacobian(0, owner.solver.state)
     assert issparse(jac)
-    assert calls == 1 + 2 * 2 + 2 * 4
+    assert calls == expected_calls
     assert jac.nnz < 12 * len(owner.solver.state)
     owner.step(1e-3)
     assert owner.time > 0

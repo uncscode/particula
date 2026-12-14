@@ -293,6 +293,17 @@ def resume_gpu_condensation(saved, strategy, *, device):
     owner._state.assign(saved.state.copy())
     owner._atol.assign(saved.atol.copy())
     owner._rtol.assign(saved.rtol.copy())
+    if (
+        owner._ros3 is None
+        and owner.algorithm_mode == "optimized"
+        and owner._forcing is None
+        and owner._provider is None
+        and saved.statistics.rate_calls > 0
+    ):
+        # Prime cached FSAL k1 at the restored state so continuation matches
+        # live FSAL rate_calls and control_readbacks exactly.
+        owner._rate(owner.time, owner._state, owner._rates[0])
+        owner._fsal_valid = True
     owner.last_error = saved.last_error
     owner.statistics = replace(saved.statistics)
     owner.control_readbacks = saved.control_readbacks
