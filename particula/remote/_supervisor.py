@@ -323,10 +323,11 @@ def _monitor(db, row, path, pid):
     while True:
         # Hold the leader unreaped so its process-group ID cannot be reused.
         done = os.waitid(os.P_PID, pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
-        if time.monotonic() >= deadline:
-            return "timeout"
+        # A late poll can observe a child that already finished.
         if done:
             return None
+        if time.monotonic() >= deadline:
+            return "timeout"
         if _pulse(db, row, _observed(path, row)):
             return "cancelled"
         time.sleep(0.1)

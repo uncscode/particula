@@ -178,6 +178,50 @@ time.sleep(15)""",
         os.waitpid(pid, 0)
 
 
+@pytest.mark.parametrize("status", [0, 9, None])
+def test_deadline_poll(monkeypatch, tmp_path, status):
+    """A late poll preserves an observed exit and leaves the leader unreaped."""
+    import subprocess
+    from types import SimpleNamespace
+
+    now = 0.0
+    with subprocess.Popen(  # noqa: S603
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import os, sys; os.read(0, 1); os._exit(int(sys.argv[1]))",
+            str(status or 0),
+        ],
+        stdin=subprocess.PIPE,
+        process_group=0,
+    ) as child:
+
+        def advance(_interval):
+            nonlocal now
+            assert now == 0.0  # No extra poll after the deadline.
+            now = 0.97
+            if status is not None:
+                child.stdin.close()
+                os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)
+            now = 1.004
+
+        clock = SimpleNamespace(monotonic=lambda: now, sleep=advance)
+        monkeypatch.setattr(_supervisor, "time", clock)
+        monkeypatch.setattr(_supervisor, "_pulse", lambda *_: False)
+        reason = _supervisor._monitor(
+            None, {"walltime_s": 1}, tmp_path, child.pid
+        )
+        assert reason == ("timeout" if status is None else None)
+        observed = os.waitid(
+            os.P_PID, child.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
+        )
+        if status is None:
+            assert observed is None
+        else:
+            assert observed.si_status == status
+
+
 def test_timeout(request_worker, client, script):
     """Restart after a claim with no process and enforce a hard wall time."""
     api = request_worker
