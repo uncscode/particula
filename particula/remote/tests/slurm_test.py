@@ -1,5 +1,6 @@
 """Replay a private cluster using isolated executable and transport fixtures."""
 
+import errno
 import json
 import os
 import platform
@@ -144,6 +145,10 @@ class Cluster:
         assert main() == 1
         response = json.loads(capsys.readouterr().out)
         assert response["ok"] is False and response["error"]["code"] == error
+        if error in ("stale_plan", "invalid", "identity", "conflict"):
+            assert "Inspect sweep" in response["error"]["message"]
+            assert "approved" in response["error"]["message"]
+            assert "reconcile" not in response["error"]["message"]
         return response["result"]
 
     def submit(self, job, error=None, **parent):
@@ -282,7 +287,9 @@ def test_cancel(cluster, recipe):
     rows.write_text(
         rows.read_text() + "\n" + rows.read_text().replace("410|", "411|")
     )
-    assert api("reconcile", **key)["state"] == "unknown"
+    ambiguous = api("reconcile", **key)
+    assert ambiguous["phase"] == ambiguous["state"] == "unknown"
+    assert ambiguous["detail"] == "ambiguous"
     api("cancel", **key, job_id="410", error="unknown")
     assert not cluster.commands("scancel")
     cluster.rows(run, "PENDING")
@@ -379,7 +386,7 @@ def _pilot(cluster, tmp_path):
     request["limits"]["max_retries"] = 0
     write(job, request)
     api("plan-sweep", job=job, error="budget")
-    request["limits"]["max_cpu_seconds"] = 240
+    request["limits"]["max_cpu_seconds"] = 480
     write(job, request)
     preview = api("plan-sweep", job=job)
     sha = preview["plan_sha256"]
@@ -416,11 +423,16 @@ def test_array(cluster, tmp_path, monkeypatch, capsys):
     assert api("sweep", sweep_id="water") == result
     assert len(cluster.commands("sbatch")) == 2
     assert "--array=0-2" in cluster.commands("sbatch")[-1]
+    assert "--time=2" in cluster.commands("sbatch")[-1]
     assert "--export=NIL" in cluster.commands("sbatch")[-1]
     _, first, second, third = result["cases"]
     assert first["name"] == second["name"] == third["name"]
     assert first["attempt"] != second["attempt"]
     assert "--job-name=" + first["name"] in cluster.commands("sbatch")[-1]
+    cluster.rows(first, "PENDING", job="410_0")
+    queue = cluster.root / "squeue.txt"
+    queue.write_text("CLUSTER: example\n" + queue.read_text())
+    assert api("reconcile", **ids(first))["state"] == "unknown"
     cluster.rows(first, "PENDING", job="410_[0-2]")
     assert api("reconcile", **ids(first))["state"] == "unknown"
     cluster.execute(first)
@@ -450,7 +462,7 @@ def test_array(cluster, tmp_path, monkeypatch, capsys):
         if tool == "scancel":
             assert command[-1] == "410_2"
         else:
-            assert "--array" in command
+            assert "--array" in command and "--noheader" in command
     cluster.rows(third, history="CANCELLED", job="410_2")
     api("reconcile", **ids(third))
     cases = api("sweep", sweep_id="water")["cases"]
@@ -626,6 +638,7 @@ def test_resume_reservations(cluster, tmp_path, monkeypatch, cut):
     [
         ({"partition": "changed"}, "stale_plan"),
         ({"schema_version": "0"}, "invalid"),
+        (None, "invalid"),
     ],
 )
 def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
@@ -637,7 +650,10 @@ def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
 
     def change_profile(*args):
         result = reserve(*args)
-        write(cluster.profile, {**profile, **changes})
+        if changes is None:
+            cluster.profile.write_text("{")
+        else:
+            write(cluster.profile, {**profile, **changes})
         return result
 
     api = cluster.api
@@ -783,9 +799,28 @@ def test_interrupted_terminal(cluster, script, monkeypatch, failed):
         patch.setattr(_ssh, "_terminal", denied)
         assert api("reconcile", **key)["state"] == "unknown"
         api("outputs", **key, error="unavailable")
+    tool = cluster.root / "tools/sacct"
+    original = tool.read_bytes()
+    tool.write_text("#!/bin/sh\nexit 1\n")
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", denied)
+        fault = api("reconcile", **key)
+        assert fault["state"] == "unknown"
+    tool.write_bytes(original)
+    assert api("status", **key) == cached
+    assert fault["detail"] == "local_io"
+    cluster.rows(run, history="FAILED" if failed else "COMPLETED")
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", denied)
+        patch.setattr(_slurm_site, "_records", denied)
+        assert api("reconcile", **key)["state"] == "unknown"
+    cluster.rows(run)
     calls = len(cluster.calls)
     assert api("status", **key) == cached
     assert api("reconcile", **key) == cached == read(status)
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", denied)
+        api("status", **key, error="local_io")
     if not failed:
         assert api("outputs", **key)["locations"]
     assert len(cluster.calls) == calls
@@ -842,15 +877,21 @@ def test_invalid_allocation(cluster, recipe):
         write(status, original)
 
 
-def test_failed_pilot(cluster, tmp_path, monkeypatch, capsys):
-    """A refused pilot returns its original attempt on every replay."""
+def _pilot_args(cluster, tmp_path):
     from particula.remote.tests.ensemble_test import _matrix
 
     job = _matrix(tmp_path)
     request = read(job)
-    request["limits"].update(max_cpu_seconds=120, max_retries=0)
+    request["limits"].update(max_cpu_seconds=240, max_retries=0)
     write(job, request)
     sha = cluster.api("plan-sweep", job=job)["plan_sha256"]
+    return {"job": job, "plan_sha256": sha}
+
+
+def test_failed_pilot(cluster, tmp_path, monkeypatch, capsys):
+    """A refused pilot returns its original attempt on every replay."""
+    args = _pilot_args(cluster, tmp_path)
+    job, sha = args["job"], args["plan_sha256"]
     (tmp_path / "tools/sbatch").unlink()
     result = cluster.failed_cli(
         monkeypatch, capsys, "missing_cli", "pilot", job, "--plan-sha256", sha
@@ -873,7 +914,7 @@ def test_sweep_retries(cluster, tmp_path):
 
     job = _matrix(tmp_path)
     request = read(job)
-    request["limits"]["max_cpu_seconds"] = 300
+    request["limits"]["max_cpu_seconds"] = 480
     write(job, request)
     cluster.api("plan-sweep", job=job, error="unsupported")
     assert not cluster.calls
@@ -946,7 +987,12 @@ def test_partial_completion_repair(cluster, recipe, queue, history):
     original = read(receipt)
     receipt.unlink()
     cluster.rows(run, queue, history)
-    cluster.api("cancel", **key, job_id="410", error="identity")
+    cluster.api("cancel", **key, job_id="411", error="identity")
+    refusal = ComputeClient(cluster.root / "store").request(
+        "cancel", target="slurm", profile=cluster.profile, **key, job_id="410"
+    )
+    assert refusal["error"]["code"] == "unavailable"
+    assert "completion" in refusal["error"]["message"]
     assert not cluster.commands("scancel")
     assert cluster.api("reconcile", **key)["state"] == "unknown"
     write(receipt, original)
@@ -956,3 +1002,380 @@ def test_partial_completion_repair(cluster, recipe, queue, history):
     cluster.rows(run, history="COMPLETED")
     assert cluster.api("reconcile", **key)["state"] == "succeeded"
     assert read(receipt) == original
+
+
+@pytest.mark.parametrize(
+    "history,error", [("COMPLETED", "unavailable"), ("", "unknown")]
+)
+@pytest.mark.parametrize("array", [False, True])
+def test_cancel_finished(cluster, recipe, tmp_path, history, error, array):
+    """Keep the original identity when a job finishes before cancellation."""
+    if array:
+        _, approval = _pilot(cluster, tmp_path)
+        run = cluster.api("extend", **approval)["cases"][2]
+    else:
+        run = cluster.submit(recipe)
+    job = run["scheduler_id"]
+    cluster.execute(run)
+    key = ids(run)
+    cluster.rows(
+        run, queue="" if history else "COMPLETED", history=history, job=job
+    )
+    cluster.api("cancel", **key, job_id=job, error=error)
+    status = cluster.api("status", **key)
+    assert status["error"] != "identity" and status["job_id"] == "410"
+    assert not cluster.commands("scancel")
+    cluster.rows(run, history="COMPLETED", job=job)
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+
+
+def _submission(cluster, tmp_path, script, op):
+    if op == "pilot":
+        return _pilot_args(cluster, tmp_path)
+    if op == "extend":
+        return _pilot(cluster, tmp_path)[1]
+    parent = {}
+    if op == "analyze":
+        _simulation(script)
+        run = cluster.submit(script)
+        cluster.execute(run)
+        cluster.rows(run, history="COMPLETED")
+        parent = ids(run)
+        assert cluster.api("reconcile", **parent)["state"] == "succeeded"
+        script = _analysis(script, 2)
+    preview = cluster.api("plan", job=script, **parent)
+    return dict(
+        job=script,
+        trust_script=True,
+        plan_sha256=preview["plan_sha256"],
+        **parent,
+    )
+
+
+@pytest.mark.parametrize("op", ["submit", "analyze", "pilot", "extend"])
+@pytest.mark.parametrize("when", ["lock", "reserved"])
+def test_approval_drift(cluster, tmp_path, script, monkeypatch, op, when):
+    """Never stage after approval changes while waiting or reserving."""
+    from particula.remote import _slurm_sweep
+
+    args = _submission(cluster, tmp_path, script, op)
+    calls = len(cluster.calls)
+    before = cluster.api("runs")
+    owner = _slurm_sweep if op in ("pilot", "extend") else _slurm
+    lock, reserve = owner._exclusive, _slurm._reserve
+    original = read(cluster.profile)
+
+    def drift(*args):
+        result = (lock if when == "lock" else reserve)(*args)
+        write(cluster.profile, {**original, "partition": "changed"})
+        return result
+
+    with monkeypatch.context() as patch:
+        if when == "lock":
+            patch.setattr(owner, "_exclusive", drift)
+        else:
+            patch.setattr(_slurm, "_reserve", drift)
+        result = cluster.api(op, **args, error="stale_plan")
+    write(cluster.profile, original)
+    assert len(cluster.calls) == calls
+    if when == "lock":
+        assert result is None
+        assert cluster.api("runs") == before
+        if op == "pilot":
+            assert not (tmp_path / "store/slurm/sweeps/water").exists()
+    else:
+        row = (
+            result["cases"][int(op == "extend")]
+            if "cases" in result
+            else result
+        )
+        assert ids(row) and row["job_id"] is None
+
+
+@pytest.mark.parametrize("op", ["submit", "analyze", "pilot", "extend"])
+@pytest.mark.parametrize("persistent", [True, False])
+def test_ack_write_failure(
+    cluster, tmp_path, script, monkeypatch, op, persistent
+):
+    """Return the original acknowledgement even when its local write fails."""
+    args = _submission(cluster, tmp_path, script, op)
+    index = int(op == "extend")
+    faults = []
+
+    def interrupt(path, record):
+        if (
+            path.name == "status.json"
+            and record.get("job_id") == "410"
+            and record["index"] == index
+            and (persistent or not faults)
+        ):
+            faults.append(path)
+            raise OSError(errno.EIO, "write failed")
+        write(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_slurm, "write", interrupt)
+        report = cluster.api(op, **args, error="local_io")
+    if op == "extend":
+        _, first, row, last = report["cases"]
+        for other in (first, last):
+            assert cluster.api("status", **ids(other))["state"] == "queued"
+    elif op == "pilot":
+        row = report["cases"][0]
+    else:
+        row = report
+    assert faults and row["job_id"] == "410"
+    assert row["scheduler_id"] == ("410_1" if op == "extend" else "410")
+    assert row["state"] == "queued" and row["status_error"] == "local_io"
+    saved = cluster.api("status", **ids(row))
+    assert saved["state"] == ("unknown" if persistent else "queued")
+    calls = len(cluster.commands("sbatch"))
+    cluster.rows(row, queue="RUNNING", job=row["scheduler_id"])
+    recovered = cluster.api("reconcile", **ids(row))
+    assert recovered["state"] == "running"
+    assert recovered["scheduler_id"] == row["scheduler_id"]
+    cluster.api(op, **args)
+    assert len(cluster.commands("sbatch")) == calls
+
+
+def test_lost_write_failure(cluster, tmp_path, monkeypatch):
+    """Continue recording siblings when even the unknown result cannot save."""
+    _, approval = _pilot(cluster, tmp_path)
+    (cluster.root / "lost").touch()
+
+    def interrupt(path, record):
+        if record.get("detail") == "unknown" and record.get("index") == 1:
+            raise OSError
+        write(path, record)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_slurm, "write", interrupt)
+        result = cluster.api("extend", **approval, error="local_io")
+    _, first, middle, last = result["cases"]
+    assert middle["status_error"] == "local_io"
+    assert all(
+        c["state"] == "unknown" and c["job_id"] is None
+        for c in (first, middle, last)
+    )
+    assert cluster.api("status", **ids(last))["detail"] == "unknown"
+    cluster.api("extend", **approval, error="unknown")
+    assert len(cluster.commands("sbatch")) == 2
+
+
+def _site_fault(cluster, run, patch, fault):
+    """Change only the site side of an interrupted observation."""
+    remote = Path(run["remote"])
+
+    def site_denied(*args):
+        raise PermissionError
+
+    if fault == "purged":
+        remote.rename(cluster.root / "purged")
+    elif fault == "site_read":
+        patch.setattr(_slurm_site, "_records", site_denied)
+    elif fault == "missing_receipt":
+        (remote / "receipt.json").unlink()
+    elif fault == "ambiguous":
+        rows = cluster.root / "sacct.txt"
+        rows.write_text(
+            rows.read_text() + "\n" + rows.read_text().replace("|410|", "|411|")
+        )
+    elif fault == "changed_job":
+        cluster.rows(run, history="COMPLETED", job="411")
+        return "identity"
+    elif fault == "changed_proof":
+        proof = remote / "receipt.json"
+        write(proof, {**read(proof), "manifest_sha256": "0" * 64})
+    else:
+        cluster.rows(run, queue="RUNNING")
+        (cluster.root / "tools/sacct").write_text("#!/bin/sh\nexit 1\n")
+    return None
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "purged",
+        "site_read",
+        "missing_receipt",
+        "ambiguous",
+        "changed_job",
+        "changed_proof",
+        "partial_query",
+    ],
+)
+def test_pinned_evidence(cluster, recipe, monkeypatch, fault):
+    """Only absence can be ignored when a fresh query cannot repair a pin."""
+    run = cluster.submit(recipe)
+    key = ids(run)
+    api = cluster.api
+    cluster.execute(run)
+    cluster.rows(run, history="COMPLETED")
+    complete = api("reconcile", **key)
+    folder = _folder(cluster, run)
+    status = folder / "status.json"
+    write(status, {**complete, "state": "queued", "phase": "submitted"})
+    local_read = _ssh._terminal
+
+    def denied(run, status, path):
+        if path == folder:
+            raise OSError(errno.EIO, "unreadable")
+        return local_read(run, status, path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", denied)
+        assert api("status", **key)["detail"] == "local_io"
+        error = _site_fault(cluster, run, patch, fault)
+        reply = api("reconcile", **key, error=error)
+        assert reply is None or reply["state"] == "unknown"
+    cluster.rows(run)
+    if fault in ("purged", "site_read", "missing_receipt"):
+        assert reply["detail"] == "local_io"
+        assert api("status", **key) == complete
+    else:
+        assert api("status", **key)["state"] == "unknown"
+        api("outputs", **key, error="unavailable")
+
+
+def test_final_approval(cluster, script, monkeypatch):
+    """Check approval again after staging, before the scheduler can charge."""
+    stage = _slurm._stage
+    original = read(cluster.profile)
+
+    def drift(*args):
+        stage(*args)
+        write(cluster.profile, {**original, "partition": "changed"})
+
+    monkeypatch.setattr(_slurm, "_stage", drift)
+    refused = cluster.submit(script, error="stale_plan")
+    assert refused["started"] is False and refused["state"] == "failed"
+    assert not (cluster.root / "calls").exists()
+    write(cluster.profile, original)
+    assert cluster.submit(script, error="stale_plan") == refused
+
+
+@pytest.mark.parametrize("failed", [True, False])
+def test_contradictory_completion(cluster, script, monkeypatch, failed):
+    """Contradictions in fresh worker records must outlive a local read fault."""
+    if failed:
+        from particula.remote.tests.conftest import spec
+
+        source = script.parent / "files/scale.py"
+        source.write_text("raise SystemExit(2)\n")
+        write(script, {**read(script), "entry_point": spec(source, "python")})
+    run = cluster.submit(script)
+    key = ids(run)
+    api = cluster.api
+    cluster.execute(run, 2 if failed else 0)
+    cluster.rows(run, history="FAILED" if failed else "COMPLETED")
+    folder = _folder(cluster, run)
+    status = folder / "status.json"
+    terminal = "failed" if failed else "succeeded"
+
+    def cut(path, data):
+        if path == status and data.get("state") == terminal:
+            raise OSError
+        write(path, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "write", cut)
+        api("reconcile", **key, error="local_io")
+    original = _slurm_site._records
+
+    def conflict(*args):
+        result = original(*args)
+        if failed:
+            result["records"] = {
+                "rejected.json": {"schema_version": "1", "error": "capacity"}
+            }
+        else:
+            result["records"]["completion.json"]["timeout"] = True
+        return result
+
+    def denied(*args):
+        raise PermissionError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", denied)
+        patch.setattr(_slurm_site, "_records", conflict)
+        assert api("reconcile", **key)["state"] == "unknown"
+    assert api("status", **key)["state"] == "unknown"
+    api("outputs", **key, error="unavailable")
+    assert api("reconcile", **key)["state"] == terminal
+
+
+@pytest.mark.parametrize("field", ["account", "cluster"])
+def test_noncanonical_profile(cluster, script, field):
+    """Reject noncanonical database names before any transfer."""
+    cluster.configure(**{field: "Upper"})
+    cluster.api("plan", job=script, error="invalid")
+    assert not cluster.calls
+
+
+def test_site_spelling(cluster, script):
+    """User and partition keep the exact case supplied by the operator."""
+    cluster.configure(user="UserName", partition="CPU")
+    profile = cluster.api("plan", job=script)["profile"]
+    assert profile["user"] == "UserName" and profile["partition"] == "CPU"
+    assert not cluster.calls
+
+
+def test_allocated_time(cluster, script, monkeypatch):
+    """Allow the full child timeout and still publish the final evidence."""
+    cluster.configure(walltime_s=119)
+    cluster.api("plan", job=script, error="capacity")
+    cluster.configure(walltime_s=120)
+    job = read(script)
+    job["resources"]["walltime_s"] = 61
+    write(script, job)
+    cluster.api("plan", job=script, error="capacity")
+    job["resources"]["walltime_s"] = 60
+    write(script, job)
+    plan = cluster.api("plan", job=script)
+    assert plan["allocation_minutes"] == 2
+    assert plan["startup_finalization_s"] == 60
+    run = cluster.submit(script)
+    assert "--time=2" in cluster.commands("sbatch")[0]
+    batch = read(cluster.site / run["name"] / "batch.json")
+    batch["profile"]["walltime_s"] = 119
+    with pytest.raises(ComputeError) as rejected:
+        _slurm_site._prepare(cluster.site, batch, [])
+    assert rejected.value.code == "capacity"
+    clock = [1000]
+
+    def now():
+        clock[0] += 1
+        return clock[0]
+
+    def timeout(attempt, expected, limit):
+        assert limit == 60
+        clock[0] += limit + 10
+        return 124, True, None
+
+    with monkeypatch.context() as patch:
+        worker = _slurm_site._colab_worker
+        patch.setattr(_slurm_site, "time", SimpleNamespace(time=now))
+        patch.setattr(worker, "time", SimpleNamespace(time=now))
+        patch.setattr(worker, "_execute", timeout)
+        cluster.execute(run, 124)
+    cluster.rows(run, history="FAILED")
+    result = cluster.api("reconcile", **ids(run))
+    assert result["error"] == "timeout"
+    assert 60 < result["finished_at"] - result["started_at"] < 120
+
+
+def test_rounded_budget(cluster, tmp_path):
+    """The approved CPU budget covers each full rounded allocation."""
+    from particula.remote.tests.ensemble_test import _matrix
+
+    job = _matrix(tmp_path)
+    request = read(job)
+    request["limits"].update(max_retries=0, max_cpu_seconds=239)
+    write(job, request)
+    cluster.api("plan-sweep", job=job, error="budget")
+    request["limits"]["max_cpu_seconds"] = 240
+    write(job, request)
+    plan = cluster.api("plan-sweep", job=job)
+    assert plan["totals"]["allocation_cpu_seconds"] == 240
+    assert plan["totals"]["allocation_minutes_per_case"] == 2
+    assert plan["totals"]["cpu_seconds"] == 60

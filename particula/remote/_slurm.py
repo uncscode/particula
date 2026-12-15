@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import time
+from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -65,12 +66,7 @@ def _plan_job(root, profile, job, files, code, **fields):
     )
     _worker_plan.capacity(job["resources"], profile)
     resources = job["resources"]
-    minutes = (resources["walltime_s"] + 59) // 60
-    require(
-        minutes * 60 <= profile["walltime_s"],
-        "Rounded time exceeds site limit",
-        "capacity",
-    )
+    minutes = _slurm_scheduler.allocation_minutes(resources, profile)
     if job["kind"] == "recipe":
         require(profile["device"] == "CPU", "CPU recipe only", "unsupported")
         workload = _worker_plan._workload(job, files, root, None)
@@ -87,6 +83,7 @@ def _plan_job(root, profile, job, files, code, **fields):
         "code_sha256": code,
         "staged_bytes": staged,
         "transfer_bytes": staged,
+        "startup_finalization_s": _slurm_scheduler.STARTUP_FINALIZATION_S,
         "allocation_minutes": minutes,
         "rate_per_hour": None,
         "retention": "external",
@@ -167,15 +164,16 @@ def _load(root, profile, key, attempt=None):
             OSError,
             RecursionError,
         ) as error:
+            code = "local_io" if isinstance(error, OSError) else "integrity"
             if status["state"] in _TERMINAL:
                 raise ComputeError(
-                    "integrity", "Invalid Slurm completion"
+                    code, "Cannot verify Slurm completion"
                 ) from error
             status.update(
                 state="unknown",
                 phase="unknown",
                 error="unknown",
-                detail="integrity",
+                detail=code,
             )
     return run, status, path
 
@@ -294,6 +292,7 @@ def _batch(root, plans, keys, pending, approval, journal):
         "name": label,
         "tasks": [_slurm_site.task(request) for request in requests],
         "resources": plans[0]["job"]["resources"],
+        "allocation_minutes": plans[0]["allocation_minutes"],
         "array": pending is not None,
         "code_sha256": plans[0]["code_sha256"],
     }
@@ -342,6 +341,9 @@ def _submit(root, plans, sources, recheck, *, approval=None):
         )
         return [status for _, status, _ in saved]
 
+    # Planning ran before lock acquisition. Replays above require no new
+    # authorization. Recheck before consuming IDs for any new work.
+    recheck()
     runs, requests, batch = _batch(
         root, plans, keys, pending, approval, journal
     )
@@ -359,7 +361,6 @@ def _submit(root, plans, sources, recheck, *, approval=None):
         else:
             reservations.append(_reserve(root, batch, i, run, sources[i]))
     if pending is not None:
-        recheck()
         require(
             read(pending)
             == {
@@ -373,29 +374,46 @@ def _submit(root, plans, sources, recheck, *, approval=None):
         )
     entered = False
     try:
+        recheck()
         _stage(root, batch, requests, reservations, runs)
         recheck()
         entered = True
         reply = _send(
             profile, "submit", name=batch["name"], batch_sha256=digest(batch)
         )
-        for status, path in reservations:
+        for status, _ in reservations:
             _bind(status, reply["job_id"])
             status.update(state="queued", phase="submitted", error=None)
-            write(path / "status.json", status)
     except (ValueError, OSError, KeyError, TypeError, RecursionError) as error:
         if pending is not None and present(pending):
             raise
-        code = error.code if isinstance(error, ComputeError) else "unknown"
-        for status, path in reservations:
+        code = _submission_code(error)
+        for status, _ in reservations:
             if entered:
                 status.update(state="unknown", error="unknown", detail=code)
             else:
                 status.update(
                     state="failed", error=code, started=False, phase="complete"
                 )
+    return [_publish(status, path) for status, path in reservations]
+
+
+def _submission_code(error):
+    if isinstance(error, ComputeError):
+        return error.code
+    return "local_io" if isinstance(error, OSError) else "invalid"
+
+
+def _publish(status, path):
+    """Retry only the local status write. Keep the authoritative reply."""
+    try:
+        write(path / "status.json", status)
+    except OSError:
+        with suppress(OSError):
             write(path / "status.json", status)
-    return [s for s, _ in reservations]
+        # This warning belongs to this response, not the durable outcome.
+        return {**status, "status_error": "local_io"}
+    return status
 
 
 def _contact(run, status, action, cancel=None):
@@ -506,9 +524,20 @@ def _cached(run, status, path):
 
 
 def _finish(run, status, path, reply):
-    records = reply["records"]
+    records = reply.get("records")
+    require(isinstance(records, dict), "Invalid outcome", "integrity")
+    if "completion_sha256" in status:
+        # Compare the received proof before reading any local worker files.
+        # A refusal or a new outcome cannot replace a pinned completion.
+        require(
+            "rejected.json" not in records
+            and digest(records.get("completion.json"))
+            == status["completion_sha256"],
+            "Changed worker completion",
+            "integrity",
+        )
     rejected = "rejected.json" in records
-    execution = reply["execution"]
+    execution = reply.get("execution")
     _execution(run, status, execution, rejected=rejected)
     succeeded = not rejected and records["completion.json"]["exit_status"] == 0
     _outcome(status, succeeded)
@@ -516,7 +545,7 @@ def _finish(run, status, path, reply):
         (reply["state"] == "completed") == succeeded
         and (not succeeded or not records["completion.json"]["timeout"]),
         "Contradictory completion",
-        "unknown",
+        "integrity",
     )
     status["execution"] = execution
     status["execution_sha256"] = digest(execution)
@@ -552,7 +581,14 @@ def _observe(status, reply):
     pinned = "completion_sha256" in status
     # A failed local read and an empty query say nothing about the prior
     # accounting result. Leave the original pins available on the next read.
-    if pinned and active is None and final is None and "detail" not in reply:
+    if (
+        pinned
+        and "records" not in reply
+        and reply.get("detail")
+        in (None, "scheduler_unavailable", "evidence_unavailable")
+        and active in (None, status.get("scheduler_state"))
+        and final in (None, status.get("accounting_state"))
+    ):
         return False
     status.update(scheduler_state=active, accounting_state=final)
     # A new result must agree with the pinned execution, completion and
@@ -565,47 +601,73 @@ def _observe(status, reply):
     return True
 
 
+def _progress(run, status, reply):
+    """Save non-execution outcomes without claiming a cancellation."""
+    state = reply["state"]
+    if reply.get("cancel_error") == "unavailable":
+        status.update(
+            state="unknown",
+            phase="unknown",
+            error="unknown",
+            detail="reconcile_terminal",
+        )
+    elif state == "unknown":
+        status["detail"] = reply.get("detail", "awaiting_accounting")
+        since = status.setdefault("missing_since", time.time())
+        grace = run["profile"]["accounting_grace_s"]
+        conflict = status["detail"] in (
+            "ambiguous",
+            "invalid",
+            "invalid_evidence",
+        )
+        pending = not conflict and time.time() - since < grace
+        status.update(
+            state="unknown",
+            error="unknown",
+            phase="accounting_pending" if pending else "unknown",
+        )
+    else:
+        status.pop("missing_since", None)
+        status.pop("detail", None)
+        status.update(
+            state=state,
+            phase="complete" if state in _TERMINAL else "submitted",
+            error="scheduler" if state in _TERMINAL else None,
+        )
+
+
+def _request_cancel(status, path, job_id):
+    """Refuse stale caller IDs and locally known completions before contact."""
+    require(
+        status["job_id"] and job_id == status["scheduler_id"],
+        "Confirm the exact scheduler ID",
+        "identity",
+    )
+    require(
+        "completion_sha256" not in status,
+        "Recorded completion blocks cancellation. Verify the attempt.",
+        "unavailable",
+    )
+    require(status["state"] not in _TERMINAL, "Already finished", "unavailable")
+    status["cancel_requested"] = time.time()
+    write(path / "status.json", status)
+
+
 def _refresh(run, status, path, op, args):
     if status["state"] in _TERMINAL:
-        require(op != "cancel", "Already finished", "unavailable")
         return _settle(run, status, path)
-    if op == "cancel":
-        require(
-            "completion_sha256" not in status
-            and status["job_id"]
-            and args["job_id"] == status["scheduler_id"],
-            "Confirm the exact scheduler ID",
-            "identity",
-        )
-        status["cancel_requested"] = time.time()
-        write(path / "status.json", status)
+    cancel_error = None
+    reply = None
     try:
         reply = _contact(run, status, op, args.get("job_id"))
+        cancel_error = reply.get("cancel_error")
         if not _observe(status, reply):
             return status
         state = reply["state"]
         if state == "completed" or "records" in reply:
             _finish(run, status, path, reply)
             return status
-        if state == "unknown":
-            status["detail"] = reply.get("detail", "awaiting_accounting")
-            since = status.setdefault("missing_since", time.time())
-            grace = run["profile"]["accounting_grace_s"]
-            status.update(
-                state="unknown",
-                error="unknown",
-                phase="accounting_pending"
-                if time.time() - since < grace
-                else "unknown",
-            )
-        else:
-            status.pop("missing_since", None)
-            status.pop("detail", None)
-            status.update(
-                state=state,
-                phase="complete" if state in _TERMINAL else "submitted",
-                error="scheduler" if state in _TERMINAL else None,
-            )
+        _progress(run, status, reply)
     except ComputeError as error:
         if error.code == "identity":
             # Caller-supplied IDs were checked before contact. A conflict
@@ -628,13 +690,19 @@ def _refresh(run, status, path, op, args):
             "provider",
         ):
             raise
-        if "completion_sha256" in status and error.code in (
-            "integrity",
-            "invalid",
-        ):
+        # A purged directory can reject contact before any query. Only an
+        # accepted reply or identity conflict can contradict a pin.
+        if "completion_sha256" in status:
+            if reply is None:
+                return status
             status["scheduler_state"] = None
         status.update(state="unknown", error="unknown", detail=error.code)
     write(path / "status.json", status)
+    if cancel_error:
+        raise ComputeError(
+            cancel_error,
+            "No active task confirmed. Reconcile the attempt.",
+        )
     return status
 
 
@@ -662,6 +730,8 @@ def _inspect(root, profile, op, args):
         if status["task_id"] is not None and present(_pending(root, run)):
             require(op != "cancel", "No confirmed scheduler ID", "identity")
             return status
+        if op == "cancel":
+            _request_cancel(status, path, args["job_id"])
         return _refresh(run, status, path, op, args)
 
     def control(_, action):

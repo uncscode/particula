@@ -50,7 +50,14 @@ def terms(profile: dict) -> dict:
     )
     for key in _SITE:
         _plan._public(name(profile[key]))
-    require(profile["cluster"].lower() != "all", "Expected one cluster")
+    require(
+        profile["cluster"] != "all"
+        and all(
+            profile[key] == profile[key].lower()
+            for key in ("cluster", "account")
+        ),
+        "Specify one lowercase cluster and a lowercase account",
+    )
     require(
         all(type(profile[k]) is int and 0 < profile[k] < 2**31 for k in _LIMITS)
         and profile["max_tasks"] <= 1000
@@ -150,6 +157,7 @@ def _attempt(base, row):
 
 
 def _prepare(base, batch, requests):
+    _slurm_scheduler.batch_minutes(batch)
     profile = batch["profile"]
     rows = batch["tasks"]
     require(
@@ -265,6 +273,21 @@ def dispatch(message: dict) -> dict:
         return _inspect(base, folder, batch, message)
 
 
+def _evidence_present(path):
+    """Distinguish absent records from invalid bytes before reading a set."""
+    if not present(path / "allocation.json"):
+        return False
+    if present(path / "rejected.json"):
+        return True
+    if not present(path / "completion.json") or not present(
+        path / "start.json"
+    ):
+        return False
+    return read(path / "completion.json")["exit_status"] != 0 or (
+        present(path / "outputs.json") and present(path / "receipt.json")
+    )
+
+
 def _inspect(base, folder, batch, message):
     index = message["index"]
     row = batch["tasks"][index]
@@ -277,15 +300,20 @@ def _inspect(base, folder, batch, message):
     require(action in ("reconcile", "cancel"), "Unknown action")
     cancel = message["cancel"] if action == "cancel" else None
     result = _slurm_scheduler.inspect(folder, batch, index, known, cancel)
-    if result["state"] == "completed" or (
-        result["state"] == "failed"
-        and present(path / "allocation.json")
-        and any(present(path / f) for f in ("completion.json", "rejected.json"))
-    ):
+    if result["state"] in ("completed", "failed"):
         try:
-            result.update(_records(path, batch, index, result["job_id"], True))
-        except (ValueError, OSError, TypeError, KeyError):
-            result.update(state="unknown", detail="missing_or_invalid_evidence")
+            if not _evidence_present(path):
+                if result["state"] == "completed":
+                    result["state"] = "unknown"
+                result["detail"] = "evidence_unavailable"
+            else:
+                result.update(
+                    _records(path, batch, index, result["job_id"], True)
+                )
+        except OSError:
+            result.update(state="unknown", detail="evidence_unavailable")
+        except (ValueError, TypeError, KeyError):
+            result.update(state="unknown", detail="invalid_evidence")
     return result
 
 
@@ -374,6 +402,7 @@ def execute(folder: Path, checksum: str) -> int:
         "Changed batch",
         "identity",
     )
+    deadline = time.time() + _slurm_scheduler.batch_minutes(batch) * 60
     job, index = _identity(batch, profile)
     # An allocation can start before sbatch has printed its ID. Once an
     # acknowledgement exists the launcher must agree with it as well.
@@ -423,7 +452,6 @@ def execute(folder: Path, checksum: str) -> int:
         )
         return 1
     write(path / "allocation.json", record)
-    deadline = time.time() + limits["walltime_s"]
     return _colab_worker._run_resolved(path, digest(request), deadline, run)
 
 

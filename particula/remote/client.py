@@ -220,6 +220,15 @@ def _colab_response(operation: str, result: dict) -> dict:
 
 def _slurm_response(operation: str, result: dict) -> dict:
     """Report the requested submission outcome alongside the whole sweep."""
+    if operation in ("submit", "analyze") and result.get("status_error"):
+        return {
+            **_error(
+                operation,
+                result["status_error"],
+                "Status write failed. Save the IDs and reconcile.",
+            ),
+            "result": result,
+        }
     if operation in ("pilot", "extend"):
         cases = result["cases"]
         submitted = cases[:1] if operation == "pilot" else cases[1:]
@@ -227,12 +236,14 @@ def _slurm_response(operation: str, result: dict) -> dict:
             (row["error"] for row in submitted if row.get("error")), None
         )
         if code:
+            message = "Inspect sweep and reconcile the reserved attempts."
+            if code in ("stale_plan", "invalid", "identity", "conflict"):
+                message = (
+                    "Inspect sweep. Restore and verify the approved inputs, "
+                    "profile and attempt bindings before continuing."
+                )
             return {
-                **_error(
-                    operation,
-                    code,
-                    "Inspect sweep and reconcile the reserved attempts.",
-                ),
+                **_error(operation, code, message),
                 "result": result,
             }
     return _response(operation, result)
@@ -345,6 +356,8 @@ class ComputeClient:
             the reserved attempt reference.
             A rejection before reservation creates no attempt.
             Foreground submit reports an error for unknown attempts.
+            Slurm status write errors preserve the attempt and any known
+            scheduler ID. Check status_error and reconcile before proceeding.
             Failed or uncertain Slurm pilot and extend submissions return
             the full case report with their error. Read sweep offline.
             Worker acceptance confirms queue admission only. On a worker
