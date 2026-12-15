@@ -144,15 +144,22 @@ def _path(base, row):
     return base / row["run_id"] / "attempts" / row["attempt"]
 
 
-def _attempt(base, row):
+def _attempt(base, row, *, optional=False):
     path = _path(base, row)
-    for part in (path.parents[1], path.parent, path, path / "work"):
+    for part in (path.parents[1], path.parent, path):
+        if optional and not present(part):
+            raise FileNotFoundError
         directory(part)
+    if optional and not present(path / "request.json"):
+        raise FileNotFoundError
     require(
         digest(read(path / "request.json")) == row["sha256"],
         "Changed task request",
         "identity",
     )
+    if optional and not present(path / "work"):
+        raise FileNotFoundError
+    directory(path / "work")
     return path
 
 
@@ -288,32 +295,78 @@ def _evidence_present(path):
     )
 
 
+def _available(path):
+    """Hash readable siblings independently, including unexpected refusals."""
+    for part in (path.parents[1], path.parent, path):
+        if not present(part):
+            return {}
+        directory(part)
+    hashes = {}
+    for key in (
+        "allocation.json",
+        "rejected.json",
+        "start.json",
+        "completion.json",
+        "outputs.json",
+        "receipt.json",
+    ):
+        try:
+            if present(path / key):
+                hashes[key] = digest(read(path / key))
+        except OSError:
+            continue
+    return hashes
+
+
+def _observe_task(base, batch, index, result, pinned):
+    """Missing task files cannot hide a fresh scheduler observation."""
+    # A task read fault must never downgrade a definitive query conflict.
+    if result.get("detail") in ("identity", "ambiguous", "invalid"):
+        return
+    row = batch["tasks"][index]
+    try:
+        if pinned:
+            result["available"] = _available(_path(base, row))
+        # Validate the request even when no scheduler rows remain.
+        path = _attempt(base, row, optional=True)
+        if result["state"] not in ("completed", "failed"):
+            return
+        # A scheduler can fail before a worker starts. Once the worker
+        # reports an outcome, wait for all of its required companions.
+        if result["state"] == "failed" and not any(
+            present(path / key) for key in ("completion.json", "rejected.json")
+        ):
+            return
+        if not _evidence_present(path):
+            result.update(state="unknown", detail="evidence_unavailable")
+            return
+        result.update(_records(path, batch, index, result["job_id"], True))
+    except OSError:
+        result.update(state="unknown", detail="evidence_unavailable")
+    except (ValueError, TypeError, KeyError, RecursionError) as error:
+        identity = isinstance(error, ComputeError) and error.code == "identity"
+        result.update(
+            state="unknown",
+            detail="identity" if identity else "invalid_evidence",
+        )
+
+
 def _inspect(base, folder, batch, message):
     index = message["index"]
     row = batch["tasks"][index]
     require(row == message["task"], "Wrong task", "identity")
-    path = _attempt(base, row)
     known = message["job_id"]
     action = message["action"]
-    if action in ("fetch", "inspect"):
-        return _records(path, batch, index, known, action == "inspect")
+    if action != "reconcile":
+        # Cancellation and product access still require the intact attempt.
+        path = _attempt(base, row)
+        if action in ("fetch", "inspect"):
+            return _records(path, batch, index, known, action == "inspect")
     require(action in ("reconcile", "cancel"), "Unknown action")
     cancel = message["cancel"] if action == "cancel" else None
     result = _slurm_scheduler.inspect(folder, batch, index, known, cancel)
-    if result["state"] in ("completed", "failed"):
-        try:
-            if not _evidence_present(path):
-                if result["state"] == "completed":
-                    result["state"] = "unknown"
-                result["detail"] = "evidence_unavailable"
-            else:
-                result.update(
-                    _records(path, batch, index, result["job_id"], True)
-                )
-        except OSError:
-            result.update(state="unknown", detail="evidence_unavailable")
-        except (ValueError, TypeError, KeyError):
-            result.update(state="unknown", detail="invalid_evidence")
+    if action == "reconcile":
+        _observe_task(base, batch, index, result, message.get("pinned"))
     return result
 
 
