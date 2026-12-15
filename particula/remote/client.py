@@ -255,7 +255,10 @@ def _slurm_response(operation: str, result: dict) -> dict:
                     "requires a new sweep ID and fresh approval."
                 )
                 if operation == "extend":
-                    message += " Run a new pilot before extending."
+                    message += (
+                        " Run and verify a new pilot, then obtain separate "
+                        "approval to extend."
+                    )
             elif code in ("stale_plan", "invalid", "identity", "conflict"):
                 message = (
                     "Inspect sweep. Restore and verify the approved inputs, "

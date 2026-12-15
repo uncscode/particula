@@ -562,6 +562,17 @@ def _finish(run, status, path, reply):
         "Contradictory completion",
         "integrity",
     )
+    # Preliminary products from a failed child may appear in the site's
+    # partial evidence, never in the worker outcome we publish locally.
+    for key in ("outputs.json", "receipt.json"):
+        require(
+            isinstance(records.get(key), dict)
+            and records[key].get("schema_version") == VERSION
+            if succeeded
+            else key not in records,
+            "Invalid worker product records",
+            "integrity",
+        )
     # Keep the allocation and grace period provisional until the worker's
     # full outcome (including a possible refusal) passes verification.
     candidate = status.copy()
@@ -583,8 +594,7 @@ def _finish(run, status, path, reply):
             )
             if succeeded:
                 require(
-                    isinstance(records.get("outputs.json"), dict)
-                    and status.get("manifest_sha256")
+                    status.get("manifest_sha256")
                     == digest(records["outputs.json"]),
                     "Missing or changed inventory pin",
                     "integrity",
@@ -723,7 +733,8 @@ def _progress(run, status, reply):
             "CANCELLED",
             *_slurm_scheduler._FAILED,
         )
-        pending = not (conflict or final) and time.time() - since < grace
+        incomplete = final and status["detail"] == "evidence_unavailable"
+        pending = not (conflict or incomplete) and time.time() - since < grace
         status.update(
             state="unknown",
             error="unknown",
