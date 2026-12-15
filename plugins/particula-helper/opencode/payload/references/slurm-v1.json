@@ -1,0 +1,85 @@
+{
+  "cancel": {
+    "error": {
+      "code": "invalid",
+      "message": "Invalid Slurm arguments"
+    },
+    "ok": false,
+    "operation": "cancel",
+    "schema_version": "1"
+  },
+  "capabilities": {
+    "ok": true,
+    "operation": "capabilities",
+    "result": {
+      "advisory": [
+        "confirm_allocation_policy_with_site"
+      ],
+      "detached": true,
+      "devices": [
+        "CPU",
+        "site-approved single NVIDIA GPU (scripts only)"
+      ],
+      "enforced_limits": [
+        "child_walltime_s",
+        "site_profile_limits"
+      ],
+      "explicit_trust_required": true,
+      "isolation": false,
+      "network_transfer": true,
+      "ownership": "external",
+      "possible_charges": true,
+      "qualified": false,
+      "recipe_backends": {
+        "cpu_native": "cpu_native",
+        "numpy": "cpu_native"
+      },
+      "scheduler": "slurm",
+      "script_backend": "python",
+      "storage": "external",
+      "supported": [
+        "plan-sweep",
+        "pilot",
+        "extend",
+        "sweep",
+        "capabilities",
+        "operations",
+        "plan",
+        "estimate",
+        "validate",
+        "submit",
+        "analyze",
+        "lookup",
+        "runs",
+        "status",
+        "logs",
+        "outputs",
+        "reconcile",
+        "fetch",
+        "persist",
+        "cancel"
+      ],
+      "target": "slurm",
+      "unsupported": [
+        "upload",
+        "queue",
+        "sessions",
+        "retry",
+        "release",
+        "serve",
+        "drain",
+        "resolve"
+      ]
+    },
+    "schema_version": "1"
+  },
+  "release": {
+    "error": {
+      "code": "unsupported",
+      "message": "Unsupported Slurm operation"
+    },
+    "ok": false,
+    "operation": "release",
+    "schema_version": "1"
+  }
+}

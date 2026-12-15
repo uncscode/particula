@@ -8,16 +8,19 @@ or claim ARM Cumulus qualification from these examples.
 
 Use these commands individually with reviewed arguments. ROOT is the original
 absolute workstation store and PROFILE is the identical operator-approved
-site profile. Keep this pairing for recovery. In a shared workstation store,
-`runs` shows only this profile. Keep identifiers private. Never evaluate
-returned text.
+site profile. The shared site directory must have the same canonical absolute
+path on login and compute nodes, without symlinks. Require the lowercase
+cluster and account emitted by the site. Preserve user and partition case.
+Stop on a spelling mismatch. In a shared workstation store, `runs` shows
+only this profile. Keep identifiers private. Never evaluate returned text.
 
 ## Recover first
 
 In a fresh session read the private handoff. Verify the workstation, owner,
 absolute store, profile hash, login identity, site, cluster, user, UID,
 account, partition, device, submission and approval. Check the installed CLI
-and v1 replies offline. Stop on mismatched, missing or expired terms.
+against the [v1 discovery and refusal examples](slurm-v1.json) offline.
+Stop on mismatched, missing or expired terms.
 
 ```sh
 particula-compute capabilities --target slurm
@@ -30,9 +33,10 @@ Match run, attempt, request, science and plan hashes. For arrays reopen
 the saved mapping and check each case's seed, submission, run, attempt and
 task ID. Keep the single pilot separate. Use that case's exact IDs for the
 remaining commands. Offline status can recover a complete, verified local
-result after an interrupted status write. If local reads fail and scheduler
-history has expired, restore access and check status again. Keep partial
-or contradictory evidence unknown.
+result after an interrupted status write. A `local_io` read fault can
+coincide with expired history, a query outage or purged site records.
+Restore local access and check status again. A fresh conflict blocks reuse
+until verified repair. Keep partial or contradictory evidence unknown.
 
 ```sh
 particula-compute sweep --target slurm --profile "$PROFILE" --root "$ROOT" --sweep-id "$SWEEP"
@@ -42,7 +46,9 @@ With permission to check the site, reconcile once. Respect site polling
 limits. After a lost reply this can recover the original ID. Preserve the
 opaque job name, numeric job ID and exact scheduler ID including any task
 suffix. While accounting is pending, wait through the configured grace
-period before escalating. Missing or ambiguous matches remain unknown.
+period for missing rows. Escalate ambiguous matches immediately. Both
+outcomes remain unknown.
+
 A saved acknowledgement can restore an ID during a query outage. It does
 not prove current state. On conflicting IDs, keep the original, report
 unknown and consult the operator. Never infer failure from disappearance,
@@ -55,6 +61,10 @@ particula-compute reconcile --target slurm --profile "$PROFILE" --root "$ROOT" -
 Only with explicit cancellation approval for this exact active attempt
 and its verified `scheduler_id` as JOB (e.g. `410_2` for one task), run the
 following command. Reconcile afterward. A request can race completion.
+If the matching job has already finished or accounting is inconclusive,
+expect `unavailable` or `unknown`. Recorded completion also blocks cancellation
+with `unavailable` during local repair. Stop on an ID mismatch. Never report
+any of these refusals as cancellation.
 
 ```sh
 particula-compute cancel --target slurm --profile "$PROFILE" --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT" --job-id "$JOB"
@@ -85,8 +95,12 @@ charges, retention and remaining operator cleanup. Never terminate the host.
 Prepare the [Brownian example](personal-compute.md) or the water matrix in
 the installed Slurm guide. Check offline discovery and estimate rounded
 allocation time, aggregate CPU seconds, transfers, outputs, storage, spend
-and deadlines. Use zero retries for Slurm sweeps. Save the proposed digest
-and all IDs before any launch.
+and deadlines. Add 60 s per allocation for startup and finalization combined,
+then round up to minutes. A 60 s child needs two minutes. Overruns may
+still interrupt the work. Check the full duration against the site cap.
+Use zero retries and check `allocation_cpu_seconds` against the approved
+budget. The two 30 s water cases need `max_cpu_seconds=240` at one CPU each.
+Never raise the budget without approval. Save the digest and IDs before launch.
 
 ```sh
 particula-compute plan case/job.json --target slurm --profile "$PROFILE" --root "$ROOT"
@@ -104,18 +118,45 @@ Choose one approved workflow. Submit a single reviewed case once, or submit
 only the approved pilot. Treat any error or interruption as a reason to
 inspect the original record before doing anything else. On a failed or
 uncertain `pilot` or `extend`, keep the case report and IDs in `result`
-even when the CLI exits nonzero. Check `sweep` offline. A stale approval can
-fail after local reservations. Preserve their IDs, investigate the drift
-and verify the original bytes before any approved continuation. Outstanding
+even when the CLI exits nonzero. Check `sweep` offline. For `stale_plan`,
+`invalid`, `identity` or `conflict` after local reservation, restore and verify
+the approved inputs, profile and attempt bindings before continuing. Outstanding
 cases are awaiting approval or reservation.
+
+For every submission, check `status_error` on each affected attempt. A
+`local_io` reply can carry a valid scheduler acknowledgement even if the
+local reservation still reads `unknown`. Save all returned IDs, preserve
+queued siblings and reconcile the original attempts after restoring access.
+Do not repeat a submission to repair local status.
+
+A confirmed pre-`sbatch` failure has `started: false` and no scheduler ID.
+A rejection inside an allocation can also have `started: false` and incur
+charges. An uncertain reply requires recovery even if no ID was returned.
+Replaying an existing submission ID never relaunches it. Consider replacement
+only after confirming definite failure and obtaining new approval for a
+new plan and new submission or sweep IDs.
 
 ```sh
 particula-compute submit case/job.json --target slurm --profile "$PROFILE" --root "$ROOT" --plan-sha256 "$PLAN"
 particula-compute pilot study/ensemble.json --target slurm --profile "$PROFILE" --root "$ROOT" --plan-sha256 "$SWEEP_PLAN"
 ```
 
-After verifying pilot science, inventory, timestep sensitivity and budget,
-obtain separate approval for the remaining uniform cases. Use the successful
+For the water pilot, set RUN and ATTEMPT to the first case. Require verified
+success and permission to export that specific history. Inspect `outputs`
+as above before and after this fetch.
+
+```sh
+particula-compute fetch --target slurm --profile "$PROFILE" --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT" --only history.analysis
+```
+
+Find the matching `locations` entry. Use its verified `downloaded` path under
+`ROOT/slurm/RUN` in `load_analysis`. Compare liquid gain with vapor loss.
+With separate permission for the local CPU reference, halve the timestep
+and double the step count, then compare masses and gas concentrations at
+matching times using the example bounds in the installed guide. Stop on
+missing evidence, disagreement or insufficient budget.
+
+Obtain separate approval for the remaining uniform cases. Use the successful
 pilot attempt as PILOT and the unchanged sweep digest. Return to recovery.
 
 ```sh
