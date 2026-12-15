@@ -36,7 +36,9 @@ particula-data earthcare-download pairs.json ECA_EXBB_ATL_EBD_2A_20251030T212956
 
 The public catalog check confirmed the pair and file sizes. The reader checks below have run on synthetic HDF5 fixtures. Validation against the protected orbit 8090 science arrays is pending.
 
-Keep the originals with their adjacent `.particula-provenance/` directory. The following check restores the saved selection, checks both local SHA-256 receipts, and verifies alignment across the entire frame before selecting profile centers inside the requested bounds. The time window selects frames. The geographic bounds select individual profiles within a frame.
+Keep the originals with their adjacent `.particula-provenance/` directory. The following check restores the saved selection and verifies both SHA-256 receipts. For both ESA and JAXA files, the reader compares `HeaderData/FixedProductHeader/File_Name` with the saved product ID. If either file lacks that field or identifies a different processing revision, the reader stops.
+
+The time window selects frames. Within each frame, the reader checks alignment across the full track before selecting profile centers inside the geographic bounds.
 
 ```python
 import json

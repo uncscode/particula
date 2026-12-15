@@ -411,15 +411,28 @@ def test_gportal_originals(pair, frames):
 @pytest.mark.parametrize(
     "missing", ["HeaderData", "HeaderData/FixedProductHeader/File_Name"]
 )
-def test_alternate_names_require_identity(pair, frames, missing):
-    """Refuse to infer identity from an alternate filename or size alone."""
+@pytest.mark.parametrize("explicit_names", [False, True])
+def test_require_identity(pair, frames, missing, explicit_names):
+    """Neither ESA nor alternate filenames can establish product identity."""
     import h5py
 
     names = (pair.extinction.filename, pair.classification.filename)
     with h5py.File(frames / names[0], "r+") as handle:
         del handle[missing]
     with pytest.raises(ValueError, match="Missing EarthCARE product name"):
-        sources.read_earthcare_profiles(pair, frames, filenames=names)
+        sources.read_earthcare_profiles(
+            pair, frames, filenames=names if explicit_names else None
+        )
+
+
+def test_only_fixed_header_identifies_product(pair, frames):
+    """A referenced input filename does not identify the output product."""
+    import h5py
+
+    with h5py.File(frames / pair.extinction.filename, "r+") as handle:
+        handle["HeaderData/VariableProductHeader/Input/File_Name"] = "input.h5"
+    profiles = sources.read_earthcare_profiles(pair, frames)
+    np.testing.assert_array_equal(profiles.indices, [1, 2])
 
 
 @pytest.mark.parametrize("names", [("one.h5",), ("../one.h5", "two.h5")])
