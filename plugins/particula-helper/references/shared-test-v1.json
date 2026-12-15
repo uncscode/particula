@@ -8,7 +8,7 @@
           "attempt": "<attempt>",
           "case": {
             "case_id": "<case_id>",
-            "memory_bytes": 1048576,
+            "memory_bytes": 353370112,
             "output_bytes": 32,
             "parent_sha256": "<parent_sha256>",
             "rows": 1,
@@ -70,7 +70,7 @@
           "particle_population",
           "particle_masses"
         ],
-        "memory_bytes": 2962760,
+        "memory_bytes": 3043016,
         "output_bytes": 26752,
         "pair_steps": 2250000,
         "rows": 11,
@@ -235,7 +235,7 @@
               "particle_population",
               "particle_masses"
             ],
-            "memory_bytes": 2962760,
+            "memory_bytes": 3043016,
             "output_bytes": 26752,
             "pair_steps": 2250000,
             "rows": 11,
@@ -299,7 +299,7 @@
             "particle_population",
             "particle_masses"
           ],
-          "memory_bytes": 2962760,
+          "memory_bytes": 3043016,
           "output_bytes": 26752,
           "pair_steps": 2250000,
           "rows": 11,
@@ -407,7 +407,7 @@
           "particle_population",
           "particle_masses"
         ],
-        "memory_bytes": 2962760,
+        "memory_bytes": 3043016,
         "output_bytes": 26752,
         "pair_steps": 2250000,
         "rows": 11,
@@ -447,7 +447,7 @@
               "particle_population",
               "particle_masses"
             ],
-            "memory_bytes": 2962760,
+            "memory_bytes": 3043016,
             "output_bytes": 26752,
             "pair_steps": 2250000,
             "rows": 11,

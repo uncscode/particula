@@ -3,7 +3,7 @@
 import base64
 import sqlite3
 import time
-from contextlib import closing
+from contextlib import suppress
 from pathlib import Path
 from typing import BinaryIO
 
@@ -24,13 +24,13 @@ from particula.remote._admission.storage import Scope
 from particula.remote._records import ComputeError, digest, exact, name, require
 
 
-def _parent(db, scope, job):
+def _parent(db, scope, job, *, replay=False):
     if job["kind"] != "analysis":
         return None
     ref = job["parent"]
     run = storage.attempt(db, scope, "parent", ref)
     require(
-        run["state"] == "admitted"
+        (run["state"] == "admitted" or (replay and run["state"] == "cancelled"))
         and "history.analysis" in run["outputs"]
         and {"particle_population", "particle_masses", "volume"}
         <= set(run["case"]["fields"])
@@ -45,8 +45,8 @@ def _parent(db, scope, job):
 def _admit(db, scope, endpoint, op, args, current_scope):
     job = args["job"]
     approved = plan(endpoint, scope.owner, job)
-    parent = _parent(db, scope, job)
     if op == "validate":
+        _parent(db, scope, job)
         pending = [
             spec
             for role, spec in sources(job).items()
@@ -63,8 +63,9 @@ def _admit(db, scope, endpoint, op, args, current_scope):
         "stale_plan",
     )
     if op == "begin":
+        _parent(db, scope, job)
         return storage.begin(db, scope.owner, approved, args["role"])
-    require((op == "analyze") == (parent is not None), "Wrong job kind")
+    require((op == "analyze") == (job["kind"] == "analysis"), "Wrong job kind")
     bindings = args["bindings"]
     request = digest([approved["plan_sha256"], bindings])
     require(request == args["request_sha256"], "Request changed", "conflict")
@@ -73,6 +74,9 @@ def _admit(db, scope, endpoint, op, args, current_scope):
         "SELECT request FROM submissions WHERE owner=? AND submission=?", key
     ).fetchone()
     require(not saved or saved["request"] == request, "ID reused", "conflict")
+    # Exact replay reads a retained reservation. It still needs current
+    # grants and the same immutable inputs, but no new use of the parent.
+    parent = _parent(db, scope, job, replay=saved is not None)
     data = storage.snapshot(db, scope, job, bindings)
     if not saved:
         cases = estimate(job, data)
@@ -212,7 +216,7 @@ class RestrictedCommand:
             )
             frame = _frame(stdin)
             op = frame["operation"]
-            with closing(storage.connect(self.database)) as db:
+            with storage.connect(self.database) as db:
                 reply = self._transaction(
                     db, principal, scope, op, frame["args"]
                 )
@@ -234,8 +238,11 @@ class RestrictedCommand:
                 "ok": False,
                 "error": {"code": code, "message": "Command refused"},
             }
-            with closing(storage.connect(self.database)) as db, db:
-                _audit(db, scope, op, code)
+            # A refusal audit may fail for the same reason as the request.
+            # Preserve the original code. Success audits remain transactional.
+            with suppress(sqlite3.Error, OSError):
+                with storage.connect(self.database) as db, db:
+                    _audit(db, scope, op, code)
         stdout.write(_json_bytes(reply) + b"\n")
 
     def _transaction(self, db, principal, scope, op, args):

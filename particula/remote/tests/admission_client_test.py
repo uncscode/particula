@@ -6,6 +6,9 @@ from contextlib import closing
 
 import pytest
 
+from particula.recipes import save_aerosol
+from particula.recipes.tests.brownian_test import _initial
+from particula.recipes.tests.sweep_test import brownian
 from particula.remote import ComputeClient
 from particula.remote._admission import client as fixture
 from particula.remote.tests.conftest import spec
@@ -125,12 +128,118 @@ def test_recover_and_analyze(client, recipe, monkeypatch):
     assert marker["synthetic"] and marker["name"] == "history.analysis"
     history = client.request("outputs", **target)["result"]["files"][0]
     child = child_job(recipe, ref, history)
+    job = json.loads(child.read_text())
+    job["resources"]["memory_mib"] = 336
+    child.write_text(json.dumps(job))
+    assert (
+        client.request("plan", target="shared-test", job=child)["error"]["code"]
+        == "quota"
+    )
+    job["resources"]["memory_mib"] = 337
+    child.write_text(json.dumps(job))
     child_args = _job(client, child)
     assert client.request("upload", **child_args)["ok"]
     assert not client.request("submit", **child_args)["ok"]
     (child_run,) = client.request("analyze", **child_args)["result"]["runs"]
     assert child_run["case"]["parent_sha256"] == history["sha256"]
+    assert child_run["case"]["memory_bytes"] == 337 * 1024**2
     assert child_run["execution"] is False
+    assert client.request("cancel", **target)["ok"]
+    assert client.request("analyze", **child_args)["result"]["runs"] == [
+        child_run
+    ]
+    assert (
+        len(client.request("runs", target="shared-test")["result"]["runs"]) == 2
+    )
+
+
+@pytest.mark.parametrize("submitted", [False, True])
+def test_upload_conflict(client, recipe, submitted, monkeypatch):
+    """Detect a changed plan locally without staging another pair of files."""
+    args = _job(client, recipe)
+    saved = client.request("upload", **args)["result"]
+    if submitted:
+        assert client.request("submit", **args)["ok"]
+    target = {"target": "shared-test"}
+    original = client.request("artifacts", **target)["result"]["artifacts"]
+    assert len(original) == 2
+    job = json.loads(recipe.read_text())
+    job["resources"]["walltime_s"] += 1
+    recipe.write_text(json.dumps(job))
+    changed = _job(client, recipe)
+    assert changed["plan_sha256"] != args["plan_sha256"]
+    transfers = []
+    request = fixture._request
+
+    def record(command, op, **options):
+        transfers.append(op)
+        return request(command, op, **options)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_request", record)
+        assert (
+            client.request("upload", **changed)["error"]["code"] == "conflict"
+        )
+    assert (
+        client.request("artifacts", **target)["result"]["artifacts"] == original
+    )
+    assert not transfers
+    job["resources"]["walltime_s"] -= 1
+    recipe.write_text(json.dumps(job))
+    assert client.request("upload", **args)["result"] == saved
+
+
+@pytest.mark.parametrize("kind", ["recipe", "sweep"])
+def test_gas_name_preflight(client, recipe, kind):
+    """Apply the same public-label policy to combined and standalone inputs."""
+    job = json.loads(recipe.read_text())
+    folder = recipe.parent / "files"
+    aerosol = folder / "initial.aerosol"
+    state = _initial(0.25)
+    state.gas.name[0] = "token_carrier"
+    aerosol.unlink()
+    save_aerosol(state, aerosol)
+    job["inputs"]["aerosol"] = spec(aerosol, "aerosol")
+    if kind == "sweep":
+        source = folder / "simulation.json"
+        source.write_text(json.dumps(brownian()))
+        job.update(kind=kind, recipe=spec(source, kind))
+    recipe.write_text(json.dumps(job))
+    for op in ("plan", "estimate"):
+        reply = client.request(op, target="shared-test", job=recipe)
+        assert reply["error"]["code"] == "invalid"
+    assert not client.root.exists()
+
+
+def test_analysis_digest_preflight(client, recipe):
+    """Metadata can pass while the histogram names a different history."""
+    args = _job(client, recipe)
+    assert client.request("upload", **args)["ok"]
+    (run,) = client.request("submit", **args)["result"]["runs"]
+    ref = {k: run[k] for k in ("run_id", "attempt")}
+    target = {"target": "shared-test"}
+    history = client.request("outputs", **target, **ref)["result"]["files"][0]
+    child = child_job(recipe, ref, history)
+    source = child.parent / "files" / "histogram.json"
+    source.write_text(
+        json.dumps(
+            {**json.loads(source.read_text()), "parent_sha256": "0" * 64}
+        )
+    )
+    job = json.loads(child.read_text())
+    job["recipe"] = spec(source, "analysis")
+    child.write_text(json.dumps(job))
+    proposal = client.request("validate", **target, job=child)["result"]
+    replies = [
+        client.request("plan", **target, job=child),
+        client.request("estimate", **target, job=child),
+        client.request(
+            "upload", **target, job=child, plan_sha256=proposal["plan_sha256"]
+        ),
+    ]
+    products = client.request("artifacts", **target)["result"]["artifacts"]
+    assert ([r["ok"] for r in replies], len(products)) == ([False] * 3, 2)
+    assert all(r["error"]["code"] == "invalid" for r in replies)
 
 
 def test_no_personal_options(client, script):

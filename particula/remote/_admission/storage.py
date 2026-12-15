@@ -5,6 +5,7 @@ import json
 import secrets
 import sqlite3
 import time
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,16 +43,21 @@ class Scope:
         )
 
 
+@contextmanager
 def connect(path: Path):
     """Open a private fixture store. Its identity outlives each SSH command."""
-    db = sqlite3.connect(path, timeout=30)
-    db.row_factory = sqlite3.Row
-    db.executescript("""
+    with closing(sqlite3.connect(path, timeout=30)) as db:
+        db.row_factory = sqlite3.Row
+        db.executescript("""
+        PRAGMA foreign_keys=ON;
         CREATE TABLE IF NOT EXISTS endpoint (name TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS uploads (
           id TEXT PRIMARY KEY, owner TEXT, plan TEXT, role TEXT,
           type TEXT, size INTEGER, hash TEXT, expires INTEGER, data BLOB,
           artifact TEXT UNIQUE, UNIQUE(owner,plan,role));
+        CREATE TABLE IF NOT EXISTS upload_submissions (
+          upload TEXT PRIMARY KEY REFERENCES uploads(id) ON DELETE CASCADE,
+          submission TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS submissions (
           owner TEXT, submission TEXT, request TEXT, body BLOB,
           PRIMARY KEY(owner,submission));
@@ -60,8 +66,8 @@ def connect(path: Path):
           record BLOB, state TEXT);
         CREATE TABLE IF NOT EXISTS audit (
           timestamp INTEGER, owner TEXT, operation TEXT, outcome TEXT);
-    """)
-    return db
+        """)
+        yield db
 
 
 def quota(db, owner, specs, cases):
@@ -88,6 +94,19 @@ def begin(db, owner, approved, role):
     row = db.execute(
         "SELECT * FROM uploads WHERE owner=? AND plan=? AND role=?", key
     ).fetchone()
+    saved = db.execute(
+        "SELECT body FROM submissions WHERE owner=? AND submission=?",
+        (owner, approved["job"]["submission_id"]),
+    ).fetchone()
+    if saved:
+        retained = json.loads(saved["body"])
+        require(
+            approved == retained["plan"]
+            and row is not None
+            and row["artifact"] == retained["bindings"][role],
+            "Changed submission",
+            "conflict",
+        )
     if row:
         return {"upload_id": row["id"], "offset": len(row["data"])}
     quota(db, owner, [spec], 0)
@@ -103,6 +122,10 @@ def begin(db, owner, approved, role):
             int(time.time()) + LIMITS["upload_seconds"],
             b"",
         ),
+    )
+    db.execute(
+        "INSERT INTO upload_submissions VALUES (?,?)",
+        (upload, approved["job"]["submission_id"]),
     )
     return {"upload_id": upload, "offset": 0}
 
@@ -264,6 +287,14 @@ def record_double(db, approved, request, bindings, cases):
             request,
             _json_bytes({"plan": approved, "bindings": bindings}),
         ),
+    )
+    # No unfinished upload can become part of this retained request.
+    # Expire its handles atomically, including transfers awaiting finish.
+    db.execute(
+        """DELETE FROM uploads WHERE owner=? AND artifact IS NULL
+           AND id IN (SELECT upload FROM upload_submissions
+                      WHERE submission=?)""",
+        (owner, key),
     )
     for case in cases:
         run = {

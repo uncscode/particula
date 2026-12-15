@@ -14,9 +14,9 @@ from copy import deepcopy
 
 import pytest
 
-from particula.recipes import save_aerosol
+from particula.recipes import expand_sweep, resolve_simulation, save_aerosol
 from particula.recipes.tests.brownian_test import RECIPE, _initial
-from particula.recipes.tests.isothermal_test import water_box
+from particula.recipes.tests.isothermal_test import WATER, water_box
 from particula.recipes.tests.sweep_test import MATRIX, brownian
 from particula.remote._admission import service, storage
 from particula.remote._admission.service import RestrictedCommand, Scope
@@ -231,6 +231,71 @@ def test_channel_and_wire(command, bundle):
         assert not db.execute("SELECT * FROM uploads").fetchall()
 
 
+def test_unavailable_store(command):
+    """Return one sanitized refusal even when the audit store cannot open."""
+    command.database = command.database / "absent" / "private.sqlite"
+    frame = b'{"schema_version":"1","operation":"capabilities","args":{}}\n'
+    assert wire(command, frame) == {
+        "schema_version": "1",
+        "operation": "capabilities",
+        "ok": False,
+        "error": {"code": "unavailable", "message": "Command refused"},
+    }
+
+
+def test_refusal_audit_failure(command):
+    """Keep the original denial when a connected store rejects audit writes."""
+    call(command, "capabilities")
+    with closing(sqlite3.connect(command.database)) as db, db:
+        db.execute("""CREATE TRIGGER refuse BEFORE INSERT ON audit
+                      BEGIN SELECT RAISE(ABORT, 'private diagnostic'); END""")
+    frame = b'{"schema_version":"1","operation":"runs","args":{}}\n'
+    assert wire(command, frame, "reader") == {
+        "schema_version": "1",
+        "operation": "runs",
+        "ok": False,
+        "error": {"code": "denied", "message": "Command refused"},
+    }
+
+
+def test_failed_audit_rolls_back(command, bundle, monkeypatch):
+    """A failed success audit rolls back even if refusal logging fails too."""
+    approved = approval(command, bundle[0])
+
+    def unavailable(*args):
+        raise sqlite3.OperationalError("private diagnostic")
+
+    monkeypatch.setattr(service, "_audit", unavailable)
+    call(command, "begin", role="recipe", **approved, error="unavailable")
+    with closing(sqlite3.connect(command.database)) as db:
+        assert not db.execute("SELECT * FROM uploads").fetchall()
+        assert db.execute("SELECT operation,outcome FROM audit").fetchall() == [
+            ("validate", "ok")
+        ]
+
+
+def test_failed_initialization_closes_connection(command, monkeypatch):
+    """Close every open handle when schema initialization fails."""
+    opened = []
+    connect = sqlite3.connect
+
+    class BrokenSchema(sqlite3.Connection):
+        def executescript(self, *args):
+            opened.append(self)
+            raise sqlite3.OperationalError("private schema diagnostic")
+
+    monkeypatch.setattr(
+        sqlite3,
+        "connect",
+        lambda *a, **kw: connect(*a, **kw, factory=BrokenSchema),
+    )
+    call(command, "capabilities", error="unavailable")
+    assert opened
+    for db in opened:
+        with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+            db.execute("SELECT 1")
+
+
 def test_partial_transfer(command, bundle, monkeypatch):
     """Resume from acknowledged offsets and expire abandoned partial bytes."""
     job, data = bundle
@@ -291,6 +356,57 @@ def test_partial_transfer(command, bundle, monkeypatch):
         error="input_changed",
     )
     assert len(call(command, "artifacts")["artifacts"]) == 1
+
+
+def test_retained_plan_blocks_begin(command, bundle):
+    """Resume a partial transfer, then reject conflicting plans before quota."""
+    job, data = bundle
+    approved = approval(command, job)
+    start = call(command, "begin", **approved, role="recipe")
+    call(
+        command,
+        "chunk",
+        upload_id=start["upload_id"],
+        offset=0,
+        data=base64.b64encode(RECIPE[:3]).decode(),
+    )
+    request = stage(command, bundle)
+    changed = deepcopy(job)
+    changed["resources"]["walltime_s"] += 1
+    alternate = approval(command, changed)
+    pending = call(command, "begin", **alternate, role="aerosol")
+    ready = call(command, "begin", **alternate, role="recipe")
+    call(
+        command,
+        "chunk",
+        upload_id=ready["upload_id"],
+        offset=0,
+        data=base64.b64encode(RECIPE).decode(),
+    )
+    other = approval(command, changed, "two")
+    foreign = call(command, "begin", "two", **other, role="recipe")
+    call(command, "submit", **request)
+    call(
+        command,
+        "chunk",
+        upload_id=pending["upload_id"],
+        offset=0,
+        data=base64.b64encode(data["aerosol"][:3]).decode(),
+        error="expired",
+    )
+    call(command, "finish", upload_id=ready["upload_id"], error="expired")
+    assert call(command, "begin", "two", **other, role="recipe") == foreign
+    assert send(command, other, "recipe", RECIPE, "two")
+    for role in data:
+        call(command, "begin", **alternate, role=role, error="conflict")
+        assert (
+            send(command, approved, role, data[role])
+            == request["bindings"][role]
+        )
+    with closing(sqlite3.connect(command.database)) as db:
+        assert db.execute(
+            "SELECT count(*),sum(size) FROM uploads WHERE owner='alice'"
+        ).fetchone() == (2, sum(map(len, data.values())))
 
 
 def test_atomic_handoff_and_grants(command, bundle, monkeypatch):
@@ -366,7 +482,8 @@ def test_foreign_binding_and_recheck(command, bundle, monkeypatch):
     """Recheck ownership, grants and stored bytes before handoff."""
     request = stage(command, bundle)
     job, _ = bundle
-    other = bound(approval(command, job, "two"), request["bindings"])
+    approved = approval(command, job, "two")
+    other = bound(approved, request["bindings"])
     call(command, "submit", "two", "denied", **other)
     grant = Scope(
         "bob",
@@ -385,10 +502,21 @@ def test_foreign_binding_and_recheck(command, bundle, monkeypatch):
         call(command, "submit", "two", "input_changed", **other)
     assert not call(command, "runs", "two")["runs"]
     command.principals["two"] = grant
+    # A previously published local artifact must survive admission using
+    # a granted ID, but cannot replace that ID on a retry.
+    published = send(command, approved, "recipe", RECIPE, "two")
+    handle = call(command, "begin", "two", **approved, role="recipe")
     assert call(command, "submit", "two", **other)["runs"][0]["owner"] == "bob"
+    call(command, "begin", "two", "conflict", **approved, role="recipe")
+    assert (
+        call(command, "finish", "two", upload_id=handle["upload_id"])[
+            "artifact_id"
+        ]
+        == published
+    )
     with closing(sqlite3.connect(command.database)) as db, db:
         db.execute(
-            "UPDATE uploads SET data=? WHERE role='recipe'",
+            "UPDATE uploads SET data=? WHERE role='recipe' AND owner='alice'",
             (b"x" * len(RECIPE),),
         )
     call(command, "submit", **request, error="input_changed")
@@ -500,6 +628,49 @@ def test_pair_memory(command, bundle, tmp_path):
     assert not call(command, "runs")["runs"]
 
 
+def test_history_memory(command, bundle, tmp_path):
+    """Charge concurrent history buffers for 901 rows and 1,024 water bins."""
+    job, data = bundle
+    water = water_box()
+    water.particles = _initial(0.25, 1024).particles
+    path = tmp_path / "water"
+    save_aerosol(water, path)
+    config = json.loads(WATER)
+    config["integration"]["steps"] = 900
+    config["observations"]["every_steps"] = 1
+    data.update(recipe=encode(config), aerosol=path.read_bytes())
+    job["inputs"]["aerosol"] = declaration(data["aerosol"], "aerosol")
+    job["recipe"] = declaration(data["recipe"], "simulation")
+    resolved = resolve_simulation(data["recipe"], aerosol=path)
+    expected = 8 * resolved.state_bytes + 5 * resolved.output_bytes
+    assert 70 * 1024**2 < expected <= 71 * 1024**2
+    job["resources"]["memory_mib"] = 64
+    request = stage(command, bundle)
+    call(command, "submit", **request, error="quota")
+    job["resources"]["memory_mib"] = 71
+    accepted = bound(approval(command, job), request["bindings"])
+    (run,) = call(command, "submit", **accepted)["runs"]
+    assert run["case"]["memory_bytes"] == expected
+
+
+def test_replaced_sweep_schedule(command, bundle, tmp_path):
+    """Validate the base structurally and charge only the actual schedules."""
+    job, data = bundle
+    matrix = brownian()
+    matrix["base"]["integration"]["steps"] = 20000
+    matrix["base"]["observations"]["every_steps"] = 1
+    matrix["rows"].append({**matrix["rows"][0], "steps": 50})
+    data["recipe"] = encode(matrix)
+    job.update(kind="sweep", recipe=declaration(data["recipe"], "sweep"))
+    expanded = expand_sweep(data["recipe"], aerosol=tmp_path / "input")
+    runs = call(command, "submit", **stage(command, bundle))["runs"]
+    assert [r["case"]["case_id"] for r in runs] == [
+        case.case_id for case in expanded.cases
+    ]
+    assert [r["case"]["substeps"] for r in runs] == [100, 50]
+    assert [r["case"]["rows"] for r in runs] == [101, 51]
+
+
 def test_aggregate_and_valid_water_sweep(command, bundle, tmp_path):
     """Reserve each case once and reject excessive combined work atomically."""
     job, data = bundle
@@ -569,13 +740,40 @@ def test_parent_binding(command, bundle):
     command.principals["two"] = Scope(
         "bob", grants=frozenset({("parent", run["run_id"])})
     )
+    child["resources"]["memory_mib"] = 336
     request = stage(command, (child, {"recipe": content}), "two")
+    call(command, "analyze", "two", "quota", **request)
+    child["resources"]["memory_mib"] = 337
+    request = bound(approval(command, child, "two"), request["bindings"])
     command.principals["two"] = Scope("bob")
     call(command, "analyze", "two", "denied", **request)
     command.principals["two"] = Scope(
         "bob", grants=frozenset({("parent", run["run_id"])})
     )
-    assert call(command, "analyze", "two", **request)["runs"][0]["synthetic"]
+    admitted = call(command, "analyze", "two", **request)
+    assert admitted["runs"][0]["synthetic"]
+    assert admitted["runs"][0]["case"]["memory_bytes"] == 337 * 1024**2
+    fresh = approval(command, {**child, "submission_id": "fresh"}, "two")
+    call(command, "cancel", **ref)
+    assert call(command, "analyze", "two", **request) == admitted
+    assert call(command, "lookup", "two", submission_id="child") == admitted
+    call(
+        command,
+        "analyze",
+        "two",
+        "input_changed",
+        **bound(fresh, request["bindings"]),
+    )
+    call(
+        command,
+        "analyze",
+        "two",
+        "conflict",
+        **{**request, "request_sha256": "0" * 64},
+    )
+    command.principals["two"] = Scope("bob")
+    call(command, "analyze", "two", "denied", **request)
+    assert len(call(command, "runs", "two")["runs"]) == 1
 
 
 def test_bypass_preflight_and_change_policy(command, bundle, monkeypatch):
