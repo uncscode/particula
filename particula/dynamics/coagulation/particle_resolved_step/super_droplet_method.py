@@ -533,8 +533,10 @@ def _bin_particles(
         ```
     """
     bin_indices = np.digitize(particle_radius, radius_bins, right=True) - 1
-    bin_indices = np.clip(bin_indices, 0, len(radius_bins) - 2)
-    number_in_bins = np.bincount(bin_indices, minlength=len(radius_bins) - 1)
+    # A monodisperse resolved population can have just one kernel node.
+    bin_count = max(1, len(radius_bins) - 1)
+    bin_indices = np.clip(bin_indices, 0, bin_count - 1)
+    number_in_bins = np.bincount(bin_indices, minlength=bin_count)
     return number_in_bins, bin_indices
 
 
