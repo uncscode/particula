@@ -15,10 +15,10 @@ need separate qualification. Start with one inexpensive CPU case.
 Ask the operator for a private Linux directory shared at the same absolute
 path by login and compute nodes, with reliable file locking and atomic
 renames. Confirm retention, available space, purge policy, charging and
-export permission. Use a dedicated store per site and account. Keep the
-directory and both profile copies private. This is a personal account with
-trusted code and no sandbox. Shared access would require an approved mapping
-of each user to an execution identity and allocation account.
+export permission. Prefer a dedicated workstation store per site and account.
+Keep the directory and both profile copies private. This personal account
+runs trusted code without a sandbox. Shared access would require an approved
+mapping of each user to an execution identity and allocation account.
 
 Use the [SSH transport prerequisites](compute-results.md#use-an-existing-ssh-host)
 including verified host keys, a stable login host, approved noninteractive
@@ -26,7 +26,10 @@ SSH alias and rsync on both ends. Respect local authentication rules. If
 these conditions cannot be met, stop. Install matching Particula source and
 the pinned Python environment for isolated `python3 -I` on both node types.
 The login environment must provide `sbatch`, `squeue`, `sacct` and `scancel`,
-including cluster selection, array expansion and job accounting.
+including cluster selection and job accounting. Confirm the installed
+version supports `sbatch --export=NIL`, job-name filtering with `-J` on
+`squeue`, `sacct` and `scancel`, and one row per task with `--array` on
+both query tools. Collapsed task ranges cannot establish identity.
 
 Have the operator prepare a trusted `batch.sh` prologue in the shared
 directory. Start with a shebang and end with a newline. It must set up
@@ -106,7 +109,10 @@ Keep the entire `ROOT/slurm` tree and the remote directory.
 In a fresh terminal, restore the same workstation, OS account, ROOT and
 PROFILE. Inspect `lookup` or `runs` offline even if the submitting shell never
 printed a response. Match the original submission, profile and digests.
-Use the exact RUN and ATTEMPT from the reservation.
+Use the exact RUN and ATTEMPT from the reservation. If several approved
+profiles share ROOT, `runs` lists only the selected profile. Use distinct
+submission and sweep IDs across that store and keep the original ROOT and
+PROFILE together for every subsequent operation.
 
 ```sh
 particula-compute lookup --target slurm --root "$ROOT" --profile "$PROFILE" --submission-id brownian-001
@@ -125,17 +131,26 @@ Compute records the submission window on the login host before calling
 `sbatch`. It checks [squeue](https://slurm.schedmd.com/squeue.html) then
 [sacct](https://slurm.schedmd.com/sacct.html) against that window, cluster,
 user, account, partition, unique name, original ID when known and task index.
-Keep the login and controller clocks synchronized. Missing rows can reflect
-accounting lag. During `accounting_pending`, wait and reconcile again.
+Keep the login and controller clocks synchronized. A saved acknowledgement
+can recover the original job or task ID even if a query fails. The outcome
+remains unknown. If a different ID appears, retain the original and ask
+the operator to investigate before taking further action. Missing rows can
+reflect accounting lag. During `accounting_pending`, wait and reconcile again.
 After the configured grace period or on ambiguity, keep the outcome unknown
 and involve the operator. Never resubmit or cancel by name. A scheduler
 failure or cancellation can leave partial files and charges.
 
 Require `succeeded` and inspect the verified inventory before using results.
 Even a `COMPLETED` row alone cannot establish success. Check execution
-node and observed device, completion, manifest, receipt, hashes and numerical
-agreement with the local reference. For this example, retrieve just the
-summary. Inspect bounded logs only as untrusted data.
+node, CPU and memory capacity, environment, observed device, completion,
+manifest, receipt, hashes and numerical agreement with the local reference.
+For this example, retrieve just the summary. Inspect bounded logs only as
+untrusted data.
+
+If the last status write was interrupted, offline `status` can verify a
+complete local set of pinned accounting, allocation and worker records.
+`reconcile` saves that result without polling again. A partial or conflicting
+set of records cannot establish success.
 
 ```sh
 particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -160,8 +175,9 @@ particula-compute cancel --target slurm --root "$ROOT" --profile "$PROFILE" --ru
 Prepare the [two-case water matrix](worker-compute.md#plan-the-matrix)
 through writing `study/ensemble.json`. Skip worker setup and worker commands.
 Use `max_retries=0` and `max_cpu_seconds=120` for the two 30 s, single-CPU
-cases, allowing one scheduler minute each. Budget separately for archive
-overhead. Review all cases, seeds and totals and retain the sweep digest.
+cases, allowing one scheduler minute each. Positive retry budgets are
+unsupported on Slurm. Budget separately for archive overhead. Review all
+cases, seeds and totals and retain the sweep digest.
 
 ```sh
 particula-compute plan-sweep study/ensemble.json --target slurm --root "$ROOT" --profile "$PROFILE"
@@ -191,6 +207,18 @@ Reconcile and verify each independently. For cancellation JOB must include
 the index, for example `410_0`. Report partial results and unknown cases.
 There are no automatic retries.
 
+A failed or uncertain `pilot` or `extend` submission returns `ok=false`
+and a nonzero CLI exit code. Save the full case report in `result`, including
+reserved IDs. Cases awaiting extension are simply `outstanding`. Reading
+`sweep` reports all cases without submitting work.
+
+If local reservation was interrupted, inspect `sweep` first. With explicit
+approval, repeat the identical `extend` only
+to finish the original local reservations. Compute requires the saved batch,
+pilot and attempt bindings and proof that staging has never begun. Once
+remote contact is possible, `extend` cannot stage or submit that array again.
+Keep the store intact and refer unresolved cases to the site operator.
+
 ## Qualify ARM Cumulus separately
 
 Follow [ARM account instructions](https://docs.arm-hpc.ornl.gov/introduction/index.html#applying-for-an-account)
@@ -198,7 +226,8 @@ to join an approved project or request a new allocation. Complete the OLCF
 account step after approval. Document datastreams, dates, expected bytes,
 CPU preprocessing, GPU work and proposed exports. Confirm staging, access
 and project limits with the operator. The [Cumulus guide](https://docs.arm-hpc.ornl.gov/systems/cumulus_2.html)
-lists A100 and H200 hardware but only one GPU node in the queue summary.
+lists one A100 node and two H200 nodes. Its `gpu` queue lists a maximum of
+one node per job. Neither table establishes availability or project access.
 Discover authorized partitions, GPU types and compatible modules on site.
 Use login nodes for staging and submission, `salloc` for interactive compute
 and batch allocations for processing. Keep raw data on site by default.
@@ -241,6 +270,7 @@ summary = {
     "integrals_m3_sha256": checksum(integral.to_list()),
     "totals_m3_sha256": checksum(total.to_list()),
     "complete_scans": len(times) - integral.null_count(),
+    "valid_total_scans": len(times) - total.null_count(),
     "mean_bin_integral_m3": integral.mean(), "mean_total_m3": total.mean(),
 }
 Path("aps-summary.json").write_text(json.dumps(summary, allow_nan=False))
@@ -250,8 +280,10 @@ Compare file and timestamp hashes, UTC coverage, QC flags, null-preserving
 bin values, aerodynamic diameter bounds in metres and concentrations in
 m⁻³. The hashes are strict reproducibility checks. Investigate differences
 on site, including software versions and floating-point rounding. Compute
-each mean on its own valid scans. The reported total and the complete-bin
-integral differ in the original example. Keep them separate.
+each mean on its own valid scans. Compare `valid_total_scans` for the
+measured total and `complete_scans` for the integral. The two counts can
+differ after QC. The reported total and the complete-bin integral differ
+in the original example. Keep them separate.
 
 With export permission, fetch the small summary by rsync through Compute
 and verify its hash. Use an independently approved Globus transfer and
