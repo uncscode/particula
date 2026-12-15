@@ -35,6 +35,10 @@ to compare two groupings without repeating the simulation. Personal SSH
 and [Colab](../getting-started/colab-compute.md) are experimental.
 Remote access, transfers and spending require separate authorization.
 
+For a [personal worker](../getting-started/worker-compute.md), try “Recover
+my approved matrix and report successful, failed and outstanding cases.
+Check the pilot inventory and timestep sensitivity before any extension.”
+
 ## Choose a science skill
 
 Particula Helper 0.3.14 adds these workflows. Each uses the APIs available in

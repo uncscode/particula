@@ -276,7 +276,7 @@ class ComputeClient:
 
         Args:
             operation: See the supported list returned by 'capabilities'.
-            target: Use 'local' (default), 'ssh' 'worker' (Linux) or
+            target: Use 'local' (default), 'ssh', 'worker' (Linux) or
                 experimental 'colab'.
             **options: Pass job (JSON path) for plan, estimate or submit.
                 Submit also requires plan_sha256 and, for a reviewed private
@@ -302,13 +302,18 @@ class ComputeClient:
                 reservations. Cancel, reconcile and resolve (with reason)
                 require exact IDs. Retry requires the failed IDs, original
                 approval, fresh submission_id and renewed script trust.
+                For a worker matrix pass job to plan-sweep, then job and
+                plan_sha256 to pilot. Inspect sweep by sweep_id. Extend
+                with sweep_id, approved plan_sha256 and the reviewed
+                successful pilot attempt.
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
             error. A failed attempt or final status write error includes
             the reserved attempt reference.
             A rejection before reservation creates no attempt.
-            Submit reports an error for an unknown attempt. Lookup and
+            Foreground submit reports an error for unknown attempts.
+            Worker acceptance confirms queue admission only. Lookup and
             status remain available to inspect the reservation.
         """
         try:

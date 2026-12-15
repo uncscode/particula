@@ -10,7 +10,8 @@ Choose [Brownian coagulation](#run-the-example-offline) or
 [isothermal water transfer](#check-closed-water-transfer). Each runs
 independently offline. You can [expand a sweep](#expand-a-sweep-before-running-cases)
 or [rebin a saved history](#rebin-an-existing-history).
-[Local Compute](local-compute.md) accepts only the Brownian recipe. It
+The [personal worker](worker-compute.md) schedules both recipes on Linux.
+Foreground [Local Compute](local-compute.md) accepts only the Brownian recipe. It
 uses `resolve_simulation(..., required_operation="coagulation.brownian")`
 to reject an unsupported operation before interpreting the aerosol,
 even if the supplied aerosol would also be incompatible.

@@ -68,7 +68,7 @@
     "name": "particula-reaction-discovery"
   },
   {
-    "description": "Plan a personal Particula Compute job offline, submit one approved simulation or child analysis, recover a lost response by ID, verify results and check cleanup. Use for local Compute, foreground SSH or experimental Colab.",
+    "description": "Plan a personal Particula Compute job offline, submit approved simulations, personal ensembles or child analyses, recover a lost response by ID, verify results and check cleanup. Use for local Compute, supervised Linux workers, foreground SSH or experimental Colab.",
     "name": "particula-remote"
   },
   {

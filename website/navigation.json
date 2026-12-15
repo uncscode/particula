@@ -54,6 +54,10 @@
             "slug": "guide/getting-started/local-compute"
           },
           {
+            "label": "Personal worker",
+            "slug": "guide/getting-started/worker-compute"
+          },
+          {
             "label": "Colab Compute",
             "slug": "guide/getting-started/colab-compute"
           },

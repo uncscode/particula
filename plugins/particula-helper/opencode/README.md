@@ -57,6 +57,9 @@ Show the files, costs and limits. Stop before contacting any provider.”
 After a lost reply, ask a new session to use your private handoff and look
 up the submission ID without launching again. See the
 [command examples](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/personal-compute.md).
+For a supervised Linux host, use the
+[worker procedure](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/personal-worker.md)
+to qualify the pilot and recover a bounded ensemble by case ID.
 SSH and Colab are experimental. Installing the plugin grants no access or
 spending authority.
 

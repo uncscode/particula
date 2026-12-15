@@ -10,6 +10,8 @@ available experimentally on an [existing SSH host](#use-an-existing-ssh-host)
 or a [retained Colab session](#use-a-retained-colab-session). Only synthetic
 provider tests cover these operations. Neither target offers a queue,
 detached execution, cancellation or isolation from other account files.
+For supervised jobs on an existing persistent machine, sign in to the host
+and use its [personal worker](worker-compute.md) directly.
 
 ## Prepare two analysis jobs
 

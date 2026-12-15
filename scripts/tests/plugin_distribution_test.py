@@ -483,10 +483,14 @@ def test_skills_relocate_with_their_references(tmp_path):
             resources = (
                 remote if root.parent.name == ".opencode" else root.parent
             )
-            guide = "references/personal-compute.md"
-            assert (resources / guide).read_bytes() == (
-                builder.PLUGIN / guide
-            ).read_bytes()
+            for guide in (
+                "references/personal-compute.md",
+                "references/personal-worker.md",
+                "references/worker-v1.json",
+            ):
+                assert (resources / guide).read_bytes() == (
+                    builder.PLUGIN / guide
+                ).read_bytes()
             assert (remote / "agents/openai.yaml").is_file()
             pending = [root / name / "SKILL.md" for name in builder.SKILLS]
             visited = set()
