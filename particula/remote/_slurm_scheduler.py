@@ -125,6 +125,22 @@ def _pin(folder, batch, job):
         write(path, record)
 
 
+def accepted(folder: Path, batch: dict) -> str | None:
+    """Read an original scheduler acknowledgement even during accounting lag."""
+    path = folder / "accepted.json"
+    if not present(path):
+        return None
+    record = read(path)
+    job = record["job_id"]
+    require(
+        record["batch_sha256"] == digest(batch)
+        and bool(re.fullmatch("[1-9][0-9]*", job)),
+        "Changed scheduler acknowledgement",
+        "identity",
+    )
+    return job
+
+
 def _rows(batch, window, accounting):
     """Query this cluster only, expanding arrays and excluding job steps."""
     p = batch["profile"]
@@ -155,6 +171,7 @@ def _rows(batch, window, accounting):
             "--format=%i|%u|%a|%j|%V|%T|%P",
         )
     rows: dict[str, str] = {}
+    indices = {str(i) for i in range(len(batch["tasks"]))}
     for line in reply.splitlines():
         # squeue %i reports the array parent and explicit index. Its cluster
         # is fixed by --clusters. Accounting includes a separate cluster field.
@@ -172,9 +189,7 @@ def _rows(batch, window, accounting):
             and window["start"] <= epoch <= window["end"]
             and bool(re.fullmatch("[1-9][0-9]*", job))
             and bool(sep) == batch["array"]
-            and (
-                not sep or index in {str(i) for i in range(len(batch["tasks"]))}
-            )
+            and (not sep or index in indices)
             and key not in rows,
             "Uncertain Slurm identity",
             "unknown",
@@ -189,14 +204,28 @@ def inspect(
     """Never infer success from disappearance or cancel a name alone."""
     window = read(folder / "window.json")
     require(
-        window["batch_sha256"] == digest(batch), "Wrong submission", "identity"
+        window["batch_sha256"] == digest(batch)
+        and type(window["start"]) is int
+        and window["end"] == window["start"] + 65,
+        "Wrong submission",
+        "identity",
     )
     queue = _rows(batch, window, False)
     history = _rows(batch, window, True)
     ids = {key.partition("_")[0] for key in queue.keys() | history.keys()}
+    saved = accepted(folder, batch)
+    require(
+        saved is None or known is None or saved == known,
+        "Conflicting scheduler IDs",
+        "identity",
+    )
     if not ids:
         require(cancel is None, "Job unavailable", "unknown")
-        return {"state": "unknown", "scheduler_state": None}
+        return {
+            "state": "unknown",
+            "scheduler_state": None,
+            **({"job_id": saved} if saved else {}),
+        }
     require(len(ids) == 1, "Ambiguous scheduler matches", "unknown")
     job = ids.pop()
     require(known is None or known == job, "Reused job ID", "identity")
@@ -216,7 +245,9 @@ def inspect(
             state = "failed"
     if cancel is not None:
         require(
-            known == job and cancel == key and state in _ACTIVE.values(),
+            known == saved == job
+            and cancel == key
+            and state in _ACTIVE.values(),
             "No unique active job or task",
             "identity",
         )

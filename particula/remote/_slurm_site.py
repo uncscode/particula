@@ -190,6 +190,7 @@ def task(request: dict) -> dict:
 
 
 def _submit(base, folder, batch):
+    _preflight(base, batch["profile"], batch["code_sha256"], 0)
     for row in batch["tasks"]:
         path = _attempt(base, row)
         _plan.bundle(read(path / "request.json")["job"], path / "work", base)
@@ -344,6 +345,13 @@ def execute(folder: Path, checksum: str) -> int:
         "identity",
     )
     job, index = _identity(batch, profile)
+    # An allocation can start before sbatch has printed its ID. Once an
+    # acknowledgement exists the launcher must agree with it as well.
+    require(
+        _slurm_scheduler.accepted(folder, batch) in (None, job),
+        "Wrong scheduler job",
+        "identity",
+    )
     path = _attempt(base, batch["tasks"][index])
     (path / "launch.claim").touch(exist_ok=False)
     runtime = _plan.environment()

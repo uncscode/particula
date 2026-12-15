@@ -138,7 +138,22 @@ def _load(root, profile, key, attempt=None):
         "Changed task binding",
         "identity",
     )
+    if status["job_id"] is not None:
+        task = status["task_id"]
+        expected = status["job_id"]
+        if task is not None:
+            expected = f"{expected}_{task}"
+        require(
+            status["scheduler_id"] == expected, "Changed task ID", "identity"
+        )
     if status["state"] == "succeeded":
+        require(
+            status["accounting_state"] == "COMPLETED"
+            and status["job_id"] is not None
+            and digest(status["execution"]) == status["execution_sha256"],
+            "Missing Slurm completion",
+            "integrity",
+        )
         _ssh._inventory(run, status, path)
     return run, status, path
 
@@ -313,6 +328,7 @@ def _finish(run, status, path, reply):
             "unknown",
         )
     status["execution"] = execution
+    status["execution_sha256"] = digest(execution)
     status.pop("missing_since", None)
     _ssh._complete(run, status, path, records)
 
@@ -404,7 +420,13 @@ def _inspect(root, profile, op, args):
         return _refresh(run, status, path, op, args)
 
     def control(_, action):
-        return _contact(run, status, action)["records"]
+        reply = _contact(run, status, action)
+        require(
+            digest(reply["execution"]) == status["execution_sha256"],
+            "Changed allocation evidence",
+            "integrity",
+        )
+        return reply["records"]
 
     return _ssh._products(run, status, path, op, args, control)
 
@@ -470,10 +492,24 @@ def dispatch(base: Path, operation: str, args: dict) -> dict:
         ),
         "Invalid Slurm arguments",
     )
+    if "attempt" in args:
+        name(args["attempt"])
     if operation == "capabilities":
         return {
             "target": "slurm",
             "supported": list(_REQUIRED),
+            "unsupported": [
+                "upload",
+                "queue",
+                "sessions",
+                "retry",
+                "release",
+                "serve",
+                "drain",
+                "resolve",
+            ],
+            "enforced_limits": ["child_walltime_s", "site_profile_limits"],
+            "advisory": ["confirm_allocation_policy_with_site"],
             "recipe_backends": _plan.BACKENDS.copy(),
             "script_backend": "python",
             "devices": [

@@ -441,8 +441,9 @@ def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
     """Run the documented CPU check on synthetic, QC-masked APS bytes."""
     pytest.importorskip("polars")
     pytest.importorskip("jsonschema")
+    from particula.instruments import read_arm_aerosol
     from particula.instruments.tests.arm_aerosol_test import _write
-    from particula.remote._records import fingerprint, read, write
+    from particula.remote._records import digest, fingerprint, read, write
     from particula.remote.tests.slurm_test import Cluster, ids
 
     source = tmp_path / "aps.nc"
@@ -477,7 +478,20 @@ def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
     evidence = json.loads(summary.read_bytes())
     assert evidence["source_sha256"] == checksum
     assert evidence["utc_us"] == [1704067200000000, 1704067260000000]
+    local = read_arm_aerosol(source)
+    (grid,) = local.grids.values()
     assert evidence["basis"] == "aerodynamic"
+    assert evidence["bounds_m"] == grid["bounds_m"]
+    assert evidence["qc_sha256"] == digest(
+        [local.frame[k].to_list() for k in ("qc_dN_dlogDp", "qc_total_N_conc")]
+    )
+    bins = local.bin_number_concentration().collect()
+    assert evidence["bins_m3_sha256"] == digest(
+        bins["bin_number_concentration"].to_list()
+    )
+    assert evidence["totals_m3_sha256"] == digest(
+        local.frame["total_N_conc"].to_list()
+    )
     assert evidence["complete_scans"] == 1
     assert evidence["mean_total_m3"] == 2e6
     assert evidence["mean_bin_integral_m3"] == pytest.approx(2602059.9913279624)

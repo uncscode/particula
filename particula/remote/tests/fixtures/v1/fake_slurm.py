@@ -1,12 +1,39 @@
 """File-backed synthetic scheduler. Never execute submitted bytes."""
 
 import json
+import pwd
+import shutil
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 root = Path.home()
-tool = Path(sys.argv[0]).name
-args = sys.argv[1:]
+tool, *args = sys.argv[1:]
+options = ["-oBatchMode=yes", "-oStrictHostKeyChecking=yes"]
+if tool == "ssh":
+    if args != [
+        *options,
+        "--",
+        "fixture",
+        "python3 -I -B -m particula.remote._slurm_site",
+    ]:
+        sys.exit(2)
+    from particula.remote import _slurm_site
+
+    with patch.object(
+        pwd, "getpwuid", return_value=SimpleNamespace(pw_name="fixture")
+    ):
+        _slurm_site.main()
+    sys.exit()
+if tool == "rsync":
+    if args[:3] != ["-e", " ".join(["ssh", *options]), "--"]:
+        sys.exit(2)
+    paths = [Path(p.removeprefix("fixture:")) for p in args[3:]]
+    if not all(path.resolve().is_relative_to(root) for path in paths):
+        sys.exit(2)
+    shutil.copyfile(*paths)
+    sys.exit()
 with (root / "calls").open("a") as stream:
     print(json.dumps([tool, *args]), file=stream)
 if "--clusters=example" not in args:
