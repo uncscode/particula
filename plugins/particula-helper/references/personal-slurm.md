@@ -35,8 +35,11 @@ task ID. Keep the single pilot separate. Use that case's exact IDs for the
 remaining commands. Offline status can recover a complete, verified local
 result after an interrupted status write. A `local_io` read fault can
 coincide with expired history, a query outage or purged site records.
-Restore local access and check status again. A fresh conflict blocks reuse
-until verified repair. Keep partial or contradictory evidence unknown.
+Restore local access and check status again. Even if the task directory
+is gone, a fresh scheduler failure can contradict a cached success.
+One changed worker record can block reuse while another is missing.
+Require complete matching evidence to repair a conflict. Never use
+partial evidence to establish success.
 
 ```sh
 particula-compute sweep --target slurm --profile "$PROFILE" --root "$ROOT" --sweep-id "$SWEEP"
@@ -127,6 +130,7 @@ For every submission, check `status_error` on each affected attempt. A
 `local_io` reply can carry a valid scheduler acknowledgement even if the
 local reservation still reads `unknown`. Save all returned IDs, preserve
 queued siblings and reconcile the original attempts after restoring access.
+Retain the acknowledgement even when the affected status is unreadable.
 Do not repeat a submission to repair local status.
 
 A confirmed pre-`sbatch` failure has `started: false` and no scheduler ID.
@@ -157,7 +161,10 @@ matching times using the example bounds in the installed guide. Stop on
 missing evidence, disagreement or insufficient budget.
 
 Obtain separate approval for the remaining uniform cases. Use the successful
-pilot attempt as PILOT and the unchanged sweep digest. Return to recovery.
+pilot attempt as PILOT and the unchanged sweep digest. Compute rechecks
+the saved mapping and pilot evidence through submission. If the pilot
+becomes unknown, keep all IDs and restore the original evidence before
+proceeding. Return to recovery.
 
 ```sh
 particula-compute extend --target slurm --profile "$PROFILE" --root "$ROOT" --sweep-id "$SWEEP" --attempt "$PILOT" --plan-sha256 "$SWEEP_PLAN"
