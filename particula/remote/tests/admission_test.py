@@ -616,6 +616,21 @@ def test_archive_limits(command, bundle, bad):
     assert not call(command, "artifacts")["artifacts"]
 
 
+@pytest.mark.parametrize("kind", ["simulation", "sweep"])
+def test_isothermal_gas_labels(command, bundle, kind):
+    """Apply public-label policy at finish even without the aerosol bytes."""
+    job, _ = bundle
+    document = json.loads(WATER if kind == "simulation" else MATRIX)
+    base = document["base"] if kind == "sweep" else document
+    base["processes"][0]["parameters"]["gas_names"][0] = "token_carrier"
+    data = encode(document)
+    job["recipe"] = declaration(data, kind)
+    if kind == "sweep":
+        job["kind"] = "sweep"
+    send(command, approval(command, job), "recipe", data, error="invalid")
+    assert not call(command, "artifacts")["artifacts"]
+
+
 def test_pair_memory(command, bundle, tmp_path):
     """Exceed memory with dense matrices while staying under the work cap."""
     job, data = bundle
@@ -741,10 +756,12 @@ def test_parent_binding(command, bundle):
         "bob", grants=frozenset({("parent", run["run_id"])})
     )
     child["resources"]["memory_mib"] = 336
-    request = stage(command, (child, {"recipe": content}), "two")
+    request = stage(command, (deepcopy(child), {"recipe": content}), "two")
     call(command, "analyze", "two", "quota", **request)
+    changed = approval(command, request["job"], "two")
     child["resources"]["memory_mib"] = 337
-    request = bound(approval(command, child, "two"), request["bindings"])
+    approved = approval(command, child, "two")
+    request = stage(command, (child, {"recipe": content}), "two")
     command.principals["two"] = Scope("bob")
     call(command, "analyze", "two", "denied", **request)
     command.principals["two"] = Scope(
@@ -755,6 +772,14 @@ def test_parent_binding(command, bundle):
     assert admitted["runs"][0]["case"]["memory_bytes"] == 337 * 1024**2
     fresh = approval(command, {**child, "submission_id": "fresh"}, "two")
     call(command, "cancel", **ref)
+    artifacts = call(command, "artifacts", "two")
+    assert (
+        send(command, approved, "recipe", content, "two")
+        == request["bindings"]["recipe"]
+    )
+    call(command, "begin", "two", "conflict", **changed, role="recipe")
+    call(command, "begin", "two", "input_changed", **fresh, role="recipe")
+    assert call(command, "artifacts", "two") == artifacts
     assert call(command, "analyze", "two", **request) == admitted
     assert call(command, "lookup", "two", submission_id="child") == admitted
     call(
@@ -772,6 +797,7 @@ def test_parent_binding(command, bundle):
         **{**request, "request_sha256": "0" * 64},
     )
     command.principals["two"] = Scope("bob")
+    call(command, "begin", "two", "denied", **approved, role="recipe")
     call(command, "analyze", "two", "denied", **request)
     assert len(call(command, "runs", "two")["runs"]) == 1
 

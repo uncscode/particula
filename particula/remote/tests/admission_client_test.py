@@ -258,13 +258,16 @@ def test_recover_and_analyze(client, recipe, monkeypatch):
     job["resources"]["memory_mib"] = 337
     child.write_text(json.dumps(job))
     child_args = _job(client, child)
-    assert client.request("upload", **child_args)["ok"]
+    child_upload = client.request("upload", **child_args)["result"]
     assert not client.request("submit", **child_args)["ok"]
     (child_run,) = client.request("analyze", **child_args)["result"]["runs"]
     assert child_run["case"]["parent_sha256"] == history["sha256"]
     assert child_run["case"]["memory_bytes"] == 337 * 1024**2
     assert child_run["execution"] is False
     assert client.request("cancel", **target)["ok"]
+    usage = _usage(client)
+    assert client.request("upload", **child_args)["result"] == child_upload
+    assert _usage(client) == usage
     assert client.request("analyze", **child_args)["result"]["runs"] == [
         child_run
     ]
@@ -309,13 +312,17 @@ def test_upload_conflict(client, recipe, submitted, monkeypatch):
 
 
 @pytest.mark.parametrize("kind", ["recipe", "sweep"])
-def test_gas_name_preflight(client, recipe, kind):
-    """Apply the same public-label policy to combined and standalone inputs."""
+@pytest.mark.parametrize("error", ["invalid", "quota"])
+def test_upload_preflight(client, recipe, kind, error, monkeypatch):
+    """Metadata approval cannot stage over-budget or non-public inputs."""
     job = json.loads(recipe.read_text())
     folder = recipe.parent / "files"
     aerosol = folder / "initial.aerosol"
-    state = _initial(0.25)
-    state.gas.name[0] = "token_carrier"
+    state = _initial(0.25, 800 if error == "quota" else 150)
+    if error == "quota":
+        job["resources"]["memory_mib"] = 64
+    else:
+        state.gas.name[0] = "token_carrier"
     aerosol.unlink()
     save_aerosol(state, aerosol)
     job["inputs"]["aerosol"] = spec(aerosol, "aerosol")
@@ -324,10 +331,26 @@ def test_gas_name_preflight(client, recipe, kind):
         source.write_text(json.dumps(brownian()))
         job.update(kind=kind, recipe=spec(source, kind))
     recipe.write_text(json.dumps(job))
+    options = {"target": "shared-test", "job": recipe}
     for op in ("plan", "estimate"):
-        reply = client.request(op, target="shared-test", job=recipe)
-        assert reply["error"]["code"] == "invalid"
+        assert client.request(op, **options)["error"]["code"] == error
     assert not client.root.exists()
+    proposal = client.request("validate", **options)["result"]
+    calls = []
+    request = fixture._request
+
+    def record(command, op, **args):
+        calls.append(op)
+        return request(command, op, **args)
+
+    monkeypatch.setattr(fixture, "_request", record)
+    result = client.request(
+        "upload", **options, plan_sha256=proposal["plan_sha256"]
+    )
+    assert _usage(client) == (0, None)
+    assert not (client.root / "shared-test/client.sqlite").exists()
+    assert not calls
+    assert result["error"]["code"] == error
 
 
 def test_analysis_digest_preflight(client, recipe):

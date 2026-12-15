@@ -62,17 +62,19 @@ def _admit(db, scope, endpoint, op, args, current_scope):
         "Approval changed",
         "stale_plan",
     )
+    key = (scope.owner, job["submission_id"])
+    saved = db.execute(
+        "SELECT request,body FROM submissions WHERE owner=? AND submission=?",
+        key,
+    ).fetchone()
     if op == "begin":
-        _parent(db, scope, job)
-        return storage.begin(db, scope.owner, approved, args["role"])
+        # A retained submission can only reopen its exact finalized binding.
+        _parent(db, scope, job, replay=saved is not None)
+        return storage.begin(db, scope.owner, approved, args["role"], saved)
     require((op == "analyze") == (job["kind"] == "analysis"), "Wrong job kind")
     bindings = args["bindings"]
     request = digest([approved["plan_sha256"], bindings])
     require(request == args["request_sha256"], "Request changed", "conflict")
-    key = (scope.owner, job["submission_id"])
-    saved = db.execute(
-        "SELECT request FROM submissions WHERE owner=? AND submission=?", key
-    ).fetchone()
     require(not saved or saved["request"] == request, "ID reused", "conflict")
     # Exact replay reads a retained reservation. It still needs current
     # grants and the same immutable inputs, but no new use of the parent.
