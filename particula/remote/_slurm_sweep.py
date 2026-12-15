@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from particula.remote import _ensemble, _local, _plan, _slurm
 from particula.remote._colab import _exclusive
 from particula.remote._records import (
+    ComputeError,
     digest,
     directory,
     name,
@@ -214,9 +215,16 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
                         recheck,
                         approval=approval,
                     )
-                except OSError:
-                    return {
-                        **_report(root, plan),
-                        "submission_error": "local_io",
-                    }
+                except (ComputeError, OSError) as error:
+                    report = _report(root, plan)
+                    if isinstance(error, ComputeError):
+                        if not any(
+                            "attempt" in case
+                            for case in report["cases"][start:end]
+                        ):
+                            raise
+                        code = error.code
+                    else:
+                        code = "local_io"
+                    return {**report, "submission_error": code}
             return _report(root, plan)
