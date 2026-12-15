@@ -15,12 +15,17 @@ def test_radius_groups_count_the_same_slots_they_sample():
     (Shima et al., 2009, §5.1.3, https://doi.org/10.1002/qj.441).
     For Particula's right-closed grouping in nm, 5 and 10 occupy the first
     bin with 1. The second contains 18 and 20. Tails use end bins.
+    Identical radii at a single kernel node still form one group.
     """
     radii = 1e-9 * np.array([1, 5, 10, 18, 20, 21, 35])
     edges = 1e-9 * np.array([5, 10, 20, 30])
     counts, groups = droplets._bin_particles(radii, edges)
     np.testing.assert_array_equal(groups, [0, 0, 0, 1, 1, 2, 2])
     np.testing.assert_array_equal(counts, [3, 2, 2])
+
+    counts, groups = droplets._bin_particles(np.full(3, 1e-8), np.array([1e-8]))
+    np.testing.assert_array_equal(groups, [0, 0, 0])
+    np.testing.assert_array_equal(counts, [3])
 
 
 def test_bin_bound_uses_largest_represented_multiplicity():
