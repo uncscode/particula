@@ -218,6 +218,26 @@ def _colab_response(operation: str, result: dict) -> dict:
     }
 
 
+def _slurm_response(operation: str, result: dict) -> dict:
+    """Report the requested submission outcome alongside the whole sweep."""
+    if operation in ("pilot", "extend"):
+        cases = result["cases"]
+        submitted = cases[:1] if operation == "pilot" else cases[1:]
+        code = result.pop("submission_error", None) or next(
+            (row["error"] for row in submitted if row.get("error")), None
+        )
+        if code:
+            return {
+                **_error(
+                    operation,
+                    code,
+                    "Inspect sweep and reconcile the reserved attempts.",
+                ),
+                "result": result,
+            }
+    return _response(operation, result)
+
+
 def _response(operation: str, result: dict) -> dict:
     if "transfer_error" in result:
         return {
@@ -315,7 +335,9 @@ class ComputeClient:
                 attempt. Cancel also requires the exact job_id string
                 (including the array index for a task). Slurm accepts
                 the same plan-sweep, pilot, sweep and extend arguments
-                as the worker. Extend submits one uniform recipe array.
+                as the worker. Set max_retries to zero. Extend submits
+                one uniform recipe array. Runs lists only reservations
+                matching the selected Slurm profile.
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
@@ -323,6 +345,8 @@ class ComputeClient:
             the reserved attempt reference.
             A rejection before reservation creates no attempt.
             Foreground submit reports an error for unknown attempts.
+            Failed or uncertain Slurm pilot and extend submissions return
+            the full case report with their error. Read sweep offline.
             Worker acceptance confirms queue admission only. On a worker
             publication error, result identifies the last confirmed
             reservation. Inspect lookup and sweep before resuming.
@@ -332,7 +356,9 @@ class ComputeClient:
             if target == "slurm":
                 from particula.remote import _slurm
 
-                result = _slurm.dispatch(self.root, operation, options)
+                return _slurm_response(
+                    operation, _slurm.dispatch(self.root, operation, options)
+                )
             elif target == "worker":
                 require(
                     sys.platform == "linux",

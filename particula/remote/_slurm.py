@@ -1,5 +1,6 @@
 """Private Slurm jobs over SSH, with offline recovery by submission ID."""
 
+import os
 import re
 import shutil
 import time
@@ -14,6 +15,7 @@ from particula.remote import (
     _local,
     _plan,
     _results,
+    _slurm_scheduler,
     _slurm_site,
     _ssh,
     _worker_plan,
@@ -119,6 +121,9 @@ def _proposal(root, profile, args):
 
 def _load(root, profile, key, attempt=None):
     run, status, path = _ssh._load(root, key, target="slurm")
+    if profile is None:
+        # Listing validates each stored binding before filtering by profile.
+        profile = _slurm_site.terms(run["profile"])
     require(
         run["profile"] == profile == status["profile"]
         and (attempt is None or run["attempt"] == attempt),
@@ -134,7 +139,11 @@ def _load(root, profile, key, attempt=None):
         and type(index) is int
         and 0 <= index < len(batch["tasks"])
         and batch["tasks"][index] == _slurm_site.task(_ssh._request(run))
-        and status["task_id"] == (index if batch["array"] else None),
+        and (
+            type(status["task_id"]) is int and status["task_id"] == index
+            if batch["array"]
+            else status["task_id"] is None
+        ),
         "Changed task binding",
         "identity",
     )
@@ -146,20 +155,33 @@ def _load(root, profile, key, attempt=None):
         require(
             status["scheduler_id"] == expected, "Changed task ID", "identity"
         )
-    if status["state"] == "succeeded":
-        require(
-            status["accounting_state"] == "COMPLETED"
-            and status["job_id"] is not None
-            and digest(status["execution"]) == status["execution_sha256"],
-            "Missing Slurm completion",
-            "integrity",
-        )
-        _ssh._inventory(run, status, path)
+    if {"completion_sha256", "manifest_sha256"} & status.keys() or status[
+        "state"
+    ] == "succeeded":
+        try:
+            status = _cached(run, status, path)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            RecursionError,
+        ) as error:
+            if status["state"] in _TERMINAL:
+                raise ComputeError(
+                    "integrity", "Invalid Slurm completion"
+                ) from error
+            status.update(
+                state="unknown",
+                phase="unknown",
+                error="unknown",
+                detail="integrity",
+            )
     return run, status, path
 
 
-def _reserve(root, batch, index, run, files):
-    status = {
+def _initial(batch, index, run):
+    return {
         "schema_version": VERSION,
         **_local.reference(run),
         "state": "unknown",
@@ -178,6 +200,10 @@ def _reserve(root, batch, index, run, files):
         "task_id": index if batch["array"] else None,
         "job_id": None,
     }
+
+
+def _reserve(root, batch, index, run, files):
+    status = _initial(batch, index, run)
     key = run["run_id"]
     with TemporaryDirectory(dir=root) as temp:
         pending = Path(temp) / key
@@ -192,8 +218,22 @@ def _reserve(root, batch, index, run, files):
     return status, root / key / "attempts" / run["attempt"]
 
 
+def _pending(root, run):
+    return root / "sweeps" / name(run["sweep_id"]) / "array.pending.json"
+
+
 def _stage(root, batch, requests, reservations, runs):
     profile = batch["profile"]
+    if batch["array"]:
+        # Consume the local-only proof before the first possible SSH call.
+        # Losing the connection from here on must never permit another stage.
+        pending = _pending(root, runs[0])
+        pending.rename(pending.with_name("array.claimed.json"))
+        descriptor = os.open(pending.parent, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
     _send(
         profile,
         "prepare",
@@ -225,11 +265,72 @@ def _bind(status, job):
     status["provider_handles"] = [status["scheduler_id"]]
 
 
-def _submit(root, plans, sources, recheck, *, array=False):
-    """Reserve every task before any transfer or scheduler mutation."""
+def _batch(root, plans, keys, pending, approval, journal):
+    """Pin all attempts before publishing even the first array child."""
+    batches = root / "batches"
+    original = None
+    if journal is not None:
+        label = name(journal["name"])
+        original = read(batches / (label + ".json"))
+        require(
+            journal["approval"] == approval
+            and journal["batch_sha256"] == digest(original)
+            and len(original["tasks"]) == len(keys),
+            "Changed array reservation",
+            "identity",
+        )
+        attempts = [name(row["attempt"]) for row in original["tasks"]]
+    else:
+        label = "pc-" + uuid4().hex
+        attempts = [uuid4().hex for _ in keys]
+    runs = [
+        {**plan, "run_id": key, "attempt": attempt}
+        for plan, key, attempt in zip(plans, keys, attempts, strict=True)
+    ]
+    requests = [_ssh._request(run) for run in runs]
+    batch = {
+        "schema_version": VERSION,
+        "profile": plans[0]["profile"],
+        "name": label,
+        "tasks": [_slurm_site.task(request) for request in requests],
+        "resources": plans[0]["job"]["resources"],
+        "array": pending is not None,
+        "code_sha256": plans[0]["code_sha256"],
+    }
+    if original is not None:
+        require(digest(batch) == digest(original), "Changed array", "identity")
+    else:
+        batches.mkdir(exist_ok=True)
+        write(batches / (label + ".json"), batch)
+        if pending is not None:
+            write(
+                pending,
+                {
+                    "approval": approval,
+                    "name": label,
+                    "batch_sha256": digest(batch),
+                },
+            )
+    return runs, requests, batch
+
+
+def _submit(root, plans, sources, recheck, *, approval=None):
+    """Reserve every task under the store lock before any remote contact."""
     profile = plans[0]["profile"]
     keys = [_local.run_id(plan["job"]["submission_id"]) for plan in plans]
-    if any(present(root / key) for key in keys):
+    existing = [present(root / key) for key in keys]
+    pending = _pending(root, plans[0]) if approval is not None else None
+    claimed = pending is not None and present(
+        pending.with_name("array.claimed.json")
+    )
+    journal = (
+        read(pending) if pending is not None and present(pending) else None
+    )
+    require(not (journal and claimed), "Conflicting array records", "identity")
+    if journal is None and (any(existing) or claimed):
+        require(
+            all(existing), "Incomplete array without local proof", "conflict"
+        )
         saved = [_load(root, profile, key) for key in keys]
         require(
             all(
@@ -240,25 +341,36 @@ def _submit(root, plans, sources, recheck, *, array=False):
             "conflict",
         )
         return [status for _, status, _ in saved]
-    runs = [
-        {**plan, "run_id": key, "attempt": uuid4().hex}
-        for plan, key in zip(plans, keys, strict=True)
-    ]
-    requests = [_ssh._request(run) for run in runs]
-    batch = {
-        "schema_version": VERSION,
-        "profile": profile,
-        "name": "pc-" + uuid4().hex,
-        "tasks": [_slurm_site.task(request) for request in requests],
-        "resources": plans[0]["job"]["resources"],
-        "array": array,
-        "code_sha256": plans[0]["code_sha256"],
-    }
-    (root / "batches").mkdir(exist_ok=True)
-    write(root / "batches" / (batch["name"] + ".json"), batch)
-    reservations = [
-        _reserve(root, batch, i, run, sources[i]) for i, run in enumerate(runs)
-    ]
+
+    runs, requests, batch = _batch(
+        root, plans, keys, pending, approval, journal
+    )
+    reservations = []
+    for i, run in enumerate(runs):
+        if existing[i]:
+            saved_run, status, path = _load(root, profile, keys[i])
+            require(
+                saved_run == run and status == _initial(batch, i, run),
+                "Array task already advanced",
+                "conflict",
+            )
+            _plan.bundle(run["job"], path / "work", root)
+            reservations.append((status, path))
+        else:
+            reservations.append(_reserve(root, batch, i, run, sources[i]))
+    if pending is not None:
+        recheck()
+        require(
+            read(pending)
+            == {
+                "schema_version": VERSION,
+                "approval": approval,
+                "name": batch["name"],
+                "batch_sha256": digest(batch),
+            },
+            "Changed array reservation",
+            "identity",
+        )
     entered = False
     try:
         _stage(root, batch, requests, reservations, runs)
@@ -272,6 +384,8 @@ def _submit(root, plans, sources, recheck, *, array=False):
             status.update(state="queued", phase="submitted", error=None)
             write(path / "status.json", status)
     except (ValueError, OSError, KeyError, TypeError, RecursionError) as error:
+        if pending is not None and present(pending):
+            raise
         code = error.code if isinstance(error, ComputeError) else "unknown"
         for status, path in reservations:
             if entered:
@@ -297,54 +411,136 @@ def _contact(run, status, action, cancel=None):
     )
 
 
-def _finish(run, status, path, reply):
-    execution = reply["execution"]
+def _execution(run, status, execution, *, rejected=False):
+    """Validate the actual allocation, including when reopening local proof."""
+    profile = run["profile"]
+    job = status["job_id"]
+    expected = {
+        "index": status["index"],
+        "job_id": job,
+        "batch_sha256": status["batch_sha256"],
+    }
     require(
-        execution["allocation"]
-        == {
-            "index": status["index"],
-            "job_id": status["job_id"],
-            "batch_sha256": status["batch_sha256"],
-        },
+        isinstance(job, str)
+        and bool(re.fullmatch("[1-9][0-9]*", job))
+        and isinstance(execution, dict)
+        and digest(execution.get("allocation")) == digest(expected)
+        and (
+            "execution_sha256" not in status
+            or status["execution_sha256"] == digest(execution)
+        ),
         "Wrong allocation",
-        "identity",
+        "integrity",
     )
+    if rejected:
+        # A refusal can itself be caused by insufficient resources or drift.
+        return
+    env = execution.get("environment")
+    observed = execution.get("observed")
+    limits = run["job"]["resources"]
+    require(
+        isinstance(execution.get("node"), str)
+        and execution["node"].strip()
+        and isinstance(env, dict)
+        and isinstance(observed, dict)
+        and env.get("code_sha256") == run["code_sha256"]
+        and env.get("versions") == profile["versions"]
+        and env.get("system") == observed.get("system") == "Linux"
+        and isinstance(env.get("architecture"), str)
+        and env["architecture"].strip()
+        and env["architecture"] == observed.get("architecture")
+        and isinstance(env.get("executable"), str)
+        and Path(env["executable"]).is_absolute()
+        and observed.get("python") == profile["versions"]["python"]
+        and isinstance(observed.get("abi"), str)
+        and observed["abi"].strip()
+        and all(
+            type(observed.get(k)) is int and observed[k] >= limits[k]
+            for k in ("cpus", "memory_mib")
+        )
+        and "gpu" in observed
+        and observed["gpu"]
+        == (None if profile["device"] == "CPU" else profile["device"])
+        and status["device"] == profile["device"]
+        and status["backend"] == run["backend"],
+        "Unexpected allocation evidence",
+        "integrity",
+    )
+
+
+def _outcome(status, succeeded):
+    final = status.get("accounting_state")
+    require(
+        status.get("scheduler_state") == final
+        and (
+            final == "COMPLETED"
+            if succeeded
+            else final in _slurm_scheduler._FAILED
+        ),
+        "Contradictory Slurm completion",
+        "integrity",
+    )
+
+
+def _cached(run, status, path):
+    """Recover only a pinned terminal reply, without writing or polling."""
+    require(
+        "execution_sha256" in status and "completion_sha256" in status,
+        "Missing completion pins",
+        "integrity",
+    )
+    _execution(run, status, status["execution"])
+    checked = _ssh._terminal(run, status, path)
+    succeeded = checked["state"] == "succeeded"
+    _outcome(status, succeeded)
+    require(
+        (status["state"] not in _TERMINAL or status == checked)
+        and (not succeeded or "manifest_sha256" in status)
+        and succeeded == (checked["exit_status"] == 0)
+        and status.get("started") is not False,
+        "Changed completion",
+        "integrity",
+    )
+    return checked
+
+
+def _finish(run, status, path, reply):
     records = reply["records"]
-    if "rejected.json" not in records:
-        require(
-            execution["environment"]["code_sha256"] == run["code_sha256"]
-            and execution["environment"]["versions"]
-            == run["profile"]["versions"]
-            and (execution["observed"]["gpu"] or "CPU")
-            == run["profile"]["device"],
-            "Unexpected execution environment",
-            "identity",
-        )
-    if reply["state"] == "failed":
-        require(
-            "rejected.json" in records
-            or records["completion.json"]["exit_status"] != 0,
-            "Contradictory completion",
-            "unknown",
-        )
+    rejected = "rejected.json" in records
+    execution = reply["execution"]
+    _execution(run, status, execution, rejected=rejected)
+    succeeded = not rejected and records["completion.json"]["exit_status"] == 0
+    _outcome(status, succeeded)
+    require(
+        (reply["state"] == "completed") == succeeded
+        and (not succeeded or not records["completion.json"]["timeout"]),
+        "Contradictory completion",
+        "unknown",
+    )
     status["execution"] = execution
     status["execution_sha256"] = digest(execution)
     status.pop("missing_since", None)
     _ssh._complete(run, status, path, records)
 
 
+def _settle(run, status, path):
+    """Persist a recovered outcome before any optional log refresh."""
+    if read(path / "status.json")["state"] not in _TERMINAL:
+        write(path / "status.json", status)
+        return status
+    if "completion_sha256" in status and not present(path / "diagnostics.json"):
+        try:
+            logs = _contact(run, status, "inspect")["records"]
+        except (OSError, ValueError, KeyError):
+            return status
+        _ssh._save_diagnostics(run, status, path, logs)
+    return status
+
+
 def _refresh(run, status, path, op, args):
     if status["state"] in _TERMINAL:
         require(op != "cancel", "Already finished", "unavailable")
-        if "completion_sha256" in status and not present(
-            path / "diagnostics.json"
-        ):
-            try:
-                logs = _contact(run, status, "inspect")["records"]
-            except (OSError, ValueError, KeyError):
-                return status
-            _ssh._save_diagnostics(run, status, path, logs)
-        return status
+        return _settle(run, status, path)
     if op == "cancel":
         require(
             status["job_id"] and args["job_id"] == status["scheduler_id"],
@@ -360,6 +556,11 @@ def _refresh(run, status, path, op, args):
         status.update(
             scheduler_state=reply["scheduler_state"],
             accounting_state=reply.get("accounting_state"),
+        )
+        require(
+            reply.get("detail") != "identity",
+            "Conflicting scheduler IDs",
+            "identity",
         )
         state = reply["state"]
         if state == "completed" or "records" in reply:
@@ -385,6 +586,19 @@ def _refresh(run, status, path, op, args):
                 error="scheduler" if state in _TERMINAL else None,
             )
     except ComputeError as error:
+        if error.code == "identity":
+            # Caller-supplied IDs were checked before contact. A conflict
+            # from the site invalidates any last-known active state.
+            status.update(
+                state="unknown",
+                phase="unknown",
+                error="identity",
+                detail="identity",
+                scheduler_state=None,
+                accounting_state=None,
+            )
+            write(path / "status.json", status)
+            raise
         if op == "cancel" or error.code not in (
             "unknown",
             "transport",
@@ -402,8 +616,10 @@ def _inspect(root, profile, op, args):
     if op == "runs":
         return {
             "runs": [
-                _load(root, profile, p.name)[1]
+                status
                 for p in sorted(run_entries(root))
+                if (status := _load(root, None, p.name)[1])["profile"]
+                == profile
             ]
             if present(root)
             else []
@@ -417,6 +633,9 @@ def _inspect(root, profile, op, args):
     if op in ("lookup", "status"):
         return status
     if op in ("reconcile", "cancel"):
+        if status["task_id"] is not None and present(_pending(root, run)):
+            require(op != "cancel", "No confirmed scheduler ID", "identity")
+            return status
         return _refresh(run, status, path, op, args)
 
     def control(_, action):

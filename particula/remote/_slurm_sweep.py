@@ -26,6 +26,9 @@ def _preview(root, profile, job, files, staging):
         "Expected CPU recipe cases",
         "unsupported",
     )
+    retries = job["limits"]["max_retries"]
+    require(type(retries) is int and retries >= 0, "Invalid retry budget")
+    require(retries == 0, "Slurm does not retry tasks", "unsupported")
     sweep, totals = _ensemble._expand(job, matrix, aerosol, profile)
     require(
         len(sweep.cases) - 1 <= profile["max_tasks"],
@@ -188,7 +191,7 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
         with _exclusive(root):
             if op == "pilot":
                 _save(root, profile, plan, files)
-                _slurm._submit(root, plans[:1], sources[:1], recheck)
+                start, end, approval = 0, 1, None
             else:
                 pilot = _report(root, plan)["cases"][0]
                 require(
@@ -197,8 +200,23 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
                     "Review the successful pilot first",
                     "unavailable",
                 )
-                if len(plans) > 1:
+                start, end = 1, len(plans)
+                approval = {
+                    "plan_sha256": plan["plan_sha256"],
+                    "pilot": pilot["attempt"],
+                }
+            if start < end:
+                try:
                     _slurm._submit(
-                        root, plans[1:], sources[1:], recheck, array=True
+                        root,
+                        plans[start:end],
+                        sources[start:end],
+                        recheck,
+                        approval=approval,
                     )
+                except OSError:
+                    return {
+                        **_report(root, plan),
+                        "submission_error": "local_io",
+                    }
             return _report(root, plan)
