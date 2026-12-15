@@ -132,6 +132,15 @@ def _until(test):
         time.sleep(0.05)
 
 
+def _group_gone(pgid):
+    # A zombie can remain in the group until its new parent reaps it.
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
 def test_restart_cancel(request_worker, client, script):
     """Adopt one live process and cancel its group with partial logs."""
     api = request_worker
@@ -190,8 +199,10 @@ def test_orphan(request_worker, client, script):
         os.kill(pid, signal.SIGKILL)
     finally:
         os.waitpid(pid, 0)
-    assert api("reconcile", **key)["state"] == "unknown"
+    orphan = api("reconcile", **key)
+    assert orphan["state"] == "unknown"
     api("resolve", **key, reason="operator", error="busy")
+    _until(lambda: _group_gone(orphan["pgid"]))
     _until(lambda: _supervisor.empty(pid))
     row = api("resolve", **key, reason="observed-exit")
     assert (
@@ -390,3 +401,214 @@ def test_changed_receipt(request_worker, client, script):
     write(folder / "receipt.json", status)
     assert api("reconcile", **key)["state"] == "unknown"
     api("fetch", **key, error="unavailable")
+
+
+@pytest.mark.parametrize("blocked", ["exit.json", "receipt.json", "result.txt"])
+def test_unreadable_proof(request_worker, client, script, monkeypatch, blocked):
+    """A temporary read error must never authorize repeating a success."""
+    from pathlib import Path
+
+    api = request_worker
+    key, pid = _start(api, script, client)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+    path = plans.folder(client.root / "worker", key)
+    assert read(path / "exit.json")["exit_status"] == 0
+    assert read(path / "receipt.json")["exit_status"] == 0
+    original = Path.open
+
+    def deny(self, *args, **kwargs):
+        if self.name == blocked:
+            raise PermissionError("temporarily inaccessible")
+        return original(self, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", deny)
+        assert api("reconcile", **key)["state"] == "unknown"
+        row = api("resolve", **key, reason="observed-exit")
+        assert row["state"] == "unknown" and row["resolution"] is None
+    assert api("reconcile", **key)["state"] == "succeeded"
+    api(
+        "retry",
+        **key,
+        submission_id="repeat",
+        trust_script=True,
+        plan_sha256=row["plan_sha256"],
+        error="conflict",
+    )
+    assert len(api("runs")["attempts"]) == 1
+
+
+def test_committed_reference(request_worker, client, script, monkeypatch):
+    """A full disk after commit still leaves one discoverable reservation."""
+    api = request_worker
+    plan = api("plan", job=script)
+
+    def full(*args):
+        raise OSError(28, "private path")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(plans, "publish_run", full)
+        reply = client.request(
+            "submit",
+            target="worker",
+            job=script,
+            profile=script.parent / "worker.json",
+            trust_script=True,
+            plan_sha256=plan["plan_sha256"],
+        )
+    assert reply["error"]["code"] == "local_io"
+    assert "lookup" in reply["error"]["message"] and "private path" not in str(
+        reply
+    )
+    ref = reply["result"]
+    row = api("lookup", submission_id=ref["submission_id"])
+    assert ids(row) == ids(ref) and row["state"] == "queued"
+    api("drain")
+    assert api("status", **ids(ref))["state"] == "succeeded"
+    assert len(api("runs")["attempts"]) == 1
+
+
+def test_orphan_handoff(request_worker, client, script, monkeypatch):
+    """A live same-group successor can be invisible to one /proc scan."""
+    from pathlib import Path
+
+    api = request_worker
+    change(
+        script,
+        """import os, time
+from pathlib import Path
+print("leader", os.getpid(), flush=True)
+deadline = time.monotonic() + 12
+while not Path("handoff").exists() and time.monotonic() < deadline:
+    time.sleep(0.01)
+if os.fork():
+    os._exit(0)
+print("successor", os.getpgrp(), flush=True)
+while not Path("done").exists() and time.monotonic() < deadline:
+    time.sleep(0.01)
+""",
+    )
+    key, pid = _start(api, script, client)
+    path = plans.folder(client.root / "worker", key) / "work"
+    try:
+        _until(lambda: "leader" in api("logs", **key)["tail"])
+        group = int(api("logs", **key)["tail"].split()[-1])
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+        assert api("reconcile", **key)["state"] == "unknown"
+        original = Path.iterdir
+
+        def snapshot(self):
+            entries = list(original(self))
+            if self == Path("/proc") and not (path / "handoff").exists():
+                (path / "handoff").touch()
+                _until(
+                    lambda: f"successor {group}" in api("logs", **key)["tail"]
+                )
+                _until(lambda: (_supervisor.process(group) or ("Z",))[0] == "Z")
+            return iter(entries)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "iterdir", snapshot)
+            api("resolve", **key, reason="snapshot", error="busy")
+        assert not _supervisor.empty(pid)
+        held = api("queue")["attempts"][0]
+        assert held["state"] == "unknown" and held["pgid"] == group
+    finally:
+        (path / "done").touch()
+        (path / "handoff").touch()
+        _until(lambda: _supervisor.empty(pid))
+    _until(lambda: _group_gone(group))
+    assert (
+        api("resolve", **key, reason="gone")["failure"] == "operator_resolved"
+    )
+
+
+def test_launch_gate(request_worker, script, client, monkeypatch):
+    """A supervisor lost before recording the group cannot leave running work."""
+    api = request_worker
+    original = _supervisor.command
+
+    def interrupt(action, *args):
+        result = original(action, *args)
+        if action == "supervise":
+            result[4] = result[4].replace(
+                "_supervisor.supervise(",
+                "_supervisor._release_child = lambda *args: os._exit(42)\n"
+                "_supervisor.supervise(",
+            )
+        return result
+
+    monkeypatch.setattr(_supervisor, "command", interrupt)
+    key, pid = _start(api, script, client)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 42
+    _until(lambda: _supervisor.empty(pid))
+    row = api("reconcile", **key)
+    assert row["pgid"] is None and row["state"] == "unknown"
+    assert api("logs", **key)["tail"] == ""
+    assert not (
+        plans.folder(client.root / "worker", key) / "device.json"
+    ).exists()
+    assert api("resolve", **key, reason="gone")["state"] == "failed"
+
+
+def test_late_cancel(request_worker, client, script):
+    """A late cancel records intent without hiding a completed result."""
+    api = request_worker
+    key, pid = _start(api, script, client)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+    folder = plans.folder(client.root / "worker", key)
+    assert read(folder / "exit.json")["receipt_sha256"]
+    assert api("cancel", **key)["cancel_requested"]
+    row = api("reconcile", **key)
+    assert row["state"] == "succeeded" and row["cancel_requested"]
+    assert api("outputs", **key)["receipt"]["exit_status"] == 0
+    assert api("fetch", **key)["verified"] == ["result.txt"]
+    api(
+        "retry",
+        **key,
+        submission_id="again",
+        trust_script=True,
+        plan_sha256=row["plan_sha256"],
+        error="conflict",
+    )
+
+
+def test_process_visibility(monkeypatch):
+    """Foreign stat restrictions cannot obscure a potentially relevant PID."""
+    from pathlib import Path
+
+    me = os.getpid()
+    session = os.getsid(me)
+    original = _supervisor.process
+
+    def restricted(pid):
+        if pid == me:
+            raise PermissionError
+        return original(pid)
+
+    monkeypatch.setattr(_supervisor, "process", restricted)
+    monkeypatch.setattr(Path, "iterdir", lambda _: iter([Path(f"/proc/{me}")]))
+    assert _supervisor.empty(session + 1)
+    assert not _supervisor.empty(session)
+    monkeypatch.setattr(os, "getsid", restricted)
+    assert not _supervisor.empty(session + 1)
+
+
+def test_worker_persist(request_worker, script, tmp_path, client):
+    """Archive a verified copy but fetch only from the worker workspace."""
+    api = request_worker
+    key = ids(submit(api, script))
+    api("drain")
+    store = tmp_path / "archive"
+    store.mkdir()
+    result = api("persist", **key, to=store, only=["result.txt"])
+    assert result["verified"] == ["result.txt"]
+    assert result["locations"][0]["durable"]["store"] == str(store)
+    saved = store / key["run_id"] / key["attempt"] / "result.txt"
+    api("fetch", **key, from_store=store, error="invalid")
+    assert api("fetch", **key, only=["result.txt"])["verified"] == [
+        "result.txt"
+    ]
+    copy = client.root / "worker" / key["run_id"] / "copies" / key["attempt"]
+    assert (copy / "result.txt").read_bytes() == saved.read_bytes()

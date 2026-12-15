@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from particula.recipes.analysis import _REQUIRED as _HISTOGRAM_FIELDS
 from particula.recipes.analysis import _request
 from particula.recipes.registry import ISOTHERMAL
 from particula.remote import _analysis, _evidence, _plan, _queue
@@ -69,7 +70,14 @@ def parent_binding(db, root: Path, run_id: str, attempt: str) -> dict:
     row = _queue.get(db, run_id, attempt)
     run = stored(root, row)
     require(run["job"]["kind"] == "recipe", "Expected a simulation parent")
-    return _analysis.binding(run, verify(root, row))
+    binding = _analysis.binding(run, verify(root, row))
+    # Verification compared these exact fields and times to the archive.
+    observations = run["resolved"]["observations"]
+    return {
+        **binding,
+        "fields": observations["fields"],
+        "rows": len(observations["times_s"]),
+    }
 
 
 def capacity(resources: dict, profile: dict) -> None:
@@ -111,6 +119,11 @@ def _analysis_job(job: dict, parent: dict) -> dict:
         request["parent_sha256"] == archive["sha256"],
         "Wrong parent archive",
         "integrity",
+    )
+    require(
+        set(_HISTOGRAM_FIELDS) <= set(parent["fields"])
+        and request["time_row"] < parent["rows"],
+        "Histogram requires raw counts, masses, volume and a recorded row",
     )
     return {
         "resolved": request,

@@ -61,9 +61,12 @@ def _submit(root, op, args, profile):
     if op in ("plan", "estimate"):
         return plan
     _approval(plan, args)
-    with _queue.connect(root, profile, create=True) as db:
+    with (
+        _queue.admissions() as reserve,
+        _queue.connect(root, profile, create=True) as db,
+    ):
         plans.stage(root, files, plan)
-        row = _queue.admit(db, plan)
+        row = reserve(db, plan)
         plans.publish_run(root, plan, row)
         return _queue.describe(db, row, profile)
 

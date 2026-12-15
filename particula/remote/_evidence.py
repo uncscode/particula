@@ -198,6 +198,10 @@ def _water_inventory(run, arrays):
     vapor = arrays["gas_concentration"][:, 0, index] * arrays["volume"][:, 0]
     counts = arrays["particle_population"][:, 0]
     masses = arrays["particle_masses"][:, 0, :, 0]
+    require(
+        not np.any((counts[0] > 0) & (masses[:-1] == 0)),
+        "Populated water bin depleted before the final row",
+    )
     total = vapor + np.sum(counts * masses, axis=1)
     require(
         bool(
@@ -303,6 +307,20 @@ def _verify_histogram(run, attempt):
     )
 
 
+def verify_science(run: dict, attempt: Path) -> None:
+    """Check the history or derived product before certifying success."""
+    work = attempt / "work"
+    if run["job"]["kind"] == "recipe":
+        result = summary(run, work)
+        if "summary.json" in run["job"]["outputs"]:
+            require(
+                digest(read(work / "summary.json")) == digest(result),
+                "Wrong summary",
+            )
+    if run["job"]["kind"] == "analysis":
+        _verify_histogram(run, attempt)
+
+
 def verify(run: dict, attempt: Path) -> dict:
     """Recheck the closed outputs and every required success field."""
     try:
@@ -317,15 +335,7 @@ def verify(run: dict, attempt: Path) -> dict:
             == digest(receipt(run, attempt)),
             "Wrong receipt",
         )
-        if run["job"]["kind"] == "recipe":
-            result = summary(run, work)
-            if "summary.json" in run["job"]["outputs"]:
-                require(
-                    digest(read(work / "summary.json")) == digest(result),
-                    "Wrong summary",
-                )
-        if run["job"]["kind"] == "analysis":
-            _verify_histogram(run, attempt)
+        verify_science(run, attempt)
         return expected
     except (
         ValueError,

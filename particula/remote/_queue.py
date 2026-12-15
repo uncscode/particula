@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from particula.remote._plan import check_store, identity
 from particula.remote._records import (
+    AdmissionError,
     ComputeError,
     digest,
     directory,
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS jobs (
  cpus INTEGER, memory_mib INTEGER, walltime_s INTEGER, backend TEXT,
  state TEXT, submitted REAL, claimed REAL, finished REAL, heartbeat REAL,
  supervisor TEXT UNIQUE, boot TEXT, pid INTEGER, generation INTEGER,
+ pgid INTEGER,
  gpu TEXT, device TEXT, cancel_requested REAL, exit_status INTEGER,
  failure TEXT, receipt_sha256 TEXT, resolution TEXT,
  UNIQUE(endpoint,owner,submission_id)
@@ -289,6 +291,27 @@ def admit(
             ),
         )
         return lookup(db, key)
+
+
+@contextmanager
+def admissions():
+    """Retain the last confirmed commit across publication and cleanup."""
+    last = None
+
+    def reserve(db, plan):
+        nonlocal last
+        last = admit(db, plan)
+        return last
+
+    try:
+        yield reserve
+    except (OSError, ValueError, KeyError, TypeError, ArithmeticError) as error:
+        if last is None:
+            raise
+        code = "local_io" if isinstance(error, OSError) else "invalid"
+        if isinstance(error, ComputeError):
+            code = error.code
+        raise AdmissionError(code, last) from error
 
 
 def boot() -> str:
