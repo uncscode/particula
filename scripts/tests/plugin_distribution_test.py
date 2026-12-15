@@ -486,6 +486,7 @@ def test_skills_relocate_with_their_references(tmp_path):
             for guide in (
                 "references/personal-compute.md",
                 "references/personal-worker.md",
+                "references/personal-slurm.md",
                 "references/worker-v1.json",
             ):
                 assert (resources / guide).read_bytes() == (

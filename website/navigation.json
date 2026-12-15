@@ -58,6 +58,10 @@
             "slug": "guide/getting-started/worker-compute"
           },
           {
+            "label": "Slurm and ARM Cumulus",
+            "slug": "guide/getting-started/slurm-compute"
+          },
+          {
             "label": "Colab Compute",
             "slug": "guide/getting-started/colab-compute"
           },

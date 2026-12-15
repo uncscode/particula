@@ -1,6 +1,6 @@
 ---
 name: particula-remote
-description: "Plan a personal Particula Compute job offline, submit approved simulations, personal ensembles or child analyses, recover a lost response by ID, verify results and check cleanup. Use for local Compute, supervised Linux workers, foreground SSH or experimental Colab."
+description: "Plan a personal Particula Compute job offline, submit approved simulations, personal ensembles or child analyses, recover a lost response by ID, verify results and check cleanup. Use for local Compute, supervised Linux workers, Slurm arrays, foreground SSH or experimental Colab."
 ---
 
 # Run or recover a personal study
@@ -15,6 +15,15 @@ Compute owns the reservation in `compute-run.json`. Keep all records private.
 for each step. Work in the selected project and environment. If you cannot
 read its files or run its CLI, report that limit and provide the next check.
 Do not install, upgrade, authenticate or contact a provider implicitly.
+
+## Private Slurm site
+
+Use the [Slurm procedure](../../references/personal-slurm.md) for discovery,
+account-bound recovery, pilot approval and task-specific cancellation.
+Keep the original site profile, cluster, user, allocation account and job
+or task ID with each attempt. Allow for delayed accounting. Recover a lost
+reply before considering new work. Verify science separately from scheduler
+completion. Do not run a personal worker on the same pool.
 
 ## Supervised personal worker
 

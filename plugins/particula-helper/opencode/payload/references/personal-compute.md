@@ -1,6 +1,7 @@
 # Personal Compute examples
 
 For a supervised Linux target, use the [personal worker procedure](personal-worker.md).
+For a Slurm cluster, follow the [Slurm procedure](personal-slurm.md).
 The commands below cover foreground targets only.
 
 Use the Python environment selected for this study. Locate its
