@@ -511,13 +511,14 @@ def _cached(run, status, path):
         "integrity",
     )
     _execution(run, status, status["execution"])
-    if "start_sha256" in status:
-        require(
-            digest(read(path / "start.json")) == status["start_sha256"],
-            "Changed start record",
-            "integrity",
-        )
     checked = _ssh._terminal(run, status, path)
+    completion = read(path / "completion.json")
+    require(
+        digest(completion) == status["completion_sha256"],
+        "Changed completion record",
+        "integrity",
+    )
+    _verified_start(run, status, read(path / "start.json"), completion)
     succeeded = checked["state"] == "succeeded"
     _outcome(status, succeeded)
     require(
@@ -532,7 +533,7 @@ def _cached(run, status, path):
 
 
 def _start_digest(run, completion):
-    """Derive a comparison value from a completion matching the saved hash."""
+    """Derive the canonical start, including the timestamp's JSON encoding."""
     require(
         type(completion.get("started_at")) in (int, float),
         "Invalid worker start time",
@@ -545,6 +546,19 @@ def _start_digest(run, completion):
             "started_at": completion["started_at"],
         }
     )
+
+
+def _verified_start(run, status, start, completion):
+    """Match the complete start to both the worker outcome and any prior pin."""
+    expected = _start_digest(run, completion)
+    require(
+        isinstance(start, dict)
+        and digest(start) == expected
+        and status.get("start_sha256", expected) == expected,
+        "Inconsistent worker start",
+        "integrity",
+    )
+    return expected
 
 
 def _finish(run, status, path, reply):
@@ -594,34 +608,16 @@ def _finish(run, status, path, reply):
     # full outcome (including a possible refusal) passes verification.
     candidate = status.copy()
     if not rejected:
-        # Publication supplies a default version. Hash only a start that
-        # already carries its version on the wire.
-        require(
-            isinstance(records.get("start.json"), dict)
-            and records["start.json"].get("schema_version") == VERSION,
-            "Invalid worker start",
-            "integrity",
+        candidate["start_sha256"] = _verified_start(
+            run, status, records.get("start.json"), completion
         )
-        start = digest(records["start.json"])
-        if "completion_sha256" in status:
-            expected = (
-                status["start_sha256"]
-                if "start_sha256" in status
-                else _start_digest(run, completion)
-            )
+        if succeeded and "completion_sha256" in status:
             require(
-                expected == start,
-                "Changed worker start",
+                status.get("manifest_sha256")
+                == digest(records["outputs.json"]),
+                "Missing or changed inventory pin",
                 "integrity",
             )
-            if succeeded:
-                require(
-                    status.get("manifest_sha256")
-                    == digest(records["outputs.json"]),
-                    "Missing or changed inventory pin",
-                    "integrity",
-                )
-        candidate["start_sha256"] = start
     candidate["execution"] = execution
     candidate["execution_sha256"] = digest(execution)
     candidate.pop("missing_since", None)

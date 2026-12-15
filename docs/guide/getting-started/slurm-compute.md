@@ -119,12 +119,19 @@ when available. A queue acknowledgement means the scheduler accepted the job.
 Keep the entire `ROOT/slurm` tree and the remote directory.
 
 Compute rechecks approval under the store lock before reserving new work,
-before staging and again before `sbatch`. If the CLI exits with `local_io`
-after submission, inspect `result` even on a nonzero exit. A task with
-`status_error=local_io` can already have a scheduler ID. Save that ID and
-the run and attempt IDs. Compute retries only the local status write once.
-The on-disk reservation may still say `unknown`. Restore access and reconcile
-the original attempt. Never submit a replacement to recover a lost write.
+before staging and again before `sbatch`. On `local_io`, save the full reply
+and all returned IDs even on a nonzero exit. Check `status_error` first,
+even if the reply says `failed`. Restore access, check `status` for a single
+job or `sweep` for an array and reconcile each affected attempt. Keep any
+scheduler acknowledgement and reconcile that job even if its local
+reservation still says `unknown`.
+
+Compute retries a failed local status write once. If both writes fail
+before `sbatch`, a submission window may never have been recorded. Even
+after reconciliation, the reservation can remain `unknown`. Stop and ask
+the site operator to confirm that the original batch was never submitted
+and no job is active before considering a separately approved replacement
+with new IDs. Missing scheduler rows alone cannot establish this.
 
 A definite failure before `sbatch` records `started: false` without a job ID.
 An allocation that refused the workload can also report `started: false`
@@ -167,8 +174,11 @@ remains unknown. If a different ID appears, retain the original and ask
 the operator to investigate before taking further action. Missing rows can
 reflect accounting lag. Even after `sacct` reports completion, `squeue`
 may still show active work or be temporarily unavailable. During
-`accounting_pending`, wait and reconcile again.
-After the configured grace period, ask the operator about missing rows.
+`accounting_pending`, wait and reconcile again. The grace period starts
+with the first observation of an unknown outcome and resets when Compute
+observes a known state. Queue lag or an outage after final accounting
+uses the same window. After it expires, ask the operator to investigate
+any unresolved discrepancy.
 Escalate ambiguous matches immediately. Keep the outcome unknown.
 Never resubmit or cancel by name. A scheduler failure or cancellation can
 leave partial files and charges.
@@ -207,10 +217,12 @@ when the batch and submission window can be verified. A fresh failure
 can rule out a cached success. Compute checks the task request and
 compares each readable record with its saved hash even when another file
 is missing. Compute saves the allocation and start hashes only after
-verifying the worker outcome. Pre-release v1 attempts may lack a separate
-start hash. Compute can add it after verifying a full reply with a
-versioned start record. Even when a receipt is missing, Compute checks
-the start against the task, the readable request and any readable
+verifying the worker outcome. On the first reply and when reopening a run,
+Compute checks that `start.json` and `completion.json` give the same start
+time and numeric type. It also checks any saved start hash. Pre-release v1
+attempts may lack a separate start hash. Compute can add it after verifying
+a full reply with a versioned start record. Even when a receipt is missing,
+Compute checks the start against the task, the readable request and any readable
 completion. A malformed or conflicting start blocks reuse. A missing or
 temporarily unreadable file alone does not.
 
