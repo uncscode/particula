@@ -311,9 +311,9 @@ def _check_start(path, row, start, completion):
         and type(start["started_at"]) in (int, float)
         and (
             completion is None
-            or all(
-                type(completion.get(k)) is type(v) and completion[k] == v
-                for k, v in start.items()
+            or (
+                start.keys() <= completion.keys()
+                and digest(start) == digest({k: completion[k] for k in start})
             )
         ),
         "Inconsistent worker start",

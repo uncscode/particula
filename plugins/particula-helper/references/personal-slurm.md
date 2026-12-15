@@ -40,7 +40,7 @@ Restore local access and check status again. Even if the task directory
 is gone, a fresh scheduler failure can contradict a cached success.
 One changed worker record can block reuse while another is missing.
 Some pre-release v1 attempts lack a separate start hash. A malformed
-start still blocks reuse.
+start or a mismatch in the start time or its numeric type still blocks reuse.
 Require complete matching evidence to repair a conflict. Never use
 partial evidence to establish success.
 
@@ -51,10 +51,11 @@ particula-compute sweep --target slurm --profile "$PROFILE" --root "$ROOT" --swe
 With permission to check the site, reconcile once. Respect site polling
 limits. After a lost reply this can recover the original ID. Preserve the
 opaque job name, numeric job ID and exact scheduler ID including any task
-suffix. During `accounting_pending`, allow the configured grace period
-for missing rows or a queue that still shows active work or is unavailable
-after accounting reports completion. Escalate ambiguous matches immediately.
-Keep the outcome unknown.
+suffix. During `accounting_pending`, count the grace period from the first
+observation of an unknown outcome. A known state resets it. If `squeue`
+still shows active work or is unavailable after final `sacct` accounting,
+the same window applies. Escalate unresolved discrepancies after it expires
+and ambiguous matches immediately. Keep the outcome unknown.
 
 If accounting is final but a receipt or inventory lacks a worker completion,
 keep the IDs and report `unknown`. Products remain unavailable. Restore
@@ -143,18 +144,19 @@ even when the CLI exits nonzero. Check `sweep` offline. For `stale_plan`,
 the approved inputs, profile and attempt bindings. Check whether the attempt
 can resume. Outstanding cases are awaiting approval or reservation.
 
-For every submission, check `status_error` on each affected attempt. A
-`local_io` reply can carry a valid scheduler acknowledgement even if the
-local reservation still reads `unknown`. Save all returned IDs, preserve
-queued siblings and reconcile the original attempts after restoring access.
-Retain the acknowledgement even when the affected status is unreadable.
-Give `status_error` priority even if the reply says `failed` before
-submission. Save the full original reply and IDs. If both status writes
-fail, the saved `sweep` may still show `unknown` after reconciliation
-because no submission window exists. If unresolved, stop. Have the site
-operator verify that the original batch was never submitted and no job
-is active before considering a separately approved replacement with new
-IDs. Missing rows alone are insufficient.
+For every submission, give `status_error` priority even if the reply says
+`failed`. Save the full original reply and IDs. Restore access, check
+`status` for one job or `sweep` for an array and reconcile the original
+attempts. Preserve queued siblings. A `local_io` reply can carry a valid
+scheduler acknowledgement. Keep it and reconcile the acknowledged job
+even if the local status is unreadable or still shows `unknown`.
+
+If both status writes fail before `sbatch`, there may be no submission
+window. A single reservation or a sweep case can remain `unknown` after
+reconciliation. If unresolved, stop. Have the site operator verify that
+the original batch was never submitted and no job is active before
+considering a separately approved replacement with new IDs. Missing rows
+alone are insufficient.
 
 A pilot saved as `failed` with `started: false` and no job ID cannot resume.
 For `extend`, check the array rows separately from the pilot. If there is

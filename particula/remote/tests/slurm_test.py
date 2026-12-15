@@ -2177,6 +2177,7 @@ def test_missing_manifest_pin(cluster, script, monkeypatch, changed):
         "missing",
         "null",
         "schema_version",
+        "failed_schema_version",
         "exit_status",
         "timeout",
         "bool_exit",
@@ -2185,7 +2186,8 @@ def test_missing_manifest_pin(cluster, script, monkeypatch, changed):
 )
 def test_malformed_first_completion(cluster, script, monkeypatch, fault):
     """An incomplete first worker reply cannot leave stale active state."""
-    run = _run_script(cluster, script, failed=False)
+    failed = fault == "failed_schema_version"
+    run = _run_script(cluster, script, failed=failed)
     key = ids(run)
     contact = _slurm._contact
 
@@ -2202,7 +2204,7 @@ def test_malformed_first_completion(cluster, script, monkeypatch, fault):
         elif fault == "int_timeout":
             completion["timeout"] = 0
         else:
-            del completion[fault]
+            del completion["schema_version" if failed else fault]
         return reply
 
     with monkeypatch.context() as patch:
@@ -2210,11 +2212,15 @@ def test_malformed_first_completion(cluster, script, monkeypatch, fault):
         result = cluster.api("reconcile", **key)
     assert result["state"] == "unknown" and result["detail"] == "integrity"
     assert result["phase"] == "unknown"
-    assert result["accounting_state"] == "COMPLETED"
+    assert result["accounting_state"] == ("FAILED" if failed else "COMPLETED")
     assert "completion_sha256" not in result and "execution" not in result
     assert cluster.api("status", **key) == result
     cluster.api("outputs", **key, error="unavailable")
-    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    repaired = cluster.api("reconcile", **key)
+    assert repaired["state"] == ("failed" if failed else "succeeded")
+    if failed:
+        assert repaired["exit_status"] == 2
+        cluster.api("outputs", **key, error="unavailable")
     assert len(cluster.commands("sbatch")) == 1
 
 
@@ -2421,12 +2427,83 @@ def test_legacy_partial_start(cluster, script, monkeypatch, fault):
     assert len(cluster.commands("sbatch")) == 1
 
 
-def test_legacy_integral_timestamp(cluster, script, monkeypatch):
-    """The site can detect a type change without a readable local completion."""
+@pytest.mark.parametrize("source", ["first", "pinned", "legacy"])
+def test_inconsistent_start(cluster, script, monkeypatch, source):
+    """A matching numeric value cannot change the completion's time type."""
     monkeypatch.setattr(
         _slurm_site._colab_worker,
         "time",
         SimpleNamespace(time=lambda: 1700000000.0),
+    )
+    run = _run_script(cluster, script, failed=False)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    status = folder / "status.json"
+    first = source == "first"
+    if not first:
+        _interrupt_publication(cluster, run, monkeypatch, failed=False)
+    directory = Path(run["remote"]) if first else folder
+    start = directory / "start.json"
+    original = read(start)
+    saved = read(status)
+    assert type(read(directory / "completion.json")["started_at"]) is float
+    changed = {**original, "started_at": 1700000000}
+    write(start, changed)
+    if first:
+        result = cluster.api("reconcile", **key)
+        assert (
+            not {
+                "execution",
+                "execution_sha256",
+                "start_sha256",
+                "completion_sha256",
+                "manifest_sha256",
+            }
+            & read(status).keys()
+        )
+    else:
+        # Simulate an interrupted publication by an earlier workstation.
+        prior = saved.copy()
+        if source == "legacy":
+            del prior["start_sha256"]
+        else:
+            prior["start_sha256"] = digest(changed)
+        write(status, prior)
+        result = cluster.api("status", **key)
+        assert read(status) == prior
+        assert result["state"] == "unknown" and result["detail"] == "integrity"
+        # A full reply must reject the same pair independently of partial
+        # evidence, even when the saved start hash matches the bad start.
+        remote = Path(run["remote"]) / "start.json"
+        write(remote, changed)
+        with monkeypatch.context() as patch:
+            patch.setattr(_slurm_site, "_available", lambda *_: {})
+            result = cluster.api("reconcile", **key)
+        write(remote, original)
+    assert result["state"] == "unknown" and result["detail"] == "integrity"
+    cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
+    write(start, original)
+    if not first:
+        write(status, saved)
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert cluster.api("outputs", **key)["locations"]
+    assert len(cluster.commands("sbatch")) == 1
+
+
+@pytest.mark.parametrize(
+    "recorded,changed",
+    [(1700000000.0, 1700000000), (0.0, -0.0)],
+    ids=["integer", "signed_zero"],
+)
+def test_legacy_integral_timestamp(
+    cluster, script, monkeypatch, recorded, changed
+):
+    """The site checks exact encoding without a readable local completion."""
+    monkeypatch.setattr(
+        _slurm_site._colab_worker,
+        "time",
+        SimpleNamespace(time=lambda: recorded),
     )
     run = _interrupted_outcome(cluster, script, monkeypatch)
     key = ids(run)
@@ -2443,7 +2520,7 @@ def test_legacy_integral_timestamp(cluster, script, monkeypatch):
     receipt.unlink()
     cached.unlink()
     assert type(read(remote / "completion.json")["started_at"]) is float
-    write(start, {**read(start), "started_at": 1700000000})
+    write(start, {**read(start), "started_at": changed})
     with monkeypatch.context() as patch:
         _deny_cached_terminal(patch, folder)
         result = cluster.api("reconcile", **key)
