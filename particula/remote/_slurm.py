@@ -534,27 +534,37 @@ def _cached(run, status, path):
 def _finish(run, status, path, reply):
     records = reply.get("records")
     require(isinstance(records, dict), "Invalid outcome", "integrity")
+    rejected = "rejected.json" in records
+    completion = records.get("completion.json")
+    if not rejected:
+        require(
+            isinstance(completion, dict)
+            and type(completion.get("exit_status")) is int
+            and type(completion.get("timeout")) is bool,
+            "Invalid worker completion",
+            "integrity",
+        )
     if "completion_sha256" in status:
         # Compare the received proof before reading any local worker files.
         # A refusal or a new outcome cannot replace a pinned completion.
         require(
-            "rejected.json" not in records
-            and digest(records.get("completion.json"))
-            == status["completion_sha256"],
+            not rejected and digest(completion) == status["completion_sha256"],
             "Changed worker completion",
             "integrity",
         )
-    rejected = "rejected.json" in records
     execution = reply.get("execution")
     _execution(run, status, execution, rejected=rejected)
-    succeeded = not rejected and records["completion.json"]["exit_status"] == 0
+    succeeded = not rejected and completion["exit_status"] == 0
     _outcome(status, succeeded)
     require(
         (reply["state"] == "completed") == succeeded
-        and (not succeeded or not records["completion.json"]["timeout"]),
+        and (not succeeded or not completion["timeout"]),
         "Contradictory completion",
         "integrity",
     )
+    # Keep the allocation and grace period provisional until the worker's
+    # full outcome (including a possible refusal) passes verification.
+    candidate = status.copy()
     if not rejected:
         # Publication supplies a default version. Hash only a start that
         # already carries its version on the wire.
@@ -579,15 +589,23 @@ def _finish(run, status, path, reply):
                     "Missing or changed inventory pin",
                     "integrity",
                 )
-            # A legacy start hash remains provisional until the full reply
-            # passes validation. Do not save it on the fallback status.
-            status = status.copy()
-        status["start_sha256"] = start
-    status["execution"] = execution
-    status["execution_sha256"] = digest(execution)
-    status.pop("missing_since", None)
-    _ssh._complete(run, status, path, records)
-    return status
+        candidate["start_sha256"] = start
+    candidate["execution"] = execution
+    candidate["execution_sha256"] = digest(execution)
+    candidate.pop("missing_since", None)
+    try:
+        _ssh._complete(run, candidate, path, records)
+    except ComputeError:
+        # _complete pins verified hashes before copying individual records.
+        # Keep those pins if a conflicting local copy interrupts publication.
+        if (
+            "completion_sha256" in candidate
+            and "completion_sha256" not in status
+        ):
+            status.update(candidate)
+            status.pop("missing_since", None)
+        raise
+    return candidate
 
 
 def _settle(run, status, path):
@@ -604,27 +622,30 @@ def _settle(run, status, path):
     return status
 
 
+def _valid_hash(value):
+    return isinstance(value, str) and bool(re.fullmatch("[0-9a-f]{64}", value))
+
+
 def _check_available(run, status, hashes):
     """Partial evidence can contradict a pin, never establish a new one."""
-    execution_hash = status.get("execution_sha256")
-    require(
-        isinstance(hashes, dict)
-        and isinstance(execution_hash, str)
-        and bool(re.fullmatch("[0-9a-f]{64}", execution_hash)),
-        "Invalid task evidence",
-        "integrity",
-    )
     expected = {
-        "allocation.json": execution_hash,
-        "completion.json": status["completion_sha256"],
+        "allocation.json": status.get("execution_sha256"),
+        "completion.json": status.get("completion_sha256"),
     }
     if "start_sha256" in status:
         expected["start.json"] = status["start_sha256"]
     if "manifest_sha256" in status:
-        manifest = status["manifest_sha256"]
-        expected["outputs.json"] = manifest
+        expected["outputs.json"] = status["manifest_sha256"]
+    require(
+        isinstance(hashes, dict)
+        and all(_valid_hash(value) for value in expected.values())
+        and ("start.json" not in hashes or _valid_hash(hashes["start.json"])),
+        "Invalid task evidence",
+        "integrity",
+    )
+    if "outputs.json" in expected:
         expected["receipt.json"] = digest(
-            _evidence.receipt_for_manifest(run, manifest)
+            _evidence.receipt_for_manifest(run, expected["outputs.json"])
         )
     # Earlier v1 records need full validation to establish their start.
     # A nonzero worker exit pins no products, even if the child wrote a
@@ -665,7 +686,9 @@ def _observe(run, status, reply):
         and final in (None, status.get("accounting_state"))
     ):
         return False
-    status.update(scheduler_state=active, accounting_state=final)
+    status.update(
+        scheduler_state=active, accounting_state=final, phase="unknown"
+    )
     # A new result must agree with the pinned execution, completion and
     # inventory in _finish. Never replace those records with queue state.
     require(
@@ -695,7 +718,12 @@ def _progress(run, status, reply):
             "invalid",
             "invalid_evidence",
         )
-        pending = not conflict and time.time() - since < grace
+        final = reply.get("accounting_state") in (
+            "COMPLETED",
+            "CANCELLED",
+            *_slurm_scheduler._FAILED,
+        )
+        pending = not (conflict or final) and time.time() - since < grace
         status.update(
             state="unknown",
             error="unknown",
@@ -770,9 +798,6 @@ def _refresh(run, status, path, op, args):
             if reply is None:
                 return status
             status["scheduler_state"] = None
-        else:
-            # A first reply can fail verification before any completion pin.
-            status.pop("start_sha256", None)
         status.update(state="unknown", error="unknown", detail=error.code)
     write(path / "status.json", status)
     if cancel_error:

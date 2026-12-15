@@ -204,8 +204,11 @@ If a task directory was purged, `reconcile` still checks the scheduler
 when the batch and submission window can be verified. A fresh failure
 can rule out a cached success. Compute checks the task request and
 compares each readable record with its saved hash even when another file
-is missing. Earlier v1 attempts may lack a separate start hash. Compute
-can add it after verifying a full reply with a versioned start record.
+is missing. Compute saves the allocation and start hashes only after
+verifying the worker outcome. Pre-release v1 attempts may lack a separate
+start hash. Compute can add it after verifying a full reply with a
+versioned start record. A malformed start blocks reuse even on those
+attempts. A missing or temporarily unreadable file alone does not.
 If a saved successful completion loses its inventory hash, restore the
 original record from a trusted backup. A fresh inventory cannot replace
 that hash, even with a matching receipt.
@@ -217,14 +220,21 @@ Cancellation still requires the original task directory and verified request.
 
 A scheduler failure can precede any worker outcome. An inventory or
 receipt without a completion record indicates incomplete publication.
-The outcome stays unknown and products remain unavailable. Restore the
-evidence and reconcile again. A successful worker exit and failed
-accounting still disagree even with a full receipt.
+Even with final accounting such as `TIMEOUT`, the worker outcome stays
+`unknown` and products remain unavailable. Keep the original IDs.
+If the original records exist, restore access and reconcile again.
+If the worker never wrote a completion, stop and ask the site operator
+to confirm final failure and that no work is active. Only then consider
+a replacement with separate approval and new IDs. Never reconstruct
+evidence or resubmit while the outcome is uncertain.
 
 A child can write an inventory and receipt before final verification
 fails. If the verified worker completion records a nonzero exit and
-accounting confirms failure, report that failure. The preliminary
-receipt cannot authorize access to the products.
+accounting confirms failure, report that failure. Exit 74 can indicate
+a verification failure. Check the logs before attributing the cause.
+The preliminary receipt cannot authorize access to the products.
+A successful worker exit and failed accounting still disagree even
+with a full receipt.
 
 ```sh
 particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -328,7 +338,12 @@ Check each task's `status_error` and reconcile each affected ID separately.
 Cases awaiting extension are `outstanding`. Reading `sweep` reports all
 cases without submitting work.
 
-A pilot marked `failed` with `started: false` and no job ID is terminal.
+Check for `status_error` before considering a replacement. Even a failure
+before submission can leave the saved attempt `unknown` if the status
+write failed. Keep the original IDs, restore access and reconcile the
+affected attempts. Use the saved `sweep` report to confirm the outcome.
+
+A pilot saved as `failed` with `started: false` and no job ID is terminal.
 An extension is also terminal if it has at least one array task and
 **every** task after the pilot meets all three conditions. This can happen
 if staging fails or the profile changes before `sbatch`. Replaying the

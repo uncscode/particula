@@ -237,7 +237,12 @@ def _slurm_response(operation: str, result: dict) -> dict:
         )
         if code:
             message = "Inspect sweep and reconcile the reserved attempts."
-            if submitted and all(
+            if any(row.get("status_error") for row in submitted):
+                message = (
+                    "Status write failed. Save the original IDs, restore "
+                    "access and reconcile the affected attempts."
+                )
+            elif submitted and all(
                 row["state"] == "failed"
                 and row.get("started") is False
                 and row.get("job_id") is None

@@ -39,6 +39,8 @@ coincide with expired history, a query outage or purged site records.
 Restore local access and check status again. Even if the task directory
 is gone, a fresh scheduler failure can contradict a cached success.
 One changed worker record can block reuse while another is missing.
+Some pre-release v1 attempts lack a separate start hash. A malformed
+start still blocks reuse.
 Require complete matching evidence to repair a conflict. Never use
 partial evidence to establish success.
 
@@ -52,6 +54,15 @@ opaque job name, numeric job ID and exact scheduler ID including any task
 suffix. While accounting is pending, wait through the configured grace
 period for missing rows. Escalate ambiguous matches immediately. Both
 outcomes remain unknown.
+
+If accounting is final but a receipt or inventory lacks a worker completion,
+keep the IDs and report `unknown`. Products remain unavailable. Restore
+access to genuine records if they exist and reconcile again. If the worker
+never wrote a completion, stop and have the site operator confirm final
+failure and no active work before considering a separately approved
+replacement with new IDs. Never reconstruct evidence or resubmit on
+uncertainty. Exit 74 can indicate a verification failure. Check the logs
+before assigning a cause.
 
 A saved acknowledgement can restore an ID during a query outage. It does
 not prove current state. On conflicting IDs, keep the original, report
@@ -132,9 +143,12 @@ For every submission, check `status_error` on each affected attempt. A
 local reservation still reads `unknown`. Save all returned IDs, preserve
 queued siblings and reconcile the original attempts after restoring access.
 Retain the acknowledgement even when the affected status is unreadable.
-Do not repeat a submission to repair local status.
+Give `status_error` priority even if the reply says `failed` before
+submission. The saved attempt may still be `unknown`. Do not repeat a
+submission or replace the sweep to repair local status. Confirm the
+outcome in the saved `sweep` report first.
 
-A pilot marked `failed` with `started: false` and no job ID cannot resume.
+A pilot saved as `failed` with `started: false` and no job ID cannot resume.
 For `extend`, check the array rows separately from the pilot. If there is
 at least one array row and every row after the pilot meets all three
 conditions, the extension also cannot resume. Replaying it returns the
