@@ -1,0 +1,203 @@
+"""Verify the offline client, CLI and recovery ledger across process loss."""
+
+import json
+import sys
+from contextlib import closing
+
+import pytest
+
+from particula.remote import ComputeClient
+from particula.remote._admission import client as fixture
+from particula.remote.tests.conftest import spec
+from particula.remote.tests.local_test import _cli
+
+pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux parser")
+
+
+def _job(client, recipe):
+    proposal = client.request("plan", target="shared-test", job=recipe)[
+        "result"
+    ]
+    return {
+        "target": "shared-test",
+        "job": recipe,
+        "plan_sha256": proposal["plan_sha256"],
+    }
+
+
+def child_job(recipe, ref, history):
+    """Describe a registered child of the exact synthetic history."""
+    folder = recipe.parent / "analysis"
+    (folder / "files").mkdir(parents=True)
+    source = folder / "files" / "histogram.json"
+    source.write_text(
+        json.dumps(
+            {
+                "kind": "analysis",
+                "schema_version": "1",
+                "operation": "size.histogram",
+                "version": "1",
+                "time_row": 0,
+                "radius_edges": [0, 1e-6],
+                "radius_units": "m",
+                "parent_sha256": history["sha256"],
+            }
+        )
+    )
+    child = folder / "job.json"
+    child.write_text(
+        json.dumps(
+            {
+                **json.loads(recipe.read_text()),
+                "kind": "analysis",
+                "inputs": {},
+                "recipe": spec(source, "analysis"),
+                "outputs": ["histogram.json"],
+                "parent": {**ref, "sha256": history["sha256"]},
+                "submission_id": "child",
+            }
+        )
+    )
+    return child
+
+
+def test_recover_and_analyze(client, recipe, monkeypatch):
+    """Lose a committed response, reconnect, fetch and pin the same parent."""
+    args = _job(client, recipe)
+    assert not client.root.exists()
+    assert (
+        client.request("upload", **{**args, "plan_sha256": "0" * 64})["error"][
+            "code"
+        ]
+        == "stale_plan"
+    )
+    other = ComputeClient(client.root.parent / "other")
+    assert other.request("upload", **args)["error"]["code"] == "stale_plan"
+    saved = client.request("upload", **args)["result"]
+    assert client.request("upload", **args)["result"] == saved
+    request = fixture._request
+
+    def interrupt(command, operation, **options):
+        with closing(
+            fixture.sqlite3.connect(client.root / "shared-test/client.sqlite")
+        ) as db:
+            body = db.execute("SELECT body FROM requests").fetchone()[0]
+            assert json.loads(body) == saved
+        request(command, operation, **options)
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_request", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            client.request("submit", **args)
+    recovered = _cli(
+        client.root,
+        "lookup",
+        "--target",
+        "shared-test",
+        "--submission-id",
+        "brownian-001",
+    )
+    assert recovered.returncode == 0
+    (run,) = json.loads(recovered.stdout)["result"]["runs"]
+    assert run["request_sha256"] == saved["request_sha256"]
+    assert client.request("submit", **args)["result"]["runs"] == [run]
+    ref = {k: run[k] for k in ("run_id", "attempt")}
+    target = {"target": "shared-test", **ref}
+    assert not client.request("fetch", only=["../other"], **target)["ok"]
+    only = ["history.analysis"]
+
+    def corrupt(command, operation, **options):
+        result = request(command, operation, **options)
+        if operation == "fetch":
+            result["data"] = "eA=="
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_request", corrupt)
+        assert (
+            client.request("fetch", only=only, **target)["error"]["code"]
+            == "input_changed"
+        )
+    (marker,) = client.request("fetch", only=only, **target)["result"][
+        "verified"
+    ]
+    assert marker["synthetic"] and marker["name"] == "history.analysis"
+    history = client.request("outputs", **target)["result"]["files"][0]
+    child = child_job(recipe, ref, history)
+    child_args = _job(client, child)
+    assert client.request("upload", **child_args)["ok"]
+    assert not client.request("submit", **child_args)["ok"]
+    (child_run,) = client.request("analyze", **child_args)["result"]["runs"]
+    assert child_run["case"]["parent_sha256"] == history["sha256"]
+    assert child_run["execution"] is False
+
+
+def test_no_personal_options(client, script):
+    """Keep even explicitly trusted scripts and private profiles unavailable."""
+    for options in ({}, {"trust_script": True}, {"profile": script}):
+        assert not client.request(
+            "plan", target="shared-test", job=script, **options
+        )["ok"]
+    assert not client.root.exists()
+    assert not client.request("capabilities", target="shared")["ok"]
+    for operation in (
+        "serve",
+        "drain",
+        "retry",
+        "release",
+        "sessions",
+        "persist",
+    ):
+        assert (
+            client.request(operation, target="shared-test")["error"]["code"]
+            == "unsupported"
+        )
+
+
+def test_revalidate_local_sources(client, recipe):
+    """An approval cannot follow changed bytes, a new binding or an alias."""
+    args = _job(client, recipe)
+    source = recipe.parent / "files" / "simulation.json"
+    source.write_bytes(b"{}")
+    assert not client.request("upload", **args)["ok"]
+    source.unlink()
+    source.symlink_to(recipe)
+    assert not client.request("upload", **args)["ok"]
+
+
+def test_multiframe_retrieval(client, recipe, monkeypatch):
+    """Deliver ordered frames and reject an unverified manifest."""
+    monkeypatch.setitem(fixture.LIMITS, "chunk_bytes", 128)
+    args = _job(client, recipe)
+    assert client.request("upload", **args)["ok"]
+    (run,) = client.request("submit", **args)["result"]["runs"]
+    calls = []
+    request = fixture._request
+
+    def record(command, op, **args):
+        if op == "fetch":
+            calls.append(args["offset"])
+        return request(command, op, **args)
+
+    monkeypatch.setattr(fixture, "_request", record)
+    options = dict(
+        target="shared-test",
+        run_id=run["run_id"],
+        attempt=run["attempt"],
+        only=["summary.json"],
+    )
+    assert client.request("fetch", **options)["ok"]
+    assert calls == [0, 128]
+
+    def corrupt(command, op, **args):
+        value = record(command, op, **args)
+        if op == "outputs":
+            value["files"][0]["name"] = "../foreign"
+        return value
+
+    monkeypatch.setattr(fixture, "_request", corrupt)
+    assert (
+        client.request("fetch", **options)["error"]["code"] == "input_changed"
+    )
+    assert calls == [0, 128]

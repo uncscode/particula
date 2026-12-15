@@ -303,6 +303,21 @@ def _response(operation: str, result: dict) -> dict:
     }
 
 
+def _linux_target(
+    root: Path, target: str, operation: str, options: dict
+) -> dict:
+    if target == "shared-test":
+        require(sys.platform == "linux", "Requires Linux", "unsupported")
+        from particula.remote._admission import client as fixture
+
+        return fixture.dispatch(root, operation, options)
+
+    require(sys.platform == "linux", "Worker requires Linux", "unsupported")
+    from particula.remote import _worker
+
+    return _worker.dispatch(root, operation, options)
+
+
 class ComputeClient:
     """Plan, submit and inspect private jobs using versioned JSON responses.
 
@@ -331,7 +346,9 @@ class ComputeClient:
         Args:
             operation: See the supported list returned by 'capabilities'.
             target: Use 'local' (default), 'ssh', 'slurm', 'worker' (Linux) or
-                experimental 'colab'.
+                experimental 'colab'. On Linux 'shared-test' exercises
+                only the offline restricted-command double. No profile,
+                account, script or execution is supported.
             **options: Pass job (JSON path) for plan, estimate or submit.
                 Submit also requires plan_sha256 and, for a reviewed private
                 script, trust_script=True. Lookup takes submission_id.
@@ -371,6 +388,10 @@ class ComputeClient:
                 as the worker. Set max_retries to zero. Extend submits
                 one uniform recipe array. Runs lists only reservations
                 matching the selected Slurm profile.
+                For shared-test pass job to plan and validate. Use job
+                and plan_sha256 for upload, then submit or analyze. Pin
+                the parent inside an analysis job. Fetch requires only
+                (a list of names) and returns synthetic JSON markers.
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
@@ -394,15 +415,8 @@ class ComputeClient:
                 return _slurm_response(
                     operation, _slurm.dispatch(self.root, operation, options)
                 )
-            elif target == "worker":
-                require(
-                    sys.platform == "linux",
-                    "Worker requires Linux",
-                    "unsupported",
-                )
-                from particula.remote import _worker
-
-                result = _worker.dispatch(self.root, operation, options)
+            elif target in ("worker", "shared-test"):
+                result = _linux_target(self.root, target, operation, options)
             elif target == "colab" and operation != "operations":
                 from particula.remote import _colab
 
