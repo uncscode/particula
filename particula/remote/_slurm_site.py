@@ -311,7 +311,10 @@ def _check_start(path, row, start, completion):
         and type(start["started_at"]) in (int, float)
         and (
             completion is None
-            or all(completion.get(k) == v for k, v in start.items())
+            or all(
+                type(completion.get(k)) is type(v) and completion[k] == v
+                for k, v in start.items()
+            )
         ),
         "Inconsistent worker start",
     )
@@ -348,6 +351,11 @@ def _available(path, row):
                     completion = record
                 elif key == "start.json":
                     _check_start(path, row, record, completion)
+                    # The workstation knows the original IDs even if neither
+                    # side can read a completion to check the timestamp.
+                    hashes["start_identifiers"] = digest(
+                        _evidence.identifiers(record)
+                    )
                 hashes[key] = digest(record)
         except OSError:
             continue

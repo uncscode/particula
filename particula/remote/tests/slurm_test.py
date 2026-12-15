@@ -2173,7 +2173,15 @@ def test_missing_manifest_pin(cluster, script, monkeypatch, changed):
 
 @pytest.mark.parametrize(
     "fault",
-    ["missing", "null", "exit_status", "timeout", "bool_exit", "int_timeout"],
+    [
+        "missing",
+        "null",
+        "schema_version",
+        "exit_status",
+        "timeout",
+        "bool_exit",
+        "int_timeout",
+    ],
 )
 def test_malformed_first_completion(cluster, script, monkeypatch, fault):
     """An incomplete first worker reply cannot leave stale active state."""
@@ -2407,6 +2415,123 @@ def test_legacy_partial_start(cluster, script, monkeypatch, fault):
     assert cluster.api("reconcile", **key)["state"] == "unknown"
     assert cluster.api("status", **key)["state"] == "unknown"
     receipt.write_bytes(original[receipt])
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert read(path)["start_sha256"] == start_hash
+    assert cluster.api("outputs", **key)["locations"]
+    assert len(cluster.commands("sbatch")) == 1
+
+
+def test_legacy_integral_timestamp(cluster, script, monkeypatch):
+    """The site can detect a type change without a readable local completion."""
+    monkeypatch.setattr(
+        _slurm_site._colab_worker,
+        "time",
+        SimpleNamespace(time=lambda: 1700000000.0),
+    )
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    path = folder / "status.json"
+    legacy = read(path)
+    start_hash = legacy.pop("start_sha256")
+    write(path, legacy)
+    remote = Path(run["remote"])
+    start = remote / "start.json"
+    receipt = remote / "receipt.json"
+    cached = folder / "completion.json"
+    original = {p: p.read_bytes() for p in (start, receipt, cached)}
+    receipt.unlink()
+    cached.unlink()
+    assert type(read(remote / "completion.json")["started_at"]) is float
+    write(start, {**read(start), "started_at": 1700000000})
+    with monkeypatch.context() as patch:
+        _deny_cached_terminal(patch, folder)
+        result = cluster.api("reconcile", **key)
+    cached.write_bytes(original[cached])
+    assert result["state"] == "unknown" and result["detail"] == "integrity"
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    start.write_bytes(original[start])
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    assert "start_sha256" not in read(path)
+    receipt.write_bytes(original[receipt])
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert read(path)["start_sha256"] == start_hash
+    assert len(cluster.commands("sbatch")) == 1
+
+
+@pytest.mark.parametrize(
+    "field,local",
+    [
+        ("request_sha256", "present"),
+        ("plan_sha256", "present"),
+        ("started_at", "present"),
+        ("started_at", "changed"),
+        (None, "present"),
+        ("request_sha256", "missing"),
+        ("plan_sha256", "denied"),
+        (None, "missing"),
+        (None, "denied"),
+    ],
+)
+def test_legacy_isolated_start(cluster, script, monkeypatch, field, local):
+    """Check a lone start against the workstation without creating a pin."""
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    path = folder / "status.json"
+    legacy = read(path)
+    start_hash = legacy.pop("start_sha256")
+    write(path, legacy)
+    remote = Path(run["remote"])
+    start = remote / "start.json"
+    request = remote / "request.json"
+    completion = remote / "completion.json"
+    cached = folder / "completion.json"
+    original = {p: p.read_bytes() for p in (request, completion, start, cached)}
+    request.unlink()
+    completion.unlink()
+    if field:
+        record = read(start)
+        record[field] = record[field] + 1 if field == "started_at" else "a" * 64
+        write(start, record)
+
+    def denied(p):
+        if p == cached:
+            raise PermissionError
+        return read(p)
+
+    with monkeypatch.context() as patch:
+        _deny_cached_terminal(patch, folder)
+        if local == "missing":
+            cached.unlink()
+        elif local == "changed":
+            # A local timestamp agreeing with the altered remote start
+            # cannot override the original completion digest.
+            write(
+                cached,
+                {**read(cached), "started_at": read(start)["started_at"]},
+            )
+        elif local == "denied":
+            patch.setattr(_slurm, "read", denied)
+        result = cluster.api("reconcile", **key)
+    assert result["state"] == "unknown"
+    assert "start_sha256" not in read(path)
+    if local in ("missing", "changed"):
+        cached.write_bytes(original[cached])
+    if not field:
+        assert result["detail"] == "local_io"
+        assert cluster.api("status", **key)["state"] == "succeeded"
+        return
+    assert result["detail"] == "integrity"
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
+    start.write_bytes(original[start])
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    assert "start_sha256" not in read(path)
+    request.write_bytes(original[request])
+    completion.write_bytes(original[completion])
     assert cluster.api("reconcile", **key)["state"] == "succeeded"
     assert read(path)["start_sha256"] == start_hash
     assert cluster.api("outputs", **key)["locations"]

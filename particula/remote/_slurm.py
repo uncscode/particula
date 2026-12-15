@@ -531,6 +531,22 @@ def _cached(run, status, path):
     return checked
 
 
+def _start_digest(run, completion):
+    """Derive a comparison value from a completion matching the saved hash."""
+    require(
+        type(completion.get("started_at")) in (int, float),
+        "Invalid worker start time",
+        "integrity",
+    )
+    return digest(
+        {
+            "schema_version": VERSION,
+            **_evidence.identifiers(run),
+            "started_at": completion["started_at"],
+        }
+    )
+
+
 def _finish(run, status, path, reply):
     records = reply.get("records")
     require(isinstance(records, dict), "Invalid outcome", "integrity")
@@ -539,6 +555,7 @@ def _finish(run, status, path, reply):
     if not rejected:
         require(
             isinstance(completion, dict)
+            and completion.get("schema_version") == VERSION
             and type(completion.get("exit_status")) is int
             and type(completion.get("timeout")) is bool,
             "Invalid worker completion",
@@ -587,8 +604,13 @@ def _finish(run, status, path, reply):
         )
         start = digest(records["start.json"])
         if "completion_sha256" in status:
+            expected = (
+                status["start_sha256"]
+                if "start_sha256" in status
+                else _start_digest(run, completion)
+            )
             require(
-                status.get("start_sha256", start) == start,
+                expected == start,
                 "Changed worker start",
                 "integrity",
             )
@@ -636,11 +658,29 @@ def _valid_hash(value):
     return isinstance(value, str) and bool(re.fullmatch("[0-9a-f]{64}", value))
 
 
-def _check_available(run, status, hashes):
+def _local_start_digest(run, path, checksum):
+    """Compare pre-release starts without publishing a speculative hash."""
+    source = path / "completion.json"
+    try:
+        if not present(source):
+            return None
+        completion = read(source)
+    except OSError:
+        return None
+    except (ValueError, RecursionError) as error:
+        raise ComputeError("integrity", "Invalid local completion") from error
+    require(
+        digest(completion) == checksum, "Changed local completion", "integrity"
+    )
+    return _start_digest(run, completion)
+
+
+def _check_available(run, status, path, hashes):
     """Partial evidence can contradict a pin, never establish a new one."""
     expected = {
         "allocation.json": status.get("execution_sha256"),
         "completion.json": status.get("completion_sha256"),
+        "start_identifiers": digest(_evidence.identifiers(run)),
     }
     if "start_sha256" in status:
         expected["start.json"] = status["start_sha256"]
@@ -653,6 +693,10 @@ def _check_available(run, status, hashes):
         "Invalid task evidence",
         "integrity",
     )
+    if "start.json" in hashes and "start.json" not in expected:
+        start = _local_start_digest(run, path, expected["completion.json"])
+        if start is not None:
+            expected["start.json"] = start
     if "outputs.json" in expected:
         expected["receipt.json"] = digest(
             _evidence.receipt_for_manifest(run, expected["outputs.json"])
@@ -671,7 +715,7 @@ def _check_available(run, status, hashes):
     )
 
 
-def _observe(run, status, reply):
+def _observe(run, status, path, reply):
     """Ignore expired history for pinned records, but honor fresh conflicts."""
     if "job_id" in reply:
         _bind(status, reply["job_id"])
@@ -684,7 +728,7 @@ def _observe(run, status, reply):
     final = reply.get("accounting_state")
     pinned = "completion_sha256" in status
     if pinned:
-        _check_available(run, status, reply.get("available", {}))
+        _check_available(run, status, path, reply.get("available", {}))
     # A failed local read and an empty query say nothing about the prior
     # accounting result. Leave the original pins available on the next read.
     if (
@@ -775,7 +819,7 @@ def _refresh(run, status, path, op, args):
     try:
         reply = _contact(run, status, op, args.get("job_id"))
         cancel_error = reply.get("cancel_error")
-        if not _observe(run, status, reply):
+        if not _observe(run, status, path, reply):
             return status
         state = reply["state"]
         if state == "completed" or "records" in reply:
