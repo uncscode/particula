@@ -207,23 +207,24 @@ def prepare_success(run: dict, path: Path) -> tuple[dict, dict]:
     return manifest, _evidence.receipt_for_manifest(run, digest(manifest))
 
 
-def _bind_success(db, row, device, receipt_sha256):
+def _bind_success(db, row, device, receipt_sha256, *, recovery=False):
     """Pin zero exit and the expected receipt while retaining all resources."""
     with _launch_write(db) as acquired:
         require(acquired, "Cannot record successful exit", "busy")
         changed = db.execute(
             """UPDATE jobs SET exit_status=0, device=?, receipt_sha256=?
             WHERE attempt=? AND supervisor=? AND pid=? AND generation=?
-            AND boot=? AND state='running' AND pgid IS NOT NULL
+            AND boot=? AND state=? AND pgid IS NOT NULL
             AND exit_status IS NULL AND receipt_sha256 IS NULL""",
             (
                 device,
                 receipt_sha256,
                 row["attempt"],
                 row["supervisor"],
-                os.getpid(),
+                row["pid"] if recovery else os.getpid(),
                 row["generation"],
                 row["boot"],
+                "unknown" if recovery else "running",
             ),
         )
         require(changed.rowcount == 1, "Lost supervisor reservation")
@@ -242,6 +243,36 @@ def exit_record(row, code, reason, device, receipt_sha256):
         "failure": reason,
         "device": device,
     }
+
+
+def success_intent(row, device, receipt_sha256):
+    """Bind verified completion to this registration before waiting on WAL."""
+    return {
+        **exit_record(row, 0, None, device, receipt_sha256),
+        **_evidence.identifiers(row),
+        "kind": "worker-success",
+    }
+
+
+def _publish_success(db, row, run, path, manifest, receipt):
+    """Make the verified exit recoverable before publishing any receipt."""
+    sha = digest(receipt)
+    device = run["device"]
+    try:
+        # Leave an independent proof even if the WAL writer stays busy
+        # or the commit result is lost.
+        plans.immutable(path / "success.json", success_intent(row, device, sha))
+        plans.sync_attempt(path)
+    finally:
+        # Even a failed intent write gets one chance to record the WAL pin.
+        # Publication stops on either error. Never replay the transaction.
+        _bind_success(db, row, device, sha)
+    plans.sync_work(path, run)
+    write(path / "outputs.json", manifest)
+    plans.sync_attempt(path)
+    write(path / "receipt.json", receipt)
+    plans._sync(path)
+    return sha
 
 
 def _pulse(db, row: dict, device: str | None) -> bool:
@@ -467,14 +498,9 @@ def supervise(base: str, run_id: str, attempt: str, token: str) -> None:
         require(empty(pid, exclude=pid), "Session still active")
         receipt_sha256 = None
         if reason is None:
-            # Publication failures after this point cannot become execution
-            # failures. Recovery can verify the independent ledger binding.
-            receipt_sha256 = digest(receipt)
-            _bind_success(db, row, device, receipt_sha256)
-            plans.sync_work(path, run)
-            write(path / "outputs.json", manifest)
-            plans.sync_attempt(path)
-            write(path / "receipt.json", receipt)
+            receipt_sha256 = _publish_success(
+                db, row, run, path, manifest, receipt
+            )
         write(
             path / "exit.json",
             exit_record(row, code, reason, device, receipt_sha256),
