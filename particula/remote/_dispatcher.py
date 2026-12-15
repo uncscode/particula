@@ -144,9 +144,25 @@ def _valid_failure(row, reason, code, device):
     )
 
 
+def _check_intent(path, row, device, receipt_sha256):
+    expected = _supervisor.success_intent(row, device, receipt_sha256)
+    require(
+        receipt_sha256 is not None
+        and fingerprint(path / "success.json")["sha256"] == digest(expected),
+        "Contradictory successful exit",
+        "integrity",
+    )
+    plans._sync_file(path / "success.json")
+
+
 def _proof(root, row, *, recover_success=False):
     path = directory(plans.folder(root, row))
+    require(row["pid"] is not None, "Unregistered supervisor", "integrity")
     require(_grant_consistent(row, path), "Device before grant", "integrity")
+    # Older supervisors committed the WAL binding without a separate file.
+    # If both exist they must agree, including for an alleged failure.
+    if present(path / "success.json"):
+        _check_intent(path, row, row["device"], row["receipt_sha256"])
     if recover_success:
         record = _interrupted_success(root, row, path)
     else:
@@ -256,18 +272,47 @@ def _vacant(row):
     return True
 
 
-def _resume_claim(db, root, profile, row, fd, start):
+def _clean_claim(row, path):
+    """Registration must precede preparation, launch and every outcome."""
+    return all(
+        row[key] is None
+        for key in (
+            "pid",
+            "generation",
+            "pgid",
+            "device",
+            "exit_status",
+            "receipt_sha256",
+        )
+    ) and not any(
+        present(path / entry)
+        for entry in (
+            "work",
+            "parent.analysis",
+            "launch.json",
+            "device.json",
+            "success.json",
+            "outputs.json",
+            "receipt.json",
+            "exit.json",
+        )
+    )
+
+
+def _resume_claim(db, root, profile, row, fd, start, retire):
     """Retire or reuse an unregistered claim under its exclusive lease."""
-    if not _grant_consistent(row, plans.folder(root, row)):
+    if not _clean_claim(row, plans.folder(root, row)):
         _unknown(db, row)
-    elif row["cancel_requested"] or row["boot"] != _queue.boot():
+    elif retire or row["cancel_requested"] or row["boot"] != _queue.boot():
         _finish(db, row, failure="never_started")
     elif start:
         return _launch(root, profile, row, fd)
     return None
 
 
-def reconcile(db, root, profile, row, *, start=False, reason=None):
+def reconcile(
+    db, root, profile, row, *, start=False, retire=False, reason=None
+):
     """Only an exclusive launch owner can retire a claim or confirm exit."""
     token = name(row["supervisor"])
     with _lock(root / (token + ".lock")) as fd:
@@ -286,7 +331,7 @@ def reconcile(db, root, profile, row, *, start=False, reason=None):
         if reason is not None:
             _resolve(db, root, profile, row, reason)
         elif row["state"] == "claimed":
-            return _resume_claim(db, root, profile, row, fd, start)
+            return _resume_claim(db, root, profile, row, fd, start, retire)
         elif not _vacant(row):
             if not (plans.folder(root, row) / "exit.json").exists():
                 _unknown(db, row)
@@ -336,6 +381,8 @@ def _resolve(db, root, profile, row, reason):
         "busy",
     )
     path = directory(plans.folder(root, row))
+    if row["pid"] is None and not _clean_claim(row, path):
+        return
     if not _grant_consistent(row, path):
         return
     if present(path / "exit.json"):
@@ -352,6 +399,7 @@ def _resolve(db, root, profile, row, reason):
     if (
         row["receipt_sha256"] is not None
         or row["exit_status"] is not None
+        or present(path / "success.json")
         or present(path / "receipt.json")
         or present(path / "outputs.json")
     ):
@@ -360,8 +408,37 @@ def _resolve(db, root, profile, row, reason):
     _finish(db, row, failure="operator_resolved", audit=audit)
 
 
+def _restore_binding(db, root, row):
+    """Restore a missing WAL pin from the supervisor's pre-commit proof."""
+    path = directory(plans.folder(root, row))
+    device = _supervisor._observed(path, row)
+    require(
+        row["pid"] is not None
+        and row["pgid"] is not None
+        and row["exit_status"] is None
+        and device is not None
+        and row["device"] in (None, device)
+        and present(path / "success.json")
+        and not present(path / "outputs.json")
+        and not present(path / "receipt.json"),
+        "Unexpected publication before successful exit binding",
+        "integrity",
+    )
+    run = {**plans.stored(root, row), "device": device}
+    _, receipt = _supervisor.prepare_success(run, path)
+    sha = digest(receipt)
+    _check_intent(path, row, device, sha)
+    plans.sync_attempt(path)
+    # The launch lease and proven vacancy fence this repair. The guarded
+    # update only fills an empty binding on the same unknown generation.
+    _supervisor._bind_success(db, row, device, sha, recovery=True)
+    return _queue.get(db, row["run_id"], row["attempt"])
+
+
 def _recover(db, root, row, *, audit=None):
     try:
+        if audit is not None and row["receipt_sha256"] is None:
+            row = _restore_binding(db, root, row)
         proof = _proof(root, row, recover_success=audit is not None)
     except (ValueError, OSError, KeyError, TypeError):
         _unknown(db, row)
@@ -407,14 +484,14 @@ def _step(db, root, profile, children, launched):
     """Reconcile current leases, then claim as much eligible work as fits."""
     _reap(children)
     for row in _active(db):
-        if row["state"] == "claimed" and row["attempt"] in launched:
-            with _lock(root / (row["supervisor"] + ".lock")) as fd:
-                if fd is not None:
-                    current = _queue.get(db, row["run_id"], row["attempt"])
-                    if current["state"] == "claimed":
-                        _finish(db, current, failure="never_started")
-            continue
-        pid = reconcile(db, root, profile, dict(row), start=True)
+        pid = reconcile(
+            db,
+            root,
+            profile,
+            dict(row),
+            start=True,
+            retire=row["attempt"] in launched,
+        )
         if pid:
             children.add(pid)
             launched.add(row["attempt"])

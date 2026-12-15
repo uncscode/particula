@@ -248,7 +248,7 @@ def _check_sync_before_commit(monkeypatch, path):
 
 
 @pytest.mark.parametrize(
-    "when", ["before", "after", "complete", "full", "sync"]
+    "when", ["before", "after", "complete", "full", "sync", "barrier", "intent"]
 )
 def test_publication_crash(request_worker, client, script, monkeypatch, when):
     """Interrupt a real supervisor around publication. A receipt alone cannot qualify."""
@@ -260,6 +260,22 @@ def test_publication_crash(request_worker, client, script, monkeypatch, when):
         if action == "supervise":
             inject = f"""
 _write=_supervisor.write
+_immutable=_supervisor.plans.immutable
+def install(path, data):
+    if path.name=="success.json" and "{when}"=="intent": raise OSError(28,"full")
+    _immutable(path, data)
+_supervisor.plans.immutable=install
+_flush=_supervisor.plans._sync
+flushed=False
+def flush(path):
+    global flushed
+    if (path/"receipt.json").exists() and not (path/"exit.json").exists():
+        if "{when}"=="barrier": raise OSError(5,"I/O")
+        _flush(path)
+        flushed=True
+    else:
+        _flush(path)
+_supervisor.plans._sync=flush
 _sync=_supervisor.plans._sync_file
 def sync(path):
     if path.name=="result.txt" and "{when}"=="sync": raise OSError(5,"I/O")
@@ -267,6 +283,8 @@ def sync(path):
 _supervisor.plans._sync_file=sync
 def interrupt(path,data):
     if path.name=="receipt.json" and "{when}"=="before": os._exit(7)
+    if path.name=="exit.json" and "{when}"=="complete":
+        assert flushed
     if path.name=="exit.json" and "{when}"=="full": raise OSError(28,"full")
     _write(path,data)
     if path.name=="receipt.json" and "{when}"=="after": os._exit(7)
@@ -281,19 +299,20 @@ _supervisor.write=interrupt
     monkeypatch.setattr(_supervisor, "command", command)
     key, pid = _start(api, script, client)
     assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == (
-        1 if when in ("full", "sync") else 7
+        1 if when in ("full", "sync", "barrier", "intent") else 7
     )
     root = client.root / "worker"
     path = plans.folder(root, key)
     bound = api("status", **key)
     assert bound["exit_status"] == 0 and bound["receipt_sha256"]
+    assert (path / "success.json").exists() == (when != "intent")
     if when == "complete":
         _check_sync_before_commit(monkeypatch, path)
     row = api("reconcile", **key)
     assert row["state"] == ("succeeded" if when == "complete" else "unknown")
     if when != "complete":
         assert not (path / "exit.json").exists()
-        if when in ("after", "full"):
+        if when in ("after", "full", "barrier"):
             run = {**plans.stored(root, row), "device": "cpu"}
             _evidence.verify(run, path)
         else:
@@ -841,12 +860,74 @@ def test_granted_verification_failure(request_worker, client, script):
     assert row["state"] == "failed" and row["exit_status"] is None
 
 
-@pytest.mark.parametrize("phase", ["register", "group"])
+def _check_unbound_intent(api, key, path):
+    """Only the original supervisor commitment permits binding repair."""
+    intent = path / "success.json"
+    saved = read(intent)
+    assert not any(
+        (path / entry).exists()
+        for entry in ("outputs.json", "receipt.json", "exit.json")
+    )
+    for change in (
+        {"generation": saved["generation"] + 1},
+        {"attempt": "unrelated"},
+        {"device": "cuda:0"},
+        {"exit_status": False},
+        {"receipt_sha256": "0" * 64},
+    ):
+        write(intent, {**saved, **change})
+        row = api("resolve", **key, reason="inspect")
+        assert row["state"] == "unknown" and row["receipt_sha256"] is None
+        assert row["resolution"] is None
+    write(intent, saved)
+    output = path / "work" / "result.txt"
+    original = output.read_bytes()
+    output.write_bytes(b"tampered")
+    row = api("resolve", **key, reason="inspect")
+    assert row["state"] == "unknown" and row["receipt_sha256"] is None
+    api(
+        "retry",
+        **key,
+        trust_script=True,
+        submission_id="again",
+        plan_sha256=row["plan_sha256"],
+        error="conflict",
+    )
+    output.write_bytes(original)
+    return saved["receipt_sha256"]
+
+
+def _check_completed_work(api, root, key, row, mode):
+    """Recover the original result once the competing writer releases."""
+    if mode == "exhaust":
+        assert row["state"] == "unknown" and row["receipt_sha256"] is None
+        assert api("drain")["quarantined"] == 1
+        sha = _check_unbound_intent(api, key, plans.folder(root, key))
+        row = api("resolve", **key, reason="writer-released")
+        assert row["state"] == "succeeded", row
+        assert row["receipt_sha256"] == sha
+        assert row["resolution"]["reason"] == "writer-released"
+    assert row["state"] == "succeeded" and row["exit_status"] == 0
+    assert bool(row["cancel_requested"]) == (mode == "cancel")
+    assert api("fetch", **key)["verified"] == ["result.txt"]
+    api(
+        "retry",
+        **key,
+        trust_script=True,
+        submission_id="duplicate",
+        plan_sha256=row["plan_sha256"],
+        error="conflict",
+    )
+    api("drain")
+    assert api("logs", **key)["tail"].count("Scaled one value") == 1
+
+
+@pytest.mark.parametrize("phase", ["register", "group", "bind"])
 @pytest.mark.parametrize("mode", ["brief", "exhaust", "cancel"])
 def test_launch_contention(
     request_worker, client, script, monkeypatch, phase, mode
 ):
-    """A real WAL writer delays one launch transition, never the grant itself."""
+    """A real WAL writer delays a transition without losing completed work."""
     api = request_worker
     key = ids(submit(api, script))
     root = client.root / "worker"
@@ -875,11 +956,12 @@ if '{phase}' == 'register':
         return original(*args, **kwargs)
     _supervisor._queue.transaction = register
 else:
-    original = _supervisor._release_child
+    hook = "_release_child" if "{phase}" == "group" else "_bind_success"
+    original = getattr(_supervisor, hook)
     def release(*args):
         pause()
         return original(*args)
-    _supervisor._release_child = release
+    setattr(_supervisor, hook, release)
 """
             cmd[4] = cmd[4].replace(
                 "_supervisor.supervise(", injection + "_supervisor.supervise("
@@ -896,6 +978,8 @@ else:
         (pid,) = children
         try:
             _until(lambda: (root / "ready").exists())
+            if phase == "bind":
+                assert (plans.folder(root, key) / "success.json").is_file()
             if mode == "cancel":
                 api("cancel", **key)
             with _queue.transaction(db):
@@ -916,7 +1000,9 @@ else:
         _dispatcher._step(db, root, profile, children, launched)
     row = api("status", **key)
     logs = api("logs", **key)["tail"]
-    if mode == "brief":
+    if phase == "bind":
+        _check_completed_work(api, root, key, row, mode)
+    elif mode == "brief":
         assert row["state"] == "succeeded" and row["pgid"], (row, logs)
         assert logs.count("Scaled one value") == 1
     else:
@@ -931,6 +1017,67 @@ else:
                 exit_record = read(plans.folder(root, key) / "exit.json")
                 assert exit_record["failure"] == "never_started"
     assert len(api("runs")["attempts"]) == 1
+
+
+@pytest.mark.parametrize("mode", ["drain", "restart", "cancel", "reboot"])
+@pytest.mark.parametrize(
+    "record",
+    [
+        "device.json",
+        "outputs.json",
+        "receipt.json",
+        "exit.json",
+        "success.json",
+    ],
+)
+def test_unregistered_evidence(
+    request_worker, script, client, monkeypatch, mode, record
+):
+    """An unregistered claim cannot retire or overwrite unexplained records."""
+    api = request_worker
+    key = ids(submit(api, script))
+    root = client.root / "worker"
+    path = plans.folder(root, key)
+    evidence = path / record
+    if mode == "drain":
+        original = _supervisor.command
+
+        def interrupt(action, *args):
+            cmd = original(action, *args)
+            assert action == "supervise"
+            cmd[4] = (
+                f"import os, pathlib; pathlib.Path({str(evidence)!r})"
+                ".write_bytes(b'unexpected'); os._exit(7)"
+            )
+            return cmd
+
+        monkeypatch.setattr(_supervisor, "command", interrupt)
+    else:
+        profile = read(script.parent / "worker.json")
+        with _queue.connect(root, profile) as db:
+            _queue.claim(db, profile)
+        path.mkdir(parents=True)
+        evidence.write_bytes(b"unexpected")
+        if mode == "cancel":
+            api("cancel", **key)
+        if mode == "reboot":
+            monkeypatch.setattr(_queue, "boot", lambda: "new-boot")
+    assert api("drain")["quarantined"] == 1
+    assert api("reconcile", **key)["state"] == "unknown"
+    row = api("resolve", **key, reason="inspect")
+    assert row["state"] == "unknown" and row["resolution"] is None
+    assert row["pid"] is None and row["pgid"] is None
+    assert evidence.read_bytes() == b"unexpected"
+    api(
+        "retry",
+        **key,
+        trust_script=True,
+        submission_id="duplicate",
+        plan_sha256=row["plan_sha256"],
+        error="conflict",
+    )
+    assert len(api("queue")["attempts"]) == 1
+    assert "Scaled" not in api("logs", **key)["tail"]
 
 
 def test_cancel_unknown_resolution(request_worker, script, client):
@@ -969,6 +1116,7 @@ def test_cancel_unknown_resolution(request_worker, script, client):
         "unbound",
         "manifest_only",
         "missing_manifest",
+        "contradictory_intent",
         "damaged",
         "unreadable",
         "resealed",
@@ -993,12 +1141,16 @@ def test_partial_publication(
     run = {**plans.stored(root, row), "device": "cpu"}
     if fault in ("unbound", "manifest_only"):
         # Emulate a prior worker that never committed a successful exit.
+        (path / "success.json").unlink()
         with _queue.connect(root, read(script.parent / "worker.json")) as db:
             db.execute("UPDATE jobs SET exit_status=NULL, receipt_sha256=NULL")
         if fault == "manifest_only":
             receipt.unlink()
         else:
             _evidence.verify(run, path)
+    elif fault == "contradictory_intent":
+        intent = path / "success.json"
+        write(intent, {**read(intent), "attempt": "wrong"})
     elif fault == "missing_manifest":
         manifest.unlink()
     elif fault == "damaged":

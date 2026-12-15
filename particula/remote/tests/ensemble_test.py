@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -174,34 +175,50 @@ def test_water(request_worker, tmp_path, client):  # noqa: F811
     api("plan", job=tmp_path / "bins-0.json", **ids(pilot), error="integrity")
 
 
-@pytest.mark.parametrize("damage", ["changed", "missing"])
+@pytest.mark.parametrize(
+    "source,damage",
+    [
+        ("history", "changed"),
+        ("history", "missing"),
+        ("receipt", "missing"),
+        ("plan", "truncated"),
+    ],
+)
 def test_queued_parent_integrity(
     request_worker,  # noqa: F811
     tmp_path,
     client,
+    source,
     damage,
 ):
-    """Validate the pinned archive before launching a queued histogram."""
+    """Verify the complete pinned parent before launching a queued histogram."""
     api = request_worker
     pilot, _ = _pilot(api, _matrix(tmp_path))
     root = client.root / "worker"
     child = _analysis(api, tmp_path, pilot, "bins", [0, 5e-6])
-    history = plans.folder(root, pilot) / "work" / "history.analysis"
-    original = history.read_bytes()
-    if damage == "changed":
-        history.write_bytes(b"changed")
+    parent = plans.folder(root, pilot)
+    evidence = {
+        "history": parent / "work" / "history.analysis",
+        "receipt": parent / "receipt.json",
+        "plan": plans._plan_path(root, pilot["plan_sha256"]),
+    }[source]
+    original = evidence.read_bytes()
+    if damage == "missing":
+        evidence.unlink()
     else:
-        history.unlink()
+        evidence.write_bytes(b"{" if damage == "truncated" else b"changed")
     api("drain")
     row = api("status", **ids(child))
     assert row["state"] == "failed" and row["failure"] == "integrity"
     assert row["pgid"] is None and row["exit_status"] is None
     assert not (plans.folder(root, child) / "launch.json").exists()
+    api("outputs", **ids(pilot), error="integrity")
     retry = dict(
         **ids(child), plan_sha256=child["plan_sha256"], submission_id="repair"
     )
     api("retry", **retry, error="integrity")
-    history.write_bytes(original)
+    assert len(api("runs")["attempts"]) == 2
+    evidence.write_bytes(original)
     accepted = api("retry", **retry)
     assert accepted["run_id"] == child["run_id"]
     api("drain")
@@ -209,6 +226,37 @@ def test_queued_parent_integrity(
         "pinned_histogram"
     ]
     assert len(api("runs")["attempts"]) == 3
+
+
+def test_pinned_records(request_worker, client, tmp_path, monkeypatch):  # noqa: F811
+    """Distinguish structural damage from a transient read failure."""
+    api = request_worker
+    pilot, _ = _pilot(api, _matrix(tmp_path))
+    root = client.root / "worker"
+    original_open = Path.open
+    for record in (
+        plans._plan_path(root, pilot["plan_sha256"]),
+        plans.folder(root, pilot) / "receipt.json",
+    ):
+        original = record.read_bytes()
+        record.unlink()
+        record.mkdir()
+        api("outputs", **ids(pilot), error="integrity")
+        record.rmdir()
+        write(record, {})
+        api("outputs", **ids(pilot), error="integrity")
+        record.write_bytes(original)
+        for fault in (PermissionError(), OSError(5, "read failure")):
+
+            def deny(self, *args, target=record, error=fault, **kwargs):
+                if self == target:
+                    raise error
+                return original_open(self, *args, **kwargs)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(Path, "open", deny)
+                api("outputs", **ids(pilot), error="local_io")
+        assert api("outputs", **ids(pilot))["receipt"]["exit_status"] == 0
 
 
 def _cli(client, tmp_path, *args):

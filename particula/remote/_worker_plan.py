@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -11,6 +12,7 @@ from particula.recipes.analysis import _histogram_inputs, _request
 from particula.recipes.registry import ISOTHERMAL
 from particula.remote import _analysis, _evidence, _plan, _queue
 from particula.remote._records import (
+    ComputeError,
     digest,
     directory,
     exact,
@@ -32,10 +34,25 @@ def _plan_path(root: Path, sha: str) -> Path:
     return root / "plans" / name(sha) / "compute-run.json"
 
 
+def _pinned(path: Path, reader: Callable[[Path], dict]) -> dict:
+    """Classify missing or malformed evidence while preserving I/O faults."""
+    try:
+        return reader(path)
+    except (
+        ValueError,
+        TypeError,
+        RecursionError,
+        FileNotFoundError,
+        NotADirectoryError,
+        IsADirectoryError,
+    ) as exc:
+        raise ComputeError("integrity", "Invalid pinned worker record") from exc
+
+
 def stored(root: Path, row: dict) -> dict:
     """Authenticate all plan fields against the transactional reservation."""
-    plan = read(_plan_path(root, row["plan_sha256"]))
-    sha = plan.pop("plan_sha256")
+    plan = _pinned(_plan_path(root, row["plan_sha256"]), read)
+    sha = plan.pop("plan_sha256", None)
     require(
         sha == digest(plan) == row["plan_sha256"]
         and plan["identity"] == _queue.endpoint(root)
@@ -59,7 +76,8 @@ def verify(root: Path, row: dict) -> dict:
     run = stored(root, row)
     path = folder(root, row)
     require(
-        fingerprint(path / "receipt.json")["sha256"] == row["receipt_sha256"],
+        _pinned(path / "receipt.json", fingerprint)["sha256"]
+        == row["receipt_sha256"],
         "Worker receipt changed",
         "integrity",
     )

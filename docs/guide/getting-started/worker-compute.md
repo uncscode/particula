@@ -198,8 +198,8 @@ Every bin in the selected row must have positive mass and a representable
 positive radius. If the final row is dry, choose an earlier wet row.
 Planning and admission check the verified parent without rerunning physics.
 The supervisor checks it again before launch and after a successful child
-exit. A missing or changed history at launch fails with `integrity`. Restore
-the exact pinned bytes before requesting a retry.
+exit. A missing or damaged parent plan, receipt or history at launch fails
+with `integrity`. Restore the exact pinned bytes before requesting a retry.
 Review the parent IDs, row, edges and child plan before running the analysis.
 
 ```python
@@ -289,22 +289,29 @@ A busy response can be retried after lookup. A stale heartbeat, lost
 supervisor or receipt alone cannot certify success. Unknown work holds its
 reservations. Check the returned state before taking further action.
 
-After a successful child exit and scientific checks, the supervisor records
-the exit status, device and expected receipt hash in SQLite before publishing
-the receipt. These fields may appear while the attempt is still active.
-Only `succeeded` authorizes retrieval. Recovery verifies the products and
-flushes their files and directories before releasing the reservation.
+After a successful child exit and scientific checks, the supervisor saves
+`success.json` before waiting for a SQLite writer. This immutable record
+binds the exit, device and expected receipt hash to the exact attempt and
+supervisor generation. The supervisor then records the result in SQLite,
+publishes the manifest and receipt, and flushes the receipt directory
+before writing `exit.json`. The exit status and hash may appear while the
+attempt is still active. Only `succeeded` authorizes retrieval.
 
 If publication stops, restore storage access and use `reconcile` first.
 When `exit.json` is missing and the state remains `unknown`, an operator can
-use `resolve` with an audit reason. The worker can finish publication if
-the verified products reproduce the exact receipt hash committed by the
-supervisor. It records the recovery in SQLite and leaves the missing exit
-file absent. It never reruns the workload. The attempt stays quarantined
-if an older receipt lacks an independent binding or if evidence is
-unreadable or contradictory. Restore the original evidence before trying again.
+use `resolve` with an audit reason. If writer contention prevented the
+SQLite update, the worker checks the supervisor record against the
+registration, observed device and verified products before restoring the
+binding. An existing SQLite binding can also recover an interrupted
+publication. Both records must agree when present. The worker flushes the
+verified files and directories, records recovery in SQLite and leaves the
+missing exit file absent. It never reruns the workload. The attempt stays
+quarantined if an older receipt lacks an independent binding or if evidence
+is unreadable or contradictory. Restore the original evidence before trying again.
 For example, a device observation without a recorded process group contradicts
-the launch order and blocks operator resolution.
+the launch order and blocks operator resolution. An unregistered claim with
+unexpected work or outcome files stays quarantined even after cancellation
+or a reboot. Preserve those files for investigation.
 
 A new retry checks the staged files against the approved sizes and hashes
 before reserving budget. If an input is missing or damaged, restore the exact
