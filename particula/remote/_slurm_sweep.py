@@ -115,25 +115,25 @@ def _saved(root, profile, key):
     return {**saved, "plan_sha256": sha}, folder / "files"
 
 
+def _case(root, profile, row):
+    key = _local.run_id(row["submission_id"])
+    if not present(root / key):
+        return {**row, "state": "outstanding"}
+    run, status, _ = _slurm._load(root, profile, key)
+    require(
+        run["plan_sha256"] == row["plan_sha256"]
+        and status["task_id"] == row["task_id"],
+        "Changed case binding",
+        "identity",
+    )
+    return {**row, **status}
+
+
 def _report(root, plan):
-    cases = []
-    for row in plan["cases"]:
-        key = _local.run_id(row["submission_id"])
-        case = {**row, "state": "outstanding"}
-        if present(root / key):
-            run, status, _ = _slurm._load(root, plan["profile"], key)
-            require(
-                run["plan_sha256"] == row["plan_sha256"]
-                and status["task_id"] == row["task_id"],
-                "Changed case binding",
-                "identity",
-            )
-            case.update(status)
-        cases.append(case)
     return {
         "sweep_id": plan["job"]["sweep_id"],
         "plan_sha256": plan["plan_sha256"],
-        "cases": cases,
+        "cases": [_case(root, plan["profile"], row) for row in plan["cases"]],
     }
 
 
@@ -182,7 +182,7 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
             "stale_plan",
         )
 
-        def recheck():
+        def check_inputs():
             require(
                 read(Path(args["profile"])) == profile
                 and _plan.environment()["code_sha256"] == plan["code_sha256"]
@@ -195,31 +195,70 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
         with _exclusive(root):
             if op == "pilot":
                 if not present(root / "sweeps" / job["sweep_id"]):
-                    recheck()
+                    check_inputs()
                 _save(root, profile, plan, files)
-                start, end, approval = 0, 1, None
-            else:
-                pilot = _report(root, plan)["cases"][0]
-                require(
-                    pilot["state"] == "succeeded"
-                    and pilot["attempt"] == args["attempt"],
-                    "Review the successful pilot first",
-                    "unavailable",
-                )
-                start, end = 1, len(plans)
-                approval = {
-                    "plan_sha256": plan["plan_sha256"],
-                    "pilot": pilot["attempt"],
-                }
+            report = _report(root, plan)
             return _submit_cases(
-                root, plan, plans, sources, recheck, start, end, approval
+                root,
+                plan,
+                plans,
+                sources,
+                check_inputs,
+                report,
+                args.get("attempt"),
             )
 
 
-def _submit_cases(root, plan, plans, sources, recheck, start, end, approval):
-    """Report every admitted attempt even if later publication failed."""
+def _check_pilot(root, plan, report):
+    """Reopen the exact successful pilot, withholding stale success on error."""
+    pilot = report["cases"][0]
+    row = plan["cases"][0]
+    try:
+        current = _case(root, plan["profile"], row)
+        require(
+            current["state"] == "succeeded"
+            and digest(current) == digest(pilot),
+            "Changed pilot evidence",
+            "identity",
+        )
+    except (ValueError, OSError, TypeError, KeyError, RecursionError) as error:
+        report["cases"][0] = {
+            **row,
+            "run_id": pilot["run_id"],
+            "attempt": pilot["attempt"],
+            "job_id": pilot["job_id"],
+            "scheduler_id": pilot["scheduler_id"],
+            "state": "unknown",
+            "error": _slurm._submission_code(error),
+        }
+        raise
+
+
+def _submit_cases(root, plan, plans, sources, check_inputs, report, attempt):
+    """Keep verified cases and publish new acknowledgements directly."""
+    start, end, approval = 0, 1, None
+    cases = report["cases"]
+    if attempt is not None:
+        pilot = cases[0]
+        require(
+            pilot["state"] == "succeeded" and pilot["attempt"] == attempt,
+            "Review the successful pilot first",
+            "unavailable",
+        )
+        start, end = 1, len(plans)
+        approval = {"plan_sha256": plan["plan_sha256"], "pilot": attempt}
     if start == end:
-        return _report(root, plan)
+        return report
+
+    def recheck():
+        if approval is not None:
+            _check_pilot(root, plan, report)
+        check_inputs()
+        saved, _ = _saved(root, plan["profile"], plan["job"]["sweep_id"])
+        require(
+            digest(saved) == digest(plan), "Changed case mapping", "identity"
+        )
+
     try:
         submitted = _slurm._submit(
             root,
@@ -228,31 +267,17 @@ def _submit_cases(root, plan, plans, sources, recheck, start, end, approval):
             recheck,
             approval=approval,
         )
-    except (
-        ValueError,
-        OSError,
-        TypeError,
-        KeyError,
-        RecursionError,
-    ) as error:
-        report = _report(root, plan)
-        if not any("attempt" in c for c in report["cases"][start:end]):
+    except (ValueError, OSError, TypeError, KeyError, RecursionError) as error:
+        # Only a local interruption before _submit returned needs a disk
+        # snapshot of the newly reserved children. Keep the pilot separate.
+        for i in range(start, end):
+            cases[i] = _case(root, plan["profile"], plan["cases"][i])
+        if not any("attempt" in c for c in cases[start:end]):
             raise
-        return {
-            **report,
-            "submission_error": _slurm._submission_code(error),
-        }
-    report = _report(root, plan)
-    for case, status in zip(report["cases"][start:end], submitted, strict=True):
+        return {**report, "submission_error": _slurm._submission_code(error)}
+
+    for i, status in enumerate(submitted, start):
+        cases[i] = {**plan["cases"][i], **status}
         if "status_error" in status:
-            # Disk may only have the reservation. Preserve the in-memory
-            # acknowledgement for this exact task in the failed reply.
-            require(
-                case["attempt"] == status["attempt"]
-                and case["run_id"] == status["run_id"],
-                "Changed case reservation",
-                "identity",
-            )
-            case.update(status)
             report["submission_error"] = status["status_error"]
     return report

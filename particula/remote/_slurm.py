@@ -13,6 +13,7 @@ from particula import recipes
 from particula.execution.archive import _json_bytes
 from particula.remote import (
     _analysis,
+    _evidence,
     _local,
     _plan,
     _results,
@@ -426,6 +427,7 @@ def _contact(run, status, action, cancel=None):
         task=_slurm_site.task(_ssh._request(run)),
         job_id=status["job_id"],
         cancel=cancel,
+        pinned="completion_sha256" in status,
     )
 
 
@@ -509,6 +511,12 @@ def _cached(run, status, path):
         "integrity",
     )
     _execution(run, status, status["execution"])
+    if "start_sha256" in status:
+        require(
+            digest(read(path / "start.json")) == status["start_sha256"],
+            "Changed start record",
+            "integrity",
+        )
     checked = _ssh._terminal(run, status, path)
     succeeded = checked["state"] == "succeeded"
     _outcome(status, succeeded)
@@ -547,6 +555,8 @@ def _finish(run, status, path, reply):
         "Contradictory completion",
         "integrity",
     )
+    if not rejected:
+        status["start_sha256"] = digest(records["start.json"])
     status["execution"] = execution
     status["execution_sha256"] = digest(execution)
     status.pop("missing_since", None)
@@ -567,7 +577,28 @@ def _settle(run, status, path):
     return status
 
 
-def _observe(status, reply):
+def _check_available(run, status, hashes):
+    """Partial evidence can contradict a pin, never establish a new one."""
+    expected = {
+        "allocation.json": status["execution_sha256"],
+        "completion.json": status["completion_sha256"],
+    }
+    if "start_sha256" in status:
+        expected["start.json"] = status["start_sha256"]
+    if "manifest_sha256" in status:
+        manifest = status["manifest_sha256"]
+        expected["outputs.json"] = manifest
+        expected["receipt.json"] = digest(
+            _evidence.receipt_for_manifest(run, manifest)
+        )
+    require(
+        all(expected.get(key) == value for key, value in hashes.items()),
+        "Conflicting task evidence",
+        "integrity",
+    )
+
+
+def _observe(run, status, reply):
     """Ignore expired history for pinned records, but honor fresh conflicts."""
     if "job_id" in reply:
         _bind(status, reply["job_id"])
@@ -579,6 +610,8 @@ def _observe(status, reply):
     active = reply["scheduler_state"]
     final = reply.get("accounting_state")
     pinned = "completion_sha256" in status
+    if pinned:
+        _check_available(run, status, reply.get("available", {}))
     # A failed local read and an empty query say nothing about the prior
     # accounting result. Leave the original pins available on the next read.
     if (
@@ -661,7 +694,7 @@ def _refresh(run, status, path, op, args):
     try:
         reply = _contact(run, status, op, args.get("job_id"))
         cancel_error = reply.get("cancel_error")
-        if not _observe(status, reply):
+        if not _observe(run, status, reply):
             return status
         state = reply["state"]
         if state == "completed" or "records" in reply:

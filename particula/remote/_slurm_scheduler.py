@@ -93,7 +93,8 @@ def batch_minutes(batch: dict) -> int:
     """Recheck the approved duration against the installed site cap."""
     minutes = allocation_minutes(batch["resources"], batch["profile"])
     require(
-        batch["allocation_minutes"] == minutes,
+        type(batch["allocation_minutes"]) is int
+        and batch["allocation_minutes"] == minutes,
         "Changed allocation time",
         "identity",
     )

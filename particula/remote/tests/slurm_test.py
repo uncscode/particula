@@ -165,6 +165,8 @@ class Cluster:
 
     def commands(self, tool):
         """Read actual command arguments from the fake executables."""
+        if not (self.root / "calls").exists():
+            return []
         return [
             json.loads(line)
             for line in (self.root / "calls").read_text().splitlines()
@@ -203,6 +205,9 @@ class Cluster:
         limits = read(path / "batch.json")["resources"]
         with pytest.MonkeyPatch.context() as patch:
             patch.chdir(path)
+            # The real CPU launcher clears the mask in its own process.
+            mask = "CUDA_VISIBLE_DEVICES"
+            patch.setenv(mask, os.environ.get(mask, ""))
             for k, v in {
                 "JOB_ID": "410",
                 "CLUSTER_NAME": "example",
@@ -738,9 +743,7 @@ def _folder(cluster, run):
     )
 
 
-@pytest.mark.parametrize("failed", [False, True])
-def test_interrupted_terminal(cluster, script, monkeypatch, failed):
-    """Recover pinned science or a nonzero exit without fresh accounting."""
+def _run_script(cluster, script, failed):
     if failed:
         from particula.remote.tests.conftest import spec
 
@@ -750,6 +753,12 @@ def test_interrupted_terminal(cluster, script, monkeypatch, failed):
     run = cluster.submit(script)
     cluster.execute(run, 2 if failed else 0)
     cluster.rows(run, history="FAILED" if failed else "COMPLETED")
+    return run
+
+
+def _interrupted_outcome(cluster, script, monkeypatch, failed=False):
+    """Stop publication after pinning the records, before terminal status."""
+    run = _run_script(cluster, script, failed)
     terminal = "failed" if failed else "succeeded"
     folder = _folder(cluster, run)
     status = folder / "status.json"
@@ -764,6 +773,18 @@ def test_interrupted_terminal(cluster, script, monkeypatch, failed):
     with monkeypatch.context() as patch:
         patch.setattr(_ssh, "write", stop)
         api("reconcile", **key, error="local_io")
+    return run
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_interrupted_terminal(cluster, script, monkeypatch, failed):
+    """Recover pinned science or a nonzero exit without fresh accounting."""
+    run = _interrupted_outcome(cluster, script, monkeypatch, failed)
+    terminal = "failed" if failed else "succeeded"
+    folder = _folder(cluster, run)
+    status = folder / "status.json"
+    key = ids(run)
+    api = cluster.api
     pinned = read(status)
     assert pinned["state"] != terminal
     cluster.rows(run)
@@ -1257,29 +1278,10 @@ def test_final_approval(cluster, script, monkeypatch):
 @pytest.mark.parametrize("failed", [True, False])
 def test_contradictory_completion(cluster, script, monkeypatch, failed):
     """Contradictions in fresh worker records must outlive a local read fault."""
-    if failed:
-        from particula.remote.tests.conftest import spec
-
-        source = script.parent / "files/scale.py"
-        source.write_text("raise SystemExit(2)\n")
-        write(script, {**read(script), "entry_point": spec(source, "python")})
-    run = cluster.submit(script)
+    run = _interrupted_outcome(cluster, script, monkeypatch, failed)
     key = ids(run)
     api = cluster.api
-    cluster.execute(run, 2 if failed else 0)
-    cluster.rows(run, history="FAILED" if failed else "COMPLETED")
-    folder = _folder(cluster, run)
-    status = folder / "status.json"
     terminal = "failed" if failed else "succeeded"
-
-    def cut(path, data):
-        if path == status and data.get("state") == terminal:
-            raise OSError
-        write(path, data)
-
-    with monkeypatch.context() as patch:
-        patch.setattr(_ssh, "write", cut)
-        api("reconcile", **key, error="local_io")
     original = _slurm_site._records
 
     def conflict(*args):
@@ -1379,3 +1381,336 @@ def test_rounded_budget(cluster, tmp_path):
     assert plan["totals"]["allocation_cpu_seconds"] == 240
     assert plan["totals"]["allocation_minutes_per_case"] == 2
     assert plan["totals"]["cpu_seconds"] == 60
+
+
+def _read_fault(*args):
+    raise OSError(errno.EIO, "unreadable")
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "purged_failed",
+        "timeout",
+        "finished",
+        "exit",
+        "allocation",
+        "start",
+        "outputs",
+        "receipt",
+        "matching",
+        "outage",
+    ],
+)
+def test_partial_site(cluster, script, monkeypatch, fault):
+    """Keep independent scheduler and worker conflicts despite missing files."""
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    cached = cluster.api("status", **ids(run))
+    assert cached["state"] == "succeeded"
+    api = cluster.api
+    key = ids(run)
+    remote = Path(run["remote"])
+    original = {f: f.read_bytes() for f in remote.glob("*.json")}
+    count = len(cluster.commands("sacct"))
+    if fault == "purged_failed":
+        remote.rename(cluster.root / "purged")
+        cluster.rows(run, history="FAILED")
+    else:
+        missing = "receipt" if fault not in ("receipt", "exit") else "start"
+        (remote / f"{missing}.json").unlink()
+        changes = {
+            "timeout": ("completion", "timeout", True),
+            "finished": ("completion", "finished_at", 0),
+            "exit": ("completion", "exit_status", 1),
+            "allocation": ("allocation", "node", "other"),
+            "start": ("start", "started_at", 0),
+            "outputs": ("outputs", "files", []),
+            "receipt": ("receipt", "exit_status", 1),
+        }
+        if fault in changes:
+            filename, field, value = changes[fault]
+            file = remote / f"{filename}.json"
+            write(file, {**read(file), field: value})
+        if fault == "outage":
+            cluster.rows(run)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", _read_fault)
+        assert api("reconcile", **key)["state"] == "unknown"
+    cluster.rows(run)
+    if fault in ("matching", "outage"):
+        assert api("status", **key) == cached
+        return
+    assert api("status", **key)["state"] == "unknown"
+    assert len(cluster.commands("sacct")) == count + 1
+    api("outputs", **key, error="unavailable")
+    if fault == "purged_failed":
+        (cluster.root / "purged").rename(remote)
+    for path, data in original.items():
+        path.write_bytes(data)
+    cluster.rows(run, history="COMPLETED")
+    receipt = remote / "receipt.json"
+    receipt.unlink()
+    assert api("reconcile", **key)["state"] == "unknown"
+    assert api("status", **key)["state"] == "unknown"
+    receipt.write_bytes(original[receipt])
+    assert api("reconcile", **key)["state"] == "succeeded"
+
+
+@pytest.mark.parametrize("fault", ["mapping", "pilot", "receipt"])
+@pytest.mark.parametrize("when", ["lock", "reserved", "staged"])
+def test_sweep_drift(cluster, tmp_path, script, monkeypatch, fault, when):
+    """Recheck the saved matrix and verified pilot at each launch boundary."""
+    from particula.remote import _slurm_sweep
+
+    op = "pilot" if fault == "pilot" else "extend"
+    args = _submission(cluster, tmp_path, script, op)
+    path = tmp_path / "store/slurm/sweeps/water/cases.json"
+    api = cluster.api
+    if fault == "receipt":
+        pilot = api("sweep", sweep_id="water")["cases"][0]
+        path = _folder(cluster, pilot) / "receipt.json"
+    owner, attr = {
+        "lock": (_slurm_sweep, "_save" if op == "pilot" else "_exclusive"),
+        "reserved": (_slurm, "_reserve"),
+        "staged": (_slurm, "_stage"),
+    }[when]
+    original = getattr(owner, attr)
+    saved = []
+
+    def drift(*values):
+        result = original(*values)
+        if not saved:
+            saved.append(path.read_bytes())
+            if fault == "receipt":
+                path.unlink()
+            else:
+                mapping = read(path)
+                mapping["cases"][0]["seed"] += 1
+                write(path, mapping)
+        return result
+
+    calls = len(cluster.calls)
+    before = cluster.commands("sbatch")
+    with monkeypatch.context() as patch:
+        patch.setattr(owner, attr, drift)
+        report = api(
+            op, **args, error="integrity" if fault == "receipt" else "identity"
+        )
+    path.write_bytes(saved[0])
+    assert cluster.commands("sbatch") == before
+    if when != "staged":
+        assert len(cluster.calls) == calls
+    start = int(op == "extend")
+    if when == "lock":
+        assert report is None
+        assert all(
+            c["state"] == "outstanding"
+            for c in api("sweep", sweep_id="water")["cases"][start:]
+        )
+        return
+    rows = report["cases"]
+    if fault == "receipt":
+        assert rows[0]["state"] == "unknown"
+        assert ids(rows[0]) == ids(pilot)
+    affected = rows[start:] if start else rows[:1]
+    assert all(ids(c) and c["job_id"] is None for c in affected)
+    if when == "reserved" and op == "extend":
+        resumed = api(op, **args)
+        assert [ids(c) for c in resumed["cases"]] == [ids(c) for c in rows]
+        assert len(cluster.commands("sbatch")) == 2
+    else:
+        api(op, **args, error="integrity" if fault == "receipt" else "identity")
+        assert cluster.commands("sbatch") == before
+
+
+def test_unreadable_ack(cluster, tmp_path, monkeypatch):
+    """Keep each acknowledgement when its status cannot be read or written."""
+    _, approval = _pilot(cluster, tmp_path)
+    broken = []
+
+    def interrupt(path, record):
+        if path.name == "status.json" and record.get("scheduler_id") == "410_1":
+            broken.append(path)
+            raise OSError(errno.EIO, "write")
+        write(path, record)
+
+    def unreadable(path):
+        if path in broken:
+            raise OSError(errno.EIO, "read")
+        return read(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_slurm, "write", interrupt)
+        patch.setattr(_ssh, "read", unreadable)
+        report = cluster.api("extend", **approval, error="local_io")
+    assert len(broken) == 2
+    _, first, middle, last = report["cases"]
+    assert middle["status_error"] == "local_io"
+    assert [c["scheduler_id"] for c in (first, middle, last)] == [
+        "410_0",
+        "410_1",
+        "410_2",
+    ]
+    disk = cluster.api("sweep", sweep_id="water")["cases"]
+    assert [c["state"] for c in disk[1:]] == ["queued", "unknown", "queued"]
+    assert [ids(c) for c in report["cases"]] == [ids(c) for c in disk]
+    cluster.rows(middle, "RUNNING", job="410_1")
+    assert cluster.api("reconcile", **ids(middle))["scheduler_id"] == "410_1"
+    cluster.api("extend", **approval)
+    assert len(cluster.commands("sbatch")) == 2
+
+
+@pytest.mark.parametrize("conflict", ["identity", "ambiguous", "invalid"])
+def test_unreadable_task_conflict(cluster, script, monkeypatch, conflict):
+    """Keep decisive scheduler results when the task directory is inaccessible."""
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    cluster.rows(run, history="COMPLETED", job="411")
+    rows = cluster.root / "sacct.txt"
+    if conflict == "invalid":
+        rows.write_text("invalid")
+    elif conflict == "ambiguous":
+        rows.write_text(
+            rows.read_text() + "\n" + rows.read_text().replace("|411|", "|410|")
+        )
+    present = _slurm_site.present
+
+    def inaccessible(path):
+        if path == Path(run["remote"]).parents[1]:
+            raise PermissionError
+        return present(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", _read_fault)
+        patch.setattr(_slurm_site, "present", inaccessible)
+        error = "identity" if conflict == "identity" else None
+        cluster.api("reconcile", **ids(run), error=error)
+    cluster.rows(run)
+    assert cluster.api("status", **ids(run))["state"] == "unknown"
+    cluster.api("outputs", **ids(run), error="unavailable")
+
+
+@pytest.mark.parametrize("outage", [False, True])
+def test_changed_request(cluster, script, monkeypatch, outage):
+    """A changed task request invalidates cached proof without scheduler rows."""
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    cluster.rows(run)
+    if outage:
+        (cluster.root / "tools/sacct").write_text("#!/bin/sh\nexit 1\n")
+    request = Path(run["remote"]) / "request.json"
+    write(request, {**read(request), "attempt": "changed"})
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", _read_fault)
+        cluster.api("reconcile", **ids(run), error="identity")
+    assert cluster.api("status", **ids(run))["state"] == "unknown"
+    cluster.api("outputs", **ids(run), error="unavailable")
+
+
+def test_cancel_purged(cluster, script):
+    """No cancellation without the verified task request and directory."""
+    run = cluster.submit(script)
+    cluster.rows(run, queue="RUNNING")
+    Path(run["remote"]).rename(cluster.root / "purged")
+    cluster.api("cancel", **ids(run), job_id="410", error="invalid")
+    assert not cluster.commands("scancel")
+
+
+@pytest.mark.parametrize("mask", [None, "2,4"])
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_cpu_mask(cluster, script, monkeypatch, mask, interrupted):
+    """The in-process CPU launcher must not change the caller's device mask."""
+    run = cluster.submit(script)
+    key = "CUDA_VISIBLE_DEVICES"
+    if mask is None:
+        monkeypatch.delenv(key, raising=False)
+    else:
+        monkeypatch.setenv(key, mask)
+
+    def launch(*args):
+        assert os.environ[key] == ""
+        if interrupted:
+            raise RuntimeError("interrupted launch")
+        return 0
+
+    monkeypatch.setattr(_slurm_site._colab_worker, "_run_resolved", launch)
+    if interrupted:
+        with pytest.raises(RuntimeError, match="interrupted launch"):
+            cluster.execute(run)
+    else:
+        cluster.execute(run)
+    assert os.environ.get(key) == mask
+
+
+@pytest.mark.parametrize(
+    "exit_code,missing",
+    [
+        (0, "receipt"),
+        (0, "outputs"),
+        (2, "start"),
+        (2, "allocation"),
+        (1, "allocation"),
+    ],
+)
+def test_partial_failure(cluster, script, exit_code, missing):
+    """A scheduler failure cannot settle incomplete worker evidence."""
+    if exit_code == 2:
+        run = _run_script(cluster, script, failed=True)
+    else:
+        run = cluster.submit(script)
+        if exit_code:
+            cluster.execute(run, 1, CPUS_ON_NODE="0")
+        else:
+            cluster.execute(run)
+        cluster.rows(run, history="FAILED")
+    path = Path(run["remote"]) / f"{missing}.json"
+    original = path.read_bytes()
+    path.unlink()
+    key = ids(run)
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    path.write_bytes(original)
+    if not exit_code:
+        assert cluster.api("reconcile", **key)["state"] == "unknown"
+        cluster.rows(run, history="COMPLETED")
+    repaired = cluster.api("reconcile", **key)
+    assert repaired["state"] == ("failed" if exit_code else "succeeded")
+    assert repaired["error"] != "scheduler"
+
+
+def test_scheduler_only_failure(cluster, script):
+    """The scheduler can fail a job before the worker ever starts."""
+    run = cluster.submit(script)
+    cluster.rows(run, history="FAILED")
+    failed = cluster.api("reconcile", **ids(run))
+    assert failed["state"] == "failed" and failed["error"] == "scheduler"
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_pinned_failure_partial(cluster, script, monkeypatch, changed):
+    """An altered exit contradicts a pinned failure even without a start file."""
+    run = _interrupted_outcome(cluster, script, monkeypatch, failed=True)
+    key = ids(run)
+    assert cluster.api("status", **key)["exit_status"] == 2
+    remote = Path(run["remote"])
+    (remote / "start.json").unlink()
+    if changed:
+        completion = remote / "completion.json"
+        write(completion, {**read(completion), "exit_status": 3})
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", _read_fault)
+        assert cluster.api("reconcile", **key)["state"] == "unknown"
+    cluster.rows(run)
+    assert cluster.api("status", **key)["state"] == (
+        "unknown" if changed else "failed"
+    )
+
+
+def test_integer_allocation(cluster, script):
+    """A numerically equal float is not an approved integer duration."""
+    from particula.remote import _slurm_scheduler
+
+    run = cluster.submit(script)
+    batch = read(cluster.site / run["name"] / "batch.json")
+    assert batch["allocation_minutes"] == 2
+    with pytest.raises(ComputeError, match="Changed allocation time"):
+        _slurm_scheduler.batch_minutes({**batch, "allocation_minutes": 2.0})
