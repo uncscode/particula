@@ -1,29 +1,39 @@
 # Code Concepts
 
-This section is the conceptual overview of the Particula codebase—what design ideas we follow, why we follow them, and where you can dig deeper.
-
-> If something feels unclear, ask and contribute to an issue or PR—improving the docs is a meaningful contribution.
-
 ## Why read this?
 
-- You want to _extend_ Particula without breaking existing work.  
-- You need to _audit_ a calculation and trace where a number comes from.  
-- You plan to _prototype_ a new physical model and wonder which files to touch.  
+Suppose a simulation predicts more collisions after you add turbulent
+shear. To check the change, trace one pair of particle sizes from the
+formula to the population update. Start in `particula/dynamics/coagulation/`
+in a [development checkout](../setup.md).
+
+1. In `turbulent_shear_kernel.py`, check the units at the function boundary.
+   The function takes radii and uses diameters in the formula. Passing
+   diameters as radii multiplies the shear kernel by eight. Try the
+   [two-radius calculation](design-patterns.md) before changing a strategy.
+2. In `coagulation_strategy/turbulent_shear_coagulation_strategy.py`, follow
+   `kernel` to see which quantities come from the population and which
+   come from the strategy. Compare the same radii at the same temperature,
+   dissipation and fluid density.
+3. If the pair values agree, check how the
+   [population is represented](../../guide/processes/coagulation.md#native-kernel-and-rate-contract).
+   A bin count and a density per metre of radius need different operations
+   to recover total number. Compare that total before and after a step.
 
 ## Quick tour
 
 | Topic | Start here | One–line takeaway |
 |-------|------------|-------------------|
-| Philosophy | [WARMED principle](warmed-principle.md) | Code must be **Writable, Agreeable, Readable, Modifiable, Executable, Debuggable**. |
-| Dual Paradigm | [Design Patterns](design-patterns.md) | Pick _functions_ for notebooks, _builders + strategies_ for experiments. |
-| OO cheat‑sheet | [Object‑Oriented Patterns](object-oriented-patterns.md) | Strategy, Builder, Factory … explained with aerosol examples. |
+| Reviewing a change | [WARMED principle](warmed-principle.md) | Decide which physical and numerical checks a patch needs. |
+| Choosing an interface | [Design patterns](design-patterns.md) | Evaluate one formula or combine multiple collision mechanisms. |
+| Configuring a process | [Object-oriented patterns](object-oriented-patterns.md) | Separate construction checks from checks on the active population. |
 
 ## Naming rules (TL;DR)
 
 - Functions that _return a value_ → `get_<quantity>()`  
 - Classes that _encapsulate a pattern_ → `<Descriptor><PatternName>`  
 
-Keeping to these names makes `grep`, IDE auto‑completion, and LLM help far more
-effective for beginners and experts alike.
-
-
+Check the package's `__init__.py` before copying an import. For example,
+`par.dynamics` exposes the shear helper that takes system state. The
+version that takes kinematic viscosity directly lives in
+`particula.dynamics.coagulation.turbulent_shear_kernel`.

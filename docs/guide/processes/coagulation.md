@@ -403,12 +403,13 @@ par.dynamics.CombineCoagulationStrategy
 par.dynamics.CoagulationFactory
 ```
 
-All strategies share a common shape:
-
-- Initialize with physical parameters (e.g., turbulent dissipation, fluid density, charged kernel strategy) and `distribution_type`.
-- Call `kernel(particle, temperature, pressure)` to compute the dimensional kernel [m^3/s].
-- Call `net_rate(...)`, `loss_rate(...)`, or `gain_rate(...)` as needed.
-- Call `step(particle, temperature, pressure, time_step)` to advance the system.
+Choose a method by the result you need. For a single native CPU box, use
+`kernel(particle, temperature, pressure)` for pair coefficients in m³/s.
+Discrete and radius-PDF strategies also supply deterministic gain, loss and
+net rates. Resolved particles use stochastic pair selection. To advance the
+population, call `step` or use the runnable below. See the
+[rate units and grid requirements](#native-kernel-and-rate-contract)
+before using a small kernel test as an initial population.
 
 ### Runnable entry point: `Coagulation`
 
@@ -494,9 +495,15 @@ charged = (
 
 ### Turbulent shear coagulation
 
-At fixed dissipation and air viscosity, the pair kernel grows with the cube of the sum of the current radii. The resulting preference for larger drops can be tested against Saffman and Turner’s evolving mass spectrum. [Literature comparison](../../studies/literature/shear-drop-spectrum/index.md)
+The [two-radius example](../../contribute/architecture/design-patterns.md)
+evaluates the Saffman–Turner (1956) kernel once. To recalculate it as
+the population evolves, choose the strategy for your distribution. The
+following two constructions are alternatives for a radius PDF. Both use
+a dissipation of 0.001 m²/s³ and an air density of 1.225 kg/m³.
 
-`TurbulentShearCoagulationStrategy` uses the Saffman–Turner (1956) shear kernel. Requires turbulent dissipation [m^2/s^3] and fluid density [kg/m^3]:
+For the discrete aerosol in the runnable above, change `"continuous_pdf"`
+to `"discrete"` in the construction you choose. Keep the particle counts
+and radius grid unchanged.
 
 ```python
 turb_shear = par.dynamics.TurbulentShearCoagulationStrategy(
@@ -506,7 +513,8 @@ turb_shear = par.dynamics.TurbulentShearCoagulationStrategy(
 )
 ```
 
-Builder example with unit conversion and validation:
+The builder takes explicit units for both physical inputs. The values
+here are already in SI.
 
 ```python
 turb_shear = (
@@ -517,6 +525,10 @@ turb_shear = (
     .build()
 )
 ```
+
+At fixed dissipation and air viscosity the shear kernel grows with the
+cube of the radius sum. For a check on an evolving population, see the
+[Saffman–Turner mass spectrum comparison](../../studies/literature/shear-drop-spectrum/index.md).
 
 ### Turbulent DNS coagulation
 
@@ -647,6 +659,11 @@ proposals admissible. This does not establish a general timestep bound.
 
 ### Quick start: Brownian coagulation on a discrete distribution
 
+Run this block on its own with [Particula installed](../getting-started/installation/index.md).
+It builds the population, evaluates the initial rate and advances one
+10 s step. Record the initial number density before stepping because
+the strategy updates the supplied particles in place.
+
 ```python
 import particula as par
 
@@ -666,6 +683,8 @@ P = 101325.0  # Pa
 kernel = brownian.kernel(particle, temperature=T, pressure=P)
 net = brownian.net_rate(particle, temperature=T, pressure=P)
 
+initial_number = particle.number_density[0]
+
 # 4. Advance by one time step
 particle = brownian.step(
     particle=particle,
@@ -673,12 +692,23 @@ particle = brownian.step(
     pressure=P,
     time_step=10.0,  # s
 )
+print(kernel.shape, net.shape)
+print(net.sum(), (particle.number_density[0] - initial_number) / 10.0)
 ```
+
+With the default 250 bins, the kernel has shape `(250, 250)` and the
+rate has shape `(250,)`. Sum the bin rates to get the rate of change of
+total number density. Both printed rates should be about −9.18 × 10⁴
+m⁻³ s⁻¹. This checks the update for one explicit step. To check accuracy
+over a longer interval, repeat from the same initial population with
+smaller steps and track [number and mass together](../../studies/tutorials/coagulation-populations/index.md).
 
 ### Prerequisites
 
-- A native `ParticleData` instance (with an explicit population kind).
-- Basic familiarity with particula dynamics and the runnable pipeline (`|`).
+For the workflows below, run the
+[runnable setup](#runnable-entry-point-coagulation) through the construction
+of `aerosol`. It defines `np`, `par`, `gas` and the environmental state.
+The standalone quick start above only constructs particles.
 
 ## Typical Workflows
 
@@ -749,6 +779,9 @@ updated = pipeline.execute(aerosol, time_step=60.0, sub_steps=240)
 ```
 
 ### 5. Builder/factory workflow for reproducibility
+
+This separate configuration targets a radius PDF. If you intend to run
+it on the bins from step 1, request `"discrete"` here as well.
 
 ```python
 factory = par.dynamics.CoagulationFactory()

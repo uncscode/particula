@@ -43,23 +43,31 @@ Take‑away: **A “Strategy” object is just a plug‑in.** Swap it out, the r
 
 ### 2.2 Builder – piecing together valid objects
 
-Problem solved: *“Creating the object requires many parameters and consistency checks.”*
+A builder collects settings until it has enough information to construct a
+strategy. Try this in a fresh session. Catch the missing fluid density,
+then give the same builder the last setting and try again.
 
-General idea  
-```text
-builder = FancyBuilder()
-builder.set_x(…)
-builder.set_y(…)
-obj = builder.build()
+```python
+import particula as par
+
+builder = (
+    par.dynamics.TurbulentShearCoagulationBuilder()
+    .set_distribution_type("discrete")
+    .set_turbulent_dissipation(0.01, "m^2/s^3")
+)
+try:
+    builder.build()
+except ValueError as error:
+    print(error)
+
+shear = builder.set_fluid_density(1.225, "kg/m^3").build()
+print(shear.distribution_type)
 ```
 
-Particula examples  
-• `BrownianCoagulationBuilder` – validates the configured distribution type; execution validates state and environment.
-• `CombineCoagulationStrategyBuilder` – glues several strategies into one composite strategy.
-
-Tip for new users: the builder pattern reads almost like an English sentence; you can’t “forget” a required parameter because `build` would refuse to run.
-
----
+The first message names `fluid_density`. The second call produces a strategy
+for `discrete` bins. To use it, supply a matching population when you call
+`kernel`. The builder has never seen that population and cannot check its
+radii or counts.
 
 ### 2.3 Factory – hiding construction complexity
 
@@ -188,21 +196,19 @@ more effective for beginners.
 
 ## 3. How the patterns cooperate
 
-1. **Builder** validates user input and produces a **Strategy**.  
-   1. **Mixin** adds common `set_` to builders.  
-2. **Factory** decides which Builder/Strategy combo to use.  
-3. **Decorator** checks invariants every time the Strategy’s function is called.  
-4. **Template Method (RunnableSequence)** orchestrates the time‑stepping.
+Follow the [turbulent shear calculation](design-patterns.md) through
+three decisions.
 
-This layering means you can:
-
-- swap a Strategy for a faster JIT‑compiled one,  
-- add a new vapor‑pressure correlation,  
-- or prototype an entirely new process,
-
-without touching more than a single, well‑contained file.
-
----
+1. If a configuration file supplies the name `"turbulent_shear"`,
+   `CoagulationFactory` selects the builder. In Python you can also
+   instantiate the builder directly as above.
+2. The builder uses a shared setter for dissipation. Its validation
+   decorator rejects negative values, and `build()` checks for required
+   settings before returning the strategy.
+3. The strategy evaluates a kernel for the supplied sizes. A
+   [coagulation runnable](../../guide/processes/coagulation.md) uses the
+   strategy to advance an aerosol. Use a sequence when you also need to
+   run another process, such as wall loss.
 
 ## 4. Cheat‑sheet for new users
 
@@ -223,10 +229,12 @@ without touching more than a single, well‑contained file.
 
 ### Builder Pattern with Inline Comments
 
-The builder below retains the tutorial's three radii, density and bin
-concentrations. A builder is an object with setter methods; `build()` returns
-a validated native data object. These methods configure values—they do not
-create new methods or inject physics into the result.
+Run the following block independently with
+[unit conversion support](../../guide/getting-started/installation/index.md)
+(Pint). Each row of `masses` represents one particle size and the single
+column represents one material. The builder converts the three input
+number densities from cm⁻³ to m⁻³ and uses the sample volume to store
+counts. The surface builder uses the same material density independently.
 
 ```python
 import numpy as np
@@ -243,7 +251,7 @@ particles = (
     par.particles.ParticleDataBuilder()
     .set_distribution_type("discrete")
     .set_masses(masses, "kg")
-    .set_concentration(concentration_cm3, "1/cm^3")
+    .set_number_density(concentration_cm3, "1/cm^3")
     .set_density(np.array([2.5]), "g/cm^3")
     .set_charge(np.zeros(3))
     .set_volume(1.0, "m^3")
@@ -260,16 +268,21 @@ surface = (
 
 print("Per-particle species mass [kg]:", particles.masses)
 print("Radius [m]:", particles.radii)
+print("Counts per bin:", particles.population)
 print("Species mass density [kg/m³]:", particles.species_mass_density)
 ```
 
-- `ParticleDataBuilder` and `SurfaceStrategyMassBuilder` are classes.
-- Calling either class constructs a builder instance; `set_*` methods configure
-  its values, and `build()` returns the corresponding data or strategy object.
-- `particles.masses` exposes writable stored data. `particles.radii` and
-  `particles.species_mass_density` return freshly derived arrays.
-- For process construction and validated replacement, see the
-  [native migration guide](../../guide/migration/v0.3.0/index.md).
+The radii should be 100, 200 and 300 nm. The 1 m³ box holds
+10⁸, 10⁹ and 10¹⁰ particles in the three bins. Change the volume to
+`.set_volume(0.25, "m^3")` and run the block again. Each count falls to a quarter of its
+original value. The radii and species mass density (about 2.91 × 10⁻⁶ kg/m³)
+stay the same because the input densities stayed fixed.
+
+`particles.masses` exposes writable stored data. `particles.radii` and
+`particles.species_mass_density` return freshly derived arrays.
+
+For process construction and validated replacement, see the
+[native migration guide](../../guide/migration/v0.3.0/index.md).
 
 ---
 
