@@ -79,7 +79,7 @@ def _pilot(api, path):
     return pilot, extend
 
 
-def _analysis(api, tmp_path, parent, key, edges):
+def _histogram_job(api, tmp_path, parent, key, edges, time_row=4):
     history = api("outputs", **ids(parent))["files"][0]
     path = tmp_path / (key + ".json")
     request = {
@@ -88,7 +88,7 @@ def _analysis(api, tmp_path, parent, key, edges):
         "operation": "size.histogram",
         "version": "1",
         "parent_sha256": history["sha256"],
-        "time_row": 4,
+        "time_row": time_row,
         "radius_edges": edges,
         "radius_units": "m",
     }
@@ -107,10 +107,19 @@ def _analysis(api, tmp_path, parent, key, edges):
             },
         },
     )
+    return path
+
+
+def _analysis_request(api, tmp_path, parent, key, edges):
+    path = _histogram_job(api, tmp_path, parent, key, edges)
     plan = api("plan", job=path, **ids(parent))
     assert plan["parent"]["attempt"] == parent["attempt"]
+    return dict(job=path, **ids(parent), plan_sha256=plan["plan_sha256"])
+
+
+def _analysis(api, tmp_path, parent, key, edges):
     return api(
-        "analyze", job=path, **ids(parent), plan_sha256=plan["plan_sha256"]
+        "analyze", **_analysis_request(api, tmp_path, parent, key, edges)
     )
 
 
@@ -287,3 +296,152 @@ _supervisor.command=fake
         assert row["gpu"] == GPU and row["device"] == "cuda:0"
         work = plans.folder(client.root / "worker", row) / "work"
         assert (work / "result.txt").read_text() == GPU
+
+
+def test_depletion(request_worker, tmp_path, client):  # noqa: F811
+    """Conserving total water cannot excuse a dry populated interior row."""
+    from particula.execution.archive import read_archive, write_archive
+    from particula.remote import _evidence
+    from particula.remote._records import ComputeError
+
+    pilot, _ = _pilot(request_worker, _matrix(tmp_path))
+    root = client.root / "worker"
+    row = request_worker("status", **ids(pilot))
+    run = {**plans.stored(root, row), "device": row["device"]}
+    attempt = plans.folder(root, row)
+    work = attempt / "work"
+    history = work / "history.analysis"
+    original = history.read_bytes()
+    for i in (-1, 1):
+        meta, arrays, _ = read_archive(history, kind="analysis")
+        mass = arrays["particle_masses"][i, 0, 0, 0]
+        count = arrays["particle_population"][i, 0, 0]
+        assert count > 0 and mass > 0
+        arrays["gas_concentration"][i, 0, 1] += (
+            mass * count / arrays["volume"][i, 0]
+        )
+        arrays["particle_masses"][i, 0, 0, 0] = 0
+        write_archive(history, kind="analysis", metadata=meta, arrays=arrays)
+        if i == -1:
+            assert _evidence.summary(run, work)["final_water_kg"] > 0
+            history.write_bytes(original)
+    with pytest.raises(ComputeError, match="depleted"):
+        _evidence.summary(run, work)
+    (attempt / "receipt.json").unlink()
+    with pytest.raises(ComputeError, match="depleted"):
+        _supervisor._publish(run, attempt)
+    assert not (attempt / "receipt.json").exists()
+    # An empty bin contributes no water, even at zero per-particle mass.
+    arrays["particle_population"][:] = 0
+    arrays["particle_masses"][:] = 0
+    arrays["gas_concentration"][:, 0, 1] = 1e-6
+    result = _evidence._water_inventory(run, arrays)
+    assert result["initial_water_kg"] == result["final_water_kg"] > 0
+
+
+@pytest.mark.parametrize("operation", ["analyze", "extend"])
+def test_partial_sweep_or_analysis(
+    request_worker,  # noqa: F811
+    tmp_path,
+    client,
+    monkeypatch,
+    operation,
+):
+    """Return a committed child key even when sweep extension stops midway."""
+    api = request_worker
+    pilot, extend = _pilot(
+        api, _matrix(tmp_path, 3 if operation == "extend" else 2)
+    )
+    args = (
+        extend
+        if operation == "extend"
+        else _analysis_request(api, tmp_path, pilot, "bins", [0, 5e-6])
+    )
+
+    def full(*args):
+        raise OSError(28, "private path")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(plans, "publish_run", full)
+        reply = client.request(
+            operation, target="worker", profile=tmp_path / "worker.json", **args
+        )
+    assert not reply["ok"] and reply["error"]["code"] == "local_io"
+    assert "lookup" in reply["error"]["message"] and "private path" not in str(
+        reply
+    )
+    ref = reply["result"]
+    assert ids(api("lookup", submission_id=ref["submission_id"])) == ids(ref)
+    assert len(api("runs")["attempts"]) == 2
+    if operation == "extend":
+        cases = api("sweep", sweep_id=ref["sweep_id"])["cases"]
+        assert ids(cases[1]) == ids(ref) and cases[2]["state"] == "outstanding"
+        resumed = api("extend", **extend)["cases"]
+        assert resumed[:2] == cases[:2] and resumed[2]["state"] == "queued"
+    api("drain")
+    rows = api("runs")["attempts"]
+    assert len(rows) == (3 if operation == "extend" else 2)
+    assert all(row["state"] == "succeeded" for row in rows)
+
+
+@pytest.mark.parametrize("totals_only", [True, False])
+def test_impossible_analysis(request_worker, tmp_path, recipe, totals_only):  # noqa: F811
+    """Reject incomplete or out-of-range parent measurements before admission."""
+    from particula.remote.tests.evidence_test import _edit
+
+    api = request_worker
+    if totals_only:
+        _edit(
+            recipe,
+            lambda config: config["observations"].update(
+                fields=["number_density", "volume"]
+            ),
+        )
+    parent = submit(api, recipe)
+    api("drain")
+    before = api("runs")
+    assert before["attempts"][0]["state"] == "succeeded"
+    job = _histogram_job(
+        api,
+        tmp_path,
+        parent,
+        "invalid-bins",
+        [0, 5e-6],
+        0 if totals_only else 99,
+    )
+    api("plan", job=job, **ids(parent), error="invalid")
+    api(
+        "analyze",
+        job=job,
+        **ids(parent),
+        plan_sha256="unapproved",
+        error="invalid",
+    )
+    assert api("runs") == before
+
+
+def test_zero_retries(request_worker, client, tmp_path):  # noqa: F811
+    """A failed pilot has no implicit retry allowance."""
+    api = request_worker
+    job = _matrix(tmp_path)
+    data = read(job)
+    data["limits"]["max_retries"] = 0
+    write(job, data)
+    preview = api("plan-sweep", job=job)
+    pilot = api("pilot", job=job, plan_sha256=preview["plan_sha256"])["cases"][
+        0
+    ]
+    root = client.root / "worker"
+    run = plans.stored(root, api("status", **ids(pilot)))
+    (root / "inputs" / run["job"]["recipe"]["sha256"]).unlink()
+    api("drain")
+    before = api("runs")
+    assert before["attempts"][0]["state"] == "failed"
+    api(
+        "retry",
+        **ids(pilot),
+        plan_sha256=pilot["plan_sha256"],
+        submission_id="retry",
+        error="budget",
+    )
+    assert api("runs") == before

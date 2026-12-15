@@ -10,8 +10,10 @@ from pathlib import Path
 from particula.remote import _evidence, _queue, _supervisor
 from particula.remote import _worker_plan as plans
 from particula.remote._records import (
+    directory,
     fingerprint,
     name,
+    present,
     read,
     require,
 )
@@ -77,7 +79,9 @@ def _finish(
             "conflict",
         )
         state = "failed" if failure else "succeeded"
-        if current["cancel_requested"]:
+        # A request may arrive after success was durably published but
+        # before the dispatcher consumed it. Keep the timestamp for audit.
+        if failure and current["cancel_requested"]:
             state = "cancelled"
         db.execute(
             """UPDATE jobs SET state=?,finished=?,failure=?,exit_status=?,
@@ -141,7 +145,22 @@ def _proof(root, row):
 def _vacant(row):
     if row["boot"] != _queue.boot():
         return True
-    return row["pid"] is None or _supervisor.empty(row["pid"])
+    if row["pid"] is not None and not _supervisor.empty(row["pid"]):
+        return False
+    # The caller holds the launch lease, so no new group can be granted.
+    # A /proc listing alone can miss a fork followed by the parent's exit.
+    # Signal zero only probes existence. Even a reused PGID blocks release.
+    if row["pgid"] is not None:
+        require(type(row["pgid"]) is int and row["pgid"] > 1, "Invalid group")
+        try:
+            os.killpg(row["pgid"], 0)
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            return False
+        else:
+            return False
+    return True
 
 
 def reconcile(db, root, profile, row, *, start=False, reason=None):
@@ -183,8 +202,11 @@ def _resolve(db, root, profile, row, reason):
         "No proof that work has stopped",
         "busy",
     )
-    if _recover(db, root, row):
-        return None
+    # Only an absent exit record permits an audited failure. An existing
+    # record may prove success once access to any of its evidence returns.
+    if present(directory(plans.folder(root, row)) / "exit.json"):
+        _recover(db, root, row)
+        return
     audit = json.dumps(
         {
             "operator": profile["identity"]["owner"],
@@ -201,9 +223,8 @@ def _recover(db, root, row):
         proof = _proof(root, row)
     except (ValueError, OSError, KeyError, TypeError):
         _unknown(db, row)
-        return False
+        return
     _finish(db, row, **proof)
-    return True
 
 
 def _active(db):

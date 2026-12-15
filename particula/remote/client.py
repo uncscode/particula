@@ -15,6 +15,7 @@ from particula.remote._plan import (
 )
 from particula.remote._records import (
     VERSION,
+    AdmissionError,
     ComputeError,
     read,
     require,
@@ -286,8 +287,11 @@ class ComputeClient:
                 Plan a child script with the parent run_id and attempt,
                 then use analyze with the same options, plan_sha256 and
                 trust_script=True. Remote jobs also take a profile path.
-                Fetch accepts only (list of names), overwrite (bool) and
-                from_store (previously verified absolute directory).
+                Fetch accepts only (list of names) and overwrite (bool).
+                Foreground targets also accept from_store (previously
+                verified absolute directory). Worker persist saves a
+                verified copy, but worker fetch reads the original
+                workspace and does not accept from_store.
                 A stored fetch verifies the archived product and writes
                 a download without repairing the original work files.
                 Persist requires to (a separate, operator-managed directory)
@@ -313,8 +317,10 @@ class ComputeClient:
             the reserved attempt reference.
             A rejection before reservation creates no attempt.
             Foreground submit reports an error for unknown attempts.
-            Worker acceptance confirms queue admission only. Lookup and
-            status remain available to inspect the reservation.
+            Worker acceptance confirms queue admission only. On a worker
+            publication error, result identifies the last confirmed
+            reservation. Inspect lookup and sweep before resuming.
+            Status remains available to inspect the reservation.
         """
         try:
             if target == "worker":
@@ -362,6 +368,11 @@ class ComputeClient:
                 )
                 result = _dispatch(self.root, operation, options, self._alias)
             return _response(operation, result)
+        except AdmissionError as error:
+            return {
+                **_error(operation, error.code, str(error)),
+                "result": error.reference,
+            }
         except ComputeError as error:
             return _error(operation, error.code, str(error))
         except OSError:

@@ -56,10 +56,23 @@ def alive(row: dict) -> bool:
 
 
 def empty(session: int, *, exclude: int | None = None) -> bool:
-    """Require no live member of the private workload session."""
+    """Check visible session members, supplementing the kernel group check."""
     for path in Path("/proc").iterdir():
         if path.name.isdecimal() and int(path.name) != exclude:
-            info = process(int(path.name))
+            pid = int(path.name)
+            try:
+                info = process(pid)
+            except PermissionError:
+                # A restricted foreign stat is irrelevant only if the
+                # kernel independently confirms a different session.
+                try:
+                    if os.getsid(pid) == session:
+                        return False
+                except ProcessLookupError:
+                    pass
+                except PermissionError:
+                    return False
+                continue
             if info and info[1] == session and info[0] != "Z":
                 return False
     return True
@@ -71,7 +84,11 @@ def command(action: str, *args: str) -> list[str]:
         "-I",
         "-Bu",
         "-c",
-        ("import os; os.setsid()\n" if action == "supervise" else "")
+        (
+            "import os; os.setsid()\n"
+            if action == "supervise"
+            else "import os\nif os.read(0, 1) != b'G': os._exit(1)\n"
+        )
         + _local._BOOTSTRAP
         + "from particula.remote import _supervisor\n"
         + f"_supervisor.{action}(*sys.argv[2:])",
@@ -163,8 +180,8 @@ def _publish(run: dict, path: Path) -> None:
         "Unexpected worker outputs",
     )
     write(path / "outputs.json", _evidence.manifest(run, work))
+    _evidence.verify_science(run, path)
     write(path / "receipt.json", _evidence.receipt(run, path))
-    _evidence.verify(run, path)
 
 
 def _pulse(db, row: dict, device: str | None) -> bool:
@@ -224,6 +241,24 @@ def _monitor(db, row, run, path, pid):
         time.sleep(0.1)
 
 
+def _release_child(db, row, child):
+    """Commit the new process group before permitting any workload code."""
+    with _queue.transaction(db):
+        changed = db.execute(
+            """UPDATE jobs SET pgid=? WHERE attempt=? AND supervisor=?
+            AND pid=? AND state='running' AND pgid IS NULL
+            AND cancel_requested IS NULL""",
+            (child.pid, row["attempt"], row["supervisor"], os.getpid()),
+        )
+    if not changed.rowcount:
+        return False
+    # Only this supervisor owns the write end. Death before the grant
+    # leaves the blocked bootstrap with EOF and no authority to execute.
+    child.stdin.write(b"G")
+    child.stdin.close()
+    return True
+
+
 def _work(db, row: dict, run: dict, work: Path) -> tuple[int, str | None]:
     path = work.parent
     write(path / "launch.json", run)
@@ -233,7 +268,7 @@ def _work(db, row: dict, run: dict, work: Path) -> tuple[int, str | None]:
         subprocess.Popen(  # noqa: S603
             args,
             cwd=work,
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE,
             stdout=log,
             stderr=subprocess.STDOUT,
             process_group=0,
@@ -241,7 +276,11 @@ def _work(db, row: dict, run: dict, work: Path) -> tuple[int, str | None]:
         ) as child,
     ):
         try:
-            reason = _monitor(db, row, run, path, child.pid)
+            reason = (
+                _monitor(db, row, run, path, child.pid)
+                if _release_child(db, row, child)
+                else "cancelled"
+            )
         finally:
             # This supervisor created the group and exclusively owns wait().
             # Kill any remaining descendants even after a clean leader exit.

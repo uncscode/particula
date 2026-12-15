@@ -210,7 +210,7 @@ def _resolved(db, plan):
     }
 
 
-def _submit(db, root, profile, plan, sweep, files, op, args):
+def _submit(db, root, profile, plan, sweep, files, op, args, reserve):
     job = plan["job"]
     current = _resolved(db, plan)["cases"]
     if op == "extend":
@@ -234,7 +234,7 @@ def _submit(db, root, profile, plan, sweep, files, op, args):
             "integrity",
         )
         plans.stage(root, files, child)
-        row = _queue.admit(db, child)
+        row = reserve(db, child)
         plans.publish_run(root, child, row)
     return _resolved(db, plan)
 
@@ -254,7 +254,7 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
         job = read(path)
         matrix, aerosol = _sources(job, path.parent / "files", root)
     sweep, totals = _expand(job, matrix, aerosol, profile)
-    with TemporaryDirectory() as temp:
+    with _queue.admissions() as reserve, TemporaryDirectory() as temp:
         files = Path(temp)
         shutil.copyfile(aerosol, files / name(job["aerosol"]["file"]))
         plan = _preview(
@@ -272,4 +272,6 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
                 plans.stage_file(root, matrix, job["matrix"])
                 plans.stage_file(root, aerosol, job["aerosol"])
             plans.immutable(_mapping(root, job["sweep_id"]), plan)
-            return _submit(db, root, profile, plan, sweep, files, op, args)
+            return _submit(
+                db, root, profile, plan, sweep, files, op, args, reserve
+            )

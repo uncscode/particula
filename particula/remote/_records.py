@@ -24,6 +24,29 @@ class ComputeError(ValueError):
         self.code = code
 
 
+class AdmissionError(ComputeError):
+    """Carry a committed reservation even when later publication fails."""
+
+    def __init__(self, code: str, row: dict):
+        message = "Reservation committed. Use lookup before any further action."
+        if row["sweep_id"]:
+            message += " Inspect sweep for all admitted and outstanding cases."
+        super().__init__(code, message)
+        self.reference = {
+            key: row[key]
+            for key in (
+                "submission_id",
+                "run_id",
+                "attempt",
+                "plan_sha256",
+                "request_sha256",
+                "sweep_id",
+                "case_id",
+            )
+            if row[key] is not None
+        }
+
+
 def require(condition: bool, message: str, code: str = "invalid") -> None:
     if not condition:
         raise ComputeError(code, message)

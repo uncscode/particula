@@ -9,9 +9,11 @@ then computes a size histogram beside the first history.
 ## Choose the host and budget
 
 Install the same Particula build for the client and dispatcher. Use a private
-Linux account, a normal local PID namespace with full visibility of your own
-processes in `/proc`, and local persistent ext4, ext3, XFS, Btrfs, F2FS or ZFS
-storage. Keep the database, WAL, locks, staged inputs and attempt directories
+Linux account and a local PID namespace with full visibility of your own
+processes in `/proc`. For visible processes with restricted status files,
+the kernel must allow session identification with `getsid`. An unidentified
+process can block settlement. Use local persistent ext4, ext3, XFS, Btrfs,
+F2FS or ZFS storage. Keep the database, WAL, locks, staged inputs and attempts
 together. Use one store per resource pool. Network shares, temporary mounts
 and container overlays are unsupported. Avoid aliases and nested mounts.
 Keep the profile and store private. Do not edit a live store, replace files
@@ -147,7 +149,11 @@ particula-compute drain --target worker --root "$ROOT" --profile "$PROFILE"
 particula-compute sweep --target worker --root "$ROOT" --profile "$PROFILE" --sweep-id water
 ```
 
-Check the pilot locally on the worker. Compare independent changes in gas and
+Check the pilot locally on the worker. The worker verifies the total water
+inventory and rejects any populated bin that runs dry before the last
+recorded row. Empty bins and terminal depletion are allowed. The recorded
+history cannot establish what happened between observations.
+Compare independent changes in gas and
 liquid mass before interpreting the net transfer. Halve the timestep over the
 same 2 ms interval in a separately authorized local reference. The following
 bounds apply only to this installed example.
@@ -186,8 +192,10 @@ particula-compute extend --target worker --root "$ROOT" --profile "$PROFILE" --s
 ## Rebin and fetch a single product
 
 An analysis gets its own plan and budget. Use the verified archive hash from
-the original pilot. Review the parent IDs, row, edges and child plan before
-running the analysis.
+the original pilot. A histogram requires raw particle counts, per-particle
+masses, air volume and a zero-based row within the recorded history.
+Planning and admission check these requirements against the verified parent.
+Review the parent IDs, row, edges and child plan before running the analysis.
 
 ```python
 archive = next(item for item in outputs["files"] if item["path"] == "history.analysis")
@@ -239,11 +247,21 @@ plt.close(fig)
 
 ## Recover without repeating cases
 
+Worker `persist --to` saves verified products in a separate absolute
+directory on the host. Worker `fetch` reads the original workspace and
+does not support `--from-store`. Keep the workspace for later retrieval.
+
 The private run directory is `ROOT/worker/RUN`. Its `compute-run.json`
 preserves the approved plan, source fingerprint and original submission.
 Each `attempts/ATTEMPT` directory contains its own working copy, logs and
 available launch, device, receipt and exit evidence. SQLite is authoritative
 for reservations and transitions. Keep the full store through recovery.
+
+If publication fails after admission, the error response includes the last
+confirmed reservation in `result`. Work may already be running. Use
+`lookup --submission-id ID` with the returned key. For a partial matrix,
+use `sweep --sweep-id ID` to recover all cases, restore storage access and
+extend only the outstanding cases under the same approval.
 
 Use the same root and profile on every command. `queue` reports waiting
 positions and active reservations. The dispatcher selects the earliest job
@@ -257,14 +275,22 @@ Use `--run-id RUN --attempt ATTEMPT` with each operation below.
 | `status` | Inspect queue, resources, supervisor, observed device, heartbeat and outcome. |
 | `logs --limit 4096` | Read a bounded, untrusted tail. Keep it private. |
 | `outputs` | Recheck the exact success receipt, scientific checks, manifest and hashes. |
-| `cancel` | Remove queued work or persist intent for the running supervisor. Confirm terminal status. Files and machine remain. |
+| `cancel` | Remove queued work or persist intent for the running supervisor. A verified success survives late cancellation and retains the request timestamp. Confirm terminal status. Files and machine remain. |
 | `reconcile` | Match boot, process generation, session and launch identity. Verify exit and receipt. |
-| `resolve --reason observed-exit` | Operator only, after investigating unknown work. Records an audit reason and requires a free launch lock and no live session or a new boot. |
+| `resolve --reason observed-exit` | Operator only, after investigating unknown work. Records an audited failure only when exit evidence is absent and the worker can prove vacancy. |
 | `retry --submission-id NEW --plan-sha256 CASE_PLAN` | Retry only a failed predecessor with unchanged approved inputs and remaining budget. Use the case digest, separate from the matrix digest. |
 
 A busy response can be retried after lookup. A stale heartbeat, missing
 response, lost supervisor or missing receipt cannot certify exit. Unknown
-work holds its reservations. If a supervisor dies, inspect any surviving
+work holds its reservations. If an exit record exists but it or any required
+evidence is unreadable or invalid, restore access and use `reconcile`.
+Check the returned state before taking further action.
+
+The child waits for its process group ID (`pgid`) to commit before starting
+the workload. Recovery requires the launch lock and either a new boot or
+an empty session with no surviving registered group. A reused group ID or
+an unreaped process can delay release. This guarantee requires descendants
+to stay in their original group. If a supervisor dies, inspect any surviving
 workload with the host operator before resolution. Never signal a PID from
 an old handoff. Cancellation requires a live matching supervisor for running
 work. Restart the dispatcher after a storage failure and preserve partial
