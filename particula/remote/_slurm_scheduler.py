@@ -34,6 +34,11 @@ _FAILED = {
     "REVOKED",
 }
 _TIME = "%Y-%m-%dT%H:%M:%S"
+STARTUP_FINALIZATION_S = 60
+
+
+class _UnavailableError(ComputeError):
+    """The scheduler command failed before returning usable rows."""
 
 
 def _command(tool: str, *args: str, script: bytes = b"") -> str:
@@ -56,15 +61,43 @@ def _command(tool: str, *args: str, script: bytes = b"") -> str:
             check=True,
         )
     except FileNotFoundError as error:
-        raise ComputeError("missing_cli", "Slurm tool unavailable") from error
+        raise _UnavailableError(
+            "missing_cli", "Slurm tool unavailable"
+        ) from error
     except (OSError, subprocess.SubprocessError) as error:
-        raise ComputeError("unknown", "Scheduler reply unavailable") from error
+        raise _UnavailableError(
+            "unknown", "Scheduler reply unavailable"
+        ) from error
     require(len(result.stdout) <= 1024**2, "Oversized scheduler response")
     return result.stdout.decode().strip()
 
 
 def _scope(profile: dict) -> str:
     return "--clusters=" + profile["cluster"]
+
+
+def allocation_minutes(resources: dict, profile: dict) -> int:
+    """Round the child limit plus a single shared overhead allowance."""
+    seconds = resources["walltime_s"]
+    require(type(seconds) is int and seconds > 0, "Invalid wall time")
+    minutes = (seconds + STARTUP_FINALIZATION_S + 59) // 60
+    require(
+        minutes * 60 <= profile["walltime_s"],
+        "Rounded allocation exceeds site limit",
+        "capacity",
+    )
+    return minutes
+
+
+def batch_minutes(batch: dict) -> int:
+    """Recheck the approved duration against the installed site cap."""
+    minutes = allocation_minutes(batch["resources"], batch["profile"])
+    require(
+        batch["allocation_minutes"] == minutes,
+        "Changed allocation time",
+        "identity",
+    )
+    return minutes
 
 
 def submit(folder: Path, batch: dict, script: bytes) -> str:
@@ -84,7 +117,7 @@ def submit(folder: Path, batch: dict, script: bytes) -> str:
         "--partition=" + profile["partition"],
         f"--cpus-per-task={resources['cpus']}",
         f"--mem={resources['memory_mib']}M",
-        f"--time={(resources['walltime_s'] + 59) // 60}",
+        f"--time={batch_minutes(batch)}",
     ]
     if profile["gres"]:
         args.append("--gres=" + profile["gres"])
@@ -199,6 +232,28 @@ def _rows(batch, window, accounting):
     return rows
 
 
+def _query(batch, window, accounting):
+    """Distinguish command unavailability from invalid or conflicting rows."""
+    try:
+        return _rows(batch, window, accounting)
+    except _UnavailableError:
+        return None
+
+
+def _state(active, final):
+    state = "unknown"
+    if active in _ACTIVE and final in (*_ACTIVE, None):
+        state = _ACTIVE[active]
+    elif final and active in (None, final):
+        if final == "COMPLETED":
+            state = "completed"
+        elif final == "CANCELLED":
+            state = "cancelled"
+        elif final in _FAILED:
+            state = "failed"
+    return state
+
+
 def inspect(
     folder: Path, batch: dict, task: int, known: str | None, cancel: str | None
 ) -> dict:
@@ -223,43 +278,53 @@ def inspect(
         **({"job_id": saved} if saved else {}),
     }
     try:
-        queue = _rows(batch, window, False)
-        history = _rows(batch, window, True)
-    except (ValueError, IndexError, OverflowError) as error:
-        # Keep the independently verified sbatch acknowledgement even when
-        # a tool fails or returns unusable rows. Never act on a partial query.
-        require(cancel is None, "Scheduler lookup failed", "unknown")
-        detail = error.code if isinstance(error, ComputeError) else "invalid"
-        return {**uncertain, "detail": detail}
+        queued = _query(batch, window, False)
+        accounted = _query(batch, window, True)
+    except (ValueError, IndexError, OverflowError):
+        require(cancel is None, "Invalid scheduler rows", "unknown")
+        return {**uncertain, "detail": "invalid"}
+    unavailable = queued is None or accounted is None
+    queue = queued or {}
+    history = accounted or {}
     ids = {key.partition("_")[0] for key in queue.keys() | history.keys()}
-    if len(ids) != 1:
-        require(cancel is None, "No unique scheduler match", "unknown")
-        return {**uncertain, "detail": "ambiguous"} if ids else uncertain
-    job = ids.pop()
-    if (known or saved) not in (None, job):
+    if len(ids) > 1:
+        require(cancel is None, "Ambiguous scheduler match", "unknown")
+        return {**uncertain, "detail": "ambiguous"}
+    job = next(iter(ids), None)
+    if job and (known or saved) not in (None, job):
         return {**uncertain, "detail": "identity"}
+    if unavailable or not job:
+        require(cancel is None, "No complete scheduler lookup", "unknown")
+        if unavailable:
+            # A partial query cannot authorize action. Still report a visible
+            # contradiction to any previously pinned terminal state.
+            key = f"{job}_{task}" if batch["array"] else job
+            uncertain.update(
+                detail="scheduler_unavailable",
+                scheduler_state=queue.get(key),
+                accounting_state=history.get(key),
+            )
+        return uncertain
     _pin(folder, batch, job)
     key = f"{job}_{task}" if batch["array"] else job
     active = queue.get(key)
     final = history.get(key)
-    state = "unknown"
-    if active in _ACTIVE and final in (*_ACTIVE, None):
-        state = _ACTIVE[active]
-    elif final and active in (None, final):
-        if final == "COMPLETED":
-            state = "completed"
-        elif final == "CANCELLED":
-            state = "cancelled"
-        elif final in _FAILED:
-            state = "failed"
+    state = _state(active, final)
     if cancel is not None:
         require(
-            known == saved == job
-            and cancel == key
-            and state in _ACTIVE.values(),
-            "No unique active job or task",
+            known == saved == job and cancel == key,
+            "Changed cancellation identity",
             "identity",
         )
+        if state not in _ACTIVE.values():
+            return {
+                **uncertain,
+                "scheduler_state": active or final,
+                "accounting_state": final,
+                "cancel_error": "unknown"
+                if state == "unknown"
+                else "unavailable",
+            }
         p = batch["profile"]
         _command(
             "scancel",

@@ -7,7 +7,6 @@ from tempfile import TemporaryDirectory
 from particula.remote import _ensemble, _local, _plan, _slurm
 from particula.remote._colab import _exclusive
 from particula.remote._records import (
-    ComputeError,
     digest,
     directory,
     name,
@@ -71,7 +70,11 @@ def _preview(root, profile, job, files, staging):
                 "task_id": i - 1 if i else None,
             }
         )
-    # The scheduler rounds every allocation up to a full minute.
+    # Include startup and finalization in every case, including the pilot.
+    totals["allocation_minutes_per_case"] = plans[0]["allocation_minutes"]
+    totals["startup_finalization_s_per_case"] = plans[0][
+        "startup_finalization_s"
+    ]
     seconds = plans[0]["allocation_minutes"] * 60 * job["resources"]["cpus"]
     totals["allocation_cpu_seconds"] = seconds * len(cases)
     require(
@@ -191,6 +194,8 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
 
         with _exclusive(root):
             if op == "pilot":
+                if not present(root / "sweeps" / job["sweep_id"]):
+                    recheck()
                 _save(root, profile, plan, files)
                 start, end, approval = 0, 1, None
             else:
@@ -206,25 +211,48 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict:
                     "plan_sha256": plan["plan_sha256"],
                     "pilot": pilot["attempt"],
                 }
-            if start < end:
-                try:
-                    _slurm._submit(
-                        root,
-                        plans[start:end],
-                        sources[start:end],
-                        recheck,
-                        approval=approval,
-                    )
-                except (ComputeError, OSError) as error:
-                    report = _report(root, plan)
-                    if isinstance(error, ComputeError):
-                        if not any(
-                            "attempt" in case
-                            for case in report["cases"][start:end]
-                        ):
-                            raise
-                        code = error.code
-                    else:
-                        code = "local_io"
-                    return {**report, "submission_error": code}
-            return _report(root, plan)
+            return _submit_cases(
+                root, plan, plans, sources, recheck, start, end, approval
+            )
+
+
+def _submit_cases(root, plan, plans, sources, recheck, start, end, approval):
+    """Report every admitted attempt even if later publication failed."""
+    if start == end:
+        return _report(root, plan)
+    try:
+        submitted = _slurm._submit(
+            root,
+            plans[start:end],
+            sources[start:end],
+            recheck,
+            approval=approval,
+        )
+    except (
+        ValueError,
+        OSError,
+        TypeError,
+        KeyError,
+        RecursionError,
+    ) as error:
+        report = _report(root, plan)
+        if not any("attempt" in c for c in report["cases"][start:end]):
+            raise
+        return {
+            **report,
+            "submission_error": _slurm._submission_code(error),
+        }
+    report = _report(root, plan)
+    for case, status in zip(report["cases"][start:end], submitted, strict=True):
+        if "status_error" in status:
+            # Disk may only have the reservation. Preserve the in-memory
+            # acknowledgement for this exact task in the failed reply.
+            require(
+                case["attempt"] == status["attempt"]
+                and case["run_id"] == status["run_id"],
+                "Changed case reservation",
+                "identity",
+            )
+            case.update(status)
+            report["submission_error"] = status["status_error"]
+    return report
