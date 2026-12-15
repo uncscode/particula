@@ -16,12 +16,18 @@ Kernels are the fundamental building blocks of parallel computation in Warp. For
 
 ### Defining a Kernel
 
-Kernels are Python functions decorated with `@wp.kernel`:
+Save this definition and the [launch below](#launching-kernels) in one
+Python file. Use the [Warp installation](index.md#installation) from the
+primer. For a sphere of diameter `d` in metres and density `ρ` in kg/m³,
+the mass is `ρ π d³ / 6` in kg. A radius passed as the diameter makes
+the result eight times too small.
 
 ```python
+import numpy as np
 import warp as wp
 
-PI = 3.141592653589793  # matches math.pi exactly — never truncate
+PI = wp.constant(3.141592653589793)
+
 
 @wp.kernel
 def compute_particle_masses(
@@ -48,16 +54,30 @@ def compute_particle_masses(
 
 ### Launching Kernels
 
-```python
-# Create particle arrays
-n_particles = 10000
-diameters = wp.array(np.ones(n_particles) * 1e-6, dtype=float)  # 1 micron
-densities = wp.array(np.ones(n_particles) * 1000.0, dtype=float)  # kg/m³
-masses = wp.zeros(n_particles, dtype=float)
+Run the file on Warp CPU with two spheres of equal density. Doubling
+the diameter should multiply the mass by eight. Check the absolute
+masses too, since a shared radius error preserves that ratio.
 
-# Launch kernel - one thread per particle
-wp.launch(compute_particle_masses, dim=n_particles, inputs=[diameters, densities, masses])
+```python
+device = "cpu"
+diameters = wp.array([1e-6, 2e-6], dtype=float, device=device)
+densities = wp.array([1000.0, 1000.0], dtype=float, device=device)
+n_particles = diameters.size
+masses = wp.zeros_like(diameters)
+wp.launch(
+    compute_particle_masses,
+    dim=n_particles,
+    inputs=[diameters, densities],
+    outputs=[masses],
+    device=device,
+)
+expected_kg = np.array([5.23598776e-16, 4.18879020e-15])
+np.testing.assert_allclose(masses.numpy(), expected_kg, rtol=1e-6, atol=0.0)
 ```
+
+Warp uses single precision for `float` here. Set the absolute tolerance
+to zero because even a zero mass would pass a check with an absolute
+tolerance of 10⁻⁸ kg.
 
 ## Function Inlining
 
@@ -318,130 +338,109 @@ def compute_moments(
     
     # M_k = sum(n_i * d_i^k)
     wp.atomic_add(moments, 0, n)              # M0 (number)
-    wp.atomic_add(moments, 1, n * d)          # M1 (mean diameter)
+    wp.atomic_add(moments, 1, n * d)          # M1 (divide by M0 for the mean diameter)
     wp.atomic_add(moments, 2, n * d * d)      # M2 (surface area)
     wp.atomic_add(moments, 3, n * d * d * d)  # M3 (volume/mass)
 ```
 
 ### Diffusion Coefficient Calculation
 
+Check whether a Warp function gives the same diffusivity in m²/s as
+Particula for three particle diameters. Save this block and the test
+below as `test_diffusion.py`. Use double precision throughout so the
+comparison can resolve relative differences of 10⁻¹⁰.
+
 ```python
-PI = 3.141592653589793  # matches math.pi exactly
+import numpy as np
+import pytest
+
+from particula.particles import get_diffusion_coefficient
+from particula.util.constants import BOLTZMANN_CONSTANT
+
+wp = pytest.importorskip("warp")
+THREE_PI = wp.constant(wp.float64(3 * np.pi))
+
 
 @wp.func
 def stokes_einstein_diffusion(
-    diameter: float,
-    temperature: float,
-    viscosity: float,
-    slip_correction: float,
-    k_boltzmann: float,  # from particula.util.constants.BOLTZMANN_CONSTANT
-) -> float:
-    """Stokes-Einstein diffusion coefficient with slip correction.
-    
-    Must match the Python equivalent exactly — no approximations.
-    """
-    return (k_boltzmann * temperature * slip_correction) / \
-           (3.0 * PI * viscosity * diameter)
-
-@wp.kernel
-def compute_diffusion_coefficients(
-    diameters: wp.array(dtype=float),
-    slip_corrections: wp.array(dtype=float),
-    diffusion_coeffs: wp.array(dtype=float),
-    temperature: float,
-    viscosity: float,
-    k_boltzmann: float,  # from particula.util.constants.BOLTZMANN_CONSTANT
-):
-    """Compute diffusion coefficient for each particle."""
-    tid = wp.tid()
-    diffusion_coeffs[tid] = stokes_einstein_diffusion(
-        diameters[tid], temperature, viscosity, slip_corrections[tid],
-        k_boltzmann
-    )
-
-# Launch with constants from particula.util.constants
-from particula.util.constants import BOLTZMANN_CONSTANT
-wp.launch(
-    compute_diffusion_coefficients,
-    dim=n_particles,
-    inputs=[diameters, slip_corrections, diffusion_coeffs,
-            temperature, viscosity, float(BOLTZMANN_CONSTANT)],
-)
+    diameter: wp.float64,
+    temperature: wp.float64,
+    viscosity: wp.float64,
+    slip_correction: wp.float64,
+    k_boltzmann: wp.float64,
+) -> wp.float64:
+    drag = THREE_PI * viscosity * diameter
+    return k_boltzmann * temperature * slip_correction / drag
 ```
 
 ## Testing Warp Kernels
 
-### Principle: Exact Parity with Python/NumPy
+<span id="principle-exact-parity-with-python-numpy"></span>
 
-Every `@wp.func` and `@wp.kernel` must produce **numerically identical**
-results to the equivalent Python/NumPy function in particula. There are no
-approximations or shortcuts in the GPU version.
+### Compare with Python and NumPy
+
+The Warp function takes diameter and slip correction separately.
+Particula's `get_diffusion_coefficient` takes temperature and aerodynamic
+mobility. Compute mobility on the host as slip correction divided by
+Stokes drag, `3 π η d`, where `η` is dynamic viscosity in Pa s. Use
+the same prescribed slip corrections on both sides so the test isolates
+the conversion to diffusivity.
 
 ### Pattern: Lightweight Wrapper Kernels
 
-Test each `@wp.func` by writing a small `@wp.kernel` in the test file that
-calls the function and writes results to an output array:
+Call `@wp.func` from a small kernel and write one result per diameter.
+Append this block to the file, then run `python -m pytest -q test_diffusion.py`
+in an environment with pytest and Warp.
 
 ```python
-import numpy as np
-import numpy.testing as npt
-import pytest
-
-wp = pytest.importorskip("warp")
-
-from particula.util.constants import BOLTZMANN_CONSTANT
-
-
 @wp.kernel
-def _test_diffusion_kernel(
-    diameters: wp.array(dtype=float),
-    slip_corrections: wp.array(dtype=float),
-    results: wp.array(dtype=float),
-    temperature: float,
-    viscosity: float,
-    k_boltzmann: float,
+def diffusion_kernel(
+    diameters: wp.array(dtype=wp.float64),
+    slips: wp.array(dtype=wp.float64),
+    temperature: wp.float64,
+    viscosity: wp.float64,
+    k_boltzmann: wp.float64,
+    results: wp.array(dtype=wp.float64),
 ):
-    """Lightweight test wrapper for stokes_einstein_diffusion."""
-    tid = wp.tid()
-    results[tid] = stokes_einstein_diffusion(
-        diameters[tid], slip_corrections[tid],
-        temperature, viscosity, k_boltzmann,
+    i = wp.tid()
+    results[i] = stokes_einstein_diffusion(
+        diameters[i], temperature, viscosity, slips[i], k_boltzmann
     )
 
 
-def test_diffusion_gpu_matches_numpy():
-    """GPU diffusion matches Python/NumPy implementation exactly."""
-    diameters = np.array([1e-7, 1e-6, 1e-5], dtype=np.float64)
-    slips = np.array([1.15, 1.02, 1.001], dtype=np.float64)
-    temp, visc = 298.15, 1.81e-5
+def test_diffusion_matches_numpy():
+    device = "cpu"
+    diameters = np.array([1e-7, 1e-6, 1e-5])  # m
+    slips = np.array([1.15, 1.02, 1.001])
+    temperature, viscosity = 298.15, 1.81e-5
+    mobility = slips / (3 * np.pi * viscosity * diameters)
+    expected = get_diffusion_coefficient(temperature, mobility)
 
-    # Python reference
-    from particula.particles.properties import get_diffusion_coefficient
-    expected = get_diffusion_coefficient(diameters, temp, visc, slips)
-
-    # GPU
-    results_wp = wp.zeros(3, dtype=float)
+    results = wp.zeros(3, dtype=wp.float64, device=device)
     wp.launch(
-        _test_diffusion_kernel, dim=3,
-        inputs=[wp.array(diameters), wp.array(slips), results_wp,
-                temp, visc, float(BOLTZMANN_CONSTANT)],
+        diffusion_kernel,
+        dim=diameters.size,
+        inputs=[
+            wp.array(diameters, dtype=wp.float64, device=device),
+            wp.array(slips, dtype=wp.float64, device=device),
+            temperature, viscosity, float(BOLTZMANN_CONSTANT),
+        ],
+        outputs=[results],
+        device=device,
     )
-    wp.synchronize()
-
-    npt.assert_allclose(results_wp.numpy(), expected, rtol=1e-10)
+    wp.synchronize_device(device)
+    np.testing.assert_allclose(results.numpy(), expected, rtol=1e-10, atol=0)
 ```
 
 ### Checklist
 
-1. **`pytest.importorskip("warp")`** — skip entire test file if Warp unavailable
-2. **Wrapper kernel per function** — one small `@wp.kernel` per `@wp.func`
-3. **Compare against Python** — `npt.assert_allclose(..., rtol=1e-10)`
-4. **Constants as parameters** — never hardcode; pass from `util.constants`
-5. **Both devices** — test `"cpu"` always, `"cuda"` if available
-6. **`wp.synchronize()`** — always call before `.numpy()`
-
-For full details, see the
-repository testing guide.
+- Look for one passing test. A skip means the interpreter could not
+  import Warp.
+- The smallest particle should diffuse fastest. At 100 nm diameter,
+  expect about 2.78 × 10⁻¹⁰ m²/s. If every value differs by a factor of
+  two, check whether the input sizes are radii.
+- For a separate CUDA comparison, set `device = "cuda:0"` in the test
+  after [checking the device](../../../guide/gpu/index.md#identify-the-device-before-choosing-a-workflow).
 
 ## See Also
 

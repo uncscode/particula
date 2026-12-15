@@ -192,6 +192,12 @@ def test_warp_theory_quick_start(tmp_path, monkeypatch):
     assert namespace["positions"].device.is_cpu
     assert namespace["result"].shape == (10000, 3)
     assert np.all(np.isfinite(namespace["result"]))
+    np.testing.assert_allclose(
+        namespace["result"],
+        np.tile([1e-6, 0.0, -2e-6], (10000, 1)),
+        rtol=1e-6,
+        atol=0,
+    )
     positions = wp.array(np.zeros((2, 3)), dtype=wp.vec3, device="cpu")
     velocities = wp.array(np.full((2, 3), 2.0), dtype=wp.vec3, device="cpu")
     wp.launch(
@@ -202,6 +208,32 @@ def test_warp_theory_quick_start(tmp_path, monkeypatch):
     )
     wp.synchronize()
     np.testing.assert_allclose(positions.numpy(), np.full((2, 3), 0.5))
+
+
+def test_warp_mass_and_diffusion_recipes(tmp_path, monkeypatch):
+    """Run each file-backed kernel recipe with its own imports on Warp CPU."""
+    import runpy
+
+    import pytest
+
+    wp = pytest.importorskip("warp")
+    require_explicit_launch_device(monkeypatch, wp)
+    page = ROOT / "docs/contribute/architecture/warp/kernels.md"
+    text = page.read_text()
+    mass = text.split("## Kernel Basics")[1].split("## Function Inlining")[0]
+    diffusion = text.split("### Diffusion Coefficient Calculation")[1]
+    for name, section in [("mass", mass), ("diffusion", diffusion)]:
+        blocks = re.findall(r"```python\n(.*?)\n```", section, re.DOTALL)
+        source = tmp_path / f"{name}.py"
+        source.write_text("\n\n".join(blocks))
+        namespace = runpy.run_path(str(source), run_name=name)
+        if name == "mass":
+            expected = 1000 * np.pi / 6 * np.array([1e-6, 2e-6]) ** 3
+            np.testing.assert_allclose(
+                namespace["masses"].numpy(), expected, rtol=1e-6, atol=0
+            )
+        else:
+            namespace["test_diffusion_matches_numpy"]()
 
 
 def test_warp_theory_native_environment_round_trip():

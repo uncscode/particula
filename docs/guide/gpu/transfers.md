@@ -97,24 +97,36 @@ caller buffer is never interpreted as a collision.
 
 ### Environment transfer boundary
 
-Use the environment helpers when thermodynamic state must cross the CPU↔GPU
-boundary:
+Run this example on its own to check the box and species axes before
+adding a process. One box has a single temperature in kelvin and a
+single pressure in pascals. Its two dimensionless saturation ratios
+share a row, with one column per species. Keep the leading box axis
+even for a single measurement.
 
 ```python
+import numpy as np
+from particula.gas import EnvironmentData
 from particula.gpu import (
     from_warp_environment_data,
     to_warp_environment_data,
 )
 
+environment = EnvironmentData(
+    temperature=np.array([298.15]),
+    pressure=np.array([101325.0]),
+    saturation_ratio=np.array([[0.5, 0.2]]),
+)
 gpu_environment = to_warp_environment_data(environment, device="cuda:0")
 restored_environment = from_warp_environment_data(gpu_environment)
+np.testing.assert_array_equal(restored_environment.temperature, [298.15])
+np.testing.assert_array_equal(restored_environment.pressure, [101325.0])
+np.testing.assert_array_equal(restored_environment.saturation_ratio, [[0.5, 0.2]])
 ```
 
-Across this boundary, shapes stay fixed:
-
-- `temperature -> (n_boxes,)`
-- `pressure -> (n_boxes,)`
-- `saturation_ratio -> (n_boxes, n_species)`
+The restored saturation ratios have shape `(1, 2)`. A column with shape
+`(2, 1)` would describe two boxes and require two temperatures and two
+pressures. Compare the [two-box Warp CPU example](../../contribute/architecture/warp/datastructures.md#environmentdata-round-trip-example)
+before adding a second sample.
 
 ### Gas transfer boundary and intentional lossiness
 

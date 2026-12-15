@@ -2,14 +2,17 @@
 
 ## Overview
 
-NVIDIA Warp is a Python framework for writing high-performance simulation code. Warp takes regular Python functions and JIT compiles them to efficient kernel code that can run on the CPU or GPU. For particula, Warp enables GPU-accelerated aerosol dynamics simulations including coagulation, condensation, and particle transport.
+Move 10,000 particles for one millisecond on Warp CPU. Each particle
+travels 1 µm along x and 2 µm downward, with no change along y. Checking
+all three coordinates catches a launch that leaves the arrays unchanged
+as well as a velocity with the wrong sign.
 
 ## Key Features
 
-- **Python-First**: Write simulation code in Python with decorators
-- **GPU Acceleration**: Automatic compilation to CUDA kernels
-- **Differentiable**: Built-in support for automatic differentiation
-- **Efficient**: Zero-copy interop with NumPy and other frameworks
+Warp compiles a kernel for the device you select. In this example each
+thread updates one position, so the launch size counts particles and each
+array element holds three coordinates. For a native Particula aerosol, start
+with [prepared simulations](../../../guide/gpu/prepared.md).
 
 ## Core Concepts
 
@@ -18,7 +21,9 @@ NVIDIA Warp is a Python framework for writing high-performance simulation code. 
 Warp kernels are Python functions decorated with `@wp.kernel` that execute in parallel across particles. They are compiled to native code and can run on CPU or GPU.
 
 ```python
+import numpy as np
 import warp as wp
+
 
 @wp.kernel
 def update_particle_positions(
@@ -32,7 +37,10 @@ def update_particle_positions(
 
 ### 2. Functions
 
-Warp functions are reusable code blocks decorated with `@wp.func` that can be called from kernels. They are automatically inlined during compilation.
+A kernel can call a function decorated with `@wp.func`. This optional
+helper scales three independent standard normal draws for
+[Brownian motion](teaching/fluids.md#brownian-displacement). Leave it out
+of the constant-velocity check below.
 
 ```python
 @wp.func
@@ -67,36 +75,39 @@ python -m pip install -e ".[gpu]"
 
 ### Basic Usage
 
-Save the kernel/function definitions above and this block in one Python file.
-Warp needs file-backed source for compilation. This standalone Warp example
-is not a Particula `Aerosol` workflow. For native state and explicit transfers,
-see [GPU foundations](../../../guide/data-model/index.md).
+Save the [kernel definition and imports](#1-kernels) followed by this
+block in `move_particles.py`. Run `python move_particles.py` from the
+environment where you installed Warp. Warp reads the kernel source from
+the file when it compiles the first launch.
 
 ```python
-import warp as wp
-import numpy as np
-
-# Initialize Warp
 wp.init()
-
-# Choose Warp CPU explicitly; use "cuda" only on a supported CUDA device.
 device = "cpu"
-# Create particle arrays on that device
-n_particles = 10000
-positions = wp.array(np.random.randn(n_particles, 3) * 1e-6, dtype=wp.vec3, device=device)
-velocities = wp.zeros(n_particles, dtype=wp.vec3, device=device)
-
-# Launch kernel
-dt = 0.001  # 1 ms timestep
+n_particles = 10_000
+positions = wp.zeros(n_particles, dtype=wp.vec3, device=device)
+velocities = wp.full(
+    n_particles, value=wp.vec3(1e-3, 0.0, -2e-3), device=device
+)  # m/s
+dt = 0.001  # s
 wp.launch(
-    update_particle_positions, dim=n_particles,
-    inputs=[positions, velocities, dt], device=device,
+    update_particle_positions,
+    dim=n_particles,
+    inputs=[positions, velocities, dt],
+    device=device,
 )
-
-# Synchronize and get results
-wp.synchronize()
-result = positions.numpy()
+wp.synchronize_device(device)
+result = positions.numpy().copy()
+expected = np.broadcast_to([1e-6, 0.0, -2e-6], (n_particles, 3))
+np.testing.assert_allclose(result, expected, rtol=1e-6, atol=0.0)
+print(np.round(result[0] * 1e6, 3))  # micrometres
 ```
+
+The first row should read `[ 1.  0. -2.]` in micrometres. Each displacement
+equals velocity times elapsed time. To check a second step, repeat the
+launch before reading the positions and double the expected displacement.
+The kernel updates the same array in place. Save a
+[copy of the first result](datastructures.md#array-properties) if you
+want to compare both steps.
 
 ## Resources
 

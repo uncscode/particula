@@ -54,6 +54,10 @@ access is required.
 
 ### Forward and backward pass with a tape
 
+How does each input affect the sum of the three outputs? Seed the reverse
+pass with a one for each element of `y`. Each thread computes one
+quadratic, so you can check the gradient by hand.
+
 ```python
 import warp as wp
 
@@ -77,7 +81,13 @@ print(gradient)                              # -> [5. 7. 9.]
 tape.zero()
 ```
 
-Notes:
+The derivative of `x² + 3x + 1` is `2x + 3`. At `[1, 2, 3]` the
+gradient is `[5, 7, 9]`. The copy preserves these values when
+`tape.zero()` clears the gradient buffers.
+
+To isolate the middle output, rerun the file with
+`wp.array([0.0, 1.0, 0.0], dtype=y.dtype, device=y.device)` in place of
+`wp.ones_like(y)`. Expect `[0, 7, 0]` because only `x[1]` affects `y[1]`.
 
 - Only arrays with `requires_grad=True` accumulate gradients.
 - `tape.backward(loss)` takes either a scalar loss array or a `grads=` dict that

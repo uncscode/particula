@@ -98,10 +98,26 @@ assert catalogue.supports(device, process, surface_only)
 assert not catalogue.supports(device, process, together)
 ```
 
-For a run that needs both, look for an adapter with a declaration for that
-exact combination. Retain both requirements when checking runtime and
-device availability. Passing an empty requirement set asks only whether
-the catalogue has any declaration for the process on that device.
+The reverse question matters too. If the only declaration includes
+both features, can you request heat alone? Check the same three requests
+against that catalogue, using the empty `requirements` from the
+[selection example](#cpu-only-selection-example) as a control.
+
+```python
+combined_only = CapabilityMatrix(
+    frozenset({CapabilityDeclaration(device, process, together)})
+)
+assert combined_only.supports(device, process, together)
+assert not combined_only.supports(device, process, heat_only)
+assert not combined_only.supports(device, process, surface_only)
+assert combined_only.supports(device, process, requirements)
+```
+
+A nonempty request must match a declaration exactly, even when it asks
+for fewer features. The empty request checks only that the process has
+a declaration on this device. Keep the scientific requirements intact
+when [resolving the adapter](execution.md#execution-selection). Clearing
+them would hide a missing configuration.
 
 ## Availability and fallback boundaries
 

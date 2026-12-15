@@ -87,11 +87,32 @@ state. Invocation, arguments, state/result ownership, mutation declaration,
 and runtime errors remain caller and registered-adapter responsibilities until
 a later public contract exists.
 
-An unsupported declaration fails before lookup with `ValueError`. A supported
-declaration without an exact registration raises `LookupError`; no alternate
-backend is selected.
-Selection has ended after an adapter is returned and does not catch, retry, or
-fallback from adapter failures.
+### Diagnose a failed selection
+
+Two contexts can share the same catalogue and have different adapters.
+Continue the example with a fresh context. Check the request against
+the matrix first, then try to resolve it before and after registration.
+
+```python
+other = ExecutionContext(matrix)
+assert matrix.supports(device, process, requirements)
+try:
+    other.resolve(request)
+except LookupError:
+    print("Register the adapter in this context.")
+else:
+    raise AssertionError("The new context should have no adapter.")
+
+other.register_adapter(process, Backend.CPU, adapter)
+assert other.resolve(request) is adapter
+```
+
+If `matrix.supports` returns false, `resolve` raises `ValueError` before
+looking up any adapter. Check the [exact feature combination](backend-selection.md#check-a-combination-of-requested-features)
+first. If the declaration matches but lookup fails, check the process
+and backend registered on the context that received the request. Once
+the caller invokes the adapter, execution errors propagate without a
+retry on another backend.
 
 The package also exports `CPUExecutionContext`, `PreparedSimulation`,
 `SimulationDiagnostics` and `SimulationCheckpoint`. Importing these public
