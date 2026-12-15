@@ -220,8 +220,53 @@ def lookup(db, key: str) -> dict:
     return dict(row)
 
 
+def _check_admission(db, plan, key, previous):
+    """Return a prior binding or validate eligibility against this snapshot."""
+    predecessor = previous["attempt"] if previous else None
+    found = db.execute(
+        "SELECT * FROM jobs WHERE submission_id=?", (key,)
+    ).fetchone()
+    if found:
+        require(
+            found["plan_sha256"] == plan["plan_sha256"]
+            and found["request_sha256"] == plan["request_sha256"]
+            and found["predecessor"] == predecessor,
+            "Submission already bound",
+            "conflict",
+        )
+        return dict(found)
+    if previous:
+        current = get(db, previous["run_id"], previous["attempt"])
+        require(
+            current["state"] == "failed"
+            and current["plan_sha256"] == plan["plan_sha256"]
+            and not db.execute(
+                "SELECT 1 FROM jobs WHERE predecessor=?", (predecessor,)
+            ).fetchone(),
+            "Retry needs the last failed attempt",
+            "conflict",
+        )
+        if "sweep_id" in plan:
+            count = db.execute(
+                "SELECT count(*) FROM jobs WHERE sweep_id=? "
+                "AND predecessor IS NOT NULL",
+                (plan["sweep_id"],),
+            ).fetchone()[0]
+            require(
+                count < plan["retry_limit"],
+                "Sweep retry budget exhausted",
+                "budget",
+            )
+    return None
+
+
 def admit(
-    db, plan: dict, *, key: str | None = None, previous: dict | None = None
+    db,
+    plan: dict,
+    *,
+    key: str | None = None,
+    previous: dict | None = None,
+    verify_retry=None,
 ) -> dict:
     """Reserve a key once. Each predecessor can have only one successor."""
     job = plan["job"]
@@ -230,41 +275,20 @@ def admit(
     predecessor = previous["attempt"] if previous else None
     run_id = previous["run_id"] if previous else digest(job["submission_id"])
     r = job["resources"]
+    if previous:
+        # Replays and exhausted budgets precede input inspection. Never
+        # hold the writer across file reads, and repeat all predicates at
+        # insertion in case another client won during verification.
+        with transaction(db):
+            found = _check_admission(db, plan, key, previous)
+            if found:
+                return found
+        require(verify_retry is not None, "Missing retry validation")
+        verify_retry()
     with transaction(db):
-        found = db.execute(
-            "SELECT * FROM jobs WHERE submission_id=?", (key,)
-        ).fetchone()
+        found = _check_admission(db, plan, key, previous)
         if found:
-            require(
-                found["plan_sha256"] == plan["plan_sha256"]
-                and found["request_sha256"] == plan["request_sha256"]
-                and found["predecessor"] == predecessor,
-                "Submission already bound",
-                "conflict",
-            )
-            return dict(found)
-        if previous:
-            current = get(db, run_id, previous["attempt"])
-            require(
-                current["state"] == "failed"
-                and current["plan_sha256"] == plan["plan_sha256"]
-                and not db.execute(
-                    "SELECT 1 FROM jobs WHERE predecessor=?", (predecessor,)
-                ).fetchone(),
-                "Retry needs the last failed attempt",
-                "conflict",
-            )
-            if "sweep_id" in plan:
-                count = db.execute(
-                    "SELECT count(*) FROM jobs WHERE sweep_id=? "
-                    "AND predecessor IS NOT NULL",
-                    (plan["sweep_id"],),
-                ).fetchone()[0]
-                require(
-                    count < plan["retry_limit"],
-                    "Sweep retry budget exhausted",
-                    "budget",
-                )
+            return found
         db.execute(
             """INSERT INTO jobs
           (endpoint, owner, submission_id, run_id, attempt, predecessor,

@@ -140,7 +140,13 @@ def _attempt(db, root, op, args, profile):
         plan = plans.stored(root, row)
         _approval(plan, args)
         _plan._public(name(args["submission_id"]))
-        row = _queue.admit(db, plan, key=args["submission_id"], previous=row)
+        row = _queue.admit(
+            db,
+            plan,
+            key=args["submission_id"],
+            previous=row,
+            verify_retry=lambda: plans.verify_retry(db, root, plan),
+        )
     elif op in ("resolve", "reconcile"):
         if op == "resolve":
             _plan._public(name(args["reason"]))

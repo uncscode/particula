@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from particula.recipes.analysis import _REQUIRED as _HISTOGRAM_FIELDS
-from particula.recipes.analysis import _request
+from particula.recipes.analysis import _histogram_inputs, _request
 from particula.recipes.registry import ISOTHERMAL
 from particula.remote import _analysis, _evidence, _plan, _queue
 from particula.remote._records import (
@@ -93,7 +93,7 @@ def capacity(resources: dict, profile: dict) -> None:
         require(bool(profile["gpus"]), "No managed CUDA device", "unsupported")
 
 
-def _analysis_job(job: dict, parent: dict) -> dict:
+def _analysis_job(job: dict, parent: dict, root: Path) -> dict:
     exact(
         job,
         "schema_version",
@@ -125,6 +125,9 @@ def _analysis_job(job: dict, parent: dict) -> dict:
         and request["time_row"] < parent["rows"],
         "Histogram requires raw counts, masses, volume and a recorded row",
     )
+    _histogram_inputs(
+        request, folder(root, parent) / "work" / "history.analysis"
+    )
     return {
         "resolved": request,
         "backend": "cpu_native",
@@ -136,7 +139,7 @@ def _analysis_job(job: dict, parent: dict) -> dict:
 
 def _workload(job: dict, files: Path, root: Path, parent: dict | None) -> dict:
     if parent is not None:
-        return _analysis_job(job, parent)
+        return _analysis_job(job, parent, root)
     _plan.bundle(job, files, root)
     if job["kind"] == "recipe":
         result = _plan._recipe(job, files, operation=None)
@@ -223,8 +226,10 @@ def immutable(path: Path, data: dict) -> None:
                 pass
         finally:
             pending.unlink(missing_ok=True)
-        _sync(path.parent)
-        _sync(path.parent.parent)
+    # A concurrent writer may have linked a flushed file and stopped
+    # before flushing its directory. Every admitting client finishes it.
+    _sync(path.parent)
+    _sync(path.parent.parent)
     require(
         digest(read(path)) == digest(data),
         "Changed immutable record",
@@ -252,14 +257,30 @@ def stage_file(root: Path, source: Path, spec: dict) -> Path:
                 os.link(f.name, target)
             except FileExistsError:
                 pass
-        _sync(pool)
+    _verify_staged(target, spec)
+    return target
+
+
+def _verify_staged(path: Path, spec: dict) -> None:
     require(
-        fingerprint(target)
+        present(path)
+        and fingerprint(path)
         == {"sha256": spec["sha256"], "bytes": spec["bytes"]},
         "Invalid staged input",
         "integrity",
     )
-    return target
+    _sync(path.parent)
+
+
+def verify_retry(db, root: Path, plan: dict) -> None:
+    """Recheck immutable inputs before consuming a new retry reservation."""
+    if "parent" in plan:
+        parent = plan["parent"]
+        actual = parent_binding(db, root, parent["run_id"], parent["attempt"])
+        require(actual == parent, "Parent changed", "integrity")
+        _analysis_job(plan["job"], actual, root)
+    for spec in specs(plan["job"]):
+        _verify_staged(root / "inputs" / name(spec["sha256"]), spec)
 
 
 def stage(root: Path, files: Path, plan: dict) -> None:

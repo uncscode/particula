@@ -264,6 +264,26 @@ def _check_totals(arrays, row, weights):
             raise ValueError(f"slot data disagree with {name}")
 
 
+def _histogram_inputs(request, parent):
+    """Validate the pinned archive and selected row before binning."""
+    digest = request["parent_sha256"]
+    result = _parent(parent, digest)
+    arrays = result.arrays
+    row = request["time_row"]
+    if row >= len(arrays["time"]):
+        raise ValueError("time_row outside parent history")
+    density = result.metadata["science"]["material_density_kg_m3"][0]
+    radii = _positive_radii(arrays["particle_masses"][row, 0, :, 0], density)
+    with np.errstate(over="ignore", invalid="ignore"):
+        weights = (
+            arrays["particle_population"][row, 0] / arrays["volume"][row, 0]
+        )
+    if not np.isfinite(weights).all():
+        raise ValueError("invalid number density")
+    _check_totals(arrays, row, weights)
+    return float(arrays["time"][row]), radii, weights
+
+
 def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
     """Bin raw counts divided by air volume without running a simulation.
 
@@ -288,22 +308,8 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
         OSError: If the parent cannot be read.
     """
     request = _request(recipe)
-    digest = request["parent_sha256"]
-    result = _parent(parent, digest)
-    arrays = result.arrays
-    row = request["time_row"]
-    if row >= len(arrays["time"]):
-        raise ValueError("time_row outside parent history")
-    density = result.metadata["science"]["material_density_kg_m3"][0]
+    time_s, radii, weights = _histogram_inputs(request, parent)
     edges = request["radius_edges"]
-    radii = _positive_radii(arrays["particle_masses"][row, 0, :, 0], density)
-    with np.errstate(over="ignore", invalid="ignore"):
-        weights = (
-            arrays["particle_population"][row, 0] / arrays["volume"][row, 0]
-        )
-    if not np.isfinite(weights).all():
-        raise ValueError("invalid number density")
-    _check_totals(arrays, row, weights)
     # Accumulate directly per interval to avoid cancellation between
     # cumulative sums when an abundant mode precedes a sparse tail.
     bins = np.searchsorted(edges, radii, side="right") - 1
@@ -316,9 +322,9 @@ def run_analysis(recipe: str | bytes, *, parent: str | Path) -> SizeHistogram:
         raise ValueError("number density overflow")
     return SizeHistogram(
         hashlib.sha256(_json_bytes(request)).hexdigest(),
-        digest,
-        row,
-        float(arrays["time"][row]),
+        request["parent_sha256"],
+        request["time_row"],
+        time_s,
         tuple(edges),
         tuple(map(float, totals)),
     )

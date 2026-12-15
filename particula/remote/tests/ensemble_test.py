@@ -445,3 +445,72 @@ def test_zero_retries(request_worker, client, tmp_path):  # noqa: F811
         error="budget",
     )
     assert api("runs") == before
+
+
+def test_repair_before_retry(request_worker, client, tmp_path):  # noqa: F811
+    """Missing and changed inputs must not burn the last approved retry."""
+    api = request_worker
+    job = _matrix(tmp_path)
+    plan = api("plan-sweep", job=job)
+    result = api("pilot", job=job, plan_sha256=plan["plan_sha256"])
+    pilot = result["cases"][0]
+    root = client.root / "worker"
+    run = plans.stored(root, api("status", **ids(pilot)))
+    staged = root / "inputs" / run["job"]["recipe"]["sha256"]
+    original = staged.read_bytes()
+    staged.unlink()
+    api("drain")
+    before = api("runs")
+    assert before["attempts"][0]["state"] == "failed"
+    retry = dict(
+        **ids(pilot), plan_sha256=pilot["plan_sha256"], submission_id="retry"
+    )
+    api("retry", **retry, error="integrity")
+    staged.write_bytes(b"x" * len(original))
+    api("retry", **retry, error="integrity")
+    assert api("runs") == before
+    staged.write_bytes(original)
+    accepted = api("retry", **retry)
+    staged.unlink()
+    assert api("retry", **retry) == accepted
+    staged.write_bytes(original)
+    api("drain")
+    assert api("status", **ids(accepted))["state"] == "succeeded"
+    assert len(api("runs")["attempts"]) == 2
+
+
+def test_evaporated_parent(request_worker, tmp_path, client, recipe):  # noqa: F811
+    """Terminal depletion leaves the earlier wet histogram usable."""
+    api = request_worker
+    files = recipe.parent / "files"
+    aerosol = files / "initial.aerosol"
+    save_aerosol(water_box(ratio=0), aerosol)
+    source = files / "simulation.json"
+    water = json.loads(WATER)
+    water["integration"].update(steps=1, time_step_s=0.01)
+    water["observations"]["every_steps"] = 1
+    write(source, water)
+    write(
+        recipe,
+        {
+            **read(recipe),
+            "recipe": spec(source, "simulation"),
+            "inputs": {"aerosol": spec(aerosol, "aerosol")},
+        },
+    )
+    pilot = submit(api, recipe)
+    api("drain")
+    assert api("status", **ids(pilot))["state"] == "succeeded"
+    path = plans.folder(client.root / "worker", pilot)
+    history = load_analysis(path / "work" / "history.analysis")
+    assert np.all(history.arrays["particle_masses"][1] == 0)
+    before = api("runs")
+    dry = _histogram_job(api, tmp_path, pilot, "dry", [0, 5e-6], 1)
+    api("plan", job=dry, **ids(pilot), error="invalid")
+    api("analyze", job=dry, **ids(pilot), plan_sha256="stale", error="invalid")
+    assert api("runs") == before
+    wet = _histogram_job(api, tmp_path, pilot, "wet", [0, 5e-6], 0)
+    plan = api("plan", job=wet, **ids(pilot))
+    row = api("analyze", job=wet, **ids(pilot), plan_sha256=plan["plan_sha256"])
+    api("drain")
+    assert api("status", **ids(row))["state"] == "succeeded"
