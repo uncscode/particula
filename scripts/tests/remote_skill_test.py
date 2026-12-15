@@ -445,9 +445,14 @@ def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
     from particula.instruments.tests.arm_aerosol_test import _write
     from particula.remote._records import digest, fingerprint, read, write
     from particula.remote.tests.slurm_test import Cluster, ids
+    from scipy.io import netcdf_file
 
     source = tmp_path / "aps.nc"
     _write(source, "aosaps.b1")
+    # A valid measured total can coexist with an incomplete bin integral.
+    with netcdf_file(source, "a", mmap=False) as dataset:
+        dataset.variables["qc_total_N_conc"][-1] = 0
+        dataset.variables["total_N_conc"][-1] = 4
     checksum = fingerprint(source)["sha256"]
     guide = (
         PLUGIN.parents[1] / "docs/guide/getting-started/slurm-compute.md"
@@ -493,5 +498,6 @@ def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
         local.frame["total_N_conc"].to_list()
     )
     assert evidence["complete_scans"] == 1
-    assert evidence["mean_total_m3"] == 2e6
+    assert evidence["valid_total_scans"] == 2
+    assert evidence["mean_total_m3"] == 3e6
     assert evidence["mean_bin_integral_m3"] == pytest.approx(2602059.9913279624)
