@@ -34,7 +34,14 @@ from particula.remote._records import (
 
 _COMMAND = "python3 -I -B -m particula.remote._slurm_site"
 _IDS = {"run_id", "attempt"}
+_SWEEPS = {
+    "plan-sweep": {"job"},
+    "pilot": {"job", "plan_sha256"},
+    "extend": {"sweep_id", "attempt", "plan_sha256"},
+    "sweep": {"sweep_id"},
+}
 _REQUIRED = {
+    **_SWEEPS,
     **{op: set(fields) - {"profile"} for op, fields in _ssh._SUPPORTED.items()},
     "cancel": _IDS | {"job_id"},
 }
@@ -456,7 +463,11 @@ def dispatch(base: Path, operation: str, args: dict) -> dict:
     }
     require(
         required <= args.keys() <= required | optional.get(operation, set())
-        and (not _IDS & args.keys() or _IDS <= args.keys()),
+        and (
+            operation == "extend"
+            or not _IDS & args.keys()
+            or _IDS <= args.keys()
+        ),
         "Invalid Slurm arguments",
     )
     if operation == "capabilities":
@@ -483,10 +494,15 @@ def dispatch(base: Path, operation: str, args: dict) -> dict:
         return {
             "catalog": recipes.operation_catalog(),
             "simulation": recipes.simulation_schema(),
+            "sweep": recipes.sweep_schema(),
         }
     root = base / "slurm"
     _plan.check_store(root)
     profile = _slurm_site.terms(read(Path(args["profile"])))
+    if operation in _SWEEPS:
+        from particula.remote import _slurm_sweep
+
+        return _slurm_sweep.dispatch(root, profile, operation, args)
     if "job" in required:
         return _job(root, profile, operation, args)
     if operation in ("cancel", "reconcile", "fetch", "persist"):

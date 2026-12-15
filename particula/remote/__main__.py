@@ -93,7 +93,7 @@ def main() -> int:
     )
     parser.add_argument("--job-id", help="Exact Slurm ID or JOB_TASK to cancel")
     parser.add_argument("--reason", help="Audit label for worker resolution")
-    parser.add_argument("--sweep-id", help="Saved worker ensemble")
+    parser.add_argument("--sweep-id", help="Saved worker or Slurm ensemble")
     parser.add_argument("--limit", type=int, help="Tail bytes for logs")
     parser.add_argument(
         "--trust-script",
