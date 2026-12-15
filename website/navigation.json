@@ -58,6 +58,10 @@
             "slug": "guide/getting-started/worker-compute"
           },
           {
+            "label": "Offline recipe admission",
+            "slug": "guide/getting-started/shared-admission"
+          },
+          {
             "label": "Slurm and ARM Cumulus",
             "slug": "guide/getting-started/slurm-compute"
           },
