@@ -12,10 +12,11 @@ need separate qualification. Start with one inexpensive CPU case.
 
 ## Agree on a site profile
 
-Ask the operator for a private Linux directory shared at the same absolute
-path by login and compute nodes, with reliable file locking and atomic
-renames. Confirm retention, available space, purge policy, charging and
-export permission. Prefer a dedicated workstation store per site and account.
+Ask the operator for a private Linux directory with reliable locking and
+atomic renames. Use the same canonical absolute path on the login host and
+compute nodes. Resolve symlinks on both before recording the path.
+Confirm retention, available space, purge policy, charging and export
+permission. Prefer a dedicated workstation store per site and account.
 Keep the directory and both profile copies private. This personal account
 runs trusted code without a sandbox. Shared access would require an approved
 mapping of each user to an execution identity and allocation account.
@@ -43,6 +44,12 @@ Save the approved profile as `site.json` beside that prologue and use
 an identical workstation copy as `PROFILE`. Replace every illustrative
 value below with the operator's settings. The hash of zeros is a placeholder.
 Use a separate directory and profile for another partition or device.
+Copy the exact site spellings. Slurm lowercases
+[ClusterName](https://slurm.schedmd.com/slurm.conf.html) and
+[database accounts](https://slurm.schedmd.com/sacctmgr.html).
+Compute rejects uppercase characters in either field before transfer.
+It preserves the case of the user and partition. Resolve differences
+between the profile and scheduler output with the operator.
 
 ```json
 {
@@ -61,11 +68,18 @@ Use a separate directory and profile for another partition or device.
 
 The resource fields cap each single-node, single-process job or task.
 Use positive integers and at most 1,000 tasks, subject to lower site limits.
-Slurm rounds wall time up to minutes. Allow for startup and finalization in
-the allocation. The child has a separate timeout in seconds. Confirm actual
-billing units and memory enforcement with the site. Rates are unknown to
-Compute. Verify your account, association, partition, modules and budget
-independently before any transfer.
+Compute adds a single 60 s allowance for startup and finalization combined
+to the child's `walltime_s`, then rounds up to whole minutes for
+[`sbatch --time`](https://slurm.schedmd.com/sbatch.html). A 60 s child
+uses a two-minute allocation. A 61 s child needs three minutes. Review
+`startup_finalization_s` and `allocation_minutes` before approval. Both the
+workstation and site check the full rounded time against the profile cap.
+The child keeps its own timeout. A slow prologue or finalization can still
+exhaust the allocation before the receipt is written.
+
+Confirm billing units and memory enforcement with the site. Compute has no
+rate information. Verify your account, association, partition, modules and
+budget independently before any transfer.
 
 ## Submit once
 
@@ -104,6 +118,22 @@ Save the returned `run_id`, `attempt`, opaque job name and `scheduler_id`
 when available. A queue acknowledgement means the scheduler accepted the job.
 Keep the entire `ROOT/slurm` tree and the remote directory.
 
+Compute rechecks approval under the store lock before reserving new work,
+before staging and again before `sbatch`. If the CLI exits with `local_io`
+after submission, inspect `result` even on a nonzero exit. A task with
+`status_error=local_io` can already have a scheduler ID. Save that ID and
+the run and attempt IDs. Compute retries only the local status write once.
+The on-disk reservation may still say `unknown`. Restore access and reconcile
+the original attempt. Never submit a replacement to recover a lost write.
+
+A definite failure before `sbatch` records `started: false` without a job ID.
+An allocation that refused the workload can also report `started: false`
+with a job ID and possible charges. An absent ID alone cannot rule out
+submission. Recover uncertain attempts first. Replaying an existing
+submission ID returns the saved attempt without launching again. Only
+after confirming failure, correct the cause and obtain fresh approval
+for a replacement with new submission or sweep IDs.
+
 ## Reconnect after a lost reply
 
 In a fresh terminal, restore the same workstation, OS account, ROOT and
@@ -136,9 +166,10 @@ can recover the original job or task ID even if a query fails. The outcome
 remains unknown. If a different ID appears, retain the original and ask
 the operator to investigate before taking further action. Missing rows can
 reflect accounting lag. During `accounting_pending`, wait and reconcile again.
-After the configured grace period or on ambiguity, keep the outcome unknown
-and involve the operator. Never resubmit or cancel by name. A scheduler
-failure or cancellation can leave partial files and charges.
+After the configured grace period, ask the operator about missing rows.
+Escalate ambiguous matches immediately. Keep the outcome unknown.
+Never resubmit or cancel by name. A scheduler failure or cancellation can
+leave partial files and charges.
 
 Require `succeeded` and inspect the verified inventory before using results.
 Even a `COMPLETED` row alone cannot establish success. Check execution
@@ -164,11 +195,13 @@ limits and charging with the operator.
 If the last status write was interrupted, offline `status` can verify a
 complete local set of pinned accounting, allocation and worker records.
 `reconcile` saves that result without polling again. If local records are
-temporarily unreadable, keep the outcome unknown. Empty scheduler history
-leaves the original accounting evidence intact. Restore read access and
-check `status` again. Partial or conflicting evidence cannot establish
-success. With site access, `reconcile` can recover missing records from a
-matching terminal reply.
+temporarily unreadable, keep the outcome unknown. A `local_io` error or
+detail indicates a local access problem. Empty history, an unavailable
+query, a purged site directory or inaccessible site records leave the
+original accounting evidence intact. Restore access and check `status`
+again. Ambiguous rows, changed IDs, contradictory states or changed proof
+block reuse. With site access, `reconcile` can repair missing records from
+a verified matching terminal reply.
 
 ```sh
 particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -182,7 +215,12 @@ for `persist` and recovery from a copy. The site operator owns cleanup.
 Only after separate approval to cancel that active attempt, pass its
 `scheduler_id` as JOB. Compute rechecks identity immediately before
 [scancel](https://slurm.schedmd.com/scancel.html). Reconcile afterward to
-establish what actually finished.
+establish what actually finished. A matching job can finish before the
+cancellation check. Compute reports `unavailable` for a confirmed terminal
+state or `unknown` while accounting is inconclusive. Neither response
+confirms a cancellation. A recorded completion also blocks cancellation
+with `unavailable` while a local record needs repair. A wrong ID still
+fails the identity check. No `scancel` is sent in these cases.
 
 ```sh
 particula-compute cancel --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT" --job-id "$JOB"
@@ -192,10 +230,12 @@ particula-compute cancel --target slurm --root "$ROOT" --profile "$PROFILE" --ru
 
 Prepare the [two-case water matrix](worker-compute.md#plan-the-matrix)
 through writing `study/ensemble.json`. Skip worker setup and worker commands.
-Use `max_retries=0` and `max_cpu_seconds=120` for the two 30 s, single-CPU
-cases, allowing one scheduler minute each. Positive retry budgets are
-unsupported on Slurm. Budget separately for archive overhead. Review all
-cases, seeds and totals and retain the sweep digest.
+Use `max_retries=0` and `max_cpu_seconds=240` for the two 30 s, single-CPU
+cases. Each needs two scheduler minutes including the 60 s allowance and
+rounding. Check `allocation_minutes_per_case` and `allocation_cpu_seconds`
+for the pilot and remaining cases together. Compute rejects an insufficient
+budget and positive retry counts. Budget separately for archive overhead.
+Review the cases, seeds and totals and retain the sweep digest.
 
 ```sh
 particula-compute plan-sweep study/ensemble.json --target slurm --root "$ROOT" --profile "$PROFILE"
@@ -209,8 +249,26 @@ particula-compute pilot study/ensemble.json --target slurm --root "$ROOT" --prof
 particula-compute sweep --target slurm --root "$ROOT" --profile "$PROFILE" --sweep-id water
 ```
 
-Verify the pilot's water inventory and timestep sensitivity against the
-[standalone calculation](simulation-recipes.md#check-closed-water-transfer).
+Set RUN and ATTEMPT from the pilot row. Require verified success and inspect
+the inventory. With approval to export the pilot history, fetch just that
+file and check the updated locations.
+
+```sh
+particula-compute fetch --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT" --only history.analysis
+particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
+```
+
+Find `history.analysis` in `result.locations`. Its verified `downloaded`
+path is relative to `ROOT/slurm/RUN`. Stop if it is missing or unverified.
+Use that file in `load_analysis` for the
+[water inventory and timestep comparison](worker-compute.md#qualify-one-case-first),
+starting at the line that assigns `a`. Skip the worker lookup and worker path.
+Compare liquid gain to vapor loss. With approval for a local CPU reference,
+run the same initial aerosol and base case for 40 steps of 50 µs. Match
+every second reference time to the 20 pilot steps over 2 ms. Check particle
+masses and gas concentrations against the example bounds. Investigate
+disagreement before proceeding.
+
 With separate approval for the remaining cases, pass the successful pilot
 attempt as PILOT. Compute rechecks the saved inputs and submits a uniform
 [job array](https://slurm.schedmd.com/job_array.html) for the remainder.
@@ -229,8 +287,12 @@ A failed or uncertain `pilot` or `extend` submission returns `ok=false`
 and a nonzero CLI exit code. Save the full case report in `result`, including
 reserved IDs. A stale approval rejected before reservation has no report.
 If approval checks fail after reservation, retain the original IDs and
-investigate any changed inputs or profile. Cases awaiting extension are
-`outstanding`. Reading `sweep` reports all cases without submitting work.
+inspect `sweep` offline. For `stale_plan`, `invalid`, `identity` or `conflict`,
+restore and verify the approved inputs, profile and attempt bindings.
+A local write failure on one task can leave other tasks recorded as queued.
+Check each task's `status_error` and reconcile each affected ID separately.
+Cases awaiting extension are `outstanding`. Reading `sweep` reports all
+cases without submitting work.
 
 If local reservation was interrupted, inspect `sweep` first. After restoring
 the approved bytes and confirming permission, repeat the identical `extend`

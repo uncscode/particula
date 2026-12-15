@@ -331,12 +331,15 @@ def test_personal_worker(tmp_path, client, monkeypatch, capsys):  # noqa: F811
     assert call("reconcile")["state"] == "cancelled"
 
 
-@pytest.mark.skipif(sys.platform != "linux", reason="Linux worker")
-def test_worker_protocol(tmp_path, monkeypatch, capsys):
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux targets")
+@pytest.mark.parametrize("target", ["worker", "slurm"])
+def test_target_protocol(tmp_path, monkeypatch, capsys, target):
     """Freeze sanitized discovery and refusal envelopes across hosts."""
     from particula.remote.tests.protocol_test import _snapshot
 
-    fixture = json.loads((PLUGIN / "references/worker-v1.json").read_bytes())
+    monkeypatch.setenv("PATH", "")
+    fixture = json.loads((PLUGIN / f"references/{target}-v1.json").read_bytes())
+    assert set(fixture) == {"capabilities", "cancel", "release"}
     for op, expected in fixture.items():
         monkeypatch.setattr(
             sys,
@@ -345,7 +348,7 @@ def test_worker_protocol(tmp_path, monkeypatch, capsys):
                 "particula-compute",
                 op,
                 "--target",
-                "worker",
+                target,
                 "--root",
                 str(tmp_path / "store"),
             ],
@@ -358,6 +361,9 @@ def test_worker_protocol(tmp_path, monkeypatch, capsys):
 @pytest.mark.skipif(sys.platform != "linux", reason="Synthetic Slurm cluster")
 def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
     """Replay the shipped handoff against an isolated scheduler."""
+    import numpy as np
+    from particula.execution.analysis_io import load_analysis
+    from particula.recipes import run_simulation
     from particula.remote._records import read, write
     from particula.remote.tests.ensemble_test import _matrix
     from particula.remote.tests.slurm_test import Cluster
@@ -365,7 +371,7 @@ def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
     site = Cluster(tmp_path, monkeypatch)
     job = _matrix(tmp_path)
     request = read(job)
-    request["limits"].update(max_retries=0, max_cpu_seconds=120)
+    request["limits"].update(max_retries=0, max_cpu_seconds=240)
     write(job, request)
     values = {
         "$ROOT": str(tmp_path / "store"),
@@ -382,8 +388,12 @@ def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
         if line.startswith("particula-compute ")
     ]
 
-    def call(op, error=None):
-        (cmd,) = [args for args in commands if args[1] == op]
+    def call(op, error=None, *, product=None):
+        (cmd,) = [
+            args
+            for args in commands
+            if args[1] == op and (product is None or product in args)
+        ]
         monkeypatch.setattr(sys, "argv", [values.get(v, v) for v in cmd])
         assert main() == int(error is not None)
         response = json.loads(capsys.readouterr().out)
@@ -408,7 +418,7 @@ def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
     site.rows(run, history="COMPLETED")
     assert call("reconcile")["state"] == "succeeded"
     call("logs")
-    call("fetch")
+    call("fetch", product="summary.json")
     assert call("outputs")["locations"][1]["downloaded"]
     values["$SWEEP_PLAN"] = call("plan-sweep")["plan_sha256"]
     pilot = call("pilot")["cases"][0]
@@ -422,6 +432,39 @@ def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
     site.execute(pilot)
     site.rows(pilot, history="COMPLETED")
     assert call("reconcile")["state"] == "succeeded"
+    call("fetch", product="history.analysis")
+    locations = {
+        r["path"]: r["downloaded"] for r in call("outputs")["locations"]
+    }
+    assert locations["summary.json"] is None
+    history = (
+        tmp_path
+        / "store/slurm"
+        / pilot["run_id"]
+        / locations["history.analysis"]
+    )
+    a = load_analysis(history).arrays
+    liquid = (a["particle_population"] * a["particle_masses"][..., 0]).sum(
+        axis=2
+    )
+    vapor = a["gas_concentration"][..., 1] * a["volume"]
+    np.testing.assert_allclose(
+        liquid - liquid[0], vapor[0] - vapor, rtol=1e-11, atol=0
+    )
+    files = job.parent / "files"
+    fine = read(files / "sweep.json")["base"]
+    fine["integration"].update(time_step_s=5e-5, steps=40)
+    b = run_simulation(
+        json.dumps(fine),
+        aerosol=files / "initial.aerosol",
+        output=tmp_path / "fine.analysis",
+    ).arrays
+    np.testing.assert_array_equal(a["time"], b["time"][::2])
+    for field, bound in (
+        ("particle_masses", 5e-4),
+        ("gas_concentration", 9e-8),
+    ):
+        assert np.max(abs(a[field] / b[field][::2] - 1)) < bound
     task = call("extend")["cases"][1]
     assert call("sweep")["cases"][1] == task
     values.update(

@@ -488,6 +488,7 @@ def test_skills_relocate_with_their_references(tmp_path):
                 "references/personal-worker.md",
                 "references/personal-slurm.md",
                 "references/worker-v1.json",
+                "references/slurm-v1.json",
             ):
                 assert (resources / guide).read_bytes() == (
                     builder.PLUGIN / guide
