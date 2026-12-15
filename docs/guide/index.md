@@ -53,6 +53,7 @@ to the requested times if you also need the initial state.
 | Configure particle, gas, and environment state | [Data model](data-model/index.md) |
 | Plan a local job and recover verified results | [Local Compute](getting-started/local-compute.md) |
 | Queue personal simulations and recover a sweep | [Personal worker](getting-started/worker-compute.md) |
+| Rehearse shared submission without execution | [Offline recipe admission](getting-started/shared-admission.md) |
 | Submit a cluster job and verify each array task | [Slurm and ARM Cumulus](getting-started/slurm-compute.md) |
 | Review a personal Colab pilot and cleanup | [Colab Compute](getting-started/colab-compute.md) |
 | Run offline simulation sweeps and rebin saved populations | [Simulation recipes](getting-started/simulation-recipes.md) |

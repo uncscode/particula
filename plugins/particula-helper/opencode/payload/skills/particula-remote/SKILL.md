@@ -16,6 +16,14 @@ for each step. Work in the selected project and environment. If you cannot
 read its files or run its CLI, report that limit and provide the next check.
 Do not install, upgrade, authenticate or contact a provider implicitly.
 
+## Shared protocol fixtures
+
+Shared execution is unavailable. The [offline response fixtures](../../references/shared-test-v1.json)
+describe a Linux protocol test with synthetic identities and products.
+An `admitted` response confirms only a record in a test double. Do not use
+these markers as scientific results, connect to a shared host, run a worker
+or redirect a shared request to a personal target. Stop at this boundary.
+
 ## Private Slurm site
 
 Use the [Slurm procedure](../../references/personal-slurm.md) for discovery,
