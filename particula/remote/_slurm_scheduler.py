@@ -131,9 +131,10 @@ def accepted(folder: Path, batch: dict) -> str | None:
     if not present(path):
         return None
     record = read(path)
-    job = record["job_id"]
+    job = record.get("job_id")
     require(
-        record["batch_sha256"] == digest(batch)
+        record.get("batch_sha256") == digest(batch)
+        and isinstance(job, str)
         and bool(re.fullmatch("[1-9][0-9]*", job)),
         "Changed scheduler acknowledgement",
         "identity",
@@ -210,25 +211,33 @@ def inspect(
         "Wrong submission",
         "identity",
     )
-    queue = _rows(batch, window, False)
-    history = _rows(batch, window, True)
-    ids = {key.partition("_")[0] for key in queue.keys() | history.keys()}
     saved = accepted(folder, batch)
     require(
         saved is None or known is None or saved == known,
         "Conflicting scheduler IDs",
         "identity",
     )
-    if not ids:
-        require(cancel is None, "Job unavailable", "unknown")
-        return {
-            "state": "unknown",
-            "scheduler_state": None,
-            **({"job_id": saved} if saved else {}),
-        }
-    require(len(ids) == 1, "Ambiguous scheduler matches", "unknown")
+    uncertain = {
+        "state": "unknown",
+        "scheduler_state": None,
+        **({"job_id": saved} if saved else {}),
+    }
+    try:
+        queue = _rows(batch, window, False)
+        history = _rows(batch, window, True)
+    except (ValueError, IndexError, OverflowError) as error:
+        # Keep the independently verified sbatch acknowledgement even when
+        # a tool fails or returns unusable rows. Never act on a partial query.
+        require(cancel is None, "Scheduler lookup failed", "unknown")
+        detail = error.code if isinstance(error, ComputeError) else "invalid"
+        return {**uncertain, "detail": detail}
+    ids = {key.partition("_")[0] for key in queue.keys() | history.keys()}
+    if len(ids) != 1:
+        require(cancel is None, "No unique scheduler match", "unknown")
+        return uncertain
     job = ids.pop()
-    require(known is None or known == job, "Reused job ID", "identity")
+    if (known or saved) not in (None, job):
+        return {**uncertain, "detail": "identity"}
     _pin(folder, batch, job)
     key = f"{job}_{task}" if batch["array"] else job
     active = queue.get(key)
