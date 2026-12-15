@@ -95,8 +95,18 @@ def _reservation(original: dict, run: dict, source: Path) -> None:
         # Remote workers resolve local terms but retain the workstation's
         # approval digest. Check the transferred request against both.
         request = read(source / "request.json")
+        identity = run["identity"]
+        if "slurm_site" in run:
+            # Allocations can move between nodes on the same shared mount.
+            require(
+                request.get("slurm_site")
+                == original.get("slurm_site")
+                == run["slurm_site"],
+                "Changed parent site",
+            )
+            identity = {**identity, "host": original["identity"]["host"]}
         require(
-            original["identity"] == run["identity"]
+            original["identity"] == identity
             and digest(original) == run["parent"]["reservation_sha256"]
             and _evidence.identifiers(request)
             == _evidence.identifiers(original)

@@ -46,10 +46,10 @@ def main() -> int:
     )
     parser.add_argument("--root", default=DEFAULT_ROOT)
     parser.add_argument(
-        "--target", default="local", help="local, worker, ssh or colab"
+        "--target", default="local", help="local, worker, ssh, slurm or colab"
     )
     parser.add_argument(
-        "--profile", help="Worker, personal SSH or Colab profile JSON"
+        "--profile", help="Worker, personal SSH, Slurm or Colab profile JSON"
     )
     parser.add_argument(
         "--keep-session",
@@ -91,6 +91,7 @@ def main() -> int:
         "--from-store",
         help="Fetch from this previously verified storage directory",
     )
+    parser.add_argument("--job-id", help="Exact Slurm ID or JOB_TASK to cancel")
     parser.add_argument("--reason", help="Audit label for worker resolution")
     parser.add_argument("--sweep-id", help="Saved worker ensemble")
     parser.add_argument("--limit", type=int, help="Tail bytes for logs")

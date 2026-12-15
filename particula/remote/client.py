@@ -277,7 +277,7 @@ class ComputeClient:
 
         Args:
             operation: See the supported list returned by 'capabilities'.
-            target: Use 'local' (default), 'ssh', 'worker' (Linux) or
+            target: Use 'local' (default), 'ssh', 'slurm', 'worker' (Linux) or
                 experimental 'colab'.
             **options: Pass job (JSON path) for plan, estimate or submit.
                 Submit also requires plan_sha256 and, for a reviewed private
@@ -310,6 +310,10 @@ class ComputeClient:
                 plan_sha256 to pilot. Inspect sweep by sweep_id. Extend
                 with sweep_id, approved plan_sha256 and the reviewed
                 successful pilot attempt.
+                Slurm uses an approved profile for all operations except
+                discovery. Submit once, then reconcile with run_id and
+                attempt. Cancel also requires the exact job_id string
+                (including the array index for a task).
 
         Returns:
             Version 1 envelope with ok, operation and result or structured
@@ -323,7 +327,11 @@ class ComputeClient:
             Status remains available to inspect the reservation.
         """
         try:
-            if target == "worker":
+            if target == "slurm":
+                from particula.remote import _slurm
+
+                result = _slurm.dispatch(self.root, operation, options)
+            elif target == "worker":
                 require(
                     sys.platform == "linux",
                     "Worker requires Linux",

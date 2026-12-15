@@ -22,8 +22,9 @@ def _resolve(attempt: Path, expected: str) -> dict:
         "Unexpected request",
     )
     root = attempt.parents[2]
+    operation = None if "slurm_site" in request else _plan.RECIPE_OPERATION
     run = _analysis.bind(
-        _plan.plan(request["job"], attempt / "work", root),
+        _plan.plan(request["job"], attempt / "work", root, operation=operation),
         request.get("parent"),
     )
     require(
@@ -34,6 +35,8 @@ def _resolve(attempt: Path, expected: str) -> dict:
         and attempt.parents[1].name == request["run_id"],
         "Staged plan changed",
     )
+    if "slurm_site" in request:
+        run["slurm_site"] = request["slurm_site"]
     return {**run, **identifiers(request)}
 
 
