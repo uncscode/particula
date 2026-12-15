@@ -2,11 +2,15 @@
 
 ## Scalable native coagulation: issue 1661
 
-This separate validation uses the issue-1661 implementation based on
-`eea5699f770c4c9a10a132fd7784a1d1ef75f699`, Python 3.12, Warp 1.11.1 and native
-CUDA on an RTX 5060 (driver 615.78.08). The executable study is
-`scripts/gpu_studies/coagulation_convergence.py`. Run it from the checkout with
-`python scripts/gpu_studies/coagulation_convergence.py --device cuda:0 --ensembles 128 --output docs/data/gpu/coagulation-convergence-1661.json`.
+At the finest step, the CUDA sampler and the CPU reference agreed to
+within two combined standard errors for all three observables at all
+three population sizes. This comparison asks whether a finite timestep
+changes the simulated population enough to distinguish the change from
+sampling variation.
+
+The study used revision `eea5699f770c4c9a10a132fd7784a1d1ef75f699`
+as its base, Python 3.12, Warp 1.11.1 and native CUDA on an RTX 5060
+(driver 615.78.08).
 
 The population has unit represented counts, density 1000 kg/m³, number density
 10¹⁰ m⁻³, and an exactly resolved 7:1 ratio of 100 nm particles to 4 µm
@@ -19,12 +23,24 @@ The CPU reference is a continuous-time Gillespie chain that recomputes the CPU
 strategy matrix after each merger. It independently selects exponentially timed
 and rate-weighted pairs; it does not call the device sampler. Nominal GPU steps
 are 225.101, 112.551 and 56.275 s, with explicit resource-bound checks in the
-study driver. The library itself does not subcycle. Both paths check mass and
-charge inventories; device steps also check number loss against accepted events.
+study driver. The tested configuration used no internal subcycling. Both
+paths check mass and charge inventories. Device steps also check number
+loss against accepted events.
 
-The error bars span two combined standard errors about each CUDA minus CPU
-difference. Redraw these panels from the published JSON with
-`python -m scripts.gpu_studies.coagulation_convergence_figure`.
+The panels show the remaining number fraction, the fraction of the initial
+count still present as particles below 0.5 µm in radius, and the surface
+area relative to its initial value. Read zero on the difference axis as
+equal ensemble means. A positive
+value means CUDA retained more of that quantity. The bars extend two
+combined standard errors on either side of the difference. They show
+sampling uncertainty. The acceptance criterion below is wider.
+
+Of the nine comparisons at the finest step, surface area for 64 particles
+shows the largest difference relative to its sampling error. CUDA retained
+99.616% of the initial surface area and the CPU reference retained
+99.123%. Dividing the gap of 0.493 percentage points by its combined
+standard error of 0.277 percentage points gives 1.78, the value in the
+middle row below.
 
 ![Differences from the independent CPU reference with ensemble uncertainty](../../../../images/gpu/coagulation-convergence-1661.png)
 
@@ -34,9 +50,7 @@ difference. Redraw these panels from the published JSON with
 | 64 | 1685 | 1598 | 1.78 |
 | 128 | 3362 | 3312 | 0.71 |
 
-The three observables are remaining number fraction, remaining small-particle
-fraction (radius below 0.5 µm, normalized by initial total count), and surface
-area relative to its initial value. All finest results satisfy the predeclared
+All finest results satisfy the predeclared
 criterion of five combined standard errors plus one event per ensemble
 population. The [saved numerical data](https://github.com/uncscode/particula/blob/main/docs/data/gpu/coagulation-convergence-1661.json)
 contain means, standard errors, actual steps and events for every refinement.
@@ -46,6 +60,20 @@ It does not demonstrate a formal convergence order, monotonic errors, physical
 kernel accuracy against measurements, throughput, or adequate sampling of a
 10⁶:1 rare minority. Removing a population cap does not solve rare-event
 representation. Resource-admitted timesteps still require accuracy studies.
+
+### Reproduce the comparison
+
+From the checkout root, regenerate the tracked figure from the saved JSON with
+`python -m scripts.gpu_studies.coagulation_convergence_figure`.
+To repeat the ensemble calculation on CUDA, use a separate output path
+so you can compare the new means with the published values.
+
+```bash
+mkdir -p .artifacts
+python scripts/gpu_studies/coagulation_convergence.py \
+  --device cuda:0 --ensembles 128 \
+  --output .artifacts/coagulation-convergence.json
+```
 
 ### CUDA population boundaries and resource scaling
 

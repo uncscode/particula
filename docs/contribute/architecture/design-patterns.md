@@ -1,6 +1,8 @@
 # Particula Design
 
-Particula purposefully sticks to **two complementary coding paradigms** so users can pick the style that fits their workflow.
+To check how particle size affects collisions, start with the kernel for
+two radii. You can then use the same calculation in a simulation by choosing
+a strategy that supplies the radii from the current population.
 
 ## Choosing a paradigm
 
@@ -11,15 +13,13 @@ Particula purposefully sticks to **two complementary coding paradigms** so users
 
 ## 1. Procedural: Functional core – “verb‑phrased” helpers
 
-Pattern: **Functions**  
+For the Saffman–Turner shear kernel, supply radii in metres. The
+`via_system_state` helper uses the air temperature and density to calculate
+kinematic viscosity. No particle counts or timestep enter this calculation.
 
-These core functions are in most cases stateless and return a value based on inputs. They have no hidden side effects and are not dependent on any object. They are easy to test and can be replaced with JIT‑compiled versions (Numba/C++) in the future.
-
-They are the building blocks of the simulation engine. They can be used in a procedural style, making them suitable for quick calculations or teaching demos.
-
-**`get_`** – prefix that signals “this function returns a value”.
-
-Example:  
+Run this in a Python session with [Particula installed](../../guide/getting-started/installation/index.md).
+The two radii are 100 and 200 nm. Compare the two diagonal entries to see
+what happens when both particles in a pair double in size.
 
 ```python
 import numpy as np
@@ -36,21 +36,33 @@ kernel = par.dynamics.get_turbulent_shear_kernel_st1956_via_system_state(
     temperature=temperature,
     fluid_density=fluid_density,
 )
+print(kernel)
 ```
+
+Each row selects the first radius and each column selects the second, in
+input order. Read the entries as collision kernels in m³/s.
+
+| First radius | 100 nm partner | 200 nm partner |
+| --- | ---: | ---: |
+| 100 nm | 2.674 × 10⁻¹⁹ | 9.025 × 10⁻¹⁹ |
+| 200 nm | 9.025 × 10⁻¹⁹ | 2.139 × 10⁻¹⁸ |
+
+The mixed pair appears twice because exchanging partners leaves the kernel
+unchanged. At fixed dissipation and viscosity, the kernel scales with the
+cube of the radius sum. Going from 100 + 100 nm to 200 + 200 nm doubles
+that sum, so `kernel[1, 1] / kernel[0, 0]` is eight.
+
+A diagonal entry describes two particles of the same size. To predict how
+often they collide, you also need the
+[number of distinct pairs and the air volume](../../theory/dynamics/brownian-coagulation.md#counting-encounters-between-two-size-bins).
 
 ## 2. Object‑oriented: – “noun‑phrased” abstractions
 
-Patterns employed
-
-- **Strategy** – e.g. `TurbulentShearCoagulationStrategy` selects which kernel to call, built of `get_` functions. These are the main building blocks of the simulation engine.
-- **Builder** – e.g. `CombineCoagulationStrategyBuilder` validates input and assembles strategies.
-- **Factory** – e.g. `ActivityFactory` creates an `ActivityStrategy` instance via an `ActivityBuilder`. These allow for more complex meta programming of simulation objects.
-- **Decorator** – e.g. `@validate_inputs` checks for valid inputs before running the function. These are used to enforce domain specific invariants (positive radius, non‑negative concentration, finite Coulomb potential, …).
-- **Mixin** – thin, single‑responsibility classes adding orthogonal capabilities (density, charge, surface …).  
-
-For a broader overview of design patterns, see [Object‑Oriented Patterns](object-oriented-patterns.md).
-
-Example (combining two kernels):
+To include both Brownian motion and turbulent shear in a discrete
+population, build one strategy for each mechanism. Set both distribution
+types to `"discrete"` so the two strategies interpret the same bins.
+The [builder and strategy overview](object-oriented-patterns.md) explains
+which checks happen during construction.
 
 ```python
 import particula as par
@@ -81,18 +93,19 @@ coagulation_process = par.dynamics.Coagulation(
 )
 ```
 
-Benefits
-
-- Plug‑and‑play process swapping → perfect for sensitivity studies.  
-- Builder validation enforces **Agreeing** (the *A* in WARMED).
-
+The combined strategy adds the two kernels entry by entry. Its diagonal
+ratio can differ from eight because the Brownian term has its own size
+dependence. The code above only configures the process. To advance a
+population, use this `coagulation_process` with a discrete aerosol as in
+the [CPU coagulation guide](../../guide/processes/coagulation.md#runnable-entry-point-coagulation).
 
 ## Naming conventions
 
 - **Functions** → `get_<quantity>[_via_system_state]`  
 - **Classes** → `<Descriptor><PatternName>` (`TurbulentShearCoagulationStrategy`, `ParticleDataBuilder`)
 
-These rules make grep‑based discovery trivial and help LLMs auto‑suggest the correct object.
+For example, search for `turbulent_shear` to find the function, then
+`TurbulentShear` to find the classes that configure and call it.
 
 ## Algorithm modes (`algorithm_mode`)
 

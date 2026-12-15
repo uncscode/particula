@@ -138,6 +138,14 @@ points for the accepted fraction.
 | Historical `acf38253e` | 421 | 380 | 10.525% |
 | Corrected `d852d6921b` | 788 | 0 | 19.700% |
 
+There are two useful predictions for the same pair. The replay starts each
+trial with both particles present and tests the discrete sampler's 20%
+acceptance probability. For an isolated pair with constant collision
+intensity in continuous time, the chance of a merger in 0.1 s is
+$1-\exp(-0.2)$, about 18.13%. The corrected 19.70% agrees with the discrete
+prediction. To test timestep accuracy, keep the observation interval fixed
+and reduce the step size.
+
 [Pair-count derivation](../../../../theory/dynamics/brownian-coagulation.md#counting-distinct-pairs-in-one-bin) ·
 [Historical source](https://github.com/uncscode/particula/tree/acf38253e09e8f629bd5e2e93f3aa3a875e5cbd6) ·
 [Sampler correction](https://github.com/uncscode/particula/commit/90009c1a601ca5255c020dec1fa9a544275852df)
@@ -171,8 +179,11 @@ active and Matplotlib installed. The
 [kernel comparison calculation](brownian_validation.py) prints the
 reconstruction, first-passage comparison, grid sensitivities and current
 sampler count. The saved run used Particula 0.4.1 source at `d852d6921b`,
-NumPy 2.3.4 and Matplotlib 3.10.7. Run from the repository root and export
-the historical package into a temporary directory for the second call.
+NumPy 2.3.4 and Matplotlib 3.10.7. Run from the repository root.
+The current sampler should report zero self-pairs. To replay the defect, first check that the historical commit
+is available locally with `git cat-file -e acf38253e^{commit}`. A shallow
+checkout may need more history. The last command uses that revision in a
+temporary directory so the working tree stays on the current branch.
 
 ```bash
 study="$PWD/docs/studies/validation/coagulation/brownian-kernel/brownian_validation.py"
