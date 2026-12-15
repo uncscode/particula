@@ -556,11 +556,27 @@ def _finish(run, status, path, reply):
         "integrity",
     )
     if not rejected:
-        status["start_sha256"] = digest(records["start.json"])
+        require(
+            isinstance(records.get("start.json"), dict),
+            "Invalid worker start",
+            "integrity",
+        )
+        start = digest(records["start.json"])
+        if "completion_sha256" in status:
+            require(
+                status.get("start_sha256", start) == start,
+                "Changed worker start",
+                "integrity",
+            )
+            # A legacy start hash remains provisional until the full reply
+            # passes validation. Do not save it on the fallback status.
+            status = status.copy()
+        status["start_sha256"] = start
     status["execution"] = execution
     status["execution_sha256"] = digest(execution)
     status.pop("missing_since", None)
     _ssh._complete(run, status, path, records)
+    return status
 
 
 def _settle(run, status, path):
@@ -579,8 +595,16 @@ def _settle(run, status, path):
 
 def _check_available(run, status, hashes):
     """Partial evidence can contradict a pin, never establish a new one."""
+    execution_hash = status.get("execution_sha256")
+    require(
+        isinstance(hashes, dict)
+        and isinstance(execution_hash, str)
+        and bool(re.fullmatch("[0-9a-f]{64}", execution_hash)),
+        "Invalid task evidence",
+        "integrity",
+    )
     expected = {
-        "allocation.json": status["execution_sha256"],
+        "allocation.json": execution_hash,
         "completion.json": status["completion_sha256"],
     }
     if "start_sha256" in status:
@@ -591,8 +615,15 @@ def _check_available(run, status, hashes):
         expected["receipt.json"] = digest(
             _evidence.receipt_for_manifest(run, manifest)
         )
+    # Earlier v1 records need full validation to establish their start.
+    # A nonzero worker exit pins no products, even if the child wrote a
+    # preliminary inventory and receipt before the final checks failed.
     require(
-        all(expected.get(key) == value for key, value in hashes.items()),
+        "rejected.json" not in hashes
+        and all(
+            key not in hashes or hashes[key] == value
+            for key, value in expected.items()
+        ),
         "Conflicting task evidence",
         "integrity",
     )
@@ -698,8 +729,7 @@ def _refresh(run, status, path, op, args):
             return status
         state = reply["state"]
         if state == "completed" or "records" in reply:
-            _finish(run, status, path, reply)
-            return status
+            return _finish(run, status, path, reply)
         _progress(run, status, reply)
     except ComputeError as error:
         if error.code == "identity":
@@ -729,6 +759,9 @@ def _refresh(run, status, path, op, args):
             if reply is None:
                 return status
             status["scheduler_state"] = None
+        else:
+            # A first reply can fail verification before any completion pin.
+            status.pop("start_sha256", None)
         status.update(state="unknown", error="unknown", detail=error.code)
     write(path / "status.json", status)
     if cancel_error:

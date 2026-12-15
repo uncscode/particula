@@ -209,7 +209,10 @@ class Cluster:
             patch.chdir(path)
             # The real CPU launcher clears the mask in its own process.
             mask = "CUDA_VISIBLE_DEVICES"
-            patch.setenv(mask, os.environ.get(mask, ""))
+            previous = os.environ.get(mask)
+            patch.setenv(mask, previous or "")
+            if previous is None:
+                del os.environ[mask]
             for k, v in {
                 "JOB_ID": "410",
                 "CLUSTER_NAME": "example",
@@ -761,6 +764,11 @@ def _run_script(cluster, script, failed):
 def _interrupted_outcome(cluster, script, monkeypatch, failed=False):
     """Stop publication after pinning the records, before terminal status."""
     run = _run_script(cluster, script, failed)
+    _interrupt_publication(cluster, run, monkeypatch, failed)
+    return run
+
+
+def _interrupt_publication(cluster, run, monkeypatch, failed):
     terminal = "failed" if failed else "succeeded"
     folder = _folder(cluster, run)
     status = folder / "status.json"
@@ -775,7 +783,6 @@ def _interrupted_outcome(cluster, script, monkeypatch, failed=False):
     with monkeypatch.context() as patch:
         patch.setattr(_ssh, "write", stop)
         api("reconcile", **key, error="local_io")
-    return run
 
 
 @pytest.mark.parametrize("failed", [False, True])
@@ -1628,6 +1635,14 @@ def test_cpu_mask(cluster, script, monkeypatch, mask, interrupted):
     else:
         monkeypatch.setenv(key, mask)
 
+    device = _slurm_site._device
+
+    def select(profile):
+        assert os.environ.get(key) == mask
+        return device(profile)
+
+    monkeypatch.setattr(_slurm_site, "_device", select)
+
     def launch(*args):
         assert os.environ[key] == ""
         if interrupted:
@@ -1746,3 +1761,213 @@ def test_terminal_pilot(cluster, tmp_path, monkeypatch):
     assert pilot["job_id"] is None and ids(pilot)
     for phrase in ("cannot resume", "new sweep ID", "fresh approval"):
         assert phrase in reply["error"]["message"]
+
+
+@pytest.mark.parametrize("missing", [None, "outputs.json", "receipt.json"])
+def test_orphan_products(cluster, recipe, missing):
+    """A surviving product record precludes a scheduler-only failure."""
+    run = cluster.submit(recipe)
+    cluster.execute(run)
+    remote = Path(run["remote"])
+    removed = [remote / "completion.json"]
+    if missing:
+        removed.append(remote / missing)
+    saved = {path: path.read_bytes() for path in removed}
+    for path in removed:
+        path.unlink()
+    key = ids(run)
+    cluster.rows(run, history="FAILED")
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
+    for path, data in saved.items():
+        path.write_bytes(data)
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    cluster.rows(run, history="COMPLETED")
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert cluster.api("outputs", **key)["locations"]
+    assert len(cluster.commands("sbatch")) == 1
+
+
+def _deny_cached_terminal(patch, folder):
+    """Fail the local read while allowing validation in the staging folder."""
+    terminal = _ssh._terminal
+
+    def denied(run, status, path):
+        if path == folder:
+            raise OSError(errno.EIO, "unreadable")
+        return terminal(run, status, path)
+
+    patch.setattr(_ssh, "_terminal", denied)
+
+
+@pytest.mark.parametrize(
+    "conflict",
+    [
+        None,
+        "malformed",
+        "completion",
+        "start",
+        "allocation",
+        "rejected",
+        "accounting",
+    ],
+)
+def test_preliminary_products(cluster, recipe, monkeypatch, conflict):
+    """Final verification failure takes precedence over a child receipt."""
+    run = cluster.submit(recipe)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    remote = Path(run["remote"])
+
+    def fail_verify(_, path):
+        assert read(path / "receipt.json")["exit_status"] == 0
+        assert read(path / "outputs.json")["files"]
+        if conflict == "malformed":
+            (path / "receipt.json").write_bytes(b"{")
+        raise OSError(errno.EIO, "postcheck")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_slurm_site._colab_worker, "verify", fail_verify)
+        cluster.execute(run, 74)
+    cluster.rows(run, history="FAILED")
+    _interrupt_publication(cluster, run, monkeypatch, failed=True)
+    cached = cluster.api("status", **key)
+    assert cached["state"] == "failed" and cached["exit_status"] == 74
+    assert "manifest_sha256" not in cached
+    assert not (folder / "receipt.json").exists()
+    cluster.api("outputs", **key, error="unavailable")
+
+    contradictory = conflict not in (None, "malformed")
+    if conflict == "accounting":
+        cluster.rows(run, history="COMPLETED")
+    elif contradictory:
+        path = remote / f"{conflict}.json"
+        if conflict == "rejected":
+            write(path, {"error": "capacity"})
+        else:
+            original = read(path)
+            write(path, {**original, "changed": True})
+
+    with monkeypatch.context() as patch:
+        _deny_cached_terminal(patch, folder)
+        result = cluster.api("reconcile", **key)
+    if contradictory:
+        assert result["state"] == "unknown"
+        assert cluster.api("status", **key)["state"] == "unknown"
+        if conflict == "rejected":
+            path.unlink()
+        elif conflict != "accounting":
+            write(path, original)
+        cluster.rows(run, history="FAILED")
+    else:
+        assert result == cached == cluster.api("status", **key)
+    assert cluster.api("reconcile", **key) == cached
+    cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
+    assert len(cluster.commands("sbatch")) == 1
+
+
+@pytest.mark.parametrize("fault", [None, "changed", "partial"])
+def test_legacy_start(cluster, script, monkeypatch, fault):
+    """Backfill an earlier v1 start pin only after full worker verification."""
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    path = folder / "status.json"
+    legacy = read(path)
+    start_hash = legacy.pop("start_sha256")
+    write(path, legacy)
+    assert cluster.api("status", **key)["state"] == "succeeded"
+    remote = Path(run["remote"])
+    start = remote / "start.json"
+    original = read(start)
+    if fault == "changed":
+        write(start, {**original, "started_at": 0})
+    if fault == "partial":
+        receipt = remote / "receipt.json"
+        saved = receipt.read_bytes()
+        receipt.unlink()
+    with monkeypatch.context() as patch:
+        _deny_cached_terminal(patch, folder)
+        result = cluster.api("reconcile", **key)
+    if fault:
+        assert result["state"] == "unknown"
+        assert "start_sha256" not in read(path)
+        if fault == "changed":
+            assert cluster.api("status", **key)["state"] == "unknown"
+            write(start, original)
+        else:
+            assert cluster.api("status", **key)["state"] == "succeeded"
+            receipt.write_bytes(saved)
+            (folder / "receipt.json").unlink()
+        result = cluster.api("reconcile", **key)
+    assert result["state"] == "succeeded"
+    assert read(path)["start_sha256"] == start_hash
+    assert cluster.api("outputs", **key)["locations"]
+
+
+def test_unverified_start(cluster, script):
+    """A bad first reply must not pin the start against later repair."""
+    run = _run_script(cluster, script, failed=False)
+    start = Path(run["remote"]) / "start.json"
+    original = read(start)
+    write(start, {**original, "started_at": 0})
+    pending = cluster.api("reconcile", **ids(run))
+    assert pending["state"] == "unknown" and "start_sha256" not in pending
+    write(start, original)
+    assert cluster.api("reconcile", **ids(run))["state"] == "succeeded"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "null_hashes",
+        "list_hashes",
+        "missing_pin",
+        "invalid_pin",
+        "missing_start",
+        "invalid_start",
+        "changed_start",
+    ],
+)
+def test_malformed_proof(cluster, script, monkeypatch, fault):
+    """Fail closed on malformed pins or a conflicting full worker reply."""
+    run = _interrupted_outcome(cluster, script, monkeypatch)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    path = folder / "status.json"
+    pinned = read(path)
+    if fault == "missing_pin":
+        del pinned["execution_sha256"]
+    if fault == "invalid_pin":
+        pinned["execution_sha256"] = "invalid"
+    if fault == "invalid_start":
+        del pinned["start_sha256"]
+    write(path, pinned)
+    contact = _slurm._contact
+
+    def malformed(*args):
+        reply = contact(*args)
+        hashes = {"null_hashes": None, "list_hashes": []}
+        reply["available"] = hashes.get(fault, {})
+        if fault in ("missing_pin", "invalid_pin"):
+            del reply["records"]
+            reply.update(state="unknown", detail="evidence_unavailable")
+        elif fault == "missing_start":
+            del reply["records"]["start.json"]
+        elif fault == "invalid_start":
+            reply["records"]["start.json"] = None
+        elif fault == "changed_start":
+            reply["records"]["start.json"]["changed"] = True
+        return reply
+
+    with monkeypatch.context() as patch:
+        _deny_cached_terminal(patch, folder)
+        patch.setattr(_slurm, "_contact", malformed)
+        result = cluster.api("reconcile", **key)
+    assert result["state"] == "unknown" and result["detail"] == "integrity"
+    assert read(path)["scheduler_state"] is None
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
