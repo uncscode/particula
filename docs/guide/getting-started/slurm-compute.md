@@ -144,13 +144,31 @@ Require `succeeded` and inspect the verified inventory before using results.
 Even a `COMPLETED` row alone cannot establish success. Check execution
 node, CPU and memory capacity, environment, observed device, completion,
 manifest, receipt, hashes and numerical agreement with the local reference.
-For this example, retrieve just the summary. Inspect bounded logs only as
-untrusted data.
+For this example, retrieve just the summary. Treat logs as untrusted data.
+
+Check the [Slurm batch environment](https://slurm.schedmd.com/sbatch.html)
+in `execution.slurm`. The site prologue must preserve these integer fields.
+
+| Evidence | What Compute checks |
+| --- | --- |
+| Allocated resources | `SLURM_JOB_NUM_NODES` is one and `SLURM_CPUS_ON_NODE` covers the requested CPUs. A whole-node allocation can report more CPUs. |
+| Requested resources | `SLURM_NTASKS` is one. `SLURM_CPUS_PER_TASK` and `SLURM_MEM_PER_NODE` match the approved CPUs and memory in MiB. |
+| Host observations | `execution.observed.cpus` counts CPUs in the process affinity mask. `execution.observed.memory_mib` comes from Linux `MemAvailable` on the host. Both must cover the plan. |
+
+Compute checks these values before starting the workload and when verifying
+completion. Missing or contradictory scheduler fields can cause a pre-start
+refusal even on a large host. The memory request and host observations do
+not establish a memory grant, cgroup enforcement or actual usage. Confirm
+limits and charging with the operator.
 
 If the last status write was interrupted, offline `status` can verify a
 complete local set of pinned accounting, allocation and worker records.
-`reconcile` saves that result without polling again. A partial or conflicting
-set of records cannot establish success.
+`reconcile` saves that result without polling again. If local records are
+temporarily unreadable, keep the outcome unknown. Empty scheduler history
+leaves the original accounting evidence intact. Restore read access and
+check `status` again. Partial or conflicting evidence cannot establish
+success. With site access, `reconcile` can recover missing records from a
+matching terminal reply.
 
 ```sh
 particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -209,12 +227,14 @@ There are no automatic retries.
 
 A failed or uncertain `pilot` or `extend` submission returns `ok=false`
 and a nonzero CLI exit code. Save the full case report in `result`, including
-reserved IDs. Cases awaiting extension are simply `outstanding`. Reading
-`sweep` reports all cases without submitting work.
+reserved IDs. A stale approval rejected before reservation has no report.
+If approval checks fail after reservation, retain the original IDs and
+investigate any changed inputs or profile. Cases awaiting extension are
+`outstanding`. Reading `sweep` reports all cases without submitting work.
 
-If local reservation was interrupted, inspect `sweep` first. With explicit
-approval, repeat the identical `extend` only
-to finish the original local reservations. Compute requires the saved batch,
+If local reservation was interrupted, inspect `sweep` first. After restoring
+the approved bytes and confirming permission, repeat the identical `extend`
+only to finish local reservations. Compute requires the saved batch,
 pilot and attempt bindings and proof that staging has never begun. Once
 remote contact is possible, `extend` cannot stage or submit that array again.
 Keep the store intact and refer unresolved cases to the site operator.

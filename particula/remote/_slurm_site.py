@@ -334,6 +334,36 @@ def _device(profile: dict) -> str | None:
         raise ComputeError("device", "CUDA unavailable") from exc
 
 
+_RESOURCE_FIELDS = (
+    "SLURM_JOB_NUM_NODES",
+    "SLURM_NTASKS",
+    "SLURM_CPUS_ON_NODE",
+    "SLURM_CPUS_PER_TASK",
+    "SLURM_MEM_PER_NODE",
+)
+
+
+def _resources():
+    """Capture scheduler counts, using null for missing or invalid fields."""
+    values = {}
+    for field in _RESOURCE_FIELDS:
+        raw = os.environ.get(field, "")
+        values[field] = int(raw) if re.fullmatch(r"[0-9]{1,10}", raw) else None
+    return values
+
+
+def matches_resources(values: object, limits: dict) -> bool:
+    """Check batch allocation and requests separately from host capacity."""
+    return (
+        isinstance(values, dict)
+        and all(type(values.get(key)) is int for key in _RESOURCE_FIELDS)
+        and values["SLURM_JOB_NUM_NODES"] == values["SLURM_NTASKS"] == 1
+        and values["SLURM_CPUS_ON_NODE"] >= limits["cpus"]
+        and values["SLURM_CPUS_PER_TASK"] == limits["cpus"]
+        and values["SLURM_MEM_PER_NODE"] == limits["memory_mib"]
+    )
+
+
 def execute(folder: Path, checksum: str) -> int:
     """Resolve the staged job inside the allocation, never on login."""
     batch = read(directory(folder) / "batch.json")
@@ -358,6 +388,7 @@ def execute(folder: Path, checksum: str) -> int:
     observed = _colab_bootstrap.probe("CPU", path)
     record = {
         "allocation": _allocation(batch, index, job),
+        "slurm": _resources(),
         "node": platform.node(),
         "environment": runtime,
         "observed": observed,
@@ -372,7 +403,8 @@ def execute(folder: Path, checksum: str) -> int:
             "environment",
         )
         require(
-            observed["cpus"] >= limits["cpus"]
+            matches_resources(record["slurm"], limits)
+            and observed["cpus"] >= limits["cpus"]
             and observed["memory_mib"] >= limits["memory_mib"],
             "Insufficient resources",
             "capacity",

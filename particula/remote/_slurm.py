@@ -439,7 +439,8 @@ def _execution(run, status, execution, *, rejected=False):
     observed = execution.get("observed")
     limits = run["job"]["resources"]
     require(
-        isinstance(execution.get("node"), str)
+        _slurm_site.matches_resources(execution.get("slurm"), limits)
+        and isinstance(execution.get("node"), str)
         and execution["node"].strip()
         and isinstance(env, dict)
         and isinstance(observed, dict)
@@ -537,13 +538,42 @@ def _settle(run, status, path):
     return status
 
 
+def _observe(status, reply):
+    """Ignore expired history for pinned records, but honor fresh conflicts."""
+    if "job_id" in reply:
+        _bind(status, reply["job_id"])
+    require(
+        reply.get("detail") != "identity",
+        "Conflicting scheduler IDs",
+        "identity",
+    )
+    active = reply["scheduler_state"]
+    final = reply.get("accounting_state")
+    pinned = "completion_sha256" in status
+    # A failed local read and an empty query say nothing about the prior
+    # accounting result. Leave the original pins available on the next read.
+    if pinned and active is None and final is None and "detail" not in reply:
+        return False
+    status.update(scheduler_state=active, accounting_state=final)
+    # A new result must agree with the pinned execution, completion and
+    # inventory in _finish. Never replace those records with queue state.
+    require(
+        not pinned or "records" in reply,
+        "Unconfirmed pinned completion",
+        "integrity",
+    )
+    return True
+
+
 def _refresh(run, status, path, op, args):
     if status["state"] in _TERMINAL:
         require(op != "cancel", "Already finished", "unavailable")
         return _settle(run, status, path)
     if op == "cancel":
         require(
-            status["job_id"] and args["job_id"] == status["scheduler_id"],
+            "completion_sha256" not in status
+            and status["job_id"]
+            and args["job_id"] == status["scheduler_id"],
             "Confirm the exact scheduler ID",
             "identity",
         )
@@ -551,17 +581,8 @@ def _refresh(run, status, path, op, args):
         write(path / "status.json", status)
     try:
         reply = _contact(run, status, op, args.get("job_id"))
-        if "job_id" in reply:
-            _bind(status, reply["job_id"])
-        status.update(
-            scheduler_state=reply["scheduler_state"],
-            accounting_state=reply.get("accounting_state"),
-        )
-        require(
-            reply.get("detail") != "identity",
-            "Conflicting scheduler IDs",
-            "identity",
-        )
+        if not _observe(status, reply):
+            return status
         state = reply["state"]
         if state == "completed" or "records" in reply:
             _finish(run, status, path, reply)
@@ -607,6 +628,11 @@ def _refresh(run, status, path, op, args):
             "provider",
         ):
             raise
+        if "completion_sha256" in status and error.code in (
+            "integrity",
+            "invalid",
+        ):
+            status["scheduler_state"] = None
         status.update(state="unknown", error="unknown", detail=error.code)
     write(path / "status.json", status)
     return status

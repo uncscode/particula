@@ -187,7 +187,7 @@ class Cluster:
                 prefix + "|".join(values.values()) if state else ""
             )
 
-    def execute(self, status, code=0):
+    def execute(self, status, code=0, **resources):
         """Run the fixed batch entry with synthetic allocation metadata."""
         path = self.site / status["name"]
         command = (path / "script").read_text().splitlines()[-1]
@@ -195,6 +195,7 @@ class Cluster:
             "exec python3 -I -B -m particula.remote._slurm_site "
         )
         folder, checksum = command.split()[-2:]
+        limits = read(path / "batch.json")["resources"]
         with pytest.MonkeyPatch.context() as patch:
             patch.chdir(path)
             for k, v in {
@@ -203,8 +204,17 @@ class Cluster:
                 "JOB_ACCOUNT": "science",
                 "JOB_PARTITION": "standard",
                 "JOB_NAME": status["name"],
+                "JOB_NUM_NODES": "1",
+                "NTASKS": "1",
+                "CPUS_ON_NODE": str(limits["cpus"]),
+                "CPUS_PER_TASK": str(limits["cpus"]),
+                "MEM_PER_NODE": str(limits["memory_mib"]),
+                **resources,
             }.items():
-                patch.setenv("SLURM_" + k, v)
+                if v is None:
+                    patch.delenv("SLURM_" + k, raising=False)
+                else:
+                    patch.setenv("SLURM_" + k, v)
             if status["task_id"] is not None:
                 patch.setenv("SLURM_ARRAY_JOB_ID", "410")
                 patch.setenv("SLURM_ARRAY_TASK_ID", str(status["task_id"]))
@@ -611,6 +621,58 @@ def test_resume_reservations(cluster, tmp_path, monkeypatch, cut):
     assert len(cluster.commands("sbatch")) == 2
 
 
+@pytest.mark.parametrize(
+    "changes,code",
+    [
+        ({"partition": "changed"}, "stale_plan"),
+        ({"schema_version": "0"}, "invalid"),
+    ],
+)
+def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
+    """Retain the approved cases when the profile changes before staging."""
+    _, approval = _pilot(cluster, tmp_path)
+    calls = len(cluster.calls)
+    profile = read(cluster.profile)
+    reserve = _slurm._reserve
+
+    def change_profile(*args):
+        result = reserve(*args)
+        write(cluster.profile, {**profile, **changes})
+        return result
+
+    api = cluster.api
+    assert (
+        api(
+            "extend", **{**approval, "plan_sha256": "stale"}, error="stale_plan"
+        )
+        is None
+    )
+    with monkeypatch.context() as patch:
+        patch.setattr(_slurm, "_reserve", change_profile)
+        interrupted = cluster.failed_cli(
+            monkeypatch,
+            capsys,
+            code,
+            "extend",
+            "--sweep-id",
+            "water",
+            "--attempt",
+            approval["attempt"],
+            "--plan-sha256",
+            approval["plan_sha256"],
+        )
+    write(cluster.profile, profile)
+    assert interrupted == api("sweep", sweep_id="water")
+    assert all(c["phase"] == "reserved" for c in interrupted["cases"][1:])
+    assert len(cluster.calls) == calls
+    resumed = api("extend", **approval)
+    assert [ids(c) for c in interrupted["cases"]] == [
+        ids(c) for c in resumed["cases"]
+    ]
+    assert api("extend", **approval) == resumed
+    assert len(cluster.commands("sbatch")) == 2
+
+
 def test_no_restage(cluster, tmp_path, monkeypatch):
     """A crash after first remote contact leaves reserved tasks one-shot."""
     _, approval = _pilot(cluster, tmp_path)
@@ -712,6 +774,17 @@ def test_interrupted_terminal(cluster, script, monkeypatch, failed):
     cached = api("status", **key)
     assert cached["state"] == terminal
     assert read(status) == pinned
+    assert len(cluster.calls) == calls
+
+    def denied(*args):
+        raise PermissionError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_terminal", denied)
+        assert api("reconcile", **key)["state"] == "unknown"
+        api("outputs", **key, error="unavailable")
+    calls = len(cluster.calls)
+    assert api("status", **key) == cached
     assert api("reconcile", **key) == cached == read(status)
     if not failed:
         assert api("outputs", **key)["locations"]
@@ -721,12 +794,24 @@ def test_interrupted_terminal(cluster, script, monkeypatch, failed):
 def test_invalid_allocation(cluster, recipe):
     """Require usable allocation observations before publishing results."""
     run = cluster.submit(recipe)
-    cluster.execute(run)
+    cluster.execute(run, CPUS_ON_NODE="8")
     cluster.rows(run, history="COMPLETED")
     path = Path(run["remote"]) / "allocation.json"
     record = read(path)
+    assert record["slurm"] == {
+        "SLURM_JOB_NUM_NODES": 1,
+        "SLURM_NTASKS": 1,
+        "SLURM_CPUS_ON_NODE": 8,
+        "SLURM_CPUS_PER_TASK": 1,
+        "SLURM_MEM_PER_NODE": 1024,
+    }
     key = ids(run)
     for field, value in (
+        ("slurm", {"SLURM_CPUS_ON_NODE": 0}),
+        ("slurm", {"SLURM_JOB_NUM_NODES": True}),
+        ("slurm", {"SLURM_MEM_PER_NODE": 2048}),
+        ("slurm", {"SLURM_CPUS_PER_TASK": 2}),
+        ("slurm", None),
         ("node", " "),
         ("observed", {"cpus": 0}),
         ("observed", {"cpus": True}),
@@ -743,11 +828,18 @@ def test_invalid_allocation(cluster, recipe):
     write(path, record)
     assert cluster.api("reconcile", **key)["state"] == "succeeded"
     status = _folder(cluster, run) / "status.json"
-    stored = read(status)
-    stored["execution"]["observed"]["cpus"] = 0
-    stored["execution_sha256"] = digest(stored["execution"])
-    write(status, stored)
-    cluster.api("outputs", **key, error="integrity")
+    original = read(status)
+    for section, name in (
+        ("observed", "cpus"),
+        ("slurm", "SLURM_MEM_PER_NODE"),
+        ("slurm", "SLURM_CPUS_ON_NODE"),
+    ):
+        stored = read(status)
+        stored["execution"][section][name] = 0
+        stored["execution_sha256"] = digest(stored["execution"])
+        write(status, stored)
+        cluster.api("outputs", **key, error="integrity")
+        write(status, original)
 
 
 def test_failed_pilot(cluster, tmp_path, monkeypatch, capsys):
@@ -801,3 +893,66 @@ def test_profile_runs(cluster, recipe):
     path = _folder(cluster, first) / "status.json"
     write(path, {**first, "profile": second["profile"]})
     cluster.api("runs", error="identity")
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("JOB_NUM_NODES", "2"),
+        ("NTASKS", "2"),
+        ("CPUS_PER_TASK", "1"),
+        ("CPUS_ON_NODE", "1"),
+        ("MEM_PER_NODE", "512"),
+        ("MEM_PER_NODE", None),
+        ("CPUS_ON_NODE", "2.0"),
+    ],
+)
+def test_scheduler_capacity(cluster, recipe, monkeypatch, field, value):
+    """A large host cannot compensate for an incompatible Slurm allocation."""
+    job = read(recipe)
+    job["resources"]["cpus"] = 2
+    write(recipe, job)
+    run = cluster.submit(recipe)
+    probe = _slurm_site._colab_bootstrap.probe
+    monkeypatch.setattr(
+        _slurm_site._colab_bootstrap,
+        "probe",
+        lambda *args: {**probe(*args), "cpus": 32, "memory_mib": 65536},
+    )
+    cluster.execute(run, 1, **{field: value})
+    cluster.rows(run, history="FAILED")
+    rejected = cluster.api("reconcile", **ids(run))
+    assert rejected["error"] == "capacity" and rejected["started"] is False
+    observed = rejected["execution"]
+    assert observed["observed"]["cpus"] == 32
+    assert observed["slurm"]["SLURM_" + field] == (
+        int(value) if value and value.isdecimal() else None
+    )
+    assert not (Path(run["remote"]) / "started").exists()
+
+
+@pytest.mark.parametrize("queue,history", [("", "FAILED"), ("RUNNING", "")])
+def test_partial_completion_repair(cluster, recipe, queue, history):
+    """A fresh conflict blocks the cache until matching evidence returns."""
+    run = cluster.submit(recipe)
+    cluster.execute(run)
+    key = ids(run)
+    cluster.rows(run, history="COMPLETED")
+    complete = cluster.api("reconcile", **key)
+    folder = _folder(cluster, run)
+    status = folder / "status.json"
+    write(status, {**complete, "state": "queued", "phase": "submitted"})
+    receipt = folder / "receipt.json"
+    original = read(receipt)
+    receipt.unlink()
+    cluster.rows(run, queue, history)
+    cluster.api("cancel", **key, job_id="410", error="identity")
+    assert not cluster.commands("scancel")
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    write(receipt, original)
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    receipt.unlink()
+    cluster.rows(run, history="COMPLETED")
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert read(receipt) == original

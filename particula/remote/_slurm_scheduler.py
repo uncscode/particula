@@ -234,7 +234,7 @@ def inspect(
     ids = {key.partition("_")[0] for key in queue.keys() | history.keys()}
     if len(ids) != 1:
         require(cancel is None, "No unique scheduler match", "unknown")
-        return uncertain
+        return {**uncertain, "detail": "ambiguous"} if ids else uncertain
     job = ids.pop()
     if (known or saved) not in (None, job):
         return {**uncertain, "detail": "identity"}
