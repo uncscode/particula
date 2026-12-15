@@ -16,6 +16,11 @@ This guide demonstrates how to implement particle-wall interactions, chamber geo
 
 ### Spherical Chamber
 
+A particle that overshoots the sphere stays in the simulation. The
+kernel projects its position onto the surface and reflects only the
+outward component of velocity. A particle exactly on the surface skips
+the correction because the test is `r > sphere_radius`.
+
 ```python
 import warp as wp
 
@@ -52,7 +57,7 @@ def apply_sphere_boundary(
         # Normal pointing inward
         normal = -r_vec / r
         
-        # Push particle back inside
+        # Project the particle onto the surface
         pos = sphere_center + r_vec * (sphere_radius / r)
         
         # Reflect velocity
@@ -63,6 +68,12 @@ def apply_sphere_boundary(
     positions[tid] = pos
     velocities[tid] = vel
 ```
+
+Try a sphere of radius 1 m centered at the origin. At `(1.1, 0, 0)` m
+with velocity `(2, 1, 0)` m/s and restitution 0.5, the particle returns
+to `(1, 0, 0)` m with velocity `(-1, 1, 0)` m/s. Zero restitution leaves
+it moving tangentially at `(0, 1, 0)` m/s. To reduce the concentration,
+use the separate [wall loss update](#combined-wall-loss).
 
 ### Rectangular Chamber
 
@@ -306,9 +317,6 @@ def compute_total_wall_loss_rate(
     Cc = slip_corrections[tid]
     rho_p = densities[tid]
     
-    # Diffusion loss
-    beta_diff = diffusion_wall_loss_rate_sphere(d, D, chamber_radius)
-    
     # Settling loss (only contributes to floor)
     v_s = settling_velocity(d, rho_p, air_density, viscosity, Cc)
     beta_settle = v_s / chamber_height
@@ -318,7 +326,7 @@ def compute_total_wall_loss_rate(
     D_eff = D + eddy_diffusivity
     beta_turb = diffusion_wall_loss_rate_sphere(d, D_eff, chamber_radius)
     
-    # Total (not simply additive, use maximum as approximation)
+    # Add settling to diffusion enhanced by turbulent mixing
     total_loss_rates[tid] = beta_turb + beta_settle
 
 @wp.kernel
@@ -507,106 +515,44 @@ def detect_particle_collisions(
     velocity_changes[tid] = delta_v
 ```
 
-## Complete Chamber Simulation
+<span id="complete-chamber-simulation"></span>
+
+## Compare reflection and concentration loss
+
+A surface collision changes where a particle moves. A first-order loss
+coefficient changes how many particles a sample represents. To isolate
+those effects, save the [sphere code](#spherical-chamber) and only the
+`apply_wall_loss` kernel from [combined wall loss](#combined-wall-loss)
+in one Python file. Append the following block and run it on Warp CPU.
 
 ```python
-def simulate_chamber(
-    n_particles: int = 10000,
-    n_steps: int = 1000,
-    dt: float = 0.01,
-    chamber_type: str = "sphere",
-):
-    """Complete chamber simulation with wall loss."""
-    wp.init()
-    
-    # Chamber geometry
-    if chamber_type == "sphere":
-        chamber_radius = 0.5  # 0.5 m radius
-        chamber_volume = (4.0/3.0) * 3.14159 * chamber_radius**3
-    else:  # box
-        box_size = 1.0  # 1 m cube
-        chamber_volume = box_size**3
-    
-    # Environmental conditions
-    temperature = 298.15  # K
-    pressure = 101325.0   # Pa
-    viscosity = 1.81e-5   # Pa·s
-    air_density = 1.2     # kg/m³
-    mean_free_path = 6.8e-8  # m
-    
-    # Initialize particles
-    positions = wp.array(
-        np.random.uniform(-0.4, 0.4, (n_particles, 3)),
-        dtype=wp.vec3, device="cuda"
-    )
-    velocities = wp.zeros(n_particles, dtype=wp.vec3, device="cuda")
-    diameters = wp.array(
-        np.random.lognormal(np.log(100e-9), 0.5, n_particles),
-        dtype=float, device="cuda"
-    )
-    densities = wp.array(
-        np.ones(n_particles) * 1500.0,  # kg/m³
-        dtype=float, device="cuda"
-    )
-    concentrations = wp.array(
-        np.ones(n_particles) * 1e6,
-        dtype=float, device="cuda"
-    )
-    
-    # Derived properties
-    diffusion_coeffs = wp.zeros(n_particles, dtype=float, device="cuda")
-    slip_corrections = wp.zeros(n_particles, dtype=float, device="cuda")
-    wall_loss_rates = wp.zeros(n_particles, dtype=float, device="cuda")
-    
-    # Pre-compute slip corrections and diffusion coefficients
-    # (would use kernels from previous examples)
-    
-    chamber_center = wp.vec3(0.0, 0.0, 0.0)
-    
-    for step in range(n_steps):
-        # 1. Apply Brownian motion (from previous examples)
-        
-        # 2. Apply gravitational settling
-        wp.launch(
-            compute_settling_wall_loss,
-            dim=n_particles,
-            inputs=[
-                diameters, densities, slip_corrections,
-                wall_loss_rates, chamber_radius,
-                air_density, viscosity
-            ]
-        )
-        
-        # 3. Apply wall loss to concentrations
-        wp.launch(
-            apply_wall_loss,
-            dim=n_particles,
-            inputs=[concentrations, wall_loss_rates, dt]
-        )
-        
-        # 4. Apply boundary conditions
-        if chamber_type == "sphere":
-            wp.launch(
-                apply_sphere_boundary,
-                dim=n_particles,
-                inputs=[
-                    positions, velocities,
-                    chamber_center, chamber_radius, 0.0
-                ]
-            )
-        
-        wp.synchronize()
-        
-        if step % 100 == 0:
-            total_conc = np.sum(concentrations.numpy())
-            print(f"Step {step}: total concentration = {total_conc:.2e} #/m³")
-    
-    return {
-        "positions": positions.numpy(),
-        "concentrations": concentrations.numpy(),
-        "diameters": diameters.numpy(),
-    }
+import numpy as np
+
+device = "cpu"
+positions = wp.array([[1.1, 0, 0]], dtype=wp.vec3, device=device)
+velocities = wp.array([[2, 1, 0]], dtype=wp.vec3, device=device)
+counts_per_m3 = wp.array([1000.0], dtype=float, device=device)
+rates = wp.array([0.01], dtype=float, device=device)  # per second
+
+wp.launch(
+    apply_sphere_boundary,
+    dim=1,
+    inputs=[positions, velocities, wp.vec3(0.0, 0.0, 0.0), 1.0, 0.5],
+    device=device,
+)
+np.testing.assert_allclose(positions.numpy(), [[1, 0, 0]], rtol=1e-6, atol=0)
+np.testing.assert_allclose(velocities.numpy(), [[-1, 1, 0]], rtol=1e-6, atol=0)
+np.testing.assert_array_equal(counts_per_m3.numpy(), [1000.0])
+
+wp.launch(apply_wall_loss, dim=1, inputs=[counts_per_m3, rates, 10.0], device=device)
+np.testing.assert_allclose(counts_per_m3.numpy(), [904.8374], rtol=1e-6, atol=0)
 ```
+
+The reflection leaves 1,000 particles/m³. Only the second launch reduces
+the concentration, to about 905 particles/m³ after 10 s. The example
+prescribes the loss coefficient independently of the collision. For
+stochastic removal of resolved particles in Particula, use the
+[direct wall loss guide](../../../../guide/gpu/direct/dilution-and-wall-loss.md#direct-gpu-wall-loss).
 
 ## Performance Tips
 

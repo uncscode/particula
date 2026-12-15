@@ -16,53 +16,54 @@ NVIDIA Warp provides a rich set of data structures optimized for parallel comput
 
 ### Array Types
 
-Warp arrays are the primary container for particle data:
+Use the [Warp CPU setup](index.md#installation) for the first two
+blocks. Compare two scalar diameters with two position vectors. Each
+particle has one entry in either array.
 
 ```python
-import warp as wp
 import numpy as np
+import warp as wp
 
-# 1D array for particle diameters
-diameters = wp.array([1e-6, 2e-6, 5e-6], dtype=float)
-
-# From NumPy (common for initialization)
-concentrations = np.random.uniform(1e6, 1e8, size=1000)  # #/m³
-conc_array = wp.array(concentrations, dtype=float)
-
-# Multi-dimensional arrays for coagulation kernels
-kernel_matrix = wp.zeros((100, 100), dtype=float)
+diameters = wp.array([1e-6, 2e-6], dtype=float, device="cpu")
+positions = wp.array(
+    [[0, 0, 0], [1e-6, 0, 0]], dtype=wp.vec3, device="cpu"
+)  # metres
 ```
 
 ### Array Properties
 
+Launch one thread per position with `dim=positions.size`. Warp counts
+vectors, while NumPy exposes the three components as another axis.
+Using `positions.numpy().size` would launch six threads for two particles.
+
 ```python
-# Shape
-print(diameters.shape)  # (3,)
-
-# Data type
-print(diameters.dtype)  # float32
-
-# Device (CPU or GPU)
-print(diameters.device)  # "cpu" or "cuda"
-
-# Size (number of particles)
-print(diameters.size)  # 3
+assert diameters.shape == positions.shape == (2,)
+assert positions.size == 2
+view = positions.numpy()
+assert view.shape == (2, 3)
+before = view.copy()
+positions.zero_()
+np.testing.assert_array_equal(view, np.zeros((2, 3)))
+np.testing.assert_allclose(before[1], [1e-6, 0, 0], rtol=1e-6, atol=0)
 ```
+
+Here the CPU view shares storage with the Warp array. Only `before`
+retains the second particle's original x coordinate after `zero_()`.
 
 ### Array Operations
 
+On a [CUDA device](../../../guide/gpu/index.md#identify-the-device-before-choosing-a-workflow),
+append this block to the same file. Copy both diameters to the GPU,
+download them, then clear the device array. The downloaded values
+remain available on the host.
+
 ```python
-# Create arrays on GPU for large particle populations
-n_particles = 100000
-gpu_positions = wp.zeros(n_particles, dtype=wp.vec3, device="cuda")
-gpu_diameters = wp.zeros(n_particles, dtype=float, device="cuda")
-
-# Copy between CPU and GPU
-cpu_data = wp.array(np.ones(n_particles) * 1e-6, dtype=float)
-gpu_diameters.assign(cpu_data)
-
-# Convert back to NumPy for analysis
+gpu_diameters = wp.zeros(2, dtype=float, device="cuda:0")
+gpu_diameters.assign(diameters)
 result = gpu_diameters.numpy()
+gpu_diameters.zero_()
+np.testing.assert_array_equal(result, diameters.numpy())
+np.testing.assert_array_equal(gpu_diameters.numpy(), [0.0, 0.0])
 ```
 
 ## Vector Types

@@ -75,17 +75,31 @@ and check the reported device.
 A CPU gas container shares one partitioning decision per species across all
 boxes. A device mirror has a row per box. If a download fails after a
 multi-box calculation, inspect the device mask before changing the gas data.
-Given the run's `gpu_gas` and the `gas_names` saved at upload, this host-side
-diagnostic locates every box that disagrees with the first one:
+Start with `gpu_gas` and the ordered `gas_names` from the
+[gas transfer example](transfers.md#verify-gas-species-identity-after-a-round-trip).
+Check the shape and values before comparing boxes. Two identical
+rows can both contain an invalid flag.
 
 ```python
 import numpy as np
 
-mask = gpu_gas.partitioning.numpy()  # explicit download, at least one box
+mask = gpu_gas.partitioning.numpy()
+if mask.shape != gpu_gas.concentration.shape or mask.shape[0] == 0:
+    raise ValueError("Expected a mask matching a nonempty gas array.")
+invalid = np.argwhere(~np.isin(mask, [0, 1]))
+if invalid.size:
+    for box, column in invalid:
+        print(int(box), gas_names[column], int(mask[box, column]))
+    raise ValueError("Trace nonbinary flags back to the mask writer.")
+
 boxes, species = np.nonzero(mask != mask[0])
 differences = [(int(box), gas_names[column]) for box, column in zip(boxes, species)]
 print(differences)
 ```
+
+For two rows of `[0, 2]` the check reports `0 water 2` and `1 water 2`.
+Casting the array to Boolean would silently turn each 2 into a true
+flag. Correct the source of the values before attempting a restore.
 
 For rows `[0, 1]` and `[1, 1]` ordered as tracer and water, the result is
 `[(1, 'tracer')]`. If every box should use the same chemistry, trace the

@@ -22,9 +22,11 @@ Coagulation is the process where particles collide and merge. For aerosols, Brow
 import warp as wp
 import numpy as np
 
-# Physical constants — in practice, pass from particula.util.constants
-# as kernel parameters. Module-level constants shown here for brevity.
-PI = 3.141592653589793  # matches math.pi exactly
+from particula.util.constants import BOLTZMANN_CONSTANT, GAS_CONSTANT
+
+PI = wp.constant(3.141592653589793)
+K_B = wp.constant(float(BOLTZMANN_CONSTANT))
+
 
 @wp.func
 def cunningham_correction(diameter: float, mean_free_path: float) -> float:
@@ -39,11 +41,10 @@ def diffusion_coefficient(
     temperature: float,
     viscosity: float,
     mean_free_path: float,
-    k_boltzmann: float,  # from particula.util.constants.BOLTZMANN_CONSTANT
 ) -> float:
     """Stokes-Einstein diffusion coefficient with slip correction."""
     Cc = cunningham_correction(diameter, mean_free_path)
-    return (k_boltzmann * temperature * Cc) / (3.0 * PI * viscosity * diameter)
+    return (K_B * temperature * Cc) / (3.0 * PI * viscosity * diameter)
 
 @wp.func
 def brownian_coagulation_kernel(
@@ -84,7 +85,7 @@ def compute_coagulation_rates(
     d_i = diameters[i]
     n_i = concentrations[i]
     
-    rate = 0.0
+    rate = float(0.0)
     
     # Sum over all collision partners
     for j in range(n_bins):
@@ -119,94 +120,17 @@ def build_coagulation_matrix(
 
 ### Particle-Resolved Coagulation
 
-For explicit particle tracking (Monte Carlo approach):
+A pair kernel `K` has units of m³/s. Multiplying by the step duration
+gives a volume, so comparing `K dt` directly with a uniform random
+number gives the wrong probability. For one isolated pair of
+unit-count particles in a well-mixed volume `V`, the constant collision
+rate is `K / V`. With `K = 1e-15` m³/s, `dt = 1` s and `V = 1e-14` m³,
+the probability of a collision is `1 - exp(-0.1)`, about 9.52%.
 
-```python
-@wp.kernel
-def find_coagulation_partners(
-    positions: wp.array(dtype=wp.vec3),
-    diameters: wp.array(dtype=float),
-    grid: wp.uint64,
-    partner_indices: wp.array(dtype=int),
-    collision_probs: wp.array(dtype=float),
-    temperature: float,
-    viscosity: float,
-    mean_free_path: float,
-    dt: float,
-    search_radius: float,
-):
-    """Find collision partners for each particle."""
-    tid = wp.tid()
-    pos_i = positions[tid]
-    d_i = diameters[tid]
-    
-    best_partner = -1
-    best_prob = 0.0
-    
-    # Query nearby particles
-    query = wp.hash_grid_query(grid, pos_i, search_radius)
-    neighbor = wp.hash_grid_query_next(query, grid)
-    
-    while neighbor >= 0:
-        if neighbor != tid:
-            d_j = diameters[neighbor]
-            
-            # Coagulation kernel
-            K_ij = brownian_coagulation_kernel(
-                d_i, d_j, temperature, viscosity, mean_free_path
-            )
-            
-            # Collision probability in timestep
-            # P = K * dt / V_cell (simplified)
-            prob = K_ij * dt
-            
-            if prob > best_prob:
-                best_prob = prob
-                best_partner = neighbor
-        
-        neighbor = wp.hash_grid_query_next(query, grid)
-    
-    partner_indices[tid] = best_partner
-    collision_probs[tid] = best_prob
-
-@wp.kernel
-def merge_coagulated_particles(
-    diameters: wp.array(dtype=float),
-    masses: wp.array(dtype=float),
-    active: wp.array(dtype=int),
-    partner_indices: wp.array(dtype=int),
-    random_values: wp.array(dtype=float),
-    collision_probs: wp.array(dtype=float),
-):
-    """Merge particles that collide (mass conserving)."""
-    tid = wp.tid()
-    
-    if active[tid] == 0:
-        return
-    
-    partner = partner_indices[tid]
-    if partner < 0 or partner <= tid:  # Only process once per pair
-        return
-    
-    # Probabilistic collision
-    if random_values[tid] > collision_probs[tid]:
-        return
-    
-    # Merge: larger particle absorbs smaller
-    m_i = masses[tid]
-    m_j = masses[partner]
-    
-    if m_i >= m_j:
-        # Particle i absorbs j
-        masses[tid] = m_i + m_j
-        # New diameter from volume conservation
-        # V = (4/3)*pi*r^3, so d_new = (d_i^3 + d_j^3)^(1/3)
-        d_i = diameters[tid]
-        d_j = diameters[partner]
-        d_new = wp.pow(d_i*d_i*d_i + d_j*d_j*d_j, 1.0/3.0)
-        diameters[tid] = d_new
-        active[partner] = 0  # Deactivate absorbed particle
-```
+With more particles, two threads may nominate the same partner. Only
+apply disjoint pairs in a parallel merge pass, otherwise both threads
+could count the same mass. See [direct coagulation](../../../../guide/gpu/direct/coagulation.md)
+for Particula's sampler and its population requirements.
 
 ## Condensation and Evaporation
 
@@ -255,6 +179,7 @@ def equilibrium_saturation(
     molar_mass: float,
     density: float,
     temperature: float,
+    gas_constant: float,
 ) -> float:
     """Equilibrium saturation ratio including Raoult and Kelvin effects.
     
@@ -262,7 +187,7 @@ def equilibrium_saturation(
     """
     # Kelvin term
     kelvin = kelvin_factor(diameter, surface_tension, molar_mass, 
-                           density, temperature)
+                           density, temperature, gas_constant)
     
     # Raoult term (water activity from kappa)
     d_dry3 = dry_diameter * dry_diameter * dry_diameter
@@ -273,6 +198,12 @@ def equilibrium_saturation(
 ```
 
 ### Condensation Growth Rate
+
+For a spherical particle with a fixed dry core, growth adds a shell of
+water. Multiplying the transfer coefficient (m³/s) by the vapor mass
+concentration difference (kg/m³) gives a mass rate. Divide by the change
+in water mass per metre of diameter, `ρ_w π d² / 2`, to obtain m/s.
+The surrounding vapor concentration is prescribed in this illustration.
 
 ```python
 @wp.func
@@ -317,7 +248,7 @@ def compute_condensation_rates(
     # Equilibrium saturation for this particle
     S_eq = equilibrium_saturation(
         d, d_dry, kappa, surface_tension, molar_mass,
-        water_density, temperature
+        water_density, temperature, gas_constant
     )
     
     # Supersaturation driving force
@@ -331,34 +262,41 @@ def compute_condensation_rates(
     # Saturation vapor pressure
     p_sat = saturation_vapor_pressure_water(temperature)
     
-    # Growth rate: dd/dt = (k_m * M_w * p_sat * delta_S) / (rho_w * R * T * d)
-    growth_rates[tid] = (k_m * molar_mass * p_sat * delta_S) / \
-                        (water_density * gas_constant * temperature * d)
+    # Divide the water mass rate by dm/dd = rho_w * pi * d^2 / 2.
+    mass_rate = k_m * molar_mass * p_sat * delta_S / (gas_constant * temperature)
+    growth_rates[tid] = 2.0 * mass_rate / (PI * water_density * d * d)
 
 @wp.kernel
 def integrate_condensation(
     diameters: wp.array(dtype=float),
     growth_rates: wp.array(dtype=float),
     dt: float,
-    min_diameter: float,
+    dry_diameters: wp.array(dtype=float),
 ):
     """Update particle diameters based on growth rates."""
     tid = wp.tid()
     
     d_new = diameters[tid] + growth_rates[tid] * dt
     
-    # Prevent negative diameters (complete evaporation)
-    if d_new < min_diameter:
-        d_new = min_diameter
-    
+    # Evaporation can remove water, but the dry core remains.
+    if d_new < dry_diameters[tid]:
+        d_new = dry_diameters[tid]
+
     diameters[tid] = d_new
 ```
 
 ## Brownian Diffusion
 
-Random motion of particles due to molecular collisions.
+Supply three independent standard normal draws per particle and refresh
+them each step. The kernel scales each draw by `sqrt(2 D dt)`, where `D`
+is the diffusion coefficient in m²/s and `dt` is the step in seconds.
 
 ### Brownian Displacement
+
+Put the [Brownian coefficient definitions](#brownian-coagulation-kernel)
+and this block in one Python file. The function `brownian_step` also
+accepts fixed inputs, so you can check the scale and sign before
+drawing random vectors.
 
 ```python
 @wp.func
@@ -369,11 +307,7 @@ def brownian_step(
     random_y: float,
     random_z: float,
 ) -> wp.vec3:
-    """Compute Brownian displacement for a timestep.
-    
-    Uses Box-Muller transform assumption that random values
-    are already normally distributed.
-    """
+    """Scale independent standard normal draws to a displacement in metres."""
     # Standard deviation of displacement
     sigma = wp.sqrt(2.0 * diffusion_coeff * dt)
     
@@ -406,15 +340,40 @@ def apply_brownian_motion(
     positions[tid] = positions[tid] + displacement
 ```
 
-## Complete Aerosol Simulation Loop
+For `D = 5e-10` m²/s and `dt = 0.001` s, inputs `(1, 0, -2)` should
+produce a displacement of `(1, 0, -2)` µm. For an ensemble with the same
+`D`, subtract each starting position before measuring the spread. Each
+coordinate should have mean near zero and standard deviation near 1 µm.
+The root mean square distance is larger, about 1.73 µm, because the
+squared distance sums three squared components and has mean `6 D dt`.
+
+<span id="complete-aerosol-simulation-loop"></span>
+
+## Which quantities change during a step?
+
+Save the Brownian kernel and rate, saturation, growth and displacement
+blocks above in order, followed by this loop. On CUDA, call
+`simulate_aerosol()` for two 1 ns steps. To check time resolution,
+reset the NumPy random seed to the same value before each run and
+compare the final diameters with `simulate_aerosol(n_steps=4, dt=5e-10)`.
+Both runs cover 2 ns. Reducing the step changes the number of random
+draws, so individual positions need not agree. The dry core sets a
+lower bound on diameter, but that bound alone cannot establish accuracy.
+
+The CUDA loop below updates diameter and position. It computes a
+coagulation loss rate but never applies it to `concentrations`, so the
+returned concentrations retain their initial values. The fixed humidity
+also supplies an external water reservoir. For a calculation that tracks
+both gas and particle inventories, see the
+[prepared simulation example](../../../../studies/tutorials/working-with-gpu/gpu_prepared_quick_start.py).
 
 ```python
 def simulate_aerosol(
-    n_particles: int = 10000,
-    n_steps: int = 1000,
-    dt: float = 0.001,
+    n_particles: int = 4,
+    n_steps: int = 2,
+    dt: float = 1e-9,
 ):
-    """Complete aerosol dynamics simulation."""
+    """Illustrate growth and diffusion with prescribed humidity."""
     wp.init()
     
     # Environmental conditions
@@ -465,25 +424,29 @@ def simulate_aerosol(
         wp.launch(
             compute_condensation_rates,
             dim=n_particles,
+            device=diameters.device,
             inputs=[
                 diameters, dry_diameters, growth_rates,
                 temperature, saturation_ratio, vapor_diffusivity,
                 mean_free_path, surface_tension, molar_mass,
                 water_density, 0.3,  # kappa for ammonium sulfate
                 1.0,  # accommodation coefficient
+                float(GAS_CONSTANT),
             ]
         )
         
         wp.launch(
             integrate_condensation,
             dim=n_particles,
-            inputs=[diameters, growth_rates, dt, 1e-9]
+            device=diameters.device,
+            inputs=[diameters, growth_rates, dt, dry_diameters]
         )
         
         # 2. Compute coagulation rates
         wp.launch(
             compute_coagulation_rates,
             dim=n_particles,
+            device=diameters.device,
             inputs=[
                 diameters, concentrations, coag_rates,
                 temperature, viscosity, mean_free_path, n_particles
@@ -498,6 +461,7 @@ def simulate_aerosol(
         wp.launch(
             apply_brownian_motion,
             dim=n_particles,
+            device=diameters.device,
             inputs=[
                 positions, diameters, random_vecs,
                 temperature, viscosity, mean_free_path, dt
@@ -529,7 +493,7 @@ def compute_distribution_moments(
     """Compute moments of the size distribution.
     
     M0 = total number concentration
-    M1 = mean diameter weighted by number
+    M1 / M0 = number-weighted mean diameter for M0 > 0
     M2 = proportional to surface area
     M3 = proportional to volume/mass
     M6 = needed for optical properties
