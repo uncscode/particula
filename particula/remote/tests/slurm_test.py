@@ -752,7 +752,8 @@ def test_terminal_extension(cluster, tmp_path, monkeypatch, capsys, code):
         "cannot resume",
         "fresh approval",
         "new sweep ID",
-        "new pilot",
+        "Run and verify a new pilot",
+        "separate approval to extend",
     ):
         assert phrase in message
     assert "reconcile" not in message and "continuing" not in message
@@ -1298,6 +1299,10 @@ def test_presubmit_write_failure(cluster, tmp_path, script, monkeypatch, op):
         and "restore" in message.lower()
         and "reconcile" in message
     )
+    for row in affected:
+        assert not (cluster.site / row["name"] / "window.json").exists()
+        assert cluster.api("reconcile", **ids(row))["state"] == "unknown"
+    assert cluster.commands("sbatch") == before
 
 
 def test_lost_write_failure(cluster, tmp_path, monkeypatch):
@@ -1851,6 +1856,27 @@ def test_final_accounting(cluster, script, history):
     assert len(cluster.commands("sbatch")) == 1
 
 
+@pytest.mark.parametrize("queue", ["COMPLETING", "RUNNING", None])
+def test_queue_grace(cluster, script, queue):
+    """Final accounting can precede a consistent, available queue reply."""
+    run = _run_script(cluster, script, failed=False)
+    key = ids(run)
+    cluster.rows(run, queue=queue, history="COMPLETED")
+    tool = cluster.root / "tools/squeue"
+    original = tool.read_bytes()
+    if queue is None:
+        tool.write_text("#!/bin/sh\nexit 1\n")
+    pending = cluster.api("reconcile", **key)
+    assert pending["state"] == "unknown"
+    assert pending["accounting_state"] == "COMPLETED"
+    assert pending["phase"] == "accounting_pending"
+    cluster.api("outputs", **key, error="unavailable")
+    tool.write_bytes(original)
+    cluster.rows(run, history="COMPLETED")
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert len(cluster.commands("sbatch")) == 1
+
+
 def test_scheduler_only_failure(cluster, script):
     """The scheduler can fail a job before the worker ever starts."""
     run = cluster.submit(script)
@@ -2184,6 +2210,62 @@ def test_malformed_first_completion(cluster, script, monkeypatch, fault):
     assert len(cluster.commands("sbatch")) == 1
 
 
+@pytest.mark.parametrize(
+    "pinned,product,fault",
+    [
+        (False, "receipt.json", "null"),
+        (True, "receipt.json", "null"),
+        (False, "outputs.json", "list"),
+        (False, "outputs.json", "missing"),
+        (True, "receipt.json", "missing"),
+        (False, "outputs.json", "unversioned"),
+        (True, "receipt.json", "unversioned"),
+        (False, "outputs.json", "failed"),
+        (True, "receipt.json", "failed"),
+    ],
+)
+def test_wire_products(cluster, script, monkeypatch, pinned, product, fault):
+    """Only successful worker replies may carry a complete pair of products."""
+    failed = fault == "failed"
+    run = _run_script(cluster, script, failed)
+    key = ids(run)
+    if pinned:
+        _interrupt_publication(cluster, run, monkeypatch, failed)
+    contact = _slurm._contact
+
+    def malformed(*args):
+        reply = contact(*args)
+        records = reply["records"]
+        if fault == "missing":
+            del records[product]
+        elif fault == "unversioned":
+            del records[product]["schema_version"]
+        else:
+            records[product] = {
+                "null": None,
+                "list": [],
+                "failed": {"schema_version": "1"},
+            }[fault]
+        return reply
+
+    with monkeypatch.context() as patch:
+        if pinned:
+            _deny_cached_terminal(patch, _folder(cluster, run))
+        patch.setattr(_slurm, "_contact", malformed)
+        result = cluster.api("reconcile", **key)
+    assert result["state"] == "unknown" and result["detail"] == "integrity"
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
+    repaired = cluster.api("reconcile", **key)
+    assert repaired["state"] == ("failed" if failed else "succeeded")
+    if failed:
+        cluster.api("outputs", **key, error="unavailable")
+    else:
+        assert cluster.api("outputs", **key)["locations"]
+    assert len(cluster.commands("sbatch")) == 1
+
+
 @pytest.mark.parametrize("refusal", [False, True])
 def test_unverified_start(cluster, script, monkeypatch, refusal):
     """An invalid first outcome cannot pin an allocation or reset grace."""
@@ -2242,7 +2324,24 @@ def test_publication_conflict(cluster, script):
     assert repaired["manifest_sha256"] == saved["manifest_sha256"]
 
 
-@pytest.mark.parametrize("fault", ["malformed", "absent", "inaccessible"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "malformed",
+        "empty",
+        "extra",
+        "run_id",
+        "attempt",
+        "request_sha256",
+        "plan_sha256",
+        "timestamp_type",
+        "timestamp",
+        "absent",
+        "inaccessible",
+        "missing_completion",
+        "unreadable_completion",
+    ],
+)
 def test_legacy_partial_start(cluster, script, monkeypatch, fault):
     """An explicitly invalid start contradicts even a legacy partial record."""
     run = _interrupted_outcome(cluster, script, monkeypatch)
@@ -2254,12 +2353,13 @@ def test_legacy_partial_start(cluster, script, monkeypatch, fault):
     write(path, legacy)
     remote = Path(run["remote"])
     start = remote / "start.json"
+    completion = remote / "completion.json"
     receipt = remote / "receipt.json"
-    original = {f: f.read_bytes() for f in (start, receipt)}
+    original = {f: f.read_bytes() for f in (start, completion, receipt)}
     receipt.unlink()
 
     def inaccessible(f):
-        if f == start:
+        if f == (start if fault == "inaccessible" else completion):
             raise PermissionError
         return read(f)
 
@@ -2267,24 +2367,50 @@ def test_legacy_partial_start(cluster, script, monkeypatch, fault):
         _deny_cached_terminal(patch, folder)
         if fault == "malformed":
             start.write_bytes(b"{")
-        elif fault == "absent":
-            start.unlink()
-        else:
+        elif fault == "empty":
+            write(start, {})
+        elif fault in ("absent", "missing_completion"):
+            unavailable = start if fault == "absent" else completion
+            unavailable.unlink()
+        elif fault in ("inaccessible", "unreadable_completion"):
             patch.setattr(_slurm_site, "read", inaccessible)
+        elif fault == "timestamp":
+            record = read(start)
+            write(start, {**record, "started_at": record["started_at"] + 1})
+        else:
+            # Require independent validation even without a completion.
+            if fault != "attempt":
+                completion.unlink()
+            change = (
+                {"started_at": True}
+                if fault == "timestamp_type"
+                else {fault: "a" * (32 if fault == "attempt" else 64)}
+            )
+            write(start, {**read(start), **change})
         result = cluster.api("reconcile", **key)
     assert result["state"] == "unknown"
-    if fault != "malformed":
+    if fault in (
+        "absent",
+        "inaccessible",
+        "missing_completion",
+        "unreadable_completion",
+    ):
         assert result["detail"] == "local_io"
         assert cluster.api("status", **key)["state"] == "succeeded"
         return
     assert result["detail"] == "integrity"
     assert cluster.api("status", **key)["state"] == "unknown"
     cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
     start.write_bytes(original[start])
+    completion.write_bytes(original[completion])
     assert cluster.api("reconcile", **key)["state"] == "unknown"
+    assert cluster.api("status", **key)["state"] == "unknown"
     receipt.write_bytes(original[receipt])
     assert cluster.api("reconcile", **key)["state"] == "succeeded"
     assert read(path)["start_sha256"] == start_hash
+    assert cluster.api("outputs", **key)["locations"]
+    assert len(cluster.commands("sbatch")) == 1
 
 
 @pytest.mark.parametrize("field", ["start", "completion", "manifest"])
@@ -2300,7 +2426,7 @@ def test_invalid_pins(cluster, script, monkeypatch, field, value):
     cluster.rows(run)
     with monkeypatch.context() as patch:
         patch.setattr(
-            _slurm_site, "_available", lambda _: {file + ".json": value}
+            _slurm_site, "_available", lambda *_: {file + ".json": value}
         )
         result = cluster.api("reconcile", **key)
     assert result["state"] == "unknown" and result["detail"] == "integrity"

@@ -8,12 +8,14 @@ import shutil
 import signal
 import sys
 import time
+from contextlib import suppress
 from pathlib import Path
 
 from particula.execution.archive import _json_bytes, _json_load
 from particula.remote import (
     _colab_bootstrap,
     _colab_worker,
+    _evidence,
     _plan,
     _slurm_scheduler,
     _ssh_worker,
@@ -295,27 +297,61 @@ def _evidence_present(path):
     )
 
 
-def _available(path):
+def _check_start(path, row, start, completion):
+    """Check a partial start even for attempts without a saved start hash."""
+    ids = _evidence.identifiers(start)
+    exact(start, "schema_version", *ids, "started_at")
+    require(
+        ids["run_id"] == row["run_id"]
+        and ids["attempt"] == row["attempt"]
+        and all(
+            isinstance(ids[key], str) and re.fullmatch("[0-9a-f]{64}", ids[key])
+            for key in ("request_sha256", "plan_sha256")
+        )
+        and type(start["started_at"]) in (int, float)
+        and (
+            completion is None
+            or all(completion.get(k) == v for k, v in start.items())
+        ),
+        "Inconsistent worker start",
+    )
+    # An unavailable request cannot invalidate an otherwise matching start.
+    # _attempt independently verifies the request digest before full recovery.
+    with suppress(OSError):
+        if present(path / "request.json"):
+            require(
+                ids == _evidence.identifiers(read(path / "request.json")),
+                "Changed start binding",
+            )
+
+
+def _available(path, row):
     """Hash readable siblings independently, including unexpected refusals."""
     for part in (path.parents[1], path.parent, path):
         if not present(part):
             return {}
         directory(part)
     hashes: dict[str, str | None] = {}
+    completion = None
     for key in (
         "allocation.json",
         "rejected.json",
-        "start.json",
         "completion.json",
+        "start.json",
         "outputs.json",
         "receipt.json",
     ):
         try:
             if present(path / key):
-                hashes[key] = digest(read(path / key))
+                record = read(path / key)
+                if key == "completion.json":
+                    completion = record
+                elif key == "start.json":
+                    _check_start(path, row, record, completion)
+                hashes[key] = digest(record)
         except OSError:
             continue
-        except (ValueError, RecursionError):
+        except (ValueError, KeyError, RecursionError):
             # Malformed evidence conflicts with a saved digest. A failed
             # worker may also have left an unverified, partial receipt.
             hashes[key] = None
@@ -330,7 +366,7 @@ def _observe_task(base, batch, index, result, pinned):
     row = batch["tasks"][index]
     try:
         if pinned:
-            result["available"] = _available(_path(base, row))
+            result["available"] = _available(_path(base, row), row)
         # Validate the request even when no scheduler rows remain.
         path = _attempt(base, row, optional=True)
         if result["state"] not in ("completed", "failed"):

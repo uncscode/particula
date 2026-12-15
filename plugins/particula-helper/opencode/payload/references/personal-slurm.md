@@ -51,9 +51,10 @@ particula-compute sweep --target slurm --profile "$PROFILE" --root "$ROOT" --swe
 With permission to check the site, reconcile once. Respect site polling
 limits. After a lost reply this can recover the original ID. Preserve the
 opaque job name, numeric job ID and exact scheduler ID including any task
-suffix. While accounting is pending, wait through the configured grace
-period for missing rows. Escalate ambiguous matches immediately. Both
-outcomes remain unknown.
+suffix. During `accounting_pending`, allow the configured grace period
+for missing rows or a queue that still shows active work or is unavailable
+after accounting reports completion. Escalate ambiguous matches immediately.
+Keep the outcome unknown.
 
 If accounting is final but a receipt or inventory lacks a worker completion,
 keep the IDs and report `unknown`. Products remain unavailable. Restore
@@ -61,8 +62,12 @@ access to genuine records if they exist and reconcile again. If the worker
 never wrote a completion, stop and have the site operator confirm final
 failure and no active work before considering a separately approved
 replacement with new IDs. Never reconstruct evidence or resubmit on
-uncertainty. Exit 74 can indicate a verification failure. Check the logs
-before assigning a cause.
+uncertainty.
+
+If a verified worker completion records a nonzero exit and accounting
+confirms failure, report failure even if the child wrote preliminary
+products. Do not use those products. Exit 74 can indicate a verification
+failure. Check the logs if available before assigning a cause.
 
 A saved acknowledgement can restore an ID during a query outage. It does
 not prove current state. On conflicting IDs, keep the original, report
@@ -144,9 +149,12 @@ local reservation still reads `unknown`. Save all returned IDs, preserve
 queued siblings and reconcile the original attempts after restoring access.
 Retain the acknowledgement even when the affected status is unreadable.
 Give `status_error` priority even if the reply says `failed` before
-submission. The saved attempt may still be `unknown`. Do not repeat a
-submission or replace the sweep to repair local status. Confirm the
-outcome in the saved `sweep` report first.
+submission. Save the full original reply and IDs. If both status writes
+fail, the saved `sweep` may still show `unknown` after reconciliation
+because no submission window exists. If unresolved, stop. Have the site
+operator verify that the original batch was never submitted and no job
+is active before considering a separately approved replacement with new
+IDs. Missing rows alone are insufficient.
 
 A pilot saved as `failed` with `started: false` and no job ID cannot resume.
 For `extend`, check the array rows separately from the pilot. If there is

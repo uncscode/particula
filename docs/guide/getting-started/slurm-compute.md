@@ -165,7 +165,9 @@ Keep the login and controller clocks synchronized. A saved acknowledgement
 can recover the original job or task ID even if a query fails. The outcome
 remains unknown. If a different ID appears, retain the original and ask
 the operator to investigate before taking further action. Missing rows can
-reflect accounting lag. During `accounting_pending`, wait and reconcile again.
+reflect accounting lag. Even after `sacct` reports completion, `squeue`
+may still show active work or be temporarily unavailable. During
+`accounting_pending`, wait and reconcile again.
 After the configured grace period, ask the operator about missing rows.
 Escalate ambiguous matches immediately. Keep the outcome unknown.
 Never resubmit or cancel by name. A scheduler failure or cancellation can
@@ -207,11 +209,14 @@ compares each readable record with its saved hash even when another file
 is missing. Compute saves the allocation and start hashes only after
 verifying the worker outcome. Pre-release v1 attempts may lack a separate
 start hash. Compute can add it after verifying a full reply with a
-versioned start record. A malformed start blocks reuse even on those
-attempts. A missing or temporarily unreadable file alone does not.
-If a saved successful completion loses its inventory hash, restore the
-original record from a trusted backup. A fresh inventory cannot replace
-that hash, even with a matching receipt.
+versioned start record. Even when a receipt is missing, Compute checks
+the start against the task, the readable request and any readable
+completion. A malformed or conflicting start blocks reuse. A missing or
+temporarily unreadable file alone does not.
+
+If a successful attempt loses its inventory hash, restore the attempt's
+original `status.json` containing `manifest_sha256` from a trusted backup.
+A fresh inventory cannot replace that hash, even with a matching receipt.
 
 A changed pinned record, ambiguous match or conflicting job ID blocks reuse.
 Only a complete verified reply with matching accounting can repair a
@@ -231,7 +236,8 @@ evidence or resubmit while the outcome is uncertain.
 A child can write an inventory and receipt before final verification
 fails. If the verified worker completion records a nonzero exit and
 accounting confirms failure, report that failure. Exit 74 can indicate
-a verification failure. Check the logs before attributing the cause.
+a verification failure. Check the logs if available before attributing
+the cause.
 The preliminary receipt cannot authorize access to the products.
 A successful worker exit and failed accounting still disagree even
 with a full receipt.
@@ -338,16 +344,21 @@ Check each task's `status_error` and reconcile each affected ID separately.
 Cases awaiting extension are `outstanding`. Reading `sweep` reports all
 cases without submitting work.
 
-Check for `status_error` before considering a replacement. Even a failure
-before submission can leave the saved attempt `unknown` if the status
-write failed. Keep the original IDs, restore access and reconcile the
-affected attempts. Use the saved `sweep` report to confirm the outcome.
+Check for `status_error` before considering a replacement. Save the full
+original reply and IDs, restore access and reconcile the affected attempts.
+If both status writes fail before submission, no submission window may
+exist. The saved `sweep` can still show `unknown` after reconciliation.
+If unresolved, stop and ask the operator to verify that the original
+batch was never submitted and no job is active. Missing rows alone cannot
+establish this. Only after confirmation may you consider a separately
+approved replacement with new IDs.
 
 A pilot saved as `failed` with `started: false` and no job ID is terminal.
 An extension is also terminal if it has at least one array task and
 **every** task after the pilot meets all three conditions. This can happen
-if staging fails or the profile changes before `sbatch`. Replaying the
-command returns the same failed attempts even after you fix the cause.
+if staging fails or the profile changes after staging begins and before
+`sbatch`. Replaying the command returns the same failed attempts even
+after you fix the cause.
 To replace the sweep, obtain fresh approval for a new sweep ID, run and
 verify a new pilot, then request approval to extend it.
 
@@ -355,9 +366,11 @@ Keep the original IDs for interrupted, mixed or uncertain work. A missing
 job ID alone cannot rule out submission. If any task has a scheduler ID,
 preserve it and reconcile that attempt before considering further work.
 
-If local array reservation was interrupted, inspect `sweep` first. After
-restoring the approved bytes and confirming permission, repeat the identical
-`extend` only to finish local reservations. Compute requires the saved batch,
+If local array reservation was interrupted **before staging**, inspect
+`sweep` first. These reservations may still be resumable, including when
+a profile change interrupted them. After restoring the approved bytes and
+confirming permission, repeat the identical `extend` only to finish local
+reservations. Compute requires the saved batch,
 pilot and attempt bindings and proof that staging has never begun. Once
 remote contact is possible, `extend` cannot stage or submit that array again.
 Keep the store intact and refer unresolved cases to the site operator.
