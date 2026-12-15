@@ -197,6 +197,9 @@ masses, air volume and a zero-based row within the recorded history.
 Every bin in the selected row must have positive mass and a representable
 positive radius. If the final row is dry, choose an earlier wet row.
 Planning and admission check the verified parent without rerunning physics.
+The supervisor checks it again before launch and after a successful child
+exit. A missing or changed history at launch fails with `integrity`. Restore
+the exact pinned bytes before requesting a retry.
 Review the parent IDs, row, edges and child plan before running the analysis.
 
 ```python
@@ -279,15 +282,29 @@ Use `--run-id RUN --attempt ATTEMPT` with each operation below.
 | `outputs` | Recheck the exact success receipt, scientific checks, manifest and hashes. |
 | `cancel` | Remove queued work or persist intent for the running supervisor. A late request keeps its timestamp and preserves a verified success or failure. Confirm terminal status. Files and machine remain. |
 | `reconcile` | Match boot, process generation, session and launch identity. Verify exit and receipt. |
-| `resolve --reason observed-exit` | Operator only, after investigating unknown work. Records an audited failure only when exit evidence is absent and the worker can prove vacancy. |
+| `resolve --reason observed-exit` | Operator only, after investigating unknown work. Finish an interrupted publication or record an audited failure when no exit or publication evidence exists. Both require proof of vacancy. |
 | `retry --submission-id NEW --plan-sha256 CASE_PLAN` | Retry only a failed predecessor with unchanged approved inputs and remaining budget. Use the case digest, separate from the matrix digest. |
 
-A busy response can be retried after lookup. A stale heartbeat, missing
-response, lost supervisor or missing receipt cannot certify exit. Unknown
-work holds its reservations. If an exit record exists but it or any required
-evidence is unreadable or contradictory, restore access to the original
-evidence and use `reconcile`. A failure record cannot override a receipt.
-Check the returned state before taking further action.
+A busy response can be retried after lookup. A stale heartbeat, lost
+supervisor or receipt alone cannot certify success. Unknown work holds its
+reservations. Check the returned state before taking further action.
+
+After a successful child exit and scientific checks, the supervisor records
+the exit status, device and expected receipt hash in SQLite before publishing
+the receipt. These fields may appear while the attempt is still active.
+Only `succeeded` authorizes retrieval. Recovery verifies the products and
+flushes their files and directories before releasing the reservation.
+
+If publication stops, restore storage access and use `reconcile` first.
+When `exit.json` is missing and the state remains `unknown`, an operator can
+use `resolve` with an audit reason. The worker can finish publication if
+the verified products reproduce the exact receipt hash committed by the
+supervisor. It records the recovery in SQLite and leaves the missing exit
+file absent. It never reruns the workload. The attempt stays quarantined
+if an older receipt lacks an independent binding or if evidence is
+unreadable or contradictory. Restore the original evidence before trying again.
+For example, a device observation without a recorded process group contradicts
+the launch order and blocks operator resolution.
 
 A new retry checks the staged files against the approved sizes and hashes
 before reserving budget. If an input is missing or damaged, restore the exact
@@ -299,7 +316,7 @@ the workload. The supervisor waits briefly for a busy writer at registration
 and group recording. It retries only lock acquisition. If the wait expires
 before permission to run, the worker can record `never_started` after
 confirming vacancy. A cancel request on unknown work remains in the audit
-history. Operator resolution records a failure once absence is proven.
+history even when the operator recovers a verified success.
 
 Recovery requires the launch lock and either a new boot or
 an empty session with no surviving registered group. A reused group ID or

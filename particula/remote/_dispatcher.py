@@ -11,6 +11,7 @@ from pathlib import Path
 from particula.remote import _evidence, _queue, _supervisor
 from particula.remote import _worker_plan as plans
 from particula.remote._records import (
+    digest,
     directory,
     exact,
     fingerprint,
@@ -80,6 +81,11 @@ def _finish(
             "Attempt already retired",
             "conflict",
         )
+        require(
+            current["receipt_sha256"] == receipt,
+            "Cannot replace committed receipt binding",
+            "integrity",
+        )
         state = "failed" if failure else "succeeded"
         # A late request is audit evidence. Only an observed cancellation
         # or a retired launch intent qualifies as cancelled.
@@ -104,6 +110,13 @@ def _finish(
         )
 
 
+def _grant_consistent(row, path):
+    """Only a child released after group registration can observe a device."""
+    return row["pgid"] is not None or (
+        row["device"] is None and not present(path / "device.json")
+    )
+
+
 def _valid_failure(row, reason, code, device):
     """Match the combinations the supervisor can actually publish."""
     launched = row["pgid"] is not None
@@ -116,18 +129,28 @@ def _valid_failure(row, reason, code, device):
         return launched and code is not None
     if reason == "cancelled":
         # Cancellation can also win before spawn or while the child waits
-        # for its grant. In either case no workload device was observed.
+        # for its grant. Only the killed bootstrap can report a status
+        # without a registered group.
         return row["cancel_requested"] is not None and (
-            (launched and code is not None) or (not launched and device is None)
+            (launched and code is not None)
+            or (
+                not launched
+                and device is None
+                and code in (None, -signal.SIGKILL)
+            )
         )
     return (
         reason in _supervisor.WORKER_ERRORS and code is None and device is None
     )
 
 
-def _proof(root, row):
-    path = plans.folder(root, row)
-    record = read(path / "exit.json")
+def _proof(root, row, *, recover_success=False):
+    path = directory(plans.folder(root, row))
+    require(_grant_consistent(row, path), "Device before grant", "integrity")
+    if recover_success:
+        record = _interrupted_success(root, row, path)
+    else:
+        record = read(path / "exit.json")
     keys = ("supervisor", "attempt", "pid", "generation", "boot")
     exact(
         record,
@@ -166,15 +189,20 @@ def _proof(root, row):
     if failure is not None:
         require(
             isinstance(failure, str)
+            and row["receipt_sha256"] is None
+            and row["exit_status"] is None
             and record["receipt_sha256"] is None
             and not present(path / "receipt.json")
+            and not present(path / "outputs.json")
             and _valid_failure(row, failure, code, device),
             "Contradictory worker failure",
             "integrity",
         )
     else:
         require(
-            row["pgid"] is not None and code == 0 and device == expected,
+            row["pgid"] is not None
+            and row["exit_status"] == code == 0
+            and row["device"] == device == expected,
             "Unexpected worker result",
             "integrity",
         )
@@ -182,10 +210,23 @@ def _proof(root, row):
         _evidence.verify({**run, "device": device}, path)
         receipt = fingerprint(path / "receipt.json")["sha256"]
         require(
-            receipt == record["receipt_sha256"],
+            receipt == record["receipt_sha256"] == row["receipt_sha256"],
             "Changed worker receipt",
             "integrity",
         )
+        # The supervisor may have died between rename and directory sync.
+        # Flush the verified bytes ourselves before committing to the WAL.
+        plans.sync_work(path, run)
+        for filename in (
+            "launch.json",
+            "device.json",
+            "outputs.json",
+            "receipt.json",
+        ):
+            plans._sync_file(path / filename)
+    if not recover_success:
+        plans._sync_file(path / "exit.json")
+    plans.sync_attempt(path)
     return dict(
         failure=record["failure"],
         code=record["exit_status"],
@@ -215,6 +256,17 @@ def _vacant(row):
     return True
 
 
+def _resume_claim(db, root, profile, row, fd, start):
+    """Retire or reuse an unregistered claim under its exclusive lease."""
+    if not _grant_consistent(row, plans.folder(root, row)):
+        _unknown(db, row)
+    elif row["cancel_requested"] or row["boot"] != _queue.boot():
+        _finish(db, row, failure="never_started")
+    elif start:
+        return _launch(root, profile, row, fd)
+    return None
+
+
 def reconcile(db, root, profile, row, *, start=False, reason=None):
     """Only an exclusive launch owner can retire a claim or confirm exit."""
     token = name(row["supervisor"])
@@ -234,12 +286,7 @@ def reconcile(db, root, profile, row, *, start=False, reason=None):
         if reason is not None:
             _resolve(db, root, profile, row, reason)
         elif row["state"] == "claimed":
-            # No registered supervisor and no inherited lease means no
-            # workload could have started. Retire or reuse this exact claim.
-            if row["cancel_requested"] or row["boot"] != _queue.boot():
-                _finish(db, row, failure="never_started")
-            elif start:
-                return _launch(root, profile, row, fd)
+            return _resume_claim(db, root, profile, row, fd, start)
         elif not _vacant(row):
             if not (plans.folder(root, row) / "exit.json").exists():
                 _unknown(db, row)
@@ -248,15 +295,50 @@ def reconcile(db, root, profile, row, *, start=False, reason=None):
     return None
 
 
+def _interrupted_success(root, row, path):
+    """Resume publication only from an independent, matching WAL binding."""
+    device = row["device"]
+    require(
+        row["exit_status"] == 0
+        and row["pgid"] is not None
+        and row["receipt_sha256"] is not None
+        and device == _supervisor._observed(path, row)
+        and device == ("cuda:0" if row["gpu"] else "cpu"),
+        "No bound successful exit",
+        "integrity",
+    )
+    run = {**plans.stored(root, row), "device": device}
+    manifest, receipt = _supervisor.prepare_success(run, path)
+    require(
+        digest(receipt) == row["receipt_sha256"], "Changed result", "integrity"
+    )
+    # A visible receipt must already have its original manifest. Never
+    # overwrite damaged records or make a new binding from observed bytes.
+    if not present(path / "receipt.json"):
+        plans.sync_work(path, run)
+        plans.immutable(path / "outputs.json", manifest)
+        require(
+            fingerprint(path / "outputs.json")["sha256"] == digest(manifest),
+            "Changed manifest",
+            "integrity",
+        )
+        plans.sync_attempt(path)
+        plans.immutable(path / "receipt.json", receipt)
+    # Keep the missing supervisor file observable. The audited transaction
+    # retires the attempt using the exit already committed by the supervisor.
+    return _supervisor.exit_record(row, 0, None, device, row["receipt_sha256"])
+
+
 def _resolve(db, root, profile, row, reason):
     require(
         row["state"] == "unknown" and _vacant(row),
         "No proof that work has stopped",
         "busy",
     )
-    # Only an absent exit record permits an audited failure. An existing
-    # record may prove success once access to any of its evidence returns.
-    if present(directory(plans.folder(root, row)) / "exit.json"):
+    path = directory(plans.folder(root, row))
+    if not _grant_consistent(row, path):
+        return
+    if present(path / "exit.json"):
         _recover(db, root, row)
         return
     audit = json.dumps(
@@ -267,16 +349,24 @@ def _resolve(db, root, profile, row, reason):
             "time": time.time(),
         }
     )
+    if (
+        row["receipt_sha256"] is not None
+        or row["exit_status"] is not None
+        or present(path / "receipt.json")
+        or present(path / "outputs.json")
+    ):
+        _recover(db, root, row, audit=audit)
+        return
     _finish(db, row, failure="operator_resolved", audit=audit)
 
 
-def _recover(db, root, row):
+def _recover(db, root, row, *, audit=None):
     try:
-        proof = _proof(root, row)
+        proof = _proof(root, row, recover_success=audit is not None)
     except (ValueError, OSError, KeyError, TypeError):
         _unknown(db, row)
         return
-    _finish(db, row, **proof)
+    _finish(db, row, **proof, audit=audit)
 
 
 def _active(db):

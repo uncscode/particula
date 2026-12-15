@@ -263,6 +263,13 @@ def manifest(run: dict, work: Path) -> dict:
 
 
 def receipt(run: dict, attempt: Path) -> dict:
+    return receipt_for_manifest(
+        run, fingerprint(attempt / "outputs.json")["sha256"]
+    )
+
+
+def receipt_for_manifest(run: dict, manifest_sha256: str) -> dict:
+    """Build the exact receipt for a verified manifest before publication."""
     checks = {"declared_outputs": True}
     if run["job"]["kind"] == "recipe":
         checks.update(provenance=True, observations=True)
@@ -285,7 +292,7 @@ def receipt(run: dict, attempt: Path) -> dict:
         "backend": run["backend"],
         **worker,
         "checks": checks,
-        "manifest_sha256": fingerprint(attempt / "outputs.json")["sha256"],
+        "manifest_sha256": manifest_sha256,
     }
 
 

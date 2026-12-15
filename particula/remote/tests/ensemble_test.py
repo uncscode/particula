@@ -174,6 +174,43 @@ def test_water(request_worker, tmp_path, client):  # noqa: F811
     api("plan", job=tmp_path / "bins-0.json", **ids(pilot), error="integrity")
 
 
+@pytest.mark.parametrize("damage", ["changed", "missing"])
+def test_queued_parent_integrity(
+    request_worker,  # noqa: F811
+    tmp_path,
+    client,
+    damage,
+):
+    """Validate the pinned archive before launching a queued histogram."""
+    api = request_worker
+    pilot, _ = _pilot(api, _matrix(tmp_path))
+    root = client.root / "worker"
+    child = _analysis(api, tmp_path, pilot, "bins", [0, 5e-6])
+    history = plans.folder(root, pilot) / "work" / "history.analysis"
+    original = history.read_bytes()
+    if damage == "changed":
+        history.write_bytes(b"changed")
+    else:
+        history.unlink()
+    api("drain")
+    row = api("status", **ids(child))
+    assert row["state"] == "failed" and row["failure"] == "integrity"
+    assert row["pgid"] is None and row["exit_status"] is None
+    assert not (plans.folder(root, child) / "launch.json").exists()
+    retry = dict(
+        **ids(child), plan_sha256=child["plan_sha256"], submission_id="repair"
+    )
+    api("retry", **retry, error="integrity")
+    history.write_bytes(original)
+    accepted = api("retry", **retry)
+    assert accepted["run_id"] == child["run_id"]
+    api("drain")
+    assert api("outputs", **ids(accepted))["receipt"]["checks"][
+        "pinned_histogram"
+    ]
+    assert len(api("runs")["attempts"]) == 3
+
+
 def _cli(client, tmp_path, *args):
     result = subprocess.run(  # noqa: S603
         [
@@ -329,7 +366,7 @@ def test_depletion(request_worker, tmp_path, client):  # noqa: F811
         _evidence.summary(run, work)
     (attempt / "receipt.json").unlink()
     with pytest.raises(ComputeError, match="depleted"):
-        _supervisor._publish(run, attempt)
+        _supervisor.prepare_success(run, attempt)
     assert not (attempt / "receipt.json").exists()
     # An empty bin contributes no water, even at zero per-particle mass.
     arrays["particle_population"][:] = 0
