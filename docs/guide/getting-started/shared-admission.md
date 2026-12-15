@@ -36,10 +36,13 @@ metadata, parent access and available quota with the command. It cannot
 certify unseen bytes or reserve capacity.
 
 Check that the plan and validation agree on `plan_sha256`. Substitute
-that approved value for `PLAN` in both commands. After checking the files
-and approval, `upload` records the plan locally against the endpoint, owner
-and submission ID **before the first transfer**. A different plan under
-that ID gets `conflict` even while the first upload is in progress.
+that approved value for `PLAN` in both commands. For every job kind,
+`upload` rechecks the approval, reads the declared files and repeats the
+scientific estimate. A digest from metadata validation alone cannot skip
+these checks. If they fail, the client reserves no ID and sends no files.
+Once they pass, the client records the plan locally against the endpoint,
+owner and submission ID **before the first transfer**. A different valid
+plan under that ID gets `conflict` even while the first upload is in progress.
 
 ```bash
 particula-compute upload case/job.json --target shared-test --root "$ROOT" --plan-sha256 PLAN
@@ -109,9 +112,10 @@ Use the [installed recipes and operation schemas](simulation-recipes.md).
 All jobs use v1, one CPU, backend `numpy` and the registered native CPU
 method. Simulation jobs accept one discrete Brownian or isothermal water
 process with a v1 aerosol. Keep SI units, bin counts, represented volume
-and ordered gas species intact. Use public gas names. Planning and upload
-both reject labels that look like credentials. There is no method or device
-substitution.
+and ordered gas species intact. Use public gas names both in the aerosol
+and in the isothermal process parameters. Planning and upload reject labels
+that look like credentials. The command also checks each file independently
+at `finish`. There is no method or device substitution.
 
 - For a sweep, change job `kind` and the JSON recipe declaration's `type`
   to `sweep`. Supply the v1 matrix as the recipe file and retain the aerosol.
@@ -201,6 +205,7 @@ admission estimates do not guarantee runtime capacity.
 To close the test, use `cancel` with the same target, root, run ID and
 attempt. Verify that `status` now reports `cancelled`, that retrieval is
 unavailable and that `lookup` still identifies the original attempt.
-Cancelling a parent prevents new analyses. Repeating an already admitted
-`analyze` request returns the retained child if the caller still has access
-to the same parent attempt and bound inputs.
+Cancelling a parent prevents new analyses. For an already admitted child,
+repeating the exact `upload` reuses its published artifact ID and repeating
+`analyze` returns the retained child. Both require continued access to the
+same parent attempt and bound inputs.

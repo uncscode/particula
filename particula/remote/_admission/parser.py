@@ -161,6 +161,8 @@ def _check_process(config):
         process["operation"] in PROCESSES and process["version"] == "1",
         "Unsupported operation",
     )
+    for gas in process["parameters"].get("gas_names", ()):
+        _public(gas)
 
 
 def _bounds(config, indices):

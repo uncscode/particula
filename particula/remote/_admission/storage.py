@@ -88,15 +88,11 @@ def quota(db, owner, specs, cases):
     )
 
 
-def begin(db, owner, approved, role):
+def begin(db, owner, approved, role, saved):
     spec = sources(approved["job"])[role]
     key = (owner, approved["plan_sha256"], role)
     row = db.execute(
         "SELECT * FROM uploads WHERE owner=? AND plan=? AND role=?", key
-    ).fetchone()
-    saved = db.execute(
-        "SELECT body FROM submissions WHERE owner=? AND submission=?",
-        (owner, approved["job"]["submission_id"]),
     ).fetchone()
     if saved:
         retained = json.loads(saved["body"])

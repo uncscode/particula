@@ -222,8 +222,9 @@ def _job(command, path, op, approved, content, args):
     )
     approval = {"job": job, "plan_sha256": args["plan_sha256"]}
     if op == "upload":
-        if job["kind"] == "analysis":
-            estimate(job, content)
+        # A metadata-only validation returns the same approval digest.
+        # Check all bound bytes before reserving the ID or sending a frame.
+        estimate(job, content)
         _reserve(path, approved)
         bindings = {
             role: _upload(command, approval, role, data)
