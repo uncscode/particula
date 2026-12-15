@@ -124,8 +124,8 @@ inspect the original record before doing anything else. On a failed or
 uncertain `pilot` or `extend`, keep the case report and IDs in `result`
 even when the CLI exits nonzero. Check `sweep` offline. For `stale_plan`,
 `invalid`, `identity` or `conflict` after local reservation, restore and verify
-the approved inputs, profile and attempt bindings before continuing. Outstanding
-cases are awaiting approval or reservation.
+the approved inputs, profile and attempt bindings. Check whether the attempt
+can resume. Outstanding cases are awaiting approval or reservation.
 
 For every submission, check `status_error` on each affected attempt. A
 `local_io` reply can carry a valid scheduler acknowledgement even if the
@@ -134,10 +134,14 @@ queued siblings and reconcile the original attempts after restoring access.
 Retain the acknowledgement even when the affected status is unreadable.
 Do not repeat a submission to repair local status.
 
-A confirmed pre-`sbatch` failure has `started: false` and no scheduler ID.
-A pilot marked `failed` in this state cannot resume. Replaying it returns
-the same failure. A replacement requires a new sweep ID and fresh approval.
-Keep the original IDs for an interrupted local `extend` as described below.
+A pilot marked `failed` with `started: false` and no job ID cannot resume.
+For `extend`, check the array rows separately from the pilot. If there is
+at least one array row and every row after the pilot meets all three
+conditions, the extension also cannot resume. Replaying it returns the
+same failures. Investigate the cause. A replacement requires fresh approval,
+a new sweep ID and a new pilot. Verify that pilot and obtain separate approval
+to extend it.
+
 A rejection inside an allocation can also have `started: false` and incur
 charges. An uncertain reply requires recovery even if no ID was returned.
 Replaying an existing submission ID never relaunches it. Consider replacement
@@ -178,4 +182,5 @@ If local array reservation was interrupted, inspect `sweep` first. Only
 with explicit approval for the identical plan and pilot may you repeat
 `extend` to complete the original local reservations. Compute must verify
 its saved proof that remote staging never began. Preserve all records and
-escalate missing or conflicting evidence. Never create replacement IDs.
+escalate missing or conflicting evidence. Never replace IDs for interrupted,
+mixed or uncertain work.

@@ -149,9 +149,7 @@ class Cluster:
             assert "Inspect sweep" in response["error"]["message"]
             assert "approved" in response["error"]["message"]
             assert "reconcile" not in response["error"]["message"]
-            if args[0] == "extend":
-                assert "new sweep ID" not in response["error"]["message"]
-        return response["result"]
+        return response
 
     def submit(self, job, error=None, **parent):
         """Approve the current bytes once."""
@@ -417,7 +415,7 @@ def test_array(cluster, tmp_path, monkeypatch, capsys):
     preview, approval = _pilot(cluster, tmp_path)
     api = cluster.api
     (cluster.root / "lost").touch()
-    result = cluster.failed_cli(
+    response = cluster.failed_cli(
         monkeypatch,
         capsys,
         "unknown",
@@ -429,6 +427,8 @@ def test_array(cluster, tmp_path, monkeypatch, capsys):
         "--plan-sha256",
         approval["plan_sha256"],
     )
+    assert "reconcile" in response["error"]["message"]
+    result = response["result"]
     assert api("extend", **approval, error="unknown") == result
     assert api("sweep", sweep_id="water") == result
     assert len(cluster.commands("sbatch")) == 2
@@ -675,7 +675,7 @@ def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
     )
     with monkeypatch.context() as patch:
         patch.setattr(_slurm, "_reserve", change_profile)
-        interrupted = cluster.failed_cli(
+        response = cluster.failed_cli(
             monkeypatch,
             capsys,
             code,
@@ -687,6 +687,8 @@ def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
             "--plan-sha256",
             approval["plan_sha256"],
         )
+    assert "new sweep ID" not in response["error"]["message"]
+    interrupted = response["result"]
     write(cluster.profile, profile)
     assert interrupted == api("sweep", sweep_id="water")
     assert all(c["phase"] == "reserved" for c in interrupted["cases"][1:])
@@ -697,6 +699,89 @@ def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
     ]
     assert api("extend", **approval) == resumed
     assert len(cluster.commands("sbatch")) == 2
+
+
+@pytest.mark.parametrize("code", ["transport", "stale_plan"])
+def test_terminal_extension(cluster, tmp_path, monkeypatch, capsys, code):
+    """Staging failures cannot resume, even after restoring the profile."""
+    _, approval = _pilot(cluster, tmp_path)
+    original = cluster.profile.read_bytes()
+    stage = _slurm._stage
+
+    def drift(*args):
+        stage(*args)
+        write(cluster.profile, {**read(cluster.profile), "partition": "new"})
+
+    def drop(argv, *args, **kwargs):
+        if argv[0] == "rsync":
+            raise ComputeError("transport", "interrupted")
+        return cluster.call(argv, *args, **kwargs)
+
+    def extend():
+        return cluster.failed_cli(
+            monkeypatch,
+            capsys,
+            code,
+            "extend",
+            "--sweep-id",
+            "water",
+            "--attempt",
+            approval["attempt"],
+            "--plan-sha256",
+            approval["plan_sha256"],
+        )
+
+    with monkeypatch.context() as patch:
+        if code == "transport":
+            patch.setattr(_ssh, "_call", drop)
+        else:
+            patch.setattr(_slurm, "_stage", drift)
+        reply = extend()
+    cluster.profile.write_bytes(original)
+    calls = len(cluster.calls)
+    assert extend() == reply
+    assert reply["result"] == cluster.api("sweep", sweep_id="water")
+    pilot, *tasks = reply["result"]["cases"]
+    assert pilot["state"] == "succeeded" and len(tasks) == 3
+    for task in tasks:
+        assert ids(task) and task["state"] == "failed"
+        assert task["started"] is False and task["job_id"] is None
+    assert len(cluster.calls) == calls and len(cluster.commands("sbatch")) == 1
+    message = reply["error"]["message"]
+    for phrase in (
+        "cannot resume",
+        "fresh approval",
+        "new sweep ID",
+        "new pilot",
+    ):
+        assert phrase in message
+    assert "reconcile" not in message and "continuing" not in message
+
+
+@pytest.mark.parametrize(
+    "tasks",
+    [
+        [],
+        [{"state": "unknown"}],
+        [{"state": "failed", "started": False, "job_id": "410"}],
+        [{"state": "failed", "job_id": None}],
+        [
+            {"state": "failed", "started": False, "job_id": None},
+            {"state": "outstanding"},
+        ],
+    ],
+)
+def test_unconfirmed_extension(tasks):
+    """Only a complete set of definite pre-submission failures can be replaced."""
+    from particula.remote.client import _slurm_response
+
+    cases = [{"state": "succeeded"}, *tasks]
+    reply = _slurm_response(
+        "extend", {"cases": cases, "submission_error": "local_io"}
+    )
+    assert reply["error"]["code"] == "local_io"
+    assert "new sweep ID" not in reply["error"]["message"]
+    assert "cannot resume" not in reply["error"]["message"]
 
 
 def test_no_restage(cluster, tmp_path, monkeypatch):
@@ -923,9 +1008,10 @@ def test_failed_pilot(cluster, tmp_path, monkeypatch, capsys):
     args = _pilot_args(cluster, tmp_path)
     job, sha = args["job"], args["plan_sha256"]
     (tmp_path / "tools/sbatch").unlink()
-    result = cluster.failed_cli(
+    response = cluster.failed_cli(
         monkeypatch, capsys, "missing_cli", "pilot", job, "--plan-sha256", sha
     )
+    result = response["result"]
     pilot, remaining = result["cases"]
     assert pilot["state"] == "failed" and ids(pilot)
     assert remaining["state"] == "outstanding"
@@ -1610,7 +1696,11 @@ def test_changed_request(cluster, script, monkeypatch, outage):
     write(request, {**read(request), "attempt": "changed"})
     with monkeypatch.context() as patch:
         patch.setattr(_ssh, "_terminal", _read_fault)
-        cluster.api("reconcile", **ids(run), error="identity")
+        reply = ComputeClient(cluster.root / "store").request(
+            "reconcile", target="slurm", profile=cluster.profile, **ids(run)
+        )
+        assert reply["error"]["code"] == "identity"
+        assert "scheduler IDs" not in reply["error"]["message"]
     assert cluster.api("status", **ids(run))["state"] == "unknown"
     cluster.api("outputs", **ids(run), error="unavailable")
 
@@ -1906,6 +1996,86 @@ def test_legacy_start(cluster, script, monkeypatch, fault):
     assert result["state"] == "succeeded"
     assert read(path)["start_sha256"] == start_hash
     assert cluster.api("outputs", **key)["locations"]
+
+
+def test_unversioned_start(cluster, script, monkeypatch):
+    """Never backfill a legacy failure with a start altered by publication."""
+    run = _interrupted_outcome(cluster, script, monkeypatch, failed=True)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    path = folder / "status.json"
+    legacy = read(path)
+    start_hash = legacy.pop("start_sha256")
+    write(path, legacy)
+    contact = _slurm._contact
+
+    def unversioned(*args):
+        reply = contact(*args)
+        del reply["records"]["start.json"]["schema_version"]
+        return reply
+
+    with monkeypatch.context() as patch:
+        _deny_cached_terminal(patch, folder)
+        patch.setattr(_slurm, "_contact", unversioned)
+        result = cluster.api("reconcile", **key)
+    assert result["state"] == "unknown" and result["detail"] == "integrity"
+    assert "start_sha256" not in read(path)
+    assert cluster.api("status", **key)["state"] == "unknown"
+    repaired = cluster.api("reconcile", **key)
+    assert repaired["state"] == "failed" and repaired["exit_status"] == 2
+    assert read(path)["start_sha256"] == start_hash
+    assert cluster.api("status", **key) == repaired
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_missing_manifest_pin(cluster, script, monkeypatch, changed):
+    """A pinned zero exit cannot adopt a fresh inventory after losing its hash."""
+    run = _run_script(cluster, script, failed=False)
+    key = ids(run)
+    folder = _folder(cluster, run)
+    path = folder / "status.json"
+
+    def stop_after_pins(dest, record):
+        write(dest, record)
+        if dest == path and "completion_sha256" in record:
+            raise OSError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "write", stop_after_pins)
+        cluster.api("reconcile", **key, error="local_io")
+    assert not (folder / "outputs.json").exists()
+    pinned = read(path)
+    damaged = pinned.copy()
+    del damaged["manifest_sha256"]
+    write(path, damaged)
+    remote = Path(run["remote"])
+    output = remote / "work/result.txt"
+    manifest = remote / "outputs.json"
+    receipt = remote / "receipt.json"
+    saved = {f: f.read_bytes() for f in (output, manifest, receipt)}
+    if changed:
+        output.write_bytes(b"99.0")
+        inventory = read(manifest)
+        inventory["files"][0].update(fingerprint(output))
+        write(manifest, inventory)
+        write(receipt, {**read(receipt), "manifest_sha256": digest(inventory)})
+        assert digest(inventory) != pinned["manifest_sha256"]
+    result = cluster.api("reconcile", **key)
+    assert result["state"] == "unknown" and result["detail"] == "integrity"
+    assert "manifest_sha256" not in read(path)
+    assert not (folder / "outputs.json").exists()
+    assert cluster.api("status", **key)["state"] == "unknown"
+    cluster.api("outputs", **key, error="unavailable")
+    cluster.api("fetch", **key, error="unavailable")
+    write(path, pinned)
+    if changed:
+        assert cluster.api("reconcile", **key)["state"] == "unknown"
+        for f, data in saved.items():
+            f.write_bytes(data)
+    repaired = cluster.api("reconcile", **key)
+    assert repaired["state"] == "succeeded"
+    assert repaired["manifest_sha256"] == pinned["manifest_sha256"]
+    assert len(cluster.commands("sbatch")) == 1
 
 
 def test_unverified_start(cluster, script):

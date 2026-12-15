@@ -556,8 +556,11 @@ def _finish(run, status, path, reply):
         "integrity",
     )
     if not rejected:
+        # Publication supplies a default version. Hash only a start that
+        # already carries its version on the wire.
         require(
-            isinstance(records.get("start.json"), dict),
+            isinstance(records.get("start.json"), dict)
+            and records["start.json"].get("schema_version") == VERSION,
             "Invalid worker start",
             "integrity",
         )
@@ -568,6 +571,14 @@ def _finish(run, status, path, reply):
                 "Changed worker start",
                 "integrity",
             )
+            if succeeded:
+                require(
+                    isinstance(records.get("outputs.json"), dict)
+                    and status.get("manifest_sha256")
+                    == digest(records["outputs.json"]),
+                    "Missing or changed inventory pin",
+                    "integrity",
+                )
             # A legacy start hash remains provisional until the full reply
             # passes validation. Do not save it on the fallback status.
             status = status.copy()
@@ -635,7 +646,7 @@ def _observe(run, status, reply):
         _bind(status, reply["job_id"])
     require(
         reply.get("detail") != "identity",
-        "Conflicting scheduler IDs",
+        "Slurm job or task identity conflict",
         "identity",
     )
     active = reply["scheduler_state"]
