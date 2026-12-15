@@ -4908,6 +4908,16 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/getting-started/worker-compute.md",
+      "title": "Run a personal ensemble on one Linux host",
+      "topic": "cpu",
+      "also": [
+        "condensation"
+      ],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/getting-started/colab-compute.md",
       "title": "Plan and recover a personal Colab run",
       "topic": "cpu",

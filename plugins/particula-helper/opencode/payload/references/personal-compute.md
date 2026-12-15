@@ -1,5 +1,8 @@
 # Personal Compute examples
 
+For a supervised Linux target, use the [personal worker procedure](personal-worker.md).
+The commands below cover foreground targets only.
+
 Use the Python environment selected for this study. Locate its
 [installed guides](sources.md) with `python -m particula_docs --json`.
 After discovery, read `simulation-recipes.md` under `guide/getting-started/`
@@ -44,7 +47,7 @@ per-file declarations. Local staging transfers zero network bytes. Remote
 staging also involves control metadata and, on Colab, bootstrap code and the
 locked wheels. Allow extra space for solver workspace, archives and copies.
 Foreground wall time applies to the workload. CPU and memory are advisory
-locally and checked for admission remotely. No queue, detached work, shared
+locally and checked for admission remotely. Foreground targets have no queue, detached work, shared
 execution, ensembles, Slurm, standalone upload, cancellation or retry.
 
 ## Remote checks before submission

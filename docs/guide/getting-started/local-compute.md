@@ -361,12 +361,14 @@ assert (output / "result.txt").read_text() == "10.0"
 
 For child analyses, selective fetch, storage and SSH see
 [Reusable Compute results](compute-results.md). For the separate experimental
-target see [Colab Compute](colab-compute.md).
+target see [Colab Compute](colab-compute.md). For queued CPU recipes,
+registered analysis and cancellation on Linux, select a
+[personal worker](worker-compute.md) explicitly.
 Use local `capabilities` for supported operations and `operations` for the
 installed recipe catalog and schema. `estimate` returns the offline plan.
 `runs` lists retained local references. Authenticated validation, upload,
 queues, sessions, cancellation, retry, reconciliation and release return
-`unsupported`. For versioned example
+`unsupported` on the foreground local target. For versioned example
 responses and errors, read `tests/fixtures/v1/responses.json` and
 `tests/fixtures/v1/errors.json` under the installed `particula.remote`
 package. Angle brackets mark variable fields.

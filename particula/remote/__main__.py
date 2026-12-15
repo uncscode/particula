@@ -25,10 +25,24 @@ def main() -> int:
     parser = _Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument(
         "operation",
-        help=", ".join([*SUPPORTED, *RESERVED, "serve", "drain", "resolve"]),
+        help=", ".join(
+            [
+                *SUPPORTED,
+                *RESERVED,
+                "serve",
+                "drain",
+                "resolve",
+                "plan-sweep",
+                "pilot",
+                "extend",
+                "sweep",
+            ]
+        ),
     )
     parser.add_argument(
-        "job", nargs="?", help="Job JSON for plan, estimate, submit or analyze"
+        "job",
+        nargs="?",
+        help="Job JSON for planning, submission, pilot or analysis",
     )
     parser.add_argument("--root", default=DEFAULT_ROOT)
     parser.add_argument(
@@ -78,6 +92,7 @@ def main() -> int:
         help="Fetch from this previously verified storage directory",
     )
     parser.add_argument("--reason", help="Audit label for worker resolution")
+    parser.add_argument("--sweep-id", help="Saved worker ensemble")
     parser.add_argument("--limit", type=int, help="Tail bytes for logs")
     parser.add_argument(
         "--trust-script",

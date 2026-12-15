@@ -4,12 +4,19 @@ import os
 from pathlib import Path
 
 from particula import recipes
-from particula.remote import _dispatcher, _plan, _queue, _results
+from particula.remote import _dispatcher, _ensemble, _plan, _queue, _results
 from particula.remote import _worker_plan as plans
-from particula.remote._records import name, read, regular, require
+from particula.remote._records import name, present, read, regular, require
 
 _IDS = {"run_id", "attempt"}
+_SWEEPS = {
+    "plan-sweep": {"job"},
+    "pilot": {"job", "plan_sha256"},
+    "extend": {"sweep_id", "attempt", "plan_sha256"},
+    "sweep": {"sweep_id"},
+}
 _REQUIRED = {
+    **_SWEEPS,
     "capabilities": set(),
     "operations": set(),
     "plan": {"job"},
@@ -57,6 +64,7 @@ def _submit(root, op, args, profile):
     with _queue.connect(root, profile, create=True) as db:
         plans.stage(root, files, plan)
         row = _queue.admit(db, plan)
+        plans.publish_run(root, plan, row)
         return _queue.describe(db, row, profile)
 
 
@@ -75,14 +83,12 @@ def _approval(plan, args):
 
 def _logs(path, limit):
     require(type(limit) is int and 1 <= limit <= 65536, "Invalid log limit")
-    try:
-        with regular(path / "log.txt").open("rb") as stream:
-            size = stream.seek(0, os.SEEK_END)
-            stream.seek(max(0, size - limit))
-            tail = stream.read(limit).decode("utf-8", "replace")
-    except (FileNotFoundError, ValueError):
-        require(not (path / "log.txt").is_symlink(), "Invalid log")
-        size, tail = 0, ""
+    if not present(path / "log.txt"):
+        return {"tail": "", "truncated": False}
+    with regular(path / "log.txt").open("rb") as stream:
+        size = stream.seek(0, os.SEEK_END)
+        stream.seek(max(0, size - limit))
+        tail = stream.read(limit).decode("utf-8", "replace")
     # Logs are untrusted even for reviewed scripts. Return printable lines.
     lines = [
         (
@@ -92,13 +98,21 @@ def _logs(path, limit):
         )
         for line in tail.splitlines()
     ]
-    return {"tail": "\n".join(lines), "truncated": size > limit}
+    sanitized = "\n".join(lines).encode()
+    return {
+        "tail": sanitized[-limit:].decode("utf-8", "ignore"),
+        "truncated": max(size, len(sanitized)) > limit,
+    }
 
 
 def _inspect(db, root, row, op, args):
     path = plans.folder(root, row)
     if op == "logs":
-        return _logs(path, args.get("limit", 4096))
+        return {
+            "run_id": row["run_id"],
+            "attempt": row["attempt"],
+            **_logs(path, args.get("limit", 4096)),
+        }
     manifest = plans.verify(root, row)
     if op == "outputs":
         return {
@@ -152,6 +166,17 @@ def _discovery(root, op, args):
         "target": "worker",
         "identity": _queue.endpoint(root),
         "supported": list(_REQUIRED),
+        "unsupported": ["validate", "upload", "sessions", "release"],
+        "isolation": False,
+        "explicit_trust_required": True,
+        "network_transfer": False,
+        "possible_charges": True,
+        "enforced_limits": [
+            "reserved_cpus",
+            "reserved_memory_mib",
+            "managed_gpu",
+            "child_walltime_s",
+        ],
         "detached": True,
         "scheduler": "private-sqlite",
         "exclusive_managed_gpus": True,
@@ -183,6 +208,8 @@ def dispatch(base: Path, op: str, args: dict) -> dict:
     if op in ("capabilities", "operations"):
         return _discovery(root, op, args)
     profile = _queue.policy(root, Path(args["profile"]))
+    if op in _SWEEPS:
+        return _ensemble.dispatch(root, profile, op, args)
     if "job" in args:
         return _submit(root, op, args, profile)
     with _queue.connect(root, profile, create=op in ("serve", "drain")) as db:
