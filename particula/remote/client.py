@@ -313,7 +313,9 @@ class ComputeClient:
                 Slurm uses an approved profile for all operations except
                 discovery. Submit once, then reconcile with run_id and
                 attempt. Cancel also requires the exact job_id string
-                (including the array index for a task).
+                (including the array index for a task). Slurm accepts
+                the same plan-sweep, pilot, sweep and extend arguments
+                as the worker. Extend submits one uniform recipe array.
 
         Returns:
             Version 1 envelope with ok, operation and result or structured

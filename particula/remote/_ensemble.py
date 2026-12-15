@@ -87,7 +87,7 @@ def _expand(job, matrix, aerosol, profile):
     }
 
 
-def _child(job, case, root, profile, env, files):
+def _case_job(job, case, files):
     source = files / "simulation.json"
     source.write_bytes(case.recipe_json.encode())
     child = {
@@ -109,6 +109,11 @@ def _child(job, case, root, profile, env, files):
         "sweep_id": job["sweep_id"],
         "retry_limit": job["limits"]["max_retries"],
     }
+    return child, fields
+
+
+def _child(job, case, root, profile, env, files):
+    child, fields = _case_job(job, case, files)
     plan = plans.resolve(
         child, files, root, profile, case=fields, environment=env
     )

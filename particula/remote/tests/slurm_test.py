@@ -334,3 +334,60 @@ def test_missing_tool(cluster, recipe):
     (cluster.site / "batch.sh").write_text("#!/bin/sh\nexit 1\n")
     cluster.api("validate", job=recipe, error="identity")
     assert not (cluster.root / "calls").exists()
+
+
+def test_array(cluster, tmp_path):
+    """Review the pilot, recover a lost array ID and keep partial receipts."""
+    from particula.remote.tests.ensemble_test import _matrix
+
+    api = cluster.api
+    job = _matrix(tmp_path, 4)
+    request = read(job)
+    api("plan-sweep", job=job, error="budget")
+    request["limits"].update(max_cpu_seconds=240, max_retries=0)
+    write(job, request)
+    preview = api("plan-sweep", job=job)
+    sha = preview["plan_sha256"]
+    assert [c["task_id"] for c in preview["cases"]] == [None, 0, 1, 2]
+    api("pilot", job=job, plan_sha256="wrong", error="stale_plan")
+    pilot = api("pilot", job=job, plan_sha256=sha)["cases"][0]
+    approval = dict(sweep_id="water", plan_sha256=sha, attempt=pilot["attempt"])
+    api("extend", **approval, error="unavailable")
+    cluster.execute(pilot)
+    cluster.rows(pilot, history="COMPLETED")
+    assert api("reconcile", **ids(pilot))["state"] == "succeeded"
+    api("extend", **{**approval, "attempt": "wrong"}, error="unavailable")
+    (cluster.root / "lost").touch()
+    result = api("extend", **approval)
+    assert api("extend", **approval) == result
+    assert len(cluster.commands("sbatch")) == 2
+    assert "--array=0-2" in cluster.commands("sbatch")[-1]
+    _, first, second, third = result["cases"]
+    assert first["name"] == second["name"] == third["name"]
+    assert first["attempt"] != second["attempt"]
+    cluster.execute(first)
+    cluster.rows(first, history="COMPLETED", job="410_0")
+    assert api("reconcile", **ids(first))["state"] == "succeeded"
+    api("fetch", **ids(first), only=["summary.json"])
+    assert api("reconcile", **ids(second))["state"] == "unknown"
+    api("fetch", **ids(second), error="unavailable")
+    cluster.rows(second, history="TIMEOUT", job="410_1")
+    assert api("reconcile", **ids(second))["state"] == "failed"
+    cluster.rows(third, "RUNNING", job="410_2")
+    assert api("reconcile", **ids(third))["state"] == "running"
+    api("cancel", **ids(third), job_id="410", error="identity")
+    api("cancel", **ids(third), job_id="410_2")
+    assert cluster.commands("scancel")[-1][-1] == "410_2"
+    cluster.rows(third, history="CANCELLED", job="410_2")
+    api("reconcile", **ids(third))
+    cases = api("sweep", sweep_id="water")["cases"]
+    assert [c["state"] for c in cases] == [
+        "succeeded",
+        "succeeded",
+        "failed",
+        "cancelled",
+    ]
+    assert cases[0]["manifest_sha256"] != cases[1]["manifest_sha256"]
+    assert [c["case_id"] for c in cases] == [
+        c["case_id"] for c in preview["cases"]
+    ]
