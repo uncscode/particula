@@ -239,8 +239,11 @@ particula-compute cancel --target slurm --root "$ROOT" --profile "$PROFILE" --ru
 
 ## Extend a checked pilot
 
-Prepare the [two-case water matrix](worker-compute.md#plan-the-matrix)
-through writing `study/ensemble.json`. Skip worker setup and worker commands.
+Run `import hashlib, json` and `from pathlib import Path` before preparing
+the [two-case water matrix](worker-compute.md#plan-the-matrix). Skip the
+worker profile setup, the `worker` function and worker commands. Use the
+matrix example through writing `study/ensemble.json`, keeping `matrix` and
+`aerosol` for the comparison below.
 Use `max_retries=0` and `max_cpu_seconds=240` for the two 30 s, single-CPU
 cases. Each needs two scheduler minutes including the 60 s allowance and
 rounding. Check `allocation_minutes_per_case` and `allocation_cpu_seconds`
@@ -271,9 +274,11 @@ particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --r
 
 Find `history.analysis` in `result.locations`. Its verified `downloaded`
 path is relative to `ROOT/slurm/RUN`. Stop if it is missing or unverified.
-Use that file in `load_analysis` for the
-[water inventory and timestep comparison](worker-compute.md#qualify-one-case-first),
-starting at the line that assigns `a`. Skip the worker lookup and worker path.
+Run the imports for `numpy as np`, `load_analysis` and `run_simulation` in
+the [water inventory and timestep comparison](worker-compute.md#qualify-one-case-first).
+Skip its worker lookup and worker path. Set `history` to the verified
+downloaded file and use `a = load_analysis(history).arrays`. Continue at
+the line that computes `liquid`.
 Compare liquid gain to vapor loss. With approval for a local CPU reference,
 run the same initial aerosol and base case for 40 steps of 50 µs. Match
 every second reference time to the 20 pilot steps over 2 ms. Check particle
@@ -311,7 +316,11 @@ Check each task's `status_error` and reconcile each affected ID separately.
 Cases awaiting extension are `outstanding`. Reading `sweep` reports all
 cases without submitting work.
 
-If local reservation was interrupted, inspect `sweep` first. After restoring
+A pilot marked `failed` with `started: false` and no job ID is terminal.
+It cannot resume. Replaying it returns the same failure. Investigate the
+cause and obtain fresh approval for a replacement plan with a new sweep ID.
+
+If local array reservation was interrupted, inspect `sweep` first. After restoring
 the approved bytes and confirming permission, repeat the identical `extend`
 only to finish local reservations. Compute requires the saved batch,
 pilot and attempt bindings and proof that staging has never begun. Once
