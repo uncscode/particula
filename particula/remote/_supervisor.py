@@ -194,16 +194,54 @@ def execute(sha: str, gpu: str) -> None:
             write(work / "summary.json", _evidence.summary(run, work))
 
 
-def _publish(run: dict, path: Path) -> None:
+def prepare_success(run: dict, path: Path) -> tuple[dict, dict]:
+    """Validate closed outputs and compute both canonical records in memory."""
     work = path / "work"
     names = {spec["file"] for spec in plans.specs(run["job"])}
     require(
         {p.name for p in work.iterdir()} == names.union(run["job"]["outputs"]),
         "Unexpected worker outputs",
     )
-    write(path / "outputs.json", _evidence.manifest(run, work))
+    manifest = _evidence.manifest(run, work)
     _evidence.verify_science(run, path)
-    write(path / "receipt.json", _evidence.receipt(run, path))
+    return manifest, _evidence.receipt_for_manifest(run, digest(manifest))
+
+
+def _bind_success(db, row, device, receipt_sha256):
+    """Pin zero exit and the expected receipt while retaining all resources."""
+    with _launch_write(db) as acquired:
+        require(acquired, "Cannot record successful exit", "busy")
+        changed = db.execute(
+            """UPDATE jobs SET exit_status=0, device=?, receipt_sha256=?
+            WHERE attempt=? AND supervisor=? AND pid=? AND generation=?
+            AND boot=? AND state='running' AND pgid IS NOT NULL
+            AND exit_status IS NULL AND receipt_sha256 IS NULL""",
+            (
+                device,
+                receipt_sha256,
+                row["attempt"],
+                row["supervisor"],
+                os.getpid(),
+                row["generation"],
+                row["boot"],
+            ),
+        )
+        require(changed.rowcount == 1, "Lost supervisor reservation")
+
+
+def exit_record(row, code, reason, device, receipt_sha256):
+    """Bind a terminal record to one registered supervisor generation."""
+    return {
+        "schema_version": "1",
+        **{
+            k: row[k]
+            for k in ("supervisor", "boot", "pid", "generation", "attempt")
+        },
+        "exit_status": code,
+        "receipt_sha256": receipt_sha256,
+        "failure": reason,
+        "device": device,
+    }
 
 
 def _pulse(db, row: dict, device: str | None) -> bool:
@@ -353,10 +391,12 @@ def _parent(db, root, run):
 
 
 def _attempt(db, root, row, run, profile):
+    # Authenticate the exact parent before prepare reads histogram inputs.
+    parent = _parent(db, root, run) if "parent" in run else None
     work = plans.prepare(root, row, run, profile)
     path = work.parent
-    if "parent" in run:
-        shutil.copyfile(_parent(db, root, run), path / "parent.analysis")
+    if parent is not None:
+        shutil.copyfile(parent, path / "parent.analysis")
     if _pulse(db, row, None):
         return None, "cancelled", None
     code, reason = _work(db, row, run, work)
@@ -365,7 +405,6 @@ def _attempt(db, root, row, run, profile):
         require(device is not None, "Missing device evidence")
         if "parent" in run:
             _parent(db, root, run)
-        _publish({**run, "device": device}, path)
     return code, reason or ("execution" if code else None), device
 
 
@@ -408,6 +447,9 @@ def supervise(base: str, run_id: str, attempt: str, token: str) -> None:
         try:
             run = plans.stored(root, row)
             code, reason, device = _attempt(db, root, row, run, profile)
+            if reason is None:
+                run = {**run, "device": device}
+                manifest, receipt = prepare_success(run, path)
         except (
             OSError,
             ValueError,
@@ -423,20 +465,18 @@ def supervise(base: str, run_id: str, attempt: str, token: str) -> None:
                 else "worker_io"
             )
         require(empty(pid, exclude=pid), "Session still active")
+        receipt_sha256 = None
+        if reason is None:
+            # Publication failures after this point cannot become execution
+            # failures. Recovery can verify the independent ledger binding.
+            receipt_sha256 = digest(receipt)
+            _bind_success(db, row, device, receipt_sha256)
+            plans.sync_work(path, run)
+            write(path / "outputs.json", manifest)
+            plans.sync_attempt(path)
+            write(path / "receipt.json", receipt)
         write(
             path / "exit.json",
-            {
-                "supervisor": token,
-                "boot": row["boot"],
-                "pid": pid,
-                "generation": row["generation"],
-                "attempt": attempt,
-                "exit_status": code,
-                "receipt_sha256": fingerprint(path / "receipt.json")["sha256"]
-                if reason is None
-                else None,
-                "failure": reason,
-                "device": device,
-            },
+            exit_record(row, code, reason, device, receipt_sha256),
         )
-        plans._sync(path)
+        plans.sync_attempt(path)

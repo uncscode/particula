@@ -211,6 +211,29 @@ def _sync(path: Path) -> None:
         os.close(fd)
 
 
+def _sync_file(path: Path) -> None:
+    with regular(path).open("rb") as stream:
+        os.fsync(stream.fileno())
+
+
+def sync_work(path: Path, run: dict) -> None:
+    """Flush child-written files and copied verification inputs bottom up."""
+    work = directory(path / "work")
+    for spec in specs(run["job"]):
+        _sync_file(work / name(spec["file"]))
+    for output in run["job"]["outputs"]:
+        _sync_file(work / name(output))
+    _sync(work)
+    if "parent" in run:
+        _sync_file(path / "parent.analysis")
+
+
+def sync_attempt(path: Path) -> None:
+    """Persist the attempt entry and its ancestors through the worker root."""
+    for folder in (path, *path.parents[:3]):
+        _sync(folder)
+
+
 def immutable(path: Path, data: dict) -> None:
     """Install a complete record once, or compare to a concurrent winner."""
     path.parent.mkdir(parents=True, exist_ok=True)
