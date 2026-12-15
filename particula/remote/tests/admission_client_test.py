@@ -1,8 +1,11 @@
 """Verify the offline client, CLI and recovery ledger across process loss."""
 
 import json
+import sqlite3
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from threading import Event
 
 import pytest
 
@@ -62,6 +65,123 @@ def child_job(recipe, ref, history):
         )
     )
     return child
+
+
+def _changed_plan(client, recipe):
+    job = json.loads(recipe.read_text())
+    job["resources"]["walltime_s"] += 1
+    alternate = recipe.with_name("alternate.json")
+    alternate.write_text(json.dumps(job))
+    return _job(client, alternate)
+
+
+def _usage(client):
+    with closing(
+        sqlite3.connect(client.root / "shared-test/service.sqlite")
+    ) as db:
+        return db.execute("SELECT count(*),sum(size) FROM uploads").fetchone()
+
+
+@pytest.mark.parametrize("finished", [1, 2])
+def test_interrupted_upload(client, recipe, monkeypatch, finished):
+    """Keep the original plan across a lost finish reply and a fresh client."""
+    args = _job(client, recipe)
+    request = fixture._request
+    first = []
+
+    def lose_finish(command, op, **options):
+        result = request(command, op, **options)
+        if op == "finish":
+            first.append(result["artifact_id"])
+            if len(first) == finished:
+                raise KeyboardInterrupt
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_request", lose_finish)
+        with pytest.raises(KeyboardInterrupt):
+            client.request("upload", **args)
+
+    fresh = ComputeClient(client.root)
+    changed = _changed_plan(fresh, recipe)
+    usage = _usage(fresh)
+    assert usage[0] == finished
+    calls = []
+
+    def record(command, op, **options):
+        calls.append(op)
+        return request(command, op, **options)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_request", record)
+        assert fresh.request("submit", **args)["error"]["code"] == "not_found"
+        refused = fresh.request("upload", **changed)
+    assert _usage(fresh) == usage
+    assert refused["error"]["code"] == "conflict"
+    assert not calls
+    assert (
+        fresh.request(
+            "lookup", target="shared-test", submission_id="brownian-001"
+        )["error"]["code"]
+        == "not_found"
+    )
+    saved = fresh.request("upload", **args)["result"]
+    assert (
+        first
+        == [saved["bindings"][role] for role in ("recipe", "aerosol")][
+            :finished
+        ]
+    )
+    assert _usage(fresh)[0] == 2
+    # A later interrupted retry cannot demote the complete record.
+    first.clear()
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_request", lose_finish)
+        with pytest.raises(KeyboardInterrupt):
+            fresh.request("upload", **args)
+    (run,) = fresh.request("submit", **args)["result"]["runs"]
+    assert run["request_sha256"] == saved["request_sha256"]
+    assert run["submission_id"] == "brownian-001"
+
+
+def test_overlapping_uploads(client, recipe, monkeypatch):
+    """Pause before the first begin. Only the reserved plan may send bytes."""
+    args = _job(client, recipe)
+    changed = _changed_plan(client, recipe)
+    entered, resume = Event(), Event()
+    request = fixture._request
+    starts = []
+
+    def pause(command, op, **options):
+        if op == "begin":
+            starts.append(options["plan_sha256"])
+            if not entered.is_set():
+                entered.set()
+                assert resume.wait(20)
+        return request(command, op, **options)
+
+    monkeypatch.setattr(fixture, "_request", pause)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(client.request, "upload", **args)
+        try:
+            assert entered.wait(10)
+            # The client must release its write lock before any transfer.
+            with closing(
+                sqlite3.connect(
+                    client.root / "shared-test/client.sqlite", timeout=0
+                )
+            ) as db:
+                db.execute("BEGIN IMMEDIATE")
+            other = ComputeClient(client.root).request("upload", **changed)
+        finally:
+            resume.set()
+        original = first.result()
+    assert [original["ok"], other["ok"]] == [True, False]
+    assert other["error"]["code"] == "conflict"
+    assert starts == [args["plan_sha256"]] * 2
+    assert _usage(client)[0] == 2
+    assert client.request("upload", **args) == original
+    assert client.request("submit", **args)["ok"]
 
 
 def test_recover_and_analyze(client, recipe, monkeypatch):
@@ -163,10 +283,7 @@ def test_upload_conflict(client, recipe, submitted, monkeypatch):
     target = {"target": "shared-test"}
     original = client.request("artifacts", **target)["result"]["artifacts"]
     assert len(original) == 2
-    job = json.loads(recipe.read_text())
-    job["resources"]["walltime_s"] += 1
-    recipe.write_text(json.dumps(job))
-    changed = _job(client, recipe)
+    changed = _changed_plan(client, recipe)
     assert changed["plan_sha256"] != args["plan_sha256"]
     transfers = []
     request = fixture._request
@@ -184,8 +301,10 @@ def test_upload_conflict(client, recipe, submitted, monkeypatch):
         client.request("artifacts", **target)["result"]["artifacts"] == original
     )
     assert not transfers
-    job["resources"]["walltime_s"] -= 1
-    recipe.write_text(json.dumps(job))
+    # Even an identical plan cannot overwrite a completed set of bindings.
+    with monkeypatch.context() as patch:
+        patch.setattr(fixture, "_upload", lambda *args: "0" * 32)
+        assert client.request("upload", **args)["error"]["code"] == "conflict"
     assert client.request("upload", **args)["result"] == saved
 
 
@@ -240,6 +359,12 @@ def test_analysis_digest_preflight(client, recipe):
     products = client.request("artifacts", **target)["result"]["artifacts"]
     assert ([r["ok"] for r in replies], len(products)) == ([False] * 3, 2)
     assert all(r["error"]["code"] == "invalid" for r in replies)
+    with closing(
+        sqlite3.connect(client.root / "shared-test/client.sqlite")
+    ) as db:
+        assert db.execute("SELECT submission FROM requests").fetchall() == [
+            ("brownian-001",)
+        ]
 
 
 def test_no_personal_options(client, script):

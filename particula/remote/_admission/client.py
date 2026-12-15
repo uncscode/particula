@@ -131,35 +131,68 @@ def _upload(command, approval, role, data):
     return artifact["artifact_id"]
 
 
-def _reserve(path, approved, bindings=None, *, allow_missing=False):
-    """Persist the exact request before submit, independently of the service."""
-    key = (approved["endpoint"], _OWNER, approved["job"]["submission_id"])
+def _key(approved):
+    return (
+        approved["endpoint"],
+        approved["owner"],
+        approved["job"]["submission_id"],
+    )
+
+
+def _record(db, key):
+    row = db.execute(
+        """SELECT body FROM requests
+           WHERE endpoint=? AND owner=? AND submission=?""",
+        key,
+    ).fetchone()
+    return _json_load(row[0]) if row else None
+
+
+def _reserve(path, approved):
+    """Commit the plan and release the write lock before the first frame."""
+    key = _key(approved)
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("""CREATE TABLE IF NOT EXISTS requests(
             endpoint TEXT, owner TEXT, submission TEXT, body BLOB,
             PRIMARY KEY(endpoint,owner,submission))""")
+        db.execute(
+            "INSERT OR IGNORE INTO requests VALUES (?,?,?,?)",
+            (*key, _json_bytes({"plan": approved})),
+        )
+        saved = _record(db, key)
+        require(saved["plan"] == approved, "Changed submission", "conflict")
+
+
+def _require_complete(saved):
+    require(
+        saved is not None and "bindings" in saved and "request_sha256" in saved,
+        "Upload approved inputs first",
+        "not_found",
+    )
+
+
+def _request_record(path, approved, bindings=None):
+    """Finalize only a matching pending plan, or read a completed request."""
+    key = _key(approved)
+    require(path.exists(), "Upload approved inputs first", "not_found")
+    with closing(sqlite3.connect(path)) as db, db:
         if bindings is not None:
             record = {
                 "plan": approved,
                 "bindings": bindings,
                 "request_sha256": digest([approved["plan_sha256"], bindings]),
             }
+            # Compare and swap the canonical plan-only record. Concurrent
+            # retries can observe a completed request but never overwrite it.
             db.execute(
-                "INSERT OR IGNORE INTO requests VALUES (?,?,?,?)",
-                (*key, _json_bytes(record)),
+                """UPDATE requests SET body=?
+                   WHERE endpoint=? AND owner=? AND submission=? AND body=?""",
+                (_json_bytes(record), *key, _json_bytes({"plan": approved})),
             )
-        row = db.execute(
-            """SELECT body FROM requests
-               WHERE endpoint=? AND owner=? AND submission=?""",
-            key,
-        ).fetchone()
-        if row is None and allow_missing:
-            return None
-        require(row is not None, "Upload approved inputs first", "not_found")
-        saved = _json_load(row[0])
+        saved = _record(db, key)
+        _require_complete(saved)
         require(
-            saved["plan"] == approved
-            and (bindings is None or bindings == saved["bindings"]),
+            saved["plan"] == approved and (bindings is None or saved == record),
             "Changed submission",
             "conflict",
         )
@@ -169,13 +202,9 @@ def _reserve(path, approved, bindings=None, *, allow_missing=False):
 def _lookup(path, endpoint, submission, result):
     key = (endpoint, _OWNER, submission)
     with closing(sqlite3.connect(path)) as db:
-        row = db.execute(
-            """SELECT body FROM requests
-               WHERE endpoint=? AND owner=? AND submission=?""",
-            key,
-        ).fetchone()
-    require(row is not None, "Unknown local request", "identity")
-    saved = _json_load(row[0])
+        saved = _record(db, key)
+    require(saved is not None, "Unknown local request", "identity")
+    _require_complete(saved)
     _check_runs(result, saved["plan"], saved)
     return result
 
@@ -193,15 +222,15 @@ def _job(command, path, op, approved, content, args):
     )
     approval = {"job": job, "plan_sha256": args["plan_sha256"]}
     if op == "upload":
-        _reserve(path, approved, allow_missing=True)
         if job["kind"] == "analysis":
             estimate(job, content)
+        _reserve(path, approved)
         bindings = {
             role: _upload(command, approval, role, data)
             for role, data in content.items()
         }
-        return _reserve(path, approved, bindings)
-    saved = _reserve(path, approved)
+        return _request_record(path, approved, bindings)
+    saved = _request_record(path, approved)
     result = _request(
         command,
         op,
