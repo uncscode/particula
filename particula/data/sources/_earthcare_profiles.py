@@ -73,28 +73,22 @@ def _flags(group, mask):
     return flags
 
 
-def _check_identity(handle, asset, *, require_header):
-    # ESA stores the product name under HeaderData. A local rename must
-    # not silently associate a different acquisition with this selection.
-    if require_header:
-        if "HeaderData/FixedProductHeader/File_Name" not in handle:
-            raise ValueError("Missing EarthCARE product name in HDF5 header.")
-        if asset.size_bytes is not None and (
-            Path(handle.filename).stat().st_size != asset.size_bytes
-        ):
-            raise ValueError("EarthCARE file size differs from catalog.")
-    if "HeaderData" not in handle:
-        return
-
-    def check(name, field):
-        if name.split("/")[-1] != "File_Name":
-            return
-        parts = np.asarray(field[...]).astype(str).ravel()
-        value = "".join(parts).strip().removesuffix(".h5")
-        if value != asset.product_id:
-            raise ValueError("EarthCARE header differs from selected product.")
-
-    handle["HeaderData"].visititems(check)
+def _check_identity(handle, asset, *, check_size):
+    # Only the fixed header identifies this product. Other header entries
+    # can describe files used to produce it.
+    path = "HeaderData/FixedProductHeader/File_Name"
+    if path not in handle:
+        raise ValueError("Missing EarthCARE product name in HDF5 header.")
+    parts = np.asarray(handle[path][...]).astype(str).ravel()
+    value = "".join(parts).strip().removesuffix(".h5")
+    if value != asset.product_id:
+        raise ValueError("EarthCARE header differs from selected product.")
+    if (
+        check_size
+        and asset.size_bytes is not None
+        and Path(handle.filename).stat().st_size != asset.size_bytes
+    ):
+        raise ValueError("EarthCARE file size differs from catalog.")
 
 
 def _profiles(pair, ebd, tc, resolution):
@@ -173,12 +167,13 @@ def read_earthcare_profiles(
 
     Args:
         pair: Matched A-EBD and A-TC assets with geographic search bounds.
-        directory: Directory containing both original HDF5 files.
+        directory: Directory containing both original HDF5 files. Each fixed
+            header must identify the selected ESA product.
         resolution: Use the same high, medium or low product in both files.
         filenames: Local A-EBD and A-TC basenames, in that order, for files
-            from another archive such as JAXA G-Portal. Explicit names
-            require matching ESA product IDs in both fixed headers and
-            matching catalog sizes when available. Defaults to ESA names.
+            from another archive such as JAXA G-Portal. Explicit names also
+            require matching catalog sizes when available. Defaults to ESA
+            names.
 
     Returns:
         Paired profiles whose centers fall within the closed box. The first
@@ -220,11 +215,9 @@ def read_earthcare_profiles(
         h5py.File(root / names[0], "r") as ebd,
         h5py.File(root / names[1], "r") as tc,
     ):
+        _check_identity(ebd, pair.extinction, check_size=filenames is not None)
         _check_identity(
-            ebd, pair.extinction, require_header=filenames is not None
-        )
-        _check_identity(
-            tc, pair.classification, require_header=filenames is not None
+            tc, pair.classification, check_size=filenames is not None
         )
         try:
             return _profiles(
