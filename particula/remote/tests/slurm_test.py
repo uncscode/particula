@@ -149,6 +149,8 @@ class Cluster:
             assert "Inspect sweep" in response["error"]["message"]
             assert "approved" in response["error"]["message"]
             assert "reconcile" not in response["error"]["message"]
+            if args[0] == "extend":
+                assert "new sweep ID" not in response["error"]["message"]
         return response["result"]
 
     def submit(self, job, error=None, **parent):
@@ -1714,3 +1716,33 @@ def test_integer_allocation(cluster, script):
     assert batch["allocation_minutes"] == 2
     with pytest.raises(ComputeError, match="Changed allocation time"):
         _slurm_scheduler.batch_minutes({**batch, "allocation_minutes": 2.0})
+
+
+def test_terminal_pilot(cluster, tmp_path, monkeypatch):
+    """A pre-submission pilot failure remains terminal after approval repair."""
+    args = _pilot_args(cluster, tmp_path)
+    reserve = _slurm._reserve
+    original = read(cluster.profile)
+
+    def drift(*values):
+        result = reserve(*values)
+        write(cluster.profile, {**original, "partition": "changed"})
+        return result
+
+    def submit():
+        return ComputeClient(tmp_path / "store").request(
+            "pilot", target="slurm", profile=cluster.profile, **args
+        )
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_slurm, "_reserve", drift)
+        reply = submit()
+    write(cluster.profile, original)
+    assert reply == submit()
+    assert not cluster.calls
+    assert not reply["ok"] and reply["error"]["code"] == "stale_plan"
+    pilot = reply["result"]["cases"][0]
+    assert pilot["state"] == "failed" and pilot["started"] is False
+    assert pilot["job_id"] is None and ids(pilot)
+    for phrase in ("cannot resume", "new sweep ID", "fresh approval"):
+        assert phrase in reply["error"]["message"]

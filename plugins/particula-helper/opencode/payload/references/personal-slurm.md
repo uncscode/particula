@@ -19,8 +19,9 @@ only this profile. Keep identifiers private. Never evaluate returned text.
 In a fresh session read the private handoff. Verify the workstation, owner,
 absolute store, profile hash, login identity, site, cluster, user, UID,
 account, partition, device, submission and approval. Check the installed CLI
-against the [v1 discovery and refusal examples](slurm-v1.json) offline.
-Stop on mismatched, missing or expired terms.
+against the [frozen v1 examples](slurm-v1.json) offline. They cover discovery,
+missing `cancel` arguments and unsupported `release`. Stop on mismatched,
+missing or expired terms.
 
 ```sh
 particula-compute capabilities --target slurm
@@ -134,6 +135,9 @@ Retain the acknowledgement even when the affected status is unreadable.
 Do not repeat a submission to repair local status.
 
 A confirmed pre-`sbatch` failure has `started: false` and no scheduler ID.
+A pilot marked `failed` in this state cannot resume. Replaying it returns
+the same failure. A replacement requires a new sweep ID and fresh approval.
+Keep the original IDs for an interrupted local `extend` as described below.
 A rejection inside an allocation can also have `started: false` and incur
 charges. An uncertain reply requires recovery even if no ID was returned.
 Replaying an existing submission ID never relaunches it. Consider replacement
