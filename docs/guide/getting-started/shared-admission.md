@@ -36,10 +36,10 @@ metadata, parent access and available quota with the command. It cannot
 certify unseen bytes or reserve capacity.
 
 Check that the plan and validation agree on `plan_sha256`. Substitute
-that approved value for `PLAN` in both commands. Upload checks the files
-again, stages both sources and records the returned bindings. If interrupted,
-repeat the same upload. Submit rechecks the bytes and the command independently
-resolves every case before recording any attempts.
+that approved value for `PLAN` in both commands. After checking the files
+and approval, `upload` records the plan locally against the endpoint, owner
+and submission ID **before the first transfer**. A different plan under
+that ID gets `conflict` even while the first upload is in progress.
 
 ```bash
 particula-compute upload case/job.json --target shared-test --root "$ROOT" --plan-sha256 PLAN
@@ -47,15 +47,24 @@ particula-compute submit case/job.json --target shared-test --root "$ROOT" --pla
 particula-compute lookup --submission-id brownian-001 --target shared-test --root "$ROOT"
 ```
 
-The request digest covers the plan digest and exact artifact IDs. Keep the
-client and service databases together in `$ROOT/shared-test`. Both retain
-their mappings until the fixture store is removed manually. A lost reply
-can be recovered with `lookup`. The same request returns the original
-reservations. Once the client records an upload, it rejects a changed
-plan under that submission ID before transferring more files. After
-admission, the command independently checks the retained plan and artifact
-IDs at `begin`. Use a new submission ID and review a fresh plan for changed
-work.
+Keep the client and service databases together in `$ROOT/shared-test`.
+Both retain their mappings until the fixture store is removed manually.
+
+- **Interrupted upload** — Repeat `upload` with the original job, files,
+  root and plan digest. The client reuses published artifact IDs and resumes
+  partial transfers. Expiry of a partial transfer leaves the local plan
+  reservation in place. Only after every file is verified does the client
+  save all bindings and the request digest together. An unfinished upload
+  cannot be submitted and does not create a run for `lookup`.
+- **Lost submission reply** — Use `lookup` with the original submission ID.
+  Repeating the exact request also returns the original reservations.
+  The request digest covers the plan digest and exact artifact IDs. The
+  command checks those bindings during admission and again on later
+  `begin` calls.
+- **Changed work** — Use a fresh submission ID and review a new plan.
+
+On submission, the client rechecks the bytes and the command independently
+resolves every case before recording any new attempts.
 
 ## Inspect one attempt
 
@@ -70,10 +79,29 @@ particula-compute outputs --run-id RUN --attempt ATTEMPT --target shared-test --
 particula-compute fetch --run-id RUN --attempt ATTEMPT --only summary.json --target shared-test --root "$ROOT"
 ```
 
+Synthetic logs contain a fixed message. A short `--limit` returns its text
+tail, so the first visible word may be incomplete.
+
 The equivalent Python client uses `ComputeClient(root).request(operation,
 target="shared-test", **options)`. Use underscores for option names and
 a list for `only`. Neither surface accepts a profile, identity override,
 script, shell options, package installation, persistence or execution.
+
+## Recover from a refusal
+
+Read `error.code` in the v1 response. Keep the original root and submission
+ID when recovering the same work.
+
+| Code | Recovery |
+| --- | --- |
+| `invalid`, `unsupported` | Check the job schema, registered operations and target capabilities. Shared execution is unavailable. |
+| `stale_plan`, `conflict` | Restore the original approved inputs and digest. For changed work, plan under a new submission ID. |
+| `input_changed` | Verify the bytes, parent attempt, digest and status. A cancelled parent cannot supply a new analysis. |
+| `identity`, `denied` | Check the store, owner, attempt and required grants. Stop if they do not match. |
+| `not_found` | Check the ID and finish the original upload before submitting. Only admitted requests have run records. |
+| `expired` | Repeat the same upload to obtain a fresh handle for unfinished bytes. |
+| `quota` | Check the per-owner limits and workload estimates below. Let partial transfers expire or reduce the job and plan again. |
+| `local_io`, `unavailable` | Check local files, store access and attempt status. After restoring access, use `lookup` for an uncertain submission. |
 
 ## Test another registered workload
 
