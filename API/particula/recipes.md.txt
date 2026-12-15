@@ -479,7 +479,7 @@ Bin raw counts divided by air volume without running a simulation.
 missing histories or nonrepresentable radii or densities.
 - `OSError` — If the parent cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L287-L330)
 
 ## particula.recipes.run_simulation
 

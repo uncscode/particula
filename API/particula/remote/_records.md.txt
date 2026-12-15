@@ -26,6 +26,52 @@ VERSION = '1'
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L14-L14)
 
+## particula.remote._records.AdmissionError
+
+*class*
+
+```python
+class AdmissionError(ComputeError)
+```
+
+Bases: `particula.remote._records.ComputeError`
+
+Carry a committed reservation even when later publication fails.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L27-L47)
+
+### particula.remote._records.AdmissionError.reference
+
+*attribute* · *instance attribute*
+
+```python
+reference = {key: row[key] for key in ('submission_id', 'run_id', 'attempt', 'plan_sha256', 'request_sha256', 'sweep_id', 'case_id') if row[key] is not None}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L35-L47)
+
+### particula.remote._records.AdmissionError.code
+
+*attribute* · *instance attribute*
+
+```python
+code = code
+```
+
+Inherited from: `particula.remote._records.ComputeError`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L24-L24)
+
+### particula.remote._records.AdmissionError.__init__
+
+*method*
+
+```python
+def __init__(code: str, row: dict)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L30-L47)
+
 ## particula.remote._records.ComputeError
 
 *class*
@@ -70,7 +116,7 @@ def _probe(path: Path) -> os.stat_result | None
 
 Keep dangling links visible and propagate access and I/O failures.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L77-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L100-L105)
 
 ## particula.remote._records.digest
 
@@ -80,7 +126,7 @@ Keep dangling links visible and propagate access and I/O failures.
 def digest(value: object) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L53-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L76-L77)
 
 ## particula.remote._records.directory
 
@@ -90,7 +136,7 @@ def digest(value: object) -> str
 def directory(path: Path, *, code: str = 'invalid') -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L65-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L88-L97)
 
 ## particula.remote._records.exact
 
@@ -100,7 +146,7 @@ def directory(path: Path, *, code: str = 'invalid') -> Path
 def exact(value: dict, *fields: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L32-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L55-L59)
 
 ## particula.remote._records.fingerprint
 
@@ -110,7 +156,7 @@ def exact(value: dict, *fields: str) -> None
 def fingerprint(path: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L112-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L135-L140)
 
 ## particula.remote._records.has_run_marker
 
@@ -122,7 +168,7 @@ def has_run_marker(path: Path) -> bool
 
 Include damaged reservations without traversing links or junctions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L90-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L113-L125)
 
 ## particula.remote._records.name
 
@@ -134,7 +180,7 @@ def name(value: str) -> str
 
 Restrict local names to a single portable path component.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L39-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L62-L73)
 
 ## particula.remote._records.present
 
@@ -146,7 +192,7 @@ def present(path: Path) -> bool
 
 Test for a directory entry without following links or hiding errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L85-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L108-L110)
 
 ## particula.remote._records.read
 
@@ -156,7 +202,7 @@ Test for a directory entry without following links or hiding errors.
 def read(path: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L120-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L143-L153)
 
 ## particula.remote._records.regular
 
@@ -166,7 +212,7 @@ def read(path: Path) -> dict
 def regular(path: Path) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L57-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L80-L85)
 
 ## particula.remote._records.require
 
@@ -176,7 +222,7 @@ def regular(path: Path) -> Path
 def require(condition: bool, message: str, code: str = 'invalid') -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L27-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L50-L52)
 
 ## particula.remote._records.run_entries
 
@@ -188,7 +234,7 @@ def run_entries(root: Path) -> Iterator[Path]
 
 Scan a store without glob's suppression of directory read errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L105-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L128-L132)
 
 ## particula.remote._records.write
 
@@ -200,4 +246,4 @@ def write(path: Path, record: dict) -> None
 
 Publish a complete record in the destination filesystem.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L133-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L156-L168)

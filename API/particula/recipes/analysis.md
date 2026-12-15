@@ -151,6 +151,18 @@ Reject conflicting totals when the selected row also records them.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L249-L264)
 
+## particula.recipes.analysis._histogram_inputs
+
+*function*
+
+```python
+def _histogram_inputs(request, parent)
+```
+
+Validate the pinned archive and selected row before binning.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L284)
+
 ## particula.recipes.analysis._parent
 
 *function*
@@ -232,4 +244,4 @@ Bin raw counts divided by air volume without running a simulation.
 missing histories or nonrepresentable radii or densities.
 - `OSError` — If the parent cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L287-L330)

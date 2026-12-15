@@ -144,6 +144,36 @@ def _metadata(run: dict, initial: Recorder) -> dict
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L68-L89)
 
+## particula.remote._evidence._verify_histogram
+
+*function*
+
+```python
+def _verify_histogram(run, attempt)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L299-L314)
+
+## particula.remote._evidence._water_inventory
+
+*function*
+
+```python
+def _water_inventory(run, arrays)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L196-L219)
+
+## particula.remote._evidence.config_water
+
+*function*
+
+```python
+def config_water(run: dict) -> bool
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L188-L193)
+
 ## particula.remote._evidence.copy_record
 
 *function*
@@ -154,7 +184,7 @@ def copy_record(run: dict, manifest_data: dict, *, fetched: bool) -> dict
 
 Derive expected local locations from verified outputs and attempt IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L276-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L361-L376)
 
 ## particula.remote._evidence.descriptor
 
@@ -166,7 +196,7 @@ def descriptor(run: dict, filename: str) -> dict
 
 Derive trusted metadata from the declared output, never the wire.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L184-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L222-L244)
 
 ## particula.remote._evidence.identifiers
 
@@ -188,7 +218,7 @@ def manifest(run: dict, work: Path) -> dict
 
 Build from declared names, never from untrusted manifest entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L207-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L247-L262)
 
 ## particula.remote._evidence.receipt
 
@@ -198,7 +228,19 @@ Build from declared names, never from untrusted manifest entries.
 def receipt(run: dict, attempt: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L225-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L265-L268)
+
+## particula.remote._evidence.receipt_for_manifest
+
+*function*
+
+```python
+def receipt_for_manifest(run: dict, manifest_sha256: str) -> dict
+```
+
+Build the exact receipt for a verified manifest before publication.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L271-L296)
 
 ## particula.remote._evidence.record_copies
 
@@ -210,7 +252,7 @@ def record_copies(run: dict, path: Path, manifest_data: dict, *, fetched: bool) 
 
 Keep a complete snapshot of observed local locations by hash.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L294-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L379-L385)
 
 ## particula.remote._evidence.summary
 
@@ -222,7 +264,7 @@ def summary(run: dict, work: Path) -> dict
 
 Check native v2 provenance, sampling, initial values and air volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L128-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L128-L185)
 
 ## particula.remote._evidence.verify
 
@@ -234,4 +276,16 @@ def verify(run: dict, attempt: Path) -> dict
 
 Recheck the closed outputs and every required success field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L240-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L331-L358)
+
+## particula.remote._evidence.verify_science
+
+*function*
+
+```python
+def verify_science(run: dict, attempt: Path) -> None
+```
+
+Check the history or derived product before certifying success.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L317-L328)

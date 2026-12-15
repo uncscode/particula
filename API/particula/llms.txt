@@ -218775,7 +218775,7 @@ Bin raw counts divided by air volume without running a simulation.
 missing histories or nonrepresentable radii or densities.
 - `OSError` — If the parent cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L287-L330)
 
 ## particula.recipes.run_simulation
 
@@ -219354,6 +219354,18 @@ Reject conflicting totals when the selected row also records them.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L249-L264)
 
+## particula.recipes.analysis._histogram_inputs
+
+*function*
+
+```python
+def _histogram_inputs(request, parent)
+```
+
+Validate the pinned archive and selected row before binning.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L284)
+
 ## particula.recipes.analysis._parent
 
 *function*
@@ -219435,7 +219447,7 @@ Bin raw counts divided by air volume without running a simulation.
 missing histories or nonrepresentable radii or densities.
 - `OSError` — If the parent cannot be read.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L267-L324)
+[View source](https://github.com/uncscode/particula/blob/main/particula/recipes/analysis.py#L287-L330)
 
 ---
 
@@ -220032,7 +220044,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L251-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L253-L387)
 
 ### particula.remote.ComputeClient._alias
 
@@ -220042,7 +220054,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L269-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L271)
 
 ### particula.remote.ComputeClient.root
 
@@ -220052,7 +220064,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L268-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L270-L270)
 
 ### particula.remote.ComputeClient.__init__
 
@@ -220073,7 +220085,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L258-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L260-L271)
 
 ### particula.remote.ComputeClient.request
 
@@ -220088,8 +220100,8 @@ Perform one operation synchronously.
 **Parameters**
 
 - `operation` (`str`) — See the supported list returned by 'capabilities'.
-- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh' or experimental 'colab'.
-- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names), overwrite (bool) and from_store (previously verified absolute directory). A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection.
+- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh', 'worker' (Linux) or experimental 'colab'.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names) and overwrite (bool). Foreground targets also accept from_store (previously verified absolute directory). Worker persist saves a verified copy, but worker fetch reads the original workspace and does not accept from_store. A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection. Worker operations use a pinned profile. Submit enqueues approved work. Run serve in a persistent foreground process or drain until idle. Use queue or runs to inspect reservations. Cancel, reconcile and resolve (with reason) require exact IDs. Retry requires the failed IDs, original approval, fresh submission_id and renewed script trust. For a worker matrix pass job to plan-sweep, then job and plan_sha256 to pilot. Inspect sweep by sweep_id. Extend with sweep_id, approved plan_sha256 and the reviewed successful pilot attempt.
 
 **Returns**
 
@@ -220097,10 +220109,13 @@ Perform one operation synchronously.
 - (`dict`) — error. A failed attempt or final status write error includes
 - (`dict`) — the reserved attempt reference.
 - (`dict`) — A rejection before reservation creates no attempt.
-- (`dict`) — Submit reports an error for an unknown attempt. Lookup and
-- (`dict`) — status remain available to inspect the reservation.
+- (`dict`) — Foreground submit reports an error for unknown attempts.
+- (`dict`) — Worker acceptance confirms queue admission only. On a worker
+- (`dict`) — publication error, result identifies the last confirmed
+- (`dict`) — reservation. Inspect lookup and sweep before resuming.
+- (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L273-L387)
 
 **Modules**
 
@@ -220112,14 +220127,20 @@ Perform one operation synchronously.
 - `particula.remote._colab_plan`
 - `particula.remote._colab_transfer`
 - `particula.remote._colab_worker`
+- `particula.remote._dispatcher`
+- `particula.remote._ensemble`
 - `particula.remote._evidence`
 - `particula.remote._local`
 - `particula.remote._plan`
+- `particula.remote._queue`
 - `particula.remote._records`
 - `particula.remote._results`
 - `particula.remote._runner`
 - `particula.remote._ssh`
 - `particula.remote._ssh_worker`
+- `particula.remote._supervisor`
+- `particula.remote._worker`
+- `particula.remote._worker_plan`
 - `particula.remote.client`
 
 ---
@@ -220164,7 +220185,7 @@ def main() -> int
 
 Print one v1 JSON response and return nonzero on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L118)
 
 ---
 
@@ -221416,6 +221437,346 @@ def _tail(stream: BinaryIO) -> str
 
 ---
 
+# particula.remote._dispatcher
+
+*module*
+
+Lease one dispatcher, fence launches and reconcile confirmed exits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L1-L1)
+
+## particula.remote._dispatcher._active
+
+*function*
+
+```python
+def _active(db)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L449-L452)
+
+## particula.remote._dispatcher._blocked
+
+*function*
+
+```python
+def _blocked(root, row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L464-L480)
+
+## particula.remote._dispatcher._check_intent
+
+*function*
+
+```python
+def _check_intent(path, row, device, receipt_sha256)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L147-L155)
+
+## particula.remote._dispatcher._clean_claim
+
+*function*
+
+```python
+def _clean_claim(row, path)
+```
+
+Registration must precede preparation, launch and every outcome.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L275-L299)
+
+## particula.remote._dispatcher._finish
+
+*function*
+
+```python
+def _finish(db, row, *, failure=None, code=None, device=None, receipt=None, audit=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L73-L110)
+
+## particula.remote._dispatcher._grant_consistent
+
+*function*
+
+```python
+def _grant_consistent(row, path)
+```
+
+Only a child released after group registration can observe a device.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L113-L117)
+
+## particula.remote._dispatcher._interrupted_success
+
+*function*
+
+```python
+def _interrupted_success(root, row, path)
+```
+
+Resume publication only from an independent, matching WAL binding.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L343-L374)
+
+## particula.remote._dispatcher._launch
+
+*function*
+
+```python
+def _launch(root, profile, row, fd)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L43-L62)
+
+## particula.remote._dispatcher._lock
+
+*function*
+
+```python
+def _lock(path: Path)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L25-L40)
+
+## particula.remote._dispatcher._proof
+
+*function*
+
+```python
+def _proof(root, row, *, recover_success=False)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L158-L251)
+
+## particula.remote._dispatcher._reap
+
+*function*
+
+```python
+def _reap(children)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L455-L461)
+
+## particula.remote._dispatcher._recover
+
+*function*
+
+```python
+def _recover(db, root, row, *, audit=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L438-L446)
+
+## particula.remote._dispatcher._resolve
+
+*function*
+
+```python
+def _resolve(db, root, profile, row, reason)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L377-L408)
+
+## particula.remote._dispatcher._restore_binding
+
+*function*
+
+```python
+def _restore_binding(db, root, row)
+```
+
+Restore a missing WAL pin from the supervisor's pre-commit proof.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L411-L435)
+
+## particula.remote._dispatcher._resume_claim
+
+*function*
+
+```python
+def _resume_claim(db, root, profile, row, fd, start, retire)
+```
+
+Retire or reuse an unregistered claim under its exclusive lease.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L302-L310)
+
+## particula.remote._dispatcher._step
+
+*function*
+
+```python
+def _step(db, root, profile, children, launched)
+```
+
+Reconcile current leases, then claim as much eligible work as fits.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L483-L505)
+
+## particula.remote._dispatcher._unknown
+
+*function*
+
+```python
+def _unknown(db, row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L65-L70)
+
+## particula.remote._dispatcher._vacant
+
+*function*
+
+```python
+def _vacant(row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L254-L272)
+
+## particula.remote._dispatcher._valid_failure
+
+*function*
+
+```python
+def _valid_failure(row, reason, code, device)
+```
+
+Match the combinations the supervisor can actually publish.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L120-L144)
+
+## particula.remote._dispatcher.dispatch
+
+*function*
+
+```python
+def dispatch(db, root, profile, *, serve=False)
+```
+
+Dispatch in the foreground until interrupted or blocked.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L508-L539)
+
+## particula.remote._dispatcher.reconcile
+
+*function*
+
+```python
+def reconcile(db, root, profile, row, *, start=False, retire=False, reason=None)
+```
+
+Only an exclusive launch owner can retire a claim or confirm exit.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_dispatcher.py#L313-L340)
+
+---
+
+# particula.remote._ensemble
+
+*module*
+
+Bound a scientific matrix before submitting any of its stable case IDs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L1-L1)
+
+## particula.remote._ensemble._child
+
+*function*
+
+```python
+def _child(job, case, root, profile, env, files)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L90-L120)
+
+## particula.remote._ensemble._expand
+
+*function*
+
+```python
+def _expand(job, matrix, aerosol, profile)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L42-L87)
+
+## particula.remote._ensemble._load
+
+*function*
+
+```python
+def _load(root, profile, sweep_id)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L165-L175)
+
+## particula.remote._ensemble._mapping
+
+*function*
+
+```python
+def _mapping(root, sweep_id)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L161-L162)
+
+## particula.remote._ensemble._preview
+
+*function*
+
+```python
+def _preview(job, root, profile, env, sweep, totals, files)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L123-L158)
+
+## particula.remote._ensemble._resolved
+
+*function*
+
+```python
+def _resolved(db, plan)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L178-L210)
+
+## particula.remote._ensemble._sources
+
+*function*
+
+```python
+def _sources(job, files, root)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L23-L39)
+
+## particula.remote._ensemble._submit
+
+*function*
+
+```python
+def _submit(db, root, profile, plan, sweep, files, op, args, reserve)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L213-L239)
+
+## particula.remote._ensemble.dispatch
+
+*function*
+
+```python
+def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict
+```
+
+Preview offline, submit the pilot or admit only outstanding cases.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L242-L277)
+
+---
+
 # particula.remote._evidence
 
 *module*
@@ -221562,6 +221923,36 @@ def _metadata(run: dict, initial: Recorder) -> dict
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L68-L89)
 
+## particula.remote._evidence._verify_histogram
+
+*function*
+
+```python
+def _verify_histogram(run, attempt)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L299-L314)
+
+## particula.remote._evidence._water_inventory
+
+*function*
+
+```python
+def _water_inventory(run, arrays)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L196-L219)
+
+## particula.remote._evidence.config_water
+
+*function*
+
+```python
+def config_water(run: dict) -> bool
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L188-L193)
+
 ## particula.remote._evidence.copy_record
 
 *function*
@@ -221572,7 +221963,7 @@ def copy_record(run: dict, manifest_data: dict, *, fetched: bool) -> dict
 
 Derive expected local locations from verified outputs and attempt IDs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L276-L291)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L361-L376)
 
 ## particula.remote._evidence.descriptor
 
@@ -221584,7 +221975,7 @@ def descriptor(run: dict, filename: str) -> dict
 
 Derive trusted metadata from the declared output, never the wire.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L184-L204)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L222-L244)
 
 ## particula.remote._evidence.identifiers
 
@@ -221606,7 +221997,7 @@ def manifest(run: dict, work: Path) -> dict
 
 Build from declared names, never from untrusted manifest entries.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L207-L222)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L247-L262)
 
 ## particula.remote._evidence.receipt
 
@@ -221616,7 +222007,19 @@ Build from declared names, never from untrusted manifest entries.
 def receipt(run: dict, attempt: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L225-L237)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L265-L268)
+
+## particula.remote._evidence.receipt_for_manifest
+
+*function*
+
+```python
+def receipt_for_manifest(run: dict, manifest_sha256: str) -> dict
+```
+
+Build the exact receipt for a verified manifest before publication.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L271-L296)
 
 ## particula.remote._evidence.record_copies
 
@@ -221628,7 +222031,7 @@ def record_copies(run: dict, path: Path, manifest_data: dict, *, fetched: bool) 
 
 Keep a complete snapshot of observed local locations by hash.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L294-L300)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L379-L385)
 
 ## particula.remote._evidence.summary
 
@@ -221640,7 +222043,7 @@ def summary(run: dict, work: Path) -> dict
 
 Check native v2 provenance, sampling, initial values and air volume.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L128-L181)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L128-L185)
 
 ## particula.remote._evidence.verify
 
@@ -221652,7 +222055,19 @@ def verify(run: dict, attempt: Path) -> dict
 
 Recheck the closed outputs and every required success field.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L240-L273)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L331-L358)
+
+## particula.remote._evidence.verify_science
+
+*function*
+
+```python
+def verify_science(run: dict, attempt: Path) -> None
+```
+
+Check the history or derived product before certifying success.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_evidence.py#L317-L328)
 
 ---
 
@@ -222175,10 +222590,10 @@ def _public(text: str) -> None
 *function*
 
 ```python
-def _recipe(job: dict, files: Path) -> dict
+def _recipe(job: dict, files: Path, *, operation: str | None = RECIPE_OPERATION) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L368-L397)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L368-L399)
 
 ## particula.remote._plan._recipe_error
 
@@ -222200,7 +222615,7 @@ Translate known resolver fields without echoing submitted content.
 def _script(job: dict, versions: dict | None = None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L400-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L402-L433)
 
 ## particula.remote._plan._validate
 
@@ -222210,7 +222625,7 @@ def _script(job: dict, versions: dict | None = None) -> dict
 def _validate(job: dict) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L434-L467)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L436-L469)
 
 ## particula.remote._plan._wheel_hash
 
@@ -222244,7 +222659,7 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]
 
 Check declared bytes independently of the current runtime.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L470-L495)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L472-L497)
 
 ## particula.remote._plan.check_store
 
@@ -222312,7 +222727,7 @@ def plan(job: dict, files: Path, root: Path) -> dict
 
 Resolve only explicitly bound files. Never invoke the submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L498-L516)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L500-L518)
 
 ## particula.remote._plan.resolve_store
 
@@ -222325,6 +222740,220 @@ def resolve_store(root: str | Path) -> Path
 Allow a new store without suppressing symlink loops or access errors.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L112-L130)
+
+---
+
+# particula.remote._queue
+
+*module*
+
+Private Linux worker ledger. Only short state transitions hold a writer.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L1-L1)
+
+## particula.remote._queue.ACTIVE
+
+*attribute* · *module attribute*
+
+```python
+ACTIVE = ('claimed', 'running', 'unknown')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L46-L46)
+
+## particula.remote._queue.TERMINAL
+
+*attribute* · *module attribute*
+
+```python
+TERMINAL = ('failed', 'cancelled', 'succeeded')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L45-L45)
+
+## particula.remote._queue._SCHEMA
+
+*attribute* · *module attribute*
+
+```python
+_SCHEMA = '\nCREATE TABLE IF NOT EXISTS config (id INTEGER PRIMARY KEY, policy TEXT);\nCREATE TABLE IF NOT EXISTS jobs (\n seq INTEGER PRIMARY KEY,\n endpoint TEXT NOT NULL, owner TEXT NOT NULL, submission_id TEXT NOT NULL,\n run_id TEXT NOT NULL, attempt TEXT UNIQUE NOT NULL, predecessor TEXT UNIQUE,\n scientific_sha256 TEXT NOT NULL, request_sha256 TEXT NOT NULL,\n plan_sha256 TEXT NOT NULL, case_id TEXT, sweep_id TEXT,\n cpus INTEGER, memory_mib INTEGER, walltime_s INTEGER, backend TEXT,\n state TEXT, submitted REAL, claimed REAL, finished REAL, heartbeat REAL,\n supervisor TEXT UNIQUE, boot TEXT, pid INTEGER, generation INTEGER,\n pgid INTEGER,\n gpu TEXT, device TEXT, cancel_requested REAL, exit_status INTEGER,\n failure TEXT, receipt_sha256 TEXT, resolution TEXT,\n UNIQUE(endpoint,owner,submission_id)\n);\nCREATE INDEX IF NOT EXISTS active ON jobs(state,seq);\nCREATE INDEX IF NOT EXISTS history ON jobs(run_id,seq);\n'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L26-L44)
+
+## particula.remote._queue._check_admission
+
+*function*
+
+```python
+def _check_admission(db, plan, key, previous)
+```
+
+Return a prior binding or validate eligibility against this snapshot.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L223-L260)
+
+## particula.remote._queue._filesystem
+
+*function*
+
+```python
+def _filesystem(path: Path) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L53-L71)
+
+## particula.remote._queue._store
+
+*function*
+
+```python
+def _store(root: Path, create: bool) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L113-L136)
+
+## particula.remote._queue._wal
+
+*function*
+
+```python
+def _wal(db, create)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L139-L158)
+
+## particula.remote._queue.admissions
+
+*function*
+
+```python
+def admissions()
+```
+
+Retain the last confirmed commit across publication and cleanup.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L320-L338)
+
+## particula.remote._queue.admit
+
+*function*
+
+```python
+def admit(db, plan: dict, *, key: str | None = None, previous: dict | None = None, verify_retry=None) -> dict
+```
+
+Reserve a key once. Each predecessor can have only one successor.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L263-L317)
+
+## particula.remote._queue.boot
+
+*function*
+
+```python
+def boot() -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L341-L342)
+
+## particula.remote._queue.cancel
+
+*function*
+
+```python
+def cancel(db, row: dict) -> dict
+```
+
+Linearize cancellation against claim and terminal publication.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L374-L387)
+
+## particula.remote._queue.claim
+
+*function*
+
+```python
+def claim(db, profile: dict) -> dict | None
+```
+
+Reserve CPU, memory and an optional physical UUID before any launch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L345-L371)
+
+## particula.remote._queue.connect
+
+*function*
+
+```python
+def connect(root: Path, profile: dict, *, create: bool = False)
+```
+
+Open the same WAL ledger for all clients. Never reset a busy store.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L161-L196)
+
+## particula.remote._queue.describe
+
+*function*
+
+```python
+def describe(db, row: dict, profile: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L390-L405)
+
+## particula.remote._queue.endpoint
+
+*function*
+
+```python
+def endpoint(root: Path) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L49-L50)
+
+## particula.remote._queue.get
+
+*function*
+
+```python
+def get(db, run_id: str, attempt: str) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L206-L212)
+
+## particula.remote._queue.lookup
+
+*function*
+
+```python
+def lookup(db, key: str) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L215-L220)
+
+## particula.remote._queue.policy
+
+*function*
+
+```python
+def policy(root: Path, path: Path) -> dict
+```
+
+Pin the actual endpoint, account and configured resource pool.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L74-L110)
+
+## particula.remote._queue.transaction
+
+*function*
+
+```python
+def transaction(db)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_queue.py#L199-L203)
 
 ---
 
@@ -222355,6 +222984,52 @@ VERSION = '1'
 ```
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L14-L14)
+
+## particula.remote._records.AdmissionError
+
+*class*
+
+```python
+class AdmissionError(ComputeError)
+```
+
+Bases: `particula.remote._records.ComputeError`
+
+Carry a committed reservation even when later publication fails.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L27-L47)
+
+### particula.remote._records.AdmissionError.reference
+
+*attribute* · *instance attribute*
+
+```python
+reference = {key: row[key] for key in ('submission_id', 'run_id', 'attempt', 'plan_sha256', 'request_sha256', 'sweep_id', 'case_id') if row[key] is not None}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L35-L47)
+
+### particula.remote._records.AdmissionError.code
+
+*attribute* · *instance attribute*
+
+```python
+code = code
+```
+
+Inherited from: `particula.remote._records.ComputeError`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L24-L24)
+
+### particula.remote._records.AdmissionError.__init__
+
+*method*
+
+```python
+def __init__(code: str, row: dict)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L30-L47)
 
 ## particula.remote._records.ComputeError
 
@@ -222400,7 +223075,7 @@ def _probe(path: Path) -> os.stat_result | None
 
 Keep dangling links visible and propagate access and I/O failures.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L77-L82)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L100-L105)
 
 ## particula.remote._records.digest
 
@@ -222410,7 +223085,7 @@ Keep dangling links visible and propagate access and I/O failures.
 def digest(value: object) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L53-L54)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L76-L77)
 
 ## particula.remote._records.directory
 
@@ -222420,7 +223095,7 @@ def digest(value: object) -> str
 def directory(path: Path, *, code: str = 'invalid') -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L65-L74)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L88-L97)
 
 ## particula.remote._records.exact
 
@@ -222430,7 +223105,7 @@ def directory(path: Path, *, code: str = 'invalid') -> Path
 def exact(value: dict, *fields: str) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L32-L36)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L55-L59)
 
 ## particula.remote._records.fingerprint
 
@@ -222440,7 +223115,7 @@ def exact(value: dict, *fields: str) -> None
 def fingerprint(path: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L112-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L135-L140)
 
 ## particula.remote._records.has_run_marker
 
@@ -222452,7 +223127,7 @@ def has_run_marker(path: Path) -> bool
 
 Include damaged reservations without traversing links or junctions.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L90-L102)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L113-L125)
 
 ## particula.remote._records.name
 
@@ -222464,7 +223139,7 @@ def name(value: str) -> str
 
 Restrict local names to a single portable path component.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L39-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L62-L73)
 
 ## particula.remote._records.present
 
@@ -222476,7 +223151,7 @@ def present(path: Path) -> bool
 
 Test for a directory entry without following links or hiding errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L85-L87)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L108-L110)
 
 ## particula.remote._records.read
 
@@ -222486,7 +223161,7 @@ Test for a directory entry without following links or hiding errors.
 def read(path: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L120-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L143-L153)
 
 ## particula.remote._records.regular
 
@@ -222496,7 +223171,7 @@ def read(path: Path) -> dict
 def regular(path: Path) -> Path
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L57-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L80-L85)
 
 ## particula.remote._records.require
 
@@ -222506,7 +223181,7 @@ def regular(path: Path) -> Path
 def require(condition: bool, message: str, code: str = 'invalid') -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L27-L29)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L50-L52)
 
 ## particula.remote._records.run_entries
 
@@ -222518,7 +223193,7 @@ def run_entries(root: Path) -> Iterator[Path]
 
 Scan a store without glob's suppression of directory read errors.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L105-L109)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L128-L132)
 
 ## particula.remote._records.write
 
@@ -222530,7 +223205,7 @@ def write(path: Path, record: dict) -> None
 
 Publish a complete record in the destination filesystem.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L133-L145)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L156-L168)
 
 ---
 
@@ -223187,11 +223862,649 @@ Bind a pre-start check failure to this exact reservation.
 
 ---
 
+# particula.remote._supervisor
+
+*module*
+
+Linux attempt supervisor and isolated workload entry point.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L1-L1)
+
+## particula.remote._supervisor.WORKER_ERRORS
+
+*attribute* · *module attribute*
+
+```python
+WORKER_ERRORS = frozenset({'capacity', 'conflict', 'environment', 'identity', 'input_changed', 'integrity', 'invalid', 'never_started', 'not_found', 'stale_plan', 'unavailable', 'unsupported', 'worker_io'})
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L33-L49)
+
+## particula.remote._supervisor._attempt
+
+*function*
+
+```python
+def _attempt(db, root, row, run, profile)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L425-L440)
+
+## particula.remote._supervisor._bind_success
+
+*function*
+
+```python
+def _bind_success(db, row, device, receipt_sha256, *, recovery=False)
+```
+
+Pin zero exit and the expected receipt while retaining all resources.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L210-L230)
+
+## particula.remote._supervisor._cuda_uuid
+
+*function*
+
+```python
+def _cuda_uuid(driver) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L132-L144)
+
+## particula.remote._supervisor._device
+
+*function*
+
+```python
+def _device(gpu: str) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L147-L155)
+
+## particula.remote._supervisor._launch_write
+
+*function*
+
+```python
+def _launch_write(db)
+```
+
+Bound writer acquisition without replaying a mutation or a grant.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L336-L358)
+
+## particula.remote._supervisor._monitor
+
+*function*
+
+```python
+def _monitor(db, row, path, pid)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L321-L333)
+
+## particula.remote._supervisor._observed
+
+*function*
+
+```python
+def _observed(path: Path, row: dict) -> str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L303-L318)
+
+## particula.remote._supervisor._parent
+
+*function*
+
+```python
+def _parent(db, root, run)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L418-L422)
+
+## particula.remote._supervisor._publish_success
+
+*function*
+
+```python
+def _publish_success(db, row, run, path, manifest, receipt)
+```
+
+Make the verified exit recoverable before publishing any receipt.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L257-L275)
+
+## particula.remote._supervisor._pulse
+
+*function*
+
+```python
+def _pulse(db, row: dict, device: str | None) -> bool
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L278-L300)
+
+## particula.remote._supervisor._release_child
+
+*function*
+
+```python
+def _release_child(db, row, child)
+```
+
+Commit the new process group before permitting any workload code.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L361-L380)
+
+## particula.remote._supervisor._work
+
+*function*
+
+```python
+def _work(db, row: dict, run: dict, work: Path) -> tuple[int, str | None]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L383-L415)
+
+## particula.remote._supervisor.alive
+
+*function*
+
+```python
+def alive(row: dict) -> bool
+```
+
+Match the session leader, boot, generation and launch token.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L63-L77)
+
+## particula.remote._supervisor.command
+
+*function*
+
+```python
+def command(action: str, *args: str) -> list[str]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L103-L119)
+
+## particula.remote._supervisor.empty
+
+*function*
+
+```python
+def empty(session: int, *, exclude: int | None = None) -> bool
+```
+
+Check visible session members, supplementing the kernel group check.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L80-L100)
+
+## particula.remote._supervisor.environment
+
+*function*
+
+```python
+def environment(row: dict) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L122-L129)
+
+## particula.remote._supervisor.execute
+
+*function*
+
+```python
+def execute(sha: str, gpu: str) -> None
+```
+
+Run only the pre-approved case inside a fresh process group.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L158-L194)
+
+## particula.remote._supervisor.exit_record
+
+*function*
+
+```python
+def exit_record(row, code, reason, device, receipt_sha256)
+```
+
+Bind a terminal record to one registered supervisor generation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L233-L245)
+
+## particula.remote._supervisor.prepare_success
+
+*function*
+
+```python
+def prepare_success(run: dict, path: Path) -> tuple[dict, dict]
+```
+
+Validate closed outputs and compute both canonical records in memory.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L197-L207)
+
+## particula.remote._supervisor.process
+
+*function*
+
+```python
+def process(pid: int) -> tuple[str, int, int] | None
+```
+
+Read state, session and kernel start ticks, even for unusual names.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L52-L60)
+
+## particula.remote._supervisor.success_intent
+
+*function*
+
+```python
+def success_intent(row, device, receipt_sha256)
+```
+
+Bind verified completion to this registration before waiting on WAL.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L248-L254)
+
+## particula.remote._supervisor.supervise
+
+*function*
+
+```python
+def supervise(base: str, run_id: str, attempt: str, token: str) -> None
+```
+
+Register under the inherited launch lock before spawning any work.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_supervisor.py#L443-L509)
+
+---
+
+# particula.remote._worker
+
+*module*
+
+Public operation adapter for one private, explicitly selected worker.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L1-L1)
+
+## particula.remote._worker._EXTRA
+
+*attribute* · *module attribute*
+
+```python
+_EXTRA = {'plan': _IDS, 'estimate': _IDS, 'submit': {'trust_script'}, 'retry': {'trust_script'}, 'logs': {'limit'}, 'fetch': {'only', 'overwrite'}, 'persist': {'only', 'expires_unix'}}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L39-L47)
+
+## particula.remote._worker._IDS
+
+*attribute* · *module attribute*
+
+```python
+_IDS = {'run_id', 'attempt'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L11-L11)
+
+## particula.remote._worker._REQUIRED
+
+*attribute* · *module attribute*
+
+```python
+_REQUIRED = {: _SWEEPS, 'capabilities': set(), 'operations': set(), 'plan': {'job'}, 'estimate': {'job'}, 'submit': {'job', 'plan_sha256'}, 'analyze': _IDS | {'job', 'plan_sha256'}, 'lookup': {'submission_id'}, 'runs': set(), 'queue': set(), 'drain': set(), 'serve': set(), 'retry': _IDS | {'submission_id', 'plan_sha256'}, 'resolve': _IDS | {'reason'}, 'persist': _IDS | {'to'}, : {op: _IDS for op in ('status', 'reconcile', 'cancel', 'outputs', 'fetch', 'logs')}}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L18-L38)
+
+## particula.remote._worker._SWEEPS
+
+*attribute* · *module attribute*
+
+```python
+_SWEEPS = {'plan-sweep': {'job'}, 'pilot': {'job', 'plan_sha256'}, 'extend': {'sweep_id', 'attempt', 'plan_sha256'}, 'sweep': {'sweep_id'}}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L12-L17)
+
+## particula.remote._worker._approval
+
+*function*
+
+```python
+def _approval(plan, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L74-L84)
+
+## particula.remote._worker._attempt
+
+*function*
+
+```python
+def _attempt(db, root, op, args, profile)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L135-L163)
+
+## particula.remote._worker._discovery
+
+*function*
+
+```python
+def _discovery(root, op, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L166-L201)
+
+## particula.remote._worker._inspect
+
+*function*
+
+```python
+def _inspect(db, root, row, op, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L111-L132)
+
+## particula.remote._worker._logs
+
+*function*
+
+```python
+def _logs(path, limit)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L87-L108)
+
+## particula.remote._worker._submit
+
+*function*
+
+```python
+def _submit(root, op, args, profile)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L50-L71)
+
+## particula.remote._worker.dispatch
+
+*function*
+
+```python
+def dispatch(base: Path, op: str, args: dict) -> dict
+```
+
+Plan offline, enqueue once or act on one exact worker attempt.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker.py#L204-L247)
+
+---
+
+# particula.remote._worker_plan
+
+*module*
+
+Worker approval, content-addressed staging and immutable run records.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L1-L1)
+
+## particula.remote._worker_plan._analysis_job
+
+*function*
+
+```python
+def _analysis_job(job: dict, parent: dict, root: Path) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L114-L155)
+
+## particula.remote._worker_plan._pinned
+
+*function*
+
+```python
+def _pinned(path: Path, reader: Callable[[Path], dict]) -> dict
+```
+
+Classify missing or malformed evidence while preserving I/O faults.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L37-L49)
+
+## particula.remote._worker_plan._plan_path
+
+*function*
+
+```python
+def _plan_path(root: Path, sha: str) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L33-L34)
+
+## particula.remote._worker_plan._sync
+
+*function*
+
+```python
+def _sync(path: Path) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L224-L229)
+
+## particula.remote._worker_plan._sync_file
+
+*function*
+
+```python
+def _sync_file(path: Path) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L232-L234)
+
+## particula.remote._worker_plan._verify_staged
+
+*function*
+
+```python
+def _verify_staged(path: Path, spec: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L305-L313)
+
+## particula.remote._worker_plan._workload
+
+*function*
+
+```python
+def _workload(job: dict, files: Path, root: Path, parent: dict | None) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L158-L180)
+
+## particula.remote._worker_plan.capacity
+
+*function*
+
+```python
+def capacity(resources: dict, profile: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L101-L111)
+
+## particula.remote._worker_plan.folder
+
+*function*
+
+```python
+def folder(root: Path, row: dict) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L29-L30)
+
+## particula.remote._worker_plan.immutable
+
+*function*
+
+```python
+def immutable(path: Path, data: dict) -> None
+```
+
+Install a complete record once, or compare to a concurrent winner.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L255-L278)
+
+## particula.remote._worker_plan.parent_binding
+
+*function*
+
+```python
+def parent_binding(db, root: Path, run_id: str, attempt: str) -> dict
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L87-L98)
+
+## particula.remote._worker_plan.prepare
+
+*function*
+
+```python
+def prepare(root: Path, row: dict, run: dict, profile: dict) -> Path
+```
+
+Recheck approval after copying and before invoking the interpreter.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L346-L370)
+
+## particula.remote._worker_plan.publish_run
+
+*function*
+
+```python
+def publish_run(root, plan, row)
+```
+
+Keep the case plan stable while attempts accumulate in the ledger.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L334-L343)
+
+## particula.remote._worker_plan.resolve
+
+*function*
+
+```python
+def resolve(job: dict, files: Path, root: Path, profile: dict, parent: dict | None = None, *, case: dict | None = None, environment: dict | None = None) -> dict
+```
+
+Resolve approved bytes and limits without starting or staging work.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L192-L221)
+
+## particula.remote._worker_plan.specs
+
+*function*
+
+```python
+def specs(job: dict) -> list[dict]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L183-L189)
+
+## particula.remote._worker_plan.stage
+
+*function*
+
+```python
+def stage(root: Path, files: Path, plan: dict) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L327-L331)
+
+## particula.remote._worker_plan.stage_file
+
+*function*
+
+```python
+def stage_file(root: Path, source: Path, spec: dict) -> Path
+```
+
+Reuse verified content while giving each child a private working copy.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L281-L302)
+
+## particula.remote._worker_plan.stored
+
+*function*
+
+```python
+def stored(root: Path, row: dict) -> dict
+```
+
+Authenticate all plan fields against the transactional reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L52-L70)
+
+## particula.remote._worker_plan.sync_attempt
+
+*function*
+
+```python
+def sync_attempt(path: Path) -> None
+```
+
+Persist the attempt entry and its ancestors through the worker root.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L249-L252)
+
+## particula.remote._worker_plan.sync_work
+
+*function*
+
+```python
+def sync_work(path: Path, run: dict) -> None
+```
+
+Flush child-written files and copied verification inputs bottom up.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L237-L246)
+
+## particula.remote._worker_plan.verify
+
+*function*
+
+```python
+def verify(root: Path, row: dict) -> dict
+```
+
+Verify outputs against a receipt independently pinned in the ledger.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L73-L84)
+
+## particula.remote._worker_plan.verify_retry
+
+*function*
+
+```python
+def verify_retry(db, root: Path, plan: dict) -> None
+```
+
+Recheck immutable inputs before consuming a new retry reservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_worker_plan.py#L316-L324)
+
+---
+
 # particula.remote.client
 
 *module*
 
-Shared Python and CLI operations for the private foreground targets.
+Shared Python and CLI operations for the private Compute targets.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L1-L1)
 
@@ -223203,7 +224516,7 @@ Shared Python and CLI operations for the private foreground targets.
 DEFAULT_ROOT = '.artifacts/remote-compute'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L23-L23)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L25-L25)
 
 ## particula.remote.client.RESERVED
 
@@ -223213,7 +224526,7 @@ DEFAULT_ROOT = '.artifacts/remote-compute'
 RESERVED = ('validate', 'upload', 'queue', 'sessions', 'cancel', 'retry', 'reconcile', 'release')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L39-L48)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L41-L50)
 
 ## particula.remote.client.SUPPORTED
 
@@ -223223,7 +224536,7 @@ RESERVED = ('validate', 'upload', 'queue', 'sessions', 'cancel', 'retry', 'recon
 SUPPORTED = {'capabilities': (), 'operations': (), 'plan': ('job'), 'estimate': ('job'), 'submit': ('job', 'plan_sha256'), 'lookup': ('submission_id'), 'runs': (), 'status': ('run_id', 'attempt'), 'logs': ('run_id', 'attempt'), 'outputs': ('run_id', 'attempt'), 'fetch': ('run_id', 'attempt'), 'analyze': ('job', 'run_id', 'attempt', 'plan_sha256'), 'persist': ('run_id', 'attempt', 'to')}
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L24-L38)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L26-L40)
 
 ## particula.remote.client.ComputeClient
 
@@ -223238,7 +224551,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L251-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L253-L387)
 
 ### particula.remote.client.ComputeClient._alias
 
@@ -223248,7 +224561,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L269-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L271)
 
 ### particula.remote.client.ComputeClient.root
 
@@ -223258,7 +224571,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L268-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L270-L270)
 
 ### particula.remote.client.ComputeClient.__init__
 
@@ -223279,7 +224592,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L258-L269)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L260-L271)
 
 ### particula.remote.client.ComputeClient.request
 
@@ -223294,8 +224607,8 @@ Perform one operation synchronously.
 **Parameters**
 
 - `operation` (`str`) — See the supported list returned by 'capabilities'.
-- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh' or experimental 'colab'.
-- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names), overwrite (bool) and from_store (previously verified absolute directory). A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection.
+- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh', 'worker' (Linux) or experimental 'colab'.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names) and overwrite (bool). Foreground targets also accept from_store (previously verified absolute directory). Worker persist saves a verified copy, but worker fetch reads the original workspace and does not accept from_store. A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection. Worker operations use a pinned profile. Submit enqueues approved work. Run serve in a persistent foreground process or drain until idle. Use queue or runs to inspect reservations. Cancel, reconcile and resolve (with reason) require exact IDs. Retry requires the failed IDs, original approval, fresh submission_id and renewed script trust. For a worker matrix pass job to plan-sweep, then job and plan_sha256 to pilot. Inspect sweep by sweep_id. Extend with sweep_id, approved plan_sha256 and the reviewed successful pilot attempt.
 
 **Returns**
 
@@ -223303,10 +224616,13 @@ Perform one operation synchronously.
 - (`dict`) — error. A failed attempt or final status write error includes
 - (`dict`) — the reserved attempt reference.
 - (`dict`) — A rejection before reservation creates no attempt.
-- (`dict`) — Submit reports an error for an unknown attempt. Lookup and
-- (`dict`) — status remain available to inspect the reservation.
+- (`dict`) — Foreground submit reports an error for unknown attempts.
+- (`dict`) — Worker acceptance confirms queue admission only. On a worker
+- (`dict`) — publication error, result identifies the last confirmed
+- (`dict`) — reservation. Inspect lookup and sweep before resuming.
+- (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L354)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L273-L387)
 
 ## particula.remote.client._capabilities
 
@@ -223316,7 +224632,7 @@ Perform one operation synchronously.
 def _capabilities() -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L51-L67)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L53-L69)
 
 ## particula.remote.client._colab_response
 
@@ -223326,7 +224642,7 @@ def _capabilities() -> dict
 def _colab_response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L169-L216)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L171-L218)
 
 ## particula.remote.client._dispatch
 
@@ -223336,7 +224652,7 @@ def _colab_response(operation: str, result: dict) -> dict
 def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L70-L121)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L72-L123)
 
 ## particula.remote.client._error
 
@@ -223346,7 +224662,7 @@ def _dispatch(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _error(operation: str, code: str, message: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L160-L166)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L162-L168)
 
 ## particula.remote.client._inspect
 
@@ -223356,7 +224672,7 @@ def _error(operation: str, code: str, message: str) -> dict
 def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L124-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L126-L159)
 
 ## particula.remote.client._response
 
@@ -223366,7 +224682,7 @@ def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L219-L248)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L221-L250)
 
 ---
 

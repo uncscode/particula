@@ -38,4 +38,4 @@ def main() -> int
 
 Print one v1 JSON response and return nonzero on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L118)
