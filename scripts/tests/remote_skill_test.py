@@ -15,7 +15,12 @@ from particula.remote.tests.colab_test import (  # noqa: F401
     _events,
     provider,
 )
-from particula.remote.tests.conftest import client, recipe, spec  # noqa: F401
+from particula.remote.tests.conftest import (  # noqa: F401
+    client,
+    recipe,
+    script,
+    spec,
+)
 from particula.remote.tests.results_test import ssh_profile  # noqa: F401
 
 PLUGIN = Path(__file__).resolve().parents[2] / "plugins/particula-helper"
@@ -348,3 +353,131 @@ def test_worker_protocol(tmp_path, monkeypatch, capsys):
         assert main() == int(not expected["ok"])
         assert _snapshot(json.loads(capsys.readouterr().out)) == expected
     assert not (tmp_path / "store").exists()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Synthetic Slurm cluster")
+def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
+    """Replay the shipped handoff against an isolated scheduler."""
+    from particula.remote._records import read, write
+    from particula.remote.tests.ensemble_test import _matrix
+    from particula.remote.tests.slurm_test import Cluster
+
+    site = Cluster(tmp_path, monkeypatch)
+    job = _matrix(tmp_path)
+    request = read(job)
+    request["limits"].update(max_retries=0, max_cpu_seconds=120)
+    write(job, request)
+    values = {
+        "$ROOT": str(tmp_path / "store"),
+        "$PROFILE": str(site.profile),
+        "case/job.json": str(recipe),
+        "study/ensemble.json": str(job),
+        "$SUBMISSION": "brownian-001",
+        "$SWEEP": "water",
+    }
+    guide = (PLUGIN / "references/personal-slurm.md").read_text()
+    commands = [
+        shlex.split(line)
+        for line in guide.splitlines()
+        if line.startswith("particula-compute ")
+    ]
+
+    def call(op, error=None):
+        (cmd,) = [args for args in commands if args[1] == op]
+        monkeypatch.setattr(sys, "argv", [values.get(v, v) for v in cmd])
+        assert main() == int(error is not None)
+        response = json.loads(capsys.readouterr().out)
+        assert response["operation"] == op and response["schema_version"] == "1"
+        if error:
+            assert response["error"]["code"] == error
+        return response.get("result")
+
+    assert call("capabilities")["detached"]
+    assert "sweep" in call("operations")
+    plan = call("plan")
+    values["$PLAN"] = "stale"
+    call("submit", "stale_plan")
+    assert not site.calls
+    call("validate")
+    values["$PLAN"] = plan["plan_sha256"]
+    run = call("submit")
+    assert call("lookup") == run
+    values.update({"$RUN": run["run_id"], "$ATTEMPT": run["attempt"]})
+    assert call("status") == run
+    site.execute(run)
+    site.rows(run, history="COMPLETED")
+    assert call("reconcile")["state"] == "succeeded"
+    call("logs")
+    call("fetch")
+    assert call("outputs")["locations"][1]["downloaded"]
+    values["$SWEEP_PLAN"] = call("plan-sweep")["plan_sha256"]
+    pilot = call("pilot")["cases"][0]
+    values.update(
+        {
+            "$RUN": pilot["run_id"],
+            "$ATTEMPT": pilot["attempt"],
+            "$PILOT": pilot["attempt"],
+        }
+    )
+    site.execute(pilot)
+    site.rows(pilot, history="COMPLETED")
+    assert call("reconcile")["state"] == "succeeded"
+    task = call("extend")["cases"][1]
+    assert call("sweep")["cases"][1] == task
+    values.update(
+        {
+            "$RUN": task["run_id"],
+            "$ATTEMPT": task["attempt"],
+            "$JOB": task["scheduler_id"],
+        }
+    )
+    site.rows(task, "PENDING", job="410_0")
+    call("cancel")
+    assert site.commands("scancel")[-1][-1] == "410_0"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Synthetic Slurm cluster")
+def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
+    """Run the documented CPU check on synthetic, QC-masked APS bytes."""
+    pytest.importorskip("polars")
+    pytest.importorskip("jsonschema")
+    from particula.instruments.tests.arm_aerosol_test import _write
+    from particula.remote._records import fingerprint, read, write
+    from particula.remote.tests.slurm_test import Cluster, ids
+
+    source = tmp_path / "aps.nc"
+    _write(source, "aosaps.b1")
+    checksum = fingerprint(source)["sha256"]
+    guide = (
+        PLUGIN.parents[1] / "docs/guide/getting-started/slurm-compute.md"
+    ).read_text()
+    entry = tmp_path / "files/scale.py"
+    entry.write_text(guide.split("```python\n")[1].split("```")[0])
+    job = read(script)
+    job.update(
+        entry_point=spec(entry, "python"),
+        arguments=[str(source), checksum],
+        outputs=["aps-summary.json"],
+    )
+    write(script, job)
+    site = Cluster(tmp_path, monkeypatch)
+    run = site.submit(script)
+    site.execute(run)
+    site.rows(run, history="COMPLETED")
+    assert site.api("reconcile", **ids(run))["state"] == "succeeded"
+    site.api("fetch", **ids(run), only=["aps-summary.json"])
+    summary = (
+        tmp_path
+        / "store/slurm"
+        / run["run_id"]
+        / "copies"
+        / run["attempt"]
+        / "aps-summary.json"
+    )
+    evidence = json.loads(summary.read_bytes())
+    assert evidence["source_sha256"] == checksum
+    assert evidence["utc_us"] == [1704067200000000, 1704067260000000]
+    assert evidence["basis"] == "aerodynamic"
+    assert evidence["complete_scans"] == 1
+    assert evidence["mean_total_m3"] == 2e6
+    assert evidence["mean_bin_integral_m3"] == pytest.approx(2602059.9913279624)

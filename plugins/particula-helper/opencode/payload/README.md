@@ -60,7 +60,10 @@ up the submission ID without launching again. See the
 For a supervised Linux host, use the
 [worker procedure](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/personal-worker.md)
 to qualify the pilot and recover a bounded ensemble by case ID.
-SSH and Colab are experimental. Installing the plugin grants no access or
+On an existing cluster, follow the
+[Slurm procedure](https://github.com/uncscode/particula/blob/main/plugins/particula-helper/references/personal-slurm.md)
+to recover the exact job or task and check its receipt.
+SSH, Slurm and Colab are experimental. Installing the plugin grants no access or
 spending authority.
 
 ## Choose a science workflow
