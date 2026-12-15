@@ -205,9 +205,14 @@ when the batch and submission window can be verified. A fresh failure
 can rule out a cached success. Compute checks the task request and
 compares each readable record with its saved hash even when another file
 is missing. Earlier v1 attempts may lack a separate start hash. Compute
-can add it when a full worker reply passes verification. A changed pinned
-record, ambiguous match or conflicting job ID blocks reuse. Only a complete
-verified reply with matching accounting can repair a disputed result.
+can add it after verifying a full reply with a versioned start record.
+If a saved successful completion loses its inventory hash, restore the
+original record from a trusted backup. A fresh inventory cannot replace
+that hash, even with a matching receipt.
+
+A changed pinned record, ambiguous match or conflicting job ID blocks reuse.
+Only a complete verified reply with matching accounting can repair a
+disputed result.
 Cancellation still requires the original task directory and verified request.
 
 A scheduler failure can precede any worker outcome. An inventory or
@@ -324,12 +329,20 @@ Cases awaiting extension are `outstanding`. Reading `sweep` reports all
 cases without submitting work.
 
 A pilot marked `failed` with `started: false` and no job ID is terminal.
-It cannot resume. Replaying it returns the same failure. Investigate the
-cause and obtain fresh approval for a replacement plan with a new sweep ID.
+An extension is also terminal if it has at least one array task and
+**every** task after the pilot meets all three conditions. This can happen
+if staging fails or the profile changes before `sbatch`. Replaying the
+command returns the same failed attempts even after you fix the cause.
+To replace the sweep, obtain fresh approval for a new sweep ID, run and
+verify a new pilot, then request approval to extend it.
 
-If local array reservation was interrupted, inspect `sweep` first. After restoring
-the approved bytes and confirming permission, repeat the identical `extend`
-only to finish local reservations. Compute requires the saved batch,
+Keep the original IDs for interrupted, mixed or uncertain work. A missing
+job ID alone cannot rule out submission. If any task has a scheduler ID,
+preserve it and reconcile that attempt before considering further work.
+
+If local array reservation was interrupted, inspect `sweep` first. After
+restoring the approved bytes and confirming permission, repeat the identical
+`extend` only to finish local reservations. Compute requires the saved batch,
 pilot and attempt bindings and proof that staging has never begun. Once
 remote contact is possible, `extend` cannot stage or submit that array again.
 Keep the store intact and refer unresolved cases to the site operator.

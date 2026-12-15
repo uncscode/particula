@@ -237,17 +237,20 @@ def _slurm_response(operation: str, result: dict) -> dict:
         )
         if code:
             message = "Inspect sweep and reconcile the reserved attempts."
-            if (
-                operation == "pilot"
-                and cases[0]["state"] == "failed"
-                and cases[0].get("started") is False
-                and cases[0].get("job_id") is None
+            if submitted and all(
+                row["state"] == "failed"
+                and row.get("started") is False
+                and row.get("job_id") is None
+                for row in submitted
             ):
+                step = "pilot" if operation == "pilot" else "extension"
                 message = (
-                    "Inspect sweep. This failed pilot cannot resume. "
+                    f"Inspect sweep. This failed {step} cannot resume. "
                     "Verify the approved inputs and profile. A replacement "
                     "requires a new sweep ID and fresh approval."
                 )
+                if operation == "extend":
+                    message += " Run a new pilot before extending."
             elif code in ("stale_plan", "invalid", "identity", "conflict"):
                 message = (
                     "Inspect sweep. Restore and verify the approved inputs, "
