@@ -3,6 +3,7 @@
 import json
 import os
 import platform
+import shlex
 import shutil
 import sys
 from datetime import UTC, datetime
@@ -50,13 +51,13 @@ class Cluster:
         monkeypatch.setattr(
             pwd, "getpwuid", lambda _: SimpleNamespace(pw_name="fixture")
         )
+        self.transport = _ssh._call
         monkeypatch.setattr(_ssh, "_call", self.call)
-        for tool in ("sbatch", "squeue", "sacct", "scancel", "rsync"):
+        fixture = FIXTURES / "fake_slurm.py"
+        for tool in ("sbatch", "squeue", "sacct", "scancel", "rsync", "ssh"):
             path = tools / tool
-            path.write_text(
-                f"#!{sys.executable}\n"
-                + (FIXTURES / "fake_slurm.py").read_text()
-            )
+            command = shlex.join([sys.executable, "-I", str(fixture), tool])
+            path.write_text(f'#!/bin/sh\nexec {command} "$@"\n')
             path.chmod(0o700)
         template = self.site / "batch.sh"
         template.write_text("#!/bin/sh\nset -eu\n")
@@ -390,4 +391,92 @@ def test_array(cluster, tmp_path):
     assert cases[0]["manifest_sha256"] != cases[1]["manifest_sha256"]
     assert [c["case_id"] for c in cases] == [
         c["case_id"] for c in preview["cases"]
+    ]
+
+
+def test_detached_reply(cluster, recipe, monkeypatch):
+    """Losing SSH after sbatch returned must retain the original binding."""
+
+    def lost(argv, data=b"", timeout=0):
+        reply = cluster.call(argv, data, timeout)
+        if data and json.loads(data)["action"] == "submit":
+            raise ComputeError("transport", "lost")
+        return reply
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_call", lost)
+        run = cluster.submit(recipe, error="unknown")
+    assert run["job_id"] is None
+    api = cluster.api
+    key = ids(run)
+    assert api("reconcile", **key)["job_id"] == "410"
+    cluster.rows(run, "PENDING", job="411")
+    api("cancel", **key, job_id="410", error="identity")
+    cluster.rows(run, "RUNNING")
+    api(
+        "cancel",
+        run_id=run["run_id"],
+        attempt=None,
+        job_id="410",
+        error="invalid",
+    )
+    assert not cluster.commands("scancel")
+    assert len(cluster.commands("sbatch")) == 1
+
+
+def test_download_retry(cluster, recipe, monkeypatch):
+    """An interrupted transfer is recoverable without contacting sbatch."""
+    run = cluster.submit(recipe)
+    cluster.execute(run)
+    cluster.rows(run, history="COMPLETED")
+    key = ids(run)
+    api = cluster.api
+    assert api("reconcile", **key)["state"] == "succeeded"
+
+    def fail(run, filename, dest, *, upload):
+        assert filename == "summary.json" and not upload
+        dest.write_bytes(b"partial")
+        raise ComputeError("transport", "interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(_ssh, "_rsync", fail)
+        assert not api(
+            "fetch", **key, only=["summary.json"], error="transport"
+        )["verified"]
+    store = cluster.root / "durable"
+    store.mkdir()
+    api("persist", **key, to=store, only=["summary.json"])
+    calls = len(cluster.calls)
+    result = api("fetch", **key, from_store=store, only=["summary.json"])
+    assert (
+        result["verified"] == ["summary.json"] and len(cluster.calls) == calls
+    )
+    assert len(cluster.commands("sbatch")) == 1
+
+
+def test_late_failure(cluster, recipe):
+    """A queue success without accounting and a later failure stay distinct."""
+    run = cluster.submit(recipe)
+    cluster.execute(run)
+    key = ids(run)
+    cluster.rows(run, "COMPLETED")
+    assert cluster.api("reconcile", **key)["state"] == "unknown"
+    cluster.rows(run, history="FAILED")
+    result = cluster.api("reconcile", **key)
+    assert (
+        result["state"] == "unknown" and result["scheduler_state"] == "FAILED"
+    )
+    cluster.api("outputs", **key, error="unavailable")
+
+
+def test_transport(cluster, recipe, monkeypatch):
+    """Use separate SSH endpoint processes with no real programs on PATH."""
+    monkeypatch.setattr(_ssh, "_call", cluster.transport)
+    run = cluster.submit(recipe)
+    cluster.execute(run)
+    cluster.rows(run, history="COMPLETED")
+    key = ids(run)
+    assert cluster.api("reconcile", **key)["state"] == "succeeded"
+    assert cluster.api("fetch", **key, only=["summary.json"])["verified"] == [
+        "summary.json"
     ]
