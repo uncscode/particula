@@ -196,12 +196,23 @@ If the last status write was interrupted, offline `status` can verify a
 complete local set of pinned accounting, allocation and worker records.
 `reconcile` saves that result without polling again. If local records are
 temporarily unreadable, keep the outcome unknown. A `local_io` error or
-detail indicates a local access problem. Empty history, an unavailable
-query, a purged site directory or inaccessible site records leave the
-original accounting evidence intact. Restore access and check `status`
-again. Ambiguous rows, changed IDs, contradictory states or changed proof
-block reuse. With site access, `reconcile` can repair missing records from
-a verified matching terminal reply.
+detail indicates a local access problem. Restore access and check `status`
+again. Missing history and inaccessible site records alone leave the
+original accounting evidence intact.
+
+If a task directory was purged, `reconcile` still checks the scheduler
+when the batch and submission window can be verified. A fresh failure
+can rule out a cached success. Compute checks the task request and
+independently readable allocation, start, completion, inventory and receipt
+records even when another file is missing. A changed record, ambiguous
+match or conflicting job ID blocks reuse. Only a complete verified reply
+with matching accounting can repair a disputed result. Cancellation still
+requires the original task directory and verified request.
+
+A scheduler failure can precede any worker outcome. If the worker has
+recorded a completion or refusal, missing companion records keep the
+outcome unknown. Restore the evidence and reconcile again. A successful
+worker exit and failed accounting still disagree even with a full receipt.
 
 ```sh
 particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -270,8 +281,13 @@ masses and gas concentrations against the example bounds. Investigate
 disagreement before proceeding.
 
 With separate approval for the remaining cases, pass the successful pilot
-attempt as PILOT. Compute rechecks the saved inputs and submits a uniform
-[job array](https://slurm.schedmd.com/job_array.html) for the remainder.
+attempt as PILOT. Compute rechecks the saved case mapping and inputs for
+both submissions. Extension also verifies the exact successful pilot under
+the store lock before reserving tasks, before staging and immediately before
+submitting the [job array](https://slurm.schedmd.com/job_array.html).
+If the pilot receipt becomes unreadable after reservations are made, the
+report retains the pilot IDs and marks the pilot unknown. Restore and
+verify the evidence before proceeding.
 
 ```sh
 particula-compute extend --target slurm --root "$ROOT" --profile "$PROFILE" --sweep-id water --attempt "$PILOT" --plan-sha256 "$SWEEP_PLAN"
@@ -290,6 +306,7 @@ If approval checks fail after reservation, retain the original IDs and
 inspect `sweep` offline. For `stale_plan`, `invalid`, `identity` or `conflict`,
 restore and verify the approved inputs, profile and attempt bindings.
 A local write failure on one task can leave other tasks recorded as queued.
+Save the returned IDs even if the affected status file cannot be read.
 Check each task's `status_error` and reconcile each affected ID separately.
 Cases awaiting extension are `outstanding`. Reading `sweep` reports all
 cases without submitting work.
