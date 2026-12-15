@@ -74,6 +74,11 @@ def _request(run: dict) -> dict:
         **_evidence.identifiers(run),
         "job": run["job"],
         "versions": run["profile"]["versions"],
+        **(
+            {"slurm_site": digest(run["profile"])}
+            if run.get("target") == "slurm"
+            else {}
+        ),
         "scientific_sha256": run["scientific_sha256"],
         **({"parent": run["parent"]} if "parent" in run else {}),
     }
@@ -93,11 +98,15 @@ def _control(run: dict, action: str) -> dict:
     }
     if action != "validate":
         message["request"] = _request(run)
-    raw = _call(
-        [*_SSH, "--", profile["alias"], _COMMAND],
-        _json_bytes(message),
-        120 + (resources["walltime_s"] if action == "launch" else 0),
-    )
+    timeout = 120 + (resources["walltime_s"] if action == "launch" else 0)
+    return _exchange(profile["alias"], _COMMAND, message, timeout)
+
+
+def _exchange(
+    alias: str, command: str, message: dict, timeout: int = 120
+) -> dict:
+    """Bind the installed SSH endpoint's reply to the exact request."""
+    raw = _call([*_SSH, "--", alias, command], _json_bytes(message), timeout)
     try:
         require(len(raw) <= 1024**2, "Oversized SSH reply")
         reply = _json_load(raw)
@@ -114,6 +123,8 @@ def _control(run: dict, action: str) -> dict:
                     "unknown",
                     "conflict",
                     "provider",
+                    "missing_cli",
+                    "busy",
                     "input_changed",
                     "invalid",
                 ),
@@ -143,7 +154,9 @@ def _rsync(run: dict, filename: str, local: Path, *, upload: bool) -> None:
     _call(["rsync", "-e", " ".join(_SSH), "--", *paths], timeout=600)
 
 
-def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
+def _load(
+    root: Path, key: str, *, target: str = "ssh"
+) -> tuple[dict, dict, Path]:
     require(present(root / name(key)), "Unknown SSH run", "not_found")
     path = directory(root / key)
     run = read(path / "compute-run.json")
@@ -154,13 +167,14 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
     }
     require(
         run["identity"] == _plan.identity(root)
-        and run["target"] == "ssh"
+        and run["target"] == target
         and key == run["run_id"] == _local.run_id(run["job"]["submission_id"])
         and digest(terms) == run["plan_sha256"],
         "Changed SSH reservation",
         "identity",
     )
-    profile_terms(run["profile"])
+    if target == "ssh":
+        profile_terms(run["profile"])
     attempt = directory(directory(path / "attempts") / name(run["attempt"]))
     status = read(attempt / "status.json")
     require(
@@ -169,9 +183,14 @@ def _load(root: Path, key: str) -> tuple[dict, dict, Path]:
         "Changed SSH status",
         "identity",
     )
-    if status["state"] == "unknown" and status["phase"] in (
-        "running",
-        "complete",
+    if (
+        target == "ssh"
+        and status["state"] == "unknown"
+        and status["phase"]
+        in (
+            "running",
+            "complete",
+        )
     ):
         try:
             if present(attempt / "completion.json"):
@@ -510,10 +529,15 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
         if operation == "reconcile" and not inspect_outcome:
             _settle_cached(run, status, attempt)
         return status
+    return _products(run, status, attempt, operation, args, _control)
+
+
+def _products(run, status, attempt, operation, args, control):
+    """Retrieve only approved products after rechecking source evidence."""
     if operation == "logs":
         return _logs(run, status, attempt)
     manifest = _inventory(run, status, attempt)
-    source = "ssh_at_completion"
+    source = run["target"] + "_at_completion"
     if operation == "outputs":
         return {
             **manifest,
@@ -521,7 +545,7 @@ def _inspect(root: Path, operation: str, args: dict) -> dict:
         }
 
     def receive(filename: str, dest: Path) -> None:
-        evidence = _control(run, "fetch")
+        evidence = control(run, "fetch")
         require(
             digest(evidence.get("completion.json"))
             == status["completion_sha256"]

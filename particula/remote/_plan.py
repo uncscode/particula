@@ -497,10 +497,20 @@ def bundle(job: dict, files: Path, root: Path) -> list[dict]:
     return specs
 
 
-def plan(job: dict, files: Path, root: Path) -> dict:
+def plan(
+    job: dict,
+    files: Path,
+    root: Path,
+    *,
+    operation: str | None = RECIPE_OPERATION,
+) -> dict:
     """Resolve only explicitly bound files. Never invoke the submitted code."""
     specs = bundle(job, files, root)
-    workload = _recipe(job, files) if job["kind"] == "recipe" else _script(job)
+    workload = (
+        _recipe(job, files, operation=operation)
+        if job["kind"] == "recipe"
+        else _script(job)
+    )
     terms = {
         "schema_version": VERSION,
         "identity": identity(root),
