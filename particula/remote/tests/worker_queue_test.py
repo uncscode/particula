@@ -130,3 +130,93 @@ def test_transient_dispatch_contention(worker, monkeypatch):
             "quarantined": 0,
         }
     assert len(calls) == 2
+
+
+def test_durable_reuse(worker, script, monkeypatch):
+    """The second client must flush every visible link before committing."""
+    root, profile = worker
+    files = script.parent / "files"
+    plan = _worker_plan.resolve(read(script), files, root, profile)
+    with _queue.connect(root, profile, create=True) as db:
+        synced = []
+        sync = _worker_plan._sync
+
+        def record(path):
+            assert not db.in_transaction
+            sync(path)
+            synced.append(path)
+
+        # Model a publisher stopped after linking each fsynced file and
+        # before flushing its directories. All names are already visible.
+        monkeypatch.setattr(_worker_plan, "_sync", lambda path: None)
+        _worker_plan.stage(root, files, plan)
+        monkeypatch.setattr(_worker_plan, "_sync", record)
+        _worker_plan.stage(root, files, plan)
+        assert synced[-1] == root
+        assert {
+            root / "inputs",
+            root / "plans",
+            root / "plans" / plan["plan_sha256"],
+        } <= set(synced)
+        assert _queue.admit(db, plan)["state"] == "queued"
+
+
+def test_competing_retry(worker, script):
+    """Another writer can win during hashing without admitting two retries."""
+    root, profile = worker
+    files = script.parent / "files"
+    plan = _worker_plan.resolve(read(script), files, root, profile)
+    with _queue.connect(root, profile, create=True) as db:
+        _worker_plan.stage(root, files, plan)
+        previous = _queue.admit(db, plan)
+        db.execute("UPDATE jobs SET state='failed'")
+
+        def verify():
+            assert not db.in_transaction
+            _worker_plan.verify_retry(db, root, plan)
+            with _queue.connect(root, profile) as other:
+                _queue.admit(
+                    other,
+                    plan,
+                    key="first",
+                    previous=previous,
+                    verify_retry=lambda: _worker_plan.verify_retry(
+                        other, root, plan
+                    ),
+                )
+
+        with pytest.raises(ComputeError, match="last failed"):
+            _queue.admit(
+                db, plan, key="second", previous=previous, verify_retry=verify
+            )
+        assert _queue.lookup(db, "first")["predecessor"] == previous["attempt"]
+        assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 2
+
+
+def test_launch_locked(worker, monkeypatch):
+    """Retry a locked BEGIN, but never replay the transaction body."""
+    import sqlite3
+
+    from particula.remote import _supervisor
+
+    root, profile = worker
+    original = _queue.transaction
+    attempts = []
+
+    def collide(db):
+        attempts.append(None)
+        if len(attempts) == 1:
+            error = sqlite3.OperationalError()
+            error.sqlite_errorcode = sqlite3.SQLITE_LOCKED
+            raise error
+        return original(db)
+
+    monkeypatch.setattr(_queue, "transaction", collide)
+    with _queue.connect(root, profile, create=True) as db:
+        with pytest.raises(sqlite3.OperationalError, match="after begin"):
+            with _supervisor._launch_write(db) as acquired:
+                assert acquired and db.in_transaction
+                error = sqlite3.OperationalError("after begin")
+                error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+                raise error
+        assert len(attempts) == 2 and not db.in_transaction

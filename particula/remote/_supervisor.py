@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from uuid import UUID
@@ -21,9 +22,30 @@ from particula.remote._records import (
     digest,
     fingerprint,
     name,
+    present,
     read,
     require,
     write,
+)
+
+# Exceptions during preparation, execution monitoring or verification carry
+# neither a child status nor a device in the terminal record.
+WORKER_ERRORS = frozenset(
+    {
+        "capacity",
+        "conflict",
+        "environment",
+        "identity",
+        "input_changed",
+        "integrity",
+        "invalid",
+        "never_started",
+        "not_found",
+        "stale_plan",
+        "unavailable",
+        "unsupported",
+        "worker_io",
+    }
 )
 
 
@@ -209,8 +231,8 @@ def _pulse(db, row: dict, device: str | None) -> bool:
     return False
 
 
-def _observed(path: Path, run: dict, row: dict) -> str | None:
-    if not (path / "device.json").exists():
+def _observed(path: Path, row: dict) -> str | None:
+    if not present(path / "device.json"):
         return None
     record = read(path / "device.json")
     expected = "cuda:0" if row["gpu"] else "cpu"
@@ -218,7 +240,7 @@ def _observed(path: Path, run: dict, row: dict) -> str | None:
         record
         == {
             "schema_version": "1",
-            **_evidence.identifiers(run),
+            **_evidence.identifiers(row),
             "gpu": row["gpu"] or "",
             "device": expected,
         },
@@ -227,7 +249,7 @@ def _observed(path: Path, run: dict, row: dict) -> str | None:
     return expected
 
 
-def _monitor(db, row, run, path, pid):
+def _monitor(db, row, path, pid):
     deadline = time.monotonic() + row["walltime_s"]
     while True:
         # Hold the leader unreaped so its process-group ID cannot be reused.
@@ -236,14 +258,43 @@ def _monitor(db, row, run, path, pid):
             return "timeout"
         if done:
             return None
-        if _pulse(db, row, _observed(path, run, row)):
+        if _pulse(db, row, _observed(path, row)):
             return "cancelled"
         time.sleep(0.1)
 
 
+@contextmanager
+def _launch_write(db):
+    """Bound writer acquisition without replaying a mutation or a grant."""
+    deadline = time.monotonic() + 2
+    with ExitStack() as stack:
+        while True:
+            try:
+                stack.enter_context(_queue.transaction(db))
+                break
+            except sqlite3.OperationalError as error:
+                code = getattr(error, "sqlite_errorcode", 0) & 255
+                if db.in_transaction or code not in (
+                    sqlite3.SQLITE_BUSY,
+                    sqlite3.SQLITE_LOCKED,
+                ):
+                    raise
+                if time.monotonic() >= deadline:
+                    yield False
+                    return
+                time.sleep(0.05)
+        # An error during the update or commit is never an invitation to
+        # repeat it. Let the launch lease and durable ledger fence recovery.
+        yield True
+
+
 def _release_child(db, row, child):
     """Commit the new process group before permitting any workload code."""
-    with _queue.transaction(db):
+    with _launch_write(db) as acquired:
+        if not acquired:
+            # No transaction began and the pipe is still closed to work.
+            # _work kills and reaps this bootstrap before publication.
+            raise ComputeError("never_started", "Launch writer unavailable")
         changed = db.execute(
             """UPDATE jobs SET pgid=? WHERE attempt=? AND supervisor=?
             AND pid=? AND state='running' AND pgid IS NULL
@@ -277,7 +328,7 @@ def _work(db, row: dict, run: dict, work: Path) -> tuple[int, str | None]:
     ):
         try:
             reason = (
-                _monitor(db, row, run, path, child.pid)
+                _monitor(db, row, path, child.pid)
                 if _release_child(db, row, child)
                 else "cancelled"
             )
@@ -309,7 +360,7 @@ def _attempt(db, root, row, run, profile):
     if _pulse(db, row, None):
         return None, "cancelled", None
     code, reason = _work(db, row, run, work)
-    device = _observed(path, run, row)
+    device = _observed(path, row)
     if not reason and code == 0:
         require(device is not None, "Missing device evidence")
         if "parent" in run:
@@ -333,7 +384,11 @@ def supervise(base: str, run_id: str, attempt: str, token: str) -> None:
     if info is None or info[1] != pid:
         raise ComputeError("identity", "Missing supervisor session")
     with _queue.connect(root, profile) as db:
-        with _queue.transaction(db):
+        with _launch_write(db) as acquired:
+            if not acquired:
+                # The dispatcher can retire the unregistered claim once
+                # the inherited lease is free. No bootstrap exists yet.
+                return
             changed = db.execute(
                 """UPDATE jobs SET state='running',pid=?,
                 generation=?,heartbeat=? WHERE attempt=? AND run_id=?
@@ -362,7 +417,10 @@ def supervise(base: str, run_id: str, attempt: str, token: str) -> None:
         ) as error:
             code, device = None, None
             reason = (
-                error.code if isinstance(error, ComputeError) else "worker_io"
+                error.code
+                if isinstance(error, ComputeError)
+                and error.code in WORKER_ERRORS
+                else "worker_io"
             )
         require(empty(pid, exclude=pid), "Session still active")
         write(

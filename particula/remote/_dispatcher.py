@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -11,6 +12,7 @@ from particula.remote import _evidence, _queue, _supervisor
 from particula.remote import _worker_plan as plans
 from particula.remote._records import (
     directory,
+    exact,
     fingerprint,
     name,
     present,
@@ -79,9 +81,12 @@ def _finish(
             "conflict",
         )
         state = "failed" if failure else "succeeded"
-        # A request may arrive after success was durably published but
-        # before the dispatcher consumed it. Keep the timestamp for audit.
-        if failure and current["cancel_requested"]:
+        # A late request is audit evidence. Only an observed cancellation
+        # or a retired launch intent qualifies as cancelled.
+        if failure == "cancelled" or (
+            failure == "never_started"
+            and current["cancel_requested"] is not None
+        ):
             state = "cancelled"
         db.execute(
             """UPDATE jobs SET state=?,finished=?,failure=?,exit_status=?,
@@ -99,30 +104,77 @@ def _finish(
         )
 
 
+def _valid_failure(row, reason, code, device):
+    """Match the combinations the supervisor can actually publish."""
+    launched = row["pgid"] is not None
+    if reason == "never_started":
+        return not launched and code is None and device is None
+    if reason == "execution":
+        return launched and code is not None and code != 0
+    if reason == "timeout":
+        # The leader may finish naturally between the poll and killpg.
+        return launched and code is not None
+    if reason == "cancelled":
+        # Cancellation can also win before spawn or while the child waits
+        # for its grant. In either case no workload device was observed.
+        return row["cancel_requested"] is not None and (
+            (launched and code is not None) or (not launched and device is None)
+        )
+    return (
+        reason in _supervisor.WORKER_ERRORS and code is None and device is None
+    )
+
+
 def _proof(root, row):
     path = plans.folder(root, row)
     record = read(path / "exit.json")
+    keys = ("supervisor", "attempt", "pid", "generation", "boot")
+    exact(
+        record,
+        "schema_version",
+        *keys,
+        "failure",
+        "exit_status",
+        "device",
+        "receipt_sha256",
+    )
     require(
         all(
-            record[k] == row[k]
-            for k in ("supervisor", "attempt", "pid", "generation", "boot")
+            type(record[k]) is type(row[k]) and record[k] == row[k]
+            for k in keys
         ),
         "Unmatched supervisor exit",
         "integrity",
     )
     failure = record["failure"]
     code = record["exit_status"]
+    device = record["device"]
+    expected = "cuda:0" if row["gpu"] else "cpu"
     require(
-        (failure is None or isinstance(failure, str) and bool(failure))
-        and (code is None or type(code) is int),
+        (code is None or type(code) is int and -signal.NSIG < code <= 255)
+        and device in (None, expected),
         "Invalid worker exit",
         "integrity",
     )
-    receipt = None
-    if failure is None:
-        device = "cuda:0" if row["gpu"] else "cpu"
+    if code is not None:
         require(
-            record["exit_status"] == 0 and record["device"] == device,
+            device == _supervisor._observed(path, row),
+            "Contradictory device evidence",
+            "integrity",
+        )
+    receipt = None
+    if failure is not None:
+        require(
+            isinstance(failure, str)
+            and record["receipt_sha256"] is None
+            and not present(path / "receipt.json")
+            and _valid_failure(row, failure, code, device),
+            "Contradictory worker failure",
+            "integrity",
+        )
+    else:
+        require(
+            row["pgid"] is not None and code == 0 and device == expected,
             "Unexpected worker result",
             "integrity",
         )

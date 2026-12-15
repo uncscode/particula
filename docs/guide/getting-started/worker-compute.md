@@ -194,7 +194,9 @@ particula-compute extend --target worker --root "$ROOT" --profile "$PROFILE" --s
 An analysis gets its own plan and budget. Use the verified archive hash from
 the original pilot. A histogram requires raw particle counts, per-particle
 masses, air volume and a zero-based row within the recorded history.
-Planning and admission check these requirements against the verified parent.
+Every bin in the selected row must have positive mass and a representable
+positive radius. If the final row is dry, choose an earlier wet row.
+Planning and admission check the verified parent without rerunning physics.
 Review the parent IDs, row, edges and child plan before running the analysis.
 
 ```python
@@ -275,7 +277,7 @@ Use `--run-id RUN --attempt ATTEMPT` with each operation below.
 | `status` | Inspect queue, resources, supervisor, observed device, heartbeat and outcome. |
 | `logs --limit 4096` | Read a bounded, untrusted tail. Keep it private. |
 | `outputs` | Recheck the exact success receipt, scientific checks, manifest and hashes. |
-| `cancel` | Remove queued work or persist intent for the running supervisor. A verified success survives late cancellation and retains the request timestamp. Confirm terminal status. Files and machine remain. |
+| `cancel` | Remove queued work or persist intent for the running supervisor. A late request keeps its timestamp and preserves a verified success or failure. Confirm terminal status. Files and machine remain. |
 | `reconcile` | Match boot, process generation, session and launch identity. Verify exit and receipt. |
 | `resolve --reason observed-exit` | Operator only, after investigating unknown work. Records an audited failure only when exit evidence is absent and the worker can prove vacancy. |
 | `retry --submission-id NEW --plan-sha256 CASE_PLAN` | Retry only a failed predecessor with unchanged approved inputs and remaining budget. Use the case digest, separate from the matrix digest. |
@@ -283,11 +285,23 @@ Use `--run-id RUN --attempt ATTEMPT` with each operation below.
 A busy response can be retried after lookup. A stale heartbeat, missing
 response, lost supervisor or missing receipt cannot certify exit. Unknown
 work holds its reservations. If an exit record exists but it or any required
-evidence is unreadable or invalid, restore access and use `reconcile`.
+evidence is unreadable or contradictory, restore access to the original
+evidence and use `reconcile`. A failure record cannot override a receipt.
 Check the returned state before taking further action.
 
+A new retry checks the staged files against the approved sizes and hashes
+before reserving budget. If an input is missing or damaged, restore the exact
+approved bytes first. Repeating an accepted retry key returns the existing
+attempt. The worker checks inputs again at launch.
+
 The child waits for its process group ID (`pgid`) to commit before starting
-the workload. Recovery requires the launch lock and either a new boot or
+the workload. The supervisor waits briefly for a busy writer at registration
+and group recording. It retries only lock acquisition. If the wait expires
+before permission to run, the worker can record `never_started` after
+confirming vacancy. A cancel request on unknown work remains in the audit
+history. Operator resolution records a failure once absence is proven.
+
+Recovery requires the launch lock and either a new boot or
 an empty session with no surviving registered group. A reused group ID or
 an unreaped process can delay release. This guarantee requires descendants
 to stay in their original group. If a supervisor dies, inspect any surviving

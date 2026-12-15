@@ -612,3 +612,216 @@ def test_worker_persist(request_worker, script, tmp_path, client):
     ]
     copy = client.root / "worker" / key["run_id"] / "copies" / key["attempt"]
     assert (copy / "result.txt").read_bytes() == saved.read_bytes()
+
+
+def test_contradictory_exit(request_worker, client, script):
+    """Conflicting terminal fields cannot authorize a duplicate execution."""
+    api = request_worker
+    key, pid = _start(api, script, client)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+    path = plans.folder(client.root / "worker", key) / "exit.json"
+    proof = read(path)
+    assert proof["exit_status"] == 0 and proof["receipt_sha256"]
+    for changes in (
+        {"failure": "execution"},
+        {"failure": "timeout", "receipt_sha256": None},
+        {
+            "failure": "invalid",
+            "exit_status": None,
+            "receipt_sha256": None,
+            "device": None,
+        },
+        {"failure": None, "exit_status": False},
+    ):
+        write(path, {**proof, **changes})
+        assert api("reconcile", **key)["state"] == "unknown"
+        row = api("resolve", **key, reason="inspect")
+        assert row["state"] == "unknown" and row["resolution"] is None
+        api(
+            "retry",
+            **key,
+            submission_id="duplicate",
+            trust_script=True,
+            plan_sha256=row["plan_sha256"],
+            error="conflict",
+        )
+    write(path, proof)
+    assert api("reconcile", **key)["state"] == "succeeded"
+    assert len(api("runs")["attempts"]) == 1
+
+
+def test_late_cancel_failure(request_worker, client, script):
+    """A request after exit cannot turn a verified failure into cancellation."""
+    api = request_worker
+    change(script, "raise SystemExit(9)")
+    key, pid = _start(api, script, client)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+    path = plans.folder(client.root / "worker", key) / "exit.json"
+    proof = read(path)
+    assert proof["failure"] == "execution" and proof["exit_status"] == 9
+    timestamp = api("cancel", **key)["cancel_requested"]
+    row = api("reconcile", **key)
+    assert row["state"] == "failed" and row["cancel_requested"] == timestamp
+    assert row["exit_status"] == 9 and row["failure"] == "execution"
+    retry = api(
+        "retry",
+        **key,
+        submission_id="authorized",
+        trust_script=True,
+        plan_sha256=row["plan_sha256"],
+    )
+    assert retry["run_id"] == row["run_id"] and retry["state"] == "queued"
+
+
+def test_failure_domains(request_worker, client, script):
+    """Accept natural exit races only for a genuine timeout or cancellation."""
+    api = request_worker
+    change(script, "raise SystemExit(9)")
+    key, pid = _start(api, script, client)
+    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
+    root = client.root / "worker"
+    row = api("status", **key)
+    path = plans.folder(root, key) / "exit.json"
+    proof = read(path)
+    for changes in (
+        {"failure": "invented"},
+        {"failure": "cancelled"},
+        {"failure": "worker_io"},
+        {"exit_status": 0},
+        {"exit_status": -65},
+        {"exit_status": 256},
+        {"exit_status": None},
+        {"exit_status": True},
+        {"device": None},
+        {"device": "cuda:0"},
+        {"receipt_sha256": "a" * 64},
+    ):
+        write(path, {**proof, **changes})
+        with pytest.raises(ComputeError):
+            _dispatcher._proof(root, row)
+    for reason in ("timeout", "cancelled"):
+        write(path, {**proof, "failure": reason, "exit_status": 0})
+        current = row if reason == "timeout" else api("cancel", **key)
+        assert _dispatcher._proof(root, current)["failure"] == reason
+
+
+@pytest.mark.parametrize("phase", ["register", "group"])
+@pytest.mark.parametrize("mode", ["brief", "exhaust", "cancel"])
+def test_launch_contention(
+    request_worker, client, script, monkeypatch, phase, mode
+):
+    """A real WAL writer delays one launch transition, never the grant itself."""
+    api = request_worker
+    key = ids(submit(api, script))
+    root = client.root / "worker"
+    profile = read(script.parent / "worker.json")
+    original = _supervisor.command
+
+    def command(action, *args):
+        cmd = original(action, *args)
+        if action == "supervise":
+            injection = f"""
+from pathlib import Path
+import time
+root = Path(sys.argv[2])
+def pause():
+    (root / 'ready').touch()
+    until = time.monotonic() + 10
+    while not (root / 'proceed').exists():
+        if time.monotonic() >= until:
+            os._exit(42)
+        time.sleep(0.005)
+if '{phase}' == 'register':
+    original = _supervisor._queue.transaction
+    def register(*args, **kwargs):
+        _supervisor._queue.transaction = original
+        pause()
+        return original(*args, **kwargs)
+    _supervisor._queue.transaction = register
+else:
+    original = _supervisor._release_child
+    def release(*args):
+        pause()
+        return original(*args)
+    _supervisor._release_child = release
+"""
+            cmd[4] = cmd[4].replace(
+                "_supervisor.supervise(", injection + "_supervisor.supervise("
+            )
+        return cmd
+
+    monkeypatch.setattr(_supervisor, "command", command)
+    children, launched = set(), set()
+    with (
+        _queue.connect(root, profile) as db,
+        _dispatcher._lock(root / "dispatch.lock"),
+    ):
+        _dispatcher._step(db, root, profile, children, launched)
+        (pid,) = children
+        try:
+            _until(lambda: (root / "ready").exists())
+            if mode == "cancel":
+                api("cancel", **key)
+            with _queue.transaction(db):
+                start = time.monotonic()
+                (root / "proceed").touch()
+                if mode == "exhaust":
+                    _until(
+                        lambda: os.waitid(
+                            os.P_PID, pid, os.WEXITED | os.WNOWAIT | os.WNOHANG
+                        )
+                    )
+                    assert time.monotonic() - start < 6
+                else:
+                    time.sleep(0.55)
+        finally:
+            (root / "proceed").touch()
+            os.waitpid(pid, 0)
+        _dispatcher._step(db, root, profile, children, launched)
+    row = api("status", **key)
+    logs = api("logs", **key)["tail"]
+    if mode == "brief":
+        assert row["state"] == "succeeded" and row["pgid"], (row, logs)
+        assert logs.count("Scaled one value") == 1
+    else:
+        assert row["pgid"] is None and "Scaled one value" not in logs
+        if mode == "cancel":
+            assert row["state"] == "cancelled" and row["cancel_requested"]
+        else:
+            assert (
+                row["state"] == "failed" and row["failure"] == "never_started"
+            )
+            if phase == "group":
+                exit_record = read(plans.folder(root, key) / "exit.json")
+                assert exit_record["failure"] == "never_started"
+    assert len(api("runs")["attempts"]) == 1
+
+
+def test_cancel_unknown_resolution(request_worker, script, client):
+    """A cancellation request alone cannot establish how an orphan stopped."""
+    api = request_worker
+    change(script, 'import time; print("ready",flush=True); time.sleep(1.5)')
+    key, pid = _start(api, script, client)
+    try:
+        _until(lambda: "ready" in api("logs", **key)["tail"])
+        os.kill(pid, signal.SIGKILL)
+    finally:
+        os.waitpid(pid, 0)
+    assert api("reconcile", **key)["state"] == "unknown"
+    row = api("cancel", **key)
+    assert row["cancel_requested"]
+    retry = dict(
+        **key,
+        plan_sha256=row["plan_sha256"],
+        trust_script=True,
+        submission_id="after-audit",
+    )
+    api("retry", **retry, error="conflict")
+    _until(lambda: _group_gone(row["pgid"]))
+    result = api("resolve", **key, reason="observed-exit")
+    assert (
+        result["state"] == "failed" and result["failure"] == "operator_resolved"
+    )
+    assert result["cancel_requested"] == row["cancel_requested"]
+    assert result["resolution"]["reason"] == "observed-exit"
+    assert api("retry", **retry)["state"] == "queued"
