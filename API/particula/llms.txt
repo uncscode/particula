@@ -220044,7 +220044,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L253-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L306-L458)
 
 ### particula.remote.ComputeClient._alias
 
@@ -220054,7 +220054,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
 
 ### particula.remote.ComputeClient.root
 
@@ -220064,7 +220064,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L270-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L323-L323)
 
 ### particula.remote.ComputeClient.__init__
 
@@ -220085,7 +220085,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L260-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L313-L324)
 
 ### particula.remote.ComputeClient.request
 
@@ -220100,8 +220100,8 @@ Perform one operation synchronously.
 **Parameters**
 
 - `operation` (`str`) — See the supported list returned by 'capabilities'.
-- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh', 'worker' (Linux) or experimental 'colab'.
-- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names) and overwrite (bool). Foreground targets also accept from_store (previously verified absolute directory). Worker persist saves a verified copy, but worker fetch reads the original workspace and does not accept from_store. A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection. Worker operations use a pinned profile. Submit enqueues approved work. Run serve in a persistent foreground process or drain until idle. Use queue or runs to inspect reservations. Cancel, reconcile and resolve (with reason) require exact IDs. Retry requires the failed IDs, original approval, fresh submission_id and renewed script trust. For a worker matrix pass job to plan-sweep, then job and plan_sha256 to pilot. Inspect sweep by sweep_id. Extend with sweep_id, approved plan_sha256 and the reviewed successful pilot attempt.
+- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh', 'slurm', 'worker' (Linux) or experimental 'colab'.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names) and overwrite (bool). Foreground targets also accept from_store (previously verified absolute directory). Worker persist saves a verified copy, but worker fetch reads the original workspace and does not accept from_store. A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection. Worker operations use a pinned profile. Submit enqueues approved work. Run serve in a persistent foreground process or drain until idle. Use queue or runs to inspect reservations. Cancel, reconcile and resolve (with reason) require exact IDs. Retry requires the failed IDs, original approval, fresh submission_id and renewed script trust. For a worker matrix pass job to plan-sweep, then job and plan_sha256 to pilot. Inspect sweep by sweep_id. Extend with sweep_id, approved plan_sha256 and the reviewed successful pilot attempt. Slurm uses an approved profile for all operations except discovery. Submit once, then reconcile with run_id and attempt. Cancel also requires the exact job_id string (including the array index for a task). Slurm accepts the same plan-sweep, pilot, sweep and extend arguments as the worker. Set max_retries to zero. Extend submits one uniform recipe array. Runs lists only reservations matching the selected Slurm profile.
 
 **Returns**
 
@@ -220110,12 +220110,16 @@ Perform one operation synchronously.
 - (`dict`) — the reserved attempt reference.
 - (`dict`) — A rejection before reservation creates no attempt.
 - (`dict`) — Foreground submit reports an error for unknown attempts.
+- (`dict`) — Slurm status write errors preserve the attempt and any known
+- (`dict`) — scheduler ID. Check status_error and reconcile before proceeding.
+- (`dict`) — Failed or uncertain Slurm pilot and extend submissions return
+- (`dict`) — the full case report with their error. Read sweep offline.
 - (`dict`) — Worker acceptance confirms queue admission only. On a worker
 - (`dict`) — publication error, result identifies the last confirmed
 - (`dict`) — reservation. Inspect lookup and sweep before resuming.
 - (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L273-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L326-L458)
 
 **Modules**
 
@@ -220136,6 +220140,10 @@ Perform one operation synchronously.
 - `particula.remote._records`
 - `particula.remote._results`
 - `particula.remote._runner`
+- `particula.remote._slurm`
+- `particula.remote._slurm_scheduler`
+- `particula.remote._slurm_site`
+- `particula.remote._slurm_sweep`
 - `particula.remote._ssh`
 - `particula.remote._ssh_worker`
 - `particula.remote._supervisor`
@@ -220185,7 +220193,7 @@ def main() -> int
 
 Print one v1 JSON response and return nonzero on failure.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/__main__.py#L23-L119)
 
 ---
 
@@ -220207,7 +220215,7 @@ def _reservation(original: dict, run: dict, source: Path) -> None
 
 Check local plan terms or the worker's original approved request.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L76-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L76-L117)
 
 ## particula.remote._analysis.bind
 
@@ -220243,7 +220251,7 @@ def check_parent(run: dict, attempt: Path, *, stage: bool = False, expected: str
 
 Check the original reservation, closed evidence and isolated snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L110-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L120-L170)
 
 ## particula.remote._analysis.remote_binding
 
@@ -221349,7 +221357,7 @@ One installed foreground supervisor on a private Linux Colab runtime.
 WORKER = 'particula.remote._colab_worker'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L149-L149)
 
 ## particula.remote._colab_worker.folder
 
@@ -221359,7 +221367,7 @@ WORKER = 'particula.remote._colab_worker'
 folder = Path(sys.argv[1])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L165-L165)
 
 ## particula.remote._colab_worker.staged
 
@@ -221369,7 +221377,7 @@ folder = Path(sys.argv[1])
 staged = _resolve(work.parent, sys.argv[2])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L154-L154)
 
 ## particula.remote._colab_worker.work
 
@@ -221379,7 +221387,7 @@ staged = _resolve(work.parent, sys.argv[2])
 work = Path.cwd()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L153-L153)
 
 ## particula.remote._colab_worker._execute
 
@@ -221389,7 +221397,7 @@ work = Path.cwd()
 def _execute(attempt: Path, expected: str, limit: float) -> tuple[int, bool, str | None]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L98-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L101-L146)
 
 ## particula.remote._colab_worker._resolve
 
@@ -221401,7 +221409,7 @@ def _resolve(attempt: Path, expected: str) -> dict
 
 Reconstruct the job from the transferred bytes and installed pins.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L17-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L17-L40)
 
 ## particula.remote._colab_worker._run_resolved
 
@@ -221413,7 +221421,7 @@ def _run_resolved(attempt: Path, expected: str, deadline: float, run: dict) -> i
 
 Start a verified attempt once and publish its completion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L54-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L57-L98)
 
 ## particula.remote._colab_worker._supervise
 
@@ -221423,7 +221431,7 @@ Start a verified attempt once and publish its completion.
 def _supervise(attempt: Path, expected: str, deadline: float) -> int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L49-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L52-L54)
 
 ## particula.remote._colab_worker._tail
 
@@ -221433,7 +221441,7 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int
 def _tail(stream: BinaryIO) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L40-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L43-L49)
 
 ---
 
@@ -221683,6 +221691,16 @@ Bound a scientific matrix before submitting any of its stable case IDs.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L1-L1)
 
+## particula.remote._ensemble._case_job
+
+*function*
+
+```python
+def _case_job(job, case, files)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L90-L112)
+
 ## particula.remote._ensemble._child
 
 *function*
@@ -221691,7 +221709,7 @@ Bound a scientific matrix before submitting any of its stable case IDs.
 def _child(job, case, root, profile, env, files)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L90-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L115-L125)
 
 ## particula.remote._ensemble._expand
 
@@ -221711,7 +221729,7 @@ def _expand(job, matrix, aerosol, profile)
 def _load(root, profile, sweep_id)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L165-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L170-L180)
 
 ## particula.remote._ensemble._mapping
 
@@ -221721,7 +221739,7 @@ def _load(root, profile, sweep_id)
 def _mapping(root, sweep_id)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L161-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L166-L167)
 
 ## particula.remote._ensemble._preview
 
@@ -221731,7 +221749,7 @@ def _mapping(root, sweep_id)
 def _preview(job, root, profile, env, sweep, totals, files)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L123-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L128-L163)
 
 ## particula.remote._ensemble._resolved
 
@@ -221741,7 +221759,7 @@ def _preview(job, root, profile, env, sweep, totals, files)
 def _resolved(db, plan)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L178-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L183-L215)
 
 ## particula.remote._ensemble._sources
 
@@ -221761,7 +221779,7 @@ def _sources(job, files, root)
 def _submit(db, root, profile, plan, sweep, files, op, args, reserve)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L213-L239)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L218-L244)
 
 ## particula.remote._ensemble.dispatch
 
@@ -221773,7 +221791,7 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict
 
 Preview offline, submit the pilot or admit only outstanding cases.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L242-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L247-L282)
 
 ---
 
@@ -222722,12 +222740,12 @@ def pins() -> dict
 *function*
 
 ```python
-def plan(job: dict, files: Path, root: Path) -> dict
+def plan(job: dict, files: Path, root: Path, *, operation: str | None = RECIPE_OPERATION) -> dict
 ```
 
 Resolve only explicitly bound files. Never invoke the submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L500-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L500-L528)
 
 ## particula.remote._plan.resolve_store
 
@@ -223528,6 +223546,1014 @@ Recompute from staged bytes before invoking any workload.
 
 ---
 
+# particula.remote._slurm
+
+*module*
+
+Private Slurm jobs over SSH, with offline recovery by submission ID.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L1-L1)
+
+## particula.remote._slurm._COMMAND
+
+*attribute* · *module attribute*
+
+```python
+_COMMAND = 'python3 -I -B -m particula.remote._slurm_site'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L39-L39)
+
+## particula.remote._slurm._IDS
+
+*attribute* · *module attribute*
+
+```python
+_IDS = {'run_id', 'attempt'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L40-L40)
+
+## particula.remote._slurm._REQUIRED
+
+*attribute* · *module attribute*
+
+```python
+_REQUIRED = {: _SWEEPS, : {op: set(fields) - {'profile'} for (op, fields) in _ssh._SUPPORTED.items()}, 'cancel': _IDS | {'job_id'}}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L47-L51)
+
+## particula.remote._slurm._SWEEPS
+
+*attribute* · *module attribute*
+
+```python
+_SWEEPS = {'plan-sweep': {'job'}, 'pilot': {'job', 'plan_sha256'}, 'extend': {'sweep_id', 'attempt', 'plan_sha256'}, 'sweep': {'sweep_id'}}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L41-L46)
+
+## particula.remote._slurm._TERMINAL
+
+*attribute* · *module attribute*
+
+```python
+_TERMINAL = {'succeeded', 'failed', 'cancelled'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L52-L52)
+
+## particula.remote._slurm._batch
+
+*function*
+
+```python
+def _batch(root, plans, keys, pending, approval, journal)
+```
+
+Pin all attempts before publishing even the first array child.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L267-L314)
+
+## particula.remote._slurm._bind
+
+*function*
+
+```python
+def _bind(status, job)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L253-L264)
+
+## particula.remote._slurm._cached
+
+*function*
+
+```python
+def _cached(run, status, path)
+```
+
+Recover only a pinned terminal reply, without writing or polling.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L506-L532)
+
+## particula.remote._slurm._check_available
+
+*function*
+
+```python
+def _check_available(run, status, path, hashes)
+```
+
+Partial evidence can contradict a pin, never establish a new one.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L674-L711)
+
+## particula.remote._slurm._contact
+
+*function*
+
+```python
+def _contact(run, status, action, cancel=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L420-L431)
+
+## particula.remote._slurm._execution
+
+*function*
+
+```python
+def _execution(run, status, execution, *, rejected=False)
+```
+
+Validate the actual allocation, including when reopening local proof.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L434-L489)
+
+## particula.remote._slurm._finish
+
+*function*
+
+```python
+def _finish(run, status, path, reply)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L564-L636)
+
+## particula.remote._slurm._initial
+
+*function*
+
+```python
+def _initial(batch, index, run)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L182-L201)
+
+## particula.remote._slurm._inspect
+
+*function*
+
+```python
+def _inspect(root, profile, op, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L862-L899)
+
+## particula.remote._slurm._job
+
+*function*
+
+```python
+def _job(root, profile, op, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L902-L935)
+
+## particula.remote._slurm._load
+
+*function*
+
+```python
+def _load(root, profile, key, attempt=None)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L120-L179)
+
+## particula.remote._slurm._local_start_digest
+
+*function*
+
+```python
+def _local_start_digest(run, path, checksum)
+```
+
+Compare pre-release starts without publishing a speculative hash.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L657-L671)
+
+## particula.remote._slurm._observe
+
+*function*
+
+```python
+def _observe(run, status, path, reply)
+```
+
+Ignore expired history for pinned records, but honor fresh conflicts.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L714-L749)
+
+## particula.remote._slurm._outcome
+
+*function*
+
+```python
+def _outcome(status, succeeded)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L492-L503)
+
+## particula.remote._slurm._pending
+
+*function*
+
+```python
+def _pending(root, run)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L220-L221)
+
+## particula.remote._slurm._plan_job
+
+*function*
+
+```python
+def _plan_job(root, profile, job, files, code, **fields)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L61-L97)
+
+## particula.remote._slurm._progress
+
+*function*
+
+```python
+def _progress(run, status, reply)
+```
+
+Save non-execution outcomes without claiming a cancellation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L752-L790)
+
+## particula.remote._slurm._proposal
+
+*function*
+
+```python
+def _proposal(root, profile, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L100-L117)
+
+## particula.remote._slurm._publish
+
+*function*
+
+```python
+def _publish(status, path)
+```
+
+Retry only the local status write. Keep the authoritative reply.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L408-L417)
+
+## particula.remote._slurm._refresh
+
+*function*
+
+```python
+def _refresh(run, status, path, op, args)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L810-L859)
+
+## particula.remote._slurm._request_cancel
+
+*function*
+
+```python
+def _request_cancel(status, path, job_id)
+```
+
+Refuse stale caller IDs and locally known completions before contact.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L793-L807)
+
+## particula.remote._slurm._reserve
+
+*function*
+
+```python
+def _reserve(root, batch, index, run, files)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L204-L217)
+
+## particula.remote._slurm._send
+
+*function*
+
+```python
+def _send(profile, action, **fields)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L55-L58)
+
+## particula.remote._slurm._settle
+
+*function*
+
+```python
+def _settle(run, status, path)
+```
+
+Persist a recovered outcome before any optional log refresh.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L639-L650)
+
+## particula.remote._slurm._stage
+
+*function*
+
+```python
+def _stage(root, batch, requests, reservations, runs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L224-L250)
+
+## particula.remote._slurm._start_digest
+
+*function*
+
+```python
+def _start_digest(run, completion)
+```
+
+Derive the canonical start, including the timestamp's JSON encoding.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L535-L548)
+
+## particula.remote._slurm._submission_code
+
+*function*
+
+```python
+def _submission_code(error)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L402-L405)
+
+## particula.remote._slurm._submit
+
+*function*
+
+```python
+def _submit(root, plans, sources, recheck, *, approval=None)
+```
+
+Reserve every task under the store lock before any remote contact.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L317-L399)
+
+## particula.remote._slurm._valid_hash
+
+*function*
+
+```python
+def _valid_hash(value)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L653-L654)
+
+## particula.remote._slurm._verified_start
+
+*function*
+
+```python
+def _verified_start(run, status, start, completion)
+```
+
+Match the complete start to both the worker outcome and any prior pin.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L551-L561)
+
+## particula.remote._slurm.dispatch
+
+*function*
+
+```python
+def dispatch(base: Path, operation: str, args: dict) -> dict
+```
+
+Run one Slurm operation with a private, persistent client store.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm.py#L938-L1015)
+
+---
+
+# particula.remote._slurm_scheduler
+
+*module*
+
+Slurm CLI operations on the login host for one approved cluster.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L1-L1)
+
+## particula.remote._slurm_scheduler.STARTUP_FINALIZATION_S
+
+*attribute* · *module attribute*
+
+```python
+STARTUP_FINALIZATION_S = 60
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L37-L37)
+
+## particula.remote._slurm_scheduler._ACTIVE
+
+*attribute* · *module attribute*
+
+```python
+_ACTIVE = {'PENDING': 'queued', 'CONFIGURING': 'queued', 'RUNNING': 'running', 'COMPLETING': 'running', 'SUSPENDED': 'suspended'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L19-L25)
+
+## particula.remote._slurm_scheduler._FAILED
+
+*attribute* · *module attribute*
+
+```python
+_FAILED = {'FAILED', 'TIMEOUT', 'NODE_FAIL', 'PREEMPTED', 'OUT_OF_MEMORY', 'BOOT_FAIL', 'DEADLINE', 'REVOKED'}
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L26-L35)
+
+## particula.remote._slurm_scheduler._TIME
+
+*attribute* · *module attribute*
+
+```python
+_TIME = '%Y-%m-%dT%H:%M:%S'
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L36-L36)
+
+## particula.remote._slurm_scheduler._UnavailableError
+
+*class*
+
+```python
+class _UnavailableError(ComputeError)
+```
+
+Bases: `particula.remote._records.ComputeError`
+
+The scheduler command failed before returning usable rows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L40-L41)
+
+### particula.remote._slurm_scheduler._UnavailableError.code
+
+*attribute* · *instance attribute*
+
+```python
+code = code
+```
+
+Inherited from: `particula.remote._records.ComputeError`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L24-L24)
+
+### particula.remote._slurm_scheduler._UnavailableError.__init__
+
+*method*
+
+```python
+def __init__(code: str, message: str)
+```
+
+Inherited from: `particula.remote._records.ComputeError`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_records.py#L22-L24)
+
+## particula.remote._slurm_scheduler._command
+
+*function*
+
+```python
+def _command(tool: str, *args: str, script: bytes = b'') -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L44-L72)
+
+## particula.remote._slurm_scheduler._pin
+
+*function*
+
+```python
+def _pin(folder, batch, job)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L149-L159)
+
+## particula.remote._slurm_scheduler._query
+
+*function*
+
+```python
+def _query(batch, window, accounting)
+```
+
+Distinguish command unavailability from invalid or conflicting rows.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L236-L241)
+
+## particula.remote._slurm_scheduler._rows
+
+*function*
+
+```python
+def _rows(batch, window, accounting)
+```
+
+Query this cluster only, expanding arrays and excluding job steps.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L179-L233)
+
+## particula.remote._slurm_scheduler._scope
+
+*function*
+
+```python
+def _scope(profile: dict) -> str
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L75-L76)
+
+## particula.remote._slurm_scheduler._state
+
+*function*
+
+```python
+def _state(active, final)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L244-L255)
+
+## particula.remote._slurm_scheduler.accepted
+
+*function*
+
+```python
+def accepted(folder: Path, batch: dict) -> str | None
+```
+
+Read an original scheduler acknowledgement even during accounting lag.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L162-L176)
+
+## particula.remote._slurm_scheduler.allocation_minutes
+
+*function*
+
+```python
+def allocation_minutes(resources: dict, profile: dict) -> int
+```
+
+Round the child limit plus a single shared overhead allowance.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L79-L89)
+
+## particula.remote._slurm_scheduler.batch_minutes
+
+*function*
+
+```python
+def batch_minutes(batch: dict) -> int
+```
+
+Recheck the approved duration against the installed site cap.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L92-L101)
+
+## particula.remote._slurm_scheduler.inspect
+
+*function*
+
+```python
+def inspect(folder: Path, batch: dict, task: int, known: str | None, cancel: str | None) -> dict
+```
+
+Never infer success from disappearance or cancel a name alone.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L258-L344)
+
+## particula.remote._slurm_scheduler.submit
+
+*function*
+
+```python
+def submit(folder: Path, batch: dict, script: bytes) -> str
+```
+
+Claim the only submission window before entering sbatch.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_scheduler.py#L104-L146)
+
+---
+
+# particula.remote._slurm_site
+
+*module*
+
+Fixed installed SSH endpoint and one-shot Slurm batch entry point.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L1-L1)
+
+## particula.remote._slurm_site._LIMITS
+
+*attribute* · *module attribute*
+
+```python
+_LIMITS = ('cpus', 'memory_mib', 'walltime_s', 'max_tasks', 'accounting_grace_s')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L38-L44)
+
+## particula.remote._slurm_site._RESOURCE_FIELDS
+
+*attribute* · *module attribute*
+
+```python
+_RESOURCE_FIELDS = ('SLURM_JOB_NUM_NODES', 'SLURM_NTASKS', 'SLURM_CPUS_ON_NODE', 'SLURM_CPUS_PER_TASK', 'SLURM_MEM_PER_NODE')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L472-L478)
+
+## particula.remote._slurm_site._SITE
+
+*attribute* · *module attribute*
+
+```python
+_SITE = ('site', 'cluster', 'user', 'account', 'partition')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L37-L37)
+
+## particula.remote._slurm_site._SSH
+
+*attribute* · *module attribute*
+
+```python
+_SSH = ('schema_version', 'alias', 'host', 'directory', 'uid', 'versions')
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L36-L36)
+
+## particula.remote._slurm_site._allocation
+
+*function*
+
+```python
+def _allocation(batch, index, job)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L226-L227)
+
+## particula.remote._slurm_site._attempt
+
+*function*
+
+```python
+def _attempt(base, row, *, optional=False)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L149-L165)
+
+## particula.remote._slurm_site._available
+
+*function*
+
+```python
+def _available(path, row)
+```
+
+Hash readable siblings independently, including unexpected refusals.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L331-L366)
+
+## particula.remote._slurm_site._check_start
+
+*function*
+
+```python
+def _check_start(path, row, start, completion)
+```
+
+Check a partial start even for attempts without a saved start hash.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L300-L328)
+
+## particula.remote._slurm_site._device
+
+*function*
+
+```python
+def _device(profile: dict) -> str | None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L454-L469)
+
+## particula.remote._slurm_site._evidence_present
+
+*function*
+
+```python
+def _evidence_present(path)
+```
+
+Distinguish absent records from invalid bytes before reading a set.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L285-L297)
+
+## particula.remote._slurm_site._identity
+
+*function*
+
+```python
+def _identity(batch, profile)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L427-L451)
+
+## particula.remote._slurm_site._inspect
+
+*function*
+
+```python
+def _inspect(base, folder, batch, message)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L408-L424)
+
+## particula.remote._slurm_site._observe_task
+
+*function*
+
+```python
+def _observe_task(base, batch, index, result, pinned)
+```
+
+Missing task files cannot hide a fresh scheduler observation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L369-L405)
+
+## particula.remote._slurm_site._path
+
+*function*
+
+```python
+def _path(base, row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L140-L146)
+
+## particula.remote._slurm_site._preflight
+
+*function*
+
+```python
+def _preflight(base, profile, code, staged)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L114-L137)
+
+## particula.remote._slurm_site._prepare
+
+*function*
+
+```python
+def _prepare(base, batch, requests)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L168-L197)
+
+## particula.remote._slurm_site._records
+
+*function*
+
+```python
+def _records(path, batch, index, job, logs)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L230-L243)
+
+## particula.remote._slurm_site._resources
+
+*function*
+
+```python
+def _resources()
+```
+
+Capture scheduler counts, using null for missing or invalid fields.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L481-L487)
+
+## particula.remote._slurm_site._site
+
+*function*
+
+```python
+def _site(profile: dict, *, login: bool) -> Path
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L83-L97)
+
+## particula.remote._slurm_site._submit
+
+*function*
+
+```python
+def _submit(base, folder, batch)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L209-L223)
+
+## particula.remote._slurm_site._template
+
+*function*
+
+```python
+def _template(base, profile)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L100-L111)
+
+## particula.remote._slurm_site.dispatch
+
+*function*
+
+```python
+def dispatch(message: dict) -> dict
+```
+
+Check the login identity for every operation, including downloads.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L246-L282)
+
+## particula.remote._slurm_site.execute
+
+*function*
+
+```python
+def execute(folder: Path, checksum: str) -> int
+```
+
+Resolve the staged job inside the allocation, never on login.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L502-L562)
+
+## particula.remote._slurm_site.main
+
+*function*
+
+```python
+def main() -> None
+```
+
+Serve one bounded control request independently of the terminal.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L565-L582)
+
+## particula.remote._slurm_site.matches_resources
+
+*function*
+
+```python
+def matches_resources(values: object, limits: dict) -> bool
+```
+
+Check batch allocation and requests separately from host capacity.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L490-L499)
+
+## particula.remote._slurm_site.task
+
+*function*
+
+```python
+def task(request: dict) -> dict
+```
+
+Bind the array slot to a specific complete request.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L200-L206)
+
+## particula.remote._slurm_site.terms
+
+*function*
+
+```python
+def terms(profile: dict) -> dict
+```
+
+Accept an explicit operator profile with no implicit allocation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_site.py#L47-L80)
+
+---
+
+# particula.remote._slurm_sweep
+
+*module*
+
+Map a reviewed pilot and the remaining uniform recipe cases to Slurm.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L1-L1)
+
+## particula.remote._slurm_sweep._case
+
+*function*
+
+```python
+def _case(root, profile, row)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L118-L129)
+
+## particula.remote._slurm_sweep._check_pilot
+
+*function*
+
+```python
+def _check_pilot(root, plan, report)
+```
+
+Reopen the exact successful pilot, withholding stale success on error.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L212-L234)
+
+## particula.remote._slurm_sweep._preview
+
+*function*
+
+```python
+def _preview(root, profile, job, files, staging)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L21-L100)
+
+## particula.remote._slurm_sweep._report
+
+*function*
+
+```python
+def _report(root, plan)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L132-L137)
+
+## particula.remote._slurm_sweep._save
+
+*function*
+
+```python
+def _save(root, profile, plan, files)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L140-L159)
+
+## particula.remote._slurm_sweep._saved
+
+*function*
+
+```python
+def _saved(root, profile, key)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L103-L115)
+
+## particula.remote._slurm_sweep._submit_cases
+
+*function*
+
+```python
+def _submit_cases(root, plan, plans, sources, check_inputs, report, attempt)
+```
+
+Keep verified cases and publish new acknowledgements directly.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L237-L283)
+
+## particula.remote._slurm_sweep.dispatch
+
+*function*
+
+```python
+def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict
+```
+
+Review the full matrix and verify its pilot before extending.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_slurm_sweep.py#L162-L209)
+
+---
+
 # particula.remote._ssh
 
 *module*
@@ -223606,7 +224632,7 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None
 
 Commit only checked evidence, retaining the original completion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L271-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L290-L333)
 
 ## particula.remote._ssh._control
 
@@ -223616,7 +224642,19 @@ Commit only checked evidence, retaining the original completion.
 def _control(run: dict, action: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L82-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L87-L102)
+
+## particula.remote._ssh._exchange
+
+*function*
+
+```python
+def _exchange(alias: str, command: str, message: dict, timeout: int = 120) -> dict
+```
+
+Bind the installed SSH endpoint's reply to the exact request.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L105-L143)
 
 ## particula.remote._ssh._inspect
 
@@ -223626,7 +224664,7 @@ def _control(run: dict, action: str) -> dict
 def _inspect(root: Path, operation: str, args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L487-L538)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L506-L532)
 
 ## particula.remote._ssh._inventory
 
@@ -223636,17 +224674,17 @@ def _inspect(root: Path, operation: str, args: dict) -> dict
 def _inventory(run: dict, status: dict, attempt: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L217-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L236-L247)
 
 ## particula.remote._ssh._load
 
 *function*
 
 ```python
-def _load(root: Path, key: str) -> tuple[dict, dict, Path]
+def _load(root: Path, key: str, *, target: str = 'ssh') -> tuple[dict, dict, Path]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L146-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L157-L208)
 
 ## particula.remote._ssh._logs
 
@@ -223658,7 +224696,19 @@ def _logs(run: dict, status: dict, attempt: Path) -> dict
 
 Read verified local logs without inspecting the original host.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L469-L484)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L488-L503)
+
+## particula.remote._ssh._products
+
+*function*
+
+```python
+def _products(run, status, attempt, operation, args, control)
+```
+
+Retrieve only approved products after rechecking source evidence.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L535-L562)
 
 ## particula.remote._ssh._proposal
 
@@ -223668,7 +224718,7 @@ Read verified local logs without inspecting the original host.
 def _proposal(root: Path, args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L231-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L250-L287)
 
 ## particula.remote._ssh._remote
 
@@ -223678,7 +224728,7 @@ def _proposal(root: Path, args: dict) -> dict
 def _remote(run: dict) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L135-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L146-L148)
 
 ## particula.remote._ssh._request
 
@@ -223688,7 +224738,7 @@ def _remote(run: dict) -> str
 def _request(run: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L71-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L71-L84)
 
 ## particula.remote._ssh._rsync
 
@@ -223698,7 +224748,7 @@ def _request(run: dict) -> dict
 def _rsync(run: dict, filename: str, local: Path, *, upload: bool) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L140-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L151-L154)
 
 ## particula.remote._ssh._save_diagnostics
 
@@ -223710,7 +224760,7 @@ def _save_diagnostics(run: dict, status: dict, attempt: Path, records: dict | No
 
 Save optional logs from a reply or retry on explicit reconciliation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L406-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L425-L485)
 
 ## particula.remote._ssh._settle_cached
 
@@ -223722,7 +224772,7 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None
 
 Save the verified outcome before trying to recover missing logs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L399-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L418-L422)
 
 ## particula.remote._ssh._submit
 
@@ -223732,7 +224782,7 @@ Save the verified outcome before trying to recover missing logs.
 def _submit(root: Path, args: dict, proposal: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L317-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L336-L415)
 
 ## particula.remote._ssh._terminal
 
@@ -223744,7 +224794,7 @@ def _terminal(run: dict, status: dict, folder: Path) -> dict
 
 Validate a live or cached worker reply without changing the store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L192-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L211-L233)
 
 ## particula.remote._ssh.dispatch
 
@@ -223756,7 +224806,7 @@ def dispatch(root: Path, operation: str, args: dict, operations: list[str]) -> d
 
 Select the private target without provisioning or stopping any VM.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L541-L595)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L565-L619)
 
 ---
 
@@ -224551,7 +225601,7 @@ Plan, submit and inspect private jobs using versioned JSON responses.
 A store belongs to one local OS account and machine. Keep the store
 private and retain it for as long as submission recovery is needed.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L253-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L306-L458)
 
 ### particula.remote.client.ComputeClient._alias
 
@@ -224561,7 +225611,7 @@ private and retain it for as long as submission recovery is needed.
 _alias = _local.configured_alias(root, self.root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L271-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L324-L324)
 
 ### particula.remote.client.ComputeClient.root
 
@@ -224571,7 +225621,7 @@ _alias = _local.configured_alias(root, self.root)
 root = resolve_store(root)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L270-L270)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L323-L323)
 
 ### particula.remote.client.ComputeClient.__init__
 
@@ -224592,7 +225642,7 @@ Select a run store without creating it.
 - `OSError` — The store path cannot be resolved, for example
 because of a symlink loop or an ambiguous Windows store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L260-L271)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L313-L324)
 
 ### particula.remote.client.ComputeClient.request
 
@@ -224607,8 +225657,8 @@ Perform one operation synchronously.
 **Parameters**
 
 - `operation` (`str`) — See the supported list returned by 'capabilities'.
-- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh', 'worker' (Linux) or experimental 'colab'.
-- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names) and overwrite (bool). Foreground targets also accept from_store (previously verified absolute directory). Worker persist saves a verified copy, but worker fetch reads the original workspace and does not accept from_store. A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection. Worker operations use a pinned profile. Submit enqueues approved work. Run serve in a persistent foreground process or drain until idle. Use queue or runs to inspect reservations. Cancel, reconcile and resolve (with reason) require exact IDs. Retry requires the failed IDs, original approval, fresh submission_id and renewed script trust. For a worker matrix pass job to plan-sweep, then job and plan_sha256 to pilot. Inspect sweep by sweep_id. Extend with sweep_id, approved plan_sha256 and the reviewed successful pilot attempt.
+- `target` (`str`) (default: `'local'`) — Use 'local' (default), 'ssh', 'slurm', 'worker' (Linux) or experimental 'colab'.
+- `**options` (`object`) (default: `{}`) — Pass job (JSON path) for plan, estimate or submit. Submit also requires plan_sha256 and, for a reviewed private script, trust_script=True. Lookup takes submission_id. Status, logs, outputs and fetch take run_id and attempt. Local logs accept limit in bytes (1 to 65536, default 4096). Plan a child script with the parent run_id and attempt, then use analyze with the same options, plan_sha256 and trust_script=True. Remote jobs also take a profile path. Fetch accepts only (list of names) and overwrite (bool). Foreground targets also accept from_store (previously verified absolute directory). Worker persist saves a verified copy, but worker fetch reads the original workspace and does not accept from_store. A stored fetch verifies the archived product and writes a download without repairing the original work files. Persist requires to (a separate, operator-managed directory) and accepts only and optional expires_unix (UTC seconds). Colab job operations accept selective (bool) and optional keep_session. Validate and sessions contact the provider. Reconcile and release take run_id and attempt. Reconcile accepts confirm_gone after manual assignment inspection. Worker operations use a pinned profile. Submit enqueues approved work. Run serve in a persistent foreground process or drain until idle. Use queue or runs to inspect reservations. Cancel, reconcile and resolve (with reason) require exact IDs. Retry requires the failed IDs, original approval, fresh submission_id and renewed script trust. For a worker matrix pass job to plan-sweep, then job and plan_sha256 to pilot. Inspect sweep by sweep_id. Extend with sweep_id, approved plan_sha256 and the reviewed successful pilot attempt. Slurm uses an approved profile for all operations except discovery. Submit once, then reconcile with run_id and attempt. Cancel also requires the exact job_id string (including the array index for a task). Slurm accepts the same plan-sweep, pilot, sweep and extend arguments as the worker. Set max_retries to zero. Extend submits one uniform recipe array. Runs lists only reservations matching the selected Slurm profile.
 
 **Returns**
 
@@ -224617,12 +225667,16 @@ Perform one operation synchronously.
 - (`dict`) — the reserved attempt reference.
 - (`dict`) — A rejection before reservation creates no attempt.
 - (`dict`) — Foreground submit reports an error for unknown attempts.
+- (`dict`) — Slurm status write errors preserve the attempt and any known
+- (`dict`) — scheduler ID. Check status_error and reconcile before proceeding.
+- (`dict`) — Failed or uncertain Slurm pilot and extend submissions return
+- (`dict`) — the full case report with their error. Read sweep offline.
 - (`dict`) — Worker acceptance confirms queue admission only. On a worker
 - (`dict`) — publication error, result identifies the last confirmed
 - (`dict`) — reservation. Inspect lookup and sweep before resuming.
 - (`dict`) — Status remains available to inspect the reservation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L273-L387)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L326-L458)
 
 ## particula.remote.client._capabilities
 
@@ -224682,7 +225736,19 @@ def _inspect(root: Path, operation: str, args: dict, alias: str | None) -> dict
 def _response(operation: str, result: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L221-L250)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L274-L303)
+
+## particula.remote.client._slurm_response
+
+*function*
+
+```python
+def _slurm_response(operation: str, result: dict) -> dict
+```
+
+Report the requested submission outcome alongside the whole sweep.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/client.py#L221-L271)
 
 ---
 

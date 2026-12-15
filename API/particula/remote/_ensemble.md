@@ -6,6 +6,16 @@ Bound a scientific matrix before submitting any of its stable case IDs.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L1-L1)
 
+## particula.remote._ensemble._case_job
+
+*function*
+
+```python
+def _case_job(job, case, files)
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L90-L112)
+
 ## particula.remote._ensemble._child
 
 *function*
@@ -14,7 +24,7 @@ Bound a scientific matrix before submitting any of its stable case IDs.
 def _child(job, case, root, profile, env, files)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L90-L120)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L115-L125)
 
 ## particula.remote._ensemble._expand
 
@@ -34,7 +44,7 @@ def _expand(job, matrix, aerosol, profile)
 def _load(root, profile, sweep_id)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L165-L175)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L170-L180)
 
 ## particula.remote._ensemble._mapping
 
@@ -44,7 +54,7 @@ def _load(root, profile, sweep_id)
 def _mapping(root, sweep_id)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L161-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L166-L167)
 
 ## particula.remote._ensemble._preview
 
@@ -54,7 +64,7 @@ def _mapping(root, sweep_id)
 def _preview(job, root, profile, env, sweep, totals, files)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L123-L158)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L128-L163)
 
 ## particula.remote._ensemble._resolved
 
@@ -64,7 +74,7 @@ def _preview(job, root, profile, env, sweep, totals, files)
 def _resolved(db, plan)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L178-L210)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L183-L215)
 
 ## particula.remote._ensemble._sources
 
@@ -84,7 +94,7 @@ def _sources(job, files, root)
 def _submit(db, root, profile, plan, sweep, files, op, args, reserve)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L213-L239)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L218-L244)
 
 ## particula.remote._ensemble.dispatch
 
@@ -96,4 +106,4 @@ def dispatch(root: Path, profile: dict, op: str, args: dict) -> dict
 
 Preview offline, submit the pilot or admit only outstanding cases.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L242-L277)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ensemble.py#L247-L282)

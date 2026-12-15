@@ -14,7 +14,7 @@ One installed foreground supervisor on a private Linux Colab runtime.
 WORKER = 'particula.remote._colab_worker'
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L146-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L149-L149)
 
 ## particula.remote._colab_worker.folder
 
@@ -24,7 +24,7 @@ WORKER = 'particula.remote._colab_worker'
 folder = Path(sys.argv[1])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L162-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L165-L165)
 
 ## particula.remote._colab_worker.staged
 
@@ -34,7 +34,7 @@ folder = Path(sys.argv[1])
 staged = _resolve(work.parent, sys.argv[2])
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L151-L151)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L154-L154)
 
 ## particula.remote._colab_worker.work
 
@@ -44,7 +44,7 @@ staged = _resolve(work.parent, sys.argv[2])
 work = Path.cwd()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L150-L150)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L153-L153)
 
 ## particula.remote._colab_worker._execute
 
@@ -54,7 +54,7 @@ work = Path.cwd()
 def _execute(attempt: Path, expected: str, limit: float) -> tuple[int, bool, str | None]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L98-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L101-L146)
 
 ## particula.remote._colab_worker._resolve
 
@@ -66,7 +66,7 @@ def _resolve(attempt: Path, expected: str) -> dict
 
 Reconstruct the job from the transferred bytes and installed pins.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L17-L37)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L17-L40)
 
 ## particula.remote._colab_worker._run_resolved
 
@@ -78,7 +78,7 @@ def _run_resolved(attempt: Path, expected: str, deadline: float, run: dict) -> i
 
 Start a verified attempt once and publish its completion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L54-L95)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L57-L98)
 
 ## particula.remote._colab_worker._supervise
 
@@ -88,7 +88,7 @@ Start a verified attempt once and publish its completion.
 def _supervise(attempt: Path, expected: str, deadline: float) -> int
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L49-L51)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L52-L54)
 
 ## particula.remote._colab_worker._tail
 
@@ -98,4 +98,4 @@ def _supervise(attempt: Path, expected: str, deadline: float) -> int
 def _tail(stream: BinaryIO) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L40-L46)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_colab_worker.py#L43-L49)

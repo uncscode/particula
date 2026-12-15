@@ -16,7 +16,7 @@ def _reservation(original: dict, run: dict, source: Path) -> None
 
 Check local plan terms or the worker's original approved request.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L76-L107)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L76-L117)
 
 ## particula.remote._analysis.bind
 
@@ -52,7 +52,7 @@ def check_parent(run: dict, attempt: Path, *, stage: bool = False, expected: str
 
 Check the original reservation, closed evidence and isolated snapshot.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L110-L160)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_analysis.py#L120-L170)
 
 ## particula.remote._analysis.remote_binding
 

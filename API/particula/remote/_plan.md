@@ -307,12 +307,12 @@ def pins() -> dict
 *function*
 
 ```python
-def plan(job: dict, files: Path, root: Path) -> dict
+def plan(job: dict, files: Path, root: Path, *, operation: str | None = RECIPE_OPERATION) -> dict
 ```
 
 Resolve only explicitly bound files. Never invoke the submitted code.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L500-L518)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_plan.py#L500-L528)
 
 ## particula.remote._plan.resolve_store
 

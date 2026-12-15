@@ -76,7 +76,7 @@ def _complete(run: dict, status: dict, attempt: Path, records: dict) -> None
 
 Commit only checked evidence, retaining the original completion.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L271-L314)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L290-L333)
 
 ## particula.remote._ssh._control
 
@@ -86,7 +86,19 @@ Commit only checked evidence, retaining the original completion.
 def _control(run: dict, action: str) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L82-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L87-L102)
+
+## particula.remote._ssh._exchange
+
+*function*
+
+```python
+def _exchange(alias: str, command: str, message: dict, timeout: int = 120) -> dict
+```
+
+Bind the installed SSH endpoint's reply to the exact request.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L105-L143)
 
 ## particula.remote._ssh._inspect
 
@@ -96,7 +108,7 @@ def _control(run: dict, action: str) -> dict
 def _inspect(root: Path, operation: str, args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L487-L538)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L506-L532)
 
 ## particula.remote._ssh._inventory
 
@@ -106,17 +118,17 @@ def _inspect(root: Path, operation: str, args: dict) -> dict
 def _inventory(run: dict, status: dict, attempt: Path) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L217-L228)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L236-L247)
 
 ## particula.remote._ssh._load
 
 *function*
 
 ```python
-def _load(root: Path, key: str) -> tuple[dict, dict, Path]
+def _load(root: Path, key: str, *, target: str = 'ssh') -> tuple[dict, dict, Path]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L146-L189)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L157-L208)
 
 ## particula.remote._ssh._logs
 
@@ -128,7 +140,19 @@ def _logs(run: dict, status: dict, attempt: Path) -> dict
 
 Read verified local logs without inspecting the original host.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L469-L484)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L488-L503)
+
+## particula.remote._ssh._products
+
+*function*
+
+```python
+def _products(run, status, attempt, operation, args, control)
+```
+
+Retrieve only approved products after rechecking source evidence.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L535-L562)
 
 ## particula.remote._ssh._proposal
 
@@ -138,7 +162,7 @@ Read verified local logs without inspecting the original host.
 def _proposal(root: Path, args: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L231-L268)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L250-L287)
 
 ## particula.remote._ssh._remote
 
@@ -148,7 +172,7 @@ def _proposal(root: Path, args: dict) -> dict
 def _remote(run: dict) -> str
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L135-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L146-L148)
 
 ## particula.remote._ssh._request
 
@@ -158,7 +182,7 @@ def _remote(run: dict) -> str
 def _request(run: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L71-L79)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L71-L84)
 
 ## particula.remote._ssh._rsync
 
@@ -168,7 +192,7 @@ def _request(run: dict) -> dict
 def _rsync(run: dict, filename: str, local: Path, *, upload: bool) -> None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L140-L143)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L151-L154)
 
 ## particula.remote._ssh._save_diagnostics
 
@@ -180,7 +204,7 @@ def _save_diagnostics(run: dict, status: dict, attempt: Path, records: dict | No
 
 Save optional logs from a reply or retry on explicit reconciliation.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L406-L466)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L425-L485)
 
 ## particula.remote._ssh._settle_cached
 
@@ -192,7 +216,7 @@ def _settle_cached(run: dict, status: dict, attempt: Path) -> None
 
 Save the verified outcome before trying to recover missing logs.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L399-L403)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L418-L422)
 
 ## particula.remote._ssh._submit
 
@@ -202,7 +226,7 @@ Save the verified outcome before trying to recover missing logs.
 def _submit(root: Path, args: dict, proposal: dict) -> dict
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L317-L396)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L336-L415)
 
 ## particula.remote._ssh._terminal
 
@@ -214,7 +238,7 @@ def _terminal(run: dict, status: dict, folder: Path) -> dict
 
 Validate a live or cached worker reply without changing the store.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L192-L214)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L211-L233)
 
 ## particula.remote._ssh.dispatch
 
@@ -226,4 +250,4 @@ def dispatch(root: Path, operation: str, args: dict, operations: list[str]) -> d
 
 Select the private target without provisioning or stopping any VM.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L541-L595)
+[View source](https://github.com/uncscode/particula/blob/main/particula/remote/_ssh.py#L565-L619)
