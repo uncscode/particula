@@ -301,7 +301,7 @@ def _available(path):
         if not present(part):
             return {}
         directory(part)
-    hashes = {}
+    hashes: dict[str, str | None] = {}
     for key in (
         "allocation.json",
         "rejected.json",
@@ -315,6 +315,10 @@ def _available(path):
                 hashes[key] = digest(read(path / key))
         except OSError:
             continue
+        except (ValueError, RecursionError):
+            # Malformed evidence conflicts with a saved digest. A failed
+            # worker may also have left an unverified, partial receipt.
+            hashes[key] = None
     return hashes
 
 
@@ -331,10 +335,16 @@ def _observe_task(base, batch, index, result, pinned):
         path = _attempt(base, row, optional=True)
         if result["state"] not in ("completed", "failed"):
             return
-        # A scheduler can fail before a worker starts. Once the worker
-        # reports an outcome, wait for all of its required companions.
+        # The child can publish products before the worker records its
+        # final exit. Either file rules out a scheduler-only failure.
         if result["state"] == "failed" and not any(
-            present(path / key) for key in ("completion.json", "rejected.json")
+            present(path / key)
+            for key in (
+                "completion.json",
+                "rejected.json",
+                "outputs.json",
+                "receipt.json",
+            )
         ):
             return
         if not _evidence_present(path):

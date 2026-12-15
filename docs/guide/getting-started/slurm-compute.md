@@ -203,16 +203,23 @@ original accounting evidence intact.
 If a task directory was purged, `reconcile` still checks the scheduler
 when the batch and submission window can be verified. A fresh failure
 can rule out a cached success. Compute checks the task request and
-independently readable allocation, start, completion, inventory and receipt
-records even when another file is missing. A changed record, ambiguous
-match or conflicting job ID blocks reuse. Only a complete verified reply
-with matching accounting can repair a disputed result. Cancellation still
-requires the original task directory and verified request.
+compares each readable record with its saved hash even when another file
+is missing. Earlier v1 attempts may lack a separate start hash. Compute
+can add it when a full worker reply passes verification. A changed pinned
+record, ambiguous match or conflicting job ID blocks reuse. Only a complete
+verified reply with matching accounting can repair a disputed result.
+Cancellation still requires the original task directory and verified request.
 
-A scheduler failure can precede any worker outcome. If the worker has
-recorded a completion or refusal, missing companion records keep the
-outcome unknown. Restore the evidence and reconcile again. A successful
-worker exit and failed accounting still disagree even with a full receipt.
+A scheduler failure can precede any worker outcome. An inventory or
+receipt without a completion record indicates incomplete publication.
+The outcome stays unknown and products remain unavailable. Restore the
+evidence and reconcile again. A successful worker exit and failed
+accounting still disagree even with a full receipt.
+
+A child can write an inventory and receipt before final verification
+fails. If the verified worker completion records a nonzero exit and
+accounting confirms failure, report that failure. The preliminary
+receipt cannot authorize access to the products.
 
 ```sh
 particula-compute outputs --target slurm --root "$ROOT" --profile "$PROFILE" --run-id "$RUN" --attempt "$ATTEMPT"
