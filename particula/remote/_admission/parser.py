@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 
 from particula.recipes import expand_sweep, load_aerosol, resolve_simulation
 from particula.recipes._validation import _document, _integer, _keys
+from particula.recipes.analysis import _MAX_BYTES as _PARENT_BYTES
 from particula.recipes.analysis import _request
 from particula.recipes.simulation import _validate
 from particula.recipes.sweep import _apply_row
@@ -23,6 +24,15 @@ from particula.remote._admission.contract import (
 )
 from particula.remote._plan import _public
 from particula.remote._records import digest, require
+
+# Allow row buffers, stacked arrays, copies and serialization to overlap.
+_HISTORY_COPIES = 5
+# A parent is unavailable to the offline planner. Allow for the maximum
+# snapshot and decoder buffer (also covers the bounded read transient),
+# decoded history and 1 MiB of histogram workspace.
+_HISTOGRAM_BYTES = (
+    2 * _PARENT_BYTES + _HISTORY_COPIES * LIMITS["output_bytes"] + MIB
+)
 
 # Apply limits before importing Particula or consuming any submitted data.
 _BOOT = """
@@ -145,13 +155,17 @@ def _archive(data):
         require(offset == archive.start_dir, "Unexpected archive data")
 
 
-def _bounds(config, indices):
+def _check_process(config):
     process = config["processes"][0]
     require(
         process["operation"] in PROCESSES and process["version"] == "1",
         "Unsupported operation",
     )
-    steps = config["integration"]["steps"] * process["sub_steps"]
+
+
+def _bounds(config, indices):
+    _check_process(config)
+    steps = config["integration"]["steps"] * config["processes"][0]["sub_steps"]
     require(
         steps <= LIMITS["substeps"] and len(indices) + 1 <= LIMITS["rows"],
         "Case exceeds budget",
@@ -175,7 +189,10 @@ def _document_check(kind, data):
         "Invalid matrix",
     )
     _integer(source["root_seed"], "root_seed", 2**32 - 1, minimum=0)
-    _bounds(*_validate(deepcopy(source["base"])))
+    # Rows replace both integration settings. Validate the entire template
+    # but charge work and recorded rows only for the expanded cases.
+    base, _ = _validate(deepcopy(source["base"]))
+    _check_process(base)
     seen = set()
     for index, row in enumerate(rows):
         config, indices, case = _apply_row(source["base"], row, index)
@@ -198,9 +215,15 @@ def _case(data, case_id=None):
         "output_bytes": resolved.output_bytes,
         # Allow for state copies, retained history and 16 dense fp64 matrices.
         "memory_bytes": 8 * resolved.state_bytes
-        + 2 * resolved.output_bytes
+        + _HISTORY_COPIES * resolved.output_bytes
         + 128 * pairs,
     }
+
+
+def _check_aerosol(path, data):
+    _archive(data)
+    for gas in load_aerosol(path).gas.name:
+        _public(gas)
 
 
 def _parse(kind):
@@ -215,19 +238,17 @@ def _parse(kind):
                 "parent_sha256": request["parent_sha256"],
                 "time_row": request["time_row"],
                 "rows": len(request["radius_edges"]) - 1,
-                "memory_bytes": MIB,
+                "memory_bytes": _HISTOGRAM_BYTES,
                 "output_bytes": len(request["radius_edges"]) * 16,
             }
         ]
     if kind == "aerosol":
-        _archive(data)
-        for gas in load_aerosol("source").gas.name:
-            _public(gas)
+        _check_aerosol("source", data)
         return []
     _document_check(kind, data)
     if not Path("input").exists():
         return []
-    _archive(Path("input").read_bytes())
+    _check_aerosol("input", Path("input").read_bytes())
     if kind == "simulation":
         return [_case(data)]
     sweep = expand_sweep(
@@ -244,6 +265,11 @@ def estimate(job, content):
     cases = inspect_bytes(
         job["recipe"]["type"], content["recipe"], content.get("aerosol")
     )
+    if job["kind"] == "analysis":
+        require(
+            cases[0]["parent_sha256"] == job["parent"]["sha256"],
+            "Analysis parent digest differs from job",
+        )
     for key in ("substeps", "pair_steps", "rows", "output_bytes"):
         require(
             sum(case.get(key, 0) for case in cases) <= LIMITS[key],

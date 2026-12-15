@@ -131,7 +131,7 @@ def _upload(command, approval, role, data):
     return artifact["artifact_id"]
 
 
-def _reserve(path, approved, bindings=None):
+def _reserve(path, approved, bindings=None, *, allow_missing=False):
     """Persist the exact request before submit, independently of the service."""
     key = (approved["endpoint"], _OWNER, approved["job"]["submission_id"])
     with closing(sqlite3.connect(path)) as db, db:
@@ -153,6 +153,8 @@ def _reserve(path, approved, bindings=None):
                WHERE endpoint=? AND owner=? AND submission=?""",
             key,
         ).fetchone()
+        if row is None and allow_missing:
+            return None
         require(row is not None, "Upload approved inputs first", "not_found")
         saved = _json_load(row[0])
         require(
@@ -191,6 +193,9 @@ def _job(command, path, op, approved, content, args):
     )
     approval = {"job": job, "plan_sha256": args["plan_sha256"]}
     if op == "upload":
+        _reserve(path, approved, allow_missing=True)
+        if job["kind"] == "analysis":
+            estimate(job, content)
         bindings = {
             role: _upload(command, approval, role, data)
             for role, data in content.items()

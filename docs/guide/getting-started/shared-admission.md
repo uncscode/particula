@@ -26,8 +26,9 @@ particula-compute validate case/job.json --target shared-test --root "$ROOT"
 ```
 
 The plan resolves the science offline. Expect 11 rows, 100 substeps,
-2,250,000 bin-pair steps and 26,752 numeric history bytes. The simulation
-digest covers the resolved recipe and input content. The plan digest also
+2,250,000 bin-pair steps, 26,752 numeric history bytes and an estimated
+3,043,016 bytes of working memory. The simulation digest covers the
+resolved recipe and input content. The plan digest also
 covers raw input hashes, roles, resources, products, installed versions,
 recipe and admission code, catalog, limits, endpoint, owner, submission ID
 and the local retention and cost terms. Validation separately checks the
@@ -50,8 +51,11 @@ The request digest covers the plan digest and exact artifact IDs. Keep the
 client and service databases together in `$ROOT/shared-test`. Both retain
 their mappings until the fixture store is removed manually. A lost reply
 can be recovered with `lookup`. The same request returns the original
-reservations. Changing the request under a retained ID fails. Use a new
-submission ID and review a fresh plan for changed work.
+reservations. Once the client records an upload, it rejects a changed
+plan under that submission ID before transferring more files. After
+admission, the command independently checks the retained plan and artifact
+IDs at `begin`. Use a new submission ID and review a fresh plan for changed
+work.
 
 ## Inspect one attempt
 
@@ -77,19 +81,26 @@ Use the [installed recipes and operation schemas](simulation-recipes.md).
 All jobs use v1, one CPU, backend `numpy` and the registered native CPU
 method. Simulation jobs accept one discrete Brownian or isothermal water
 process with a v1 aerosol. Keep SI units, bin counts, represented volume
-and ordered gas species intact. There is no method or device substitution.
+and ordered gas species intact. Use public gas names. Planning and upload
+both reject labels that look like credentials. There is no method or device
+substitution.
 
 - For a sweep, change job `kind` and the JSON recipe declaration's `type`
   to `sweep`. Supply the v1 matrix as the recipe file and retain the aerosol.
-  Every row is resolved against the same bytes. The response lists one run
-  and attempt per case in matrix order. A rejected row rejects the matrix.
+  Every row is resolved against the same bytes. The base must be a valid
+  simulation. Each row replaces its step count and time step, so shared
+  work limits apply to the expanded rows and their totals. The response
+  lists one run and attempt per case in matrix order. A rejected row
+  rejects the matrix.
 - For a child, use a separate bundle, fresh submission ID, `kind: analysis`,
   `inputs: {}` and `outputs: ["histogram.json"]`. Declare one recipe file
   of type `analysis` containing the registered v1 `size.histogram` request.
   Set the job's `parent` to an object with `run_id`, `attempt` and the
   history marker's `sha256`. Repeat that digest as `parent_sha256` inside
-  the recipe. Choose an existing zero-based row and increasing radius
-  edges in metres. Plan, validate and upload again, then use `analyze` in
+  the recipe. Offline `plan`, `estimate` and the client's `upload` compare
+  the two digests. Metadata-only `validate` cannot check the recipe contents.
+  Request at least 337 MiB. Choose an existing zero-based row and increasing
+  radius edges in metres. Plan, validate and upload again, then use `analyze` in
   place of `submit`. This tests parent selection and recorded field
   requirements only. No physical histogram is computed.
 
@@ -103,7 +114,9 @@ trusted mapping assigns an owner, allowed operations and optional
 operation-specific grants on exact IDs. Bind and parent permissions are
 separate from read and cancel permissions. Discovery lists only owned runs
 and finalized uploads. The latest 4,096 audit entries record time, mapped
-owner, operation and outcome without request bodies. There is no listener,
+owner, operation and outcome without request bodies. A failed success audit
+rolls back the transaction. If the command cannot log a refusal, it still
+returns the original error code without database details. There is no listener,
 deployment setup, live authentication test or isolation qualification.
 
 Send one UTF-8 JSON line plus EOF per command. The response is one v1
@@ -119,8 +132,10 @@ returns an upload ID and next byte offset. Send `chunk` with `upload_id`,
 `offset` and base64 `data`. Use `finish` with `upload_id` for a random,
 immutable artifact ID after validation. Repeating `begin` resumes the same
 owner, plan and role. Repeating `finish` returns the same finalized ID.
-A failed partial upload expires 600 seconds after creation. Expired IDs
-are unavailable and the next successful request reclaims space.
+Partial uploads expire 600 seconds after creation. The next successful
+request reclaims their space. Admission immediately expires unfinished
+uploads for that owner and submission ID, including those awaiting
+`finish`. Published artifacts keep their original IDs.
 
 Supply `job`, `plan_sha256`, role-to-ID `bindings` and `request_sha256` to
 `submit` or `analyze`. Hash the JSON array `[plan_sha256, bindings]` with
@@ -142,12 +157,22 @@ per chunk. The CLI handles these frames and rejects unsupported operations.
 | Resources | 1 CPU, 1–300 seconds per case, 64–1,024 MiB requested memory |
 | Histogram | 2–4,097 nonnegative edges, one accessible parent with population, masses and volume |
 
-The simulation memory estimate sums eight state copies and two numeric
-histories per case. For Brownian coagulation add 128 bytes per squared
-bin count per case, equivalent to 16 dense float64 matrices. Histogram
-admission reserves 1 MiB. The total must fit the requested memory. These
-are admission estimates with no guarantee of runtime capacity.
+The simulation estimate charges eight state copies and five numeric
+histories per case to allow for overlapping row buffers, stacked arrays,
+copies and serialization. For Brownian coagulation add 128 bytes per squared
+bin count per case, equivalent to 16 dense float64 matrices. The sum across
+all cases must fit the requested memory.
+
+Histogram planning and admission both charge 337 MiB without reading a
+parent archive. This allows two 128 MiB buffers for the parent snapshot
+and decoding, five copies of the maximum 16 MiB numeric history and 1 MiB
+for histogram work. The allowance also covers the reader's temporary
+128 MiB plus one byte allocation even for a small parent. These synthetic
+admission estimates do not guarantee runtime capacity.
 
 To close the test, use `cancel` with the same target, root, run ID and
 attempt. Verify that `status` now reports `cancelled`, that retrieval is
 unavailable and that `lookup` still identifies the original attempt.
+Cancelling a parent prevents new analyses. Repeating an already admitted
+`analyze` request returns the retained child if the caller still has access
+to the same parent attempt and bound inputs.
