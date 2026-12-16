@@ -222,7 +222,13 @@ def test_isolated_workers_propagate_suites_failures_and_keep_separate_logs(
 
 
 @pytest.mark.parametrize(
-    "suite_args", ([], ["--suite", "examples"], ["--suite", "coupled-cpu"])
+    "suite_args",
+    (
+        [],
+        ["--suite", "examples"],
+        ["--suite", "coupled-cpu"],
+        ["--suite", "smoke"],
+    ),
 )
 @pytest.mark.parametrize("mode", ("worker", "installed", "wheel"))
 def test_cli_propagates_selected_suite_and_failure_status(
@@ -277,7 +283,9 @@ def test_cli_propagates_selected_suite_and_failure_status(
         assert "--no-deps" in commands[0]
         assert commands[0][-1] == str(source)
         assert commands[1][2:4] == ["pip", "install"]
-        assert commands[1][4].endswith("[gpu]") == (suite != "examples")
+        assert commands[1][4].endswith("[gpu]") == (
+            suite in ("package", "coupled-cpu")
+        )
         assert commands[2][1] == "-I"
         assert commands[2][-2:] == ["--suite", suite]
         assert commands[2][commands[2].index("--source") + 1] == str(source)
@@ -393,3 +401,78 @@ def test_installed_worker_rejects_invalid_provenance_before_launch(
     monkeypatch.setattr(pytest, "main", unexpected)
     with pytest.raises(RuntimeError, match=message):
         release.installed_test_main(source, workspace)
+
+
+def test_smoke_requires_exact_installed_cases(release):
+    """A different volume, missing restart or extra case must fail collection."""
+    path = Path(
+        "/prefix/site-packages/particula/recipes/tests/isothermal_test.py"
+    )
+    names = [
+        "test_native_transfer[1.02-0.25]",
+        "test_native_transfer[1.02-2.0]",
+        "test_native_transfer[0.98-0.25]",
+        "test_native_transfer[0.98-2.0]",
+        "test_disk_restart_matches_water_recipe",
+    ]
+    items = [SimpleNamespace(path=path, name=name) for name in names]
+    report = release.Report("smoke")
+    report.pytest_collection_finish(SimpleNamespace(items=items))
+    for selection in (items[:-1], items + items[:1], items[1:] + items[-1:]):
+        with pytest.raises(pytest.UsageError, match="Incomplete CPU smoke"):
+            report.pytest_collection_finish(SimpleNamespace(items=selection))
+
+
+@pytest.mark.parametrize(
+    ("passed", "skipped", "deselected", "status"),
+    [(5, 0, 0, 0), (4, 1, 0, 1), (4, 0, 0, 1), (5, 1, 0, 1), (5, 0, 1, 1)],
+)
+def test_smoke_rejects_skips_even_when_pytest_succeeds(
+    release, passed, skipped, deselected, status
+):
+    """Skipped, xfailed or deselected required science cannot yield green CI."""
+    stats = {"passed": [object()] * passed, "skipped": [object()] * skipped}
+    session = SimpleNamespace(
+        config=SimpleNamespace(
+            pluginmanager=SimpleNamespace(
+                getplugin=lambda _: SimpleNamespace(stats=stats)
+            )
+        ),
+        exitstatus=0,
+    )
+    report = release.Report("smoke")
+    report.pytest_deselected([object()] * deselected)
+    report.pytest_sessionfinish(session, 0)
+    assert session.exitstatus == status
+
+
+def test_cpu_smoke_checks_data_and_launchers(release, tmp_path, monkeypatch):
+    """Check installed files, paths and CLI failures before accepting smoke."""
+    package = tmp_path / "site-packages/particula"
+    schema = package / "data/profiles/profile.schema.json"
+    schema.parent.mkdir(parents=True)
+    profiles = package / "flow/kinematic/data"
+    profiles.mkdir(parents=True)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda _: None)
+    with pytest.raises(FileNotFoundError, match="profile.schema.json"):
+        release.check_cpu_install(package, tmp_path, "1")
+    schema.write_text('{"properties":{"schema_version":{"enum":["1"]}}}')
+    with pytest.raises(FileNotFoundError, match="column_profile.csv"):
+        release.check_cpu_install(package, tmp_path, "1")
+    for name in ("column", "squall", "cumulus", "stratocumulus"):
+        (profiles / f"{name}_profile.csv").write_text("header\nvalues")
+    (tmp_path / "pyproject.toml").write_bytes(
+        (SCRIPTS.parent / "pyproject.toml").read_bytes()
+    )
+    monkeypatch.setattr(release.sysconfig, "get_path", lambda _: str(tmp_path))
+    project = tmp_path / "pyproject.toml"
+    original = project.read_bytes()
+    project.write_text("[project.scripts]")
+    with pytest.raises(RuntimeError, match="Missing console scripts"):
+        release.check_cpu_install(package, tmp_path, "1")
+    project.write_bytes(original)
+    with pytest.raises(FileNotFoundError, match="particula"):
+        release.check_cpu_install(package, tmp_path, "1")
+    monkeypatch.setattr(importlib.util, "find_spec", lambda _: object())
+    with pytest.raises(RuntimeError, match="without Warp"):
+        release.check_cpu_install(package, tmp_path, "1")

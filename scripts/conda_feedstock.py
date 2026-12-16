@@ -4,8 +4,8 @@ Requires conda and conda-build. The default invocation builds a clean staging
 tree and saves the literal build/test log and package under .artifacts/.
 ``--check-version BASE HEAD`` emits a GitHub Actions output after comparing
 literal version assignments without importing either revision's package.
-``--check-changes BASE HEAD`` also enables builds for release-infrastructure
-changes, even when the package version is unchanged.
+``--check-changes BASE HEAD`` selects contract checks and builds independently.
+``--full`` runs the manual installed package and example regressions.
 """
 
 from __future__ import annotations
@@ -18,29 +18,39 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from run_release_tests import (
     CPU_EXAMPLE_TESTS,
     CPU_EXAMPLES,
+    SMOKE_TEST,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATH = "particula/__init__.py"
-RELEASE_PATHS = {
+BUILD_PATHS = {
     ".github/workflows/conda-feedstock.yml",
-    ".github/workflows/pypi.yml",
     "scripts/conda_feedstock.py",
     "scripts/study_downloads.py",
     "website/examples.json",
-    "scripts/check_feedstock_contract.py",
     "scripts/run_release_tests.py",
-    "scripts/release.py",
     "pyproject.toml",
     "_particula_build.py",
     "particula_docs.py",
+    "license",
+    "conda/full-test.yaml",
     "conftest.py",
     "particula/conftest.py",
+    "particula/data/profiles/profile.schema.json",
+    "particula/recipes/fixtures/isothermal.json",
+    "particula/recipes/isothermal-v1.schema.json",
+    SMOKE_TEST,
+}
+RELEASE_PATHS = BUILD_PATHS | {
+    ".github/workflows/pypi.yml",
+    "scripts/check_feedstock_contract.py",
+    "scripts/release.py",
     *CPU_EXAMPLES,
     *CPU_EXAMPLE_TESTS,
 }
@@ -60,18 +70,32 @@ def study_inputs(source: Path) -> set[str]:
     }
 
 
-def release_inputs_changed(paths: list[str]) -> bool:
-    """Recognize edits that require rebuilding the release test environment."""
-    required = RELEASE_PATHS | study_inputs(ROOT)
-    return any(
+def change_gates(paths: list[str]) -> tuple[bool, bool]:
+    """Return (contract, build) for non-version changes in a PR."""
+    required = BUILD_PATHS | study_inputs(ROOT)
+    build = any(
         path in required
+        or path.startswith(
+            (
+                "conda/recipe/",
+                "website/public/study-data/",
+                "particula/flow/kinematic/data/",
+            )
+        )
+        for path in paths
+    )
+    contract = build or any(
+        path in RELEASE_PATHS
         or (
             path.startswith("particula/")
             and {"tests", "integration_tests"}.intersection(Path(path).parts)
         )
-        or path.startswith(("conda/", "scripts/tests/", "docs/"))
+        or path.startswith(
+            ("conda/", "scripts/tests/", "examples_tests/", "docs/")
+        )
         for path in paths
     )
+    return contract, build
 
 
 def read_version(source: str) -> str:
@@ -101,7 +125,7 @@ def version_changed(base: str, head: str) -> bool:
 def check_version(
     base: str, head: str, *, include_release_inputs: bool = False
 ) -> bool:
-    """Compare PR revisions from Git and emit the build-gate output."""
+    """Emit the version flag or the contract and build decisions for a PR."""
     git = shutil.which("git")
     if git is None:
         raise RuntimeError("Git is required for the PR version comparison")
@@ -125,17 +149,21 @@ def check_version(
         for revision in (ancestor, head)
     ]
     changed = version_changed(*sources)
+    build_changed = changed
     if include_release_inputs:
         paths = subprocess.run(  # noqa: S603 - fixed Git subcommand
-            [git, "diff", "--name-only", "-z", ancestor, head],
+            [git, "diff", "--name-only", "--no-renames", "-z", ancestor, head],
             cwd=ROOT,
             check=True,
             capture_output=True,
             text=True,
         ).stdout.split("\0")
-        changed = changed or release_inputs_changed(paths)
+        if not changed:
+            changed, build_changed = change_gates(paths)
     print(f"Version: {read_version(sources[0])} -> {read_version(sources[1])}")
     output = f"changed={str(changed).lower()}\n"
+    if include_release_inputs:
+        output += f"build={str(build_changed).lower()}\n"
     print(output, end="")
     if os.environ.get("GITHUB_OUTPUT"):
         output_path = Path(os.environ["GITHUB_OUTPUT"])
@@ -179,7 +207,19 @@ def stage_source(source: Path, destination: Path) -> None:
         shutil.copy2(path, target)
 
 
-def build() -> int:
+def stage_recipe(destination: Path, *, full: bool) -> None:
+    """Keep the release mirror literal and swap only manual test inputs."""
+    shutil.copytree(ROOT / "conda/recipe", destination)
+    if full:
+        # conda-build's --clobber-file does not render python_min Jinja.
+        recipe = destination / "meta.yaml"
+        before, tail = recipe.read_text().split("\ntest:\n")
+        _, after = tail.split("\nabout:\n")
+        tests = (ROOT / "conda/full-test.yaml").read_text()
+        recipe.write_text(f"{before}\n{tests}\nabout:\n{after}")
+
+
+def build(*, full: bool = False) -> int:
     """Run the real conda package build/test and retain its output."""
     conda = shutil.which("conda")
     if conda is None:
@@ -194,9 +234,12 @@ def build() -> int:
         (ROOT / VERSION_PATH).read_text(encoding="utf-8")
     )
     with tempfile.TemporaryDirectory(prefix="particula-conda-") as temp:
+        start = time.monotonic()
         staging = Path(temp)
         stage_source(ROOT, staging / "source")
-        shutil.copytree(ROOT / "conda/recipe", staging / "recipe")
+        stage_recipe(staging / "recipe", full=full)
+        staged = time.monotonic()
+        print(f"Source staging: {staged - start:.2f}s", flush=True)
         command = [
             conda,
             "build",
@@ -223,13 +266,21 @@ def build() -> int:
                 for line in process.stdout:
                     print(line, end="", flush=True)
                     log.write(line)
-                return process.wait()
+                status = process.wait()
+            elapsed = time.monotonic() - staged
+            print(f"Conda build and test: {elapsed:.2f}s", flush=True)
+            return status
 
 
 def main() -> int:
     """Select the cheap PR version gate or the actual conda build."""
     parser = argparse.ArgumentParser(description=__doc__)
     gate = parser.add_mutually_exclusive_group()
+    gate.add_argument(
+        "--full",
+        action="store_true",
+        help="Run installed package and examples with Warp",
+    )
     gate.add_argument("--check-version", nargs=2, metavar=("BASE", "HEAD"))
     gate.add_argument("--check-changes", nargs=2, metavar=("BASE", "HEAD"))
     args = parser.parse_args()
@@ -239,7 +290,7 @@ def main() -> int:
     if args.check_version:
         check_version(*args.check_version)
         return 0
-    return build()
+    return build(full=args.full)
 
 
 if __name__ == "__main__":

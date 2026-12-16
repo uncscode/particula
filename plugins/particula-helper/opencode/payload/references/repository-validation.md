@@ -109,17 +109,26 @@ selected interpreter. The check compares all bundled source hashes and versions,
 rebuilds without Git/network, and installs both wheels in isolated environments.
 Record the report's version and byte sizes; it gates PyPI publication.
 
-
 ```bash
+python scripts/run_release_tests.py --suite smoke
 python scripts/run_release_tests.py
 python scripts/run_release_tests.py --suite examples
 python scripts/conda_feedstock.py
+python scripts/conda_feedstock.py --full
 ```
 
-The wheel runner uses separate package and allowlisted CPU-example environments.
-Warp is optional for native CPU research. The installed package suite still
-requires Warp to collect and run its Warp CPU tests. Preserve source CI coverage.
-The conda command requires conda-build. Use `conda/README.md` for exact staging,
-external handoff, strict parity and real external-build requirements. Advisory
-drift-check success is not external release readiness. A version bump does not
-approve existing exclusions or count as a published release.
+The wheel and Conda runners isolate imports and run `pip check`. Smoke uses
+the base CPU environment without Warp. Require installed data, all console
+scripts, four water conservation cases and exact disk restart parity with
+zero skips. Wheel evidence alone cannot verify a Conda package.
+
+Conda requires conda-build. Relevant PRs run dependency, recipe and runner
+regressions. Version, packaging, recipe and smoke changes also build and test
+the installed package. Manual dispatch (`--full` locally for the build) runs
+the installed package and CPU examples separately with Warp as a test
+dependency. Preserve source CI and separate CUDA qualification. Inspect stage
+timings, slow tests and counts in the job summary and build log.
+
+Follow `conda/README.md` for the first compatible archive and external
+handoff. Source PR drift is advisory. External release readiness requires
+strict parity and a successful external feedstock build.

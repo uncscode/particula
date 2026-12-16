@@ -1,85 +1,102 @@
 # Conda release validation
 
-The separate **conda-feedstock** GitHub Actions workflow builds the current
-checkout with conda-build on Linux and tests it in a clean Python 3.12 conda
-environment using conda-forge packages. It runs automatically for PRs to
-`main` that change the literal `__version__` value in `particula/__init__.py`
-or release infrastructure: `conda/`, release runners and their tests, this
-workflow, package tests and fixtures, pytest configuration/bootstrap, or the three declared CPU examples
-and their tests.
-Other initializer-only edits run just the inexpensive change gate. The gate
-uses the PR merge base, so subsequent updates to a qualifying PR rebuild its
-current merge checkout without requiring another version bump.
+The `conda-feedstock` workflow checks the base CPU distribution on Linux with
+Python 3.12. Warp remains optional at runtime. The source matrix, wheel install
+profiles and separate GPU qualification keep their existing coverage.
 
-For a manual run, select **Actions → conda-feedstock → Run workflow**, then
-choose the branch and `feedstock_ref` (`main` by default, or for example
-`refs/pull/54/head` to check a proposed feedstock handoff). GitHub exposes this
-control once the workflow exists on the
-default branch. Manual runs do not require a version change. Normal source CI
-continues to exercise package and all source example tests, including GPU
-coverage, and separately tests infrastructure under `scripts/tests`; the conda
-build is a separate release check. Default pytest `testpaths` is `particula`.
-Run the other source suites explicitly:
+| Change | Contract | Installed Conda check |
+| --- | --- | --- |
+| Package tests or fixtures, example tests, infrastructure tests, documentation | Advisory external comparison and mandatory local checks | None unless a build input also changed |
+| Literal version, build metadata, recipe, workflow, runner, smoke cases, profile data or registered study inputs | Same | Build and run CPU smoke without Warp |
+| Other initializer edits or unrelated files | None | None |
+| Manual dispatch | Strict external comparison | Build and run both full installed suites with Warp available for testing |
 
-```bash
-pytest examples_tests -q -Werror
-pytest scripts/tests -q -Werror
-```
+The gate compares the PR head with its merge base. It sees both sides of a
+rename and evaluates the entire PR on each update. Study archives under
+`website/public/study-data/` trigger builds even before registration. Keep new
+inputs in the Flit sdist allowlist and the study registry. The local contract
+checks the Python minimum, base dependencies and console scripts against
+`pyproject.toml`, and checks both recipes' inputs and ordered commands.
 
-All 13 source example test modules live in `examples_tests/`, with their
-existing basenames. The marker-policy regression lives in
-`scripts/tests/pytest_marker_policy_test.py`, not in the package suite.
+The targets are 1–2 minutes for contract checks and under 10 minutes end to
+end for a routine build. The 15-minute routine timeout allows for setup and
+solver variation. Manual dispatch retains 75 minutes. In the previous
+[PR #1939 build](https://github.com/uncscode/particula/actions/runs/49585005076/job/152688391811)
+package pytest took 3,811.85 seconds of 3,913.8 reported by conda-build.
+The [PR #1944 build](https://github.com/uncscode/particula/actions/runs/49698963139/job/153092328714)
+spent 2,230.48 of 2,321.6 seconds there. Examples took 0.97 and 0.66 seconds,
+respectively. These totals exclude runner and tool setup.
 
-## Installed-package checks from 0.3.4
+## Run the installed checks
 
-The package release suite collects tests directly from the installed distribution,
-including Warp CPU and CUDA-marked cases. The test runner starts in an isolated
-workspace and verifies that the build shipped the source tree’s tests and fixtures. It runs ordinary tests
-with the installed runtime dependencies and Warp as a test dependency. Slow, performance and benchmark tests
-have separate execution policies. Tests that require CUDA can skip on CPU
-builders. Actual CUDA execution requires a CUDA-capable runner.
-
-Keep package test helpers and their data in the installed package. The coupled restart tests
-use a fixed case that ships with the package. A source CI regression
-also checks package tests for imports from checkout-only directories, including
-imports inside CUDA-only branches.
-
-The current recipe runs the package suite and the three CPU examples. For
-feedstock updates, sync the CPU runtime requirements (including PyYAML), Warp test dependency,
-test inputs and commands from `conda/recipe/meta.yaml` to the bot's release
-recipe, preserving its archive URL and checksum. The version-specific handoff
-below is for the older archive.
-
-## Conda-forge handoff for 0.3.3
-
-Conda-forge is skipping 0.3.2. In [feedstock PR #58](https://github.com/conda-forge/particula-feedstock/pull/58),
-the package built, but the external recipe copied only `particula/`. Three
-Warp CPU parameterizations then failed while importing the study case from
-`scripts/gpu_studies/cases.py`.
-
-After the v0.3.3 tag is published, apply `conda/feedstock-v0.3.3.patch` from
-this repository to the bot’s **0.3.3** feedstock branch. The patch preserves
-the bot’s release archive URL and SHA-256. It aligns the Flit build requirement
-and runs the installed package, CPU examples and coupled Warp CPU checks.
-The coupled suite stages the study fixture and tests stochastic event rejection
-and disk restart. CUDA graph capture is covered separately on a CUDA device.
-
-From the feedstock checkout, with `PARTICULA_SRC` pointing to this repository:
+Install conda-build in an isolated environment. From the repository root,
+choose the routine build or the longer manual regression run.
 
 ```bash
-git apply --check "$PARTICULA_SRC/conda/feedstock-v0.3.3.patch"
-git apply "$PARTICULA_SRC/conda/feedstock-v0.3.3.patch"
-git -C "$PARTICULA_SRC" show v0.3.3:conda/recipe/meta.yaml > /tmp/particula-0.3.3-meta.yaml
-python "$PARTICULA_SRC/scripts/check_feedstock_contract.py" --mirror /tmp/particula-0.3.3-meta.yaml --external-recipe recipe/meta.yaml
+python scripts/conda_feedstock.py
+python scripts/conda_feedstock.py --full
 ```
 
-Confirm the external Linux build passes against the published 0.3.3 archive
-before merging the feedstock PR.
+Both commands stage the checkout without Git and build the actual noarch
+package against conda-forge. Each suite starts a fresh isolated interpreter
+outside the source tree, checks distribution provenance and version, and
+runs `pip check`. The smoke suite verifies the measurement schema, four flow
+profiles, bundled documentation and all four console launchers. It runs the
+installed isothermal condensation and evaporation recipe at two box volumes.
+The tests account for liquid and vapor water separately, compare direct
+stepping and require exact agreement after a disk restart halfway through
+the 20-step calculation. All five cases must run and pass.
+
+For manual CI, select **Actions → conda-feedstock → Run workflow** and choose
+a branch and `feedstock_ref` (external `main` or a candidate such as
+`refs/pull/54/head`). The build replaces only the staged recipe's test block
+with [full-test.yaml](full-test.yaml). It runs the installed package tests
+and the three allowlisted CPU example modules in separate workspaces.
+The full package selection retains Warp CPU tests and the existing slow,
+performance and benchmark policy. CUDA-only skips provide no GPU evidence.
+Strict comparison runs independently against the routine release mirror.
+
+For wheel-only validation, the corresponding commands create disposable
+environments. They cannot establish a Conda solve or external build.
+
+```bash
+python scripts/run_release_tests.py --suite smoke
+python scripts/run_release_tests.py
+python scripts/run_release_tests.py --suite examples
+```
+
+See the Actions summary for setup, staging, build and test durations,
+counts and slow cases. The `conda-feedstock-python312` artifact retains the
+package and build log from `.artifacts/conda-feedstock/` when available.
+
+## First compatible conda-forge release
+
+Use [feedstock-cpu.patch](feedstock-cpu.patch) only on a bot branch for an
+archive containing the smoke runner and restart test. The existing 0.5.0
+archive predates them. Preserve the candidate URL, checksum and maintainers.
+The patch declares the four noarch entry points, removes mandatory Warp,
+aligns `typing_extensions` and adopts the focused CPU test contract.
+If the feedstock has changed, compare the build, requirements and test
+sections with [the mirror](recipe/meta.yaml) before applying the update.
+
+From the candidate feedstock checkout with `PARTICULA_SRC` pointing at the
+corresponding Particula source, verify the patch and strict comparison.
+
+```bash
+git apply --check "$PARTICULA_SRC/conda/feedstock-cpu.patch"
+git apply "$PARTICULA_SRC/conda/feedstock-cpu.patch"
+python "$PARTICULA_SRC/scripts/check_feedstock_contract.py" \
+  --mirror "$PARTICULA_SRC/conda/recipe/meta.yaml" \
+  --external-recipe recipe/meta.yaml
+```
+
+The release and external PR require separate approval. Verify strict parity
+and the external build on the candidate before declaring the release ready.
 
 ## External feedstock drift gate
 
 The independent `feedstock-contract` job fetches
-`conda-forge/particula-feedstock` and compares its literal `requirements.run`,
+`conda-forge/particula-feedstock` and compares its literal `build.entry_points`, `requirements.run`,
 `test.requires`, `test.source_files`, and ordered `test.commands` against our
 locally tested recipe. Automatic PR runs compare against external `main` in **advisory drift
 mode**; manual dispatch selects a candidate PR ref and enforces **strict
@@ -100,7 +117,7 @@ In [feedstock PR #60](https://github.com/conda-forge/particula-feedstock/pull/60
 omitted PyYAML. A missing runtime requirement now appears in the comparison
 report even when the test inputs and commands match.
 
-**Source PR readiness** requires the real **conda-build** and source tests.
+**Source PR readiness** requires source tests and the jobs selected above.
 The automatic **feedstock-contract** check may pass with reported drift because
 the new archive and external recipe cannot land before the source release.
 This avoids making the source PR depend on its own unreleased archive. Do not
@@ -135,44 +152,36 @@ pytest scripts/tests -q
 The external conda-forge rerun remains required: this bounded contract check
 does not execute the external build or prove full recipe/environment parity.
 
-## Local commands
+## Historical handoffs and measurements
 
-With `conda-build` installed in the active conda environment:
+The following sections describe older archives. For new releases follow
+[the current handoff](#first-compatible-conda-forge-release).
 
-```bash
-python scripts/conda_feedstock.py
-```
+## Conda-forge handoff for 0.3.3
 
-For installed-wheel checks without conda, run the package and example suites.
-Use the third command for a focused coupled CPU rerun.
+Conda-forge is skipping 0.3.2. In [feedstock PR #58](https://github.com/conda-forge/particula-feedstock/pull/58),
+the package built, but the external recipe copied only `particula/`. Three
+Warp CPU parameterizations then failed while importing the study case from
+`scripts/gpu_studies/cases.py`.
 
-```bash
-python scripts/run_release_tests.py
-python scripts/run_release_tests.py --suite examples
-python scripts/run_release_tests.py --suite coupled-cpu
-```
+After the v0.3.3 tag is published, apply `conda/feedstock-v0.3.3.patch` from
+this repository to the bot’s **0.3.3** feedstock branch. The patch preserves
+the bot’s release archive URL and SHA-256. It aligns the Flit build requirement
+and runs the installed package, CPU examples and coupled Warp CPU checks.
+The coupled suite stages the study fixture and tests stochastic event rejection
+and disk restart. CUDA graph capture is covered separately on a CUDA device.
 
-Each wheel command creates a disposable virtual environment and installs the
-built wheel, its declared dependencies, and pytest. These validate test isolation,
-but do not substitute for the conda build and dependency solve.
-
-Both routes run `pip check`, print the installed version and import location,
-and execute each release suite from its own temporary workspace. Package
-application sources are not copied into those workspaces; an isolated interpreter
-plus pytest's importlib mode prevents accidentally testing the source checkout.
-Missing declared fixtures fail rather than silently skipping tests.
-
-| Suite | Selection and isolated inputs |
-| --- | --- |
-| `--suite package` (default) | Installed package tests and their installed data, with the release pytest configuration. |
-| `--suite examples` | Three CPU test/script pairs plus root conftest/config. |
-
-Conda tests the already-installed package with both commands in this order:
+From the feedstock checkout, with `PARTICULA_SRC` pointing to this repository:
 
 ```bash
-python scripts/run_release_tests.py --installed
-python scripts/run_release_tests.py --installed --suite examples
+git apply --check "$PARTICULA_SRC/conda/feedstock-v0.3.3.patch"
+git apply "$PARTICULA_SRC/conda/feedstock-v0.3.3.patch"
+git -C "$PARTICULA_SRC" show v0.3.3:conda/recipe/meta.yaml > /tmp/particula-0.3.3-meta.yaml
+python "$PARTICULA_SRC/scripts/check_feedstock_contract.py" --mirror /tmp/particula-0.3.3-meta.yaml --external-recipe recipe/meta.yaml
 ```
+
+Confirm the external Linux build passes against the published 0.3.3 archive
+before merging the feedstock PR.
 
 ## 0.2.x release selection
 
@@ -226,7 +235,7 @@ CPU example checks retain numerical/runtime and public API-boundary coverage;
 they require only the explicitly listed Python examples, not publication prose,
 notebooks, or planning records.
 
-## Feedstock handoff
+## Historical feedstock handoff for 0.2.x
 
 `conda/recipe/meta.yaml` is the local release mirror, derived from the earlier
 conda-forge/particula-feedstock handoff and now using the two-suite contract.
@@ -308,7 +317,7 @@ for the chosen archive. Rebuild the external feedstock after applying the
 handoff; neither an external recipe update nor a passing external build is
 claimed here.
 
-## Evidence
+## Historical evidence for 0.2.x
 
 Conda build output and packages are retained under `.artifacts/conda-feedstock/`
 and uploaded as `conda-feedstock-python312` even on failure. The log includes

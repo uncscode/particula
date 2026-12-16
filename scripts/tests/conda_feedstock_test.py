@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import os
+import shutil
+import subprocess
+import tomllib
 from fnmatch import fnmatchcase
 from pathlib import Path
 from types import SimpleNamespace
@@ -86,42 +90,64 @@ def test_version_gate_writes_action_output(runner, monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     "path",
     [
-        "conda/recipe/meta.yaml",
-        "conda/recipe/conda_build_config.yaml",
-        "scripts/conda_feedstock.py",
-        "scripts/run_release_tests.py",
-        "scripts/gpu_studies/cases.py",
         "particula/execution/tests/gpu_coupled_test.py",
         "particula/example/tests/future_fixture.py",
         "particula/integration_tests/future_test.py",
         "scripts/check_feedstock_contract.py",
         "scripts/tests/new_test.py",
-        ".github/workflows/conda-feedstock.yml",
         ".github/workflows/pypi.yml",
-        "pyproject.toml",
-        "_particula_build.py",
-        "particula_docs.py",
         "docs/guide/data-model/index.md",
-        "conftest.py",
-        "particula/conftest.py",
+        "conda/README.md",
+        "examples_tests/new_example_test.py",
         "docs/studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py",
-        "examples_tests/dilution_example_test.py",
-        "examples_tests/nucleation_example_test.py",
-        "examples_tests/condensation_latent_heat_example_test.py",
     ],
 )
-def test_release_infrastructure_changes_enable_build(runner, path):
-    """A recipe or runner fix receives validation without a version bump."""
-    assert runner.release_inputs_changed([path])
+def test_contract_without_build(runner, path):
+    """Scientific and infrastructure tests keep the inexpensive contract."""
+    assert runner.change_gates([path]) == (True, False)
 
 
-def test_unrelated_prose_does_not_enable_build(runner):
-    """Keep release builds scoped to version and release input changes."""
-    assert not runner.release_inputs_changed(["readme.md", "todo_fix.md"])
+def test_build_always_includes_contract(runner):
+    """Cover both known resources and future archives before registration."""
+    for path in (
+        *runner.BUILD_PATHS,
+        *runner.study_inputs(SCRIPTS.parent),
+        "conda/recipe/meta.yaml",
+        "conda/recipe/conda_build_config.yaml",
+        "conda/full-test.yaml",
+        "scripts/gpu_studies/cases.py",
+        "particula/recipes/tests/isothermal_test.py",
+        "particula/flow/kinematic/data/column_profile.csv",
+        "website/public/study-data/rosati-salt/figure-data.zip",
+        "website/public/study-data/future/nested/input.zip",
+    ):
+        assert runner.change_gates([path]) == (True, True), path
+    assert runner.change_gates(["scripts/tests/a.py", "license"]) == (
+        True,
+        True,
+    )
 
 
-def test_recipe_only_pr_writes_true_gate(runner, monkeypatch, tmp_path):
-    """Exercise the three-dot gate with identical versions and recipe drift."""
+def test_unrelated_changes_need_neither_job(runner):
+    """Non-version initializer edits and unrelated prose remain cheap."""
+    assert runner.change_gates(
+        ["readme.md", "particula/__init__.py", "todo_fix.md"]
+    ) == (False, False)
+
+
+@pytest.mark.parametrize(
+    ("path", "version", "outputs"),
+    [
+        ("conda/recipe/meta.yaml", "0.2.14", ("true", "true")),
+        ("particula/tests/test.py", "0.2.14", ("true", "false")),
+        ("particula/__init__.py", "0.2.15", ("true", "true")),
+        ("particula/__init__.py", "0.2.14", ("false", "false")),
+    ],
+)
+def test_three_dot_outputs(
+    runner, monkeypatch, tmp_path, path, version, outputs
+):
+    """Workflow outputs keep build and contract decisions independent."""
     output = tmp_path / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.setattr(runner.shutil, "which", lambda _: "/mock/git")
@@ -129,8 +155,8 @@ def test_recipe_only_pr_writes_true_gate(runner, monkeypatch, tmp_path):
         [
             "ancestor-sha\n",
             '__version__ = "0.2.14"',
-            '__version__ = "0.2.14"',
-            "conda/recipe/meta.yaml\0",
+            f'__version__ = "{version}"',
+            f"{path}\0",
         ]
     )
     monkeypatch.setattr(
@@ -138,8 +164,8 @@ def test_recipe_only_pr_writes_true_gate(runner, monkeypatch, tmp_path):
         "run",
         lambda *args, **kwargs: SimpleNamespace(stdout=next(responses)),
     )
-    assert runner.check_version("base", "head", include_release_inputs=True)
-    assert output.read_text() == "changed=true\n"
+    runner.check_version("base", "head", include_release_inputs=True)
+    assert output.read_text() == f"changed={outputs[0]}\nbuild={outputs[1]}\n"
 
 
 def test_workflow_triggers_cover_release_gate_inputs(runner):
@@ -154,15 +180,135 @@ def test_workflow_triggers_cover_release_gate_inputs(runner):
         *runner.RELEASE_PATHS,
         *runner.study_inputs(SCRIPTS.parent),
         runner.VERSION_PATH,
+        "website/public/study-data/future/new.zip",
+        "particula/execution/tests/fixture.npy",
+        "examples_tests/future_test.py",
+        "particula/flow/kinematic/data/new_profile.csv",
         "conda/recipe/meta.yaml",
         "scripts/tests/new_test.py",
         "docs/guide/data-model/index.md",
     ):
         assert any(fnmatchcase(path, pattern) for pattern in patterns), path
 
+    jobs = workflow["jobs"]
+    for name, output in (
+        ("feedstock-contract", "contract"),
+        ("conda-build", "build"),
+    ):
+        assert jobs[name]["needs"] == "version-change"
+        assert jobs[name]["if"] == (
+            f"github.event_name == 'workflow_dispatch' || needs.version-change.outputs.{output} == 'true'"
+        )
+    assert jobs["version-change"]["outputs"] == {
+        "contract": "${{ steps.version.outputs.changed }}",
+        "build": "${{ steps.version.outputs.build }}",
+    }
+
+
+@pytest.mark.parametrize("dispatch", [False, True])
+def test_build_workflow_command(tmp_path, dispatch):
+    """Exercise the real shell switch and ensure tee propagates a build failure."""
+    workflow = yaml.safe_load(
+        (SCRIPTS.parent / ".github/workflows/conda-feedstock.yml").read_text()
+    )
+    steps = workflow["jobs"]["conda-build"]["steps"]
+    (step,) = [
+        step
+        for step in steps
+        if "scripts/conda_feedstock.py" in step.get("run", "")
+    ]
+    assert (
+        step["env"]["FULL"] == "${{ github.event_name == 'workflow_dispatch' }}"
+    )
+    # Stand in for the expensive command and record exactly what CI supplied.
+    shell = shutil.which("bash")
+    assert shell
+    result = subprocess.run(  # noqa: S603 - repository workflow step
+        [shell, "-ec", 'python() { echo "$@"; return 7; }\n' + step["run"]],
+        env={
+            **os.environ,
+            "FULL": str(dispatch).lower(),
+            "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
+            "RUNNER_TEMP": str(tmp_path),
+            "SETUP_START": "0",
+        },
+        cwd=tmp_path,
+        check=False,
+    )
+    assert result.returncode == 7
+    assert (tmp_path / "conda.log").read_text().strip() == (
+        "scripts/conda_feedstock.py" + (" --full" if dispatch else "")
+    )
+
+
+def test_local_recipe_matches_base_and_console_scripts(runner):
+    """Require exact CPU dependencies and noarch launchers independent of drift."""
+    import check_feedstock_contract as contract
+
+    root = SCRIPTS.parent
+    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+    recipe = (root / "conda/recipe/meta.yaml").read_text()
+    config = yaml.safe_load(
+        (root / "conda/recipe/conda_build_config.yaml").read_text()
+    )
+    (minimum,) = config["python_min"]
+    assert project["requires-python"] == f">={minimum}"
+    requirements = contract._literal_mapping(recipe, "requirements")
+    assert sorted(requirements["run"]) == sorted(
+        [
+            "python >={{ python_min }}",
+            *(
+                dep.lower().replace(">=", " >=")
+                for dep in project["dependencies"]
+            ),
+        ]
+    )
+    entries = contract._literal_mapping(recipe, "build")["entry_points"]
+    assert sorted(entries) == sorted(
+        f"{name} = {target}" for name, target in project["scripts"].items()
+    )
+    assert set(project["scripts"]) == {
+        "particula",
+        "particula-data",
+        "particula-docs",
+        "particula-compute",
+    }
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_staged_recipe_commands(runner, tmp_path, full):
+    """Manual tests change only the literal test mapping in the staged copy."""
+    import check_feedstock_contract as contract
+
+    recipe = tmp_path / "recipe"
+    runner.stage_recipe(recipe, full=full)
+    staged = (recipe / "meta.yaml").read_text()
+    original = (SCRIPTS.parent / "conda/recipe/meta.yaml").read_text()
+    assert (
+        staged.split("test:")[0].strip() == original.split("test:")[0].strip()
+    )
+    assert staged.split("about:")[1] == original.split("about:")[1]
+    base = "python scripts/run_release_tests.py --installed"
+    requires = ["python {{ python_min }}", "pytest", "pip"]
+    inputs = ["pyproject.toml", "conftest.py", "scripts/run_release_tests.py"]
+    commands = [base + " --suite smoke"]
+    if full:
+        requires.append("warp-lang >=1.11")
+        inputs.extend(
+            ["particula", *runner.CPU_EXAMPLES, *runner.CPU_EXAMPLE_TESTS]
+        )
+        commands = [base, base + " --suite examples"]
+    assert contract.test_contract(staged) == {
+        "requires": sorted(requires),
+        "source_files": sorted(inputs),
+        "commands": commands,
+    }
+    for path in inputs:
+        assert (SCRIPTS.parent / path).exists(), path
+
 
 def test_recipe_declared_inputs_exist_in_staged_source(runner, tmp_path):
-    """Exercise the build staging boundary with the actual mirror input list."""
+    """Exercise the larger manual recipe against a staged source tree."""
     import check_feedstock_contract as contract
 
     source = tmp_path / "source"
@@ -205,7 +351,7 @@ def test_recipe_declared_inputs_exist_in_staged_source(runner, tmp_path):
         path.write_text("not a release input")
     staged = tmp_path / "staged"
     runner.stage_source(source, staged)
-    recipe = (SCRIPTS.parent / "conda/recipe/meta.yaml").read_text()
+    recipe = (SCRIPTS.parent / "conda/full-test.yaml").read_text()
     for relative in contract.test_contract(recipe)["source_files"]:
         assert (staged / relative).exists(), relative
     assert not any((staged / relative).exists() for relative in excluded)

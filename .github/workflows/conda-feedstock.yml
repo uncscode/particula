@@ -7,7 +7,9 @@ on:
       - particula/__init__.py
       - particula/conftest.py
       - particula/data/profiles/profile.schema.json
-      - particula/flow/kinematic/data/*_profile.csv
+      - particula/flow/kinematic/data/**
+      - particula/recipes/fixtures/isothermal.json
+      - particula/recipes/isothermal-v1.schema.json
       - conftest.py
       - pyproject.toml
       - _particula_build.py
@@ -16,39 +18,12 @@ on:
       - scripts/**
       - license
       - website/examples.json
-      - website/public/study-data/angle-glycine/raman-signals.zip
-      - website/public/study-data/braun-contrail-water/study.zip
-      - website/public/study-data/arctic-soot-selection/study.zip
-      - website/public/study-data/bai-limonene/monthly.csv
-      - website/public/study-data/hyytiala-ice-burst/*.zip
-      - website/public/study-data/oxford-filter-water/*.zip
-      - website/public/study-data/reach-droplets/figure-data.zip
-      - website/public/study-data/rosati-salt/figure-data.zip
-      - website/public/study-data/pi-chamber-lidar/source-data.zip
-      - website/public/study-data/sakurajima-ash/analysis.zip
-      - website/public/study-data/titos-snow/analysis.zip
-      - website/public/study-data/wagner-cirrus/figure-data.zip
-      - website/public/study-data/baker-alpha-pinene/analysis.zip
-      - website/public/study-data/walser-saharan-sulfate/analysis.zip
-      - website/public/study-data/williams-flats-smoke/replay.zip
-      - website/public/study-data/xiong-coated-salt/plot-data.zip
-      - studies/aiomfac-mixing-state/*.py
-      - studies/wagner-cirrus/**
-      - studies/walser-saharan-sulfate/**
-      - studies/braun-contrail-water/**
-      - studies/hyytiala-ice-burst/**
-      - studies/experimental_design/**
-      - studies/liu-terpene/viscosity/radial/radial.py
-      - studies/liu-terpene/uncertainty/estimate.py
-      - studies/cloud-1833/full-transfer/stage-scores.csv
-      - studies/mt-soledad/figures/optical-spectrum.csv
-      - studies/mt-soledad/figures/optical-summary.csv
+      - website/public/study-data/**
+      - studies/**
       - "particula/**/tests/**"
       - "particula/**/integration_tests/**"
       - docs/**
-      - examples_tests/dilution_example_test.py
-      - examples_tests/nucleation_example_test.py
-      - examples_tests/condensation_latent_heat_example_test.py
+      - examples_tests/**
       - .github/workflows/conda-feedstock.yml
       - .github/workflows/pypi.yml
   workflow_dispatch:
@@ -70,7 +45,8 @@ jobs:
   version-change:
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.version.outputs.changed }}
+      contract: ${{ steps.version.outputs.changed }}
+      build: ${{ steps.version.outputs.build }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -89,7 +65,7 @@ jobs:
 
   feedstock-contract:
     needs: version-change
-    if: github.event_name == 'workflow_dispatch' || needs.version-change.outputs.changed == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.version-change.outputs.contract == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -103,7 +79,8 @@ jobs:
       - name: Run release infrastructure regressions
         run: >-
           python -m pytest scripts/tests/conda_feedstock_test.py
-          scripts/tests/feedstock_contract_test.py -q
+          scripts/tests/feedstock_contract_test.py
+          scripts/tests/run_release_tests_test.py -q -Werror --durations=10
       - name: Fetch external recipe for data-only comparison
         uses: actions/checkout@v7
         with:
@@ -137,9 +114,9 @@ jobs:
 
   conda-build:
     needs: version-change
-    if: github.event_name == 'workflow_dispatch' || needs.version-change.outputs.changed == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.version-change.outputs.build == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 75 || 15 }}
     defaults:
       run:
         shell: bash -el {0}
@@ -147,6 +124,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Start environment timer
+        run: echo "SETUP_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Set up clean conda build environment
         uses: conda-incubator/setup-miniconda@v4
         with:
@@ -158,8 +137,25 @@ jobs:
           auto-activate-base: false
       - name: Install conda build tools
         run: conda install --yes conda-build
-      - name: Build and test the PR package
-        run: python scripts/conda_feedstock.py
+      - name: Build and test the installed package
+        env:
+          FULL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          echo "Conda setup took $(( $(date +%s) - SETUP_START )) seconds" | tee -a "$GITHUB_STEP_SUMMARY"
+          args=()
+          if [[ "$FULL" == true ]]; then args+=(--full); fi
+          set -o pipefail
+          python scripts/conda_feedstock.py "${args[@]}" | tee "$RUNNER_TEMP/conda.log"
+      - name: Report build stages, counts and slow tests
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/conda.log" ]]; then
+            {
+              echo '```text'
+              grep -E '^(Source staging:|Conda build and test:|Resource usage statistics from|Release (suite|test counts)|Total time:| *Time elapsed:|[0-9.]+s (call|setup|teardown) )' "$RUNNER_TEMP/conda.log" || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Save build log and conda package
         if: always()
         uses: actions/upload-artifact@v7

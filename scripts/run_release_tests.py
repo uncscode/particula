@@ -4,6 +4,7 @@ By default, build a wheel and test it in a fresh virtual environment. Conda
 recipes use ``--installed`` to validate their already-installed package instead.
 The default package workspace contains no documentation. ``--suite examples``
 separately stages three CPU examples. The package suite includes Warp CPU tests.
+The smoke suite checks base CPU packaging and water-box physics without Warp.
 The coupled-cpu suite remains available for focused restart checks.
 """
 
@@ -15,7 +16,10 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
+import time
+import tomllib
 import venv
 from pathlib import Path
 
@@ -39,7 +43,16 @@ COUPLED_CPU_NODES = (
     f"{COUPLED_RESTART}[cpu-False]",
     f"{COUPLED_RESTART}[cpu-True]",
 )
-SUITES = ("package", "examples", "coupled-cpu")
+SMOKE_TEST = "particula/recipes/tests/isothermal_test.py"
+SMOKE_NODES = (
+    *(
+        f"{SMOKE_TEST}::test_native_transfer[{ratio}-{volume}]"
+        for ratio in (1.02, 0.98)
+        for volume in (0.25, 2.0)
+    ),
+    f"{SMOKE_TEST}::test_disk_restart_matches_water_recipe",
+)
+SUITES = ("package", "examples", "coupled-cpu", "smoke")
 RELEASE_MARKERS = "not slow and not performance and not benchmark"
 
 
@@ -50,6 +63,7 @@ def stage_test_inputs(
     if suite not in SUITES:
         raise ValueError(f"Unknown release suite: {suite}")
     inputs = {
+        "smoke": (),
         "package": (),
         "examples": (*CPU_EXAMPLES, *CPU_EXAMPLE_TESTS),
         "coupled-cpu": (COUPLED_TEST,),
@@ -98,6 +112,18 @@ class Report:
         )
         if not session.items:
             raise pytest.UsageError("Release selection is empty")
+        if self.suite == "smoke":
+            selected = [
+                f"{item.path.as_posix()}::{item.name}" for item in session.items
+            ]
+            if len(selected) != len(SMOKE_NODES) or any(
+                not any(node.endswith(expected) for node in selected)
+                for expected in SMOKE_NODES
+            ):
+                raise pytest.UsageError(
+                    f"Incomplete CPU smoke selection: {selected}"
+                )
+            return
         domains = {
             "examples": CPU_EXAMPLE_TESTS,
             "coupled-cpu": COUPLED_CPU_NODES,
@@ -126,7 +152,65 @@ class Report:
             ("errors", "error"),
         ):
             self.counts[key] = len(reporter.stats.get(category, ()))
+        if (
+            self.suite == "smoke"
+            and exitstatus == 0
+            and (
+                self.counts["passed"] != len(SMOKE_NODES)
+                or self.counts["skipped"]
+                or self.counts["deselected"]
+                or self.counts["errors"]
+                or self.counts["failed"]
+            )
+        ):
+            session.exitstatus = 1
         print("\nRelease test counts: " + json.dumps(self.counts), flush=True)
+
+
+def check_cpu_install(package: Path, workspace: Path, version: str) -> None:
+    """Check packaged profiles and run the installed console scripts."""
+    import importlib.util
+
+    if importlib.util.find_spec("warp") is not None:
+        raise RuntimeError("CPU smoke requires an environment without Warp")
+    schema = package / "data/profiles/profile.schema.json"
+    if not json.loads(schema.read_bytes())["properties"]["schema_version"]:
+        raise ValueError(f"Invalid packaged profile schema: {schema}")
+    for name in ("column", "cumulus", "squall", "stratocumulus"):
+        profile = package / f"flow/kinematic/data/{name}_profile.csv"
+        if len(profile.read_text().splitlines()) < 2:
+            raise ValueError(f"Empty packaged profile: {profile}")
+
+    scripts = Path(sysconfig.get_path("scripts"))
+    project = tomllib.loads((workspace / "pyproject.toml").read_text())
+    entries = project["project"]["scripts"]
+    required = {
+        "particula",
+        "particula-docs",
+        "particula-data",
+        "particula-compute",
+    }
+    if missing := required.difference(entries):
+        raise RuntimeError(f"Missing console scripts: {sorted(missing)}")
+    for name in entries:
+        executable = scripts / (name + (".exe" if os.name == "nt" else ""))
+        flag = "--json" if name == "particula-docs" else "--help"
+        result = subprocess.run(  # noqa: S603 - installed console script
+            [str(executable), flag],
+            stdout=subprocess.PIPE,
+            text=True,
+            check=True,
+        )
+        if name == "particula-docs":
+            info = json.loads(result.stdout)
+            if (
+                info["mode"] != "bundled"
+                or info["version"] != version
+                or Path(info["path"]).resolve() != package / "docs"
+                or not (package / "docs/guide/index.md").is_file()
+            ):
+                raise RuntimeError("Invalid installed documentation bundle")
+        print(f"Verified {executable} {flag}", flush=True)
 
 
 def installed_test_main(
@@ -159,6 +243,8 @@ def installed_test_main(
 
     plugins: list[object] = [Report(suite)]
     package = origin.parent
+    if suite == "smoke":
+        check_cpu_install(package, workspace, distribution.version)
     if suite == "package":
         # A wheel that omits a new test or fixture must fail before collection.
         check_installed_test_inputs(source / "particula", package)
@@ -184,6 +270,7 @@ def installed_test_main(
         ],
         "examples": ["-m", RELEASE_MARKERS, *CPU_EXAMPLE_TESTS],
         "coupled-cpu": list(COUPLED_CPU_NODES),
+        "smoke": [str(package.parent / node) for node in SMOKE_NODES],
     }
     # Configuration and warning bootstrap stay identical to source CI.
     return int(
@@ -197,6 +284,8 @@ def installed_test_main(
                 str(workspace.parent),
                 "--import-mode=importlib",
                 "--strict-markers",
+                "--durations=10",
+                "--durations-min=0",
                 "-Werror",
                 *selections[suite],
             ],
@@ -262,7 +351,12 @@ def main() -> int:
     args = parser.parse_args()
     source = args.source.resolve()
     if args.test_workspace:
-        return installed_test_main(source, args.test_workspace, args.suite)
+        start = time.monotonic()
+        try:
+            return installed_test_main(source, args.test_workspace, args.suite)
+        finally:
+            duration = time.monotonic() - start
+            print(f"Release suite {args.suite} elapsed: {duration:.2f}s")
     if args.installed:
         return run_installed(source, args.suite)
     with tempfile.TemporaryDirectory(prefix="particula-release-wheel-") as temp:
@@ -293,7 +387,9 @@ def main() -> int:
                 "-m",
                 "pip",
                 "install",
-                f"{wheel}[gpu]" if args.suite != "examples" else str(wheel),
+                f"{wheel}[gpu]"
+                if args.suite in ("package", "coupled-cpu")
+                else str(wheel),
                 "pytest",
             ],
             check=True,

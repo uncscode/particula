@@ -12,6 +12,11 @@ source:
 build:
   number: 0
   noarch: python
+  entry_points:
+    - particula = particula.dynamics.chemistry.catalog.cli:main
+    - particula-docs = particula_docs:main
+    - particula-data = particula.data.sources.__main__:main
+    - particula-compute = particula.remote.__main__:main
   script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
 
 requirements:
@@ -30,22 +35,13 @@ test:
   requires:
     - python {{ python_min }}
     - pytest
-    - warp-lang >=1.11
     - pip
   source_files:
-    - particula
     - pyproject.toml
     - conftest.py
     - scripts/run_release_tests.py
-    - docs/studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py
-    - docs/studies/examples/particle-processes/sources-and-dilution/cpu_nucleation.py
-    - docs/studies/examples/particle-processes/condensation/condensation_latent_heat.py
-    - examples_tests/dilution_example_test.py
-    - examples_tests/nucleation_example_test.py
-    - examples_tests/condensation_latent_heat_example_test.py
   commands:
-    - python scripts/run_release_tests.py --installed
-    - python scripts/run_release_tests.py --installed --suite examples
+    - python scripts/run_release_tests.py --installed --suite smoke
 
 about:
   home: https://particula.science/

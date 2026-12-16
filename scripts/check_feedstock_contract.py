@@ -1,4 +1,4 @@
-"""Compare feedstock runtime requirements and tests with our tested recipe.
+"""Compare feedstock console scripts, runtime and tests with our recipe.
 
 Read recipe data only: never render Jinja or execute external commands. The
 current recipes use literal requirements and test mappings. Unsupported
@@ -44,6 +44,9 @@ def _mapping_text(recipe: str, section: str) -> str:
             break
         block.append(line)
     text = "\n".join(block)
+    if section == "build":
+        # Treat the standard pip script as plain data, never render Jinja.
+        text = text.replace("script: {{ PYTHON }} ", "script: python ")
     # Keep the common requirement as a literal value for comparison. It is
     # valid YAML already; no rendering or sentinel substitution is needed.
     remaining = text.replace("python {{ python_min }}", "")
@@ -131,13 +134,27 @@ def check_contract(
             recipe = payload.decode("utf-8")
             requirements = _literal_mapping(recipe, "requirements")
             run = _string_list(requirements.get("run"), "requirements.run")
-            contracts[name] = {**test_contract(recipe), "run": sorted(run)}
+            build = _literal_mapping(recipe, "build")
+            entries = (
+                _string_list(build["entry_points"], "build.entry_points")
+                if "entry_points" in build
+                else []
+            )
+            contracts[name] = {
+                **test_contract(recipe),
+                "run": sorted(run),
+                "entry_points": sorted(entries),
+            }
         except (OSError, ValueError, yaml.YAMLError) as error:
             errors.append(f"{name}: {error}")
     differences = []
     if not errors:
+        fields = {
+            "run": "requirements.run",
+            "entry_points": "build.entry_points",
+        }
         differences = [
-            "requirements.run" if key == "run" else f"test.{key}"
+            fields.get(key, f"test.{key}")
             for key in contracts["mirror"]
             if contracts["mirror"][key] != contracts["external"][key]
         ]
