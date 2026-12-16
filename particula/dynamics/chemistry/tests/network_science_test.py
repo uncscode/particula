@@ -8,9 +8,6 @@ from numpy.testing import assert_allclose, assert_array_equal
 from particula.dynamics.chemistry.binding import MolarKinetics
 from particula.dynamics.chemistry.discovery import (
     SearchResult,
-    _canonical,
-    _exchange_closure,
-    _reachable,
     balanced_steps,
     compile_network,
     enumerate_networks,
@@ -35,6 +32,7 @@ def test_two_pool_exchange_conserves_each_atom_type():
     https://doi.org/10.1039/D5SC01473E.
     """
     steps = balanced_steps(["gas"] * 3, [(2, 0), (0, 2), (1, 1)])
+    assert len(steps) == 2
     assert set(steps) == {(-1, -1, 2), (1, 1, -2)}
 
 
@@ -68,36 +66,74 @@ def test_catalytic_cycle_needs_an_initial_carrier():
     sequence. Only presence matters here, independent of concentration.
     """
     cycle = ((-1, -1, 1, 0), (0, 1, -1, 1))
-    assert not _reachable(cycle, [True, False, False, False], [3], ())
-    assert _reachable(cycle, [True, True, False, False], [3], ())
+
+    def candidates(seed):
+        return enumerate_networks(
+            cycle,
+            initial=[True, seed, False, False],
+            products=[3],
+            net=(-1, 0, 0, 1),
+            max_steps=2,
+            max_trials=3,
+            max_candidates=3,
+        ).networks
+
+    assert candidates(False) == ()
+    (seeded,) = candidates(True)
+    assert set(seeded) == set(cycle)
 
 
 def test_reversible_exchange_propagates_only_within_a_connected_pool():
-    """A seed supplies all linked reservoirs regardless of link direction.
+    """Exchange supplies a substrate and carries its product to another phase.
 
     In a synthetic chain 0 ⇌ 1 ⇌ 2, starting at 2 supplies 1 and then
-    0. No exchange can populate the disconnected pair 3 ⇌ 4. These
-    are availability flags, without any assumption of phase equilibrium.
+    0. No exchange can populate the disconnected pair 3 ⇌ 4. Only
+    0 → 5 can therefore supply 6 through 5 ⇌ 6. This checks availability
+    without assuming phase equilibrium or adding fitted exchange steps.
     """
-    available = {2}
-    _exchange_closure(available, [(0, 1), (1, 2), (3, 4)])
-    assert available == {0, 1, 2}
+    connected = (-1, 0, 0, 0, 0, 1, 0)
+    disconnected = (0, 0, 0, -1, 0, 1, 0)
+    result = enumerate_networks(
+        [connected, disconnected],
+        initial=[False, False, True, False, False, False, False],
+        products=[6],
+        exchange_pairs=[(0, 1), (1, 2), (3, 4), (5, 6)],
+        max_steps=1,
+        max_trials=2,
+        max_candidates=2,
+    )
+    assert result.networks == ((connected,),)
 
 
 def test_hidden_renaming_preserves_branch_connectivity():
     """Equivalent hidden isomers can swap only across the whole network.
 
-    For synthetic A, X, Y, P, both A → X → Y → P and A → Y → X → P
-    have a three-step path. Redirecting the last step to X → P in the
-    first chain puts P two steps away, invariant under any relabeling.
+    With synthetic A, X, Y, P, consider paths with one entry, one
+    isomerization and one exit. From A → X, only X → Y can start.
+    Y → P then completes a chain, while X → P makes a shorter branch.
+    Swapping X and Y throughout gives one more labeling of each topology.
     """
-    start = (-1, 1, 0, 0)
-    middle = (0, -1, 1, 0)
-    end = (0, 0, -1, 1)
-    swapped = ((-1, 0, 1, 0), (0, 1, -1, 0), (0, -1, 0, 1))
-    key = _canonical((start, middle, end), (1, 2))
-    assert key == _canonical(swapped, (1, 2))
-    assert key != _canonical((start, middle, swapped[2]), (1, 2))
+    ax, ay = (-1, 1, 0, 0), (-1, 0, 1, 0)
+    xy, yx = (0, -1, 1, 0), (0, 1, -1, 0)
+    xp, yp = (0, -1, 0, 1), (0, 0, -1, 1)
+    result = enumerate_networks(
+        [ax, ay, xy, yx, xp, yp],
+        initial=[True, False, False, False],
+        products=[3],
+        interchangeable=(1, 2),
+        max_steps=3,
+        max_trials=50,
+        max_candidates=50,
+    )
+    assert result.limit is None
+    paths = [
+        set(rows)
+        for rows in result.networks
+        if len(rows) == 3 and (xy in rows or yx in rows)
+    ]
+    assert len(paths) == 2
+    assert any(path in ({ax, xy, yp}, {ay, yx, xp}) for path in paths)
+    assert any(path in ({ax, xy, xp}, {ay, yx, yp}) for path in paths)
 
 
 def test_compiled_dimer_splits_and_recombines_in_catalog_order():
@@ -171,15 +207,19 @@ def test_missing_channel_retains_marginal_covariance():
     In synthetic concentration units (µmol/m³), channels 0 and 2 have
     variances 4 and 9 and covariance -2 in squared units. Discarding
     channel 1 leaves those entries unchanged even though it correlates
-    with both. See Do (2008), More on Multivariate Gaussians, §3.2,
+    with both. The resulting covariance has determinant 32 and maps
+    (3/8, -1/4) to residual (2, -3), giving a quadratic form of 1.5.
+    See Do (2008), More on Multivariate Gaussians, §§1 and 3.2,
     https://cs229.stanford.edu/section/cs229-moregaussians.pdf.
     """
     series = ObservationSeries.create(
         [0], [[1, np.nan, 3]], [[4, 1, -2], [1, 5, 2], [-2, 2, 9]]
     )
-    assert_array_equal(series.indices[0], [0, 2])
-    factor = series.factors[0]
-    assert_allclose(factor @ factor.T, [[4, -2], [-2, 9]], rtol=2e-15, atol=0)
+    loss, gradient = series.loss([[3.0, np.nan, 0.0]])
+    assert_allclose(
+        loss, 0.75 + log(2 * pi) + 0.5 * log(32), rtol=2e-15, atol=0
+    )
+    assert_allclose(gradient, [[0.375, 0.0, -0.25]], rtol=2e-15, atol=0)
 
 
 def test_correlated_loss_has_signed_gradient_and_volume_factor():
@@ -247,7 +287,7 @@ def test_aic_counts_only_adjustable_rates():
         return CandidateFit(
             [ExperimentLoss((0, 1), measure)],
             [(0, 4)] * 2,
-            [np.array([1.0, 3.0])],
+            [np.array([2.0, 2.0])],
         )
 
     first, second = fit_networks(
@@ -257,6 +297,8 @@ def test_aic_counts_only_adjustable_rates():
         tolerance=1.0,
     )
     assert (first.network, second.network) == (direct, chain)
+    assert first.delta == 0
+    assert second.fit.converged == (True,)
     assert first.competitive and not second.competitive
     assert_allclose(
         [first.score, second.score, second.delta],
