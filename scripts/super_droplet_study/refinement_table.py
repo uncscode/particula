@@ -1,7 +1,10 @@
 """Export the audited fixed-step run without drawing any random numbers."""
 
 import csv
+import os
 import sys
+from contextlib import ExitStack, suppress
+from io import StringIO
 from pathlib import Path
 
 from scripts.super_droplet_study.refinement import verify
@@ -82,10 +85,29 @@ def write_tables(archive, summary, intervals):
                 )
 
 
+def _remove_created(path, created):
+    """Leave a replacement alone if the directory entry has changed."""
+    with suppress(FileNotFoundError):
+        if os.path.samestat(path.lstat(), created):
+            path.unlink()
+
+
+def publish_refinement_tables(folder: Path) -> None:
+    """Verify and render both tables before exclusively creating the pair."""
+    grid, intervals = StringIO(), StringIO()
+    write_tables(folder / "data", grid, intervals)
+    with ExitStack() as rollback:
+        for name, table in (("grid.csv", grid), ("intervals.csv", intervals)):
+            path = folder / name
+            with path.open("x", encoding="utf-8", newline="") as output:
+                rollback.callback(
+                    _remove_created, path, os.fstat(output.fileno())
+                )
+                text = table.getvalue()
+                if output.write(text) != len(text):
+                    raise OSError(f"short write to {path}")
+        rollback.pop_all()
+
+
 if __name__ == "__main__":
-    folder = Path(sys.argv[1])
-    with (
-        (folder / "grid.csv").open("x") as grid_file,
-        (folder / "intervals.csv").open("x") as band_file,
-    ):
-        write_tables(folder / "data", grid_file, band_file)
+    publish_refinement_tables(Path(sys.argv[1]))
