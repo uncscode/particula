@@ -16,7 +16,7 @@ to request a particular workflow by name. [Install Particula Helper](index.md).
 | `particula-guide` | Explain a physical process, an equation, or a Particula API. |
 | `particula-build` | Turn a research question into a simulation with explicit inputs. |
 | `particula-run` | Run a small local reference and save its results. |
-| `particula-remote` | Plan a personal Compute job offline, recover an attempt by submission ID and verify selected results. |
+| `particula-remote` | Plan personal Compute jobs or [isolated local CPU recipes](../getting-started/shared-local.md), recover an attempt by submission ID and verify selected results. |
 | `particula-debug` | Investigate a traceback, numerical discrepancy, or failed conservation check. |
 
 ### Plan a job or recover a lost reply

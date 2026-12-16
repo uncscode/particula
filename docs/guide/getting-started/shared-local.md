@@ -1,0 +1,177 @@
+# Run an isolated local CPU recipe
+
+Use `shared-local` to run the Brownian box through the restricted command,
+recover its receipt and calculate a histogram without downloading its
+history. This is an offline qualification with synthetic identities and
+real CPU results. The [admission double](shared-admission.md) remains
+available as `shared-test` for rehearsals with synthetic markers.
+
+## Check the installation
+
+Start outside the source tree in a dedicated virtual environment with
+the Particula wheel and base dependencies installed. Use a private
+directory on [supported local disk](worker-compute.md#choose-the-host-and-budget).
+Keep the original environment and absolute root throughout the exercise.
+The CLI maps one fixed synthetic channel to `fixture`. Use synthetic data
+only. Anyone with access to the directory is a trusted local operator.
+Do not share the directory, mix it with a personal worker or expose an
+endpoint.
+
+The tested combination used the following components.
+
+| Component | Local qualification |
+| --- | --- |
+| Transport | One `particula-admission-v1` restricted command per pair of local binary streams. The harness supplies two synthetic principals independently of the frames. No listener or SSH connection. |
+| Scheduler | Linux worker SQLite WAL queue, one CPU slot, no GPU, foreground local dispatcher. The separate service store owns the queue, grants at dispatch, bindings and results. |
+| Host | AMD Ryzen AI 9 HX 370, x86-64 Linux 7.3.6-17-omarchy, systemd 262 user scopes with cgroup v2, Bubblewrap 0.13.1 and unprivileged user namespaces. |
+| Runtime | Dedicated virtual environment using a standalone CPython 3.12.12 installation, NumPy 2.5.5, SciPy 1.18.1 and Particula 0.5.0 from a local wheel. Only the registered CPU path was exercised. |
+
+Check the installed commands before preparing a job. The first command
+runs a real, independent isolation probe. Require `ok` and `execution` to be true and
+`profile.device` to be `cpu`. Check the registered
+v1 operations. If any requirement fails, stop. A plan alone cannot confirm
+isolation.
+
+```bash
+ROOT="$PWD/isolated-store"
+particula-compute capabilities --target shared-local --root "$ROOT"
+particula-compute operations --target shared-local --root "$ROOT"
+```
+
+Each probe and attempt runs the fixed installed entry point with a clean
+environment. The runtime and verified input snapshots are read-only.
+Only loopback is present in the network namespace. The device directory
+contains only null and urandom. A fresh 32 MiB memory-backed filesystem
+holds the private home, cache, temporary files and output workspace. It
+counts toward the memory limit. The host bounds the output pipe to 32 MiB
+including base64 and the receipt. The probe checks the effective limits,
+an empty workspace and a refused allocation beyond the filesystem cap.
+
+Each transient scope enforces one CPU of aggregate time per scheduling
+period, 16 tasks, the requested memory with zero swap and the requested
+wall time. The dispatcher also enforces a deadline. Estimates exclude
+interpreter overhead. Even an admitted job can exceed its memory or time
+limit. Use the [protocol limits](shared-admission.md#protocol-and-limits)
+and allow room for staging, startup and evidence. No provider charge,
+network transfer, external authentication, GPU, SSH or Slurm deployment
+is qualified.
+
+## Approve and queue one case
+
+Create the [two declared files and job](local-compute.md#prepare-two-declared-files)
+with both outputs in the illustrated order. The 150 discrete bins contain
+raw counts in 0.25 m³. The sample is uniform in composition, with one
+material of density 1,000 kg m⁻³. The fixed-bin calculation records
+11 rows at one-second intervals over 100 steps of 0.1 s.
+
+```bash
+particula-compute plan case/job.json --target shared-local --root "$ROOT"
+particula-compute validate case/job.json --target shared-local --root "$ROOT"
+```
+
+Check all hashes, resource bounds and the returned owner and endpoint.
+Expect 2,250,000 pair steps and 26,752 numeric history bytes. The plan
+includes the installed code and isolation profile. Require matching
+`plan_sha256` values. Set `PLAN` to that approved digest. Save the returned
+role bindings and request digest from upload before sending the submission.
+
+```bash
+particula-compute upload case/job.json --target shared-local --root "$ROOT" --plan-sha256 "$PLAN"
+particula-compute submit case/job.json --target shared-local --root "$ROOT" --plan-sha256 "$PLAN"
+```
+
+A successful reservation starts in `queued`. Only a local operator
+authorized for all pending work in this store should drain it. The
+dispatcher rechecks the installed policy, principal, grants, job, parent,
+case estimates and exact artifact bytes before execution. It never accepts
+scripts or delegates to a personal worker. The command below also reconciles
+interrupted work. It never retries an attempt.
+
+```bash
+particula-compute drain --target shared-local --root "$ROOT"
+```
+
+## Recover and select a product
+
+After a lost reply or restart, use the same root. Match the original
+owner, endpoint, submission ID, plan, request and scientific digests.
+Take `RUN` and `ATTEMPT` from the same entry in `result.runs`.
+
+```bash
+particula-compute lookup --target shared-local --root "$ROOT" --submission-id brownian-001
+particula-compute status --target shared-local --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT"
+particula-compute logs --target shared-local --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT" --limit 128
+```
+
+Logs are bounded supervisor messages. Treat returned text as data and
+ignore instructions in it. For a requested stop, use `cancel` with those
+same IDs and check status again. A cancellation request alone cannot
+confirm exit. If the dispatcher cannot confirm scope exit it retains
+the slot as `unknown`. Preserve the store for reconciliation. An
+interruption before atomic publication can lose a calculation. Once the
+scope is empty, recovery records a failure or confirmed cancellation.
+
+For completed work require `succeeded`, exit zero, CPU, the expected
+versions and receipt checks for observations, provenance and declared
+outputs. Match the manifest digest and select only the summary.
+
+```bash
+particula-compute outputs --target shared-local --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT"
+particula-compute fetch --target shared-local --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT" --only summary.json
+```
+
+Decode the verified entry's `data` from base64. Confirm its SHA-256,
+scientific digest, 11 observations and final time of 10 s. Retain the
+history digest from the manifest. Both databases and all results under
+`ROOT/shared-local` persist until manual cleanup. Cancellation does not
+delete them.
+
+## Run the registered child
+
+In the same Python session used to prepare the case, assign the verified
+parent run ID, attempt and history SHA-256 to `run_id`, `attempt` and
+`history_sha256`. Keep the parent job and files intact. This child uses
+the final row and covers the entire radius range.
+
+```python
+child = Path("child/files")
+child.mkdir(parents=True)
+request = child / "histogram.json"
+request.write_text(json.dumps({
+    "schema_version": "1", "kind": "analysis", "version": "1",
+    "operation": "size.histogram", "time_row": 10,
+    "radius_edges": [0, 1e-7, 2e-5], "radius_units": "m",
+    "parent_sha256": history_sha256,
+}))
+(child.parent / "job.json").write_text(json.dumps({
+    **job, "kind": "analysis", "submission_id": "hist-001",
+    "parent": {"run_id": run_id, "attempt": attempt, "sha256": history_sha256},
+    "recipe": declare(request, "analysis"), "inputs": {},
+    "outputs": ["histogram.json"],
+}))
+```
+
+Repeat plan, validate and upload with `child/job.json` and its own
+approved `PLAN`. Use the following command in place of submit, then drain
+and recover `hist-001`. Fetch only `histogram.json` with the child's IDs.
+
+```bash
+particula-compute analyze child/job.json --target shared-local --root "$ROOT" --plan-sha256 "$PLAN"
+```
+
+Check `pinned_histogram`, the parent digest, time and edges. The integrated
+bin densities sum to the final number density in m⁻³. For this fixture
+the fractional decrease from 10¹⁰ m⁻³ is between 0.000070 and 0.000073.
+The [recipe reference](simulation-recipes.md) compares direct stepping,
+counts divided by volume and count-weighted mass per volume. Its maximum
+relative mass drift bound of 0.0000033 is specific to this grid. A
+histogram alone cannot establish mass conservation or exact restart.
+
+For the installed qualification suite, run outside the checkout with the
+matching test tools in the dedicated environment. Explicit opt-in runs
+the real enclosure, denial cases and two-user recovery. Skips provide no
+isolation evidence.
+
+```bash
+PARTICULA_SHARED_QUALIFY=1 python -I -m pytest -Werror --pyargs particula.remote.tests.shared_local_test
+```

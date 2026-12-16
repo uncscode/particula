@@ -4918,6 +4918,14 @@
       "start_here": false
     },
     {
+      "source": "docs/guide/getting-started/shared-local.md",
+      "title": "Run an isolated local CPU recipe",
+      "topic": "cpu",
+      "also": [],
+      "role": "Guide",
+      "start_here": false
+    },
+    {
       "source": "docs/guide/getting-started/shared-admission.md",
       "title": "Test shared recipe admission offline",
       "topic": "cpu",

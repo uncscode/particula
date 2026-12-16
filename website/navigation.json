@@ -58,6 +58,10 @@
             "slug": "guide/getting-started/worker-compute"
           },
           {
+            "label": "Isolated local CPU queue",
+            "slug": "guide/getting-started/shared-local"
+          },
+          {
             "label": "Offline recipe admission",
             "slug": "guide/getting-started/shared-admission"
           },

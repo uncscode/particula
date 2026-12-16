@@ -1,9 +1,9 @@
 ---
 name: particula-remote
-description: "Plan a personal Particula Compute job offline, submit approved simulations, personal ensembles or child analyses, recover a lost response by ID, verify results and check cleanup. Use for local Compute, supervised Linux workers, Slurm arrays, foreground SSH or experimental Colab."
+description: "Plan a personal or isolated local Particula Compute job offline, submit approved simulations, personal ensembles or child analyses, recover a lost response by ID, verify results and check cleanup. Use for local Compute, supervised Linux workers, Slurm arrays, foreground SSH or experimental Colab."
 ---
 
-# Run or recover a personal study
+# Run or recover a Compute study
 
 Use [particula-build](../particula-build/SKILL.md) for physics, units and
 acceptance criteria and [particula-run](../particula-run/SKILL.md) for a small
@@ -16,13 +16,17 @@ for each step. Work in the selected project and environment. If you cannot
 read its files or run its CLI, report that limit and provide the next check.
 Do not install, upgrade, authenticate or contact a provider implicitly.
 
-## Shared protocol fixtures
+## Shared protocol on local streams
 
-Shared execution is unavailable. The [offline response fixtures](../../references/shared-test-v1.json)
-describe a Linux protocol test with synthetic identities and products.
-An `admitted` response confirms only a record in a test double. Do not use
-these markers as scientific results, connect to a shared host, run a worker
-or redirect a shared request to a personal target. Stop at this boundary.
+For `shared-local`, follow the [isolated CPU procedure](../../references/shared-local.md)
+and stop there. It uses a dedicated installed environment, synthetic
+channel identity and a private queue. Keep the original root and both
+databases. No remote host, credentials, GPU, scripts or private worker
+profile are supported. Never redirect a refusal to another target.
+
+Shared execution is unavailable on `shared-test`. The [offline response fixtures](../../references/shared-test-v1.json)
+describe synthetic products. An `admitted` response confirms only a record
+in the test double. Never use these markers as scientific results.
 
 ## Private Slurm site
 

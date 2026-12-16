@@ -3,7 +3,8 @@
 Use `shared-test` on Linux to check whether a registered CPU recipe fits
 the submission rules and to rehearse interrupted transfers and recovery.
 It uses a synthetic caller and a local database. No SSH connection, account,
-worker, scheduler, provider or GPU is required. Shared execution is disabled.
+worker, scheduler, provider or GPU is required. Execution is disabled on this target. See the separate
+[isolated local CPU queue](shared-local.md) for real recipe outputs.
 
 **An admitted case has never run.** Every product, including one labelled
 `history.analysis`, is a synthetic JSON marker. Never pass it to an archive

@@ -1,3 +1,3 @@
 interface:
   display_name: Particula Remote
-  short_description: Plan, recover and verify personal Compute jobs
+  short_description: Plan, recover and verify local or personal Compute jobs
