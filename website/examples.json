@@ -2423,6 +2423,19 @@
       "website/public/study-data/reach-droplets/figure-data.zip": "figure-data.zip"
     }
   },
+  "wuhan-ice-descent": {
+    "title": "Check the first minute of ice descent over Wuhan",
+    "source": "docs/studies/literature/wuhan-ice/descent.py",
+    "policy": "cpu",
+    "device": "cpu",
+    "timeout": 90,
+    "inputs": [
+      "website/public/study-data/wuhan-ice/figure-data.zip"
+    ],
+    "input_destinations": {
+      "website/public/study-data/wuhan-ice/figure-data.zip": "figure-data.zip"
+    }
+  },
   "rosati-chloride-budget": {
     "title": "Check the chloride budget at fixed sodium",
     "source": "docs/studies/literature/rosati-salt/chloride_budget.py",

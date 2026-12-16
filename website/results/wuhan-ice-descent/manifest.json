@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.989883368019946,
+  "package_source_sha256": "6afff9c82314f34f30c06bac57e4d03149a66f0c1a5f3ca901c84a7bc3ca84c0",
+  "scientific_source_sha256": "ce0af04630857dc848c033774265b8ce316c3e1d565338486125dfcc1e4b2b35",
+  "input_sha256": {
+    "website/public/study-data/wuhan-ice/figure-data.zip": "c0558134d886ae8c91ac6526f05e169d02850d2955175d275face9b9215c7422"
+  },
+  "example": "wuhan-ice-descent",
+  "fingerprint": "532ddda7b66708a3e9a6e34d496f6edb8325f69d72f9277485aa43c2bca81b36",
+  "source": "docs/studies/literature/wuhan-ice/descent.py",
+  "revision": "a2de680f6bbe7abec8971b330677ab43d2864c40",
+  "package_dirty": false,
+  "executed_at": "2026-12-16T13:52:40.783950+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "1.36.1",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Lidar peak from gate 257 to 252  \u00b7  150 m down\n"
+      }
+    ],
+    [
+      {
+        "text": "14-minute fit  \u00b7  161.3 m in the first minute\nDifference from the lidar peak  \u00b7  11.3 m\nFirst-minute fit  \u00b7  20.35 min to cloud top\n"
+      }
+    ],
+    [
+      {
+        "text": "Five positions  \u00b7  188 matches\nEvery minute  \u00b7  0 matches\nIce delivered  \u00b7  8.8\u201330.6 \u00b5g\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "c58d0276fb5ed2f502f464ec84edc7ece73a131190fcf1768975f3b3ac85fec5"
+  }
+}

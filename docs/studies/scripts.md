@@ -48,6 +48,7 @@ To adapt a script with your coding assistant, [set up Particula Helper](../guide
 - [Check adaptive CUDA growth against an independent depletion reference](validation/condensation/adaptive/adaptive_reservoir_depletion_cuda.py)
 - [Check CUDA condensation against independent equations](validation/condensation/direct-kernel/gpu_condensation_parity_walkthrough.py)
 - [Check the chloride budget at fixed sodium](literature/rosati-salt/chloride_budget.py)
+- [Check the first minute of ice descent over Wuhan](literature/wuhan-ice/descent.py)
 - [Check the ice budget for two matching optical spectra](literature/braun-contrail-water/check_budget.py)
 - [Check the sulfate inventory and the size-specific source test](literature/walser-saharan-sulfate/check_source.py)
 - [Choose an activity model by the comparison it enables](examples/thermodynamics/activity/activity_tutorial.py)
