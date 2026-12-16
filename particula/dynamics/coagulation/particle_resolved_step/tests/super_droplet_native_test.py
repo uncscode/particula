@@ -244,6 +244,39 @@ def test_additive_lookup_and_ticket_stream():
         assert rng.bit_generator.state == reference.bit_generator.state
 
 
+@pytest.mark.parametrize("side", [0, 1], ids=["left", "right"])
+def test_lookup_cannot_swap_matched_slots(side):
+    """An accidental swap must abort without changing products on retry."""
+    box = _box([2] * 4)
+    original = box.copy()
+    rng = np.random.default_rng(8)
+    before = rng.bit_generator.state
+
+    def swap(left, right):
+        indices = (left, right)[side]
+        indices[0], indices[1] = indices[1], indices[0]
+        return np.full(2, 1 / 6)
+
+    with pytest.raises(ValueError, match="read-only"):
+        _pass(box, 1 / 6, kernel=swap, rng=rng)
+    assert rng.bit_generator.state == before
+    for name in ("population", "masses", "charge", "density", "volume"):
+        np.testing.assert_array_equal(
+            getattr(box, name), getattr(original, name)
+        )
+
+    reference = np.random.default_rng(8)
+    clean = _pass(original, 1 / 6, rng=reference)
+    retry = _pass(box, 1 / 6, rng=rng)
+    assert retry.diagnostics.accepted == 2
+    assert retry.diagnostics == clean.diagnostics
+    for name in ("population", "masses", "charge"):
+        np.testing.assert_array_equal(
+            getattr(retry.particle, name), getattr(clean.particle, name)
+        )
+    assert rng.bit_generator.state == reference.bit_generator.state
+
+
 def test_strict_ticket_boundary():
     """Equality rejects, including U = p = 0."""
     p = 0.07
@@ -619,6 +652,14 @@ def test_memmap_buffers_and_lookup(tmp_path):
     result = _pass(box, kernel=lambda *_: rates)
     _check_transfer(box, result, 1)
     np.testing.assert_array_equal(box.population, [[1, 1]])
+
+
+def test_invalid_extension_container_rejected_before_draws():
+    """Only native extension fields or None can accompany a box."""
+    with pytest.raises(TypeError, match="ExtensionFields"):
+        _pass(
+            _box([1, 1]), extension_fields={}, rng=_NoDraw(np.random.PCG64(8))
+        )
 
 
 def test_box_and_extension_boundaries():

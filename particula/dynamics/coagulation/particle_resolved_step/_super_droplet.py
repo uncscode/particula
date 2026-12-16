@@ -118,6 +118,10 @@ def _preflight(
     """Admit only independent destinations with supported transport laws."""
     if not isinstance(particle, ParticleData):
         raise TypeError("coagulation requires ParticleData")
+    if extension_fields is not None and not isinstance(
+        extension_fields, ExtensionFields
+    ):
+        raise TypeError("extension_fields must be ExtensionFields or None")
     arrays = {
         "masses": particle.masses,
         "population": particle.population,
@@ -147,8 +151,11 @@ def _factor(n: int) -> int:
 
 
 def _matching(permutation: _Indices) -> _Indices:
-    """Pair consecutive shuffled slots, leaving the odd last slot idle."""
-    return permutation[: 2 * (permutation.size // 2)].reshape(-1, 2)
+    """Return read-only adjacent pairs, leaving the odd last slot idle."""
+    pairs = permutation[: 2 * (permutation.size // 2)].reshape(-1, 2)
+    # The lookup and collection share this matching through column views.
+    pairs.flags.writeable = False
+    return pairs
 
 
 def _rates(
@@ -315,13 +322,13 @@ def _propose(
         pressure: Positive air pressure [Pa].
         h: Nonnegative duration [s].
         rng: Staged generator, advanced only on successful nonzero work.
-        kernel: Pure symmetric lookup on original slot index vectors,
+        kernel: Pure symmetric lookup on two read-only slot index vectors,
             returning one prescribed float64 value [m³/s] per pair.
         kernel_bound: Certified upper bound [m³/s] over all active pairs.
             A zero certificate skips the lookup and all draws.
         ceiling: Maximum admitted probability in (0, 1].
         allow_passive_charge: Explicit consent to ignore electrostatics.
-        extension_fields: Owning box fields, if present.
+        extension_fields: Owning box ExtensionFields or None.
 
     Returns:
         Independent particle data and diagnostics. The owner controls commit.
