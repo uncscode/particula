@@ -5,7 +5,7 @@ dynamics, used to simulate how particles grow through collisions.
 """
 
 from itertools import combinations_with_replacement
-from typing import Optional, Tuple, Union
+from typing import Optional, Tuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -52,18 +52,13 @@ def _super_droplet_update_step(
         # Slot 0 retains 25 parents. Slot 2 holds 75 products.
         ```
     """
-    # Step 1: Calculate the summed volumes of the smaller and larger particles
-    # The volumes are obtained by cubing the radii of the particles.
+    # The common spherical volume factor cancels.
     sum_radii_cubed = np.power(
         particle_radius[small_index], 3, dtype=np.float64
     ) + np.power(particle_radius[large_index], 3, dtype=np.float64)
 
-    # Step 2: Calculate the new radii formed by the coagulation events
-    # The new radius is the cube root of the summed volumes.
     new_radii = np.cbrt(sum_radii_cubed)
 
-    # Step 3: Determine the concentration differences between small and
-    # large particles
     concentration_delta = (
         concentration[small_index] - concentration[large_index]
     )
@@ -71,36 +66,31 @@ def _super_droplet_update_step(
     more_large = concentration_delta < 0
     equal_concentration = concentration_delta == 0
 
-    # Step 4: Handle cases where small and large particle concentrations are
-    # equal. In these cases, split the concentrations equally and update
-    # both small and large particle radii.
+    # Shima et al. (2009), Eqs. 16–17. Split whole products as
+    # integers so two unit droplets cannot leave two half-droplets.
+    # Retain the equal split for fractional weights.
     if np.any(equal_concentration):
-        # print("Handling equal concentration case (split)")
-        concentration[small_index[equal_concentration]] /= 2
-        concentration[large_index[equal_concentration]] /= 2
+        first = small_index[equal_concentration]
+        second = large_index[equal_concentration]
+        count = concentration[first]
+        half = count / 2
+        concentration[first] = np.where(
+            count == np.floor(count), np.floor(half), half
+        )
+        concentration[second] = count - concentration[first]
+        particle_radius[first] = np.where(
+            concentration[first] > 0, new_radii[equal_concentration], 0.0
+        )
+        particle_radius[second] = new_radii[equal_concentration]
 
-        particle_radius[small_index[equal_concentration]] = new_radii[
-            equal_concentration
-        ]
-        particle_radius[large_index[equal_concentration]] = new_radii[
-            equal_concentration
-        ]
-
-    # Step 5: Handle cases where there are more large particles than small ones
-    # Update the concentration of large particles and adjust the radii of
-    # small particles.
+    # The more numerous group retains the unmerged parents.
     if np.any(more_large):
-        # print("Handling more large particles case")
         concentration[large_index[more_large]] = np.abs(
             concentration_delta[more_large]
         )
         particle_radius[small_index[more_large]] = new_radii[more_large]
 
-    # Step 6: Handle cases where there are more small particles than large ones
-    # Update the concentration of small particles and adjust the radii of
-    # large particles.
     if np.any(more_small):
-        # print("Handling more small particles case")
         concentration[small_index[more_small]] = np.abs(
             concentration_delta[more_small]
         )
@@ -116,74 +106,33 @@ def _super_droplet_update_step(
 def _event_pairs(
     lower_bin: int,
     upper_bin: int,
-    kernel_max: Union[float, NDArray[np.float64]],
-    number_in_bins: Union[NDArray[np.float64], NDArray[np.int64]],
-) -> float:
-    """Sum proposal kernels over distinct unordered computational pairs.
-
-    Args:
-        lower_bin: First bin index.
-        upper_bin: Second bin index.
-        kernel_max: Pair kernel bound including multiplicity (m³/s).
-        number_in_bins: Computational slot counts by bin.
-
-    Returns:
-        Total proposal kernel (m³/s), before scaling by duration and volume.
-
-    Examples:
-        ```py
-        max_kernel = 1.0e-9
-        n_bins = np.array([100, 150, 200])
-        # lower_bin=0, upper_bin=1 => collisions between bin 0 and bin 1
-        events_est = _event_pairs(0, 1, max_kernel, n_bins)
-        # events_est is ~ 1.0e-9 * 100 * 150
-        ```
-    """
-    # Calculate the number of particle pairs based on the kernel value
-    if lower_bin != upper_bin:
-        return (
-            kernel_max * number_in_bins[lower_bin] * number_in_bins[upper_bin]
-        )
-    return (
-        kernel_max
-        * 0.5
-        * number_in_bins[lower_bin]
-        * (number_in_bins[upper_bin] - 1)
-    )
-
-
-def _sample_events(
-    events: float,
-    volume: float,
-    time_step: float,
-    generator: np.random.Generator,
+    number_in_bins: NDArray[np.int64],
 ) -> int:
-    """Draw the number of proposed collisions for a bin pair.
+    """Count distinct unordered slot pairs before random matching."""
+    lower = int(number_in_bins[lower_bin])
+    if lower_bin == upper_bin:
+        return lower * (lower - 1) // 2
+    return lower * int(number_in_bins[upper_bin])
 
-    Scale the total proposal kernel by the duration and inverse volume
-    to obtain the dimensionless Poisson mean before thinning.
 
-    Args:
-        events: Sum of proposal kernels over candidate pairs (m³/s).
-        volume: The volume of the simulation space (m³).
-        time_step: The time span (seconds) over which collisions are
-            considered.
-        generator: A NumPy random Generator to sample the Poisson
-            distribution.
+def _pair_probabilities(
+    weighted_kernel: NDArray[np.float64],
+    pairs: int,
+    trials: int,
+    time_step: float,
+    volume: float,
+) -> NDArray[np.float64]:
+    """Scale pair probabilities by the inverse chance of being sampled.
 
-    Returns:
-        The sampled number of proposals as an integer.
-
-    Examples:
-        ```py
-        from numpy.random import default_rng
-        rng = default_rng(42)
-        collisions = _sample_events(events=5e3, volume=0.1, time_step=0.01,
-            generator=rng)
-        # collisions might be ~ Poisson( 5e3 / 0.1 * 0.01 ) => Poisson(5)
-        ```
+    Each of the disjoint trials stands for pairs/trials possible pairs.
+    The kernel includes the larger multiplicity (m³/s). Use the original
+    trial count even if some slots already collided in another bin pair.
+    See Shima et al. (2009), Eq. 20 and §5.1.3, https://doi.org/10.1002/qj.441.
     """
-    return generator.poisson(events / volume * time_step)
+    probability = weighted_kernel * (pairs / trials) * time_step / volume
+    if not np.all(np.isfinite(probability)) or np.any(probability > 1):
+        raise ValueError("Collision probability exceeds one. Reduce time_step.")
+    return probability
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments
@@ -281,6 +230,7 @@ def _select_random_indices(
         )
         # i_lw -> random indices in [0..4]
         # i_up -> random indices in [0..6]
+        ```
     """
     if lower_bin == upper_bin:
         indices = generator.choice(
@@ -303,11 +253,7 @@ def _bin_to_particle_indices(
     """Map bin-relative indices back to absolute positions in the particle
     array.
 
-    This function adjusts the offsets for each bin so that the pairwise
-    indices used for collision are mapped onto the actual sorted particle
-    array. For instance, if `lower_indices` are all within bin 0, and bin 0
-    particles occupy positions [0..9], this method adds that offset to
-    each index in `lower_indices`.
+    Add the position of each bin's first particle to its local indices.
 
     Args:
         lower_indices: Relative indices (local to the bin) of smaller
@@ -316,7 +262,7 @@ def _bin_to_particle_indices(
             particles.
         lower_bin: The bin representing the smaller particles.
         upper_bin: The bin representing the larger particles.
-        bin_indices: Cumulative offsets to determine where each bin begins.
+        bin_indices: One bin label per particle in sorted radius order.
 
     Returns:
         `small_index`: Absolute positions of smaller particles in the
@@ -326,13 +272,15 @@ def _bin_to_particle_indices(
 
     Examples:
         ```py
-        bins = np.array([0, 10, 20])
+        import numpy as np
+        bins = np.repeat([0, 1, 2], 10)
         lw_rel = np.array([0, 1])
         up_rel = np.array([2, 3])
         # Convert these local indices for bin 1 (start=10) and bin 2 (start=20)
         s_idx, l_idx = _bin_to_particle_indices(lw_rel, up_rel, 1, 2, bins)
         # s_idx -> [10, 11]
         # l_idx -> [22, 23]
+        ```
     """
     # Get the start index in the particle array for the lower_bin
     start_index_lower_bin = np.searchsorted(bin_indices, lower_bin)
@@ -407,44 +355,10 @@ def _filter_valid_indices(
 def _coagulation_events(
     small_index: NDArray[np.int64],
     large_index: NDArray[np.int64],
-    kernel_values: NDArray[np.float64],
-    kernel_max: float,
+    coagulation_probabilities: NDArray[np.float64],
     generator: np.random.Generator,
 ) -> Tuple[NDArray[np.int64], NDArray[np.int64]]:
-    """Stochastically pick which collisions (among possible pairs) actually
-    happen.
-
-    This function computes a collision probability for each `(small_index,
-    large_index)` pair by taking the ratio of `kernel_values / kernel_max`.
-    Next, a random uniform draw decides if each collision occurs.
-
-    Args:
-        small_index: Array of indices representing smaller particles.
-        large_index: Array of indices representing larger particles.
-        kernel_values: Collision kernel values for each pair.
-        kernel_max: A maximum kernel value used for normalization.
-        generator: Random generator to compare probabilities vs.
-            uniform draws.
-
-    Returns:
-        Filtered `small_index` containing only those that coagulated.
-        Filtered `large_index` containing only those that coagulated.
-
-    Examples:
-        ```py
-        rng = np.random.default_rng(999)
-        s_idx = np.array([0, 1, 2])
-        l_idx = np.array([3, 4, 5])
-        kv = np.array([0.5, 1.0, 0.1])
-        kmax = 1.0
-        s_new, l_new = _coagulation_events(s_idx, l_idx, kv, kmax, rng)
-        # Each pair has probability kv/kmax => [0.5, 1.0, 0.1]
-        # The final s_new, l_new depends on random draws
-        ```
-    """
-    # Calculate the coagulation probabilities for each particle pair
-    coagulation_probabilities = kernel_values / kernel_max
-
+    """Keep both indices of each accepted Bernoulli trial."""
     # Determine which events occur based on these probabilities
     coagulation_occurs = (
         generator.uniform(low=0, high=1, size=len(coagulation_probabilities))
@@ -453,55 +367,6 @@ def _coagulation_events(
 
     # Return the indices of particles that underwent coagulation
     return small_index[coagulation_occurs], large_index[coagulation_occurs]
-
-
-def _sort_particles(
-    particle_radius: NDArray[np.float64],
-    particle_concentration: Optional[NDArray[np.float64]] = None,
-) -> Tuple[
-    NDArray[np.int64], NDArray[np.float64], Optional[NDArray[np.float64]]
-]:
-    """Sort particle radii (and optionally concentrations) in ascending order.
-
-    The function returns an array of `unsort_indices` that can be used
-    to restore the particles to their original order after manipulations.
-
-    Args:
-        particle_radius: 1D NumPy array of particle radii.
-        particle_concentration: Optional array of corresponding
-            concentrations.
-
-    Returns:
-        `unsort_indices`: Indices to revert sorting to the original order.
-        `sorted_radius`: Sorted array of radii in ascending order.
-        `sorted_concentration`: Sorted array of concentrations, if
-            provided; otherwise `None`.
-
-    Examples:
-        ```py
-        import numpy as np
-        r = np.array([0.3, 0.1, 0.5])
-        c = np.array([10, 30, 20])
-        u_idx, s_r, s_c = _sort_particles(r, c)
-        # s_r -> [0.1, 0.3, 0.5]
-        # s_c -> [30, 10, 20]
-        # u_idx can be used to get them back in [0.3, 0.1, 0.5] order
-        ```
-    """
-    # Sort the particle radii and get the sorted indices
-    sorted_indices = np.argsort(particle_radius)
-    # Calculate the indices needed to revert the sorting
-    unsort_indices = np.argsort(sorted_indices)
-    # Sort the particle radii
-    sorted_radius = particle_radius[sorted_indices]
-
-    # If concentrations are provided, sort them too; otherwise, return None
-    sorted_concentration = (
-        particle_concentration[sorted_indices]
-        if particle_concentration is not None
-        else None
-    )
-    return unsort_indices, sorted_radius, sorted_concentration
 
 
 def _bin_particles(
@@ -532,6 +397,8 @@ def _bin_particles(
         # bin_idx -> [0, 0, 0, 2]
         ```
     """
+    if np.any(np.diff(radius_bins) < 0):
+        raise ValueError("Radius bins must be in increasing order.")
     bin_indices = np.digitize(particle_radius, radius_bins, right=True) - 1
     # A monodisperse resolved population can have just one kernel node.
     bin_count = max(1, len(radius_bins) - 1)
@@ -569,15 +436,16 @@ def _get_bin_pairs(
     return list(combinations_with_replacement(unique_bins, 2))
 
 
-def _max_multiplicity_in_bins(
-    bin_indices: NDArray[np.int64],
-    particle_concentration: NDArray[np.float64],
-    number_in_bins: NDArray[np.int64],
-) -> NDArray[np.float64]:
-    """Return the largest slot count per bin, or zero if empty."""
-    maxima = np.zeros_like(number_in_bins, dtype=np.float64)
-    np.maximum.at(maxima, bin_indices, particle_concentration)
-    return maxima
+def _active_slots(
+    radius: NDArray[np.float64], count: NDArray[np.float64]
+) -> NDArray[np.int64]:
+    """Exclude inactive slots before counting possible pairs."""
+    if radius.ndim != 1 or radius.shape != count.shape:
+        raise ValueError("Radii and counts must be matching vectors.")
+    for values in (radius, count):
+        if not np.all(np.isfinite(values)) or np.any(values < 0):
+            raise ValueError("Radii and counts must be finite and nonnegative.")
+    return np.flatnonzero((radius > 0) & (count > 0))
 
 
 # pylint: disable=too-many-positional-arguments, too-many-arguments, too-many-locals
@@ -592,24 +460,33 @@ def get_super_droplet_coagulation_step(
 ) -> Tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Carry out one time-step of super-droplet-based coagulation.
 
-    Propose disjoint pairs from a Poisson draw per bin pair. An accepted
-    pair transfers the smaller represented count, so the larger count
-    scales its collision kernel (Shima et al., 2009, Eq. 20). Use short
-    steps where exhausting the available slots is unlikely. This binned
-    proposal scheme allows at most one collision per slot per step.
+    Randomly match disjoint slots within each pair of radius bins. Scale
+    each probability by the larger represented count and by the ratio of
+    all possible pairs to sampled pairs. Process bin pairs in random order.
+    At most one collision per slot is allowed across the entire step, so
+    choose short steps where competing encounters are rare.
+
+    Only slots with positive radius and count participate. Whole equal
+    counts split into integer product counts, with an empty slot for a
+    unit pair. Fractional equal weights split evenly. Kernel interpolation
+    is bilinear with radii clamped to the grid for lookup only.
 
     Args:
         particle_radius: Array of particle radii (m).
-        particle_concentration: Positive represented counts per slot.
+        particle_concentration: Nonnegative represented counts per slot.
         kernel: Symmetric pair kernels (m³/s) on the square radius grid.
-        kernel_radius: At least four increasing radius nodes (m).
+        kernel_radius: At least two increasing radius nodes (m).
         volume: System volume or domain size in m³.
         time_step: The length of this coagulation iteration in seconds.
         random_generator: Random number generator for sampling collisions.
 
     Returns:
-        Updated radii array after processing coagulation.
-        Updated represented counts in the original slot order.
+        Updated radii and represented counts in the original slot order.
+        Both input arrays are left unchanged.
+
+    Raises:
+        ValueError: For invalid inputs or a sampled probability above one.
+            Reduce the step in the latter case. Random draws are not undone.
 
     Examples:
         ```py
@@ -630,115 +507,70 @@ def get_super_droplet_coagulation_step(
         Shima et al. (2009), Eqs. (12)–(20) and §5.1.3,
         https://doi.org/10.1002/qj.441.
     """
-    unsort_indices, sorted_radius, sorted_concentration = _sort_particles(
-        particle_radius=particle_radius,
-        particle_concentration=particle_concentration,
-    )
-    number_in_bins, bin_indices = _bin_particles(
-        particle_radius=sorted_radius, radius_bins=kernel_radius
-    )
-    pair_indices = _get_bin_pairs(bin_indices=bin_indices)
+    radius = np.asarray(particle_radius, dtype=np.float64).copy()
+    count = np.asarray(particle_concentration, dtype=np.float64).copy()
+    active = _active_slots(radius, count)
+    if (
+        not np.isfinite(volume)
+        or volume <= 0
+        or not np.isfinite(time_step)
+        or time_step < 0
+    ):
+        raise ValueError(
+            "Require finite positive volume and nonnegative time_step."
+        )
+    if time_step == 0 or active.size < 2:
+        return radius, count
 
-    # All subsequent indices refer to sorted slots until the final gather.
-    if sorted_concentration is None:
-        raise ValueError("Supply represented counts for each slot.")
-    particle_radius = sorted_radius
-    particle_concentration = sorted_concentration
-    max_count = _max_multiplicity_in_bins(
-        bin_indices, particle_concentration, number_in_bins
-    )
-
+    if not np.all(np.isfinite(kernel)) or np.any(kernel < 0):
+        raise ValueError("Kernel entries must be finite and nonnegative.")
+    if (
+        kernel_radius.ndim != 1
+        or kernel_radius.size < 2
+        or not np.all(np.isfinite(kernel_radius))
+    ):
+        raise ValueError("Supply at least two finite kernel radii.")
+    if kernel.shape != (kernel_radius.size, kernel_radius.size):
+        raise ValueError("Kernel shape must match the square radius grid.")
+    # Linear basis weights preserve nonnegative rates, even on coarse grids.
     interp_kernel = RectBivariateSpline(
-        x=kernel_radius, y=kernel_radius, z=kernel
+        kernel_radius, kernel_radius, kernel, kx=1, ky=1
     )
-
-    # The tensor-product B-spline is a convex combination of coefficients.
-    # A single corner of a bin need not bound the interpolated kernel.
-    kernel_bound = np.max(interp_kernel.get_coeffs())
-
-    single_event_counter = np.zeros_like(particle_radius, dtype=int)
+    slots = active[np.argsort(radius[active])]
+    number_in_bins, bin_indices = _bin_particles(radius[slots], kernel_radius)
+    pair_indices = _get_bin_pairs(bin_indices)
+    random_generator.shuffle(pair_indices)
+    single_event_counter = np.zeros_like(radius, dtype=int)
 
     for lower_bin, upper_bin in pair_indices:
-        kernel_max = kernel_bound * max(
-            max_count[lower_bin], max_count[upper_bin]
-        )
-
-        events = _event_pairs(
-            lower_bin=lower_bin,
-            upper_bin=upper_bin,
-            kernel_max=kernel_max,
-            number_in_bins=number_in_bins,
-        )
-
-        num_events = _sample_events(
-            events=events,
-            volume=volume,
-            time_step=time_step,
-            generator=random_generator,
-        )
-
-        capacity = (
+        pairs = _event_pairs(lower_bin, upper_bin, number_in_bins)
+        if not pairs:
+            continue
+        trials = int(
             number_in_bins[lower_bin] // 2
             if lower_bin == upper_bin
             else min(number_in_bins[lower_bin], number_in_bins[upper_bin])
         )
-        num_events = min(num_events, capacity)
-        if num_events == 0:
+        local_i, local_j = _select_random_indices(
+            lower_bin, upper_bin, trials, number_in_bins, random_generator
+        )
+        i, j = _bin_to_particle_indices(
+            local_i, local_j, lower_bin, upper_bin, bin_indices
+        )
+        i, j = _filter_valid_indices(
+            slots[i], slots[j], radius, single_event_counter
+        )
+        if not i.size:
             continue
-
-        r_i_indices, r_j_indices = _select_random_indices(
-            lower_bin=lower_bin,
-            upper_bin=upper_bin,
-            events=num_events,
-            number_in_bins=number_in_bins,
-            generator=random_generator,
+        kernel_values = interp_kernel.ev(radius[i], radius[j])
+        probabilities = _pair_probabilities(
+            kernel_values * np.maximum(count[i], count[j]),
+            pairs,
+            trials,
+            time_step,
+            volume,
         )
+        i, j = _coagulation_events(i, j, probabilities, random_generator)
+        _super_droplet_update_step(radius, count, single_event_counter, i, j)
 
-        indices_i, indices_j = _bin_to_particle_indices(
-            lower_indices=r_i_indices,
-            upper_indices=r_j_indices,
-            lower_bin=lower_bin,
-            upper_bin=upper_bin,
-            bin_indices=bin_indices,
-        )
-
-        indices_i, indices_j = _filter_valid_indices(
-            small_index=indices_i,
-            large_index=indices_j,
-            particle_radius=particle_radius,
-            single_event_counter=single_event_counter,
-        )
-
-        if indices_i.size == 0:
-            continue
-
-        kernel_values = interp_kernel.ev(
-            particle_radius[indices_i], particle_radius[indices_j]
-        )
-
-        kernel_values *= np.maximum(
-            particle_concentration[indices_i], particle_concentration[indices_j]
-        )
-
-        indices_i, indices_j = _coagulation_events(
-            small_index=indices_i,
-            large_index=indices_j,
-            kernel_values=kernel_values,
-            kernel_max=kernel_max,
-            generator=random_generator,
-        )
-
-        particle_radius, particle_concentration, single_event_counter = (
-            _super_droplet_update_step(
-                particle_radius=particle_radius,
-                concentration=particle_concentration,
-                single_event_counter=single_event_counter,
-                small_index=indices_i,
-                large_index=indices_j,
-            )
-        )
-
-    return (
-        particle_radius[unsort_indices],
-        particle_concentration[unsort_indices],
-    )
+    return radius, count
