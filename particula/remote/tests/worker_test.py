@@ -148,6 +148,7 @@ def _group_gone(pgid):
     return False
 
 
+@pytest.mark.slow
 def test_restart_cancel(request_worker, client, script):
     """Adopt one live process and cancel its group with partial logs."""
     api = request_worker
@@ -176,6 +177,29 @@ time.sleep(15)""",
     finally:
         api("cancel", **key)
         os.waitpid(pid, 0)
+
+
+def test_running_cancel(monkeypatch, tmp_path):
+    """A recorded cancellation interrupts monitoring before the next sleep."""
+    from types import SimpleNamespace
+
+    row = {
+        "run_id": "run",
+        "attempt": "attempt",
+        "supervisor": "owner",
+        "pid": os.getpid(),
+        "walltime_s": 60,
+        "cancel_requested": 1,
+    }
+    monkeypatch.setattr(_queue, "get", lambda *_: row)
+    monkeypatch.setattr(_supervisor, "alive", lambda current: current is row)
+    monkeypatch.setattr(os, "waitid", lambda *_: None)
+    clock = SimpleNamespace(
+        monotonic=lambda: 0,
+        sleep=lambda _: pytest.fail("Ignored cancellation"),
+    )
+    monkeypatch.setattr(_supervisor, "time", clock)
+    assert _supervisor._monitor(None, row, tmp_path, 1) == "cancelled"
 
 
 @pytest.mark.parametrize("status", [0, 9, None])
@@ -222,6 +246,7 @@ def test_deadline_poll(monkeypatch, tmp_path, status):
             assert observed.si_status == status
 
 
+@pytest.mark.slow
 def test_timeout(request_worker, client, script):
     """Restart after a claim with no process and enforce a hard wall time."""
     api = request_worker
@@ -239,6 +264,7 @@ def test_timeout(request_worker, client, script):
     )
 
 
+@pytest.mark.slow
 def test_orphan(request_worker, client, script):
     """A dead supervisor never proves exit of its live workload."""
     api = request_worker
@@ -292,7 +318,16 @@ def _check_sync_before_commit(monkeypatch, path):
 
 
 @pytest.mark.parametrize(
-    "when", ["before", "after", "complete", "full", "sync", "barrier", "intent"]
+    "when",
+    [
+        pytest.param("before", marks=pytest.mark.remote_integration),
+        "after",
+        pytest.param("complete", marks=pytest.mark.remote_integration),
+        pytest.param("full", marks=pytest.mark.remote_integration),
+        pytest.param("sync", marks=pytest.mark.remote_integration),
+        pytest.param("barrier", marks=pytest.mark.remote_integration),
+        pytest.param("intent", marks=pytest.mark.remote_integration),
+    ],
 )
 def test_publication_crash(request_worker, client, script, monkeypatch, when):
     """Interrupt a real supervisor around publication. A receipt alone cannot qualify."""
@@ -540,6 +575,7 @@ def test_changed_receipt(request_worker, client, script):
     api("fetch", **key, error="unavailable")
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("blocked", ["exit.json", "receipt.json", "result.txt"])
 def test_unreadable_proof(request_worker, client, script, monkeypatch, blocked):
     """A temporary read error must never authorize repeating a success."""
@@ -966,6 +1002,7 @@ def _check_completed_work(api, root, key, row, mode):
     assert api("logs", **key)["tail"].count("Scaled one value") == 1
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("phase", ["register", "group", "bind"])
 @pytest.mark.parametrize("mode", ["brief", "exhaust", "cancel"])
 def test_launch_contention(
@@ -1124,6 +1161,7 @@ def test_unregistered_evidence(
     assert "Scaled" not in api("logs", **key)["tail"]
 
 
+@pytest.mark.slow
 def test_cancel_unknown_resolution(request_worker, script, client):
     """A cancellation request alone cannot establish how an orphan stopped."""
     api = request_worker
@@ -1158,12 +1196,14 @@ def test_cancel_unknown_resolution(request_worker, script, client):
     "fault",
     [
         "unbound",
-        "manifest_only",
-        "missing_manifest",
-        "contradictory_intent",
-        "damaged",
-        "unreadable",
-        "resealed",
+        pytest.param("manifest_only", marks=pytest.mark.remote_integration),
+        pytest.param("missing_manifest", marks=pytest.mark.remote_integration),
+        pytest.param(
+            "contradictory_intent", marks=pytest.mark.remote_integration
+        ),
+        pytest.param("damaged", marks=pytest.mark.remote_integration),
+        pytest.param("unreadable", marks=pytest.mark.remote_integration),
+        pytest.param("resealed", marks=pytest.mark.remote_integration),
     ],
 )
 def test_partial_publication(
@@ -1232,6 +1272,7 @@ def test_partial_publication(
     assert api("logs", **key)["tail"].count("Scaled") == 1
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("missing_exit", [False, True])
 @pytest.mark.parametrize(
     "target", ["result.txt", "work", "attempt", "attempts"]

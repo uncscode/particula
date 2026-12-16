@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -32,8 +33,10 @@ def test_failed_pr54_recipe_is_rejected_with_missing_inputs(checker, tmp_path):
     assert not checker.check_contract(MIRROR, FAILED_RECIPE, tmp_path)
     report = json.loads((tmp_path / "contract.json").read_text())
     assert set(report["differences"]) == {
+        "requirements.host",
+        "build.script",
         "requirements.run",
-        "test.requires",
+        "build.entry_points",
         "test.source_files",
         "test.commands",
     }
@@ -49,12 +52,10 @@ def test_corrected_external_handoff_passes_despite_release_metadata(
 ):
     """Source/version/maintainer differences do not hide or fabricate drift."""
     recipe = FAILED_RECIPE.read_text()
-    start = recipe.index("requirements:\n")
+    start = recipe.index("build:\n")
     end = recipe.index("about:\n")
     mirror = MIRROR.read_text()
-    contract = mirror[
-        mirror.index("requirements:\n") : mirror.index("about:\n")
-    ]
+    contract = mirror[mirror.index("build:\n") : mirror.index("about:\n")]
     external = tmp_path / "external.yaml"
     # Runtime requirement order does not affect parity.
     contract = contract.replace(
@@ -102,10 +103,6 @@ def test_unsupported_runtime_fails_even_in_advisory_mode(
         "pyproject.toml",
         "scripts/run_release_tests.py",
         "conftest.py",
-        "docs/studies/examples/particle-processes/sources-and-dilution/cpu_dilution.py",
-        "examples_tests/dilution_example_test.py",
-        "examples_tests/nucleation_example_test.py",
-        "examples_tests/condensation_latent_heat_example_test.py",
     ],
 )
 def test_individual_missing_input_is_rejected(checker, tmp_path, missing):
@@ -115,16 +112,24 @@ def test_individual_missing_input_is_rejected(checker, tmp_path, missing):
     assert not checker.check_contract(MIRROR, external, tmp_path / "evidence")
 
 
-def test_missing_examples_command_is_rejected(checker, tmp_path):
-    """Both release suites must execute even if their inputs are present."""
+def test_wrong_smoke_command_is_rejected(checker, tmp_path):
+    """A package-only invocation cannot stand in for the mandatory smoke."""
+    external = tmp_path / "external.yaml"
+    external.write_text(MIRROR.read_text().replace(" --suite smoke", ""))
+    assert not checker.check_contract(MIRROR, external, tmp_path / "evidence")
+
+
+def test_missing_console_script_is_drift(checker, tmp_path):
+    """Conda noarch packages must regenerate all four launchers."""
     external = tmp_path / "external.yaml"
     external.write_text(
         MIRROR.read_text().replace(
-            "    - python scripts/run_release_tests.py --installed --suite examples\n",
-            "",
+            "    - particula-docs = particula_docs:main\n", ""
         )
     )
-    assert not checker.check_contract(MIRROR, external, tmp_path / "evidence")
+    assert not checker.check_contract(MIRROR, external, tmp_path)
+    report = json.loads((tmp_path / "contract.json").read_text())
+    assert report["differences"] == ["build.entry_points"]
 
 
 @pytest.mark.parametrize(
@@ -210,8 +215,10 @@ def test_cli_failure_and_evidence(tmp_path, use_failed_recipe):
     assert not report["passed"]
     if use_failed_recipe:
         assert set(report["differences"]) == {
+            "requirements.host",
+            "build.script",
             "requirements.run",
-            "test.requires",
+            "build.entry_points",
             "test.source_files",
             "test.commands",
         }
@@ -243,14 +250,10 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
     if case == "old_recipe":
         recipe = FAILED_RECIPE.read_text()
     elif case == "legacy":
-        # The legitimate v0.2.14 seven-input/one-command handoff also differs
-        # from an unreleased two-suite mirror; source PRs must remain mergeable.
-        recipe = "\n".join(
-            line
-            for line in recipe.splitlines()
-            if not line.startswith("    - examples_tests/")
-            and "--suite examples" not in line
-        )
+        # Simulate the older mirror with extra package sources and no smoke.
+        recipe = recipe.replace(
+            "  source_files:", "  source_files:\n    - particula"
+        ).replace(" --suite smoke", "")
     elif case == "malformed":
         recipe = "test:\n  commands: [unterminated\n"
     elif case == "template":
@@ -291,7 +294,8 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
     if case in {"old_recipe", "legacy"}:
         expected_differences.update(("test.source_files", "test.commands"))
     if case == "old_recipe":
-        expected_differences.update(("requirements.run", "test.requires"))
+        expected_differences.update(("requirements.run", "build.entry_points"))
+        expected_differences.update(("requirements.host", "build.script"))
     assert set(report["differences"]) == expected_differences
     assert ("::warning::" in output.out) is (drift and allow_drift)
     if external.exists():
@@ -335,3 +339,58 @@ def test_workflow_uses_advisory_only_for_source_prs(tmp_path, event, exit_code):
     report = json.loads((tmp_path / "contract.json").read_text())
     assert report["passed"] is False
     assert report["check_passed"] is (event == "pull_request")
+
+
+def test_warp_test_dependency_is_reported(checker, tmp_path):
+    """An unexpected test-only Warp install would mask base CPU regressions."""
+    external = tmp_path / "external.yaml"
+    external.write_text(
+        MIRROR.read_text().replace(
+            "    - pytest", "    - pytest\n    - warp-lang >=1.11"
+        )
+    )
+    assert not checker.check_contract(MIRROR, external, tmp_path)
+    report = json.loads((tmp_path / "contract.json").read_text())
+    assert report["differences"] == ["test.requires"]
+
+
+def test_build_metadata_variables_do_not_change_launchers(checker, tmp_path):
+    """Compare literal install commands without rendering remote variables."""
+    external = tmp_path / "external.yaml"
+    recipe = MIRROR.read_text().replace(
+        "number: 0", "number: {{ build_number }}"
+    )
+    external.write_text(recipe)
+    assert checker.check_contract(MIRROR, external, tmp_path)
+    external.write_text(recipe.replace("--no-deps", "{{ pip_args }}"))
+    assert not checker.check_contract(MIRROR, external, tmp_path)
+    report = json.loads((tmp_path / "contract.json").read_text())
+    assert report["differences"] == ["build.script"]
+    external.write_text(recipe.replace("flit-core >=3.12", "flit-core >=3.2"))
+    assert not checker.check_contract(MIRROR, external, tmp_path)
+    report = json.loads((tmp_path / "contract.json").read_text())
+    assert report["differences"] == ["requirements.host"]
+    external.write_text(recipe.replace("particula_docs:main", "{{ launcher }}"))
+    assert not checker.check_contract(
+        MIRROR, external, tmp_path, allow_drift=True
+    )
+    assert json.loads((tmp_path / "contract.json").read_text())["errors"]
+
+
+def test_cpu_handoff_matches_release_mirror(checker, tmp_path):
+    """Apply the pending patch offline and check the resulting contract."""
+    external = tmp_path / "recipe/meta.yaml"
+    external.parent.mkdir()
+    fixture = FAILED_RECIPE.with_name("feedstock_cpu_meta.yaml")
+    shutil.copyfile(fixture, external)
+    git = shutil.which("git")
+    assert git
+    subprocess.run(  # noqa: S603 - repository patch on a disposable fixture
+        [git, "apply", str(ROOT / "conda/feedstock-cpu.patch")],
+        cwd=tmp_path,
+        check=True,
+    )
+    before, after = fixture.read_text(), external.read_text()
+    assert before.split("build:")[0] == after.split("build:")[0]
+    assert before.split("about:")[1] == after.split("about:")[1]
+    assert checker.check_contract(MIRROR, external, tmp_path / "evidence")

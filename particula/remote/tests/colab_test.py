@@ -246,6 +246,7 @@ def test_unknown_allocation(client, script, provider, monkeypatch):
     )
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("mode", ["lost_reply", "stop", "attached", "retained"])
 def test_script(client, script, provider, monkeypatch, mode):
     """Verify closed script outputs and target only the original runtime."""
@@ -292,8 +293,8 @@ def test_script(client, script, provider, monkeypatch, mode):
         assert len(_events(provider, "new")) == 1
 
 
-def test_recipe(client, recipe, provider):
-    """Run the installed Brownian resolver and archive verifier on CPU."""
+def test_recipe_plan(client, recipe, provider):
+    """Bind the same science to distinct targets without starting a job."""
     _edit(provider, device="L4")
     assert (
         _call(client, "plan", job=recipe, profile=provider)["error"]["code"]
@@ -305,6 +306,15 @@ def test_recipe(client, recipe, provider):
     local = client.request("plan", job=recipe)["result"]
     assert plan["scientific_sha256"] == local["scientific_sha256"]
     assert plan["plan_sha256"] != local["plan_sha256"]
+    assert not (provider.parent / "events").exists()
+    assert not client.root.exists()
+
+
+@pytest.mark.remote_integration
+def test_recipe(client, recipe, provider):
+    """Run the installed Brownian resolver and archive verifier on CPU."""
+    args = dict(job=recipe, profile=provider)
+    plan = _call(client, "plan", **args)["result"]
     result = _call(client, "submit", **args, plan_sha256=plan["plan_sha256"])[
         "result"
     ]
@@ -334,7 +344,10 @@ def test_recipe(client, recipe, provider):
     assert np.max(abs(inventory / inventory[0] - 1)) < 3.3e-6
 
 
-@pytest.mark.parametrize("failure", ["runner_failed", "timeout"])
+@pytest.mark.parametrize(
+    "failure",
+    ["runner_failed", pytest.param("timeout", marks=pytest.mark.slow)],
+)
 def test_study_failure(client, script, provider, failure):
     """A foreground error or timeout has a separate completion record."""
     entry = script.parent / "files/scale.py"
@@ -379,6 +392,7 @@ def test_cli_fixtures(client, provider, script, monkeypatch, capsys):
         assert json.loads(capsys.readouterr().out) == fixture[key]
 
 
+@pytest.mark.remote_integration
 def test_client_loss(client, script, provider, monkeypatch):
     """Recover a launch after process death without replaying any command."""
 
@@ -409,6 +423,7 @@ def test_client_loss(client, script, provider, monkeypatch):
     )
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("mode", ["late", "lost_launch"])
 def test_pending_launch(client, script, provider, monkeypatch, mode):
     """Protect uncertain work until evidence arrives or cleanup is due."""
@@ -437,6 +452,7 @@ def test_pending_launch(client, script, provider, monkeypatch, mode):
     assert _events(provider, "stop") == ["stop -s original"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("point", ["reserve", "bind", "stage"])
 def test_atomic_recovery(client, script, provider, monkeypatch, point):
     """Interrupt the status write on either side of actual allocation."""
@@ -546,6 +562,7 @@ def test_cleanup_reserve(monkeypatch, seconds):
         )
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("release_error", ["local_io", "integrity"])
 def test_readback_damage(client, script, provider, monkeypatch, release_error):
     """A historical success cannot certify missing evidence or changed data."""
@@ -757,6 +774,7 @@ def test_expired_submit(client, script, provider):
     assert not (provider.parent / "events").exists()
 
 
+@pytest.mark.remote_integration
 def test_recovery_export_failure(client, script, provider, monkeypatch):
     """Reconcile a completed job with corrupt data and release its runtime."""
 
@@ -779,6 +797,7 @@ def test_recovery_export_failure(client, script, provider, monkeypatch):
     assert _events(provider, "stop") == ["stop -s original"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("point", ["before", "after"])
 def test_stop_interruption(client, script, provider, monkeypatch, point):
     """Never lose verified evidence during terminal cleanup publication."""
@@ -847,6 +866,7 @@ def test_daily_banner():
             assert _payload(banner + hint + "other\ndata") == "other\ndata"
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("mode", ["attached", "lost_launch"])
 def test_late_attached(client, script, provider, monkeypatch, mode):
     """After cutoff only bounded discovery can settle an external assignment."""
@@ -910,6 +930,7 @@ def test_setup_failure(client, script, provider, monkeypatch, mode):
     assert _events(provider, "stop") == ["stop -s original"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("scenario", ["active", "gone", "damaged"])
 def test_export_before_finish(client, script, provider, monkeypatch, scenario):
     """Recover a complete copy after client death, independent of teardown."""
@@ -1065,6 +1086,7 @@ def test_unconfirmed_setup(monkeypatch, code, marker):
     )
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("case", ["complete", "staging", "attached"])
 def test_teardown_outcome(client, script, provider, monkeypatch, capsys, case):
     """A failed stop must be actionable without masking the study result."""
@@ -1210,6 +1232,7 @@ def _interrupt_publication(
     return status, file.parent
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("pending", [True, False])
 @pytest.mark.parametrize("keep", [True, False])
 @pytest.mark.parametrize("reserve", [True, False])
@@ -1261,6 +1284,7 @@ def test_publication_recovery(
     )
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "damage", ["missing", "staged", "existing", "output", "completion"]
 )
@@ -1296,6 +1320,7 @@ def test_invalid_publication(client, script, provider, monkeypatch, damage):
     assert _events(provider, "download") == downloads
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "reason", ["release", "prior_failure", "reserve", "elapsed"]
 )
@@ -1451,6 +1476,7 @@ def _interrupt_journal(client, script, provider, monkeypatch, *, before):
     return file, status
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case",
     [
@@ -1512,6 +1538,7 @@ def test_journal_before_status(client, script, provider, monkeypatch, case):
     assert all(_events(provider, op) == log for op, log in calls.items())
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "failure",
     [
@@ -1650,6 +1677,7 @@ def _release_with_bad_marker(
     assert not released["result"]["possible_charges"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("collision", [True, False])
 def test_initial_copy_conflict(
     client, script, provider, monkeypatch, collision
@@ -1684,6 +1712,7 @@ def test_initial_copy_conflict(
     assert _events(provider, "download") == downloads
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "action", ["reconcile", "submit", "attached", "status"]
 )
@@ -1735,6 +1764,7 @@ def test_cutoff_during_readback(client, script, provider, monkeypatch, action):
     assert again["result"]["cleanup"] == expected and len(checked) == count + 1
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case",
     [
@@ -1797,6 +1827,7 @@ def test_lost_reply_before_journal(client, script, provider, monkeypatch, case):
         assert not _events(provider, op)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "mode, cleanup, error",
     [
@@ -1866,6 +1897,7 @@ def test_recheck_kept_session(
         assert not _events(provider, op)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "mode", ["expensive", "zero", "expensive_stop", "valid", "attached"]
 )
@@ -1932,6 +1964,7 @@ def _interrupt_completion(
     return record.parent, _ids(status)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "mode",
     [
@@ -1984,6 +2017,7 @@ def test_saved_completion(client, script, provider, monkeypatch, mode):
         assert not _events(provider, action)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("damage", ["missing", "changed", "inaccessible"])
 def test_uncertain_completion(client, script, provider, monkeypatch, damage):
     """Never infer a terminal worker from invalid or unavailable local proof."""
@@ -2023,6 +2057,7 @@ def _existing_diagnostics(attempt, provider):
     return path
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case", ["valid", "damaged", "wrong_id", "wrong_type", "oversized"]
 )
@@ -2067,6 +2102,7 @@ def test_resume_existing_diagnostics(
         assert not _events(provider, op)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case", ["dangling", "directory", "hardlink", "denied", "valid"]
 )
@@ -2160,7 +2196,14 @@ def _deny_completion_access(client, script, provider, monkeypatch, case):
 
 @pytest.mark.parametrize(
     "case",
-    ["resume", "release", "cutoff", "still_denied", "post_receipt", "invalid"],
+    [
+        "resume",
+        pytest.param("release", marks=pytest.mark.remote_integration),
+        pytest.param("cutoff", marks=pytest.mark.remote_integration),
+        pytest.param("still_denied", marks=pytest.mark.remote_integration),
+        pytest.param("post_receipt", marks=pytest.mark.remote_integration),
+        pytest.param("invalid", marks=pytest.mark.remote_integration),
+    ],
 )
 def test_transient_completion_access(
     client, script, provider, monkeypatch, case
@@ -2194,6 +2237,7 @@ def test_transient_completion_access(
         assert not _events(provider, op)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("scenario", ["valid", "download"])
 def test_blocked_export_after_ssh_success(
     client, script, provider, monkeypatch, scenario
@@ -2236,6 +2280,7 @@ def test_blocked_export_after_ssh_success(
         assert not _events(provider, op)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case", ["default", "release", "cutoff", "expensive_stop", "owner"]
 )
@@ -2324,6 +2369,7 @@ def test_worker_tail_limits(tmp_path):
     assert not _valid_diagnostics(path, run, fingerprint(path)["sha256"])
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("location", ["work", "leaf"])
 def test_existing_diagnostics_with_invalid_work(
     client, script, provider, monkeypatch, location

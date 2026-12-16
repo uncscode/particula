@@ -53,6 +53,7 @@ def _attempt(client, result):
     return client.root / result["run_id"] / "attempts" / result["attempt"]
 
 
+@pytest.mark.remote_integration
 def test_replay_lost_response(client, recipe):
     """Recover without the submit response and compare every recorded row."""
     plan = client.request("plan", job=recipe)["result"]
@@ -104,6 +105,7 @@ def test_replay_lost_response(client, recipe):
     )["ok"]
 
 
+@pytest.mark.remote_integration
 def test_changed_terms_and_bytes(client, recipe):
     """Keep science separate from request identity and approval."""
     before = client.request("plan", job=recipe)["result"]
@@ -313,6 +315,7 @@ def test_interrupted_supervisor(client, script, monkeypatch):
     assert client.request("status", **_ids(ref))["result"]["state"] == "unknown"
 
 
+@pytest.mark.remote_integration
 def test_reject_corrupt_evidence_and_copies(client, recipe):
     """Bind every success and copy to complete current evidence."""
     ref = _submit(client, recipe)
@@ -417,7 +420,9 @@ def _shutdown_job(script, source, *, walltime=60):
     "source",
     [
         "atexit.register(finish)\n",
-        "threading.Timer(0.2, finish).start()\n",
+        pytest.param(
+            "threading.Timer(0.2, finish).start()\n", marks=pytest.mark.slow
+        ),
         "Path('result.txt').write_text('initial')\natexit.register(finish)\n",
     ],
 )
@@ -481,6 +486,22 @@ def test_nonzero_exit_workspace_io(client, script, monkeypatch):
     assert _submit(client, script) == {**ref, "error": "unknown"}
 
 
+def test_timeout_status(client, script, monkeypatch):
+    """A launcher timeout survives a fresh client's status read."""
+
+    def expire(*_):
+        raise subprocess.TimeoutExpired("script", 60)
+
+    monkeypatch.setattr(_local, "_launch", expire)
+    ref = _submit(client, script)
+    assert ref["error"] == "timeout"
+    status = ComputeClient(client.root).request("status", **_ids(ref))["result"]
+    assert status["state"] == "failed" and status["error"] == "timeout"
+    assert status["exit_status"] is None
+    assert not (_attempt(client, ref) / "receipt.json").exists()
+
+
+@pytest.mark.slow
 def test_script_shutdown_timeout(client, script, monkeypatch):
     """The timed process is the script itself, even while awaiting threads."""
     _shutdown_job(
@@ -511,7 +532,12 @@ def test_script_shutdown_timeout(client, script, monkeypatch):
 
 @pytest.mark.parametrize(
     "schedule",
-    ["atexit.register(finish)", "threading.Timer(0.2, finish).start()"],
+    [
+        "atexit.register(finish)",
+        pytest.param(
+            "threading.Timer(0.2, finish).start()", marks=pytest.mark.slow
+        ),
+    ],
 )
 def test_script_shutdown_main(client, script, schedule):
     """Late writers must see the script's main module and original arguments."""

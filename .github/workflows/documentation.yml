@@ -22,7 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Base comparisons need history, but only referenced files' contents.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
@@ -50,6 +52,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:

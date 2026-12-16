@@ -40,6 +40,7 @@ def _edit(recipe, update):
     recipe.write_text(json.dumps(job))
 
 
+@pytest.mark.remote_integration
 def test_rehashed_provenance(client, recipe):
     """Valid archive structure and fresh hashes cannot override a plan."""
     ref = _submit(client, recipe)
@@ -104,6 +105,7 @@ def test_rehashed_provenance(client, recipe):
     _republish(client, ref)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "fields", [["number_density"], ["particle_masses"], ["volume"]]
 )
@@ -128,6 +130,7 @@ def test_subsets_and_staged_input(client, recipe, fields, monkeypatch):
     assert client.request("status", **_ids(ref))["error"]["code"] == "integrity"
 
 
+@pytest.mark.remote_integration
 def test_reject_upgraded_v1(client, recipe):
     """The legacy reader can upgrade unit volumes, but Compute requires v2."""
     from particula.recipes import save_aerosol
@@ -249,6 +252,7 @@ def _damage_archive(path, fault):
         _change_encoding(path, member, "both", offset, value)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "fault",
     [
@@ -285,6 +289,7 @@ def test_malformed_history_recovery(client, recipe, fault):
         assert json.loads(result.stdout)["error"]["code"] == "integrity"
 
 
+@pytest.mark.remote_integration
 def test_verification_io_after_exit(client, recipe, monkeypatch):
     """A real zero exit followed by a disk failure is a failed attempt."""
 
@@ -317,6 +322,7 @@ def _check_read_failure(client, recipe, ref):
     assert not (client.root / ref["run_id"] / "copies").exists()
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(os.name != "posix", reason="Requires POSIX permissions")
 def test_evidence_permissions(client, recipe, monkeypatch):
     """Temporary read denials never damage a successful reservation."""
@@ -348,6 +354,7 @@ def test_evidence_permissions(client, recipe, monkeypatch):
     assert client.request("fetch", **_ids(ref))["ok"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("operation", ["seek", "read"])
 def test_zip_io_error(client, recipe, monkeypatch, operation):
     """ZIP directory reads may fail even after the sequential hash passes."""
@@ -393,6 +400,7 @@ def test_zip_io_error(client, recipe, monkeypatch, operation):
     assert client.request("fetch", **_ids(ref))["ok"]
 
 
+@pytest.mark.remote_integration
 def test_evidence_stat_errors(client, recipe, monkeypatch):
     """Path predicates can hide I/O errors on Python 3.14."""
     ref = _submit(client, recipe)
@@ -418,6 +426,7 @@ def test_evidence_stat_errors(client, recipe, monkeypatch):
     assert _submit(client, recipe) == ref
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("fault", _STREAM_FAULTS)
 def test_malformed_history_supervision(client, recipe, monkeypatch, fault):
     """A zero-exit child with a corrupt stream fails supervision."""
@@ -443,6 +452,7 @@ def test_malformed_history_supervision(client, recipe, monkeypatch, fault):
     assert not client.request("fetch", **_ids(ref))["ok"]
 
 
+@pytest.mark.remote_integration
 def test_missing_lzma_codec(client, recipe, monkeypatch):
     """An unavailable optional ZIP decoder is a local integrity failure."""
     from particula.recipes.tests.aerosol_test import _change_encoding
@@ -472,6 +482,7 @@ def _deep_json():
     )
 
 
+@pytest.mark.remote_integration
 def test_deep_manifest_supervision(client, recipe, monkeypatch):
     """Malformed evidence after zero exit must leave a durable failure."""
     from particula.remote import _local
@@ -499,6 +510,7 @@ def test_deep_manifest_supervision(client, recipe, monkeypatch):
     assert status["exit_status"] == 0
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "record", ["outputs.json", "receipt.json", "work/summary.json"]
 )

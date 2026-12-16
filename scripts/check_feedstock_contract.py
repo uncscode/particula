@@ -1,4 +1,4 @@
-"""Compare feedstock runtime requirements and tests with our tested recipe.
+"""Compare feedstock build, console scripts, runtime and tests with our recipe.
 
 Read recipe data only: never render Jinja or execute external commands. The
 current recipes use literal requirements and test mappings. Unsupported
@@ -20,6 +20,14 @@ from pathlib import Path
 import yaml
 
 
+def _quote_build_scalar(line: str) -> str:
+    """Keep leading Jinja literal so YAML does not parse a flow mapping."""
+    key, _, value = line.partition(":")
+    if value.lstrip().startswith("{{"):
+        return f"{key}: {json.dumps(value.strip())}"
+    return line
+
+
 def _mapping_text(recipe: str, section: str) -> str:
     """Read a literal top-level mapping without evaluating templates."""
     # An enclosing condition can remove a block even when its closing
@@ -35,6 +43,7 @@ def _mapping_text(recipe: str, section: str) -> str:
     if len(starts) != 1 or lines[starts[0]].rstrip() != f"{section}:":
         raise ValueError(f"Expected one literal top-level {section}: mapping")
     block = []
+    unchecked = []
     for line in lines[starts[0] + 1 :]:
         if line.startswith(("{%", "{{", "{#")):
             raise ValueError(
@@ -42,11 +51,19 @@ def _mapping_text(recipe: str, section: str) -> str:
             )
         if line and not line[0].isspace() and not line.startswith("#"):
             break
+        check = line
+        if section == "build" and line.lstrip().startswith(
+            ("number:", "script:")
+        ):
+            # Allow simple variable names without evaluating Jinja.
+            check = re.sub(r"{{\s*\w+\s*}}", "", line)
+            line = _quote_build_scalar(line)
+        unchecked.append(check)
         block.append(line)
     text = "\n".join(block)
     # Keep the common requirement as a literal value for comparison. It is
     # valid YAML already; no rendering or sentinel substitution is needed.
-    remaining = text.replace("python {{ python_min }}", "")
+    remaining = "\n".join(unchecked).replace("python {{ python_min }}", "")
     if section == "requirements":
         remaining = remaining.replace("python >={{ python_min }}", "")
     if any(token in remaining for token in ("{{", "{%", "{#")):
@@ -130,14 +147,36 @@ def check_contract(
             }
             recipe = payload.decode("utf-8")
             requirements = _literal_mapping(recipe, "requirements")
+            host = _string_list(requirements.get("host"), "requirements.host")
             run = _string_list(requirements.get("run"), "requirements.run")
-            contracts[name] = {**test_contract(recipe), "run": sorted(run)}
+            build = _literal_mapping(recipe, "build")
+            script = build.get("script")
+            if not isinstance(script, str) or not script.strip():
+                raise ValueError("Expected one literal build.script command")
+            entries = (
+                _string_list(build["entry_points"], "build.entry_points")
+                if "entry_points" in build
+                else []
+            )
+            contracts[name] = {
+                **test_contract(recipe),
+                "host": sorted(host),
+                "run": sorted(run),
+                "script": script,
+                "entry_points": sorted(entries),
+            }
         except (OSError, ValueError, yaml.YAMLError) as error:
             errors.append(f"{name}: {error}")
     differences = []
     if not errors:
+        fields = {
+            "host": "requirements.host",
+            "run": "requirements.run",
+            "script": "build.script",
+            "entry_points": "build.entry_points",
+        }
         differences = [
-            "requirements.run" if key == "run" else f"test.{key}"
+            fields.get(key, f"test.{key}")
             for key in contracts["mirror"]
             if contracts["mirror"][key] != contracts["external"][key]
         ]

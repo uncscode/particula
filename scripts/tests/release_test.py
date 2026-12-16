@@ -347,6 +347,32 @@ def test_only_http_404_means_absence(monkeypatch, status, absent):
     assert error.closed
 
 
+def test_remote_suite_uses_core_install_and_contributes_coverage():
+    """Check the workflow selects base dependencies and combines coverage."""
+    jobs = yaml.safe_load(
+        (release.ROOT / ".github/workflows/pypi.yml").read_text()
+    )["jobs"]
+    steps = {
+        step["name"]: step
+        for step in jobs["source-tests"]["steps"]
+        if "name" in step
+    }
+    install = steps["Install Compute test dependencies"]
+    assert install["if"] == "matrix.suite == 'remote'"
+    assert install["run"] == "python -m pip install -e . pytest pytest-xdist"
+    for name in (
+        "Install dependencies",
+        "Identify Warp CPU compiler and target",
+        "Cache compiled Warp CPU kernels",
+    ):
+        assert steps[name]["if"] == "matrix.suite != 'remote'"
+    assert any(
+        "coverage-data.{package,execution,examples-and-scripts,remote}"
+        in step.get("run", "")
+        for step in jobs["testing"]["steps"]
+    )
+
+
 def test_workflow_requires_same_run_tests_and_verified_artifacts():
     """Validate before any writes; run existing PyPI action in the same run."""
     workflow = yaml.safe_load(
@@ -381,15 +407,10 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
         "package",
         "execution",
         "examples-and-scripts",
+        "remote",
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
     common = '-Werror -m "not slow and not performance"'
-    workers = "-n 2 --max-worker-restart=0"
-    assert (
-        steps["Install offline test workers"]["if"]
-        == "matrix.suite != 'package'"
-    )
-    assert "pytest-xdist" in steps["Install offline test workers"]["run"]
     for name, suite, report, command in (
         (
             "Test remaining package",
@@ -398,8 +419,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             f"{common} --ignore=particula/execution --ignore=particula/optics "
             "--ignore=particula/dynamics/tests/parcel_rk23_test.py "
             "--ignore=particula/gpu/kernels/tests/charged_fast_path_test.py "
-            "--ignore=particula/remote/tests/slurm_test.py "
-            "--ignore=particula/remote/tests/colab_test.py "
+            "--ignore=particula/remote/tests "
             "--ignore=particula/integration_tests",
         ),
         (
@@ -418,22 +438,18 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             f"examples_tests particula/integration_tests {common}",
         ),
         (
-            "Test offline Slurm",
-            "execution",
-            "slurm",
-            f"{workers} particula/remote/tests/slurm_test.py {common}",
-        ),
-        (
-            "Test offline Colab",
-            "examples-and-scripts",
-            "colab",
-            f"{workers} particula/remote/tests/colab_test.py {common}",
-        ),
-        (
             "Test repository scripts",
             "examples-and-scripts",
             "scripts",
-            "scripts/tests -Werror",
+            "scripts/tests --ignore=scripts/tests/remote_skill_test.py -Werror",
+        ),
+        (
+            "Test remote Compute interface",
+            "remote",
+            "remote",
+            "-n 2 --max-worker-restart=0 "
+            "particula/remote/tests scripts/tests/remote_skill_test.py "
+            '-Werror -m "not slow and not performance and not remote_integration"',
         ),
     ):
         assert steps[name]["if"] == f"matrix.suite == '{suite}'"

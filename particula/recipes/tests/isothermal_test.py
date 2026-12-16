@@ -325,3 +325,43 @@ def test_terminal_depletion_preserves_native_result(tmp_path):
         ("gas_concentration", state.gas.concentration),
     ):
         np.testing.assert_array_equal(result.arrays[key][-1], expected)
+
+
+def test_disk_restart_matches_water_recipe(tmp_path):
+    """Resume a half-complete water box and match uninterrupted CPU results."""
+    from particula import _cpu_batch
+    from particula.execution.cpu_restart import (
+        load_cpu_checkpoint,
+        save_cpu_checkpoint,
+    )
+    from particula.execution.cpu_simulation import CPUSimulation
+
+    initial = water_box()
+    aerosol = tmp_path / "initial"
+    save_aerosol(initial, aerosol)
+    history = run_simulation(
+        WATER, aerosol=aerosol, output=tmp_path / "history"
+    ).arrays
+    process = _direct_runnable()
+    owner = CPUSimulation(initial, process, time_step=1e-4)
+    # A distant upper bound keeps every accepted step exactly 0.1 ms.
+    for _ in range(10):
+        owner.step(1.0)
+    path = tmp_path / "water.restart"
+    save_cpu_checkpoint(owner.checkpoint(), path)
+    resumed = CPUSimulation.resume(load_cpu_checkpoint(path), process)
+    for _ in range(10):
+        owner.step(1.0)
+        resumed.step(1.0)
+    assert owner.completed_steps == resumed.completed_steps == 20
+    assert owner.time == resumed.time
+    result = resumed.snapshot()
+    np.testing.assert_equal(
+        _cpu_batch.arrays(result), _cpu_batch.arrays(owner.snapshot())
+    )
+    np.testing.assert_array_equal(
+        result.particles.masses, history["particle_masses"][-1]
+    )
+    np.testing.assert_array_equal(
+        result.gas.concentration, history["gas_concentration"][-1]
+    )

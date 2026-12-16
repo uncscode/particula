@@ -21,16 +21,48 @@ Tests use the `*_test.py` suffix in colocated `tests/` folders. The default
 invoke it explicitly when changing that implementation. Do not rely on an old
 fixed test count to establish coverage.
 
-Current source-CI commands:
+Local equivalents of the source CI selections:
 
 ```bash
-pytest -Werror -m "not slow and not performance"
+pytest -Werror -m "not slow and not performance" --ignore=particula/remote/tests
+pytest particula/dynamics/wall_loss/tests/*_test.py -Werror -m "not slow and not performance"
 pytest examples_tests -Werror -m "not slow and not performance"
-pytest scripts/tests -Werror
+pytest scripts/tests -Werror --ignore=scripts/tests/remote_skill_test.py
+pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror -m "not slow and not performance and not remote_integration"
 ruff check particula/ examples_tests/ scripts/ --no-fix
 ruff format particula/ examples_tests/ scripts/ --check
 mypy particula/ --ignore-missing-imports
 ```
+
+CI runs four source jobs on each supported Python version. Three run the
+package, execution, and example and script tests serially. The fourth installs
+the base package and checks the offline Compute interface using two
+pytest-xdist workers. The required `testing` checks aggregate the results and
+combine Python 3.14 coverage without rerunning pytest.
+
+Compute checks planning, approval, queueing, cancellation, provider errors,
+and transfer integrity with local fixtures. One real CPU recipe goes through
+the worker from submission to verified fetch. The sweep check queues only
+the pilot and rejects premature extension. Script fixtures check recovery
+after interrupted worker publication, lost Colab access, and a missing
+parent result. Synthetic GPU identities provide no CUDA evidence.
+
+Repeated studies and the full recovery and timing matrices run outside
+automated PR and publication checks. Run them locally on Linux when changing
+Compute, archive handling or recipe execution.
+
+```bash
+# End-to-end studies, provider recovery and repeated calculations
+pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror -m remote_integration
+# Real process deadlines, cancellation, orphan resolution, contention and the 100-case sweep
+pytest particula/remote/tests -Werror -m slow
+# All groups in one pass
+pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror
+```
+
+The 100-case sweep belongs to both groups. Manual installed package validation
+still includes non-slow Compute integrations in the package test tree.
+The guide replays under `scripts/tests` require a source checkout.
 
 For development, fix/format only intended files, inspect the diff, and rerun
 checks. `pyproject.toml` enables Ruff fixes by default, so use `--no-fix` during
@@ -109,17 +141,26 @@ selected interpreter. The check compares all bundled source hashes and versions,
 rebuilds without Git/network, and installs both wheels in isolated environments.
 Record the report's version and byte sizes; it gates PyPI publication.
 
-
 ```bash
+python scripts/run_release_tests.py --suite smoke
 python scripts/run_release_tests.py
 python scripts/run_release_tests.py --suite examples
 python scripts/conda_feedstock.py
+python scripts/conda_feedstock.py --full
 ```
 
-The wheel runner uses separate package and allowlisted CPU-example environments.
-Warp is optional for native CPU research. The installed package suite still
-requires Warp to collect and run its Warp CPU tests. Preserve source CI coverage.
-The conda command requires conda-build. Use `conda/README.md` for exact staging,
-external handoff, strict parity and real external-build requirements. Advisory
-drift-check success is not external release readiness. A version bump does not
-approve existing exclusions or count as a published release.
+The wheel and Conda runners isolate imports and run `pip check`. Smoke uses
+the base CPU environment without Warp. Require installed data, all console
+scripts, four water conservation cases and exact disk restart parity with
+zero skips. Wheel evidence alone cannot verify a Conda package.
+
+Conda requires conda-build. Relevant PRs run dependency, recipe and runner
+regressions. Version, packaging, recipe and smoke changes also build and test
+the installed package. Manual dispatch (`--full` locally for the build) runs
+the installed package and CPU examples separately with Warp as a test
+dependency. Preserve source CI and separate CUDA qualification. Inspect stage
+timings, slow tests and counts in the job summary and build log.
+
+Follow `conda/README.md` for the first compatible archive and external
+handoff. Source PR drift is advisory. External release readiness requires
+strict parity and a successful external feedstock build.

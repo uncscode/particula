@@ -127,6 +127,7 @@ def test_pytest_configure_registers_expected_gpu_policy_markers() -> None:
         for marker_line in particula_conftest.PYTEST_MARKER_LINES
     ]
     assert {line.split(":", 1)[0] for _, line in config.marker_lines} == {
+        "remote_integration",
         "slow",
         "performance",
         "benchmark",
@@ -313,6 +314,71 @@ def _collect_in_subprocess(
     assert result.returncode == 0, result.stdout + result.stderr
     assert report_path.is_file(), result.stdout + result.stderr
     return json.loads(report_path.read_text(encoding="utf-8"))
+
+
+def test_remote_smoke_and_local_stress_selection(tmp_path):
+    """Keep one live recipe alongside offline interface and failure checks."""
+    report = _collect_in_subprocess(
+        [
+            Path("particula/remote/tests"),
+            Path("scripts/tests/remote_skill_test.py"),
+        ],
+        tmp_path / "remote.json",
+    )
+    assert report["exit_code"] == 0, report["reports"]
+    marks = {
+        item["nodeid"].split("/")[-1]: item["markers"]
+        for item in report["items"]
+    }
+    excluded = {"slow", "performance", "benchmark", "remote_integration"}
+    for node in (
+        "ensemble_test.py::test_sweep_submission",
+        "colab_test.py::test_recipe_plan",
+        "colab_test.py::test_transient_completion_access[resume]",
+        "results_test.py::test_selective_endpoint_lost",
+        "results_test.py::test_absent_parent_unknown_child",
+        "worker_test.py::test_publication_crash[after]",
+        "worker_test.py::test_partial_publication[unbound]",
+        "local_test.py::test_timeout_status",
+        "remote_skill_test.py::test_offline_discovery",
+        "slurm_test.py::test_cancel",
+        "slurm_test.py::test_interrupted_terminal[True]",
+        "recovery_test.py::test_retained_store_permissions",
+        "slurm_test.py::test_approval_drift[lock-pilot]",
+        "transfer_test.py::test_partial_store",
+        "worker_test.py::test_round_trip[recipe]",
+        "worker_test.py::test_running_cancel",
+        "worker_test.py::test_orphan_handoff",
+        "worker_queue_test.py::test_eligible",
+        "worker_test.py::test_deadline_poll[None]",
+        "colab_test.py::test_study_failure[runner_failed]",
+    ):
+        assert excluded.isdisjoint(marks[node])
+    for node in (
+        "ensemble_test.py::test_sweep_recovery[3]",
+        "colab_test.py::test_recipe",
+        "colab_test.py::test_transient_completion_access[cutoff]",
+        "worker_test.py::test_publication_crash[before]",
+        "worker_test.py::test_partial_publication[manifest_only]",
+        "local_test.py::test_replay_lost_response",
+        "remote_skill_test.py::test_personal_slurm",
+        "results_test.py::test_analyses",
+        "slurm_test.py::test_approval_drift[lock-extend]",
+        "slurm_test.py::test_array",
+    ):
+        assert "remote_integration" in marks[node]
+    for node in (
+        "ensemble_test.py::test_sweep_recovery[100]",
+        "ensemble_test.py::test_managed_gpu",
+        "worker_test.py::test_launch_contention[exhaust-register]",
+        "worker_test.py::test_restart_cancel",
+        "worker_test.py::test_orphan",
+        "worker_test.py::test_cancel_unknown_resolution",
+        "worker_test.py::test_timeout",
+        "local_test.py::test_script_shutdown_timeout",
+        "colab_test.py::test_study_failure[timeout]",
+    ):
+        assert "slow" in marks[node]
 
 
 @pytest.fixture(scope="module")

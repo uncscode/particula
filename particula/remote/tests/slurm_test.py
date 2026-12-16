@@ -21,7 +21,7 @@ from particula.remote._records import (
     read,
     write,
 )
-from particula.remote.tests.conftest import FIXTURES
+from particula.remote.tests.conftest import FIXTURES, script_execution
 from particula.remote.tests.results_test import _analysis, _simulation
 
 pytestmark = pytest.mark.skipif(
@@ -240,6 +240,7 @@ def cluster(tmp_path, monkeypatch):
     return Cluster(tmp_path, monkeypatch)
 
 
+@pytest.mark.remote_integration
 def test_reconnect(cluster, recipe):
     """Recover one lost reply, then wait for both accounting and science."""
     api = cluster.api
@@ -340,6 +341,7 @@ def test_gpu(cluster, script, monkeypatch):
     assert not (Path(run["remote"]) / "started").exists()
 
 
+@pytest.mark.remote_integration
 def test_script(cluster, script):
     """Bind verified parent results to a new allocation and final copy."""
     _simulation(script)
@@ -356,6 +358,7 @@ def test_script(cluster, script):
     assert cluster.api("outputs", **ids(child))["locations"][0]["downloaded"]
 
 
+@pytest.mark.remote_integration
 def test_lag(cluster, recipe, monkeypatch):
     """Expiry and even a COMPLETED row cannot manufacture a receipt."""
     run = cluster.submit(recipe)
@@ -410,6 +413,7 @@ def _pilot(cluster, tmp_path):
     return preview, approval
 
 
+@pytest.mark.remote_integration
 def test_array(cluster, tmp_path, monkeypatch, capsys):
     """Review the pilot, recover a lost array ID and keep partial receipts."""
     preview, approval = _pilot(cluster, tmp_path)
@@ -532,6 +536,7 @@ def test_detached_reply(cluster, recipe, monkeypatch):
     assert len(cluster.commands("sbatch")) == 1
 
 
+@pytest.mark.remote_integration
 def test_download_retry(cluster, recipe, monkeypatch):
     """An interrupted transfer is recoverable without contacting sbatch."""
     run = cluster.submit(recipe)
@@ -562,6 +567,7 @@ def test_download_retry(cluster, recipe, monkeypatch):
     assert len(cluster.commands("sbatch")) == 1
 
 
+@pytest.mark.remote_integration
 def test_late_failure(cluster, recipe):
     """A queue success without accounting and a later failure stay distinct."""
     run = cluster.submit(recipe)
@@ -577,6 +583,7 @@ def test_late_failure(cluster, recipe):
     cluster.api("outputs", **key, error="unavailable")
 
 
+@pytest.mark.remote_integration
 def test_transport(cluster, recipe, monkeypatch):
     """Use separate SSH endpoint processes with no real programs on PATH."""
     monkeypatch.setattr(_ssh, "_call", cluster.transport)
@@ -590,6 +597,7 @@ def test_transport(cluster, recipe, monkeypatch):
     ]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("cut", [1, 3])
 def test_resume_reservations(cluster, tmp_path, monkeypatch, cut):
     """Only approved, exclusively local publication can be continued."""
@@ -643,6 +651,7 @@ def test_resume_reservations(cluster, tmp_path, monkeypatch, cut):
     assert len(cluster.commands("sbatch")) == 2
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "changes,code",
     [
@@ -701,6 +710,7 @@ def test_recheck_report(cluster, tmp_path, monkeypatch, capsys, changes, code):
     assert len(cluster.commands("sbatch")) == 2
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("code", ["transport", "stale_plan"])
 def test_terminal_extension(cluster, tmp_path, monkeypatch, capsys, code):
     """Staging failures cannot resume, even after restoring the profile."""
@@ -785,6 +795,7 @@ def test_unconfirmed_extension(tasks):
     assert "cannot resume" not in reply["error"]["message"]
 
 
+@pytest.mark.remote_integration
 def test_no_restage(cluster, tmp_path, monkeypatch):
     """A crash after first remote contact leaves reserved tasks one-shot."""
     _, approval = _pilot(cluster, tmp_path)
@@ -809,6 +820,7 @@ def test_no_restage(cluster, tmp_path, monkeypatch):
     assert len(cluster.commands("sbatch")) == 1
 
 
+@pytest.mark.remote_integration
 def test_array_acknowledgement(cluster, tmp_path, monkeypatch):
     """Recover the exact task ID while queue queries are unavailable."""
     _, approval = _pilot(cluster, tmp_path)
@@ -835,14 +847,14 @@ def _folder(cluster, run):
 
 
 def _run_script(cluster, script, failed):
-    if failed:
-        from particula.remote.tests.conftest import spec
-
-        source = script.parent / "files/scale.py"
-        source.write_text("raise SystemExit(2)\n")
-        write(script, {**read(script), "entry_point": spec(source, "python")})
+    """Exercise the batch protocol with a fixed script outcome."""
     run = cluster.submit(script)
-    cluster.execute(run, 2 if failed else 0)
+    code = 2 if failed else 0
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            _slurm_site._colab_worker, "_execute", script_execution(code)
+        )
+        cluster.execute(run, code)
     cluster.rows(run, history="FAILED" if failed else "COMPLETED")
     return run
 
@@ -942,6 +954,7 @@ def test_interrupted_terminal(cluster, script, monkeypatch, failed):
     assert len(cluster.calls) == calls
 
 
+@pytest.mark.remote_integration
 def test_invalid_allocation(cluster, recipe):
     """Require usable allocation observations before publishing results."""
     run = cluster.submit(recipe)
@@ -1089,6 +1102,7 @@ def test_scheduler_capacity(cluster, recipe, monkeypatch, field, value):
     assert not (Path(run["remote"]) / "started").exists()
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("queue,history", [("", "FAILED"), ("RUNNING", "")])
 def test_partial_completion_repair(cluster, recipe, queue, history):
     """A fresh conflict blocks the cache until matching evidence returns."""
@@ -1121,6 +1135,7 @@ def test_partial_completion_repair(cluster, recipe, queue, history):
     assert read(receipt) == original
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "history,error", [("COMPLETED", "unavailable"), ("", "unknown")]
 )
@@ -1169,7 +1184,15 @@ def _submission(cluster, tmp_path, script, op):
     )
 
 
-@pytest.mark.parametrize("op", ["submit", "analyze", "pilot", "extend"])
+_SUBMISSIONS = [
+    "submit",
+    pytest.param("analyze", marks=pytest.mark.remote_integration),
+    "pilot",
+    pytest.param("extend", marks=pytest.mark.remote_integration),
+]
+
+
+@pytest.mark.parametrize("op", _SUBMISSIONS)
 @pytest.mark.parametrize("when", ["lock", "reserved"])
 def test_approval_drift(cluster, tmp_path, script, monkeypatch, op, when):
     """Never stage after approval changes while waiting or reserving."""
@@ -1209,7 +1232,7 @@ def test_approval_drift(cluster, tmp_path, script, monkeypatch, op, when):
         assert ids(row) and row["job_id"] is None
 
 
-@pytest.mark.parametrize("op", ["submit", "analyze", "pilot", "extend"])
+@pytest.mark.parametrize("op", _SUBMISSIONS)
 @pytest.mark.parametrize("persistent", [True, False])
 def test_ack_write_failure(
     cluster, tmp_path, script, monkeypatch, op, persistent
@@ -1255,7 +1278,10 @@ def test_ack_write_failure(
     assert len(cluster.commands("sbatch")) == calls
 
 
-@pytest.mark.parametrize("op", ["pilot", "extend"])
+@pytest.mark.parametrize(
+    "op",
+    ["pilot", pytest.param("extend", marks=pytest.mark.remote_integration)],
+)
 def test_presubmit_write_failure(cluster, tmp_path, script, monkeypatch, op):
     """An unsaved refusal must never advise replacing the sweep."""
     args = _submission(cluster, tmp_path, script, op)
@@ -1305,6 +1331,7 @@ def test_presubmit_write_failure(cluster, tmp_path, script, monkeypatch, op):
     assert cluster.commands("sbatch") == before
 
 
+@pytest.mark.remote_integration
 def test_lost_write_failure(cluster, tmp_path, monkeypatch):
     """Continue recording siblings when even the unknown result cannot save."""
     _, approval = _pilot(cluster, tmp_path)
@@ -1359,6 +1386,7 @@ def _site_fault(cluster, run, patch, fault):
     return None
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "fault",
     [
@@ -1468,6 +1496,7 @@ def test_site_spelling(cluster, script):
     assert not cluster.calls
 
 
+@pytest.mark.remote_integration
 def test_allocated_time(cluster, script, monkeypatch):
     """Allow the full child timeout and still publish the final evidence."""
     cluster.configure(walltime_s=119)
@@ -1603,7 +1632,14 @@ def test_partial_site(cluster, script, monkeypatch, fault):
     assert api("reconcile", **key)["state"] == "succeeded"
 
 
-@pytest.mark.parametrize("fault", ["mapping", "pilot", "receipt"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        pytest.param("mapping", marks=pytest.mark.remote_integration),
+        "pilot",
+        pytest.param("receipt", marks=pytest.mark.remote_integration),
+    ],
+)
 @pytest.mark.parametrize("when", ["lock", "reserved", "staged"])
 def test_sweep_drift(cluster, tmp_path, script, monkeypatch, fault, when):
     """Recheck the saved matrix and verified pilot at each launch boundary."""
@@ -1670,6 +1706,7 @@ def test_sweep_drift(cluster, tmp_path, script, monkeypatch, fault, when):
         assert cluster.commands("sbatch") == before
 
 
+@pytest.mark.remote_integration
 def test_unreadable_ack(cluster, tmp_path, monkeypatch):
     """Keep each acknowledgement when its status cannot be read or written."""
     _, approval = _pilot(cluster, tmp_path)
@@ -1799,6 +1836,7 @@ def test_cpu_mask(cluster, script, monkeypatch, mask, interrupted):
     assert os.environ.get(key) == mask
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "exit_code,missing",
     [
@@ -1946,6 +1984,7 @@ def test_terminal_pilot(cluster, tmp_path, monkeypatch):
         assert phrase in reply["error"]["message"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("missing", [None, "outputs.json", "receipt.json"])
 def test_orphan_products(cluster, recipe, missing):
     """A surviving product record precludes a scheduler-only failure."""
@@ -1985,6 +2024,7 @@ def _deny_cached_terminal(patch, folder):
     patch.setattr(_ssh, "_terminal", denied)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "conflict",
     [

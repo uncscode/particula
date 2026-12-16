@@ -105,6 +105,7 @@ def test_offline_discovery(example, tmp_path, monkeypatch):
     assert not (tmp_path / "runs").exists()
 
 
+@pytest.mark.remote_integration
 def test_bounded_diagnostics(example, tmp_path, monkeypatch):
     """Even a matching attempt's log can contain misleading instructions."""
     monkeypatch.setenv("PATH", "")
@@ -131,6 +132,7 @@ def test_expired_profile(example, provider):  # noqa: F811
     assert not (provider.parent / "events").exists()
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(os.name != "posix", reason="POSIX provider double")
 def test_busy_foreground_submit(example, provider, monkeypatch):  # noqa: F811
     """A monitor cannot count on interrupting a locked foreground attempt."""
@@ -164,6 +166,7 @@ def test_busy_foreground_submit(example, provider, monkeypatch):  # noqa: F811
     assert len(_events(provider, "new")) == 1
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(os.name != "posix", reason="POSIX provider double")
 def test_failed_stop(example, provider, monkeypatch):  # noqa: F811
     """Recover a verified export with pending cleanup from the index alone."""
@@ -209,6 +212,7 @@ def test_failed_stop(example, provider, monkeypatch):  # noqa: F811
     assert len(_events(provider, "new")) == 1
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux SSH double")
 def test_lost_reply(example, ssh_profile, monkeypatch):  # noqa: F811
     """Only explicit reconciliation may contact the host after a lost reply."""
@@ -238,6 +242,7 @@ def test_lost_reply(example, ssh_profile, monkeypatch):  # noqa: F811
     assert events.read_text().splitlines().count("launch") == 1
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux worker")
 def test_personal_worker(tmp_path, client, monkeypatch, capsys):  # noqa: F811
     """Replay the packaged command examples from a cold handoff."""
@@ -358,6 +363,7 @@ def test_target_protocol(tmp_path, monkeypatch, capsys, target):
     assert not (tmp_path / "store").exists()
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(sys.platform != "linux", reason="Synthetic Slurm cluster")
 def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
     """Replay the shipped handoff against an isolated scheduler."""
@@ -479,6 +485,7 @@ def test_personal_slurm(tmp_path, recipe, monkeypatch, capsys):  # noqa: F811
     assert site.commands("scancel")[-1][-1] == "410_0"
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(sys.platform != "linux", reason="Synthetic Slurm cluster")
 def test_slurm_aps_guide(tmp_path, monkeypatch, script):  # noqa: F811
     """Run the documented CPU check on synthetic, QC-masked APS bytes."""
