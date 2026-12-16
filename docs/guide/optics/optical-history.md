@@ -111,6 +111,25 @@ in particle order, including water. The observer uses current material
 volume fractions and the Lorentz–Lorenz function of each dielectric constant
 to calculate the homogeneous mixture index.
 
+### Check the material order at the first observation
+
+The [recording example](../../studies/validation/material-properties/optical-recording/dense_optical_history.py)
+stores water first and solute second. Each seed starts with 0.35 m³ of
+water per m³ of solute, so the water fraction of the wet particle is
+0.35 / 1.35, about 25.9%. At 550 nm the matching row of
+`example["SPECIES_INDEX"]` is `[1.333, 1.56 + 0.020j]`. Swapping these
+columns would assign the absorbing index to water.
+
+To test the pairing, rerun the CPU setup above with a fresh chamber
+and a new history filename. In `OpticalConfig`, replace the fixed
+`particle_index` argument with `species_index=example["SPECIES_INDEX"]`.
+Read the new file at 550 nm. Extinction now rises from 0.002784 to
+0.002940 m⁻¹ over the same second. The fixed-index run ends at
+0.003125 m⁻¹. Both runs use the same growth calculation, so the
+difference measures the effect of the optical assumptions.
+
+### Check a saved batch
+
 Complete batches retain wavelengths, units, index configuration and any
 provenance you supply. On CUDA the observer transfers bulk coefficients,
 status and any requested RH in batches. Set `coefficient_capacity` high

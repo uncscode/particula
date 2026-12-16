@@ -85,6 +85,24 @@ droplets at its end. Use the starting spectrum to reconstruct the power
 that drove evaporation, and the ending spectrum to describe the particles
 available for the next step.
 
+### Recover water loss from the two radii
+
+After 24 ms the gas has gained 1.249 × 10⁻⁶ kg of water per m³ of air.
+The initial 4 and 6 µm droplets end at about 3.8204555 and 5.8143559 µm.
+Since the solute volume stays fixed, the decrease in volume comes from
+water loss. For each size, multiply the decrease in sphere volume,
+$4\pi(r_0^3-r_t^3)/3$, by the water density of 997 kg/m³. Use radii in
+metres and keep the full precision of the saved values until the last step.
+
+| Initial radius | Water lost per droplet (kg) | Droplets per m³ | Water lost per m³ of air (kg) |
+| --- | ---: | ---: | ---: |
+| 4 µm | 3.440 × 10⁻¹⁴ | 8 × 10⁶ | 2.752 × 10⁻⁷ |
+| 6 µm | 8.117 × 10⁻¹⁴ | 1.2 × 10⁷ | 9.740 × 10⁻⁷ |
+
+Add the last column to compare with the change in gas concentration.
+Multiply that sum by 0.04 m³ only if comparing the total water transferred
+in the box, about 5.00 × 10⁻⁸ kg.
+
 ### Reconstruct the first absorbed energy increment
 
 In the illuminated run, the first energy increment comes from the spectrum

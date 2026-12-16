@@ -55,6 +55,23 @@ All-false gas masks and unequal particle/gas species counts are valid. No gas
 lane is dropped. Chemical mapping and gas/environment ordering provenance stay
 process-owned: unnamed same-width permutations cannot be detected here.
 
+### Check the mass of a mixture
+
+Each row of `masses` above describes one physical particle. In the first
+row the two materials occupy 0.5 × 10⁻²¹ and 1.25 × 10⁻²¹ m³, respectively,
+after division by their densities. Their combined volume gives a radius
+of 74.76 nm in `particles.radii[0, 0]`. If your starting measurements are
+a radius and volume fractions, [reverse this calculation](../../studies/validation/material-properties/mass-precision.md#construction-rule)
+to obtain the two mass columns.
+
+To check the first species across the box, multiply each row’s first
+mass by its represented count. The two slots contribute
+8 × 0.5 × 10⁻¹⁸ kg and 0.5 × 2 × 10⁻¹⁸ kg. Their sum is
+5 × 10⁻¹⁸ kg in `particles.species_mass_inventory[0, 0]`. Dividing by
+the 0.25 m³ air sample gives 2 × 10⁻¹⁷ kg/m³ in
+`particles.species_mass_density[0, 0]`. Applying those counts to the
+input masses would also change the particle radii.
+
 ## Replace state without partial publication
 
 ```python

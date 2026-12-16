@@ -71,11 +71,28 @@ If the question is how species are distributed among particles, use
 `MixingStateModel`. Each candidate assigns the same dry count and species
 inventory to equally sized dry spheres within a bin, then evaluates growth
 for each subpopulation. Specify dry species volume fractions, indices and
-hygroscopicities. Use `dry_volume_fractions` to convert mass composition with
-species densities. Fit one internal-mixing number fraction across sizes or
-two fractions separated by a dry-diameter cutoff. Bulk composition alone
-leaves the allocation of material among dry size bins as a model input.
-[Mixing-state retrieval example](../../studies/validation/material-properties/optical-mixing-state/infer_mixing_state.py)
+hygroscopicities. Fit one internal-mixing number fraction across sizes or
+two fractions separated by a dry-diameter cutoff.
+
+### Convert a chemical sample to dry volume fractions
+
+In the [mixing-state retrieval](../../studies/validation/material-properties/optical-mixing-state/infer_mixing_state.py),
+the absorbing material accounts for 25.9% of dry mass but only 22.8% of
+dry volume. To reproduce the inputs to `MixingStateModel`, pair the two
+mass concentrations with their material densities in the same order.
+
+| Dry material | Mass per m³ of air (kg) | Material density (kg/m³) | Volume per m³ of air (m³) |
+| --- | ---: | ---: | ---: |
+| Absorbing | 2.2 × 10⁻⁹ | 1,740 | 1.264 × 10⁻¹² |
+| Hygroscopic | 6.3 × 10⁻⁹ | 1,470 | 4.286 × 10⁻¹² |
+
+`dry_volume_fractions` from `particula.optics.retrieval` divides each
+mass concentration by its density and normalizes the resulting volumes
+to give approximately `[0.228, 0.772]`. The example first assigns this
+composition to every dry size bin. A bulk sample alone cannot tell you
+whether smaller particles contain more of the absorber. Check how
+[reassigning material by size](../../studies/validation/material-properties/optical-integration.md#which-mixing-fractions-can-the-measurements-resolve)
+affects the fitted fractions.
 
 ## Check what the observations resolve
 

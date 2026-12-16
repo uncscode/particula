@@ -36,6 +36,34 @@ and [CUDA qualification](cuda-optics/index.md) establish forward accuracy
 for their respective numerical domains. Each retrieval example reports
 its own sensitivity or profile and held-out prediction.
 
+## Which mixing fractions can the measurements resolve?
+
+In the [synthetic mixing-state study](optical-mixing-state/infer_mixing_state.py),
+the best fit to noiseless whole-population measurements recovers both
+prescribed fractions. Yet the smaller particles
+could all be internally mixed or all be separate pure particles at the
+assumed 1% measurement uncertainty. The profile shows which fractions
+remain plausible as the fit adjusts the other size band.
+
+The study splits the population at 235 nm dry diameter. The true
+internally mixed fractions by number are 0.18 below the split and 0.82
+above it. Adding two size-selective channels narrows the nominal 95%
+profile intervals when the materials differ strongly in absorption and
+water uptake.
+
+| Synthetic observations | Smaller particles | Larger particles |
+| --- | ---: | ---: |
+| Whole population, strong contrast | 0–1 | 0.75–0.96 |
+| With size selection, strong contrast | 0.015–0.345 | 0.76–0.88 |
+| With size selection, weak contrast | 0–1 | 0–1 |
+
+The assumed [dry composition by size](../../../guide/optics/inverse-modeling.md#convert-a-chemical-sample-to-dry-volume-fractions)
+also matters. Moving more absorber into the smaller bins while preserving
+both bulk species masses pushes the fitted small-particle fraction to 1.
+That fit overpredicts the withheld small-particle absorption at 633 nm
+by 16.3 assumed standard deviations. Check a withheld channel before
+interpreting a narrow interval as evidence for a particular mixing state.
+
 ## Prague-Suchdol optical retrieval inputs
 
 The effective-index example download includes

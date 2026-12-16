@@ -1,13 +1,17 @@
 # Mass Precision Recommendation Report
 
-This page is the final `mass-precision study` acceptance artifact for particle mass precision
-policy. It records the shipped baseline-candidate evaluation evidence, publishes the current
-recommendation for downstream dtype/schema work, and keeps measured evidence
-separate from follow-up constraints.
+Keep each species mass in double precision. A small error in the total
+mass can hide the loss of an entire particle. In the
+[mixed-scale test](../mass-precision.md#candidate-evaluation-mixed-scale-fidelity-finding),
+the 1.5 nm sphere and the 15 µm droplet have the same density. Their
+radii differ by a factor of 10,000, so the droplet has a trillion times
+the mass of the smaller sphere. Even losing the smaller mass entirely
+would change the sum of those two masses by only about one part in a
+trillion.
 
-Production particle storage remains absolute per-species `np.float64` on CPU
-and `wp.float64` on GPU. This report does not ship a runtime dtype or schema
-change.
+That comparison explains why the tests check the smallest particles
+separately. It illustrates a failure that a total could hide. The study
+did not observe that loss in the three candidates.
 
 ## Final recommendation
 
@@ -60,11 +64,18 @@ change.
 - `mixed_precision_mass_plus_density`
 - `fp32_total_mass_fp32_mass_fraction`
 
-These candidates were executed to measure reconstruction fidelity,
-conservation-sensitive deltas, mixed-scale behavior, clamp accounting, and
-storage tradeoffs. They are not recommended for production defaults in this
-phase because the shipped evidence is used to approve the current `fp64`
-baseline, not to authorize a runtime migration.
+All three candidates meet the [reconstruction thresholds](../mass-precision.md#candidate-evaluation-thresholds-and-conservation-sensitive-checks)
+on the tested inputs. The tests convert the stored values back to
+`float64` before evaluating derived quantities. They therefore leave open
+how rounding would accumulate over repeated updates in a lower-precision
+simulation.
+
+Compare the [storage estimates](../mass-precision.md#candidate-evaluation-memory-footprint-examples)
+on the same basis. For three species, absolute masses take 24 bytes per
+particle in `float64` or 12 in `float32`. A `float32` total plus three
+`float32` fractions takes 16 bytes. The mixed-precision row also counts
+population, charge, volume and density. Include those fields on both
+sides before estimating savings for a complete population.
 
 ## Unsupported candidates
 
@@ -110,27 +121,26 @@ Any future proposal that changes production defaults must, at minimum:
 
 ## Publication-readiness validation
 
-Rerun the focused commands below before treating this report as the backing
-reference for downstream dtype/schema work:
-
-- `pytest particula/gpu/tests/mass_precision_cases_test.py -q`
-- `pytest particula/gpu/tests/mass_precision_metrics_test.py -q`
-- `pytest particula/gpu/tests/benchmark_helpers_test.py -q`
-- `pytest -Werror particula/gpu/tests/mass_precision_metrics_test.py -q`
-
-Optional throughput evidence remains opt-in only:
-
-- `pytest particula/gpu/tests/benchmark_test.py --benchmark -k mass_precision -v -s`
-
-Check every Markdown link and anchor referenced by this report update directly
-and run `npm --prefix website run build` when the docs toolchain is available.
+Check the links to the study and run `npm --prefix website run build`
+after changing this record. To check a proposed representation, start
+with the numerical comparisons below. Timing alone cannot establish
+mass conservation.
 
 ## Reproduction commands
 
+From the repository root, activate the [contributor environment](../../../../contribute/setup.md)
+with Warp installed for the Warp CPU round trips. Run the baseline,
+candidate and benchmark helper tests with warnings treated as errors.
+
 ```bash
-pytest particula/gpu/tests/mass_precision_cases_test.py -q
-pytest particula/gpu/tests/mass_precision_metrics_test.py -q
-pytest particula/gpu/tests/benchmark_helpers_test.py -q
-pytest -Werror particula/gpu/tests/mass_precision_metrics_test.py -q
-pytest particula/gpu/tests/benchmark_test.py --benchmark -k mass_precision -v -s
+python -m pytest -q -Werror particula/gpu/tests/mass_precision_cases_test.py \
+  particula/gpu/tests/mass_precision_metrics_test.py \
+  particula/gpu/tests/benchmark_helpers_test.py
+```
+
+For optional throughput measurements, use a CUDA device and check that
+the selected benchmarks ran. A skip leaves throughput unmeasured.
+
+```bash
+python -m pytest particula/gpu/tests/benchmark_test.py --benchmark -k mass_precision -v -s
 ```

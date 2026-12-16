@@ -1,25 +1,33 @@
 # Particle mass precision across four size scales
 
-See the [qualification record](mass-precision/decisions.md) for the associated implementation decision and reproduction gates.
+How closely can you recover a particle’s size after rounding its component
+masses? The tests compare three storage formats with double precision for
+particles ranging from nanometre clusters to cloud droplets. Start with the
+[150 nm particle](#construction-rule) to check the mass calculation before
+attributing a difference in radius to rounding. The
+[qualification record](mass-precision/decisions.md) explains why production
+storage retains double precision.
 
 ## Deterministic cases
 
-The test fixture in
-`particula/gpu/tests/mass_precision_cases_test.py` defines the following cases
-in ascending radius order:
+In `particula/gpu/tests/mass_precision_study_support.py`,
+`_build_mass_precision_cases` sets the radius of the first particle in
+the first box for each case. The other five particles have scaled masses.
 
 1. `npf_cluster` — new-particle-formation cluster, target radius `1.5e-9 m`
 2. `five_to_ten_nm` — 5-10 nm particle, target radius `7.0e-9 m`
 3. `accumulation_mode` — accumulation mode, target radius `1.5e-7 m`
 4. `cloud_droplet` — cloud droplet, target radius `1.0e-5 m`
 
-Each case uses deterministic `np.float64` arrays with the canonical particle
-storage shapes:
+The tests in `particula/gpu/tests/mass_precision_cases_test.py` pass the
+fixture’s `concentration` array to `ParticleData` as `population`. Its
+entries are represented counts. The arrays use `np.float64` and the
+following shapes:
 
 - `masses -> (n_boxes, n_particles, n_species)`
 - `concentration -> (n_boxes, n_particles)`
 - `charge -> (n_boxes, n_particles)`
-- `density -> (n_species,)`
+- `density_kg_m3 -> (n_species,)`, passed as `density`
 - `volume -> (n_boxes,)`
 
 ## Density assumptions
@@ -38,27 +46,32 @@ storage shapes:
 
 ## Construction rule
 
-All baseline masses use the same spherical mass formula inverted by
-`ParticleData.radii`:
+For the first `accumulation_mode` particle, a radius of 150 nm gives a
+sphere volume of $V = 4\pi r^3/3$ or about 1.41372 × 10⁻²⁰ m³. Split
+that volume between the materials and multiply each share by its density.
 
-```text
-mass = (4.0 / 3.0) * π * radius^3 * density
-```
+| Material | Volume fraction | Density (kg/m³) | Mass per particle (kg) |
+| --- | ---: | ---: | ---: |
+| First | 0.65 | 1,200 | 1.10270 × 10⁻¹⁷ |
+| Second | 0.35 | 1,800 | 8.90642 × 10⁻¹⁸ |
 
-Mixed-species cases split the implied total particle volume across fixed species
-volume fractions before converting each species volume to mass.
+The first material occupies 65% of the volume but contributes only 55.3%
+of the mass. To recover the radius as `ParticleData.radii` does, divide
+each mass by its own density, add the two volumes and take
+$r = (3V/(4\pi))^{1/3}$. Use the unrounded masses in the test. Rounding
+to the digits shown here can exceed the precision thresholds below.
 
-The regression suite reconstructs the expected radii for every deterministic
-case, including the mixed-species `accumulation_mode` and `cloud_droplet`
-baselines, from the authored total particle volume implied by those masses and
-densities.
-
-All reported radii use meters, densities use `kg/m^3`, and volume fractions are
-unitless fractions.
+The three particles in each box have mass multipliers of 1, 1.5 and 2.
+The second box applies a further factor of 1.25 to both species. Radius
+scales with the cube root of the combined multiplier. For example,
+`masses[1, 2]` has 2.5 times the reference mass and gives a radius of
+203.58 nm. To obtain a [box inventory](../../../guide/data-model/construction.md#check-the-mass-of-a-mixture),
+weight each particle’s mass by its represented count and sum across
+particles. Divide by the air volume only for mass per cubic metre.
 
 ## Shipped evidence summary
 
-The shipped evidence comes from the deterministic baseline fixture in
+The evidence comes from the baseline tests in
 `particula/gpu/tests/mass_precision_cases_test.py`, the comparison suite in
 `particula/gpu/tests/mass_precision_metrics_test.py`, and the fast benchmark
 helper coverage in `particula/gpu/tests/benchmark_helpers_test.py`.
@@ -100,7 +113,7 @@ and derived radii against the baseline `np.float64` fixture values with bounded
 
 ### Candidate evaluation thresholds and conservation-sensitive checks
 
-Candidate evaluation extends the same case-candidate matrix with cached executable metrics:
+The tests check each candidate against the same four baseline cases.
 
 - pure reconstruction error:
   - relative mass error threshold: `5e-7`
@@ -110,12 +123,12 @@ Candidate evaluation extends the same case-candidate matrix with cached executab
   - relative radius error threshold: `2.5e-7`
 - CPU-reference mass-transfer comparison:
   - use `particula.dynamics.condensation.mass_transfer.get_mass_transfer`
-  - build deterministic `mass_rate`, `time_step`, `gas_mass`,
-    `particle_mass`, and `particle_concentration` directly from the cached
-    baseline and reconstructed arrays
+  - compare transfer over a 0.75 s step using the baseline and reconstructed
+    masses with the same gas supply
   - report both per-particle deltas and aggregate species-total deltas
-  - enforce aggregate species-total relative tolerance
-    `_AGGREGATE_DELTA_RTOL = 5e-7` separately from per-particle checks
+  - compare each species-total difference with an absolute limit of
+    `5e-7` times the largest absolute baseline species transfer total
+    plus `1e-30` kg
 
 The fast candidate evaluation suite keeps representative coverage bounded to the shipped four
 deterministic cases plus one mixed-scale stress case where nanometer particles
@@ -124,16 +137,12 @@ and droplet-scale particles coexist in the same
 
 ### Candidate evaluation mixed-scale fidelity finding
 
-The mixed-scale stress case uses a single-species deterministic array that puts
-`1.5e-9 m` particles in the same boxes as `8.0e-6 m` to `1.5e-5 m` droplets.
-The executable review threshold is intentionally focused on the smallest
-particle slice so whole-array aggregates cannot hide fragile small-particle
-loss.
-
-Aggregate mixed-scale checks are tracked separately from the smallest-particle
-slice checks. The aggregate assertion applies to species totals over the full
-array, while the mixed-scale smallest-particle assertions remain the guardrail
-for nanometer-scale fidelity.
+The first box contains a 1.5 nm particle and droplets of 10 and 12 µm
+radius. The second contains a 2 nm particle and droplets of 8 and 15 µm
+radius. All have a density of 1,000 kg/m³. Check the first particle in
+each box separately because the droplets dominate the mass sum. The
+aggregate test adds the six per-particle masses without population
+weights and limits the relative error in that sum to `5e-7`.
 
 ### Candidate evaluation zero-mass and zero-volume edge handling
 
@@ -193,8 +202,9 @@ runtime schemas or default dtypes.
 
 - No random draws are used.
 - Arrays are rebuilt from fixed constants.
-- Case-candidate projections and CPU-reference mass-transfer comparisons are
-  cached once per deterministic input pair and then reused across assertions.
+- Each baseline comparison uses the same projected values for reconstruction
+  and CPU mass transfer. The mixed-scale tests cache one result per
+  candidate for the size, aggregate and clamp checks.
 - Tests assert exact rerun stability and exact Warp CPU-device round trips for
   representative single-species and mixed-species cases.
 - Tests also assert finiteness, nonnegative masses, and malformed-input
