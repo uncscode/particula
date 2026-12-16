@@ -118,6 +118,14 @@ and in the isothermal process parameters. Planning and upload reject labels
 that look like credentials. The command also checks each file independently
 at `finish`. There is no method or device substitution.
 
+For isothermal water on either shared target, record `gas_concentration`,
+`particle_population` and `particle_masses`. The resolved recording also
+includes `volume` automatically. These fields are needed to check vapor and
+particle water at each sample. Planning, upload and admission reject an
+incomplete simulation or sweep. Metadata-only validation cannot check
+file contents. Correct the recording and approve the new plan before
+transferring any bytes.
+
 - For a sweep, change job `kind` and the JSON recipe declaration's `type`
   to `sweep`. Supply the v1 matrix as the recipe file and retain the aerosol.
   Every row is resolved against the same bytes. The base must be a valid

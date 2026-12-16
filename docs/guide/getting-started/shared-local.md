@@ -49,9 +49,12 @@ an empty workspace and a refused allocation beyond the filesystem cap.
 
 Each transient scope enforces one CPU of aggregate time per scheduling
 period, 16 tasks, the requested memory with zero swap and the requested
-wall time. The dispatcher also enforces a deadline. Estimates exclude
-interpreter overhead. Even an admitted job can exceed its memory or time
-limit. Use the [protocol limits](shared-admission.md#protocol-and-limits)
+wall time. The dispatcher also enforces a deadline. Admission uses a scientific
+working memory estimate. Leave memory for the interpreter and native
+libraries, private scratch, archive verification and base64/JSON encoding.
+These costs depend on the runtime and the recorded fields. An admitted
+job can still exceed its memory or time limit. Use the
+[protocol limits](shared-admission.md#protocol-and-limits)
 and allow room for staging, startup and evidence. No provider charge,
 network transfer, external authentication, GPU, SSH or Slurm deployment
 is qualified.
@@ -85,7 +88,9 @@ authorized for all pending work in this store should drain it. The
 dispatcher rechecks the installed policy, principal, grants, job, parent,
 case estimates and exact artifact bytes before execution. It never accepts
 scripts or delegates to a personal worker. The command below also reconciles
-interrupted work. It never retries an attempt.
+interrupted work. While holding the dispatcher lease it checks old scopes
+before probing isolation for new work. A failed probe prevents new claims
+and preserves any unresolved reservation. It never retries an attempt.
 
 ```bash
 particula-compute drain --target shared-local --root "$ROOT"
@@ -111,9 +116,14 @@ the slot as `unknown`. Preserve the store for reconciliation. An
 interruption before atomic publication can lose a calculation. Once the
 scope is empty, recovery records a failure or confirmed cancellation.
 
-For completed work require `succeeded`, exit zero, CPU, the expected
-versions and receipt checks for observations, provenance and declared
-outputs. Match the manifest digest and select only the summary.
+For a completed simulation require `succeeded`, exit zero, CPU, the
+expected versions and receipt checks for observations, provenance and
+declared outputs. For an isothermal simulation or sweep, also check the
+[required recorded fields](shared-admission.md#test-another-registered-workload)
+and require `checks.water_inventory` to be true for each case. Check
+nonzero phase transfer independently when the starting vapor requires it.
+The Brownian box and histogram omit this water check. Match the manifest
+digest and select only the summary.
 
 ```bash
 particula-compute outputs --target shared-local --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -122,9 +132,21 @@ particula-compute fetch --target shared-local --root "$ROOT" --run-id "$RUN" --a
 
 Decode the verified entry's `data` from base64. Confirm its SHA-256,
 scientific digest, 11 observations and final time of 10 s. Retain the
-history digest from the manifest. Both databases and all results under
-`ROOT/shared-local` persist until manual cleanup. Cancellation does not
-delete them.
+history digest from the manifest.
+
+Each product lives in a private attempt directory. The service closes,
+verifies and syncs the files before publishing the manifest, receipt,
+frame hashes and success together in SQLite. A fetch checks the selected
+16 KiB frame and the client verifies the complete selected product.
+An analysis also verifies its complete parent before launch.
+
+Preserve the entire `ROOT/shared-local` directory, including both
+databases and the read-only attempt files. A failed publication can leave
+unpublished files there. They have no successful receipt and cannot be
+fetched. All files persist until manual cleanup. Cancellation does not
+delete them. Use a fresh root for this qualification if an earlier
+development build stored products inside SQLite. Keep the previous
+root with its matching build for recovery.
 
 ## Run the registered child
 
@@ -160,7 +182,10 @@ particula-compute analyze child/job.json --target shared-local --root "$ROOT" --
 ```
 
 Check `pinned_histogram`, the parent digest, time and edges. The integrated
-bin densities sum to the final number density in m⁻³. For this fixture
+bin densities sum to the final number density in m⁻³. Compare each
+interval separately with direct final counts divided by 0.25 m³. Convert
+particle masses to spherical radii at 1,000 kg m⁻³. The lower bin excludes
+the shared edge of 100 nm and the upper bin includes it. For this fixture
 the fractional decrease from 10¹⁰ m⁻³ is between 0.000070 and 0.000073.
 The [recipe reference](simulation-recipes.md) compares direct stepping,
 counts divided by volume and count-weighted mass per volume. Its maximum

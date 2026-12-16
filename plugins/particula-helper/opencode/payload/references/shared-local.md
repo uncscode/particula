@@ -10,7 +10,9 @@ alone. Do not create a service or contact a host.
 ## Recover first
 
 If submission might have occurred, start here with the saved `SUBMISSION`.
-Recover from the original client and service databases together. Check
+Keep the entire original root, including both databases and the read-only
+files in each private attempt directory. An unpublished file is never
+evidence of success. Check
 the v1 envelope, successful exit, operation and `ok` on every command.
 Compare endpoint, owner, submission ID, request, plan and scientific digests
 to the handoff before using the matching case's `RUN` and `ATTEMPT`.
@@ -52,7 +54,11 @@ Compare the two plan digests. Present the input roles, hashes and bytes,
 case IDs, step and row counts, memory and pair-work estimates, requested
 limits, retention, manual cleanup and zero provider cost. Check the total
 authorized time across all cases and separate setup and queue time.
-A new job, changed input or changed terms requires a new plan and approval.
+Allow extra memory for the runtime, scratch, archive verification and
+base64/JSON encoding. A scientific estimate cannot guarantee completion.
+For isothermal water require `gas_concentration`, `particle_population`,
+`particle_masses` and the automatically included `volume` in each resolved
+case. A new job, changed input or changed terms requires a new plan and approval.
 
 ## Bind and submit once
 
@@ -87,7 +93,9 @@ receipt identity and manifest digest, and mandatory checks. Inspect the
 manifest, then fetch only the approved `PRODUCT`, e.g. `summary.json`.
 Decode the verified base64 bytes as data, recheck length and SHA-256, and
 verify the scientific digest, 11 observations and final time 10 s for this
-fixture. Leave the history in the service store.
+fixture. Leave the history in the service store. For isothermal water
+simulations and sweep cases require `checks.water_inventory` to be true
+and verify the expected transfer between phases separately.
 
 ```sh
 particula-compute outputs --target shared-local --root "$ROOT" --run-id "$RUN" --attempt "$ATTEMPT"
@@ -100,6 +108,8 @@ in the v1 `size.histogram` recipe. Use time row 10 and radius edges
 `[0, 1e-7, 2e-5]` m. Use empty inputs, a new submission ID and only
 `histogram.json`. Repeat planning, approval, validation, upload and recovery
 for this child. Require `pinned_histogram`, the parent digest, the selected
-row and edges. Sum the integrated bins in m⁻³. For this box the decrease
+row and edges. Check each integrated bin against the corresponding direct
+final counts divided by 0.25 m³ when a reference is available. Sum the
+integrated bins in m⁻³. For this box the decrease
 from 10¹⁰ m⁻³ should lie between 0.0070% and 0.0073%. Report any missing
 science checks separately from process completion.
