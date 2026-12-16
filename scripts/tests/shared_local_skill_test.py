@@ -36,6 +36,12 @@ def test_shared_procedure():
         "Do not repeat a submission",
         "cancel_requested",
         "pinned_histogram",
+        "stale_plan",
+        "busy",
+        "late cancellation",
+        "Other queued work can start",
+        "cpython-3.12.",
+        "shared_local_skill_test.py",
     ):
         assert text in " ".join(guide.split())
     commands = [
@@ -43,7 +49,10 @@ def test_shared_procedure():
         for line in guide.splitlines()
         if line.startswith("particula-compute ")
     ]
-    assert len(commands) == 14
+    assert len(commands) == 15
+    assert len({tuple(cmd) for cmd in commands}) == 14
+    assert [cmd[1] for cmd in commands[-2:]] == ["analyze", "drain"]
+    assert commands[-1] == next(cmd for cmd in commands if cmd[1] == "drain")
     assert all(
         args[args.index("--target") + 1] == "shared-local" for args in commands
     )
@@ -68,7 +77,7 @@ def test_installed_workflow(tmp_path, recipe):  # noqa: F811
     }
 
     def call(op, error=None, limit=None):
-        (template,) = [cmd for cmd in commands if cmd[1] == op]
+        (template,) = {tuple(cmd) for cmd in commands if cmd[1] == op}
         args = [values.get(v, v) for v in template]
         if limit is not None:
             args[-1] = str(limit)
