@@ -119,16 +119,28 @@ pilot, reserved stream or physical score was generated.
 
 ## Reproduction and evidence
 
-The launcher checks the package against
-`7af2bab8e29e195ca34908c927687a78e7657bfe`, which predates the study.
-In a full Git history containing this report, locate the first revision
-with the retry-safe exporter. This finds the report, launcher, exporter
-and matching package together even if the commits were rebased or
-squashed. Run from the repository root and use the printed revision in
-a clean checkout for both commands below.
+From the repository root in a full Git history containing this report,
+locate the first revision with the tested exporter. Later documentation
+edits can leave that revision unchanged. After a rebase or squash, the
+located revision is suitable only if its package still matches the
+pre-study runtime. The following check prints the revision only on a
+match. If it fails, stop. Otherwise use a clean checkout of the printed
+revision for the commands below.
 
 ```bash
-git log --reverse --format=%H -S 'def publish_refinement_tables(' -- scripts/super_droplet_study/refinement_table.py | sed -n '1p'
+(
+  set -euo pipefail
+  revision=$(git log --reverse --format=%H -S 'def publish_refinement_tables(' -- scripts/super_droplet_study/refinement_table.py | sed -n '1p')
+  if [[ -z "$revision" ]]; then
+    echo "Study revision missing. Check the Git history." >&2
+    exit 1
+  fi
+  if ! git diff --exit-code --quiet 7af2bab8e29e195ca34908c927687a78e7657bfe "$revision" -- particula; then
+    echo "Cannot verify an identical Particula package at $revision. Stop reproduction." >&2
+    exit 1
+  fi
+  printf '%s\n' "$revision"
+)
 ```
 
 For independent reproduction, use the
@@ -151,10 +163,18 @@ one simultaneous bootstrap and the archive check.
 To check the saved archive alone, use the same environment and
 single-threaded reductions. The exporter rebuilds the paired statistics
 and the decision from the raw rows and stored bootstrap maxima.
+
+**Use a private output directory with exclusive write access throughout
+publication.** No other process may modify, move or replace the directory
+or its contents. Cleanup checks the file's inode and unlinks the file in
+separate operations.
+
 The exporter verifies and renders both tables in memory before creating
-either file. If a write fails or a destination already exists, it removes
-only files created by that attempt. Preserve any existing tables elsewhere
-before retrying in the same directory.
+either file. With exclusive access, it refuses existing destinations and
+cleans up files created by the attempt on ordinary reported write errors
+or conflicts. Resolve any conflict before retrying. The two files are
+published separately. An interruption can leave partial files, so inspect
+the directory before retrying.
 
 ```bash
 (
