@@ -564,20 +564,26 @@ def test_subnormal_selected_rate_with_normal_bound(h):
     k = 2 * _MIN_POSITIVE
     box = _box([1, 1], 1.5)
     expected = Fraction(k) * Fraction(h) / Fraction(1.5)
-    p = sd._selected_probabilities(
-        np.array([[0, 1]]),
-        box.population[0],
-        lambda *_: np.array([k]),
-        6e-308,
-        1,
-        h,
-        1.5,
-    )
-    assert p[0] == float(expected)
+    assert sd._exact_rate(k, 1, 1, 1.5) * Fraction(h) == expected
+
+    def selected():
+        return sd._selected_probabilities(
+            np.array([[0, 1]]),
+            box.population[0],
+            lambda *_: np.array([k]),
+            6e-308,
+            1,
+            h,
+            1.5,
+        )
+
     if expected < Fraction(1, 2**53):
+        with pytest.raises(ValueError, match="ticket"):
+            selected()
         with pytest.raises(ValueError, match="ticket"):
             _pass(box, k, h=h, kernel_bound=6e-308)
     else:
+        assert selected()[0] == float(expected)
         result = _pass(box, k, h=h, kernel_bound=6e-308)
         assert result.diagnostics.max_probability == float(expected)
 
@@ -614,6 +620,39 @@ def test_ticket_quantum_boundary(p):
         sd._accepted(np.array([p, p]), np.array([0.0, 2.0**-53])),
         [p > 0, p > 2.0**-53],
     )
+
+
+@pytest.mark.parametrize("count,volume", [(3, 1.0), (1, 49.0)])
+@pytest.mark.parametrize("direction", [-1, 0, 1])
+def test_exact_ticket_threshold_and_neighbors(count, volume, direction):
+    """Classify the represented inputs before rounding the final probability."""
+    quantum = 2.0**-53
+    k = quantum / count
+    if direction:
+        k = float(np.nextafter(k, 0.0 if direction < 0 else np.inf))
+    # h = V cancels exactly. For count 3, nearest(q/3) * 3 rounds up to
+    # q. For V = 49 the vector expression (q / V) * V rounds down.
+    exact = Fraction(k) * count
+    box = _box([count, 1], volume)
+    bound = max(quantum, k)
+    rng = np.random.default_rng(19)
+    reference = np.random.default_rng(19)
+    if exact < Fraction(1, 2**53):
+        with pytest.raises(ValueError, match="ticket"):
+            _pass(box, k, kernel_bound=bound, h=volume, rng=rng)
+        assert rng.bit_generator.state == reference.bit_generator.state
+        # A subsequent valid pass must see the same matching and ticket.
+        k = quantum
+        exact = Fraction(k) * count
+    result = _pass(box, k, kernel_bound=bound, h=volume, rng=rng)
+    assert result.diagnostics.max_probability == float(exact)
+    clean = _pass(box, k, kernel_bound=bound, h=volume, rng=reference)
+    assert result.diagnostics == clean.diagnostics
+    assert rng.bit_generator.state == reference.bit_generator.state
+    for name in ("population", "masses", "charge"):
+        np.testing.assert_array_equal(
+            getattr(result.particle, name), getattr(clean.particle, name)
+        )
 
 
 def test_mixed_subquantum_selection_rolls_back():
@@ -770,6 +809,37 @@ def test_hard_linked_mapping_through_memoryview(tmp_path):
     box.charge = np.asarray(memoryview(charge))
     with pytest.raises(ValueError, match="mapped"):
         _pass(box, allow_passive_charge=True, rng=_NoDraw(np.random.PCG64(8)))
+
+
+@pytest.mark.parametrize("field", ["volume", "charge"])
+def test_opaque_foreign_mapping_rejected_before_draws(tmp_path, field):
+    """DLPack capsules and ctypes proxies can conceal a second mapping."""
+    box = _box([1, 1])
+    path = tmp_path / "counts"
+    box.population = np.memmap(path, mode="w+", dtype=float, shape=(1, 2))
+    box.population[:] = 1.0
+    second = np.memmap(path, mode="r+", dtype=float, shape=(1, 2))
+    if field == "volume":
+        box.volume = np.from_dlpack(second[0, :1])
+    else:
+        box.charge = np.ctypeslib.as_array(np.ctypeslib.as_ctypes(second))
+    assert not np.shares_memory(box.population, getattr(box, field))
+    with pytest.raises(ValueError, match="opaque"):
+        _pass(box, allow_passive_charge=True, rng=_NoDraw(np.random.PCG64(8)))
+    np.testing.assert_array_equal(second, [[1.0, 1.0]])
+
+
+def test_numpy_owned_views_allow_foreign_kernel_result():
+    """Only native state needs traceable backing for a later commit."""
+    box = _box([1, 1])
+    box.population = np.ones((1, 4))[:, ::2]
+    box.masses = box.masses[:, ::-1, :]
+    box.charge = np.asarray(memoryview(box.charge))
+    rates = np.from_dlpack(np.ones(1))
+    rates.flags.writeable = False
+    proposal = _pass(box, kernel=lambda *_: rates)
+    _check_transfer(box, proposal, 1)
+    np.testing.assert_array_equal(box.population, [[1.0, 1.0]])
 
 
 def test_unidentifiable_mapping_rejects_before_draws(tmp_path):
