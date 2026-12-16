@@ -15,6 +15,7 @@ from particula.recipes import expand_sweep, load_aerosol, resolve_simulation
 from particula.recipes._validation import _document, _integer, _keys
 from particula.recipes.analysis import _MAX_BYTES as _PARENT_BYTES
 from particula.recipes.analysis import _request
+from particula.recipes.registry import ISOTHERMAL
 from particula.recipes.simulation import _validate
 from particula.recipes.sweep import _apply_row
 from particula.remote._admission.contract import (
@@ -161,6 +162,17 @@ def _check_process(config):
         process["operation"] in PROCESSES and process["version"] == "1",
         "Unsupported operation",
     )
+    if process["operation"] == ISOTHERMAL:
+        require(
+            {
+                "particle_masses",
+                "particle_population",
+                "volume",
+                "gas_concentration",
+            }
+            <= set(config["observations"]["fields"]),
+            "Record both water phases, counts and volume",
+        )
     for gas in process["parameters"].get("gas_names", ()):
         _public(gas)
 
@@ -205,7 +217,9 @@ def _document_check(kind, data):
 
 def _case(data, case_id=None):
     resolved = resolve_simulation(data, aerosol="input")
-    obs = json.loads(resolved.canonical_json)["observations"]
+    config = json.loads(resolved.canonical_json)
+    _check_process(config)
+    obs = config["observations"]
     pairs = resolved.slot_pair_steps // resolved.total_substeps
     return {
         "case_id": case_id or resolved.sha256,

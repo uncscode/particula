@@ -872,3 +872,18 @@ def test_refuse_unregistered_analysis(command, bundle):
     )
     send(command, approval(command, job), "recipe", data, error="invalid")
     assert len(call(command, "runs")["runs"]) == 1
+
+
+@pytest.mark.parametrize("kind", ["simulation", "sweep"])
+def test_incomplete_water(command, bundle, kind):
+    """Refuse incomplete water observations at finish before binding any case."""
+    job, _ = bundle
+    doc = json.loads(WATER if kind == "simulation" else MATRIX)
+    doc.get("base", doc)["observations"]["fields"] = ["number_density"]
+    data = encode(doc)
+    job["recipe"] = declaration(data, kind)
+    if kind == "sweep":
+        job["kind"] = "sweep"
+    send(command, approval(command, job), "recipe", data, error="invalid")
+    assert not call(command, "artifacts")["artifacts"]
+    assert not call(command, "runs")["runs"]

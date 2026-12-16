@@ -458,3 +458,44 @@ def test_multiframe_retrieval(client, recipe, monkeypatch):
         client.request("fetch", **options)["error"]["code"] == "input_changed"
     )
     assert calls == [0, 128]
+
+
+@pytest.mark.parametrize("kind", ["simulation", "sweep"])
+def test_water_preflight(client, recipe, kind, target="shared-test"):
+    """Check resolved recording fields before reserving or uploading any input."""
+    from particula.remote.tests.admission_test import MATRIX, WATER, water_box
+
+    job = json.loads(recipe.read_text())
+    doc = json.loads(WATER if kind == "simulation" else MATRIX)
+    source = recipe.parent / "files" / job["recipe"]["file"]
+    aerosol = recipe.parent / "files" / job["inputs"]["aerosol"]["file"]
+    aerosol.unlink()
+    save_aerosol(water_box(), aerosol)
+    job["inputs"]["aerosol"] = spec(aerosol, "aerosol")
+    if kind == "sweep":
+        job["kind"] = "sweep"
+    opts = {"target": target, "job": recipe}
+
+    def write(fields):
+        doc.get("base", doc)["observations"]["fields"] = fields
+        source.write_text(json.dumps(doc))
+        job["recipe"] = spec(source, kind)
+        recipe.write_text(json.dumps(job))
+
+    write(["number_density"])
+    proposal = client.request("validate", **opts)["result"]
+    assert client.request("plan", **opts)["error"]["code"] == "invalid"
+    result = client.request(
+        "upload", **opts, plan_sha256=proposal["plan_sha256"]
+    )
+    assert result["error"]["code"] == "invalid"
+    assert not (client.root / target / "client.sqlite").exists()
+    with closing(
+        sqlite3.connect(client.root / target / "service.sqlite")
+    ) as db:
+        for table in ("uploads", "submissions", "runs"):
+            assert not db.execute("SELECT 1 FROM " + table).fetchone()  # noqa: S608
+    write(["gas_concentration", "particle_population", "particle_masses"])
+    cases = client.request("plan", **opts)["result"]["cases"]
+    assert len(cases) == (1 if kind == "simulation" else 2)
+    assert all("volume" in case["fields"] for case in cases)

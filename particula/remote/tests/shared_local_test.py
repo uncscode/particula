@@ -300,6 +300,7 @@ class TestRefusals:
     )
     test_archive_limits = staticmethod(raw.test_archive_limits)
     test_isothermal_gas_labels = staticmethod(raw.test_isothermal_gas_labels)
+    test_incomplete_water = staticmethod(raw.test_incomplete_water)
     test_pair_memory = staticmethod(raw.test_pair_memory)
     test_quota = staticmethod(raw.test_quota)
     test_bypass_preflight_and_change_policy = staticmethod(
@@ -455,3 +456,13 @@ def test_recover_without_qualification(command, bundle, monkeypatch):
         assert (
             call(command, "status", "two", **_ref(other))["state"] == "queued"
         )
+
+
+@pytest.mark.parametrize("kind", ["simulation", "sweep"])
+def test_local_water_preflight(client, recipe, kind):
+    """Exercise scientific preflight with the installed shared-local profile."""
+    from particula.remote.tests.admission_client_test import (
+        test_water_preflight,
+    )
+
+    test_water_preflight(client, recipe, kind, target="shared-local")
