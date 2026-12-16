@@ -112,13 +112,16 @@ def test_compiled_dimer_splits_and_recombines_in_catalog_order():
         ((-1, 2), (1, -2)), {"gas:D": {}, "gas:A": {}}, [3.0, 2.0]
     )
     gas = GasData(
-        ["A", "D"], np.array([0.01, 0.02]), np.zeros((1, 2)), np.zeros(2, bool)
+        ["D", "A"], np.array([0.02, 0.01]), np.zeros((1, 2)), np.zeros(2, bool)
     )
     bound = mechanism.bind(gas)
-    columns = list(bound.indices)
-    state = np.array([3.0, 2.0])[columns]
+    # The mechanism can normalize species order after interpreting the rows.
+    names = [name for name, _ in mechanism.species]
+    assert [f"gas:{gas.name[i]}" for i in bound.indices] == names
+    concentrations = {"gas:D": 2.0, "gas:A": 3.0}
+    state = np.array([concentrations[name] for name in names])
     rate = bound.kinetics(300.0).rate(0, state)
-    assert_array_equal(rate, np.array([-24, 12])[columns])
+    assert dict(zip(names, rate, strict=True)) == {"gas:D": 12, "gas:A": -24}
 
 
 def test_binding_rejects_equal_mass_substitution_of_one_element():
