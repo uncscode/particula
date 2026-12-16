@@ -198,7 +198,11 @@ def _snapshot(db, command, row, profile):
 def _prepare(db, command, row, profile):
     # Do the expensive parser work outside any writer transaction.
     run, job, data, history = _snapshot(db, command, row, profile)
-    require(run["case"] in estimate(job, data), "Case changed", "input_changed")
+    require(
+        run["case"] in estimate(job, data, isolated=True),
+        "Case changed",
+        "input_changed",
+    )
     return run, job, data, history
 
 

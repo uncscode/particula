@@ -362,7 +362,10 @@ def dispatch(root: Path, op: str, args: dict, *, isolated=False):
             isolation.policy() if isolated else None,
         )
         if op in ("plan", "estimate"):
-            return {**approved, "cases": estimate(approved["job"], content)}
+            return {
+                **approved,
+                "cases": estimate(approved["job"], content, isolated),
+            }
     folder = root / target
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     directory(folder)

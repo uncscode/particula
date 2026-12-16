@@ -111,7 +111,10 @@ def test_receipt_mismatch(field):
         "plan_sha256": "d" * 64,
         "owner": "alice",
         "endpoint": "lab",
-        "case": {"scientific_sha256": "e" * 64},
+        "case": {
+            "scientific_sha256": "e" * 64,
+            "operation": "coagulation.brownian",
+        },
         "versions": {},
     }
     proof = products.receipt(
@@ -214,7 +217,11 @@ def test_bounded_product_frames(tmp_path, monkeypatch):
         "plan_sha256": "a" * 64,
         "versions": {},
     }
-    case = {"scientific_sha256": "b" * 64, "case_id": "c" * 64}
+    case = {
+        "operation": "coagulation.brownian",
+        "scientific_sha256": "b" * 64,
+        "case_id": "c" * 64,
+    }
     with storage.connect(path) as db:
         with db:
             scheduler.reserve(db, approved, "d" * 64, {}, [case], "one")

@@ -79,7 +79,7 @@ def _simulation(run, job, recipe):
         )
     scientific = run["case"]["scientific_sha256"]
     output = Path("history.analysis")
-    result = run_simulation(
+    run_simulation(
         recipe,
         aerosol=aerosol,
         output=output,
@@ -105,11 +105,18 @@ def _simulation(run, job, recipe):
         "scientific_sha256": scientific,
         "estimates": run["case"],
     }
+    require(
+        evidence["resolved"]["processes"][0]["operation"]
+        == run["case"]["operation"],
+        "Operation changed",
+    )
     report = summary(evidence, Path.cwd(), inputs=INPUT)
-    require(len(result.arrays["time"]) == run["case"]["rows"], "Missing rows")
+    require(report["observations"] == run["case"]["rows"], "Missing rows")
+    history = output.read_bytes()
+    output.unlink()
     return {
         "summary.json": _json_bytes(report),
-        "history.analysis": output.read_bytes(),
+        "history.analysis": history,
     }
 
 

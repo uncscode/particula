@@ -97,7 +97,7 @@ def _admit(db, scope, command, op, args, principal, profile):
     parent = _parent(db, scope, job, command, replay=saved is not None)
     data = storage.snapshot(db, scope, job, bindings)
     if not saved:
-        cases = estimate(job, data)
+        cases = estimate(job, data, command.isolated)
         if parent:
             require(
                 cases[0]["parent_sha256"] == job["parent"]["sha256"]

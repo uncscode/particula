@@ -192,6 +192,10 @@ def test_science_and_grants(command, bundle):
     (analysis,) = call(command, "analyze", "two", **child_request)["runs"]
     assert scheduler.drain(command)["processed"] == 1
     target = _ref(analysis)
+    assert call(command, "status", "two", **target)["receipt"]["checks"] == {
+        "declared_outputs": True,
+        "pinned_histogram": True,
+    }
     (item,) = call(command, "outputs", "two", **target)["files"]
     report = json.loads(_download(command, target, item, "two"))
     check_histogram(report, counts, masses)
@@ -332,6 +336,12 @@ def test_water_matrix(command, bundle, tmp_path):
             recipe, aerosol=source, output=tmp_path / run["attempt"]
         )
         ref = _ref(run)
+        assert (
+            call(command, "status", **ref)["receipt"]["checks"][
+                "water_inventory"
+            ]
+            is True
+        )
         files = call(command, "outputs", **ref)["files"]
         history = load_analysis(
             io.BytesIO(_download(command, ref, files[0], "one"))
@@ -492,3 +502,56 @@ def test_publication_failure(command, bundle, monkeypatch, step):
     with storage.connect(command.database) as db:
         assert not db.execute("SELECT 1 FROM products").fetchone()
         assert not db.execute("SELECT 1 FROM frames").fetchone()
+
+
+def test_water_receipt(command, bundle, tmp_path):
+    """Require the bound operation's inventory proof on decode and reopen."""
+    from particula.remote._admission import products
+
+    job, data = bundle
+    aerosol = tmp_path / "water"
+    raw.save_aerosol(raw.water_box(), aerosol)
+    data.update(recipe=raw.WATER, aerosol=aerosol.read_bytes())
+    job["recipe"] = declaration(raw.WATER, "simulation")
+    job["inputs"]["aerosol"] = declaration(data["aerosol"], "aerosol")
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    assert scheduler.drain(command)["processed"] == 1
+    fresh = RestrictedCommand(
+        command.database, "lab", command.principals, isolated=True
+    )
+    ref = _ref(run)
+    status = call(fresh, "status", **ref)
+    assert status["case"]["operation"] == "condensation.isothermal"
+    proof = status["receipt"]
+    assert proof["checks"]["water_inventory"] is True
+    files = call(fresh, "outputs", **ref)["files"]
+    content = {
+        item["name"]: base64.b64encode(
+            _download(fresh, ref, item, "one")
+        ).decode()
+        for item in files
+    }
+    reply = {"receipt": proof, "products": content}
+    assert products.decode(run, encode(reply))[1] == proof
+    for incorrect in (False, None):
+        if incorrect is None:
+            del proof["checks"]["water_inventory"]
+        else:
+            proof["checks"]["water_inventory"] = incorrect
+        with pytest.raises(ComputeError, match="Invalid runner evidence"):
+            products.decode(run, encode(reply))
+        with storage.connect(command.database) as db, db:
+            db.execute(
+                "UPDATE runs SET record=? WHERE attempt=?",
+                (encode(status), run["attempt"]),
+            )
+        call(fresh, "outputs", error="input_changed", **ref)
+        call(
+            fresh,
+            "fetch",
+            error="input_changed",
+            **ref,
+            artifact_id=files[1]["artifact_id"],
+            sha256=files[1]["sha256"],
+            offset=0,
+        )

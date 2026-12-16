@@ -223,6 +223,7 @@ def _case(data, case_id=None):
     pairs = resolved.slot_pair_steps // resolved.total_substeps
     return {
         "case_id": case_id or resolved.sha256,
+        "operation": config["processes"][0]["operation"],
         "scientific_sha256": resolved.sha256,
         "fields": obs["fields"],
         "rows": len(obs["times_s"]),
@@ -276,7 +277,7 @@ def _parse(kind):
     return [_case(case.recipe_json, case.case_id) for case in sweep.cases]
 
 
-def estimate(job, content):
+def estimate(job, content, isolated=False):
     """Resolve all cases and apply aggregate service and requested budgets."""
     cases = inspect_bytes(
         job["recipe"]["type"], content["recipe"], content.get("aerosol")
@@ -298,4 +299,8 @@ def estimate(job, content):
         "Working memory exceeds request",
         "quota",
     )
+    if not isolated:
+        # Keep the rehearsal case and marker contract unchanged.
+        for case in cases:
+            case.pop("operation", None)
     return cases

@@ -6,8 +6,10 @@ import os
 import stat
 
 from particula.execution.archive import _json_load
+from particula.recipes.registry import ISOTHERMAL
 from particula.remote._admission.contract import (
     LIMITS,
+    PROCESSES,
     identifier,
     integer,
     sha,
@@ -49,7 +51,11 @@ def receipt(run, files):
     if "parent" in run:
         checks["pinned_histogram"] = True
     else:
+        operation = run["case"].get("operation")
+        require(operation in PROCESSES, "Missing bound operation", "integrity")
         checks.update(provenance=True, observations=True)
+        if operation == ISOTHERMAL:
+            checks["water_inventory"] = True
     return {
         **identifiers(run),
         "schema_version": "1",
