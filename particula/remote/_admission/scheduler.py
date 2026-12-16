@@ -9,7 +9,7 @@ from contextlib import closing
 from particula.execution.archive import _json_bytes
 from particula.remote import _dispatcher, _queue
 from particula.remote._admission import isolation, products, storage
-from particula.remote._admission.contract import LIMITS, plan, sha
+from particula.remote._admission.contract import LIMITS, plan
 from particula.remote._admission.parser import estimate
 from particula.remote._records import (
     ComputeError,
@@ -53,7 +53,10 @@ def initialize(path, endpoint):
 _SHARED = """
 CREATE TABLE channels (attempt TEXT PRIMARY KEY, principal TEXT NOT NULL);
 CREATE TABLE products (
-  attempt TEXT, name TEXT, data BLOB, PRIMARY KEY(attempt,name));
+  attempt TEXT, name TEXT, spec TEXT, stamp TEXT, PRIMARY KEY(attempt,name));
+CREATE TABLE frames (
+  attempt TEXT, name TEXT, start INTEGER, hash TEXT,
+  PRIMARY KEY(attempt,name,start));
 CREATE TRIGGER mirror AFTER UPDATE OF state ON jobs
   BEGIN UPDATE runs SET state=NEW.state WHERE attempt=NEW.attempt; END;
 """
@@ -74,7 +77,7 @@ def _check_store(db, endpoint):
         "identity",
     )
     require(
-        {"jobs", "channels", "endpoint", "products"} <= tables
+        {"jobs", "channels", "endpoint", "products", "frames"} <= tables
         and db.execute("SELECT name FROM endpoint").fetchall() == [(endpoint,)],
         "Use a separate queue for each endpoint",
         "identity",
@@ -178,23 +181,25 @@ def _snapshot(db, command, row, profile):
         "input_changed",
     )
     data = storage.snapshot(db, scope, job, body["bindings"])
+    history = None
     if op == "analyze":
         parent = storage.attempt(db, scope, "parent", job["parent"])
-        _, files = products.verified(db, parent)
-        data["parent"] = files["history.analysis"]
+        files = products.verified(db, command.database.parent, parent)
+        history = parent, files[0]
         require(
-            sha(data["parent"]) == job["parent"]["sha256"],
+            files[0]["name"] == "history.analysis"
+            and files[0]["sha256"] == job["parent"]["sha256"],
             "Parent changed",
             "input_changed",
         )
-    return run, job, data
+    return run, job, data, history
 
 
 def _prepare(db, command, row, profile):
     # Do the expensive parser work outside any writer transaction.
-    run, job, data = _snapshot(db, command, row, profile)
+    run, job, data, history = _snapshot(db, command, row, profile)
     require(run["case"] in estimate(job, data), "Case changed", "input_changed")
-    return run, job, data
+    return run, job, data, history
 
 
 def _release(db, command, row, profile, snapshot):
@@ -233,12 +238,8 @@ def _finish(db, row, result, failure):
             state = "failed"
         else:
             state = "succeeded"
-            run, files, proof = result
-            for key, data in files.items():
-                db.execute(
-                    "INSERT INTO products VALUES (?,?,?)",
-                    (row["attempt"], key, data),
-                )
+            run, root, prepared, proof = result
+            products.publish(db, root, run, prepared)
             run.update(receipt=proof, manifest_sha256=proof["manifest_sha256"])
             db.execute(
                 "UPDATE runs SET record=? WHERE id=?",
@@ -265,10 +266,12 @@ def _perform(db, command, row, profile):
             is not None
         )
 
-    result = failure = None
+    root = command.database.parent
     try:
         snapshot = _prepare(db, command, row, profile)
-        run, job, data = snapshot
+        run, job, data, history = snapshot
+        if history:
+            data = {**data, "parent": products.parent_bytes(root, *history)}
         control = _json_bytes(
             {"run": run, "job": job, "code_sha256": profile["code_sha256"]}
         )
@@ -281,10 +284,12 @@ def _perform(db, command, row, profile):
             cancelled,
             release=lambda: _release(db, command, row, profile, snapshot),
         )
-        result = (run, *products.decode(run, response))
+        files, proof = products.decode(run, response)
+        prepared = products.persist(root, run, files, proof)
+        _finish(db, row, (run, root, prepared, proof), None)
     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as exc:
         failure = exc.code if isinstance(exc, ComputeError) else "unavailable"
-    _finish(db, row, result, failure)
+        _finish(db, row, None, failure)
 
 
 def drain(command):

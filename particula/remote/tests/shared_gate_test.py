@@ -178,3 +178,93 @@ def test_rehearsal_store_is_separate(tmp_path, monkeypatch):
     with pytest.raises(ComputeError, match="separate queue"):
         scheduler.initialize(path, "lab")
     assert path.read_bytes() == before
+
+
+def test_bounded_product_frames(tmp_path, monkeypatch):
+    """Count actual reads of a synthetic 16 MiB product through local streams."""
+    import os
+    import sqlite3
+    from contextlib import closing
+
+    from particula.remote._admission import products, storage
+    from particula.remote._admission.service import RestrictedCommand, Scope
+    from particula.remote.tests.admission_test import call
+    from particula.remote.tests.shared_local_test import _download, _ref
+
+    monkeypatch.setattr(scheduler._queue, "_filesystem", lambda _: "ext4")
+    path = tmp_path / "service.sqlite"
+    command = RestrictedCommand(
+        path, "lab", {"one": Scope("alice")}, isolated=True
+    )
+    history = bytes(range(256)) * 65536
+    files = {"history.analysis": history, "summary.json": b"{}"}
+    approved = {
+        "job": {
+            "submission_id": "first",
+            "outputs": list(files),
+            "resources": {
+                "cpus": 1,
+                "memory_mib": 512,
+                "walltime_s": 60,
+                "backend": "numpy",
+            },
+        },
+        "owner": "alice",
+        "endpoint": "lab",
+        "plan_sha256": "a" * 64,
+        "versions": {},
+    }
+    case = {"scientific_sha256": "b" * 64, "case_id": "c" * 64}
+    with storage.connect(path) as db:
+        with db:
+            scheduler.reserve(db, approved, "d" * 64, {}, [case], "one")
+        row = scheduler._queue.claim(db, scheduler._POOL)
+        run = storage.lookup(db, "alice", "first")["runs"][0]
+        proof = products.receipt(run, products.manifest(run, files))
+        prepared = products.persist(tmp_path, run, files, proof)
+        ref = _ref(run)
+        call(command, "outputs", error="unavailable", **ref)
+        scheduler._finish(db, row, (run, tmp_path, prepared, proof), None)
+        assert (
+            db.execute("PRAGMA page_count").fetchone()[0]
+            * db.execute("PRAGMA page_size").fetchone()[0]
+            < 1024**2
+        )
+
+    reads = []
+    pread = os.pread
+
+    def count(fd, size, offset):
+        if not reads:
+            # An independent writer can proceed while the frame is read.
+            with closing(sqlite3.connect(path, timeout=0)) as writer, writer:
+                writer.execute("BEGIN IMMEDIATE")
+        reads.append((size, offset))
+        return pread(fd, size, offset)
+
+    monkeypatch.setattr(os, "pread", count)
+    large, small = call(command, "outputs", **ref)["files"]
+    assert _download(command, ref, small, "one") == b"{}"
+    assert reads == [(2, 0)]
+    reads.clear()
+    assert _download(command, ref, large, "one") == history
+    assert reads == [(16384, n * 16384) for n in range(1024)]
+    with storage.connect(path) as db, db:
+        db.execute("UPDATE frames SET hash='changed' WHERE start=0")
+    call(
+        command,
+        "fetch",
+        error="input_changed",
+        **ref,
+        artifact_id=large["artifact_id"],
+        sha256=large["sha256"],
+        offset=1,
+    )
+    product = tmp_path / run["attempt"] / large["name"]
+    product.chmod(0o600)
+    with product.open("r+b") as stream:
+        stream.write(b"!")
+    product.chmod(0o400)
+    call(command, "outputs", error="input_changed", **ref)
+    product.unlink()
+    call(command, "outputs", error="input_changed", **ref)

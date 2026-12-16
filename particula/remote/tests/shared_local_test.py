@@ -466,3 +466,29 @@ def test_local_water_preflight(client, recipe, kind):
     )
 
     test_water_preflight(client, recipe, kind, target="shared-local")
+
+
+@pytest.mark.parametrize("step", ["sync", "commit"])
+def test_publication_failure(command, bundle, monkeypatch, step):
+    """A failed file sync or rolled-back metadata write cannot expose products."""
+    from particula.remote._admission import products
+
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    publish = products.publish
+
+    def fail(*args):
+        if step == "commit":
+            publish(*args)
+        raise OSError("Publication interrupted")
+
+    monkeypatch.setattr(
+        products, "_sync" if step == "sync" else "publish", fail
+    )
+    assert scheduler.drain(command) == {"processed": 1, "uncertain": 0}
+    ref = _ref(run)
+    status = call(command, "status", **ref)
+    assert status["state"] == "failed" and "receipt" not in status
+    call(command, "outputs", error="unavailable", **ref)
+    with storage.connect(command.database) as db:
+        assert not db.execute("SELECT 1 FROM products").fetchone()
+        assert not db.execute("SELECT 1 FROM frames").fetchone()

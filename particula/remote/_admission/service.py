@@ -25,14 +25,16 @@ from particula.remote._admission.storage import Scope
 from particula.remote._records import ComputeError, digest, exact, name, require
 
 
-def _parent(db, scope, job, *, replay=False, isolated=False):
+def _parent(db, scope, job, command, *, replay=False):
     if job["kind"] != "analysis":
         return None
     ref = job["parent"]
     run = storage.attempt(db, scope, "parent", ref)
-    require(run["execution"] == isolated, "Deployment mismatch", "identity")
-    if isolated:
-        files, _ = products.verified(db, run)
+    require(
+        run["execution"] == command.isolated, "Deployment mismatch", "identity"
+    )
+    if command.isolated:
+        files = products.verified(db, command.database.parent, run)
         require(
             files[0]["name"] == "history.analysis"
             and files[0]["sha256"] == ref["sha256"]
@@ -60,7 +62,7 @@ def _admit(db, scope, command, op, args, principal, profile):
     job = args["job"]
     approved = plan(endpoint, scope.owner, job, profile)
     if op == "validate":
-        _parent(db, scope, job, isolated=command.isolated)
+        _parent(db, scope, job, command)
         pending = [
             spec
             for role, spec in sources(job).items()
@@ -83,9 +85,7 @@ def _admit(db, scope, command, op, args, principal, profile):
     ).fetchone()
     if op == "begin":
         # A retained submission can only reopen its exact finalized binding.
-        _parent(
-            db, scope, job, isolated=command.isolated, replay=saved is not None
-        )
+        _parent(db, scope, job, command, replay=saved is not None)
         return storage.begin(db, scope.owner, approved, args["role"], saved)
     require((op == "analyze") == (job["kind"] == "analysis"), "Wrong job kind")
     bindings = args["bindings"]
@@ -94,9 +94,7 @@ def _admit(db, scope, command, op, args, principal, profile):
     require(not saved or saved["request"] == request, "ID reused", "conflict")
     # Exact replay reads a retained reservation. It still needs current
     # grants and the same immutable inputs, but no new use of the parent.
-    parent = _parent(
-        db, scope, job, isolated=command.isolated, replay=saved is not None
-    )
+    parent = _parent(db, scope, job, command, replay=saved is not None)
     data = storage.snapshot(db, scope, job, bindings)
     if not saved:
         cases = estimate(job, data)
@@ -111,7 +109,7 @@ def _admit(db, scope, command, op, args, principal, profile):
         require(
             scope == command.principals.get(principal)
             and approved == plan(endpoint, scope.owner, job, profile)
-            and parent == _parent(db, scope, job, isolated=command.isolated)
+            and parent == _parent(db, scope, job, command)
             and data == storage.snapshot(db, scope, job, bindings),
             "Changed during validation",
             "input_changed",
@@ -123,10 +121,12 @@ def _admit(db, scope, command, op, args, principal, profile):
     return storage.lookup(db, *key)
 
 
-def _inspect(db, scope, op, args, isolated):
+def _inspect(db, scope, op, args, command):
     run = storage.attempt(db, scope, op, args)
-    require(run["execution"] == isolated, "Deployment mismatch", "identity")
-    if isolated:
+    require(
+        run["execution"] == command.isolated, "Deployment mismatch", "identity"
+    )
+    if command.isolated:
         if op in ("status", "cancel"):
             return scheduler.status(db, run, cancel=op == "cancel")
         if op == "logs":
@@ -138,10 +138,10 @@ def _inspect(db, scope, op, args, isolated):
             return {
                 "text": text.encode()[-args["limit"] :].decode(errors="ignore")
             }
-        files, content = products.verified(db, run)
+        files = products.verified(db, command.database.parent, run)
     else:
         return _double(db, run, op, args)
-    return _output(run, op, args, files, content)
+    return _output(run, op, args, files, (db, command.database.parent))
 
 
 def _double(db, run, op, args):
@@ -167,24 +167,25 @@ def _double(db, run, op, args):
     return _output(run, op, args, files, None)
 
 
-def _output(run, op, args, files, content):
+def _output(run, op, args, files, store):
     if op == "outputs":
         return {"files": files, "manifest_sha256": run["manifest_sha256"]}
     selected = [
         item for item in files if item["artifact_id"] == args["artifact_id"]
     ]
     require(op == "fetch" and len(selected) == 1, "Unknown output")
-    key = selected[0]["name"]
-    data = storage.product(run, key) if content is None else content[key]
-    require(sha(data) == args["sha256"], "Changed product", "input_changed")
+    item = selected[0]
+    require(
+        item["sha256"] == args["sha256"], "Changed product", "input_changed"
+    )
     offset = args["offset"]
-    integer(offset, len(data) - 1, 0)
-    return {
-        "offset": offset,
-        "data": base64.b64encode(
-            data[offset : offset + LIMITS["chunk_bytes"]]
-        ).decode(),
-    }
+    if store:
+        block = products.frame(*store, run, item, offset)
+    else:
+        data = storage.product(run, item["name"])
+        integer(offset, len(data) - 1, 0)
+        block = data[offset : offset + LIMITS["chunk_bytes"]]
+    return {"offset": offset, "data": base64.b64encode(block).decode()}
 
 
 def _dispatch(db, scope, command, op, args, principal, profile):
@@ -209,7 +210,7 @@ def _dispatch(db, scope, command, op, args, principal, profile):
         return storage.discover(db, scope.owner, op)
     if op == "lookup":
         return storage.lookup(db, scope.owner, name(args["submission_id"]))
-    return _inspect(db, scope, op, args, command.isolated)
+    return _inspect(db, scope, op, args, command)
 
 
 def _frame(stream):
@@ -327,7 +328,8 @@ class RestrictedCommand:
             scope == self.principals.get(principal), "Scope changed", "denied"
         )
         with db:
-            db.execute("BEGIN IMMEDIATE")
+            reading = self.isolated and op in ("outputs", "fetch")
+            db.execute("BEGIN" if reading else "BEGIN IMMEDIATE")
             require(
                 storage.is_queue(db) == self.isolated,
                 "Deployment mismatch",
@@ -340,9 +342,10 @@ class RestrictedCommand:
                 )
             else:
                 db.execute("INSERT INTO endpoint VALUES (?)", (self.endpoint,))
-            db.execute(
-                "DELETE FROM uploads WHERE expires<=?", (int(time.time()),)
-            )
+            if not reading:
+                db.execute(
+                    "DELETE FROM uploads WHERE expires<=?", (int(time.time()),)
+                )
             result = _dispatch(
                 db,
                 scope,
@@ -362,6 +365,15 @@ class RestrictedCommand:
                 len(_json_bytes(reply)) < LIMITS["frame_bytes"],
                 "Response too large",
             )
+            if reading:
+                # End the WAL reader before the short audit append. A
+                # concurrent cancellation can commit during file reads.
+                db.commit()
+                require(
+                    scope == self.principals.get(principal),
+                    "Scope changed",
+                    "denied",
+                )
             _audit(db, scope, op, "ok")
             return reply
 
