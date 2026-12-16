@@ -1,0 +1,7 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "python": "3.12.12",
+  "numpy": "2.3.4",
+  "scipy": "1.16.2"
+}
