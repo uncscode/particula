@@ -12,6 +12,8 @@ acceptance probability is ceil(p/q) q. The absolute discretization error
 relative to the computed p is less than q per decision, hence less than
 b q members in expected loss per selected pair. Reject 0 < p < q because
 even the smallest such probability would occupy a full ticket interval.
+Near q, admission compares the exact probability of the represented
+binary64 inputs with q before rounding the probability for U < p.
 """
 
 import os
@@ -121,9 +123,9 @@ def _inventory(particle: ParticleData) -> _Inventory:
 
 
 def _mapped_file(array: _Values) -> tuple[int, int] | None:
-    """Follow array views to a named mapping with a stable file identity."""
+    """Trace state to NumPy-owned storage or a named mapping."""
     owner: object = array
-    while owner is not None:
+    while True:
         if isinstance(owner, np.memmap) and owner.filename is not None:
             try:
                 info = os.stat(owner.filename)
@@ -136,9 +138,12 @@ def _mapped_file(array: _Values) -> tuple[int, int] | None:
             raise ValueError("unnamed mapped particle storage is unsupported")
         if isinstance(owner, memoryview):
             owner = owner.obj
+        elif isinstance(owner, np.ndarray):
+            if owner.flags.owndata:
+                return None
+            owner = owner.base
         else:
-            owner = getattr(owner, "base", None)
-    return None
+            raise ValueError("opaque particle storage is unsupported")
 
 
 def _preflight(
@@ -268,7 +273,7 @@ def _selected_probabilities(
     h: float,
     volume: float,
 ) -> _Values:
-    """Evaluate only selected pairs and verify the supplied kernel bound."""
+    """Check selected kernels and return ticket-resolvable probabilities."""
     left, right = pairs.T
     values = kernel(left, right)
     if (
@@ -285,13 +290,24 @@ def _selected_probabilities(
     rates = _rates(values, counts, factor, volume)
     with np.errstate(under="ignore"):
         probabilities = rates * h
-    # A long step can amplify the rounding error in a subnormal rate.
-    # Round only the final probability for these exceptional pairs.
-    for i in np.flatnonzero((values > 0) & (rates < _TINY)):
+    # A long step can amplify subnormal rate error. Near the first ticket
+    # even a single rounding can reverse the admission decision.
+    near_ticket = (probabilities >= _TICKET_QUANTUM / 2) & (
+        probabilities <= 2 * _TICKET_QUANTUM
+    )
+    below_ticket = (values > 0) & (probabilities < _TICKET_QUANTUM)
+    exceptional = (values > 0) & ((rates < _TINY) | near_ticket)
+    for i in np.flatnonzero(exceptional):
         rate = _exact_rate(float(values[i]), int(counts[i]), factor, volume)
-        probabilities[i] = float(rate * Fraction(h))
+        exact = rate * Fraction(h)
+        below_ticket[i] = exact < _TICKET_QUANTUM
+        probabilities[i] = float(exact)
     if np.any((values > 0) & (probabilities == 0)):
         raise ValueError("positive collection probability underflowed")
+    if np.any(below_ticket):
+        raise ValueError(
+            "positive probability below float64 ticket spacing 2**-53"
+        )
     return probabilities
 
 
@@ -366,7 +382,9 @@ def _propose(
 ) -> _Proposal:
     """Propose a frozen pass without modifying the native box.
 
-    Mapped state requires named NumPy memory maps with stable paths.
+    Native state must trace to NumPy-owned arrays or named NumPy memory
+    maps with stable paths. Views backed by opaque owners such as DLPack
+    capsules and ctypes proxies are unsupported.
     Each mapped destination must use a separate file from all other state,
     even for disjoint offsets. Read-only kernel results are independent
     of this destination check. The intermediate products in F * K * a / V
@@ -426,10 +444,6 @@ def _propose(
             probabilities = _selected_probabilities(
                 pairs, weights, kernel, kernel_bound, factor, h, volume
             )
-            if np.any((probabilities > 0) & (probabilities < _TICKET_QUANTUM)):
-                raise ValueError(
-                    "positive probability below float64 ticket spacing 2**-53"
-                )
             chosen = pairs[_accepted(probabilities, rng.random(len(pairs)))]
             accepted = len(chosen)
             if accepted:
