@@ -11,6 +11,7 @@ package import edge cases when running the full test suite
 import unittest
 
 import numpy as np
+import pytest
 from particula.dynamics import (
     RectangularWallLossStrategy as ExportedRectangularWallLossStrategy,
 )
@@ -31,35 +32,6 @@ from particula.dynamics.wall_loss.wall_loss_strategies import (
 
 class TestWallLossStrategies(unittest.TestCase):
     """Test suite for wall loss strategies."""
-
-    def setUp(self):
-        """Set up particle representations and strategies for testing."""
-        self.temperature = 298.15  # K
-        self.pressure = 101325.0  # Pa
-        self.time_step = 1.0  # s
-
-        # Native distributions carry explicit, distinct representation metadata
-        self.particle = _particle()
-        self.particle_continuous = _particle("continuous_pdf")
-
-        # Particle-resolved representation with finite parcel volume
-        self.particle_resolved = _particle("particle_resolved", 1e-6)
-
-        self.strategy_discrete = SphericalWallLossStrategy(
-            wall_eddy_diffusivity=1e-3,
-            chamber_radius=0.5,
-            distribution_type="discrete",
-        )
-        self.strategy_continuous = SphericalWallLossStrategy(
-            wall_eddy_diffusivity=1e-3,
-            chamber_radius=0.5,
-            distribution_type="continuous_pdf",
-        )
-        self.strategy_particle_resolved = SphericalWallLossStrategy(
-            wall_eddy_diffusivity=1e-3,
-            chamber_radius=0.5,
-            distribution_type="particle_resolved",
-        )
 
     def test_abc_cannot_be_instantiated(self):
         """WallLossStrategy ABC cannot be instantiated directly."""
@@ -86,81 +58,64 @@ class TestWallLossStrategies(unittest.TestCase):
         self.assertEqual(strategy.chamber_radius, 1.0)
         self.assertEqual(strategy.distribution_type, "discrete")
 
-    def test_loss_coefficient_is_positive(self):
-        """Loss coefficient must be strictly positive for typical states."""
-        coefficient = self.strategy_discrete.loss_coefficient(
-            particle=self.particle,
-            temperature=self.temperature,
-            pressure=self.pressure,
-        )
-        self.assertTrue(np.all(coefficient > 0.0))
 
-    def test_loss_rate_is_negative(self):
-        """Loss rate must be non-positive (indicating loss)."""
-        rate = self.strategy_discrete.rate(
-            particle=self.particle,
-            temperature=self.temperature,
-            pressure=self.pressure,
-        )
-        self.assertTrue(np.all(rate <= 0.0))
+@pytest.mark.parametrize(
+    "kind,volume,seconds",
+    [
+        ("discrete", 1.0, 1.0),
+        ("continuous_pdf", 1.0, 1.0),
+        ("particle_resolved", 1e-6, 100.0),
+    ],
+)
+def test_spherical_wall_loss(kind, volume, seconds):
+    """Check rates per volume and the update in each population measure."""
+    particle = _particle(kind, volume)
+    strategy = SphericalWallLossStrategy(
+        wall_eddy_diffusivity=1e-3,
+        chamber_radius=0.5,
+        distribution_type=kind,
+    )
+    initial = particle.population.copy()
+    initial_total = _total(particle)
+    coefficient = np.asarray(
+        strategy.loss_coefficient(particle, 298.15, 101325.0)
+    )
+    rate = strategy.rate(particle, 298.15, 101325.0)
+    assert np.all(np.isfinite(coefficient) & (coefficient > 0))
+    assert np.all(np.isfinite(rate) & (rate <= 0))
+    np.testing.assert_allclose(
+        rate, -coefficient * initial[0] / volume, rtol=2e-15, atol=0
+    )
 
-    def test_step_reduces_concentration_discrete(self):
-        """Step must reduce total concentration for discrete distributions."""
-        initial_total = _total(self.particle)
-        self.strategy_discrete.step(
-            particle=self.particle,
-            temperature=self.temperature,
-            pressure=self.pressure,
-            time_step=self.time_step,
+    strategy.step(particle, 298.15, 101325.0, time_step=seconds)
+    assert _total(particle) <= initial_total
+    if kind == "particle_resolved":
+        assert np.all(
+            (particle.population == initial) | (particle.population == 0)
         )
-        final_total = _total(self.particle)
-        self.assertLessEqual(final_total, initial_total)
-
-    def test_step_reduces_concentration_continuous_pdf(self):
-        """Step must reduce concentration for continuous_pdf distributions."""
-        initial_total = _total(self.particle_continuous)
-        self.strategy_continuous.step(
-            particle=self.particle_continuous,
-            temperature=self.temperature,
-            pressure=self.pressure,
-            time_step=self.time_step,
+    else:
+        np.testing.assert_allclose(
+            particle.population,
+            initial * (1 - coefficient * seconds),
+            rtol=2e-15,
+            atol=0,
         )
-        final_total = _total(self.particle_continuous)
-        self.assertLessEqual(final_total, initial_total)
 
-    def test_step_particle_resolved_reduces_concentration(self):
-        """Particle-resolved step should reduce total concentration."""
-        initial_total = _total(self.particle_resolved)
-        self.strategy_particle_resolved.step(
-            particle=self.particle_resolved,
-            temperature=self.temperature,
-            pressure=self.pressure,
-            time_step=100.0,
-        )
-        final_total = _total(self.particle_resolved)
-        self.assertLessEqual(final_total, initial_total)
 
-    def test_zero_concentration_edge_case(self):
-        """Zero concentration should remain zero after step."""
-        zero_particle = _particle()
-        zero_particle.population[...] = 0.0
-
-        rate = self.strategy_discrete.rate(
-            particle=zero_particle,
-            temperature=self.temperature,
-            pressure=self.pressure,
-        )
-        self.assertTrue(np.allclose(rate, 0.0))
-
-        initial_total = _total(zero_particle)
-        self.strategy_discrete.step(
-            particle=zero_particle,
-            temperature=self.temperature,
-            pressure=self.pressure,
-            time_step=self.time_step,
-        )
-        final_total = _total(zero_particle)
-        self.assertEqual(final_total, initial_total)
+def test_spherical_zero_concentration():
+    """A zero population has no loss and remains exactly zero."""
+    particle = _particle()
+    particle.population[...] = 0.0
+    strategy = SphericalWallLossStrategy(
+        wall_eddy_diffusivity=1e-3,
+        chamber_radius=0.5,
+        distribution_type="discrete",
+    )
+    np.testing.assert_array_equal(
+        strategy.rate(particle, 298.15, 101325.0), 0.0
+    )
+    strategy.step(particle, 298.15, 101325.0, time_step=1.0)
+    np.testing.assert_array_equal(particle.population, 0.0)
 
 
 class TestRectangularWallLossStrategies(unittest.TestCase):

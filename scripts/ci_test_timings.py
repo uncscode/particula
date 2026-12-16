@@ -26,6 +26,20 @@ def pytest_addoption(parser):
     )
 
 
+def module_totals(cases):
+    """Rank files by all case phases, including fast parameterized calls."""
+    totals = defaultdict(float)
+    counts = defaultdict(int)
+    for nodeid, phases in cases.items():
+        module = nodeid.partition("::")[0]
+        totals[module] += sum(phases.values())
+        counts[module] += 1
+    return [
+        (totals[path], counts[path], path)
+        for path in sorted(totals, key=lambda path: (-totals[path], path))
+    ]
+
+
 def pytest_terminal_summary(terminalreporter):
     """Combine pytest's setup, call and teardown times for each full node ID."""
     from pytest import TestReport
@@ -39,6 +53,12 @@ def pytest_terminal_summary(terminalreporter):
             # Nested subtest reports are already timed in their parent's call.
             if type(report) is TestReport:
                 cases[report.nodeid][report.when] = report.duration
+
+    terminalreporter.write_sep("=", "Test modules by cumulative seconds")
+    for elapsed, count, module in module_totals(cases)[:LIMIT]:
+        terminalreporter.write_line(
+            f"{elapsed:8.2f}s  {count:5} cases  {module}"
+        )
 
     rows = slowest(
         {

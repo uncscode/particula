@@ -295,15 +295,25 @@ def _oracle(state):  # noqa: C901
     "scenario", ["uptake", "evaporation", "mixed", "disabled", "skipped"]
 )
 @pytest.mark.parametrize("latent", [False, True])
-@pytest.mark.parametrize("prepared", [False, True])
 def test_native_four_substeps_match_independent_science(
-    device, kind, volume, scenario, latent, prepared
+    device, kind, volume, scenario, latent
 ):
     """Compare particle/gas changes separately and species inventory extensively."""
+    direct = _state(device, kind, volume, scenario, latent)
+    expected = _oracle(direct)
+    _check_four_substeps(direct, expected, volume, latent, prepared=False)
+    del direct
+    # Both entry points mutate their inputs. Only the scalar reference is
+    # common to the two runs.
+    fresh = _state(device, kind, volume, scenario, latent)
+    _check_four_substeps(fresh, expected, volume, latent, prepared=True)
+
+
+def _check_four_substeps(state, expected, volume, latent, *, prepared):
+    """Verify one entry point against the four-step scalar solution."""
     from particula.gpu.kernels import condensation as module
 
-    state = _state(device, kind, volume, scenario, latent)
-    expected_m, expected_g, expected_total, expected_energy = _oracle(state)
+    expected_m, expected_g, expected_total, expected_energy = expected
     identities = [
         state.p.masses,
         state.p.population,

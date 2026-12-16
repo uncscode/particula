@@ -1,6 +1,21 @@
 """Regression coverage for the matrix-wide CI timing report."""
 
-from scripts.ci_test_timings import slowest
+from scripts.ci_test_timings import module_totals, slowest
+
+
+def test_module_totals_include_all_cases_and_phases():
+    """Many short cases can outweigh a file with one individually slow test."""
+    cases = {
+        f"a/test.py::Test::test_case[{i}]": {"setup": 0.25, "call": 0.75}
+        for i in range(25)
+    }
+    cases["b/test.py::test_single"] = {"call": 20, "teardown": 1}
+    cases["c/test.py::test_skipped"] = {"setup": 0.5}
+    assert module_totals(cases) == [
+        (25, 25, "a/test.py"),
+        (21, 1, "b/test.py"),
+        (0.5, 1, "c/test.py"),
+    ]
 
 
 def test_slowest_ranks_distinct_cases_by_worst_single_observation():

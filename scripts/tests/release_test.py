@@ -384,6 +384,12 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
     common = '-Werror -m "not slow and not performance"'
+    workers = "-n 2 --max-worker-restart=0"
+    assert (
+        steps["Install offline test workers"]["if"]
+        == "matrix.suite != 'package'"
+    )
+    assert "pytest-xdist" in steps["Install offline test workers"]["run"]
     for name, suite, report, command in (
         (
             "Test remaining package",
@@ -392,6 +398,8 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             f"{common} --ignore=particula/execution --ignore=particula/optics "
             "--ignore=particula/dynamics/tests/parcel_rk23_test.py "
             "--ignore=particula/gpu/kernels/tests/charged_fast_path_test.py "
+            "--ignore=particula/remote/tests/slurm_test.py "
+            "--ignore=particula/remote/tests/colab_test.py "
             "--ignore=particula/integration_tests",
         ),
         (
@@ -408,6 +416,18 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "examples-and-scripts",
             "examples",
             f"examples_tests particula/integration_tests {common}",
+        ),
+        (
+            "Test offline Slurm",
+            "execution",
+            "slurm",
+            f"{workers} particula/remote/tests/slurm_test.py {common}",
+        ),
+        (
+            "Test offline Colab",
+            "examples-and-scripts",
+            "colab",
+            f"{workers} particula/remote/tests/colab_test.py {common}",
         ),
         (
             "Test repository scripts",

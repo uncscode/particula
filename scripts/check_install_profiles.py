@@ -605,10 +605,11 @@ def main():
             ("previous", "standard,gpu"),
         ]
     with tempfile.TemporaryDirectory() as directory:
-        for index, profiles in enumerate(scenarios):
-            work = Path(directory) / str(index)
-            work.mkdir()
-            check_install(work, wheel, profiles)
+        # Only the CPU/GPU comparison files outlive a scenario. Keep upgrades
+        # in the same environment, then reclaim it before the next install.
+        for profiles in scenarios:
+            with tempfile.TemporaryDirectory(dir=directory) as work:
+                check_install(Path(work), wheel, profiles)
     print("Verified all requested installation profiles.")
 
 

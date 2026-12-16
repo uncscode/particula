@@ -1,14 +1,11 @@
 """Offline executable fixture. All paths live below the test directory."""
 
-import json
 import os
-import platform
-import shutil
-import subprocess
 import sys
-from pathlib import Path
 
-root = Path(__file__).parent
+# Status polls dominate the subprocess count. Load the heavier standard
+# library modules only on the transfer and worker paths that need them.
+root = os.path.dirname(__file__)
 mode = os.environ.get("SCENARIO")
 l4 = mode in ("wrong_gpu", "l4")
 op, *args = sys.argv[1:]
@@ -18,10 +15,14 @@ if op == "ssh" and args[:1] == ["--identity"]:
     args = args[2:]
 if op == "--config":
     op, *args = args[1:]
-session = root / "active"
-label = session.read_text() if session.exists() else ""
+session = os.path.join(root, "active")
+stopped = os.path.join(root, "stopped")
+label = ""
+if os.path.exists(session):
+    with open(session) as stream:
+        label = stream.read()
 endpoint = "replacement" if mode == "reuse" else "original"
-with (root / "events").open("a") as log:
+with open(os.path.join(root, "events"), "a") as log:
     print(op, *args[:2], file=log)
 
 
@@ -34,11 +35,17 @@ def fail():
 
 def remote(path):
     """Translate VM paths to a temporary test namespace."""
-    return root / Path(path).relative_to("/content")
+    from pathlib import Path
+
+    return Path(root) / Path(path).relative_to("/content")
 
 
 def ssh():
     """Exercise the real installed supervisor with synthetic dependencies."""
+    import json
+    import platform
+    import subprocess
+
     command = args[3:]
     if command[0] == "python3":
         action = command[4]
@@ -75,14 +82,14 @@ def ssh():
         return
     if mode == "lost_launch":
         sys.exit(255)
-    command[0] = str(root / "env/bin/python")
+    command[0] = os.path.join(root, "env/bin/python")
     command[-3] = str(remote(command[-3]))
-    with (root / "worker.log").open("wb") as stream:
+    with open(os.path.join(root, "worker.log"), "wb") as stream:
         code = subprocess.call(command, stdout=stream, stderr=stream)  # noqa: S603
     sys.exit(255 if mode in ("lost_reply", "late") else code)
 
 
-if op in ("sessions", "usage") and (label or (root / "stopped").exists()):
+if op in ("sessions", "usage") and (label or os.path.exists(stopped)):
     if mode == "banner":
         if op == "sessions":
             print(
@@ -129,9 +136,7 @@ elif op == "sessions":
     else:
         print("[colab] No active sessions found on server.")
 elif op == "usage":
-    balance = (
-        0 if mode == "zero" else 98 if (root / "stopped").exists() else 100
-    )
+    balance = 0 if mode == "zero" else 98 if os.path.exists(stopped) else 100
     print(f"Current balance: {balance}.00 compute units")
     rate = (
         (42 if mode in ("expensive", "expensive_stop") else 2) if label else 0
@@ -143,7 +148,8 @@ elif op == "new":
         fail()
     if label or (args[2:] != (["--gpu", "L4"] if l4 else [])):
         fail()
-    session.write_text(args[1])
+    with open(session, "w") as stream:
+        stream.write(args[1])
     if mode == "lost_new":
         fail()
     print("[colab] Session READY.")
@@ -154,13 +160,19 @@ elif op == "stop":
         or endpoint != "original"
     ):
         fail()
-    session.unlink()
-    (root / "stopped").touch()
+    os.unlink(session)
+    with open(stopped, "a"):
+        pass
 elif not label or args[:2] != ["-s", label] or mode == op:
     fail()
 elif op == "upload":
+    import shutil
+
     shutil.copyfile(args[2], remote(args[3]))
 elif op == "download":
+    import shutil
+    from pathlib import Path
+
     if mode == "late" and args[2].endswith("/completion.json"):
         fail()
     if mode == "missing_logs" and args[2].endswith("/diagnostics.json"):

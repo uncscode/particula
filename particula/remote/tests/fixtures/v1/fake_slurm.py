@@ -1,17 +1,18 @@
 """File-backed synthetic scheduler. Never execute submitted bytes."""
 
 import json
-import pwd
-import shutil
 import sys
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
 
 root = Path.home()
 tool, *args = sys.argv[1:]
 options = ["-oBatchMode=yes", "-oStrictHostKeyChecking=yes"]
 if tool == "ssh":
+    # Scheduler polls don't need the Python worker or its mock machinery.
+    import pwd
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
     if args != [
         *options,
         "--",
@@ -27,6 +28,8 @@ if tool == "ssh":
         _slurm_site.main()
     sys.exit()
 if tool == "rsync":
+    import shutil
+
     if args[:3] != ["-e", " ".join(["ssh", *options]), "--"]:
         sys.exit(2)
     paths = [Path(p.removeprefix("fixture:")) for p in args[3:]]
