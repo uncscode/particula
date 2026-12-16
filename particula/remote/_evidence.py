@@ -125,7 +125,7 @@ class _ArchiveReader:
             raise _ArchiveIOError(error) from error
 
 
-def summary(run: dict, work: Path) -> dict:
+def summary(run: dict, work: Path, *, inputs: Path | None = None) -> dict:
     """Check native v2 provenance, sampling, initial values and air volume."""
     try:
         with (work / "history.analysis").open("rb") as stream:
@@ -151,7 +151,7 @@ def summary(run: dict, work: Path) -> dict:
         raise ComputeError(
             "integrity", "Unsupported analysis archive"
         ) from error
-    initial = _initial_record(run, work)
+    initial = _initial_record(run, inputs or work)
     # Canonical JSON distinguishes booleans, integers and floats. A legacy
     # reader upgrade also adds source-version fields absent from native v2.
     require(
