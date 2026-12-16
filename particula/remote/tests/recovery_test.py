@@ -29,6 +29,7 @@ from particula.remote.tests.local_test import (
 )
 
 
+@pytest.mark.remote_integration
 def test_parent_relative_interpreter(client, recipe):
     """A real ../venv/bin/python invocation must agree with the CLI path."""
     # Windows resolves the executable against the caller's cwd and the
@@ -85,6 +86,7 @@ def test_isolated_runtime_missing(client, recipe, monkeypatch):
     assert not client.root.exists()
 
 
+@pytest.mark.remote_integration
 def test_status_binding(client, recipe):
     """Reject altered success status on every path that relies on it."""
     ref = _submit(client, recipe)
@@ -168,6 +170,7 @@ def test_retained_submission(client, script, monkeypatch):
     assert repeat(original)["error"]["code"] == "input_changed"
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.skipif(os.name != "posix", reason="Requires POSIX permissions")
 def test_retained_store_permissions(client, script, monkeypatch):
     """An inaccessible reservation cannot be treated as absent or replaced."""
@@ -211,6 +214,7 @@ def _snapshot(folder):
     }
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.parametrize(
     ("stage", "level"),
     [
@@ -287,6 +291,7 @@ def test_fetch_redirection(client, script, monkeypatch, stage, level):
     assert (copies / ref["attempt"] / "result.txt").read_bytes() == b"10.0"
 
 
+@pytest.mark.usefixtures("stored_script")
 def test_concurrent_first_fetch(client, script, monkeypatch):
     """Synchronize the rename so both callers observe an absent copy."""
     ref = _submit(client, script)
@@ -305,6 +310,7 @@ def test_concurrent_first_fetch(client, script, monkeypatch):
     assert replies[0]["ok"] and replies[0] == replies[1]
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.parametrize(
     ("fault", "value"),
     [
@@ -345,6 +351,7 @@ def test_script_text_encoding(client, script, suffix):
     assert client.request("fetch", **_ids(ref))["ok"] == valid
 
 
+@pytest.mark.usefixtures("stored_script")
 def test_clock_rollback(client, script, monkeypatch):
     """A backwards UTC step must not invalidate a completed attempt."""
     start = "2026-12-13T23:00:00.500000+00:00"
@@ -611,6 +618,7 @@ def test_terminal_publication_failure(client, script, monkeypatch):
     assert client.request("fetch", **ids)["error"]["code"] == "unavailable"
 
 
+@pytest.mark.usefixtures("stored_script")
 def test_damaged_text_copy(client, script, monkeypatch):
     """Classify damaged copy contents separately from actual read errors."""
     ref = _submit(client, script)
@@ -863,6 +871,7 @@ def test_nonterminal_link_loop(tmp_path, monkeypatch, legacy):
     assert set(tmp_path.iterdir()) == before
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.parametrize("case_only", [False, True])
 def test_moved_store_identity(client, script, monkeypatch, case_only):
     """A retained client must reject the same redirection as a fresh one."""
@@ -924,6 +933,7 @@ def test_moved_store_identity(client, script, monkeypatch, case_only):
     assert (copy / "result.txt").read_bytes() == b"10.0"
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.skipif(os.name != "posix", reason="POSIX double-root spelling")
 @pytest.mark.parametrize("legacy", [False, True])
 def test_double_root_store(script, monkeypatch, legacy):
@@ -1141,6 +1151,7 @@ def _redirect_submission(monkeypatch, stage, level, root):
     return links
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     ("stage", "level"),
     [

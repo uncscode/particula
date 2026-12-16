@@ -53,6 +53,7 @@ def _attempt(client, result):
     return client.root / result["run_id"] / "attempts" / result["attempt"]
 
 
+@pytest.mark.remote_integration
 def test_replay_lost_response(client, recipe):
     """Recover without the submit response and compare every recorded row."""
     plan = client.request("plan", job=recipe)["result"]
@@ -104,6 +105,7 @@ def test_replay_lost_response(client, recipe):
     )["ok"]
 
 
+@pytest.mark.remote_integration
 def test_changed_terms_and_bytes(client, recipe):
     """Keep science separate from request identity and approval."""
     before = client.request("plan", job=recipe)["result"]
@@ -313,6 +315,7 @@ def test_interrupted_supervisor(client, script, monkeypatch):
     assert client.request("status", **_ids(ref))["result"]["state"] == "unknown"
 
 
+@pytest.mark.remote_integration
 def test_reject_corrupt_evidence_and_copies(client, recipe):
     """Bind every success and copy to complete current evidence."""
     ref = _submit(client, recipe)
@@ -481,6 +484,21 @@ def test_nonzero_exit_workspace_io(client, script, monkeypatch):
     assert ref["state"] == "unknown" and ref["error"] == "local_io"
     monkeypatch.setattr(_local, "_launch", lambda *_: pytest.fail("relaunch"))
     assert _submit(client, script) == {**ref, "error": "unknown"}
+
+
+def test_timeout_status(client, script, monkeypatch):
+    """A launcher timeout survives a fresh client's status read."""
+
+    def expire(*_):
+        raise subprocess.TimeoutExpired("script", 60)
+
+    monkeypatch.setattr(_local, "_launch", expire)
+    ref = _submit(client, script)
+    assert ref["error"] == "timeout"
+    status = ComputeClient(client.root).request("status", **_ids(ref))["result"]
+    assert status["state"] == "failed" and status["error"] == "timeout"
+    assert status["exit_status"] is None
+    assert not (_attempt(client, ref) / "receipt.json").exists()
 
 
 @pytest.mark.slow

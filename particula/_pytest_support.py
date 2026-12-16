@@ -13,6 +13,7 @@ BENCHMARK_OPTION_ENV_VAR = "PARTICULA_BENCHMARK_ENABLED"
 BENCHMARK_OPTION_OWNER_PID_ENV_VAR = "PARTICULA_BENCHMARK_OWNER_PID"
 
 PYTEST_MARKER_LINES = (
+    "remote_integration: replays full offline Compute jobs and recovery",
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "performance: marks tests as performance-intensive "
     "(deselect with '-m \"not performance\"')",

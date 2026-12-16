@@ -8,7 +8,8 @@ import pytest
 
 from particula.recipes import save_aerosol
 from particula.recipes.tests.brownian_test import RECIPE, _initial
-from particula.remote import ComputeClient
+from particula.remote import ComputeClient, _evidence, _local
+from particula.remote._records import digest, read, write
 
 FIXTURES = Path(__file__).parent / "fixtures" / "v1"
 
@@ -88,3 +89,44 @@ def recipe(tmp_path):
     path = tmp_path / "job.json"
     path.write_text(json.dumps(job))
     return path
+
+
+def _publish_script(run, attempt):
+    write(attempt / "outputs.json", _evidence.manifest(run, attempt / "work"))
+    write(attempt / "receipt.json", _evidence.receipt(run, attempt))
+
+
+def script_execution(code, logs="saved"):
+    """Build worker records for the scale script without starting a child."""
+
+    def execute(attempt, *_):
+        run = read(attempt.parents[1] / "compute-run.json")
+        if not code:
+            (attempt / "work/result.txt").write_bytes(b"10.0")
+            _publish_script(run, attempt)
+        if logs == "none":
+            return code, code == 124, None
+        diagnostics = {
+            "schema_version": "1",
+            **_evidence.identifiers(run),
+            "stdout": "done",
+            "stderr": "",
+        }
+        write(attempt / "diagnostics.json", diagnostics)
+        return code, code == 124, digest(diagnostics)
+
+    return execute
+
+
+@pytest.fixture
+def stored_script(monkeypatch):
+    """Provide scale outputs to store tests without launching a study."""
+
+    def launch(run, attempt, trusted):
+        if not trusted or run["job"]["kind"] != "script":
+            pytest.fail("Expected an approved script")
+        (attempt / "work/result.txt").write_bytes(b"10.0")
+        return 0
+
+    monkeypatch.setattr(_local, "_launch", launch)
+    monkeypatch.setattr(_local, "_finalize_script", _publish_script)

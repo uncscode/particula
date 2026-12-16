@@ -179,6 +179,29 @@ time.sleep(15)""",
         os.waitpid(pid, 0)
 
 
+def test_running_cancel(monkeypatch, tmp_path):
+    """A recorded cancellation interrupts monitoring before the next sleep."""
+    from types import SimpleNamespace
+
+    row = {
+        "run_id": "run",
+        "attempt": "attempt",
+        "supervisor": "owner",
+        "pid": os.getpid(),
+        "walltime_s": 60,
+        "cancel_requested": 1,
+    }
+    monkeypatch.setattr(_queue, "get", lambda *_: row)
+    monkeypatch.setattr(_supervisor, "alive", lambda current: current is row)
+    monkeypatch.setattr(os, "waitid", lambda *_: None)
+    clock = SimpleNamespace(
+        monotonic=lambda: 0,
+        sleep=lambda _: pytest.fail("Ignored cancellation"),
+    )
+    monkeypatch.setattr(_supervisor, "time", clock)
+    assert _supervisor._monitor(None, row, tmp_path, 1) == "cancelled"
+
+
 @pytest.mark.parametrize("status", [0, 9, None])
 def test_deadline_poll(monkeypatch, tmp_path, status):
     """A late poll preserves an observed exit and leaves the leader unreaped."""
@@ -294,6 +317,7 @@ def _check_sync_before_commit(monkeypatch, path):
     monkeypatch.setattr(_dispatcher, "_finish", finish)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "when", ["before", "after", "complete", "full", "sync", "barrier", "intent"]
 )
@@ -543,6 +567,7 @@ def test_changed_receipt(request_worker, client, script):
     api("fetch", **key, error="unavailable")
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("blocked", ["exit.json", "receipt.json", "result.txt"])
 def test_unreadable_proof(request_worker, client, script, monkeypatch, blocked):
     """A temporary read error must never authorize repeating a success."""
@@ -1159,6 +1184,7 @@ def test_cancel_unknown_resolution(request_worker, script, client):
     assert api("retry", **retry)["state"] == "queued"
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "fault",
     [
@@ -1237,6 +1263,7 @@ def test_partial_publication(
     assert api("logs", **key)["tail"].count("Scaled") == 1
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("missing_exit", [False, True])
 @pytest.mark.parametrize(
     "target", ["result.txt", "work", "attempt", "attempts"]

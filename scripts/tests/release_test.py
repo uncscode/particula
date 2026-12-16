@@ -347,68 +347,30 @@ def test_only_http_404_means_absence(monkeypatch, status, absent):
     assert error.closed
 
 
-def test_offline_workers_partition_all_remote_tests_once():
-    """Expand the actual Bash selectors and catch omissions and overlaps."""
-    workflow = yaml.safe_load(
+def test_remote_suite_uses_core_install_and_contributes_coverage():
+    """Exercise the offline interface with only base runtime dependencies."""
+    jobs = yaml.safe_load(
         (release.ROOT / ".github/workflows/pypi.yml").read_text()
-    )
-    shards = workflow["jobs"]["source-tests"]
-    steps = {step["name"]: step for step in shards["steps"] if "name" in step}
-    install = steps["Install offline test workers"]
-    assert "if" not in install and "pytest-xdist" in install["run"]
-    offline = steps["Test offline remote compute"]
-    assert "if" not in offline and offline["shell"] == "bash"
-    assert offline["env"]["SUITE"] == "${{ matrix.suite }}"
-    root = Path("particula/remote/tests")
-    files = {
-        path.relative_to(release.ROOT)
-        for path in (release.ROOT / root).rglob("*_test.py")
+    )["jobs"]
+    steps = {
+        step["name"]: step
+        for step in jobs["source-tests"]["steps"]
+        if "name" in step
     }
-    bash = shutil.which("bash")
-    assert bash
-    seen = set()
-    for suite in shards["strategy"]["matrix"]["suite"]:
-        command = 'python() { printf "%s\\n" "$@"; }\n' + offline["run"]
-        args = subprocess.check_output(  # noqa: S603 - local workflow snippet
-            [bash, "-ec", command],
-            env={
-                "SUITE": suite,
-                "RUNNER_TEMP": "/runner",
-                "COVERAGE_ARGS": "--cov-append",
-            },
-            text=True,
-        ).splitlines()
-        assert args[:7] == [
-            "-m",
-            "pytest",
-            "-p",
-            "scripts.ci_test_timings",
-            "-n",
-            "2",
-            "--max-worker-restart=0",
-        ]
-        assert args[-6:] == [
-            "-Werror",
-            "-m",
-            "not slow and not performance",
-            "--durations=20",
-            f"--ci-timings=/runner/timings/offline-{suite}.json",
-            "--cov-append",
-        ]
-        targets = args[7:-6]
-        if suite == "package":
-            assert targets[0] == str(root)
-            excludes = {
-                Path(arg.removeprefix("--ignore=")) for arg in targets[1:]
-            }
-            assert excludes <= files
-            selected = files - excludes
-        else:
-            selected = set(map(Path, targets))
-            assert len(selected) == len(targets)
-        assert selected and seen.isdisjoint(selected)
-        seen.update(selected)
-    assert seen == files
+    install = steps["Install Compute test dependencies"]
+    assert install["if"] == "matrix.suite == 'remote'"
+    assert install["run"] == "python -m pip install -e . pytest pytest-xdist"
+    for name in (
+        "Install dependencies",
+        "Identify Warp CPU compiler and target",
+        "Cache compiled Warp CPU kernels",
+    ):
+        assert steps[name]["if"] == "matrix.suite != 'remote'"
+    assert any(
+        "coverage-data.{package,execution,examples-and-scripts,remote}"
+        in step.get("run", "")
+        for step in jobs["testing"]["steps"]
+    )
 
 
 def test_workflow_requires_same_run_tests_and_verified_artifacts():
@@ -445,6 +407,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
         "package",
         "execution",
         "examples-and-scripts",
+        "remote",
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
     common = '-Werror -m "not slow and not performance"'
@@ -478,7 +441,15 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "Test repository scripts",
             "examples-and-scripts",
             "scripts",
-            "scripts/tests -Werror",
+            "scripts/tests --ignore=scripts/tests/remote_skill_test.py -Werror",
+        ),
+        (
+            "Test remote Compute interface",
+            "remote",
+            "remote",
+            "-n 2 --max-worker-restart=0 "
+            "particula/remote/tests scripts/tests/remote_skill_test.py "
+            '-Werror -m "not slow and not performance and not remote_integration"',
         ),
     ):
         assert steps[name]["if"] == f"matrix.suite == '{suite}'"

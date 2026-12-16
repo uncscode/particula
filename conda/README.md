@@ -1,8 +1,10 @@
 # Conda release validation
 
 The `conda-feedstock` workflow checks the base CPU distribution on Linux with
-Python 3.12. Warp remains optional at runtime. The source matrix, wheel install
-profiles and separate GPU qualification keep their existing coverage.
+Python 3.12. Warp remains optional at runtime. The scientific source tests,
+wheel install profiles and separate GPU qualification keep their existing
+coverage. The [validation guide](../plugins/particula-helper/references/repository-validation.md)
+describes the dedicated Compute interface job and local integration tests.
 
 | Change | Contract | Installed Conda check |
 | --- | --- | --- |

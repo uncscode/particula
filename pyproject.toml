@@ -127,6 +127,7 @@ filterwarnings = [
     "ignore:Due to '_pack_', the 'APIC(CudaCompileRecipe|LaunchPtrLocation)' Structure.*:DeprecationWarning:warp\\._src\\.apic\\.types",
 ]
 markers = [
+    "remote_integration: replays full offline Compute jobs and recovery",
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "performance: marks tests as performance-intensive (deselect with '-m \"not performance\"')",
     "benchmark: marks tests as GPU benchmarks (enable with '--benchmark')",

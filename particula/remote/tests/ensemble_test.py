@@ -63,7 +63,7 @@ def _matrix(tmp_path, count=2):
     return path
 
 
-def _pilot(api, path):
+def _queue_pilot(api, path):
     preview = api("plan-sweep", job=path)
     approval = preview["plan_sha256"]
     api("pilot", job=path, plan_sha256="stale", error="stale_plan")
@@ -75,6 +75,18 @@ def _pilot(api, path):
         sweep_id="water", attempt=pilot["attempt"], plan_sha256=approval
     )
     api("extend", **extend, error="unavailable")
+    return pilot, extend
+
+
+def test_sweep_submission(request_worker, tmp_path):  # noqa: F811
+    """Only the approved pilot can enter the queue before verification."""
+    pilot, _ = _queue_pilot(request_worker, _matrix(tmp_path, 3))
+    queued = request_worker("queue")["attempts"]
+    assert [ids(row) for row in queued] == [ids(pilot)]
+
+
+def _pilot(api, path):
+    pilot, extend = _queue_pilot(api, path)
     api("drain")
     assert api("status", **ids(pilot))["state"] == "succeeded"
     return pilot, extend
@@ -124,6 +136,7 @@ def _analysis(api, tmp_path, parent, key, edges):
     )
 
 
+@pytest.mark.remote_integration
 def test_water(request_worker, tmp_path, client):  # noqa: F811
     """Compare independent phase changes and a finer timestep before extending."""
     api = request_worker
@@ -175,6 +188,7 @@ def test_water(request_worker, tmp_path, client):  # noqa: F811
     api("plan", job=tmp_path / "bins-0.json", **ids(pilot), error="integrity")
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "source,damage",
     [
@@ -228,6 +242,7 @@ def test_queued_parent_integrity(
     assert len(api("runs")["attempts"]) == 3
 
 
+@pytest.mark.remote_integration
 def test_pinned_records(request_worker, client, tmp_path, monkeypatch):  # noqa: F811
     """Distinguish structural damage from a transient read failure."""
     api = request_worker
@@ -279,6 +294,7 @@ def _cli(client, tmp_path, *args):
     return json.loads(result.stdout)["result"]
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "count", [3, pytest.param(100, marks=pytest.mark.slow)]
 )
@@ -389,6 +405,7 @@ _supervisor.command=fake
         assert (work / "result.txt").read_text() == GPU
 
 
+@pytest.mark.remote_integration
 def test_depletion(request_worker, tmp_path, client):  # noqa: F811
     """Conserving total water cannot excuse a dry populated interior row."""
     from particula.execution.archive import read_archive, write_archive
@@ -430,6 +447,7 @@ def test_depletion(request_worker, tmp_path, client):  # noqa: F811
     assert result["initial_water_kg"] == result["final_water_kg"] > 0
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("operation", ["analyze", "extend"])
 def test_partial_sweep_or_analysis(
     request_worker,  # noqa: F811
@@ -475,6 +493,7 @@ def test_partial_sweep_or_analysis(
     assert all(row["state"] == "succeeded" for row in rows)
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("totals_only", [True, False])
 def test_impossible_analysis(request_worker, tmp_path, recipe, totals_only):  # noqa: F811
     """Reject incomplete or out-of-range parent measurements before admission."""
@@ -538,6 +557,7 @@ def test_zero_retries(request_worker, client, tmp_path):  # noqa: F811
     assert api("runs") == before
 
 
+@pytest.mark.remote_integration
 def test_repair_before_retry(request_worker, client, tmp_path):  # noqa: F811
     """Missing and changed inputs must not burn the last approved retry."""
     api = request_worker
@@ -570,6 +590,7 @@ def test_repair_before_retry(request_worker, client, tmp_path):  # noqa: F811
     assert len(api("runs")["attempts"]) == 2
 
 
+@pytest.mark.remote_integration
 def test_evaporated_parent(request_worker, tmp_path, client, recipe):  # noqa: F811
     """Terminal depletion leaves the earlier wet histogram usable."""
     api = request_worker

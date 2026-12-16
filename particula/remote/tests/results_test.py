@@ -20,6 +20,8 @@ from particula.remote.tests.colab_test import (  # noqa: F401
 from particula.remote.tests.conftest import FIXTURES, spec
 from particula.remote.tests.local_test import _cli
 
+pytestmark = pytest.mark.remote_integration
+
 
 def _job(client, job, target="local", profile=None, parent=None, **options):
     args = dict(job=job, target=target, **options)

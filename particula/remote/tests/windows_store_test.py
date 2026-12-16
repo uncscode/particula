@@ -276,6 +276,7 @@ def _simulate_windows(patch, native):
     patch.setattr(_plan, "os", windows)
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.parametrize("native", [False, True])
 def test_windows_ordered_recovery(tmp_path, script, monkeypatch, native):
     """Simulate Windows realpath collapsing '..' before opening a link."""
@@ -311,6 +312,7 @@ def test_windows_ordered_recovery(tmp_path, script, monkeypatch, native):
         assert ComputeClient(link / ".." / "runs").root == original.root
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.parametrize("native", [False, True])
 def test_windows_ambiguous_store(tmp_path, script, monkeypatch, capsys, native):
     """Require explicit paths when a prior lexical store has a reservation."""
@@ -493,6 +495,7 @@ def test_windows_short_path(monkeypatch, result):
     )
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("prefix", ["", "\\\\?\\"], ids=["drive", "extended"])
 @pytest.mark.parametrize(
     ("state", "endpoint"),
@@ -771,6 +774,7 @@ def test_windows_nonlocal_and_alias_paths(monkeypatch):
     )
 
 
+@pytest.mark.usefixtures("stored_script")
 @pytest.mark.parametrize(
     "level", ["run", "attempts", "attempt", "work", "copies", "copy", "files"]
 )
@@ -802,6 +806,7 @@ def test_compute_junction(client, script, monkeypatch, level):
     assert reply["error"]["code"] == "integrity"
 
 
+@pytest.mark.remote_integration
 def test_legacy_windows_parent_analysis(client, script, monkeypatch):
     """Read a checked alias as parent while writing a canonical child."""
     from particula.remote.tests.conftest import spec

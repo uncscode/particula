@@ -24,28 +24,42 @@ fixed test count to establish coverage.
 Local equivalents of the source CI selections:
 
 ```bash
-pytest -Werror -m "not slow and not performance"
+pytest -Werror -m "not slow and not performance" --ignore=particula/remote/tests
 pytest particula/dynamics/wall_loss/tests/*_test.py -Werror -m "not slow and not performance"
 pytest examples_tests -Werror -m "not slow and not performance"
-pytest scripts/tests -Werror
+pytest scripts/tests -Werror --ignore=scripts/tests/remote_skill_test.py
+pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror -m "not slow and not performance and not remote_integration"
 ruff check particula/ examples_tests/ scripts/ --no-fix
 ruff format particula/ examples_tests/ scripts/ --check
 mypy particula/ --ignore-missing-imports
 ```
 
-CI partitions these tests across three jobs per Python version. Scientific
-tests run serially. Only the offline remote fixtures use two pytest-xdist
-workers per runner. The package job picks up new remote modules by default.
-Check the module totals and the slowest distinct cases before moving files
-between jobs. The required `testing` checks aggregate results and combine
-Python 3.14 coverage without rerunning pytest.
+CI runs four source jobs on each supported Python version. Three run the
+package, execution, and example and script tests serially. The fourth installs
+the base package and checks the offline Compute interface using two
+pytest-xdist workers. The required `testing` checks aggregate the results and
+combine Python 3.14 coverage without rerunning pytest.
 
-Routine remote CI exercises a three-case sweep (pilot, successful extension,
-failure and retry), queue eligibility and simulated deadlines. Run the
-100-case sweep, real process timeouts, lock contention and timed scheduling
-tests locally on Linux with `pytest particula/remote/tests -Werror -m slow`.
-Use `pytest particula/remote/tests -Werror` for both groups. The scheduling
-fixture uses a synthetic GPU identity and provides no CUDA evidence.
+Compute checks planning, approval, queueing, cancellation, provider errors,
+and transfer integrity with local fixtures. One real CPU recipe goes through
+the worker from submission to verified fetch. The sweep check queues only
+the pilot and rejects premature extension. Script fixtures exercise process
+and result handling. Synthetic GPU identities provide no CUDA evidence.
+
+Run the deeper offline tests locally on Linux when changing those paths.
+
+```bash
+# End-to-end studies, provider recovery and repeated calculations
+pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror -m remote_integration
+# Real process deadlines, cancellation, orphan resolution, contention and the 100-case sweep
+pytest particula/remote/tests -Werror -m slow
+# All groups in one pass
+pytest particula/remote/tests scripts/tests/remote_skill_test.py -Werror
+```
+
+The 100-case sweep belongs to both groups. Manual installed package validation
+still includes non-slow Compute integrations in the package test tree.
+The guide replays under `scripts/tests` require a source checkout.
 
 For development, fix/format only intended files, inspect the diff, and rerun
 checks. `pyproject.toml` enables Ruff fixes by default, so use `--no-fix` during

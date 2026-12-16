@@ -16,7 +16,7 @@ from particula.remote import (
     _ssh_worker,
 )
 from particula.remote._records import ComputeError, digest, read, write
-from particula.remote.tests.conftest import spec
+from particula.remote.tests.conftest import script_execution, spec
 
 pytestmark = pytest.mark.skipif(
     not hasattr(os, "geteuid"), reason="POSIX SSH client"
@@ -218,30 +218,6 @@ def test_launch_outcomes(client, target, scenario, monkeypatch):
     assert sum(event["action"] == "launch" for event in events) == 1
 
 
-def _execution(code, logs="saved"):
-    """Produce real worker records without a simulation subprocess."""
-
-    def execute(attempt, *_):
-        run = read(attempt.parents[1] / "compute-run.json")
-        if not code:
-            work = attempt / "work"
-            (work / "result.txt").write_bytes(b"10.0")
-            write(attempt / "outputs.json", _evidence.manifest(run, work))
-            write(attempt / "receipt.json", _evidence.receipt(run, attempt))
-        if logs == "none":
-            return code, code == 124, None
-        diagnostics = {
-            "schema_version": "1",
-            **_evidence.identifiers(run),
-            "stdout": "done",
-            "stderr": "",
-        }
-        write(attempt / "diagnostics.json", diagnostics)
-        return code, code == 124, digest(diagnostics)
-
-    return execute
-
-
 def _submit_fixture(client, target, monkeypatch, code=0, *, lost=False):
     args, _ = target
     approved = client.request("plan", **args)["result"]["plan_sha256"]
@@ -255,7 +231,9 @@ def _submit_fixture(client, target, monkeypatch, code=0, *, lost=False):
 
     with monkeypatch.context() as patch:
         patch.setattr(_ssh, "_control", send)
-        patch.setattr(_ssh_worker._colab_worker, "_execute", _execution(code))
+        patch.setattr(
+            _ssh_worker._colab_worker, "_execute", script_execution(code)
+        )
         reply = client.request(
             "submit", **args, trust_script=True, plan_sha256=approved
         )
@@ -455,7 +433,7 @@ def _interrupt_status(client, target, monkeypatch, code=0, *, logs="saved"):
             # Stop with the checked outcome records but no local log yet.
             patch.setattr(_ssh, "_save_diagnostics", lambda *_: None)
         patch.setattr(
-            _ssh_worker._colab_worker, "_execute", _execution(code, logs)
+            _ssh_worker._colab_worker, "_execute", script_execution(code, logs)
         )
         patch.setattr(_ssh, "write", interrupt)
         with pytest.raises(SystemExit, match="72"):
