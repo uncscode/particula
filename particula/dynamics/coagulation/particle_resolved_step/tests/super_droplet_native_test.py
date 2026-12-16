@@ -8,6 +8,7 @@ from collections import Counter
 from fractions import Fraction
 from itertools import combinations, permutations
 from math import comb, factorial, floor, fsum, sqrt
+from mmap import mmap
 
 import numpy as np
 import pytest
@@ -557,13 +558,92 @@ def test_certified_bound_and_safe_retry(count, volume, k, h, ceiling):
     assert d.max_probability == pytest.approx(float(exact), rel=1e-15, abs=0)
 
 
-def test_subnormal_selected_rate_with_normal_bound():
+@pytest.mark.parametrize("h", [1e307, 2e307])
+def test_subnormal_selected_rate_with_normal_bound(h):
     """A long step must not amplify the rounding of a subnormal rate."""
     k = 2 * _MIN_POSITIVE
-    h = 1e307
-    result = _pass(_box([1, 1], 1.5), k, h=h, kernel_bound=6e-308)
+    box = _box([1, 1], 1.5)
     expected = Fraction(k) * Fraction(h) / Fraction(1.5)
-    assert result.diagnostics.max_probability == float(expected)
+    p = sd._selected_probabilities(
+        np.array([[0, 1]]),
+        box.population[0],
+        lambda *_: np.array([k]),
+        6e-308,
+        1,
+        h,
+        1.5,
+    )
+    assert p[0] == float(expected)
+    if expected < Fraction(1, 2**53):
+        with pytest.raises(ValueError, match="ticket"):
+            _pass(box, k, h=h, kernel_bound=6e-308)
+    else:
+        result = _pass(box, k, h=h, kernel_bound=6e-308)
+        assert result.diagnostics.max_probability == float(expected)
+
+
+@pytest.mark.parametrize(
+    "counts,k,h",
+    [
+        ([1, 1], np.nextafter(2.0**-53, 0.0), 1.0),
+        ([2**53 - 1] * 2, _MIN_POSITIVE, 1.0),
+        ([3, 1], np.nextafter(1 / 6, 1.0), _MIN_POSITIVE),
+    ],
+)
+def test_subquantum_bound_rejects_before_permutation(counts, k, h):
+    """A positive bound too small for one ticket must never be rounded up."""
+    assert (
+        0 < Fraction(float(k)) * max(counts) * Fraction(h) < Fraction(1, 2**53)
+    )
+    with pytest.raises(ValueError, match="ticket"):
+        _pass(_box(counts), k, h=h, rng=_NoDraw(np.random.PCG64(1)))
+
+
+@pytest.mark.parametrize("p", [0.0, 2.0**-53, np.nextafter(2.0**-53, 1.0)])
+def test_ticket_quantum_boundary(p):
+    """Zero and the first resolvable positive probabilities keep one ticket."""
+    rng = np.random.default_rng(61)
+    reference = np.random.default_rng(61)
+    reference.permutation([0, 1])
+    ticket = reference.random()
+    result = _pass(_box([1, 1]), p, kernel_bound=max(p, 2.0**-53), rng=rng)
+    assert result.diagnostics.max_probability == p
+    assert result.diagnostics.accepted == int(ticket < p)
+    assert rng.bit_generator.state == reference.bit_generator.state
+    np.testing.assert_array_equal(
+        sd._accepted(np.array([p, p]), np.array([0.0, 2.0**-53])),
+        [p > 0, p > 2.0**-53],
+    )
+
+
+def test_mixed_subquantum_selection_rolls_back():
+    """An unsupported edge aborts the matching, even beside a certain hit."""
+    box = _box([1, 1, 1, 1])
+    original = box.copy()
+    rng = np.random.default_rng(57)
+    before = rng.bit_generator.state
+    calls = []
+
+    def lookup(left, right):
+        calls.append(np.column_stack((left, right)))
+        return np.array([1 / 3, 2.0**-56])
+
+    with pytest.raises(ValueError, match="ticket"):
+        _pass(box, 1 / 3, rng=rng, kernel=lookup)
+    assert len(calls) == 1
+    assert rng.bit_generator.state == before
+    for name in ("population", "masses", "charge"):
+        np.testing.assert_array_equal(
+            getattr(box, name), getattr(original, name)
+        )
+
+
+def test_intermediate_rate_overflow_rejects_before_draws():
+    """Even a finite exact p = 1/2 cannot excuse an overflowing numerator."""
+    with pytest.raises(FloatingPointError, match="intermediate"):
+        _pass(
+            _box([2, 1], 1e308), 1e308, h=0.25, rng=_NoDraw(np.random.PCG64(7))
+        )
 
 
 @pytest.mark.parametrize(
@@ -646,12 +726,69 @@ def test_memmap_buffers_and_lookup(tmp_path):
             tmp_path / field, dtype=float, mode="w+", shape=original.shape
         )
         data[:] = original
-        setattr(box, field, data)
-    rates = np.memmap(tmp_path / "rates", dtype=float, mode="w+", shape=(1,))
-    rates[:] = 1.0
+        setattr(box, field, np.asarray(data) if field == "charge" else data)
+    # A read-only input can share a file with a destination because the
+    # proposal consumes it before any commit to native storage.
+    rates = np.memmap(
+        tmp_path / "population", dtype=float, mode="r", shape=(1,)
+    )
     result = _pass(box, kernel=lambda *_: rates)
     _check_transfer(box, result, 1)
     np.testing.assert_array_equal(box.population, [[1, 1]])
+
+
+@pytest.mark.parametrize("view", [False, True])
+@pytest.mark.parametrize("other", ["charge", "volume"])
+def test_separate_mappings_of_same_store_reject_before_draws(
+    tmp_path, view, other
+):
+    """Distinct virtual addresses may still write through to the same file."""
+    box = _box([1, 1])
+    path = tmp_path / "counts"
+    counts = np.memmap(path, mode="w+", dtype=float, shape=(1, 2))
+    counts[:] = 1.0
+    alias = np.memmap(
+        path, mode="r+", dtype=float, shape=getattr(box, other).shape
+    )
+    assert not np.shares_memory(counts, alias)
+    box.population = np.asarray(counts) if view else counts
+    setattr(box, other, np.asarray(alias) if view else alias)
+    with pytest.raises(ValueError, match="mapped"):
+        _pass(box, allow_passive_charge=True, rng=_NoDraw(np.random.PCG64(8)))
+    np.testing.assert_array_equal(counts, [[1.0, 1.0]])
+
+
+def test_hard_linked_mapping_through_memoryview(tmp_path):
+    """Stable file identity also catches two names for one store."""
+    box = _box([1, 1])
+    path = tmp_path / "population"
+    alias = tmp_path / "charge"
+    box.population = np.memmap(path, mode="w+", dtype=float, shape=(1, 2))
+    box.population[:] = 1.0
+    alias.hardlink_to(path)
+    charge = np.memmap(alias, mode="r+", dtype=float, shape=(1, 2))
+    box.charge = np.asarray(memoryview(charge))
+    with pytest.raises(ValueError, match="mapped"):
+        _pass(box, allow_passive_charge=True, rng=_NoDraw(np.random.PCG64(8)))
+
+
+def test_unidentifiable_mapping_rejects_before_draws(tmp_path):
+    """Reject anonymous buffers and maps whose named file cannot be found."""
+    box = _box([1, 1])
+    rng = _NoDraw(np.random.PCG64(19))
+    backing = mmap(-1, box.population.nbytes)
+    box.population = np.ndarray((1, 2), dtype=float, buffer=backing)
+    box.population[:] = 1.0
+    with pytest.raises(ValueError, match="unnamed mapped"):
+        _pass(box, rng=rng)
+    counts = np.memmap(
+        tmp_path / "counts", mode="w+", dtype=float, shape=(1, 2)
+    )
+    counts[:] = 1.0
+    counts.filename = str(tmp_path / "missing")
+    box.population = counts
+    with pytest.raises(ValueError, match="identify mapped"):
+        _pass(box, rng=rng)
 
 
 def test_invalid_extension_container_rejected_before_draws():

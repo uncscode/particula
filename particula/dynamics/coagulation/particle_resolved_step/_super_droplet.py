@@ -4,13 +4,22 @@ Shima et al. (2009), Eq. 20 and §5.1.3, https://doi.org/10.1002/qj.441.
 A uniform matching includes each *distinct* pair with probability 1/F,
 where F = n(n-1)/(2 floor(n/2)). For counts a >= b and kernel K [m³/s],
 a selected pair loses b members with probability F K a h/V. The expected
-loss K a b h/V excludes encounters within a slot. Rates are frozen for h.
+loss K a b h/V excludes encounters within a slot and assumes continuous
+uniform tickets. Rates are frozen for h.
+
+NumPy float64 tickets have spacing q = 2**-53. With strict U < p the
+acceptance probability is ceil(p/q) q. The absolute discretization error
+relative to the computed p is less than q per decision, hence less than
+b q members in expected loss per selected pair. Reject 0 < p < q because
+even the smallest such probability would occupy a full ticket interval.
 """
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from math import fsum
+from mmap import mmap
 
 import numpy as np
 from numpy.typing import NDArray
@@ -27,6 +36,7 @@ _Indices = NDArray[np.intp]
 _Values = NDArray[np.float64]
 _PairKernel = Callable[[_Indices, _Indices], _Values]
 _TINY = np.finfo(np.float64).tiny
+_TICKET_QUANTUM = 2.0**-53
 
 
 @dataclass(frozen=True)
@@ -110,6 +120,27 @@ def _inventory(particle: ParticleData) -> _Inventory:
     return _Inventory(sum(map(int, weights)), species, volume, charge)
 
 
+def _mapped_file(array: _Values) -> tuple[int, int] | None:
+    """Follow array views to a named mapping with a stable file identity."""
+    owner: object = array
+    while owner is not None:
+        if isinstance(owner, np.memmap) and owner.filename is not None:
+            try:
+                info = os.stat(owner.filename)
+            except OSError as exc:
+                raise ValueError(
+                    "cannot identify mapped particle file"
+                ) from exc
+            return info.st_dev, info.st_ino
+        if isinstance(owner, mmap):
+            raise ValueError("unnamed mapped particle storage is unsupported")
+        if isinstance(owner, memoryview):
+            owner = owner.obj
+        else:
+            owner = getattr(owner, "base", None)
+    return None
+
+
 def _preflight(
     particle: ParticleData,
     allow_passive_charge: bool,
@@ -137,7 +168,18 @@ def _preflight(
         if extension_fields.particle_names():
             raise ValueError("particle extension fields are unsupported")
         arrays.update((f"field.{k}", v) for k, v in extension_fields.items())
-    validate_writable_arrays(arrays, ("masses", "population", "charge"))
+    writers = ("masses", "population", "charge")
+    validate_writable_arrays(arrays, writers)
+    # Different mappings of one file need not overlap in virtual memory.
+    # Reject the whole shared file without trying to prove byte ranges.
+    stores = {name: _mapped_file(array) for name, array in arrays.items()}
+    for name in writers:
+        if stores[name] is not None and any(
+            store == stores[name]
+            for key, store in stores.items()
+            if key != name
+        ):
+            raise ValueError("a mapped destination requires a separate file")
     if not isinstance(allow_passive_charge, bool):
         raise TypeError("allow_passive_charge must be a bool")
     if not allow_passive_charge and np.any(particle.charge):
@@ -162,8 +204,13 @@ def _rates(
     kernel: _Values, counts: _Values, factor: int, volume: float
 ) -> _Values:
     """Compute vector rates [1/s], with subnormal results handled separately."""
-    with np.errstate(over="raise", invalid="raise", under="ignore"):
-        return factor * kernel * counts / volume
+    try:
+        with np.errstate(over="raise", invalid="raise", under="ignore"):
+            return factor * kernel * counts / volume
+    except FloatingPointError as exc:
+        raise FloatingPointError(
+            "F * K * count / V requires finite float64 intermediates"
+        ) from exc
 
 
 def _exact_rate(
@@ -186,6 +233,7 @@ def _admit(
         return 0.0
     maximum = weights.max()
     rate = _exact_rate(bound, int(maximum), factor, volume)
+    exact_probability = rate * Fraction(h)
     # The vector expression is monotone but intermediate rounding can
     # exceed the exact rate. Bound both paths. Subnormal rates use the
     # exact expression through the final multiplication by h.
@@ -204,6 +252,8 @@ def _admit(
     upper = float(probability)
     if upper == 0:
         raise ValueError("positive probability bound underflowed")
+    if exact_probability < _TICKET_QUANTUM:
+        raise ValueError("positive bound below float64 ticket spacing 2**-53")
     if Fraction(upper) < probability:
         upper = float(np.nextafter(upper, np.inf))
     return upper
@@ -316,6 +366,13 @@ def _propose(
 ) -> _Proposal:
     """Propose a frozen pass without modifying the native box.
 
+    Mapped state requires named NumPy memory maps with stable paths.
+    Each mapped destination must use a separate file from all other state,
+    even for disjoint offsets. Read-only kernel results are independent
+    of this destination check. The intermediate products in F * K * a / V
+    must fit float64 before division, even if the final p would be finite.
+    A positive selected p below 2**-53 aborts the pass without resampling.
+
     Args:
         particle: One resolved box with integral counts and kg per member.
         temperature: Positive air temperature [K].
@@ -335,7 +392,7 @@ def _propose(
 
     Raises:
         TypeError: Unsupported inputs or generator.
-        ValueError: Invalid state, kernel, controls or probability bound.
+        ValueError: Invalid state, kernel, controls, bound or ticket resolution.
         ArithmeticError: Overflow or an inconsistent inventory.
     """
     native.positive_scalar(temperature, "temperature")
@@ -369,6 +426,10 @@ def _propose(
             probabilities = _selected_probabilities(
                 pairs, weights, kernel, kernel_bound, factor, h, volume
             )
+            if np.any((probabilities > 0) & (probabilities < _TICKET_QUANTUM)):
+                raise ValueError(
+                    "positive probability below float64 ticket spacing 2**-53"
+                )
             chosen = pairs[_accepted(probabilities, rng.random(len(pairs)))]
             accepted = len(chosen)
             if accepted:
