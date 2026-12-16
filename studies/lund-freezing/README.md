@@ -62,6 +62,27 @@ bash "$run/cloud-sources/replot.sh" "$model" "$run/cloud-sources/results"
 "$LUND_PYTHON" "$run/replot.py" --data "$work/regenerated-data" --output "$work/regenerated-figures"
 ```
 
+### Compare saved histories
+
+If you have both ledgers, compare the short replay against the full run in
+the same model environment. This CPU check reads existing results. The
+published endpoint CSV alone cannot supply the intermediate samples.
+
+```bash
+"$LUND_PYTHON" "$run/cloud-sources/replay_check.py" \
+  "$run/cloud-sources/results/runs.jsonl" "$run/selected/runs.jsonl"
+```
+
+Use completed JSONL or gzipped JSONL files with unique experiment settings.
+At least six distinct replay cases must match production on the same GPU
+model. The check matches quantities by name at each saved time in order,
+including liquid water path (g/m²) and resident and fresh primary ice events
+per litre. Reordering JSON keys has no effect. Missing or renamed history
+fields, nonfinite values and numerical differences beyond `rtol=3e-10`
+and `atol=2e-10` fail the command. Older diagnostics can omit `mean_LWP`.
+
+### Render the animation
+
 For the perspective animation use Pillow and FFmpeg with the completed reference-eddy results. The script reads the saved freezing events, carrier trajectories and liquid-water fields and writes `cloud-eddy/results/cloud-dynamics.gif`. The one-metre depth shown in perspective is the thickness of the modeled slice.
 
 ```bash
