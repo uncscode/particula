@@ -659,9 +659,11 @@ particle, gas = multi.step(
 
 ### Sub-steps in runnable pipelines
 
-`MassCondensation.execute` splits `time_step` by `sub_steps`, calling the
-strategy `step` each sub-iteration. Use this to interleave condensation tightly
-with other processes.
+To let another process act on the newly grown particles, set `sub_steps`
+on the whole sequence. In the example below, each of the 480 cycles starts
+with 0.25 s of condensation. Coagulation sees those updated masses, then
+wall loss acts on the resulting population. Together they advance the
+simulation by 120 s.
 
 ```python
 aerosol, physics = make_example(0.018)
@@ -681,6 +683,17 @@ coag = par.dynamics.Coagulation(
 workflow = cond | coag | wall_loss
 updated = workflow.execute(aerosol, time_step=120.0, sub_steps=480)
 ```
+
+To test the interval, rebuild the same initial aerosol and run the sequence
+with 960 cycles of 0.125 s. Compare the final vapor concentration and particle
+number density at 120 s. With the setup above, the vapor concentration
+changes from about 5.6175 × 10⁻⁸ to 5.6158 × 10⁻⁸ kg/m³ and the number
+density from 9.7276 × 10⁷ to 9.7288 × 10⁷ m⁻³. Compare each difference
+with the precision you need.
+
+Calling condensation alone for 480 substeps before
+one coagulation and wall-loss update leaves the other processes waiting
+the full 120 s. That changes when they see the growing particles.
 
 ### Mass conservation, stability, and sanitization
 

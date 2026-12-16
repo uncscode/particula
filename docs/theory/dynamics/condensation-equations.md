@@ -24,6 +24,25 @@ As a unit check, take $k_{\rm cond}=10^{-12}$ m³/s, a pressure difference of 1 
 
 For several sizes, weight each size's rate by its own particle count before summing. For a continuous radius distribution, integrate the rate against the number distribution over radius. The [binned condensation tutorial](../../studies/tutorials/condensation/condensation_1_bin.py) shows how the runnable reports population-weighted rates on a discrete grid.
 
+### How much vapor remains at a given radius?
+
+In a closed box, identical droplets compete for the same vapor. Suppose
+each sphere grows from radius $r_0$ to $r$ by adding one material of constant
+density $\rho$. With fixed number density $N$ and additive volumes, the
+vapor mass concentration falls from $C_0$ to
+
+$$
+C(r) = C_0 - N \frac{4\pi\rho}{3}(r^3-r_0^3).
+$$
+
+In the [growth reference](../../studies/validation/material-properties/process-references.md#compare-dilution-before-and-after-growth),
+each sphere grows from 1 to 1.2 µm and gains about 3.05 × 10⁻¹⁵ kg at
+1,000 kg/m³. At 10⁹ particles/m³, that consumes 3.05 × 10⁻⁶ kg/m³ of the
+initial 10⁻⁵ kg/m³. About 6.95 × 10⁻⁶ kg/m³ remains. With zero surface
+vapor pressure, this drop reduces the driving pressure in Equation 1
+compared with a maintained reservoir at the same radius and temperature.
+That is why the closed box takes longer to reach the target size.
+
 ## Condensation with Latent Heat
 
 When condensation results in significant heat release or absorption, the latent heat of vaporization must be considered. This scenario is critical in cloud droplet formation, where the heat effects can influence the condensation rate and local temperature.

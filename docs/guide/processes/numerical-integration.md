@@ -379,9 +379,21 @@ Halving the outer step reduces the difference between successive predictions
 from 0.002158 to 0.000540 nm, close to the factor of four expected for Strang
 splitting in this smooth case. At the finest outer step, tightening the
 condensation tolerances tenfold changes the radius by only 0.00000023 nm.
-For a convergence check based on successive radii agreeing within 0.001 nm,
-the last pair passes. Repeat the comparison for any other observable you
-rely on, such as gas concentration or a peak earlier in the trajectory.
+The last pair agrees within 0.001 nm. To estimate how far the finest
+prediction might still be from the limiting radius, assume the leading
+error scales with the square of the outer step. Doubling that step then
+multiplies the error by four, so the gap between the two predictions
+represents three times the finer error. Here the estimate is
+0.000540 / 3 ≈ 0.000180 nm. As a check, `final_radius_nm(0.0625)` gives
+129.129811 nm. The new gap is about 0.000135 nm, a quarter of the last one.
+
+This estimate depends on the observed factor of four persisting. If the
+ratios change substantially, halve the interval again and check the
+component tolerances before using the estimate. For a
+[sequential dilution and growth calculation](../../studies/validation/material-properties/process-references.md#compare-dilution-before-and-after-growth),
+the measured errors roughly halve with each refinement. Dividing the gap
+by three would underestimate the remaining error there. Repeat the check
+for each observable you rely on at matching physical times.
 
 ## Fixed GPU events with adaptive condensation
 

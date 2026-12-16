@@ -11,14 +11,28 @@ Exact dilution uses the solution `c(t)=c(0) exp(-Qt/V)` in
 `particula/dynamics/tests/dilution_test.py`, including distinct gas and particle
 updates and preserved per-particle properties.
 
-Condensation uses a monodisperse 1 µm sphere of density 1000 kg/m³, vapor
-1e-5 kg/m³, number density 1e9 m⁻³, temperature 298.15 K, pressure 101325 Pa,
-diffusivity 2e-5 m²/s and prescribed viscosity 1.8e-5 Pa s. Zero surface vapor
+### Compare dilution before and after growth
+
+A maintained vapor supply gives the shortest growth time. In a closed box,
+[uptake depletes the vapor](../../../theory/dynamics/condensation-equations.md#how-much-vapor-remains-at-a-given-radius).
+Flushing the box with clean air slows growth further. Both dilution orders
+approach the same target radius at the same time, although diluting first
+gives a smaller error at each resolution tested here.
+
+The calculation starts with identical spheres of radius 1 µm and density
+1,000 kg/m³. The initial vapor concentration is 10⁻⁵ kg/m³ and the particle
+number density is 10⁹ m⁻³. The transport calculation uses 298.15 K,
+101,325 Pa, a molar mass of 0.018 kg/mol, a diffusivity of 2 × 10⁻⁵ m²/s
+and a prescribed viscosity of 1.8 × 10⁻⁵ Pa s. Zero surface vapor
 pressure isolates transport. Integrating `dt/dr` independently gives the time
 to radius 1.2 µm. In the closed box, gas depletion is determined by species
-conservation. With common dilution hazard k, replace elapsed time in the
-undiluted solution by `(1-exp(-kt))/k`. Production rate helpers are not used
-by this quadrature oracle.
+conservation. The quadrature uses its own transport equation.
+
+For the last two rows, the same dilution coefficient applies to particles
+and gas. Set `k = 0.2 / T`, where `T = 1.37856539 s` is the closed-box
+growth time. The effective time for growth is `(1 − exp(−kt)) / k`.
+Setting this equal to T gives a physical duration of `−ln(0.8) / k`,
+about 1.53809 s. Each row divides its full duration into equal steps.
 
 | Case | Duration (s) | Radius error, 16 steps | 32 steps | 64 steps |
 | --- | ---: | ---: | ---: | ---: |
@@ -27,10 +41,20 @@ by this quadrature oracle.
 | Dilution before growth | 1.53808988 | 0.000276841 | 0.000134724 | 0.000066437 |
 | Dilution after growth | 1.53808988 | 0.00186326 | 0.000929738 | 0.000464395 |
 
-Errors are absolute errors in r/r0. The predeclared finest-grid bound is 0.002;
-each halving must reduce error by a factor below 0.6. Closed/diluted material
-budgets use rtol 2e-14. Different process orders converge to the same solution;
-these cases do not establish accuracy in stiff equilibrium regimes.
+Each error is the absolute distance from 1,200 nm divided by the initial
+radius of 1,000 nm. At 64 steps, dilution before growth gives
+0.000066437 × 1,000 nm ≈ 0.0664 nm. Dilution after growth gives 0.4644 nm.
+Both fall below the predeclared limit of 0.002 × 1,000 nm = 2 nm.
+
+For each halving of the timestep, divide the finer error by the preceding
+coarser error. Each ratio must be below 0.6. The 32-to-16 and 64-to-32
+ratios are 0.4866 and 0.4931 with dilution first, and 0.4990 and 0.4995
+with growth first. All four pass. The [material budget check](process-references/qualification.md#reproduction-and-remaining-gates)
+uses a relative tolerance of `2e-14` for the closed and diluted cases.
+These smooth growth results leave accuracy near stiff equilibrium untested.
+Repeat the refinement for your conditions before choosing an order.
+
+### Constant-kernel coagulation
 
 For constant-kernel coagulation, initial mass density is exponential,
 `n(m,0)=N0/m0 exp(-m/m0)`. The exact solution is
@@ -49,6 +73,8 @@ All finest-grid errors must be below 0.002. The number error is not monotonic:
 spatial refinement alone cannot remove time error. Separate existing PMF/PDF
 refinement tests check uniform-composition mass quadrature and characterize
 persistent variable-composition species defects without relaxing tolerances.
+
+### Removal and pair sampling
 
 Removal sampling separately varies 128/512 represented slots and 16/64 seeds
 at fixed physical population. With hazard 0.7 s⁻¹, the independent survival
