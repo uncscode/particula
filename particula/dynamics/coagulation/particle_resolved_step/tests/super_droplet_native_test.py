@@ -718,6 +718,7 @@ def test_intermediate_rate_overflow_rejects_before_draws():
         {"allow_passive_charge": 1},
         {"h": np.nextafter(0.0, 1.0), "kernel_bound": 0.25},
         {"h": Fraction(1, 2**1100)},
+        {"kernel_bound": Fraction(1, 2**1100)},
         {"kernel_bound": np.finfo(float).max},
         {"kernel": None},
     ],
@@ -1030,4 +1031,32 @@ def test_failed_product_restores_rng_and_box(case):
     for name in ("population", "charge", "masses"):
         np.testing.assert_array_equal(
             getattr(box, name), getattr(original, name)
+        )
+
+
+@pytest.mark.parametrize("ceiling", [2.0**-54, 2.0**-53])
+def test_no_representable_retry(ceiling):
+    """Even at q, rounding q/3 downward leaves the exact p below q."""
+    with pytest.raises(ValueError, match="no representable h") as error:
+        _pass(_box([3, 1]), ceiling=ceiling, rng=_NoDraw(np.random.PCG64(8)))
+    assert "maximum h" not in str(error.value)
+
+
+def test_upper_limit_does_not_guarantee_selected_resolution():
+    """An admissible upper bound can still hide a subquantum selection."""
+    box = _box([2, 1])
+    rng = _NoDraw(np.random.PCG64(8))
+    with pytest.raises(ValueError, match="selected ticket") as error:
+        _pass(box, 0.5, kernel_bound=1, ceiling=2.0**-53, rng=rng)
+    limit = float(str(error.value).split()[-2])
+    assert limit == 2.0**-54
+    with pytest.raises(ValueError, match="ticket"):
+        _pass(box, 0.5, kernel_bound=1, ceiling=2.0**-53, h=limit)
+
+
+def test_final_rate_overflow_rejects_before_draws():
+    """A small h cannot rescue an overflowing rate after division by V."""
+    with pytest.raises(FloatingPointError, match="and rate"):
+        _pass(
+            _box([1, 1], 0.25), 1e308, h=1e-310, rng=_NoDraw(np.random.PCG64(7))
         )

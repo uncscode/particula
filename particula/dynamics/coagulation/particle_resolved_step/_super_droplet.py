@@ -214,7 +214,7 @@ def _rates(
             return factor * kernel * counts / volume
     except FloatingPointError as exc:
         raise FloatingPointError(
-            "F * K * count / V requires finite float64 intermediates"
+            "F * K * count / V requires finite float64 intermediates and rate"
         ) from exc
 
 
@@ -225,39 +225,58 @@ def _exact_rate(
     return Fraction(kernel) * count * factor / Fraction(volume)
 
 
+@dataclass(frozen=True)
+class _PairLaw:
+    """Selected lookup and aligned (K, count) maxima for feasible pairs."""
+
+    kernel: _PairKernel
+    kernels: _Values
+    counts: _Values
+
+
 def _admit(
-    weights: _Values,
+    law: _PairLaw,
     factor: int,
-    bound: float,
     h: float,
     volume: float,
     ceiling: float,
 ) -> float:
     """Bound every possible pairing before permuting any slots."""
-    if not factor or not h or not bound:
+    # Keep each kernel with its own count envelope. Combining their
+    # independent maxima would discard the grouped certificate.
+    rounded = float(_rates(law.kernels, law.counts, factor, volume).max())
+    weighted = law.kernels * law.counts
+    maximum = weighted.max()
+    if not maximum:
         return 0.0
-    maximum = weights.max()
-    rate = _exact_rate(bound, int(maximum), factor, volume)
-    exact_probability = rate * Fraction(h)
-    # The vector expression is monotone but intermediate rounding can
-    # exceed the exact rate. Bound both paths. Subnormal rates use the
-    # exact expression through the final multiplication by h.
-    rounded = float(
-        _rates(np.array([bound]), np.array([maximum]), factor, volume)[0]
+    # Multiplication is monotone. Resolve only rounded ties exactly.
+    exact_rate = max(
+        _exact_rate(float(law.kernels[i]), int(law.counts[i]), factor, volume)
+        for i in np.flatnonzero(weighted == maximum)
     )
-    if rounded >= _TINY:
-        rate = max(rate, Fraction(rounded))
+    # Bound the exact and vector paths, including the exact fallback for
+    # subnormal rates. The ticket floor applies to the exact inputs.
+    rate = (
+        max(exact_rate, Fraction(rounded)) if rounded >= _TINY else exact_rate
+    )
     probability = rate * Fraction(h)
     if probability > Fraction(ceiling):
         safe = Fraction(ceiling) / rate
         limit = float(safe)
         if Fraction(limit) > safe:
             limit = float(np.nextafter(limit, 0.0))
-        raise ValueError(f"probability exceeds ceiling, maximum h = {limit} s")
+        if exact_rate * Fraction(limit) < _TICKET_QUANTUM:
+            raise ValueError(
+                "no representable h meets both ceiling and ticket spacing"
+            )
+        raise ValueError(
+            "probability exceeds ceiling (selected ticket resolution still "
+            f"required), maximum h = {limit} s"
+        )
     upper = float(probability)
     if upper == 0:
         raise ValueError("positive probability bound underflowed")
-    if exact_probability < _TICKET_QUANTUM:
+    if exact_rate * Fraction(h) < _TICKET_QUANTUM:
         raise ValueError("positive bound below float64 ticket spacing 2**-53")
     if Fraction(upper) < probability:
         upper = float(np.nextafter(upper, np.inf))
@@ -387,8 +406,9 @@ def _propose(
     capsules and ctypes proxies are unsupported.
     Each mapped destination must use a separate file from all other state,
     even for disjoint offsets. Read-only kernel results are independent
-    of this destination check. The intermediate products in F * K * a / V
-    must fit float64 before division, even if the final p would be finite.
+    of this destination check. Both intermediate products and the final
+    rate F * K * a / V must fit float64, even for finite p. A maximum h
+    bounds the certificate only. Selected pairs can still fail resolution.
     A positive selected p below 2**-53 aborts the pass without resampling.
 
     Args:
@@ -413,27 +433,67 @@ def _propose(
         ValueError: Invalid state, kernel, controls, bound or ticket resolution.
         ArithmeticError: Overflow or an inconsistent inventory.
     """
+    native.positive_scalar(kernel_bound, "kernel_bound", zero_allowed=True)
+    if kernel_bound and not float(kernel_bound):
+        raise ValueError("pass control underflowed")
+    if not callable(kernel):
+        raise TypeError("expected a pair kernel")
+
+    def prepare(box: ParticleData, active: _Indices, *_: float) -> _PairLaw:
+        return _PairLaw(
+            kernel,
+            np.array([float(kernel_bound)]),
+            np.array([box.population[0, active].max()]),
+        )
+
+    return _run_pass(
+        particle,
+        temperature,
+        pressure,
+        h,
+        rng,
+        prepare,
+        ceiling,
+        allow_passive_charge,
+        extension_fields,
+    )
+
+
+def _run_pass(
+    particle: ParticleData,
+    temperature: float,
+    pressure: float,
+    h: float,
+    rng: np.random.Generator,
+    prepare: Callable[[ParticleData, _Indices, float, float], _PairLaw],
+    ceiling: float,
+    allow_passive_charge: bool,
+    extension_fields: ExtensionFields | None,
+) -> _Proposal:
+    """Admit a frozen law on detached state before drawing a whole-box match."""
     native.positive_scalar(temperature, "temperature")
     native.positive_scalar(pressure, "pressure")
     native.positive_scalar(h, "h", zero_allowed=True)
-    native.positive_scalar(kernel_bound, "kernel_bound", zero_allowed=True)
     native.positive_scalar(ceiling, "ceiling")
     if ceiling > 1:
         raise ValueError("ceiling must not exceed one")
-    for value in (temperature, pressure, h, kernel_bound, ceiling):
+    for value in (temperature, pressure, h, ceiling):
         if value and not float(value):
             raise ValueError("pass control underflowed")
-    if not isinstance(rng, np.random.Generator) or not callable(kernel):
-        raise TypeError("expected a NumPy generator and pair kernel")
+    if not isinstance(rng, np.random.Generator):
+        raise TypeError("expected a NumPy generator")
     before = _preflight(particle, allow_passive_charge, extension_fields)
-    weights = particle.population[0]
+    candidate = particle.copy()
+    weights = candidate.population[0].copy()
     active = np.flatnonzero(weights)
     n = active.size
     factor = _factor(n)
-    volume = float(particle.volume[0])
-    h, kernel_bound = float(h), float(kernel_bound)
-    bound = _admit(weights, factor, kernel_bound, h, volume, float(ceiling))
-    candidate = particle.copy()
+    volume = float(candidate.volume[0])
+    h = float(h)
+    bound = 0.0
+    if factor and h:
+        law = prepare(candidate, active, float(temperature), float(pressure))
+        bound = _admit(law, factor, h, volume, float(ceiling))
     probabilities = np.empty(0)
     accepted = loss = splits = 0
     after = before
@@ -442,8 +502,16 @@ def _propose(
         if bound:
             pairs = _matching(rng.permutation(active))
             probabilities = _selected_probabilities(
-                pairs, weights, kernel, kernel_bound, factor, h, volume
+                pairs,
+                weights,
+                law.kernel,
+                float(law.kernels.max()),
+                factor,
+                h,
+                volume,
             )
+            if not np.all((probabilities >= 0) & (probabilities <= bound)):
+                raise ValueError("selected probability outside certified bound")
             chosen = pairs[_accepted(probabilities, rng.random(len(pairs)))]
             accepted = len(chosen)
             if accepted:
