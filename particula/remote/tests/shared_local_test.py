@@ -296,6 +296,7 @@ class TestRefusals:
         yield
         with storage.connect(command.database) as db:
             assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+            assert not db.execute("SELECT 1 FROM channels").fetchone()
 
     test_channel_and_wire = staticmethod(raw.test_channel_and_wire)
     test_partial_transfer = staticmethod(raw.test_partial_transfer)
@@ -405,6 +406,10 @@ def test_deadline_and_following_case(command, bundle, tmp_path):
         "timeout",
         "unavailable",
     }
+    assert isinstance(status["exit_status"], int)
+    assert status["exit_status"] != 0
+    log = call(command, "logs", **_ref(first), limit=128)["text"]
+    assert str(status["exit_status"]) in log and status["failure"] in log
     call(command, "outputs", error="unavailable", **_ref(first))
     assert (
         call(command, "status", "two", **_ref(second))["state"] == "succeeded"
@@ -584,3 +589,132 @@ def test_preflight_writer(command, bundle, monkeypatch):
     assert not call(command, "runs")["runs"]
     with storage.connect(command.database) as db:
         assert not db.execute("SELECT 1 FROM jobs").fetchone()
+
+
+@pytest.mark.parametrize("broken", [False, True])
+def test_late_cancel(command, bundle, monkeypatch, broken):
+    """Cancellation during file sync preserves success or a separate failure."""
+    from particula.remote._admission import products
+
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    ref = _ref(run)
+    sync = products._sync
+
+    def late(folder):
+        if folder.name == run["attempt"]:
+            status = call(command, "cancel", **ref)
+            assert status["state"] == "running" and status["cancel_requested"]
+            if broken:
+                raise OSError("unpublished fixture")
+        sync(folder)
+
+    monkeypatch.setattr(products, "_sync", late)
+    assert scheduler.drain(command) == {"processed": 1, "uncertain": 0}
+    status = call(command, "status", **ref)
+    assert status["cancel_requested"] and status["exit_status"] == 0
+    if broken:
+        assert (
+            status["state"] == "failed" and status["failure"] == "unavailable"
+        )
+        call(command, "outputs", error="unavailable", **ref)
+    else:
+        assert status["state"] == "succeeded" and status["failure"] is None
+        assert status["receipt"]["exit_status"] == 0
+        assert len(call(command, "outputs", **ref)["files"]) == 2
+
+
+@pytest.mark.parametrize("released", [False, True])
+def test_prior_boot(command, bundle, monkeypatch, released):
+    """A prior boot retires intent or interrupts execution before reprobe."""
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    ref = _ref(run)
+    with storage.connect(command.database) as db, db:
+        _queue.claim(db, scheduler._POOL)
+        db.execute("UPDATE jobs SET boot=?", (str(uuid4()),))
+        if released:
+            db.execute("UPDATE jobs SET state='running', device='cpu'")
+    call(command, "cancel", **ref)
+
+    def forbidden(*args):
+        pytest.fail("Prior boot needs no live scope check or new claim")
+
+    def unavailable():
+        raise ComputeError("unavailable", "Probe failed")
+
+    monkeypatch.setattr(isolation, "qualify", unavailable)
+    monkeypatch.setattr(isolation, "vacant", forbidden)
+    monkeypatch.setattr(_queue, "claim", forbidden)
+    with pytest.raises(ComputeError, match="Probe failed"):
+        scheduler.drain(command)
+    status = call(command, "status", **ref)
+    assert status["cancel_requested"]
+    assert status["state"] == ("failed" if released else "cancelled")
+    assert status["failure"] == ("interrupted" if released else "never_started")
+    assert status["exit_status"] is None
+
+
+def test_stale_runtime(command, bundle, monkeypatch):
+    """A changed approved profile is distinct from a corrupted binding."""
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    profile = isolation.qualify()
+    monkeypatch.setattr(
+        isolation, "qualify", lambda: dict(profile, kernel="other")
+    )
+    assert scheduler.drain(command)["processed"] == 1
+    status = call(command, "status", **_ref(run))
+    assert status["failure"] == "stale_plan" and status["device"] is None
+
+
+def test_publication_busy(command, bundle, monkeypatch):
+    """A blocked commit cannot publish a partial success or replay execution."""
+    import sqlite3
+    from contextlib import closing
+
+    from particula.remote._admission import products
+
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    ref = _ref(run)
+    persist = products.persist
+    with closing(sqlite3.connect(command.database)) as writer:
+
+        def block(*args):
+            prepared = persist(*args)
+            writer.execute("BEGIN IMMEDIATE")
+            return prepared
+
+        monkeypatch.setattr(products, "persist", block)
+        with pytest.raises(sqlite3.OperationalError) as caught:
+            scheduler.drain(command)
+        assert storage.busy(caught.value)
+        writer.rollback()
+    assert call(command, "status", **ref)["state"] == "running"
+    call(command, "outputs", error="unavailable", **ref)
+    assert scheduler.drain(command) == {"processed": 0, "uncertain": 0}
+    status = call(command, "status", **ref)
+    assert status["state"] == "failed" and status["failure"] == "interrupted"
+    assert "receipt" not in status
+
+
+@pytest.mark.parametrize(
+    ("reason", "exit_code"), [("runner_exit", 23), ("timeout", -9)]
+)
+def test_runner_diagnostics(command, bundle, monkeypatch, reason, exit_code):
+    """Record fixed failure categories and only the observed numeric code."""
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    invoke = isolation.invoke
+
+    def outcome(token, mode, *args, **kwargs):
+        if mode == "probe":
+            return invoke(token, mode, *args, **kwargs)
+        kwargs["release"]()
+        raise isolation.RunnerError(reason, exit_code)
+
+    monkeypatch.setattr(isolation, "invoke", outcome)
+    assert scheduler.drain(command)["processed"] == 1
+    ref = _ref(run)
+    status = call(command, "status", **ref)
+    assert status["state"] == "failed" and status["failure"] == reason
+    assert status["exit_status"] == exit_code
+    assert call(command, "logs", **ref, limit=128)["text"] == (
+        f"CPU attempt failed. Exit {exit_code}. {reason}"
+    )

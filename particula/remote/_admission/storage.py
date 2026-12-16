@@ -63,10 +63,22 @@ CREATE TABLE IF NOT EXISTS audit (
 """
 
 
+BUSY_SECONDS = 0.2
+
+
+def busy(error):
+    """Recognize SQLite contention, including extended busy and locked codes."""
+    return isinstance(error, sqlite3.Error) and (
+        getattr(error, "sqlite_errorcode", 0) & 255
+    ) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+
+
 @contextmanager
-def connect(path: Path):
+def connect(path: Path, *, isolated=False):
     """Open a private fixture store. Its identity outlives each SSH command."""
-    with closing(sqlite3.connect(path, timeout=30)) as db:
+    with closing(
+        sqlite3.connect(path, timeout=BUSY_SECONDS if isolated else 30)
+    ) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         if not db.execute(

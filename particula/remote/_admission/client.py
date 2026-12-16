@@ -7,7 +7,7 @@ from contextlib import closing
 from pathlib import Path
 
 from particula.execution.archive import _json_bytes, _json_load
-from particula.remote._admission import isolation, products, scheduler
+from particula.remote._admission import isolation, products, scheduler, storage
 from particula.remote._admission.contract import (
     APPROVAL,
     ATTEMPT,
@@ -149,10 +149,16 @@ def _record(db, key):
     return _json_load(row[0]) if row else None
 
 
+def _ledger(path, isolated):
+    return closing(
+        sqlite3.connect(path, timeout=storage.BUSY_SECONDS if isolated else 5)
+    )
+
+
 def _reserve(path, approved):
     """Commit the plan and release the write lock before the first frame."""
     key = _key(approved)
-    with closing(sqlite3.connect(path)) as db, db:
+    with _ledger(path, approved["execution"]) as db, db:
         db.execute("""CREATE TABLE IF NOT EXISTS requests(
             endpoint TEXT, owner TEXT, submission TEXT, body BLOB,
             PRIMARY KEY(endpoint,owner,submission))""")
@@ -176,7 +182,7 @@ def _request_record(path, approved, bindings=None):
     """Finalize only a matching pending plan, or read a completed request."""
     key = _key(approved)
     require(path.exists(), "Upload approved inputs first", "not_found")
-    with closing(sqlite3.connect(path)) as db, db:
+    with _ledger(path, approved["execution"]) as db, db:
         if bindings is not None:
             record = {
                 "plan": approved,
@@ -200,9 +206,9 @@ def _request_record(path, approved, bindings=None):
         return saved
 
 
-def _lookup(path, endpoint, submission, result):
+def _lookup(path, endpoint, submission, result, isolated):
     key = (endpoint, _OWNER, submission)
-    with closing(sqlite3.connect(path)) as db:
+    with _ledger(path, isolated) as db:
         saved = _record(db, key)
     require(saved is not None, "Unknown local request", "identity")
     _require_complete(saved)
@@ -391,6 +397,7 @@ def dispatch(root: Path, op: str, args: dict, *, isolated=False):
                 endpoint,
                 args["submission_id"],
                 result,
+                isolated,
             )
         if op == "capabilities":
             return {
@@ -414,4 +421,10 @@ def dispatch(root: Path, op: str, args: dict, *, isolated=False):
             }
         return result
     except sqlite3.Error as error:
-        raise ComputeError("local_io", "Fixture store unavailable") from error
+        raise _store_error(error, isolated) from error
+
+
+def _store_error(error, isolated):
+    if isolated and storage.busy(error):
+        return ComputeError("busy", "Store busy. Check status before retry.")
+    return ComputeError("local_io", "Fixture store unavailable")

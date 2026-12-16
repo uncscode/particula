@@ -5,6 +5,7 @@ import os
 import sqlite3
 import time
 from contextlib import closing
+from uuid import UUID
 
 from particula.execution.archive import _json_bytes
 from particula.remote import _dispatcher, _queue
@@ -38,9 +39,11 @@ def initialize(path, endpoint):
     )
     if path.exists() or path.is_symlink():
         require(regular(path).stat().st_nlink == 1, "Linked store", "identity")
-    with closing(sqlite3.connect(path, timeout=5)) as db:
+    with closing(sqlite3.connect(path, timeout=storage.BUSY_SECONDS)) as db:
         # Refuse personal and rehearsal stores before changing journal mode.
-        _check_store(db, endpoint)
+        if _check_store(db, endpoint):
+            _queue._wal(db, False)
+            return
         _queue._wal(db, True)
         with _queue.transaction(db):
             if not _check_store(db, endpoint):
@@ -160,8 +163,12 @@ def _snapshot(db, command, row, profile):
     require(op in scope.operations, "Grant revoked", "denied")
     approved = plan(command.endpoint, scope.owner, job, profile)
     require(
-        approved == body["plan"]
-        and approved["plan_sha256"] == run["plan_sha256"] == row["plan_sha256"]
+        approved == body["plan"],
+        "Approved runtime or policy changed",
+        "stale_plan",
+    )
+    require(
+        approved["plan_sha256"] == run["plan_sha256"] == row["plan_sha256"]
         and saved["request"]
         == row["request_sha256"]
         == run["request_sha256"]
@@ -225,7 +232,7 @@ def _release(db, command, row, profile, snapshot):
         require(started.rowcount == 1, "Cancelled", "cancelled")
 
 
-def _finish(db, row, result, failure):
+def _finish(db, row, result, failure, exit_status=None):
     with _queue.transaction(db):
         current = _queue.get(db, row["run_id"], row["attempt"])
         require(
@@ -236,7 +243,12 @@ def _finish(db, row, result, failure):
         if failure == "unknown":
             _dispatcher._unknown(db, row)
             return
-        if current["cancel_requested"] is not None:
+        # A request made while publishing is audit evidence. It cannot
+        # change an observed exit, a verification failure or a lost run.
+        if failure == "cancelled" or (
+            failure == "never_started"
+            and current["cancel_requested"] is not None
+        ):
             state = "cancelled"
         elif failure:
             state = "failed"
@@ -256,7 +268,7 @@ def _finish(db, row, result, failure):
                 state,
                 failure,
                 time.time(),
-                0 if state == "succeeded" else None,
+                0 if state == "succeeded" else exit_status,
                 digest(proof) if state == "succeeded" else None,
                 row["attempt"],
             ),
@@ -271,6 +283,7 @@ def _perform(db, command, row, profile):
         )
 
     root = command.database.parent
+    exit_status = None
     try:
         snapshot = _prepare(db, command, row, profile)
         run, job, data, history = snapshot
@@ -288,12 +301,35 @@ def _perform(db, command, row, profile):
             cancelled,
             release=lambda: _release(db, command, row, profile, snapshot),
         )
+        exit_status = 0
         files, proof = products.decode(run, response)
         prepared = products.persist(root, run, files, proof)
         _finish(db, row, (run, root, prepared, proof), None)
     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as exc:
+        if storage.busy(exc):
+            # Leave the claim intact for reconciliation. Never convert an
+            # uncommitted result into success or retry a launch.
+            raise
         failure = exc.code if isinstance(exc, ComputeError) else "unavailable"
-        _finish(db, row, None, failure)
+        _finish(
+            db, row, None, failure, getattr(exc, "exit_status", exit_status)
+        )
+
+
+def _interruption(row):
+    # Only a definite change of kernel boot can stand in for positive
+    # scope exit. An absent or malformed boot record proves nothing.
+    try:
+        previous = UUID(row["boot"])
+        current = UUID(_queue.boot())
+        rebooted = previous.int and current.int and previous != current
+    except (OSError, ValueError, AttributeError, TypeError):
+        rebooted = False
+    if not rebooted and not isolation.vacant(row["supervisor"]):
+        return "unknown"
+    # The ready handshake sets device in the same commit that authorizes
+    # execution. An unknown claim without a device never passed that gate.
+    return "never_started" if row["device"] is None else "interrupted"
 
 
 def drain(command):
@@ -302,7 +338,7 @@ def drain(command):
     path = command.database
     with _dispatcher._lock(path.parent / "dispatcher.lock") as lease:
         require(lease is not None, "Dispatcher busy", "busy")
-        with storage.connect(path) as db:
+        with storage.connect(path, isolated=True) as db:
             saved = db.execute("SELECT name FROM endpoint").fetchone()
             require(
                 not saved or saved[0] == command.endpoint,
@@ -312,14 +348,7 @@ def drain(command):
             for row in _dispatcher._active(db):
                 # The old dispatcher lost its lease. No success is inferred
                 # from silence. A live scope retains its entire reservation.
-                _finish(
-                    db,
-                    row,
-                    None,
-                    "interrupted"
-                    if isolation.vacant(row["supervisor"])
-                    else "unknown",
-                )
+                _finish(db, row, None, _interruption(row))
             profile = isolation.qualify()
             count = 0
             while row := _queue.claim(db, _POOL):

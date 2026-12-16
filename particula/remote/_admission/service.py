@@ -166,6 +166,8 @@ def _inspect(db, scope, op, args, command):
             integer(args["limit"], LIMITS["log_bytes"])
             status = scheduler.status(db, run)
             text = f"CPU attempt {status['state']}."
+            if status["exit_status"] is not None:
+                text += f" Exit {status['exit_status']}."
             if status["failure"]:
                 text += " " + status["failure"]
             return {
@@ -327,7 +329,7 @@ class RestrictedCommand:
                 if op != "capabilities":
                     validate(frame["args"]["job"])
                 profile = isolation.qualify()
-            with storage.connect(self.database) as db:
+            with storage.connect(self.database, isolated=self.isolated) as db:
                 reply = self._transaction(
                     db, principal, scope, op, frame["args"], profile
                 )
@@ -343,6 +345,8 @@ class RestrictedCommand:
             code = exc.code if isinstance(exc, ComputeError) else "invalid"
             if isinstance(exc, (OSError, sqlite3.Error)):
                 code = "unavailable"
+            if self.isolated and storage.busy(exc):
+                code = "busy"
             reply = {
                 "schema_version": "1",
                 "operation": op,
@@ -351,9 +355,15 @@ class RestrictedCommand:
             }
             # A refusal audit may fail for the same reason as the request.
             # Preserve the original code. Success audits remain transactional.
-            with suppress(sqlite3.Error, OSError):
-                with storage.connect(self.database) as db, db:
-                    _audit(db, scope, op, code)
+            if code != "busy":
+                with suppress(sqlite3.Error, OSError):
+                    with (
+                        storage.connect(
+                            self.database, isolated=self.isolated
+                        ) as db,
+                        db,
+                    ):
+                        _audit(db, scope, op, code)
         stdout.write(_json_bytes(reply) + b"\n")
 
     def _transaction(self, db, principal, scope, op, args, profile):

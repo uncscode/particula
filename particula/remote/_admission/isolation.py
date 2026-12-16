@@ -196,6 +196,14 @@ def _command(token, source, memory, seconds, mode):
     ]
 
 
+class RunnerError(ComputeError):
+    """Expose only a fixed category and the observed launcher return code."""
+
+    def __init__(self, code, exit_status):
+        super().__init__(code, "Isolated process did not complete")
+        self.exit_status = exit_status
+
+
 def _collect(child, deadline, cancel, release):
     # Do not release the runner until it has entered the scope. If a
     # dispatcher disappears before launch, EOF cannot authorize execution.
@@ -204,12 +212,14 @@ def _collect(child, deadline, cancel, release):
     with selectors.DefaultSelector() as poll:
         poll.register(child.stdout, selectors.EVENT_READ)
         while True:
-            if cancel():
+            # An exit already visible to the supervisor wins over a late
+            # stop request. Drain any remaining buffered reply in that case.
+            if cancel() and child.poll() is None:
                 raise ComputeError("cancelled", "Cancellation requested")
-            require(
-                time.monotonic() < deadline, "Wall time exceeded", "timeout"
-            )
-            if poll.select(0.05):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 and (child.poll() is None or not poll.select(0)):
+                raise ComputeError("timeout", "Wall time exceeded")
+            if poll.select(max(0, min(remaining, 0.05))):
                 block = os.read(child.stdout.fileno(), 65536)
                 if not block:
                     break
@@ -223,11 +233,12 @@ def _collect(child, deadline, cancel, release):
                     continue
                 output.extend(block)
                 require(len(output) <= SCRATCH, "Output limit", "quota")
-    require(
-        child.wait(timeout=max(0, deadline - time.monotonic())) == 0,
-        "Isolated process failed",
-        "unavailable",
-    )
+    try:
+        status = child.wait(timeout=max(0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired as exc:
+        raise ComputeError("timeout", "Wall time exceeded") from exc
+    if status or not ready:
+        raise RunnerError("runner_exit" if ready else "unavailable", status)
     return bytes(output)
 
 
@@ -249,22 +260,28 @@ def invoke(
             (source / key).write_bytes(data)
         deadline = time.monotonic() + seconds
         try:
-            with subprocess.Popen(  # noqa: S603
+            child = subprocess.Popen(  # noqa: S603
                 _command(token, source, memory, seconds, mode),
                 cwd=source,
                 env={"XDG_RUNTIME_DIR": f"/run/user/{os.geteuid()}"},
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
-            ) as child:
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            # No launcher was created, so there is no scope to reconcile.
+            raise ComputeError("unavailable", "Isolation unavailable") from exc
+        try:
+            with child:
                 try:
                     return _collect(child, deadline, cancel, release)
                 finally:
                     if child.poll() is None:
                         child.kill()
                     child.wait(timeout=2)
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise ComputeError("unavailable", "Isolation unavailable") from exc
+        except (ComputeError, OSError, subprocess.SubprocessError) as exc:
+            code = exc.code if isinstance(exc, ComputeError) else "unavailable"
+            raise RunnerError(code, child.returncode) from exc
         finally:
             until = time.monotonic() + 2
             while not vacant(token):

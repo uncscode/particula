@@ -275,3 +275,121 @@ def test_bounded_product_frames(tmp_path, monkeypatch):
     call(command, "outputs", error="input_changed", **ref)
     product.unlink()
     call(command, "outputs", error="input_changed", **ref)
+
+
+def test_inert_launcher(monkeypatch):
+    """A failed spawn cannot create a scope or require a vacancy check."""
+
+    def fail(*args, **kwargs):
+        raise FileNotFoundError("No launcher")
+
+    def forbidden(token):
+        pytest.fail("No child ever existed")
+
+    monkeypatch.setattr(isolation, "vacant", forbidden)
+    monkeypatch.setattr(isolation.subprocess, "Popen", fail)
+    with pytest.raises(ComputeError) as caught:
+        isolation.invoke(uuid4().hex, "probe", {}, 512, 10)
+    assert caught.value.code == "unavailable"
+
+
+@pytest.mark.parametrize(
+    ("ready", "code", "expected"),
+    [
+        (False, 23, "unavailable"),
+        (True, 23, "runner_exit"),
+        (True, -9, "runner_exit"),
+    ],
+)
+def test_launcher_exit(ready, code, expected):
+    """Distinguish a failure before readiness from a released nonzero exit."""
+    import io
+    import os
+    import time
+    from types import SimpleNamespace
+
+    read, write = os.pipe()
+    with os.fdopen(write, "wb") as source:
+        if ready:
+            source.write(b"R")
+    with os.fdopen(read, "rb") as output:
+        child = SimpleNamespace(
+            stdin=io.BytesIO(), stdout=output, wait=lambda timeout: code
+        )
+        with pytest.raises(isolation.RunnerError) as caught:
+            isolation._collect(child, time.monotonic() + 5, lambda: False, None)
+        assert child.stdin.getvalue() == (b"G" if ready else b"")
+    assert caught.value.code == expected
+    assert caught.value.exit_status == code
+
+
+def test_launcher_deadline():
+    """An observed deadline is distinct from an unexplained process exit."""
+    import os
+    import time
+    from types import SimpleNamespace
+
+    read, write = os.pipe()
+    with os.fdopen(write, "wb"), os.fdopen(read, "rb") as output:
+        child = SimpleNamespace(stdout=output, poll=lambda: None)
+        with pytest.raises(ComputeError) as caught:
+            isolation._collect(child, time.monotonic() - 1, lambda: False, None)
+    assert caught.value.code == "timeout"
+
+
+def test_busy_public_and_wire(client, monkeypatch):
+    """An established WAL opens read-only under contention and retries safely."""
+    import sqlite3
+    import time
+    from contextlib import closing
+
+    from particula.remote import ComputeClient
+    from particula.remote._admission import storage
+    from particula.remote._admission.service import RestrictedCommand, Scope
+    from particula.remote.tests.admission_test import call
+
+    monkeypatch.setattr(scheduler._queue, "_filesystem", lambda _: "ext4")
+    opts = {"target": "shared-local"}
+    first = client.request("operations", **opts)
+    assert first["ok"]
+    path = client.root / "shared-local/service.sqlite"
+    with closing(sqlite3.connect(path)) as db:
+        endpoint = db.execute("SELECT name FROM endpoint").fetchone()[0]
+        db.execute("BEGIN IMMEDIATE")
+        command = RestrictedCommand(
+            path, endpoint, {"one": Scope("alice")}, isolated=True
+        )
+        with monkeypatch.context() as patch:
+            opened = []
+            connect = storage.connect
+
+            def count(*args, **kwargs):
+                opened.append(True)
+                return connect(*args, **kwargs)
+
+            patch.setattr(storage, "connect", count)
+            start = time.monotonic()
+            call(command, "operations", error="busy")
+            result = ComputeClient(client.root).request("operations", **opts)
+            assert result["error"]["code"] == "busy"
+            assert time.monotonic() - start < 2
+            assert len(opened) == 2  # No second lock wait for refusal audit.
+        db.rollback()
+    assert ComputeClient(client.root).request("operations", **opts) == first
+    assert call(command, "operations") == first["result"]
+
+    def io_error(*args):
+        raise sqlite3.OperationalError("unrelated I/O error")
+
+    monkeypatch.setattr(scheduler, "initialize", io_error)
+    assert client.request("operations", **opts)["error"]["code"] == "local_io"
+
+
+@pytest.mark.parametrize("code", [5, 6, 517, 262])
+def test_extended_contention_codes(code):
+    """Recognize busy and locked even with extended result codes."""
+    import sqlite3
+
+    error = sqlite3.OperationalError("busy")
+    error.sqlite_errorcode = code
+    assert scheduler.storage.busy(error)
