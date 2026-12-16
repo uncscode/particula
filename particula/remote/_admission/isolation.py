@@ -79,17 +79,25 @@ def _group(token):
 def vacant(token):
     """Require evidence of an empty or removed task-specific scope."""
     path = _group(token)
-    try:
+    for attempt in range(5):
+        if attempt:
+            time.sleep(0.02)
         try:
-            events = (path / "cgroup.events").read_text()
-        except FileNotFoundError:
-            # Require a visible parent, not just an inaccessible path.
-            return path.name not in os.listdir(path.parent)
-        return "populated 0" in events.splitlines()
-    except OSError:
-        # Removal can race even an open cgroup.events descriptor.
-        # Retry observation, never launch or retire from an I/O error.
-        return False
+            events = (path / "cgroup.events").read_text().splitlines()
+        except OSError:
+            # Removal can race even an open cgroup.events descriptor.
+            # Only a visible parent can confirm the scope disappeared.
+            try:
+                if path.name not in os.listdir(path.parent):
+                    return True
+            except OSError:
+                pass
+        else:
+            if "populated 1" in events:
+                return False
+            if "populated 0" in events:
+                return True
+    return False
 
 
 def _command(token, source, memory, seconds, mode):

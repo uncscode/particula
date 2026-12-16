@@ -1,6 +1,8 @@
 """Ordinary CI refusals are independent of the installed qualification run."""
 
+import errno
 import sys
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -48,6 +50,26 @@ def test_unreadable_scope(monkeypatch, tmp_path):
     assert isolation.vacant(token)
     events.unlink()
     scope.rmdir()
+    assert isolation.vacant(token)
+
+
+def test_scope_removal_race(monkeypatch, tmp_path):
+    """Retry a disappearing events file and require positive exit evidence."""
+    scope = tmp_path / "test.scope"
+    scope.mkdir()
+    token = uuid4().hex
+    monkeypatch.setattr(isolation, "_group", lambda token: scope)
+    events = scope / "cgroup.events"
+    read = Path.read_text
+
+    def interrupted(path, *args, **kwargs):
+        if path == events:
+            raise OSError(errno.ENODEV, "Scope disappearing")
+        return read(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", interrupted)
+    assert not isolation.vacant(token)
+    monkeypatch.setattr(isolation.time, "sleep", lambda _: scope.rmdir())
     assert isolation.vacant(token)
 
 
