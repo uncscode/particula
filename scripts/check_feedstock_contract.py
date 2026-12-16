@@ -42,11 +42,15 @@ def _mapping_text(recipe: str, section: str) -> str:
             )
         if line and not line[0].isspace() and not line.startswith("#"):
             break
+        if section == "build" and line.lstrip().startswith(
+            ("number:", "script:")
+        ):
+            # Neither scalar is compared. Leave simple variable references
+            # inert in YAML, including in quoted commands. Keep launcher
+            # declarations literal and reject control flow in every field.
+            line = re.sub(r"{{\s*\w+\s*}}", "placeholder", line)
         block.append(line)
     text = "\n".join(block)
-    if section == "build":
-        # Treat the standard pip script as plain data, never render Jinja.
-        text = text.replace("script: {{ PYTHON }} ", "script: python ")
     # Keep the common requirement as a literal value for comparison. It is
     # valid YAML already; no rendering or sentinel substitution is needed.
     remaining = text.replace("python {{ python_min }}", "")

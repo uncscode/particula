@@ -346,3 +346,23 @@ def test_warp_test_dependency_is_reported(checker, tmp_path):
     assert not checker.check_contract(MIRROR, external, tmp_path)
     report = json.loads((tmp_path / "contract.json").read_text())
     assert report["differences"] == ["test.requires"]
+
+
+def test_build_metadata_variables_do_not_change_launchers(checker, tmp_path):
+    """Ignore simple metadata substitutions without rendering the recipe."""
+    external = tmp_path / "external.yaml"
+    recipe = (
+        MIRROR.read_text()
+        .replace("number: 0", "number: {{ build_number }}")
+        .replace(
+            "script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation",
+            'script: "{{ PYTHON }} -m pip install . {{ pip_args }}"',
+        )
+    )
+    external.write_text(recipe)
+    assert checker.check_contract(MIRROR, external, tmp_path)
+    external.write_text(recipe.replace("particula_docs:main", "{{ launcher }}"))
+    assert not checker.check_contract(
+        MIRROR, external, tmp_path, allow_drift=True
+    )
+    assert json.loads((tmp_path / "contract.json").read_text())["errors"]

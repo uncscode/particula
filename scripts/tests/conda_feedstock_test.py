@@ -6,6 +6,7 @@ import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 import tomllib
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -203,6 +204,36 @@ def test_workflow_triggers_cover_release_gate_inputs(runner):
         "contract": "${{ steps.version.outputs.changed }}",
         "build": "${{ steps.version.outputs.build }}",
     }
+
+
+def test_sparse_gate_can_classify_registered_inputs(tmp_path):
+    """Exercise the gate with only the files requested by Actions."""
+    workflow = yaml.safe_load(
+        (SCRIPTS.parent / ".github/workflows/conda-feedstock.yml").read_text()
+    )
+    checkout = workflow["jobs"]["version-change"]["steps"][0]["with"]
+    assert checkout["fetch-depth"] == 0
+    assert checkout["sparse-checkout-cone-mode"] is False
+    for pattern in checkout["sparse-checkout"].splitlines():
+        relative = pattern.removeprefix("/")
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SCRIPTS.parent / relative, target)
+    # No site packages or ambient PYTHONPATH can supply missing gate inputs.
+    result = subprocess.run(  # noqa: S603 - local release helper
+        [
+            sys.executable,
+            "-ES",
+            "-c",
+            "import conda_feedstock as gate; "
+            "print(gate.change_gates(['scripts/gpu_studies/cases.py']))",
+        ],
+        cwd=tmp_path / "scripts",
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert result.stdout.strip() == "(True, True)"
 
 
 @pytest.mark.parametrize("dispatch", [False, True])

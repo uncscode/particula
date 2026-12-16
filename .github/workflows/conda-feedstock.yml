@@ -50,7 +50,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Keep merge-base history, fetch file contents only as needed.
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /particula/__init__.py
+            /scripts/conda_feedstock.py
+            /scripts/run_release_tests.py
+            /website/examples.json
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:

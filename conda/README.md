@@ -11,12 +11,14 @@ profiles and separate GPU qualification keep their existing coverage.
 | Other initializer edits or unrelated files | None | None |
 | Manual dispatch | Strict external comparison | Build and run both full installed suites with Warp available for testing |
 
-The gate compares the PR head with its merge base. It sees both sides of a
-rename and evaluates the entire PR on each update. Study archives under
-`website/public/study-data/` trigger builds even before registration. Keep new
-inputs in the Flit sdist allowlist and the study registry. The local contract
-checks the Python minimum, base dependencies and console scripts against
-`pyproject.toml`, and checks both recipes' inputs and ordered commands.
+The gate checks out four files and keeps the commit history for a merge-base
+comparison. Git fetches older initializer contents on demand. The gate sees
+both sides of a rename and evaluates the entire PR on each update.
+Study archives under `website/public/study-data/` trigger builds even
+before registration. Keep new inputs in the Flit sdist allowlist and the
+study registry. The local contract checks the Python minimum, dependencies
+and launchers against `pyproject.toml`, plus both recipes' inputs and ordered
+commands.
 
 The targets are 1–2 minutes for contract checks and under 10 minutes end to
 end for a routine build. The 15-minute routine timeout allows for setup and
@@ -47,7 +49,9 @@ The tests account for liquid and vapor water separately, compare direct
 stepping and require exact agreement after a disk restart halfway through
 the 20-step calculation. All five cases must run and pass.
 
-For manual CI, select **Actions → conda-feedstock → Run workflow** and choose
+Before a release, run the full installed regressions on the candidate.
+Version PRs run only the focused Conda suite automatically. For manual CI,
+select **Actions → conda-feedstock → Run workflow** and choose
 a branch and `feedstock_ref` (external `main` or a candidate such as
 `refs/pull/54/head`). The build replaces only the staged recipe's test block
 with [full-test.yaml](full-test.yaml). It runs the installed package tests
@@ -103,9 +107,11 @@ mode**; manual dispatch selects a candidate PR ref and enforces **strict
 parity**. It reads recipe data only and executes no code,
 Jinja, build scripts, or test commands from that checkout. It saves both recipe
 files, their SHA-256 hashes, the external commit, and a JSON comparison report.
-Missing data and unsupported templates, selectors, or schemas in the checked
-mappings fail in both modes. Advisory mode emits a warning for differences
-between two supported contracts. The JSON report keeps
+Simple variable references in the build number and install command are
+ignored. Entry points must be literal. Missing data and unsupported
+templates, selectors, or schemas in the checked mappings fail in both modes.
+Advisory mode warns about differences between supported contracts. The JSON
+report keeps
 `passed=false` for drift; `mode` identifies the policy and `check_passed`
 records whether that policy passed. A green advisory job is not parity evidence.
 Input/requirement list ordering is ignored; command ordering is significant.
