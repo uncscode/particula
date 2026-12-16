@@ -127,13 +127,21 @@ the five summaries run alongside them. Compare the results on a docs-only
 PR, a code PR and a merge group. Confirm a failed matrix leg and a failed
 release plan block their summaries. Review the expanded coverage before
 changing the [Main CI ruleset](https://github.com/uncscode/particula/rules/2301095).
-Refresh older open PRs against a base containing these workflows and verify
-all five checks on each current head before switching requirements. Preserve
-the separate review rules and existing bypass policy.
 
-**Rollback.** Restore the six original required names in the table first.
-Verify that they report on open PRs and the merge queue before removing
-any summary jobs. Keep the original jobs available throughout the transition.
+Update older PR branches from `main` once it contains the new workflows.
+Use **Update branch** where available or push an updated branch. Re-running
+an old workflow uses its original commit. Verify all five summaries on each
+current PR head before switching requirements.
+
+When the switch is approved, select **GitHub Actions** as the required
+source for each new check, just as for the original six. Preserve the
+separate review rules and existing bypass policy.
+
+**Rollback.** First restore the six original checks listed above in the
+**Main — CI** ruleset, with GitHub Actions as their source. Verify that
+they report on open PRs and the merge queue before removing the summary
+requirements or jobs. Keep the original jobs available throughout the
+transition.
 
 ### 4. Coding Standards & Review Expectations
 
