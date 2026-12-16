@@ -29,7 +29,6 @@ def main() -> int:
             [
                 *SUPPORTED,
                 *RESERVED,
-                "artifacts",
                 "serve",
                 "drain",
                 "resolve",
@@ -47,9 +46,7 @@ def main() -> int:
     )
     parser.add_argument("--root", default=DEFAULT_ROOT)
     parser.add_argument(
-        "--target",
-        default="local",
-        help="local, worker, ssh, slurm, colab or shared-test (offline double)",
+        "--target", default="local", help="local, worker, ssh, slurm or colab"
     )
     parser.add_argument(
         "--profile", help="Worker, personal SSH, Slurm or Colab profile JSON"

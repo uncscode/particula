@@ -4918,14 +4918,6 @@
       "start_here": false
     },
     {
-      "source": "docs/guide/getting-started/shared-admission.md",
-      "title": "Test shared recipe admission offline",
-      "topic": "cpu",
-      "also": [],
-      "role": "Guide",
-      "start_here": false
-    },
-    {
       "source": "docs/guide/getting-started/slurm-compute.md",
       "title": "Submit a private Slurm job and recover its results",
       "topic": "cpu",

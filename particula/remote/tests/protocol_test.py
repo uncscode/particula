@@ -106,6 +106,16 @@ def test_cli_protocol(monkeypatch, capsys, client, script):
     assert responses == json.loads((FIXTURES / "responses.json").read_bytes())
 
 
+def test_retired_target_rejected_before_store_creation(client):
+    """Discovery must reject the retired target without falling back locally."""
+    reply = client.request("capabilities", target="shared-test")
+    assert not reply["ok"] and reply["error"]["code"] == "unsupported"
+    process = _cli(client.root, "capabilities", "--target", "shared-test")
+    assert process.returncode == 1
+    assert json.loads(process.stdout) == reply
+    assert not client.root.exists()
+
+
 def test_cli_error_protocol(client, script, monkeypatch):
     """Freeze error envelopes from real invocations, including a lost launch."""
     responses = {}
