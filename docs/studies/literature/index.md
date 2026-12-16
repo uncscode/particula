@@ -170,6 +170,9 @@ Two surfactants lower surface tension yet scarcely change droplet counts at a si
 
 <div class="study-figures">
 
+[![Ice falls between clouds over 14 minutes in the model. In the first minute the lidar peak descended 150 m and the simulated sphere descended 161 m.](../../images/wuhan-ice/toc.svg)\
+How much ice reached the lower cloud over Wuhan?](wuhan-ice/index.md)
+
 [![Ice masses of 0.84 and 4.60 times the emitted water predict the same observation. The modeled counts match in all 20 optical size bins.](../../images/braun-contrail-water/toc.svg)\
 More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?](braun-contrail-water/index.md)
 
@@ -295,6 +298,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 
 **Cloud droplets and precipitation**
 
+- [How much ice reached the lower cloud over Wuhan?](wuhan-ice/index.md)
 - [More ice crystals per unit of aircraft exhaust, but did their mass exceed the emitted water?](braun-contrail-water/index.md)
 - [In simulated cirrus, the cloud with less ice can still block more light](wagner-cirrus/index.md)
 - [Heavy soot in an Arctic cloud puts a ceiling on size-selective capture](arctic-soot-selection/index.md)

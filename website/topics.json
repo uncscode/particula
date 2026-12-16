@@ -8894,6 +8894,73 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/wuhan-ice/index.md",
+      "title": "How much ice reached the lower cloud over Wuhan?",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "wuhan-ice",
+        "runs": [
+          "wuhan-ice-descent"
+        ],
+        "companions": [
+          "docs/studies/literature/wuhan-ice/methods.md",
+          "docs/studies/literature/wuhan-ice/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/theory/properties/air-transport.md",
+            "fragment": "air-viscosity",
+            "label": "Relate settling speed to motion of the surrounding air"
+          },
+          {
+            "target": "docs/studies/literature/wagner-cirrus/cloud-physics.md",
+            "label": "Compare sublimation and settling in simulated cirrus"
+          }
+        ]
+      },
+      "tocFigure": "wuhan-ice/toc.svg",
+      "tocSource": "studies/wuhan-ice/toc.py"
+    },
+    {
+      "source": "docs/studies/literature/wuhan-ice/methods.md",
+      "title": "What the Wuhan lidar can tell us about falling ice",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wuhan-ice/data.md",
+      "title": "Reproduce the Wuhan ice study",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/wuhan-ice/descent.py",
+      "title": "Check the first minute of ice descent over Wuhan",
+      "topic": "transport",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/wagner-cirrus/index.md",
       "title": "In simulated cirrus, the cloud with less ice can still block more light",
       "topic": "parcels",
