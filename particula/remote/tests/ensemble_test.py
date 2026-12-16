@@ -279,10 +279,13 @@ def _cli(client, tmp_path, *args):
     return json.loads(result.stdout)["result"]
 
 
-def test_hundred_cases(request_worker, tmp_path, client):  # noqa: F811
-    """Recover from a lost response and retry one of 100 synthetic cases."""
+@pytest.mark.parametrize(
+    "count", [3, pytest.param(100, marks=pytest.mark.slow)]
+)
+def test_sweep_recovery(request_worker, tmp_path, client, count):  # noqa: F811
+    """Keep a pilot, a successful extension and one failed case to retry."""
     api = request_worker
-    path = _matrix(tmp_path, 100)
+    path = _matrix(tmp_path, count)
     pilot, extend = _pilot(api, path)
     root = client.root / "worker"
     mapping = root / "sweeps" / "water" / "cases.json"
@@ -300,7 +303,7 @@ def test_hundred_cases(request_worker, tmp_path, client):  # noqa: F811
         extend["plan_sha256"],
     )
     cases = _cli(client, tmp_path, "sweep", "--sweep-id", "water")["cases"]
-    assert len({c["case_id"] for c in cases}) == 100
+    assert len({c["case_id"] for c in cases}) == count
     assert cases == api("extend", **extend)["cases"]
     # Lose one generated recipe before its launch. Restore only for the
     # approved retry. The input shared by every case remains staged.
@@ -311,7 +314,9 @@ def test_hundred_cases(request_worker, tmp_path, client):  # noqa: F811
     source.unlink()
     api("drain")
     recovered = _cli(client, tmp_path, "sweep", "--sweep-id", "water")["cases"]
-    assert [c["state"] for c in recovered] == ["succeeded"] * 99 + ["failed"]
+    assert [c["state"] for c in recovered] == ["succeeded"] * (count - 1) + [
+        "failed"
+    ]
     assert api("extend", **extend)["cases"] == recovered
     source.write_bytes(saved)
     retry = dict(
@@ -326,9 +331,10 @@ def test_hundred_cases(request_worker, tmp_path, client):  # noqa: F811
     assert final[:-1] == recovered[:-1]
     assert final[-1]["state"] == "succeeded" and len(final[-1]["attempts"]) == 2
     assert mapping.read_bytes() == original
-    assert len(api("runs")["attempts"]) == 101
+    assert len(api("runs")["attempts"]) == count + 1
 
 
+@pytest.mark.slow
 def test_managed_gpu(request_worker, client, tmp_path, script, monkeypatch):  # noqa: F811
     """A fake ordinal lets real children exercise CPU overlap and GPU exclusivity."""
     api = request_worker

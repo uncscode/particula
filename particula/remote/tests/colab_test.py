@@ -334,7 +334,10 @@ def test_recipe(client, recipe, provider):
     assert np.max(abs(inventory / inventory[0] - 1)) < 3.3e-6
 
 
-@pytest.mark.parametrize("failure", ["runner_failed", "timeout"])
+@pytest.mark.parametrize(
+    "failure",
+    ["runner_failed", pytest.param("timeout", marks=pytest.mark.slow)],
+)
 def test_study_failure(client, script, provider, failure):
     """A foreground error or timeout has a separate completion record."""
     entry = script.parent / "files/scale.py"

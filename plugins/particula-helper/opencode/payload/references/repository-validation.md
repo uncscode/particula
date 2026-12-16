@@ -40,6 +40,13 @@ Check the module totals and the slowest distinct cases before moving files
 between jobs. The required `testing` checks aggregate results and combine
 Python 3.14 coverage without rerunning pytest.
 
+Routine remote CI exercises a three-case sweep (pilot, successful extension,
+failure and retry), queue eligibility and simulated deadlines. Run the
+100-case sweep, real process timeouts, lock contention and timed scheduling
+tests locally on Linux with `pytest particula/remote/tests -Werror -m slow`.
+Use `pytest particula/remote/tests -Werror` for both groups. The scheduling
+fixture uses a synthetic GPU identity and provides no CUDA evidence.
+
 For development, fix/format only intended files, inspect the diff, and rerun
 checks. `pyproject.toml` enables Ruff fixes by default, so use `--no-fix` during
 a read-only review. The former wrapper-specific prohibition on `-Werror` does

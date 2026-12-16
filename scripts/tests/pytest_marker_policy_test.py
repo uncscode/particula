@@ -315,6 +315,33 @@ def _collect_in_subprocess(
     return json.loads(report_path.read_text(encoding="utf-8"))
 
 
+def test_remote_smoke_and_local_stress_selection(tmp_path):
+    """Keep recovery and scheduling checks in CI without real-time stress."""
+    report = _collect_in_subprocess(
+        [Path("particula/remote/tests")], tmp_path / "remote.json"
+    )
+    assert report["exit_code"] == 0, report["reports"]
+    marks = {
+        item["nodeid"].split("/")[-1]: item["markers"]
+        for item in report["items"]
+    }
+    for node in (
+        "ensemble_test.py::test_sweep_recovery[3]",
+        "worker_queue_test.py::test_eligible",
+        "worker_test.py::test_deadline_poll[None]",
+        "colab_test.py::test_study_failure[runner_failed]",
+    ):
+        assert {"slow", "performance", "benchmark"}.isdisjoint(marks[node])
+    for node in (
+        "ensemble_test.py::test_sweep_recovery[100]",
+        "ensemble_test.py::test_managed_gpu",
+        "worker_test.py::test_launch_contention[exhaust-register]",
+        "local_test.py::test_script_shutdown_timeout",
+        "colab_test.py::test_study_failure[timeout]",
+    ):
+        assert "slow" in marks[node]
+
+
 @pytest.fixture(scope="module")
 def normal_collection(tmp_path_factory):
     """Collect original source paths with the required Warp runtime installed."""

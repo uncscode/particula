@@ -148,6 +148,7 @@ def _group_gone(pgid):
     return False
 
 
+@pytest.mark.slow
 def test_restart_cancel(request_worker, client, script):
     """Adopt one live process and cancel its group with partial logs."""
     api = request_worker
@@ -222,6 +223,7 @@ def test_deadline_poll(monkeypatch, tmp_path, status):
             assert observed.si_status == status
 
 
+@pytest.mark.slow
 def test_timeout(request_worker, client, script):
     """Restart after a claim with no process and enforce a hard wall time."""
     api = request_worker
@@ -239,6 +241,7 @@ def test_timeout(request_worker, client, script):
     )
 
 
+@pytest.mark.slow
 def test_orphan(request_worker, client, script):
     """A dead supervisor never proves exit of its live workload."""
     api = request_worker
@@ -966,6 +969,7 @@ def _check_completed_work(api, root, key, row, mode):
     assert api("logs", **key)["tail"].count("Scaled one value") == 1
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("phase", ["register", "group", "bind"])
 @pytest.mark.parametrize("mode", ["brief", "exhaust", "cancel"])
 def test_launch_contention(
@@ -1124,6 +1128,7 @@ def test_unregistered_evidence(
     assert "Scaled" not in api("logs", **key)["tail"]
 
 
+@pytest.mark.slow
 def test_cancel_unknown_resolution(request_worker, script, client):
     """A cancellation request alone cannot establish how an orphan stopped."""
     api = request_worker

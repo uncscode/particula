@@ -417,7 +417,9 @@ def _shutdown_job(script, source, *, walltime=60):
     "source",
     [
         "atexit.register(finish)\n",
-        "threading.Timer(0.2, finish).start()\n",
+        pytest.param(
+            "threading.Timer(0.2, finish).start()\n", marks=pytest.mark.slow
+        ),
         "Path('result.txt').write_text('initial')\natexit.register(finish)\n",
     ],
 )
@@ -481,6 +483,7 @@ def test_nonzero_exit_workspace_io(client, script, monkeypatch):
     assert _submit(client, script) == {**ref, "error": "unknown"}
 
 
+@pytest.mark.slow
 def test_script_shutdown_timeout(client, script, monkeypatch):
     """The timed process is the script itself, even while awaiting threads."""
     _shutdown_job(
@@ -511,7 +514,12 @@ def test_script_shutdown_timeout(client, script, monkeypatch):
 
 @pytest.mark.parametrize(
     "schedule",
-    ["atexit.register(finish)", "threading.Timer(0.2, finish).start()"],
+    [
+        "atexit.register(finish)",
+        pytest.param(
+            "threading.Timer(0.2, finish).start()", marks=pytest.mark.slow
+        ),
+    ],
 )
 def test_script_shutdown_main(client, script, schedule):
     """Late writers must see the script's main module and original arguments."""
