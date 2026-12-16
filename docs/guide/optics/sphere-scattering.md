@@ -55,10 +55,23 @@ cross = get_cross_sections(q, radius)
 particle_absorption_m2 = cross.absorption
 ```
 
-The efficiency result contains extinction, scattering, absorption, asymmetry
-`g`, radar-convention backscatter, radiation pressure and a scattering-validity
-mask. Radar backscatter is an area, not a differential area per steradian.
-Cross sections multiply the corresponding efficiencies by `pi*radius**2`.
+At 550 nm (element 30), the sphere absorbs light over an effective area
+of 2.329 × 10⁻¹⁴ m². To check `particle_absorption_m2[30]`, multiply
+the dimensionless absorption efficiency of 0.1853 by the projected area
+$\pi r^2$ of 1.257 × 10⁻¹³ m². Using the full surface area would make
+the absorbed power four times too large.
+
+Scattering accounts for most of the light removed from the beam here.
+Its cross section is 2.525 × 10⁻¹³ m². Adding absorption gives the
+extinction cross section of 2.758 × 10⁻¹³ m². Use this sum for
+[direct beam attenuation](population-extinction.md) and only the
+absorption term for [particle heating](optical-heating.md).
+
+The efficiency result also contains asymmetry `g`, radar-convention
+backscatter, radiation pressure and a scattering-validity mask. Multiplying
+the backscatter efficiency by the projected area gives a radar cross
+section in m². For a detector measuring light per steradian, use the
+differential cross sections below.
 
 Inputs follow NumPy broadcasting. For a spectrum for each particle, use
 `radius[:, None]` and `wavelength[None, :]`. Coefficients append an order axis;

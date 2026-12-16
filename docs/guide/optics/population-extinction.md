@@ -100,10 +100,27 @@ layer's coefficient by its explicit length and sums optical depth. It returns
 layer depth, total depth and `exp(-tau)`. Representative particle volume does
 not define a light path. Direct transmission describes the unscattered beam;
 it is not total flux transmission through a multiply scattering cloud.
-`get_mass_specific_opacity` additionally requires explicit mass density
-[kg/m³], returning m²/kg with a validity mask for zero-density cases.
 
 To include light scattered back into the radiation field, continue to [solar flux through a parcel or column](solar-flux.md).
+
+### Compare extinction per unit aerosol mass
+
+Pass the extinction coefficient in m⁻¹ and the aerosol mass concentration
+in kg/m³ of air to `get_mass_specific_opacity`. The function divides the
+coefficient by that concentration. The material density used
+to calculate a particle radius has the same units but refers to a cubic
+metre of the material itself.
+
+Suppose a humidified sample has extinction of 100 Mm⁻¹ (10⁻⁴ m⁻¹),
+20 µg/m³ of dry material and 5 µg/m³ of particle water. Using dry mass
+alone gives 10⁻⁴ / (20 × 10⁻⁹) = 5,000 m²/kg. Including water gives
+4,000 m²/kg. Both values describe the same humidified spectrum. Report
+which mass you used and the humidity at which you measured extinction.
+
+For a native population, sum the relevant columns of
+[`species_mass_density`](../data-model/construction.md#check-the-mass-of-a-mixture)
+in each box. Zero mass and zero extinction return zero with a false
+validity mask. Positive extinction with zero mass raises `ValueError`.
 
 ## Choose a statistical optical model
 
