@@ -12,6 +12,8 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from particula.recipes.tests.brownian_test import _direct, _initial
+from particula.remote.tests.shared_local_test import check_histogram
 from particula.remote.tests.admission_client_test import child_job
 from particula.remote.tests.conftest import recipe, spec  # noqa: F401
 
@@ -153,6 +155,7 @@ def test_installed_workflow(tmp_path, recipe):  # noqa: F811
     values.update({"$JOB": str(child), "$SUBMISSION": "child"})
     submit("analyze")
     _, histogram = verify("histogram.json")
+    check_histogram(histogram, *_direct(_initial(0.25)))
     assert histogram["parent_sha256"] == history["sha256"]
     assert 7e-5 < 1 - sum(histogram["number_density_m3"]) / 1e10 < 7.3e-5
     assert call("status")["receipt"]["checks"]["pinned_histogram"]

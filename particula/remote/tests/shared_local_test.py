@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from particula.execution.analysis_io import load_analysis
+from particula.recipes import run_simulation
 from particula.recipes.tests.brownian_test import _direct, _initial
 from particula.remote import _queue
 from particula.remote._admission import isolation, scheduler, storage
@@ -89,6 +90,21 @@ def test_independent_enclosure(monkeypatch):
         assert caught.value.code in {"timeout", "unavailable"}
         assert isolation.vacant(token)
     assert isolation.qualify()["tasks"] == 16
+
+
+def check_histogram(report, counts, masses):
+    """Integrate the direct final counts using spherical radii and box volume."""
+    assert report["time_row"] == 10 and report["time_s"] == 10
+    assert report["radius_edges_m"] == [0, 1e-7, 2e-5]
+    radii = np.cbrt(3 * masses[-1, 0, :, 0] / (4 * np.pi * 1000))
+    final = counts[-1, 0] / 0.25
+    expected = [
+        final[(radii >= 0) & (radii < 1e-7)].sum(),
+        final[(radii >= 1e-7) & (radii <= 2e-5)].sum(),
+    ]
+    np.testing.assert_allclose(
+        report["number_density_m3"], expected, rtol=1e-14, atol=0
+    )
 
 
 def test_science_and_grants(command, bundle):
@@ -178,6 +194,7 @@ def test_science_and_grants(command, bundle):
     target = _ref(analysis)
     (item,) = call(command, "outputs", "two", **target)["files"]
     report = json.loads(_download(command, target, item, "two"))
+    check_histogram(report, counts, masses)
     assert (
         report["time_s"] == 10 and report["parent_sha256"] == history["sha256"]
     )
@@ -301,17 +318,58 @@ def test_water_matrix(command, bundle, tmp_path):
     runs = call(command, "submit", **stage(command, bundle))["runs"]
     assert len({r["case"]["case_id"] for r in runs}) == 2
     assert scheduler.drain(command) == {"processed": 2, "uncertain": 0}
-    for run in runs:
+    gains = []
+    for run, diffusion in zip(runs, (2.5e-5, 2e-5), strict=True):
+        standalone = json.loads(raw.WATER)
+        standalone["processes"][0]["parameters"]["diffusion_coefficient"] = (
+            diffusion
+        )
+        recipe = json.dumps(standalone)
+        resolved = raw.resolve_simulation(recipe, aerosol=source)
+        assert run["case"]["scientific_sha256"] == resolved.sha256
+        expected = run_simulation(
+            recipe, aerosol=source, output=tmp_path / run["attempt"]
+        )
         ref = _ref(run)
         files = call(command, "outputs", **ref)["files"]
+        history = load_analysis(
+            io.BytesIO(_download(command, ref, files[0], "one"))
+        )
+        assert history.metadata == expected.metadata
+        arrays = history.arrays
+        for key, values in expected.arrays.items():
+            np.testing.assert_array_equal(arrays[key], values)
+        np.testing.assert_array_equal(arrays["time"], np.arange(5) * 0.0005)
+        np.testing.assert_array_equal(arrays["volume"], 0.25)
+        liquid = np.sum(
+            arrays["particle_population"][:, 0]
+            * arrays["particle_masses"][:, 0, :, 0],
+            axis=1,
+        )
+        vapor = arrays["gas_concentration"][:, 0, 1] * 0.25
+        gains.append(liquid[-1] - liquid[0])
+        assert np.all(np.diff(liquid) > 0) and np.all(np.diff(vapor) < 0)
+        np.testing.assert_allclose(
+            liquid - liquid[0], vapor[0] - vapor, rtol=1e-11, atol=0
+        )
+        total = liquid + vapor
+        np.testing.assert_allclose(total, total[0], rtol=1e-12, atol=0)
         summary = json.loads(_download(command, ref, files[1], "one"))
-        assert summary["scientific_sha256"] == run["case"]["scientific_sha256"]
+        assert summary["scientific_sha256"] == resolved.sha256
+        assert summary["observations"] == 5 and summary["final_time_s"] == 0.002
+        np.testing.assert_allclose(
+            [summary["initial_water_kg"], summary["final_water_kg"]],
+            total[[0, -1]],
+            rtol=1e-12,
+            atol=0,
+        )
         np.testing.assert_allclose(
             summary["final_water_kg"],
             summary["initial_water_kg"],
             rtol=1e-12,
             atol=0,
         )
+    assert gains[0] > gains[1] > 0
 
 
 def test_deadline_and_following_case(command, bundle, tmp_path):
