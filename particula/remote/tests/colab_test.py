@@ -685,25 +685,11 @@ def test_probe_target_filesystem(tmp_path, monkeypatch):
     assert observed == [content, target.parent] and not target.exists()
 
 
-@pytest.mark.parametrize(
-    "case, label",
-    [
-        ("complete", "ready"),
-        ("omitted", "pip_check"),
-        ("l4", "ready"),
-        ("old_warp", "extras"),
-        ("old_plot", "extras"),
-        ("rc_warp", "extras"),
-        ("dev_plot", "extras"),
-        ("missing_import", "extras"),
-    ],
-)
-def test_bootstrap_no_direct_dependency(tmp_path, case, label):
-    """Install only locked bytes and check L4 versions and imports offline."""
-    from particula.remote._colab_plan import BOOTSTRAP
-    from particula.remote._records import fingerprint, write
+@pytest.fixture
+def wheel(tmp_path):
+    """Build the same pure-Python wheels for pip and isolated version checks."""
 
-    def wheel(package, dependency="", version="1.0", module=None):
+    def build(package, dependency="", version="1.0", module=None):
         path = tmp_path / f"{package}-{version}-py3-none-any.whl"
         meta = f"{package}-{version}.dist-info/"
         with zipfile.ZipFile(path, "w") as archive:
@@ -719,6 +705,25 @@ def test_bootstrap_no_direct_dependency(tmp_path, case, label):
             archive.writestr((module or package) + ".py", "")
         return path
 
+    return build
+
+
+@pytest.mark.parametrize(
+    "case, label",
+    [
+        ("complete", "ready"),
+        ("omitted", "pip_check"),
+        ("l4", "ready"),
+        # Successful imports alone must not satisfy the installer.
+        ("rc_warp", "extras"),
+        ("missing_import", "extras"),
+    ],
+)
+def test_bootstrap_no_direct_dependency(tmp_path, wheel, case, label):
+    """Install only locked bytes and check L4 versions and imports offline."""
+    from particula.remote._colab_plan import BOOTSTRAP
+    from particula.remote._records import fingerprint, write
+
     other = wheel("unlisted")
     locked = wheel("locked", f"Requires-Dist: unlisted @ {other.as_uri()}")
     request = tmp_path / "request.json"
@@ -728,17 +733,10 @@ def test_bootstrap_no_direct_dependency(tmp_path, case, label):
         wheels += [
             wheel(
                 "warp_lang",
-                version={"old_warp": "1.10.0", "rc_warp": "1.11.0rc1"}.get(
-                    case, "1.11.0"
-                ),
+                version="1.11.0rc1" if case == "rc_warp" else "1.11.0",
                 module=None if case == "missing_import" else "warp",
             ),
-            wheel(
-                "matplotlib",
-                version={"old_plot": "3.7.0", "dev_plot": "3.8.0.dev1"}.get(
-                    case, "3.8.0"
-                ),
-            ),
+            wheel("matplotlib", version="3.8.0"),
         ]
     write(
         request,
@@ -765,6 +763,46 @@ def test_bootstrap_no_direct_dependency(tmp_path, case, label):
     assert bool(list((tmp_path / "env").rglob("unlisted.py"))) == (
         case != "omitted"
     )
+
+
+@pytest.mark.parametrize(
+    "warp, plot, error",
+    [
+        pytest.param("1.10.0", "3.8.0", "Unsupported", id="old_warp"),
+        pytest.param("1.11.0", "3.7.0", "Unsupported", id="old_plot"),
+        pytest.param("1.11.0", "3.8.0.dev1", "Expected stable", id="dev_plot"),
+        pytest.param("1.11.0", "3.10.0", None, id="two_digit_minor"),
+    ],
+)
+def test_bootstrap_extras(tmp_path, wheel, warp, plot, error):
+    """Check installed versions independently of pip and import failures."""
+    from particula.remote._colab_bootstrap import _VALIDATE_EXTRAS
+
+    # These pure-Python wheels already have the installed layout. Keep real
+    # imports and metadata discovery without bootstrapping pip for every pin.
+    env = tmp_path / "env"
+    venv.EnvBuilder(symlinks=True, with_pip=False).create(env)
+    packages = next((env / "lib").glob("*/site-packages"))
+    for path in (
+        wheel("warp_lang", version=warp, module="warp"),
+        wheel("matplotlib", version=plot),
+    ):
+        with zipfile.ZipFile(path) as archive:
+            archive.extractall(packages)
+
+    result = subprocess.run(  # noqa: S603
+        [env / "bin/python", "-I", "-c", _VALIDATE_EXTRAS],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if error is None:
+        assert result.returncode == 0, result.stderr
+    else:
+        assert result.returncode == 1
+        assert result.stderr.strip().endswith(
+            f"ValueError: {error} optional dependency"
+        )
 
 
 def test_expired_submit(client, script, provider):
