@@ -1,11 +1,55 @@
 """Post-freeze checks on saved development evidence, without resampling."""
 
+import re
 from collections import Counter
 from math import isfinite
+from pathlib import Path
 
 import numpy as np
 from scripts.super_droplet_study import development as dev
 from scripts.super_droplet_study import reference as ref
+
+
+def verify_inventories():
+    """Check the generated binary64 inputs against the frozen protocol."""
+    protocol = Path(
+        "docs/studies/validation/coagulation/native-sampling/"
+        "super-droplet-protocol.md"
+    )
+    expected = re.findall(
+        r"^\| (\d+) \| `([0-9a-f]{64})` \|$", protocol.read_text(), re.M
+    )
+    if [int(n) for n, _ in expected] != [512, 2048, 4096]:
+        raise ValueError("missing frozen inventory hashes")
+    for n, digest in expected:
+        if dev.inventory(dev.initial(int(n))) != digest:
+            raise ValueError(f"inventory mismatch for {n} records")
+
+
+def _match(name, actual, expected):
+    """Allow only binary64 reduction noise, without shape broadcasting."""
+    values = np.asarray(actual)
+    if (
+        values.dtype.kind not in "fiu"
+        or values.shape != np.shape(expected)
+        or not np.isfinite(values).all()
+        or not np.allclose(values, expected, rtol=2e-13, atol=2e-14)
+    ):
+        raise ValueError(f"inconsistent {name}")
+
+
+def _bins(values):
+    bins = np.asarray(values)
+    if (
+        bins.shape != (4, 9)
+        or bins.dtype.kind not in "fiu"
+        or not np.isfinite(bins).all()
+        or (bins < 0).any()
+        or not (bins.sum(axis=1) > 0).all()
+        or abs(bins[2].sum() - 1) > 2e-12
+    ):
+        raise ValueError("invalid trajectory bins")
+    return bins
 
 
 def _design(row):
@@ -24,7 +68,12 @@ def _blocks(cells, rows):
     blocks = {key: {} for key in expected}
     for row in rows:
         key, seed = _design(row), row["seed"]
-        if key not in expected or seed not in dev.SEEDS or seed in blocks[key]:
+        if (
+            key not in expected
+            or type(seed) is not int
+            or seed not in dev.SEEDS
+            or seed in blocks[key]
+        ):
             raise ValueError("unexpected design or duplicate/invalid seed")
         blocks[key][seed] = row
     if any(len(block) != len(dev.SEEDS) for block in blocks.values()):
@@ -32,32 +81,74 @@ def _blocks(cells, rows):
     return indexed, blocks
 
 
+def _failure(row, steps):
+    """A post-collection check uniquely counts the failing pass as done."""
+    done = row["done"]
+    if type(done) is not int or not 0 <= done <= steps:
+        raise ValueError("invalid pass count")
+    if "failure" not in row:
+        if done != steps:
+            raise ValueError("incomplete trajectory")
+        return None
+    reason = row["failure"]
+    postcheck = reason == "inventory or deficit"
+    if (
+        not isinstance(reason, str)
+        or not reason.split(", maximum h")[0].strip()
+        or "bins" in row
+        or (done == steps and not postcheck)
+        or (done == 0 and postcheck)
+    ):
+        raise ValueError("invalid failure position or payload")
+    return reason.split(", maximum h")[0]
+
+
 def _samples(cell, block, reference):
-    """Recover endpoint columns only for detecting unsupported constants."""
+    """Check reported work and recover complete columns in seed order."""
     rows = [block[seed] for seed in dev.SEEDS]
     failures = Counter()
+    complete = []
     for row in rows:
-        if "failure" in row:
-            if not 0 <= row["done"] < cell["steps"]:
-                raise ValueError("invalid failure position")
-            failures[row["failure"].split(", maximum h")[0]] += 1
-        elif row["done"] != cell["steps"]:
-            raise ValueError("incomplete trajectory")
+        if reason := _failure(row, cell["steps"]):
+            failures[reason] += 1
+        else:
+            complete.append(_bins(row["bins"]))
+            if not 1 <= row["effective"] <= cell["slots"]:
+                raise ValueError("invalid effective sample size")
+            if not 0 <= row["omitted"] <= 1:
+                raise ValueError("invalid omitted share")
+        if not 0 <= row["max_bound"] <= cell["ceiling"]:
+            raise ValueError("invalid admission bound")
+        if not 0 <= row["peak_drift"] < float("inf"):
+            raise ValueError("invalid peak drift")
     if dict(failures) != cell["failures"] or cell["passes"] != sum(
         row["done"] for row in rows
     ):
         raise ValueError("inconsistent rejection or pass count")
+    _match("max_bound", cell["max_bound"], max(r["max_bound"] for r in rows))
+    _match("drift", cell["drift"], max(r["peak_drift"] for r in rows))
     if failures:
-        if "absolute" in cell or "time" in cell:
+        if cell.keys() & {
+            "absolute",
+            "time",
+            "mean_bins",
+            "omitted",
+            "min_effective",
+        }:
             raise ValueError("survivor statistics on rejected cohort")
         return None
-    return np.stack(
-        [ref.errors(np.asarray(row["bins"]), reference) for row in rows]
+    _match("omitted", cell["omitted"], np.mean([r["omitted"] for r in rows]))
+    _match("mean_bins", cell["mean_bins"], np.mean(complete, axis=0))
+    _match(
+        "min_effective",
+        cell["min_effective"],
+        min(r["effective"] for r in rows),
     )
+    return np.stack([ref.errors(bins, reference) for bins in complete])
 
 
 def _band(cell, name, samples, critical):
-    """Validate archived bands without estimating new means or intervals."""
+    """Check paired means and standard errors with the stored multiplier."""
     if name not in cell:
         raise ValueError(f"missing {name} band")
     # Even an exactly repeated float can differ from its computed mean.
@@ -75,6 +166,10 @@ def _band(cell, name, samples, critical):
         or (se <= 0).any()
     ):
         raise ValueError(f"invalid {name} endpoints")
+    _match(f"{name} mean", mean, samples.mean(axis=0))
+    _match(
+        f"{name} SE", se, samples.std(axis=0, ddof=1) / np.sqrt(len(samples))
+    )
     if not isfinite(band["worst"]) or band["worst"] != np.max(
         np.abs(mean) + critical * se
     ):
@@ -82,18 +177,32 @@ def _band(cell, name, samples, critical):
     return band["worst"] <= 1
 
 
+def _check_multiplier(critical, samples):
+    """The frozen estimator returns None only when no cohort completed."""
+    if all(values is None for values in samples.values()):
+        if critical is not None:
+            raise ValueError("unexpected confidence multiplier")
+    elif (
+        type(critical) not in (float, int)
+        or not isfinite(critical)
+        or critical <= 0
+    ):
+        raise ValueError("invalid confidence multiplier")
+
+
 def audit(report, rows):
     """Check the full grid and reported decision before table publication."""
     cells, blocks = _blocks(report["cells"], rows)
+    for law, target in ref.TARGETS.items():
+        _match("reference", report["reference"][law], ref.verify(law, target))
     critical = report["critical"]
-    if not isfinite(critical) or critical <= 0:
-        raise ValueError("invalid confidence multiplier")
     samples = {
         key: _samples(
             cell, blocks[key], np.asarray(report["reference"][key[0]])
         )
         for key, cell in cells.items()
     }
+    _check_multiplier(critical, samples)
     survivors = set(dev.CEILINGS)
     for key, cell in cells.items():
         law, slots, ceiling, steps = key
@@ -112,5 +221,11 @@ def audit(report, rows):
             raise ValueError("unexpected time band")
         if slots == dev.SLOTS and (not passed or target is None):
             survivors.discard(ceiling)
-    if report["selected"] != max(survivors, default=None):
+    if isinstance(report["selected"], bool) or report["selected"] != max(
+        survivors, default=None
+    ):
         raise ValueError("reported selection disagrees with complete evidence")
+
+
+if __name__ == "__main__":
+    verify_inventories()

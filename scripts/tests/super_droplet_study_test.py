@@ -16,7 +16,7 @@ from particula.particles.particle_data_initialization import (
 from scripts.super_droplet_study import development as dev
 from scripts.super_droplet_study import pairing, protocol
 from scripts.super_droplet_study import reference as ref
-from scripts.super_droplet_study.audit import audit
+from scripts.super_droplet_study.audit import audit, verify_inventories
 from scripts.super_droplet_study.table import write_table
 
 
@@ -34,6 +34,23 @@ def test_continuum_and_overflow(law):
     assert abs(ref.errors(truncated, actual)[2]) > 1
     assert (
         abs(ref.errors(ref.spectrum(law, 2 * ref.TARGETS[law]), actual)[0]) > 1
+    )
+
+
+def test_observer_retains_overflow():
+    """Keep all four moments from three members above the last finite edge."""
+    box = create_resolved_particle_data(
+        masses=np.array([1.0, 27.0]) * (1000 * ref.X0),
+        density=1000,
+        population=[5, 3],
+        volume=1,
+        charge=0,
+    )
+    np.testing.assert_allclose(
+        dev.observe(box)[:, -1] * ref.N0,
+        [3, 27, 81, 2187],
+        rtol=2e-15,
+        atol=0,
     )
 
 
@@ -106,9 +123,6 @@ def test_frozen_loss_and_hidden_pairs(law):
             )
             _expanded(result.particle, law)
     assert np.mean(losses) == pytest.approx(expected, rel=1e-14, abs=0)
-    assert np.mean(losses) * 2 / 3 != pytest.approx(
-        expected
-    )  # even-n correction
     assert dev.omitted(law, np.array([7]), np.array([1])) == 1
     assert dev.omitted(law, np.array([1]), np.array([1])) is None
 
@@ -196,15 +210,18 @@ def test_reserved_design_limits():
         protocol.sample_size(4.01)
 
 
-def _band(mean=0.0):
-    return {"mean": [mean] * 20, "se": [0.125] * 20, "worst": abs(mean) + 0.25}
+def _band(samples):
+    mean = samples.mean(axis=0)
+    se = samples.std(axis=0, ddof=1) / np.sqrt(len(samples))
+    return dict(mean=mean, se=se, worst=float(np.max(abs(mean) + 2 * se)))
 
 
-@pytest.fixture
-def evidence():
-    """Build a complete artificial grid with nonconstant paired columns."""
+def _evidence(offsets):
+    """Vary all endpoint columns without drawing tickets or resampling."""
     cells, rows = [], []
-    for law, slots, ceiling, steps in dev.designs():
+    references = {law: ref.verify(law, t) for law, t in ref.TARGETS.items()}
+    blocks = {}
+    for index, (law, slots, ceiling, steps) in enumerate(dev.designs()):
         design = dict(
             law=law,
             slots=slots,
@@ -212,56 +229,167 @@ def evidence():
             steps=steps,
             h=ref.TARGETS[law] / ref.CLOCK / steps,
         )
-        cell = dict(
-            **design,
-            passes=steps * len(dev.SEEDS),
-            failures={},
-            max_bound=ceiling,
-            omitted=0.0,
-            absolute=_band(),
+        reference = references[law]
+        bins = np.repeat(reference[None], len(dev.SEEDS), axis=0)
+        noise = np.linspace(-1, 1, len(dev.SEEDS)) * steps / 1e6
+        bins[:, :, 0] += noise[:, None]
+        bins[:, 2, -1] -= noise
+        bins[:, 0] *= 1 + offsets.get(index, 0) / 100
+        samples = np.stack([ref.errors(b, reference) for b in bins])
+        blocks[law, slots, ceiling, steps] = samples
+        cells.append(
+            dict(
+                **design,
+                passes=steps * len(dev.SEEDS),
+                failures={},
+                max_bound=ceiling,
+                omitted=0.01,
+                absolute=_band(samples),
+                mean_bins=bins.mean(axis=0),
+                min_effective=slots,
+                drift=0,
+            )
         )
-        if (
-            slots == dev.SLOTS
-            and (law, slots, ceiling, steps * 2) in dev.designs()
-        ):
-            cell["time"] = _band()
-        cells.append(cell)
-        for i, seed in enumerate(dev.SEEDS):
-            bins = np.ones((4, 9))
-            bins[:, 0] += (i + 1) * steps / 1e6
-            rows.append(dict(**design, seed=seed, done=steps, bins=bins))
+        for seed, b in zip(dev.SEEDS, bins, strict=True):
+            rows.append(
+                dict(
+                    **design,
+                    seed=seed,
+                    done=steps,
+                    bins=b,
+                    peak_drift=0,
+                    max_bound=ceiling,
+                    omitted=0.01,
+                    effective=slots,
+                )
+            )
+    for cell, (key, samples) in zip(cells, blocks.items(), strict=True):
+        finest = max(k for k in blocks if k[:3] == key[:3])
+        if key != finest:
+            cell["time"] = _band(samples - blocks[finest])
     return dict(
-        cells=cells,
-        critical=2.0,
-        selected=1.0,
-        reference={law: np.ones((4, 9)) for law in ref.TARGETS},
+        cells=cells, critical=2.0, selected=1.0, reference=references
     ), rows
 
 
+@pytest.fixture
+def evidence():
+    """A passing synthetic archive, complete down to individual seeds."""
+    return _evidence({})
+
+
 def test_complete_decision(evidence):
-    """Audit selection with all contrasts, a failing band and a rejection."""
+    """Check the largest passing ceiling and the case with no survivor."""
     report, rows = evidence
-    cells = report["cells"]
-    assert sum("time" in c for c in cells) == 24
+    assert sum("time" in c for c in report["cells"]) == 24
     audit(report, reversed(rows))
-    cells[12]["time"] = _band(-1)
+    # Each absolute band passes, but their paired difference is 1.5%.
+    report, rows = _evidence({12: 0.75, 15: -0.75})
     with pytest.raises(ValueError, match="selection"):
         audit(report, rows)
     report["selected"] = 0.5
     audit(report, rows)
-    # Losing a single trajectory at the finest level removes that ceiling.
-    cells[11].pop("absolute")
-    cells[11].update(failures={"work cap": 1}, passes=cells[11]["passes"] - 1)
-    for cell in cells[8:11]:
-        cell.pop("time")
-    failed = rows[11 * len(dev.SEEDS)]
-    failed.update(failure="work cap", done=failed["done"] - 1)
-    report["selected"] = 0.25
-    audit(report, rows)
-    cells[4]["absolute"] = _band(1)
-    cells[0]["time"] = _band(1)
+    report, rows = _evidence({i: 1.25 for i in (0, 4, 8, 12)})
     report["selected"] = None
     audit(report, rows)
+
+
+def test_final_pass_rejection(evidence):
+    """Only the inventory check can fail after the final pass is counted."""
+    report, rows = evidence
+    cell = report["cells"][15]
+    failed = rows[15 * len(dev.SEEDS)]
+    failed["failure"] = "inventory or deficit"
+    failed.pop("bins")
+    cell["failures"] = {"inventory or deficit": 1}
+    for name in ("mean_bins", "min_effective", "omitted", "absolute"):
+        cell.pop(name)
+    for other in report["cells"][12:15]:
+        other.pop("time")
+    with pytest.raises(ValueError, match="selection"):
+        audit(report, rows)
+    report["selected"] = 0.5
+    output = StringIO()
+    write_table(report, rows, output)
+    fields = output.getvalue().splitlines()[16].split(",")
+    assert fields[6] == "1" and fields[8:] == [""] * 9
+    cell["max_bound"] = 0.5
+    with pytest.raises(ValueError, match="max_bound"):
+        audit(report, rows)
+    cell["max_bound"] = 1.0
+    failed["failure"] = "work cap"
+    cell["failures"] = {"work cap": 1}
+    with pytest.raises(ValueError, match="failure position"):
+        audit(report, rows)
+
+
+def test_copied_seed_bins(evidence):
+    """Duplicated spectra invalidate a cohort even with unique seed IDs."""
+    report, rows = evidence
+    assert [r["seed"] for r in rows[:2]] == [121600, 121601]
+    rows[0]["bins"] = rows[1]["bins"].copy()
+    with pytest.raises(ValueError, match="mean_bins"):
+        audit(report, rows)
+    # Updating the bin summary alone must still leave the stale band invalid.
+    report["cells"][0]["mean_bins"] = np.mean(
+        [r["bins"] for r in rows[: len(dev.SEEDS)]], axis=0
+    )
+    with pytest.raises(ValueError, match="absolute mean"):
+        audit(report, rows)
+
+
+def test_mispaired_rows(evidence):
+    """Swapping two outcomes keeps marginal bands but changes paired SEs."""
+    report, rows = evidence
+    rows[0]["bins"], rows[1]["bins"] = rows[1]["bins"], rows[0]["bins"]
+    with pytest.raises(ValueError, match="time SE"):
+        audit(report, rows)
+
+
+@pytest.mark.parametrize("name", ["absolute", "time"])
+@pytest.mark.parametrize("field", ["mean", "se"])
+def test_stale_interval(evidence, name, field):
+    """Rewriting the worst endpoint cannot hide a stale mean or SE."""
+    report, rows = evidence
+    band = report["cells"][0][name]
+    band[field][0] += 0.01
+    band["worst"] = float(np.max(abs(band["mean"]) + 2 * band["se"]))
+    with pytest.raises(ValueError, match=f"inconsistent {name}"):
+        audit(report, rows)
+
+
+@pytest.mark.parametrize("field", ["omitted", "max_bound", "reference"])
+def test_stale_diagnostics(evidence, field):
+    """Compare the table diagnostics and both independent reference inputs."""
+    report, rows = evidence
+    if field == "reference":
+        report["reference"]["golovin"][2, -1] += 0.01
+    else:
+        report["cells"][0][field] /= 2
+    with pytest.raises(ValueError, match=field):
+        audit(report, rows)
+
+
+@pytest.mark.parametrize(
+    "field", ["peak_drift", "effective", "omitted", "max_bound"]
+)
+def test_nonfinite_diagnostic(evidence, field):
+    """A minimum or maximum over seeds can conceal a nonfinite value."""
+    report, rows = evidence
+    rows[1][field] = float("nan")
+    with pytest.raises(ValueError, match="invalid"):
+        audit(report, rows)
+
+
+@pytest.mark.parametrize(
+    "bad", [np.zeros((4, 8)), np.full((4, 9), np.nan), -np.ones((4, 9))]
+)
+def test_malformed_bins(evidence, bad):
+    """Malformed trajectory spectra cannot participate in a decision."""
+    report, rows = evidence
+    rows[0]["bins"] = bad
+    with pytest.raises(ValueError, match="trajectory bins"):
+        audit(report, rows)
 
 
 @pytest.mark.parametrize("name", ["absolute", "time"])
@@ -285,7 +413,7 @@ def test_inconsistent_evidence(evidence, fault):
     elif fault == "se":
         cell["time"]["se"][2] = float("nan")
     elif fault == "unexpected":
-        report["cells"][3]["time"] = _band()
+        report["cells"][3]["time"] = cell["absolute"]
     else:
         rows[0]["done"] -= 1
     with pytest.raises(ValueError):
@@ -313,6 +441,8 @@ def test_constant_columns(evidence, name, monkeypatch):
         monkeypatch.setattr(ref, "errors", lambda *_: np.full(20, 0.1))
     else:
         # Pair the first level with its finest copy, giving exact zero.
+        for field in ("mean_bins", "absolute"):
+            report["cells"][0][field] = report["cells"][3][field]
         for i in range(len(dev.SEEDS)):
             rows[i]["bins"] = rows[3 * len(dev.SEEDS) + i]["bins"]
     with pytest.raises(ValueError, match=f"constant {name}"):
@@ -347,10 +477,27 @@ def test_pairing_coordinates(phase):
         pairing.coordinates(phase, cell, 32 if phase == "pilot" else 1024)
 
 
+def test_inventory_mismatch(monkeypatch):
+    """A change in the initialized arrays stops replay before collisions."""
+    monkeypatch.setattr(dev, "inventory", lambda _: "0" * 64)
+    with pytest.raises(ValueError, match="inventory mismatch for 512"):
+        verify_inventories()
+
+
+REPLAY_STAGES = [
+    "manifest",
+    "inputs",
+    "runtime",
+    "pytest",
+    "inventories",
+    "worker",
+    "audit",
+    "diff",
+]
+
+
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux replay")
-@pytest.mark.parametrize(
-    "stop", ["manifest", "inputs", "pytest", "worker", "audit", "diff"]
-)
+@pytest.mark.parametrize("stop", REPLAY_STAGES)
 def test_replay_stops_at_failure(tmp_path, stop):
     """Run the published subshell with no interpreter or study on PATH."""
     page = (
@@ -375,10 +522,16 @@ sha256sum() {
     record inputs
   fi
 }
+git() {
+  [[ "$1" = diff && "$2" = --exit-code && "$3" = 83c5b5898062ad429fc71856d9c76a292b0f751b ]] || return 8
+  record runtime
+}
 python() {
   if [[ "$2" = pytest ]]; then
     [[ "$*" == *--no-cov* ]] || return 3
     record pytest
+  elif [[ "$3" = scripts.super_droplet_study.audit ]]; then
+    record inventories
   else
     [[ "$2" = scripts.super_droplet_study.table && "$3" = "$out/results.json" ]] || return 4
     record audit
@@ -399,7 +552,42 @@ diff() { record diff; }
         check=False,
     )
     assert result.returncode == 42
-    stages = ["manifest", "inputs", "pytest", "worker", "audit", "diff"]
-    assert (tmp_path / "calls").read_text().splitlines() == stages[
-        : stages.index(stop) + 1
+    assert (tmp_path / "calls").read_text().splitlines() == REPLAY_STAGES[
+        : REPLAY_STAGES.index(stop) + 1
     ]
+
+
+def test_all_rejected_table(evidence):
+    """No confidence multiplier exists if every cohort was rejected."""
+    report, rows = evidence
+    report["critical"] = None
+    with pytest.raises(ValueError, match="confidence multiplier"):
+        audit(report, rows)
+    report["selected"] = None
+    for cell in report["cells"]:
+        cell.update(
+            failures={"work cap": len(dev.SEEDS)}, passes=0, max_bound=0.0
+        )
+        for name in (
+            "absolute",
+            "time",
+            "omitted",
+            "mean_bins",
+            "min_effective",
+        ):
+            cell.pop(name, None)
+    for row in rows:
+        row.update(failure="work cap", done=0, max_bound=0.0)
+        row.pop("bins")
+        row.pop("omitted", None)
+    output = StringIO()
+    write_table(report, rows, output)
+    rejected = output.getvalue().splitlines()[1:]
+    assert len(rejected) == 36
+    for line in rejected:
+        fields = line.split(",")
+        assert int(fields[6]) == len(dev.SEEDS)
+        assert fields[8:] == [""] * 9
+    report["critical"] = 1.0
+    with pytest.raises(ValueError, match="confidence multiplier"):
+        audit(report, rows)
