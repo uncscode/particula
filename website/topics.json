@@ -9190,6 +9190,77 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/rosati-salt/chloride_budget.py",
+      "title": "Check the chloride budget at fixed sodium",
+      "topic": "activity-kappa",
+      "also": ["chambers"],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/rosati-salt/index.md",
+      "title": "Aged salt takes up less water than the modeled OH reaction predicts",
+      "topic": "activity-kappa",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "rosati-salt",
+        "runs": [
+          "rosati-chloride-budget"
+        ],
+        "companions": [
+          "docs/studies/literature/rosati-salt/methods.md",
+          "docs/studies/literature/rosati-salt/chlorine.md",
+          "docs/studies/literature/rosati-salt/replay.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/activity/aiomfac.md",
+            "label": "Calculate water activity in electrolyte mixtures"
+          },
+          {
+            "target": "docs/theory/thermodynamics/kappa-kohler-activation.md",
+            "label": "Relate hygroscopic growth to cloud activation"
+          }
+        ]
+      },
+      "tocFigure": "rosati-salt/toc.svg",
+      "tocSource": "docs/studies/literature/rosati-salt/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/rosati-salt/methods.md",
+      "title": "How particle size and reaction rates constrain salt aging",
+      "topic": "activity-kappa",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/rosati-salt/chlorine.md",
+      "title": "Could chlorine escape explain the decline in salt particle growth?",
+      "topic": "activity-kappa",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/rosati-salt/replay.md",
+      "title": "Data and reproduction for the Rosati salt analysis",
+      "topic": "activity-kappa",
+      "also": [
+        "chambers"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/puijo-activation/index.md",
       "title": "Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo",
       "topic": "activity-kappa",

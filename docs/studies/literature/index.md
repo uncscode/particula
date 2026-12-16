@@ -113,6 +113,9 @@ What does the supersaturation needed to activate a particle reveal about its com
 
 <div class="study-figures">
 
+[![At 80% humidity, aged NaCl reached 71 nm versus 88 nm predicted by the OH reaction. The bicarbonate fit requires 30.6 chlorides lost per 100 sodium ions. The reaction supplies 0.28.](../../images/rosati-salt/toc.svg)\
+Aged salt takes up less water than the modeled OH reaction predicts](rosati-salt/index.md)
+
 [![At 70% organic volume on ammonium sulfate, measured activation-derived κ falls from C2 to C7 and rises at C8. Both model curves continue downward.](../../images/xiong-coated-salt/toc.svg)\
 One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
 
@@ -276,6 +279,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
 - **Humidified aerosol and sunlight**
   - [At the same snow albedo, directional reflection reduced modeled Arctic aerosol cooling](titos-snow/index.md)
 - **Activation thresholds and hygroscopicity**
+  - [Aged salt takes up less water than the modeled OH reaction predicts](rosati-salt/index.md)
   - [One more carbon reverses the cloud activation trend in coated sulfate](xiong-coated-salt/index.md)
   - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
   - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)

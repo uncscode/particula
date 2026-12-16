@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Aged salt takes up less water than the modeled OH reaction predicts</title>
+  <desc id="desc">Near three hours after UV onset, particles selected at 50 nm dry reached 71 nm at 80% relative humidity. The modeled hydroxyl radical reaction predicts 88 nm. The bicarbonate fit needs 30.6 chlorides removed per 100 sodium ions after UV onset. The OH model removes 0.28 at the estimated exposure. Both losses are calculations.</desc>
+  <rect width="300" height="300" fill="#FBF2E3"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#243E43">
+    <g transform="translate(260 16)"><svg width="22.5" height="17.1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.93 37.11" fill="#115f5a">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</svg></g>
+    <text x="17" y="29" font-size="18" font-weight="bold">50 nm dry NaCl</text>
+    <text x="17" y="49" font-size="14">Wet diameter at 80% RH</text>
+    <!-- Same diameter scale for both droplets. Late Fig. 6a points and the
+         evaluated surface reaction at the same times in kinetic_traces.csv. -->
+    <g transform="translate(77 103)">
+      <circle r="34.25" fill="#CAD9D2" stroke="#243E43" stroke-width="2.5"/>
+      <path d="M-24 -13 A27 27 0 0 1 -6 -26" fill="none" stroke="#FBF2E3" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-17 21 Q4 36 23 14" fill="none" stroke="#617679" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(222 103)">
+      <circle r="44" fill="#135963"/>
+      <path d="M-31 -17 A35 35 0 0 1 -8 -34" fill="none" stroke="#FBF2E3" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-24 27 Q5 48 31 18" fill="none" stroke="#CAD9D2" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <g text-anchor="middle" font-weight="bold">
+      <text x="77" y="109" font-size="16">71 nm</text>
+      <text x="222" y="109" font-size="16" fill="#FBF2E3">88 nm</text>
+      <text x="77" y="166" font-size="14">Measured</text>
+      <text x="222" y="166" font-size="14" fill="#135963">OH model</text>
+    </g>
+    <path d="M17 179H283" stroke="#617679" stroke-width="1"/>
+    <text x="17" y="201" font-size="15" font-weight="bold">Cl⁻ lost per 100 Na⁺ in 3 h</text>
+    <!-- endpoint/parents.csv, expanded salt at initial saturation.
+         Common zero and 8.5 units per chloride for both bars. -->
+    <text x="17" y="224" font-size="14">Bicarbonate fit needs</text>
+    <text x="282" y="224" text-anchor="end" font-size="17" font-weight="bold" fill="#A44D21">30.6</text>
+    <rect x="17" y="230" width="260.1" height="11" fill="#A44D21"/>
+    <text x="17" y="263" font-size="14">OH model removes</text>
+    <text x="282" y="263" text-anchor="end" font-size="17" font-weight="bold" fill="#135963">0.28</text>
+    <path d="M17 280H277.1" stroke="#617679" stroke-width="0.85"/>
+    <rect x="17" y="269" width="2.38" height="11" fill="#135963"/>
+  </g>
+</svg>
