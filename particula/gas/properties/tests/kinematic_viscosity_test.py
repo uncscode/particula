@@ -24,13 +24,12 @@ def test_kinematic_viscosity_via_system_state():
     """Test kinematic viscosity calculation via system state."""
     temperature = 300  # K
     fluid_density = 1.2  # kg/m^3
-    expected_kinematic_viscosity = get_kinematic_viscosity_via_system_state(
+    # Sutherland's law for air, with the reference viscosity in Pa s.
+    mu = 1.716e-5 * (300 / 273.15) ** 1.5 * (273.15 + 110.4) / (300 + 110.4)
+    actual = get_kinematic_viscosity_via_system_state(
         temperature, fluid_density
     )
-    assert (
-        pytest.approx(expected_kinematic_viscosity, 1e-5)
-        == expected_kinematic_viscosity
-    )
+    assert actual == pytest.approx(mu / fluid_density, rel=1e-14, abs=0)
 
 
 def test_kinematic_viscosity_zero_temperature():

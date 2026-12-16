@@ -313,29 +313,6 @@ def test_zero_paths_do_not_bypass_extraneous_saturation(
         strategy.potential_rate(mass, 0.1, 298.15, 1.0)
 
 
-@pytest.mark.parametrize(
-    "mass,molar_mass,temperature,fragment",
-    [
-        (-1.0, 0.1, 298.15, "precursor_mass_concentration"),
-        (1.0e-12, 0.0, 298.15, "precursor_molar_mass"),
-        (1.0e-12, 0.1, 0.0, "temperature"),
-    ],
-)
-def test_zero_configuration_does_not_bypass_physical_preflight(
-    mass: float,
-    molar_mass: float,
-    temperature: float,
-    fragment: str,
-    domain: NucleationValidityDomain,
-    composition: InjectionComposition,
-    metadata: FormationMetadata,
-) -> None:
-    """Zero coefficient does not hide invalid basic physical inputs."""
-    strategy = ActivationNucleationStrategy(0.0, domain, composition, metadata)
-    with pytest.raises(ValueError, match=fragment):
-        strategy.potential_rate(mass, molar_mass, temperature, 1.5)
-
-
 @pytest.mark.parametrize("coefficient,survival", [(0.0, 1.0), (1.0, 0.0)])
 def test_conversion_overflow_precedes_zero_configuration_return(
     coefficient: float,

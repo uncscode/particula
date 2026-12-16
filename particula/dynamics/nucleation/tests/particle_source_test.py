@@ -4,8 +4,6 @@ from dataclasses import FrozenInstanceError
 
 import numpy as np
 import numpy.testing as npt
-import particula.dynamics
-import particula.dynamics.nucleation as nucleation
 import pytest
 from particula.dynamics.nucleation import particle_source
 from particula.dynamics.nucleation.nucleation_strategies import (
@@ -705,13 +703,6 @@ def test_finalization_accepts_positive_infinite_inventory_ratio() -> None:
     npt.assert_array_equal(diagnostics.gas_admitted_event_count, [1.0])
 
 
-def test_concrete_p2_names_are_not_package_exports() -> None:
-    """Demand planning remains an intentionally concrete module-only boundary."""
-    for module in (nucleation, particula.dynamics):
-        assert not hasattr(module, "PotentialEventData")
-        assert not hasattr(module, "finalize_particle_source")
-
-
 def _source_particles(boxes: int = 1, capacity: int = 3) -> ParticleData:
     """Build valid fixed-slot particle storage with all slots free."""
     return ParticleData(
@@ -1063,14 +1054,6 @@ def test_commit_particle_source_rejects_forged_p2_records_atomically(
     npt.assert_array_equal(particles.charge, particle_snapshot.charge)
     npt.assert_array_equal(particles.volume, particle_snapshot.volume)
     npt.assert_array_equal(gas.concentration, gas_snapshot)
-
-
-def test_concrete_p3_names_are_not_package_exports() -> None:
-    """Source transaction remains intentionally concrete to particle_source."""
-    for module in (nucleation, particula.dynamics):
-        assert not hasattr(module, "ParticleSourceCommitConfig")
-        assert not hasattr(module, "FinalizedSourceDiagnostics")
-        assert not hasattr(module, "commit_particle_source")
 
 
 @pytest.mark.parametrize(

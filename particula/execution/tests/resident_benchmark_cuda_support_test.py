@@ -4,9 +4,14 @@ import subprocess
 import sys
 from types import ModuleType, SimpleNamespace
 from typing import Any, cast
+from unittest.mock import Mock, patch
 
 import pytest
 
+from particula.execution.graph_capture import (
+    GraphCaptureLifecycle,
+    ResidentGraphCaptureBinding,
+)
 from particula.execution.tests import resident_benchmark_cuda_support
 from particula.execution.tests.resident_benchmark_cuda_support import (
     CudaFixtureMemoryMonitor,
@@ -283,20 +288,35 @@ def test_binding_delegates_prepared_enqueue_and_captured_replay(
     ]
 
 
-def test_binding_identity_gate_rejects_drift_before_timing_callbacks() -> None:
-    """Reject an exact resident-binding identity mismatch without operations."""
+def _graph_binding(
+    request: object, session: object, registry: object, guard: object
+) -> ResidentGraphCaptureBinding:
+    """Use the real carrier layout without requiring live CUDA resources."""
+    # The benchmark checks identity after the graph has been qualified.
+    with patch.object(
+        ResidentGraphCaptureBinding, "__post_init__", return_value=None
+    ):
+        return ResidentGraphCaptureBinding(
+            request, session, registry, guard, Mock(spec=GraphCaptureLifecycle)
+        )
+
+
+@pytest.mark.parametrize(
+    "field", ["_request", "_session", "_registry", "_guard"]
+)
+def test_binding_identity_gate_rejects_drift_before_timing_callbacks(
+    field: str,
+) -> None:
+    """Reject each mismatched owner before invoking a timing callback."""
     calls: list[str] = []
     loop = SimpleNamespace(
-        binding=SimpleNamespace(
-            request=object(),
-            session=object(),
-            registry=object(),
-            guard=object(),
-        ),
         request=SimpleNamespace(capture_resource_requirements=object()),
         session=object(),
         registry=object(),
         guard=object(),
+    )
+    loop.binding = _graph_binding(
+        loop.request, loop.session, loop.registry, loop.guard
     )
     binding = ResidentCaptureBenchmarkBinding(
         loop=loop,
@@ -311,6 +331,8 @@ def test_binding_identity_gate_rejects_drift_before_timing_callbacks() -> None:
         prepared_signature_digest="signature",
         selected_device={"status": "available", "identity": "cuda:0"},
     )
+    binding.validate_identities()
+    setattr(loop.binding, field, object())
     with pytest.raises(ValueError, match="identity drifted"):
         binding.validate_identities()
     assert calls == []
@@ -328,11 +350,8 @@ def test_binding_identity_gate_rejects_primary_array_replacement() -> None:
         registry=object(),
         guard=object(),
     )
-    loop.binding = SimpleNamespace(
-        request=loop.request,
-        session=loop.session,
-        registry=loop.registry,
-        guard=loop.guard,
+    loop.binding = _graph_binding(
+        loop.request, loop.session, loop.registry, loop.guard
     )
     binding = ResidentCaptureBenchmarkBinding(
         loop=loop,
@@ -476,11 +495,8 @@ def _install_qualification_failure_modules(
             )
         ),
     )
-    loop.binding = SimpleNamespace(
-        request=loop.request,
-        session=loop.session,
-        registry=loop.registry,
-        guard=loop.guard,
+    loop.binding = _graph_binding(
+        loop.request, loop.session, loop.registry, loop.guard
     )
     graph_capture = ModuleType("particula.execution.graph_capture")
     graph_capture.qualify_prepared_resident_graph_capture = (  # type: ignore[attr-defined]
@@ -613,12 +629,7 @@ def test_qualified_cuda_binding_captures_and_closes_after_context(
         validate_capture_resource_set=validate_capture_resource_set
     )
     guard = object()
-    binding_identity = SimpleNamespace(
-        request=request,
-        session=session,
-        registry=registry,
-        guard=guard,
-    )
+    binding_identity = _graph_binding(request, session, registry, guard)
     loop = SimpleNamespace(
         registry=registry,
         request=request,

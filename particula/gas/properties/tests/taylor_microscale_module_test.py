@@ -92,7 +92,7 @@ def test_taylor_scales_edge_case():
         kolmogorov_time, re_lambda, ao
     )
 
-    assert np.isclose(result_tt, expected_tt, atol=1e-10)
+    assert np.isclose(result_tt, expected_tt, rtol=1e-14, atol=0)
 
     rms_velocity = 1e-10
     kinematic_viscosity = 1e-10

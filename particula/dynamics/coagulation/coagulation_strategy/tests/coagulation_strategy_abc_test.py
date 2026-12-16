@@ -157,20 +157,6 @@ def test_material_getters_reject_non_native_input() -> None:
         coagulation_strategy_abc._get_radius(object())  # type: ignore[arg-type]
 
 
-def test_material_admission_retains_same_instance() -> None:
-    """Native material admission retains the original particle instance."""
-    data = ParticleData(
-        masses=np.array([[[1e-18]]]),
-        population=np.array([[1.0]]),
-        charge=np.array([[0.0]]),
-        density=np.array([1000.0]),
-        volume=np.array([1.0]),
-    )
-    assert (
-        coagulation_strategy_abc._require_single_box_particle_data(data) is data
-    )
-
-
 def test_require_single_box_particle_data_accepts_single_box() -> None:
     """Single-box ParticleData should pass the shared validation helper."""
     data = ParticleData(

@@ -253,11 +253,23 @@ def test_direct_scaling_fallback_preserves_per_lane_scaled_balance() -> None:
         result.exhaustion_policy_code,
         [POLICY_SCALE_DEFERRED, POLICY_ACTIVATE],
     )
-    npt.assert_allclose(result.representative_volume_scale, expected_scale)
-    npt.assert_allclose(result.represented_event_count, expected_represented)
-    npt.assert_allclose(result.representation_reduction_event_count, [7.5, 0.0])
+    npt.assert_array_equal(result.representative_volume_scale, expected_scale)
+    npt.assert_array_equal(result.represented_event_count, expected_represented)
+    npt.assert_array_equal(
+        result.representation_reduction_event_count, [7.5, 0.0]
+    )
     npt.assert_array_equal(result.requested_slot_count, [1, 0])
-    npt.assert_allclose(result.gas_mass_removed, expected_removal)
+    npt.assert_array_equal(particles.volume, expected_scale)
+    npt.assert_allclose(
+        result.gas_mass_removed, expected_removal, rtol=1e-12, atol=0
+    )
+    # Gas is below one ulp of particle inventory in the occupied box.
+    npt.assert_allclose(
+        gas.concentration,
+        expected_scale[:, None] * gas_before - expected_removal,
+        rtol=1e-12,
+        atol=0,
+    )
     npt.assert_allclose(
         _inventory(particles) + gas.concentration,
         expected_scale[:, None] * (particle_before + gas_before),

@@ -7,28 +7,38 @@ from particula.gas import get_molecule_mean_free_path
 
 def test_molecule_mean_free_path():
     """Testing the mean free path of a molecule compare with mfp."""
-    a_mfp = 6.52805868e-08  # at stp
+    a_mfp = 6.52805868e-08  # m at 298 K and 1 atm
     b_molecule_mfp = get_molecule_mean_free_path(
         temperature=298, pressure=101325, molar_mass=0.03
     )
-    assert pytest.approx(a_mfp, rel=1e-6) == b_molecule_mfp
+    assert pytest.approx(a_mfp, rel=1e-6, abs=0) == b_molecule_mfp
 
 
 def test_dynamic_viscosity_provided():
     """Test when dynamic viscosity is explicitly provided."""
     dynamic_viscosity = 5 * 1.78e-5  # 5x Value for air at stp
-    result = get_molecule_mean_free_path(dynamic_viscosity=dynamic_viscosity)
-    assert result > 0
+    result = get_molecule_mean_free_path(
+        molar_mass=0.03,
+        temperature=298,
+        pressure=101325,
+        dynamic_viscosity=dynamic_viscosity,
+    )
+    # Kinetic theory: mean path = (viscosity / pressure) * thermal speed factor.
+    expected = (
+        dynamic_viscosity
+        / 101325
+        * np.sqrt(np.pi * 8.314462618 * 298 / (2 * 0.03))
+    )
+    assert result == pytest.approx(expected, rel=1e-9, abs=0)
 
 
 def test_array_input():
-    """Test when array inputs are provided for temperature, pressure,
-    and molar mass.
-    """
+    """At fixed temperature and pressure, the path scales as M**(-1/2)."""
     molar_masses = np.array([0.028, 0.044])
     results = get_molecule_mean_free_path(molar_mass=molar_masses)
-    # All calculated mean free paths should be positive
+    assert results.shape == molar_masses.shape
     assert np.all(results > 0)
+    assert results[0] / results[1] == pytest.approx(np.sqrt(44 / 28), rel=1e-14)
 
 
 @pytest.mark.parametrize("temperature", [None, -1, "a"])
