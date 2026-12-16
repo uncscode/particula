@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -366,3 +367,22 @@ def test_build_metadata_variables_do_not_change_launchers(checker, tmp_path):
         MIRROR, external, tmp_path, allow_drift=True
     )
     assert json.loads((tmp_path / "contract.json").read_text())["errors"]
+
+
+def test_cpu_handoff_matches_release_mirror(checker, tmp_path):
+    """Apply the pending patch offline and check the resulting contract."""
+    external = tmp_path / "recipe/meta.yaml"
+    external.parent.mkdir()
+    fixture = FAILED_RECIPE.with_name("feedstock_cpu_meta.yaml")
+    shutil.copyfile(fixture, external)
+    git = shutil.which("git")
+    assert git
+    subprocess.run(  # noqa: S603 - repository patch on a disposable fixture
+        [git, "apply", str(ROOT / "conda/feedstock-cpu.patch")],
+        cwd=tmp_path,
+        check=True,
+    )
+    before, after = fixture.read_text(), external.read_text()
+    assert before.split("build:")[0] == after.split("build:")[0]
+    assert before.split("about:")[1] == after.split("about:")[1]
+    assert checker.check_contract(MIRROR, external, tmp_path / "evidence")

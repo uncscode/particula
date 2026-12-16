@@ -6,6 +6,8 @@ on:
     paths:
       - particula/__init__.py
       - particula/conftest.py
+      - particula/_pytest_support.py
+      - particula/recipes/conftest.py
       - particula/data/profiles/profile.schema.json
       - particula/flow/kinematic/data/**
       - particula/recipes/fixtures/isothermal.json
@@ -123,7 +125,7 @@ jobs:
     needs: version-change
     if: github.event_name == 'workflow_dispatch' || needs.version-change.outputs.build == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 75 || 15 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 75 || 10 }}
     defaults:
       run:
         shell: bash -el {0}
@@ -141,7 +143,7 @@ jobs:
           python-version: "3.12"
           channels: conda-forge
           channel-priority: strict
-          auto-activate-base: false
+          auto-activate: false
       - name: Install conda build tools
         run: conda install --yes conda-build
       - name: Build and test the installed package

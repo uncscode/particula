@@ -6,8 +6,8 @@ profiles and separate GPU qualification keep their existing coverage.
 
 | Change | Contract | Installed Conda check |
 | --- | --- | --- |
-| Package tests or fixtures, example tests, infrastructure tests, documentation | Advisory external comparison and mandatory local checks | None unless a build input also changed |
-| Literal version, build metadata, recipe, workflow, runner, smoke cases, profile data or registered study inputs | Same | Build and run CPU smoke without Warp |
+| Package tests or fixtures, example tests, infrastructure tests, manual test block, documentation | Advisory external comparison and mandatory local checks | None unless a build input also changed |
+| Literal version, build metadata, release recipe, workflow, runner, smoke cases, profile data or registered study inputs | Same | Build and run CPU smoke without Warp |
 | Other initializer edits or unrelated files | None | None |
 | Manual dispatch | Strict external comparison | Build and run both full installed suites with Warp available for testing |
 
@@ -21,13 +21,20 @@ and launchers against `pyproject.toml`, plus both recipes' inputs and ordered
 commands.
 
 The targets are 1–2 minutes for contract checks and under 10 minutes end to
-end for a routine build. The 15-minute routine timeout allows for setup and
+end for a routine build. The 10-minute routine timeout allows for setup and
 solver variation. Manual dispatch retains 75 minutes. In the previous
 [PR #1939 build](https://github.com/uncscode/particula/actions/runs/49585005076/job/152688391811)
 package pytest took 3,811.85 seconds of 3,913.8 reported by conda-build.
 The [PR #1944 build](https://github.com/uncscode/particula/actions/runs/49698963139/job/153092328714)
 spent 2,230.48 of 2,321.6 seconds there. Examples took 0.97 and 0.66 seconds,
 respectively. These totals exclude runner and tool setup.
+
+The [first focused PR build](https://github.com/uncscode/particula/actions/runs/49707675078/job/153123453297)
+reported 55.9 seconds in conda-build, including 10.1 seconds in the build
+script and 4.0 seconds in the test script. Setup took 20 seconds and the
+whole job took 87 seconds. All five installed cases passed in 0.28 seconds.
+The original change gate still spent 133 seconds fetching history. The
+sparse checkout addresses that separate cost.
 
 ## Run the installed checks
 
@@ -54,7 +61,9 @@ Version PRs run only the focused Conda suite automatically. For manual CI,
 select **Actions → conda-feedstock → Run workflow** and choose
 a branch and `feedstock_ref` (external `main` or a candidate such as
 `refs/pull/54/head`). The build replaces only the staged recipe's test block
-with [full-test.yaml](full-test.yaml). It runs the installed package tests
+with [full-test.yaml](full-test.yaml). An edit confined to that file runs
+contract checks on a PR. Dispatch the workflow to execute its commands.
+The manual suite runs the installed package tests
 and the three allowlisted CPU example modules in separate workspaces.
 The full package selection retains Warp CPU tests and the existing slow,
 performance and benchmark policy. CUDA-only skips provide no GPU evidence.
@@ -68,6 +77,9 @@ python scripts/run_release_tests.py --suite smoke
 python scripts/run_release_tests.py
 python scripts/run_release_tests.py --suite examples
 ```
+
+For just the coupled Warp CPU restart checks, use
+`python scripts/run_release_tests.py --suite coupled-cpu`.
 
 See the Actions summary for setup, staging, build and test durations,
 counts and slow cases. The `conda-feedstock-python312` artifact retains the

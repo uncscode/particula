@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.metadata
 import importlib.util
 import io
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -336,7 +337,7 @@ def test_build_or_install_failure_does_not_launch_tests(
     )
 
 
-@pytest.mark.parametrize("suite", ("package", "examples"))
+@pytest.mark.parametrize("suite", ("package", "examples", "smoke"))
 def test_installed_pytest_selects_only_its_suite(
     release, installed_package, source, tmp_path, monkeypatch, suite
 ):
@@ -353,12 +354,20 @@ def test_installed_pytest_selects_only_its_suite(
         assert kwargs["check"] is True
         calls.append("pip")
 
+    def check_install(installed, inputs, version):
+        assert (installed, inputs, version) == (package, workspace, "0.2.14")
+        calls.append("install")
+
     def pytest_main(args, plugins):
         calls.append("pytest")
         assert plugins[0].suite == suite
         assert "--import-mode=importlib" in args
         assert args[args.index("--rootdir") + 1] == str(workspace.parent)
-        if suite == "examples":
+        if suite == "smoke":
+            assert args[args.index("-Werror") + 1 :] == [
+                str(package.parent / node) for node in release.SMOKE_NODES
+            ]
+        elif suite == "examples":
             assert args[-3:] == list(EXAMPLE_TESTS)
             assert not any(arg.startswith("--ignore=") for arg in args)
         else:
@@ -371,10 +380,13 @@ def test_installed_pytest_selects_only_its_suite(
             )
         return 6
 
+    monkeypatch.setattr(release, "check_cpu_install", check_install)
     monkeypatch.setattr(release.subprocess, "run", pip_check)
     monkeypatch.setattr(pytest, "main", pytest_main)
     assert release.installed_test_main(source, workspace, suite) == 6
-    assert calls == ["pip", "pytest"]
+    assert calls == (
+        ["pip", "install", "pytest"] if suite == "smoke" else ["pip", "pytest"]
+    )
 
 
 @pytest.mark.parametrize("invalid", ("source", "workspace", "docs", "version"))
@@ -446,33 +458,97 @@ def test_smoke_rejects_skips_even_when_pytest_succeeds(
     assert session.exitstatus == status
 
 
-def test_cpu_smoke_checks_data_and_launchers(release, tmp_path, monkeypatch):
-    """Check installed files, paths and CLI failures before accepting smoke."""
-    package = tmp_path / "site-packages/particula"
-    schema = package / "data/profiles/profile.schema.json"
-    schema.parent.mkdir(parents=True)
-    profiles = package / "flow/kinematic/data"
-    profiles.mkdir(parents=True)
-    monkeypatch.setattr(importlib.util, "find_spec", lambda _: None)
-    with pytest.raises(FileNotFoundError, match="profile.schema.json"):
-        release.check_cpu_install(package, tmp_path, "1")
-    schema.write_text('{"properties":{"schema_version":{"enum":["1"]}}}')
-    with pytest.raises(FileNotFoundError, match="column_profile.csv"):
-        release.check_cpu_install(package, tmp_path, "1")
-    for name in ("column", "squall", "cumulus", "stratocumulus"):
-        (profiles / f"{name}_profile.csv").write_text("header\nvalues")
+@pytest.fixture
+def cpu_package(release, tmp_path, monkeypatch):
+    """Provide just the data, metadata and scripts path used by CPU smoke."""
     (tmp_path / "pyproject.toml").write_bytes(
         (SCRIPTS.parent / "pyproject.toml").read_bytes()
     )
+    package = tmp_path / "site-packages/particula"
+    schema = package / "data/profiles/profile.schema.json"
+    schema.parent.mkdir(parents=True)
+    schema.write_text('{"properties":{"schema_version":{"enum":["1"]}}}')
+    profiles = package / "flow/kinematic/data"
+    profiles.mkdir(parents=True)
+    for name in ("column", "squall", "cumulus", "stratocumulus"):
+        (profiles / f"{name}_profile.csv").write_text("header\nvalues")
+    guide = package / "docs/guide/index.md"
+    guide.parent.mkdir(parents=True)
+    guide.touch()
+    monkeypatch.setattr(importlib.util, "find_spec", lambda _: None)
     monkeypatch.setattr(release.sysconfig, "get_path", lambda _: str(tmp_path))
+    return package
+
+
+def test_cpu_smoke_checks_data_and_launchers(
+    release, tmp_path, monkeypatch, cpu_package
+):
+    """Reject a missing schema, profile, launcher or unwanted Warp."""
+    for relative in (
+        "data/profiles/profile.schema.json",
+        "flow/kinematic/data/column_profile.csv",
+        "pyproject.toml",
+    ):
+        path = (
+            tmp_path if relative == "pyproject.toml" else cpu_package
+        ) / relative
+        original = path.read_bytes()
+        path.unlink()
+        with pytest.raises(FileNotFoundError, match=path.name):
+            release.check_cpu_install(cpu_package, tmp_path, "1")
+        path.write_bytes(original)
     project = tmp_path / "pyproject.toml"
     original = project.read_bytes()
     project.write_text("[project.scripts]")
     with pytest.raises(RuntimeError, match="Missing console scripts"):
-        release.check_cpu_install(package, tmp_path, "1")
+        release.check_cpu_install(cpu_package, tmp_path, "1")
     project.write_bytes(original)
     with pytest.raises(FileNotFoundError, match="particula"):
-        release.check_cpu_install(package, tmp_path, "1")
+        release.check_cpu_install(cpu_package, tmp_path, "1")
     monkeypatch.setattr(importlib.util, "find_spec", lambda _: object())
     with pytest.raises(RuntimeError, match="without Warp"):
+        release.check_cpu_install(cpu_package, tmp_path, "1")
+
+
+@pytest.mark.parametrize(
+    "failure", [None, "launcher", "mode", "version", "path"]
+)
+def test_cpu_launchers_and_bundled_docs(
+    release, tmp_path, monkeypatch, failure, cpu_package
+):
+    """Require working scripts and version-matched docs in the installed tree."""
+    package = cpu_package
+    info = {"mode": "bundled", "version": "1", "path": str(package / "docs")}
+    if failure in info:
+        info[failure] = "wrong"
+    calls = []
+
+    def launch(command, **kwargs):
+        executable, flag = command
+        assert Path(executable).parent == tmp_path
+        assert kwargs["check"]
+        name = Path(executable).stem
+        calls.append((name, flag))
+        if failure == "launcher" and name == "particula-data":
+            raise subprocess.CalledProcessError(2, command)
+        return SimpleNamespace(
+            stdout=json.dumps(info) if name == "particula-docs" else ""
+        )
+
+    monkeypatch.setattr(release.subprocess, "run", launch)
+    if failure:
+        error = (
+            subprocess.CalledProcessError
+            if failure == "launcher"
+            else RuntimeError
+        )
+        with pytest.raises(error):
+            release.check_cpu_install(package, tmp_path, "1")
+    else:
         release.check_cpu_install(package, tmp_path, "1")
+        assert sorted(calls) == [
+            ("particula", "--help"),
+            ("particula-compute", "--help"),
+            ("particula-data", "--help"),
+            ("particula-docs", "--json"),
+        ]

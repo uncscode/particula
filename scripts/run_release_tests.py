@@ -168,7 +168,11 @@ class Report:
 
 
 def check_cpu_install(package: Path, workspace: Path, version: str) -> None:
-    """Check packaged profiles and run the installed console scripts."""
+    """Verify a Warp-free install, profile schema and data, CLIs and docs.
+
+    Require the documentation launcher to report the installed package's
+    bundled guide with the same version and location.
+    """
     import importlib.util
 
     if importlib.util.find_spec("warp") is not None:
