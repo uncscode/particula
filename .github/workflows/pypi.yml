@@ -27,10 +27,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         python-version: ["3.12", "3.13", "3.14"]
-        include:
-          - {os: macos-latest, python-version: "3.12"}
-          - {os: windows-latest, python-version: "3.12"}
-    steps:
+    steps: &wheel-steps
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
       with:
@@ -41,6 +38,17 @@ jobs:
       run: |
         python -m pip wheel --no-deps -w wheel .
         python scripts/check_install_profiles.py wheel/*.whl ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && '--extended' || '' }}
+
+  # Keep non-Linux installations visible without gating ci-packaging.
+  cpu-wheel-optional:
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+        python-version: ["3.12"]
+    steps: *wheel-steps
 
   source-tests:
     if: >-
@@ -458,6 +466,46 @@ jobs:
           with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as output:
               output.write(summary)
           PY
+
+  ci-tests:
+    name: ci-tests
+    needs: [source-tests, testing]
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all dependencies to succeed
+        shell: bash
+        run: |
+          test "${{ needs.source-tests.result }}" = success
+          test "${{ needs.testing.result }}" = success
+
+  ci-packaging:
+    name: ci-packaging
+    needs: [release-plan, pyping, qualify-candidates, cpu-wheel]
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all dependencies to succeed
+        shell: bash
+        run: |
+          test "${{ needs.release-plan.result }}" = success
+          test "${{ needs.pyping.result }}" = success
+          test "${{ needs.qualify-candidates.result }}" = success
+          test "${{ needs.cpu-wheel.result }}" = success
+
+  ci-plugins:
+    name: ci-plugins
+    needs: [validate]
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all dependencies to succeed
+        shell: bash
+        run: |
+          test "${{ needs.validate.result }}" = success
 
   plugin-release:
     if: >-

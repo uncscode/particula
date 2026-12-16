@@ -49,3 +49,15 @@ jobs:
       if: ${{ matrix.linter == 'mypy' }}
       run: |
         mypy particula/ --ignore-missing-imports
+
+  ci-lint:
+    name: ci-lint
+    needs: [lint]
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all dependencies to succeed
+        shell: bash
+        run: |
+          test "${{ needs.lint.result }}" = success

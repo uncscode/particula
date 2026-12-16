@@ -98,6 +98,43 @@ Open a pull request from your fork's `my-feature` to
 `git diff upstream/main...HEAD`. Describe the problem, the result and
 the checks you ran. Push review fixes to the same branch to update the PR.
 
+#### Reading the CI checks
+
+On pull requests to `main` and in the merge queue, five checks summarize
+existing jobs. Open the detailed jobs to see which Python version, suite or
+build failed. Documentation-only changes run the same checks.
+
+| Check | Jobs that must succeed | Original required checks covered |
+| --- | --- | --- |
+| `ci-tests` | All `source-tests` shards and the `testing` matrix, including combined coverage reporting | `testing (3.12)`, `testing (3.13)`, `testing (3.14)` |
+| `ci-lint` | Both legs of `lint` | `lint (ruff)`, `lint (mypy)` |
+| `ci-packaging` | `release-plan`, `pyping` archive build and audit, `qualify-candidates` and Linux `cpu-wheel` installs | `pyping` |
+| `ci-docs` | Full site `build` and `study-tables` | None |
+| `ci-plugins` | Plugin packaging and installation in `validate` | None |
+
+Each summary uses [GitHub’s dependent job guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+to check results even when a prerequisite fails. A cancellation or skip
+also blocks success. For example, a failed release plan can skip both the
+archive build and candidate qualification. The packaging check still fails.
+
+The summaries skip other events, including pushes and releases. They exclude
+macOS and Windows wheel probes, timing reports, path-filtered workflows,
+external CLI discovery, deployment and release-only jobs. Those jobs keep
+their own triggers and conditions.
+
+**Maintainer rollout.** Keep the six original requirements in place while
+the five summaries run alongside them. Compare the results on a docs-only
+PR, a code PR and a merge group. Confirm a failed matrix leg and a failed
+release plan block their summaries. Review the expanded coverage before
+changing the [Main CI ruleset](https://github.com/uncscode/particula/rules/2301095).
+Refresh older open PRs against a base containing these workflows and verify
+all five checks on each current head before switching requirements. Preserve
+the separate review rules and existing bypass policy.
+
+**Rollback.** Restore the six original required names in the table first.
+Verify that they report on open PRs and the merge queue before removing
+any summary jobs. Keep the original jobs available throughout the transition.
+
 ### 4. Coding Standards & Review Expectations
 
 | Topic | Rule |

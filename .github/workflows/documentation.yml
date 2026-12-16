@@ -117,6 +117,19 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  ci-docs:
+    name: ci-docs
+    needs: [build, study-tables]
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all dependencies to succeed
+        shell: bash
+        run: |
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.study-tables.result }}" = success
+
   deploy:
     needs: build
     if: github.repository == 'uncscode/particula' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

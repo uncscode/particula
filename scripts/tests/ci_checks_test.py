@@ -1,0 +1,124 @@
+"""Exercise the PR and merge queue checks using the actual workflow steps."""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+WORKFLOWS = Path(__file__).resolve().parents[2] / ".github/workflows"
+CHECKS = {
+    "ci-tests": ("pypi", {"source-tests", "testing"}),
+    "ci-packaging": (
+        "pypi",
+        {"release-plan", "pyping", "qualify-candidates", "cpu-wheel"},
+    ),
+    "ci-plugins": ("pypi", {"validate"}),
+    "ci-lint": ("lint", {"lint"}),
+    "ci-docs": ("documentation", {"build", "study-tables"}),
+}
+
+
+@pytest.fixture(scope="module")
+def workflows():
+    """Load all workflows to catch duplicate check names across files."""
+    return {
+        path.stem: yaml.safe_load(path.read_text(encoding="utf-8"))
+        for path in WORKFLOWS.glob("*.y*ml")
+    }
+
+
+@pytest.mark.parametrize("check", CHECKS)
+def test_stable_check_on_every_change(workflows, check):
+    """Even a docs-only PR must report the same checks as a merge group."""
+    owner, dependencies = CHECKS[check]
+    matches = [
+        (filename, job)
+        for filename, workflow in workflows.items()
+        for key, job in workflow["jobs"].items()
+        if job.get("name", key) == check
+    ]
+    assert len(matches) == 1
+    filename, job = matches[0]
+    assert filename == owner
+    workflow = workflows[owner]
+    triggers = workflow.get("on", workflow.get(True))
+    for event in ("pull_request", "merge_group"):
+        assert set(triggers[event]) == {"branches"}
+        assert "main" in triggers[event]["branches"]
+    assert "strategy" not in job
+    assert job["if"] == (
+        "always() && (github.event_name == 'pull_request' || "
+        "github.event_name == 'merge_group')"
+    )
+    assert set(job["needs"]) == dependencies
+    assert not job.get("continue-on-error")
+    for dependency in dependencies:
+        assert not workflow["jobs"][dependency].get("continue-on-error")
+
+
+def passes(job, **overrides):
+    """Run the aggregate with GitHub job results substituted locally."""
+    (step,) = job["steps"]
+    assert "if" not in step and not step.get("continue-on-error")
+    assert step["shell"] == "bash"
+    script = step["run"]
+    for key in job["needs"]:
+        script = script.replace(
+            "${{ needs." + key + ".result }}", overrides.get(key, "success")
+        )
+    bash = shutil.which("bash")
+    assert bash is not None
+    result = subprocess.run(  # noqa: S603 - local check with synthetic job results
+        [bash, "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+        check=False,
+    )
+    return result.returncode == 0
+
+
+@pytest.mark.parametrize("check", CHECKS)
+def test_only_success_passes(workflows, check):
+    """A failed matrix leg, cancellation or skip must block its check."""
+    owner, dependencies = CHECKS[check]
+    jobs = workflows[owner]["jobs"]
+    gate = jobs[check]
+    assert passes(gate)
+    for dependency in dependencies:
+        for outcome in ("failure", "cancelled", "skipped"):
+            assert not passes(gate, **{dependency: outcome}), (
+                dependency,
+                outcome,
+            )
+
+
+def test_failed_plan_skips_build_and_qualification(workflows):
+    """Check the cascade even when Linux wheel installation succeeds."""
+    gate = workflows["pypi"]["jobs"]["ci-packaging"]
+    assert not passes(
+        gate,
+        **{
+            "release-plan": "failure",
+            "pyping": "skipped",
+            "qualify-candidates": "skipped",
+        },
+    )
+
+
+def test_optional_wheels_keep_the_same_install_checks(workflows):
+    """Keep the extra platform probes outside the Linux dependency."""
+    jobs = workflows["pypi"]["jobs"]
+    linux, optional = jobs["cpu-wheel"], jobs["cpu-wheel-optional"]
+    assert linux["strategy"]["matrix"]["os"] == ["ubuntu-latest"]
+    assert "include" not in linux["strategy"]["matrix"]
+    source = jobs["source-tests"]["strategy"]["matrix"]
+    assert (
+        linux["strategy"]["matrix"]["python-version"]
+        == source["python-version"]
+    )
+    assert optional["strategy"]["matrix"] == {
+        "os": ["macos-latest", "windows-latest"],
+        "python-version": ["3.12"],
+    }
+    assert optional["if"] == linux["if"]
+    assert optional["steps"] == linux["steps"]
