@@ -1,0 +1,363 @@
+"""Qualify the installed local queue through the restricted streams."""
+
+import base64
+import io
+import json
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+import numpy as np
+import pytest
+
+from particula.execution.analysis_io import load_analysis
+from particula.recipes.tests.brownian_test import _direct, _initial
+from particula.remote import _queue
+from particula.remote._admission import isolation, scheduler, storage
+from particula.remote._admission.service import RestrictedCommand, Scope
+from particula.remote._records import ComputeError
+from particula.remote.tests import admission_test as raw
+from particula.remote.tests.admission_test import (
+    approval,
+    bound,
+    call,
+    declaration,
+    encode,
+    sha,
+    stage,
+)
+
+pytestmark = pytest.mark.skipif(
+    os.environ.get("PARTICULA_SHARED_QUALIFY") != "1",
+    reason="Opt in from the dedicated installed Linux CPU environment",
+)
+bundle = raw.bundle
+
+
+@pytest.fixture
+def command(tmp_path):
+    """Use two synthetic transport mappings and a fresh local service."""
+    folder = tmp_path / "isolated"
+    folder.mkdir(mode=0o700)
+    return RestrictedCommand(
+        folder / "service.sqlite",
+        "lab",
+        {
+            "one": Scope("alice"),
+            "two": Scope("bob"),
+            "reader": Scope("alice", frozenset({"capabilities", "status"})),
+        },
+        isolated=True,
+    )
+
+
+def _ref(run):
+    return {k: run[k] for k in ("run_id", "attempt")}
+
+
+def _download(command, ref, file, user):
+    data = bytearray()
+    while len(data) < file["bytes"]:
+        frame = call(
+            command,
+            "fetch",
+            user,
+            **ref,
+            artifact_id=file["artifact_id"],
+            sha256=file["sha256"],
+            offset=len(data),
+        )
+        assert frame["offset"] == len(data)
+        block = base64.b64decode(frame["data"], validate=True)
+        assert 0 < len(block) <= 16384
+        data.extend(block)
+    assert len(data) == file["bytes"] and sha(data) == file["sha256"]
+    return bytes(data)
+
+
+def test_independent_enclosure(monkeypatch):
+    """Probe fresh caches, disk, time, memory, environment and device policy."""
+    monkeypatch.setenv("PARTICULA_TEST_SENTINEL", "not-in-runner")
+    assert isolation.qualify()["device"] == "cpu"
+    for memory, seconds in ((32, 15), (512, 0.1)):
+        token = uuid4().hex
+        with pytest.raises(ComputeError) as caught:
+            isolation.invoke(
+                token, "probe", {"control": b"hello"}, memory, seconds
+            )
+        assert caught.value.code in {"timeout", "unavailable"}
+        assert isolation.vacant(token)
+    assert isolation.qualify()["tasks"] == 16
+
+
+def test_science_and_grants(command, bundle):
+    """Reopen the isolated archive and compare a granted histogram to counts."""
+    request = stage(command, bundle)
+    before = call(command, "submit", **request)
+    assert call(command, "submit", **request) == before
+    (run,) = before["runs"]
+    assert run["state"] == "queued"
+    ref = _ref(run)
+    call(command, "lookup", "two", "not_found", submission_id="first")
+    assert scheduler.drain(command) == {"processed": 1, "uncertain": 0}
+    status = call(command, "status", **ref)
+    assert status["state"] == "succeeded", status
+    assert status["receipt"]["checks"] == {
+        "observations": True,
+        "provenance": True,
+        "declared_outputs": True,
+    }
+    outputs = call(command, "outputs", **ref)
+    assert sha(encode(outputs["files"])) == status["receipt"]["manifest_sha256"]
+    history = outputs["files"][0]
+    for op, opts in (
+        ("status", {}),
+        ("outputs", {}),
+        ("cancel", {}),
+        ("logs", {"limit": 16}),
+        (
+            "fetch",
+            {
+                "artifact_id": history["artifact_id"],
+                "sha256": history["sha256"],
+                "offset": 0,
+            },
+        ),
+    ):
+        call(command, op, "two", "denied", **ref, **opts)
+    result = load_analysis(io.BytesIO(_download(command, ref, history, "one")))
+    arrays = result.arrays
+    counts, masses = _direct(_initial(0.25))
+    np.testing.assert_array_equal(arrays["particle_population"], counts)
+    np.testing.assert_array_equal(arrays["particle_masses"], masses)
+    np.testing.assert_array_equal(arrays["time"], np.arange(11))
+    np.testing.assert_array_equal(arrays["volume"], 0.25)
+    density = counts.sum(axis=-1) / 0.25
+    mass = (counts * masses[..., 0]).sum(axis=-1) / 0.25
+    assert np.max(abs(mass / mass[0] - 1)) < 3.3e-6
+    assert 7e-5 < 1 - density[-1, 0] / density[0, 0] < 7.3e-5
+    recipe = {
+        "schema_version": "1",
+        "kind": "analysis",
+        "version": "1",
+        "operation": "size.histogram",
+        "time_row": 10,
+        "radius_edges": [0, 1e-7, 2e-5],
+        "radius_units": "m",
+        "parent_sha256": history["sha256"],
+    }
+    data = encode(recipe)
+    child = {
+        **bundle[0],
+        "kind": "analysis",
+        "inputs": {},
+        "recipe": declaration(data, "analysis"),
+        "parent": {**ref, "sha256": history["sha256"]},
+        "outputs": ["histogram.json"],
+    }
+    call(command, "validate", "two", "denied", job=child)
+    command.principals["two"] = Scope(
+        "bob", grants=frozenset({("parent", ref["run_id"])})
+    )
+    call(command, "outputs", "two", "denied", **ref)
+    bad = encode({**recipe, "operation": "custom.histogram"})
+    raw.send(
+        command,
+        approval(
+            command, {**child, "recipe": declaration(bad, "analysis")}, "two"
+        ),
+        "recipe",
+        bad,
+        "two",
+        error="invalid",
+    )
+    child_request = stage(command, (child, {"recipe": data}), "two")
+    (analysis,) = call(command, "analyze", "two", **child_request)["runs"]
+    assert scheduler.drain(command)["processed"] == 1
+    target = _ref(analysis)
+    (item,) = call(command, "outputs", "two", **target)["files"]
+    report = json.loads(_download(command, target, item, "two"))
+    assert (
+        report["time_s"] == 10 and report["parent_sha256"] == history["sha256"]
+    )
+    np.testing.assert_allclose(
+        sum(report["number_density_m3"]), density[-1, 0], rtol=1e-14, atol=0
+    )
+    with storage.connect(command.database) as db, db:
+        db.execute(
+            "DELETE FROM products WHERE attempt=? AND name='history.analysis'",
+            (run["attempt"],),
+        )
+    call(command, "validate", "two", "input_changed", job=child)
+    call(command, "outputs", error="input_changed", **ref)
+
+
+def test_launch_revalidation(command, bundle):
+    """Refuse revoked bindings and changed bytes even after durable admission."""
+    request = stage(command, bundle)
+    command.principals["two"] = Scope(
+        "bob",
+        grants=frozenset(("bind", v) for v in request["bindings"].values()),
+    )
+    other = bound(approval(command, bundle[0], "two"), request["bindings"])
+    (alice,) = call(command, "submit", **request)["runs"]
+    (bob,) = call(command, "submit", "two", **other)["runs"]
+    command.principals["two"] = Scope("bob")
+    with storage.connect(command.database) as db, db:
+        db.execute(
+            "UPDATE uploads SET data=? WHERE role='recipe'", (b"changed",)
+        )
+    assert scheduler.drain(command)["processed"] == 2
+    for run, user, reason in (
+        (alice, "one", "input_changed"),
+        (bob, "two", "denied"),
+    ):
+        state = call(command, "status", user, **_ref(run))
+        assert (
+            state["state"] == "failed"
+            and state["failure"] == reason
+            and state["device"] is None
+        )
+
+
+def test_stop_and_continue(command, bundle):
+    """Cancel the exact live attempt and let the second owner finish."""
+    (alice,) = call(command, "submit", **stage(command, bundle))["runs"]
+    (bob,) = call(command, "submit", "two", **stage(command, bundle, "two"))[
+        "runs"
+    ]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        drained = pool.submit(scheduler.drain, command)
+        until = time.monotonic() + 40
+        while call(command, "status", **_ref(alice))["state"] != "running":
+            assert time.monotonic() < until and not drained.done()
+            time.sleep(0.02)
+        call(command, "cancel", "two", "denied", **_ref(alice))
+        assert call(command, "cancel", **_ref(alice))["cancel_requested"]
+        assert drained.result() == {"processed": 2, "uncertain": 0}
+    assert call(command, "status", **_ref(alice))["state"] == "cancelled"
+    assert call(command, "status", "two", **_ref(bob))["state"] == "succeeded"
+
+
+def test_lost_dispatcher(command, bundle, monkeypatch):
+    """Keep unconfirmed stops unknown and never replay an interrupted claim."""
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    with storage.connect(command.database) as db:
+        row = _queue.claim(db, scheduler._POOL)
+    call(command, "cancel", **_ref(run))
+    real = isolation.vacant
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            isolation, "vacant", lambda t: t != row["supervisor"] and real(t)
+        )
+        assert scheduler.drain(command) == {"processed": 0, "uncertain": 1}
+    fresh = RestrictedCommand(
+        command.database, "lab", command.principals, isolated=True
+    )
+    status = call(fresh, "status", **_ref(run))
+    assert status["state"] == "unknown" and status["cancel_requested"]
+    assert scheduler.drain(fresh) == {"processed": 0, "uncertain": 0}
+    assert call(fresh, "status", **_ref(run))["state"] == "cancelled"
+
+
+class TestRefusals:
+    """Replay P09's wire refusals on the real deployment without enqueuing."""
+
+    @pytest.fixture(autouse=True)
+    def no_jobs(self, command, monkeypatch):
+        """Make even a rolled-back enqueue observable."""
+
+        def forbidden(*args):
+            pytest.fail("Rejected work reached the worker")
+
+        monkeypatch.setattr(_queue, "enqueue", forbidden)
+        yield
+        with storage.connect(command.database) as db:
+            assert db.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+
+    test_channel_and_wire = staticmethod(raw.test_channel_and_wire)
+    test_partial_transfer = staticmethod(raw.test_partial_transfer)
+    test_reject_nested_documents = staticmethod(
+        raw.test_reject_nested_documents
+    )
+    test_archive_limits = staticmethod(raw.test_archive_limits)
+    test_isothermal_gas_labels = staticmethod(raw.test_isothermal_gas_labels)
+    test_pair_memory = staticmethod(raw.test_pair_memory)
+    test_quota = staticmethod(raw.test_quota)
+    test_bypass_preflight_and_change_policy = staticmethod(
+        raw.test_bypass_preflight_and_change_policy
+    )
+
+
+def test_water_matrix(command, bundle, tmp_path):
+    """Check both independently pinned isothermal rows and water inventories."""
+    job, data = bundle
+    source = tmp_path / "water"
+    raw.save_aerosol(raw.water_box(), source)
+    data.update(recipe=raw.MATRIX, aerosol=source.read_bytes())
+    job.update(kind="sweep", recipe=declaration(data["recipe"], "sweep"))
+    job["inputs"]["aerosol"] = declaration(data["aerosol"], "aerosol")
+    runs = call(command, "submit", **stage(command, bundle))["runs"]
+    assert len({r["case"]["case_id"] for r in runs}) == 2
+    assert scheduler.drain(command) == {"processed": 2, "uncertain": 0}
+    for run in runs:
+        ref = _ref(run)
+        files = call(command, "outputs", **ref)["files"]
+        summary = json.loads(_download(command, ref, files[1], "one"))
+        assert summary["scientific_sha256"] == run["case"]["scientific_sha256"]
+        np.testing.assert_allclose(
+            summary["final_water_kg"],
+            summary["initial_water_kg"],
+            rtol=1e-12,
+            atol=0,
+        )
+
+
+def test_deadline_and_following_case(command, bundle, tmp_path):
+    """Exhaust a one-second attempt without losing the following reservation."""
+    job, data = bundle
+    source = tmp_path / "large"
+    raw.save_aerosol(_initial(0.25, 990), source)
+    aerosol = source.read_bytes()
+    timed = {
+        **job,
+        "resources": {**job["resources"], "walltime_s": 1},
+        "inputs": {"aerosol": declaration(aerosol, "aerosol")},
+    }
+    request = stage(command, (timed, {**data, "aerosol": aerosol}))
+    (first,) = call(command, "submit", **request)["runs"]
+    (second,) = call(command, "submit", "two", **stage(command, bundle, "two"))[
+        "runs"
+    ]
+    assert scheduler.drain(command) == {"processed": 2, "uncertain": 0}
+    status = call(command, "status", **_ref(first))
+    assert status["state"] == "failed" and status["failure"] in {
+        "timeout",
+        "unavailable",
+    }
+    call(command, "outputs", error="unavailable", **_ref(first))
+    assert (
+        call(command, "status", "two", **_ref(second))["state"] == "succeeded"
+    )
+
+
+def test_binding_refusals(command, bundle, monkeypatch):
+    """A foreign, changed or missing binding never reaches C5."""
+
+    def forbidden(*args):
+        pytest.fail("Unexpected queue call")
+
+    monkeypatch.setattr(_queue, "enqueue", forbidden)
+    request = stage(command, bundle)
+    other = bound(approval(command, bundle[0], "two"), request["bindings"])
+    call(command, "submit", "two", "denied", **other)
+    with storage.connect(command.database) as db, db:
+        db.execute(
+            "UPDATE uploads SET data=? WHERE role='recipe'", (b"changed",)
+        )
+    call(command, "submit", error="input_changed", **request)
+    with storage.connect(command.database) as db, db:
+        db.execute("DELETE FROM uploads WHERE role='recipe'")
+    call(command, "submit", error="denied", **request)
+    assert not call(command, "runs")["runs"]
