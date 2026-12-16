@@ -12,6 +12,8 @@ holds a different part of the calculation fixed.
 | An admitted step gives a different answer from a finer step | [Gillespie reference](native-sampling/convergence.md) | Compare ensemble means and their combined sampling errors for the same initial population. |
 | Splitting weighted records changes the answer | [Super-droplet timestep refinement](native-sampling/super-droplet.md) | Separate omitted encounters from step length and sampling uncertainty. |
 
+For the [fixed-step follow-up](native-sampling/super-droplet-refinement.md),
+compare the probability bound with the simultaneous error intervals.
 The last comparison tests sampling and timestepping for a specified
 collision law. To judge the physical model against measurements, use a
 study of the relevant material and charge, such as the
