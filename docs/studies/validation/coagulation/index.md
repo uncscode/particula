@@ -10,6 +10,7 @@ holds a different part of the calculation fixed.
 | The event total looks right but mass disappears | [Two-particle replay](brownian-kernel/index.md#same-bin-sampling-and-mass-loss) | Hold the kernel constant and count distinct partners. Check the mass in each slot weighted by its represented count. |
 | A CUDA interval takes several passes | [Adaptive trajectories](adaptive/trajectories.md) | Count accepted mergers separately from passes, then compare with the decrease in active particles for unit weights. |
 | An admitted step gives a different answer from a finer step | [Gillespie reference](native-sampling/convergence.md) | Compare ensemble means and their combined sampling errors for the same initial population. |
+| Splitting weighted records changes the answer | [Super-droplet timestep refinement](native-sampling/super-droplet.md) | Separate omitted encounters from step length and sampling uncertainty. |
 
 The last comparison tests sampling and timestepping for a specified
 collision law. To judge the physical model against measurements, use a

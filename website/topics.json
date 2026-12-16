@@ -5059,7 +5059,9 @@
           "scalable-coagulation"
         ],
         "companions": [
-          "docs/studies/validation/coagulation/native-sampling/convergence.md"
+          "docs/studies/validation/coagulation/native-sampling/convergence.md",
+          "docs/studies/validation/coagulation/native-sampling/super-droplet.md",
+          "docs/studies/validation/coagulation/native-sampling/super-droplet-protocol.md"
         ],
         "relations": [
           {
@@ -5361,6 +5363,22 @@
     {
       "source": "docs/studies/validation/coagulation/adaptive/trajectories.md",
       "title": "Adaptive CUDA coagulation trajectories",
+      "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/validation/coagulation/native-sampling/super-droplet-protocol.md",
+      "title": "Super-droplet comparison protocol",
+      "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/validation/coagulation/native-sampling/super-droplet.md",
+      "title": "Super-droplet timestep refinement",
       "topic": "verification-scientific",
       "also": [],
       "role": "Studies",
