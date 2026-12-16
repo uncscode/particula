@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="3in" height="3in" viewBox="0 0 300 300" role="img" aria-labelledby="title desc">
+  <title id="title">Falling ice between two Wuhan clouds</title>
+  <desc id="desc">In the 14-minute model, a compact ice sphere falls from 7.8 to 6.3 km in a 0.25 m/s downdraft. First-minute descent is 161 m in the model versus 150 m for the lidar peak. Ice and motion marks are schematic. The lidar did not track one crystal.</desc>
+  <defs>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fffefa"/><stop offset="1" stop-color="#e2efea"/>
+    </linearGradient>
+    <radialGradient id="ice" cx=".3" cy=".24" r=".78">
+      <stop stop-color="#ffffff"/><stop offset=".56" stop-color="#bce1dd"/><stop offset="1" stop-color="#599b9e"/>
+    </radialGradient>
+    <g id="pellet" stroke="#135963" stroke-width="1.9">
+      <circle r="8" fill="url(#ice)"/>
+      <path d="M-4.5 -1 Q-4 -4 -1 -4.5" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2"/>
+    </g>
+  </defs>
+  <rect width="300" height="300" fill="#fbf2e3"/>
+  <g font-family="DejaVu Sans, sans-serif" fill="#243e43">
+    <!-- Cloud banks. The boundary labels give height, not cloud thickness. -->
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-8 -2 H308 V40 Q296 47 283 39 C275 48 262 48 253 41 Q243 57 222 49 Q209 54 198 44 Q177 55 160 38 Q140 41 131 32 Q117 48 101 44 Q89 55 73 47 C58 57 40 53 34 43 Q12 51 -8 36Z" fill="#cad9d2"/>
+      <path d="M-6 -3 H306 V30 Q293 39 281 32 Q265 45 248 31 C239 46 215 45 207 35 Q188 44 175 25 Q157 35 145 21 C128 23 129 32 115 31 Q108 46 87 39 C75 51 54 45 49 35 C37 45 21 39 17 33 Q3 36 -6 28Z" fill="url(#cloud)" stroke="#135963" stroke-width="1.6"/>
+      <path d="M91 23 Q94 13 105 15 Q120 -4 137 12 M188 20 Q197 11 207 19 Q217 8 230 14" stroke="#a8c5bc" fill="none" stroke-width="1.6"/>
+      <path d="M-6 192 V165 Q5 149 24 153 C31 136 51 135 62 145 Q83 131 96 151 C105 141 123 140 133 149 C146 132 168 136 175 151 Q188 144 198 154 Q212 140 229 148 C239 128 265 128 274 142 Q293 137 306 148 V192Z" fill="#cad9d2"/>
+      <path d="M-6 193 V172 Q4 156 24 163 C36 144 56 143 70 159 Q82 155 91 162 Q97 149 115 153 C125 139 150 141 158 157 Q170 151 179 163 C193 145 211 145 222 156 Q231 150 242 155 C252 134 278 136 284 155 Q296 151 306 158 V193" fill="url(#cloud)" stroke="#135963" stroke-width="1.6"/>
+      <path d="M99 177 Q108 161 125 170 Q137 151 156 168 Q170 164 181 180 M217 174 Q228 162 242 170 Q250 155 263 161" fill="none" stroke="#a8c5bc" stroke-width="1.6"/>
+    </g>
+    <g font-size="14" font-weight="bold" text-anchor="middle">
+      <text x="49" y="24">7.8 km</text>
+      <text x="49" y="181">6.3 km</text>
+    </g>
+    <g transform="translate(264 11)"><g fill="#115f5a" transform="scale(.46)">
+  <circle cx="4.59" cy="4.59" r="4.59"/>
+  <circle cx="18.34" cy="4.59" r="4.59"/>
+  <circle cx="4.59" cy="18.34" r="4.59"/>
+  <circle cx="31.56" cy="32.53" r="4.59"/>
+  <circle cx="44.28" cy="18.78" r="4.59"/>
+  <circle cx="44.28" cy="5.02" r="4.59"/>
+  <circle cx="4.59" cy="32.09" r="4.59"/>
+</g></g>
+    <!-- Individual ice symbols and motion trails, no inferred continuous track. -->
+    <g stroke="#135963" fill="none" stroke-linecap="round" stroke-width="2">
+      <path d="M42 55 v13 M36 60 v11 M82 56 v21 M75 70 v12 M117 52 v7 M111 55 v7"/>
+      <path d="M53 98 v9 M47 101 v10 M108 88 v17 M102 99 v9" opacity=".72"/>
+    </g>
+    <use xlink:href="#pellet" x="42" y="82"/>
+    <use xlink:href="#pellet" x="82" y="92"/>
+    <use xlink:href="#pellet" x="117" y="73"/>
+    <use xlink:href="#pellet" x="53" y="121"/>
+    <use xlink:href="#pellet" x="108" y="119"/>
+    <path d="M82 108 v26 m-7 -8 7 8 7 -8" fill="none" stroke="#a44d21" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M153 31 h-7 v107 h7" stroke="#a44d21" stroke-width="1.9" fill="none"/>
+    <g text-anchor="middle">
+      <text x="220" y="72" font-size="15" font-weight="bold" fill="#135963">Modeled ice fall</text>
+      <text x="220" y="104" font-size="30" font-weight="bold" fill="#a44d21">14 min</text>
+      <text x="220" y="124" font-size="14">across 1.5 km</text>
+    </g>
+    <path d="M0 193 H300" stroke="#135963" stroke-width="1.4"/>
+    <text x="150" y="218" text-anchor="middle" font-size="16.5" font-weight="bold">Descent in the first minute</text>
+    <path d="M150 231 V283" stroke="#a7b4ac" stroke-width="1.3"/>
+    <g text-anchor="middle">
+      <text x="77" y="246" font-size="15">Lidar peak</text>
+      <text x="77" y="276" font-size="28" font-weight="bold">150 m</text>
+      <text x="222" y="246" font-size="15" fill="#135963">Modeled ice</text>
+      <text x="222" y="276" font-size="28" font-weight="bold" fill="#135963">161 m</text>
+    </g>
+  </g>
+</svg>
