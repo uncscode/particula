@@ -21,16 +21,24 @@ Tests use the `*_test.py` suffix in colocated `tests/` folders. The default
 invoke it explicitly when changing that implementation. Do not rely on an old
 fixed test count to establish coverage.
 
-Current source-CI commands:
+Local equivalents of the source CI selections:
 
 ```bash
 pytest -Werror -m "not slow and not performance"
+pytest particula/dynamics/wall_loss/tests/*_test.py -Werror -m "not slow and not performance"
 pytest examples_tests -Werror -m "not slow and not performance"
 pytest scripts/tests -Werror
 ruff check particula/ examples_tests/ scripts/ --no-fix
 ruff format particula/ examples_tests/ scripts/ --check
 mypy particula/ --ignore-missing-imports
 ```
+
+CI partitions these tests across three jobs per Python version. Scientific
+tests run serially. Only the offline remote fixtures use two pytest-xdist
+workers per runner. The package job picks up new remote modules by default.
+Check the module totals and the slowest distinct cases before moving files
+between jobs. The required `testing` checks aggregate results and combine
+Python 3.14 coverage without rerunning pytest.
 
 For development, fix/format only intended files, inspect the diff, and rerun
 checks. `pyproject.toml` enables Ruff fixes by default, so use `--no-fix` during

@@ -252,6 +252,7 @@ def installed_test_main(
     if suite == "package":
         # A wheel that omits a new test or fixture must fail before collection.
         check_installed_test_inputs(source / "particula", package)
+    if suite in {"package", "smoke"}:
         # The installed tree is outside the checkout conftest's scope. Load
         # its warnings and marker hooks explicitly for this pytest session.
         spec = importlib.util.spec_from_file_location(

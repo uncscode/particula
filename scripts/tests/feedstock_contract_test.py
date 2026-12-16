@@ -33,6 +33,8 @@ def test_failed_pr54_recipe_is_rejected_with_missing_inputs(checker, tmp_path):
     assert not checker.check_contract(MIRROR, FAILED_RECIPE, tmp_path)
     report = json.loads((tmp_path / "contract.json").read_text())
     assert set(report["differences"]) == {
+        "requirements.host",
+        "build.script",
         "requirements.run",
         "build.entry_points",
         "test.source_files",
@@ -213,6 +215,8 @@ def test_cli_failure_and_evidence(tmp_path, use_failed_recipe):
     assert not report["passed"]
     if use_failed_recipe:
         assert set(report["differences"]) == {
+            "requirements.host",
+            "build.script",
             "requirements.run",
             "build.entry_points",
             "test.source_files",
@@ -291,6 +295,7 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
         expected_differences.update(("test.source_files", "test.commands"))
     if case == "old_recipe":
         expected_differences.update(("requirements.run", "build.entry_points"))
+        expected_differences.update(("requirements.host", "build.script"))
     assert set(report["differences"]) == expected_differences
     assert ("::warning::" in output.out) is (drift and allow_drift)
     if external.exists():
@@ -350,18 +355,21 @@ def test_warp_test_dependency_is_reported(checker, tmp_path):
 
 
 def test_build_metadata_variables_do_not_change_launchers(checker, tmp_path):
-    """Ignore simple metadata substitutions without rendering the recipe."""
+    """Compare literal install commands without rendering remote variables."""
     external = tmp_path / "external.yaml"
-    recipe = (
-        MIRROR.read_text()
-        .replace("number: 0", "number: {{ build_number }}")
-        .replace(
-            "script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation",
-            'script: "{{ PYTHON }} -m pip install . {{ pip_args }}"',
-        )
+    recipe = MIRROR.read_text().replace(
+        "number: 0", "number: {{ build_number }}"
     )
     external.write_text(recipe)
     assert checker.check_contract(MIRROR, external, tmp_path)
+    external.write_text(recipe.replace("--no-deps", "{{ pip_args }}"))
+    assert not checker.check_contract(MIRROR, external, tmp_path)
+    report = json.loads((tmp_path / "contract.json").read_text())
+    assert report["differences"] == ["build.script"]
+    external.write_text(recipe.replace("flit-core >=3.12", "flit-core >=3.2"))
+    assert not checker.check_contract(MIRROR, external, tmp_path)
+    report = json.loads((tmp_path / "contract.json").read_text())
+    assert report["differences"] == ["requirements.host"]
     external.write_text(recipe.replace("particula_docs:main", "{{ launcher }}"))
     assert not checker.check_contract(
         MIRROR, external, tmp_path, allow_drift=True

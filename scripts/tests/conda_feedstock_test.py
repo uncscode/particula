@@ -280,7 +280,8 @@ def test_local_recipe_matches_base_and_console_scripts(runner):
     import check_feedstock_contract as contract
 
     root = SCRIPTS.parent
-    project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
+    metadata = tomllib.loads((root / "pyproject.toml").read_text())
+    project = metadata["project"]
     recipe = (root / "conda/recipe/meta.yaml").read_text()
     config = yaml.safe_load(
         (root / "conda/recipe/conda_build_config.yaml").read_text()
@@ -288,6 +289,14 @@ def test_local_recipe_matches_base_and_console_scripts(runner):
     (minimum,) = config["python_min"]
     assert project["requires-python"] == f">={minimum}"
     requirements = contract._literal_mapping(recipe, "requirements")
+    (backend,) = metadata["build-system"]["requires"]
+    assert sorted(requirements["host"]) == sorted(
+        ["python {{ python_min }}", "pip", backend.replace("_", "-")]
+    )
+    assert (
+        "  script: {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation"
+        in recipe.splitlines()
+    )
     assert sorted(requirements["run"]) == sorted(
         [
             "python >={{ python_min }}",

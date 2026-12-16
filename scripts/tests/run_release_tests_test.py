@@ -361,6 +361,8 @@ def test_installed_pytest_selects_only_its_suite(
     def pytest_main(args, plugins):
         calls.append("pytest")
         assert plugins[0].suite == suite
+        if suite in {"package", "smoke"}:
+            assert Path(plugins[1].__file__) == workspace / "conftest.py"
         assert "--import-mode=importlib" in args
         assert args[args.index("--rootdir") + 1] == str(workspace.parent)
         if suite == "smoke":

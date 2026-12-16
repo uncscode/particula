@@ -103,8 +103,6 @@ jobs:
       if: matrix.python-version == '3.14'
       run: python -m pip install pytest-cov
 
-    # The offline provider tests launch many processes. Spread them across
-    # existing runners and collect each file once per Python version.
     - name: Test remaining package
       if: matrix.suite == 'package'
       run: >-
@@ -112,8 +110,7 @@ jobs:
         --ignore=particula/execution --ignore=particula/optics
         --ignore=particula/dynamics/tests/parcel_rk23_test.py
         --ignore=particula/gpu/kernels/tests/charged_fast_path_test.py
-        --ignore=particula/remote/tests/slurm_test.py
-        --ignore=particula/remote/tests/colab_test.py
+        --ignore=particula/remote/tests
         --ignore=particula/integration_tests --durations=20
         --ci-timings="$RUNNER_TEMP/timings/package.json" $COVERAGE_ARGS
 
@@ -140,35 +137,33 @@ jobs:
         python -m pytest -p scripts.ci_test_timings scripts/tests -Werror --durations=20
         --ci-timings="$RUNNER_TEMP/timings/scripts.json" $COVERAGE_ARGS
 
-    # Only parallelize the offline provider fixtures. Keep Warp compilation
-    # and the rest of the suite serial, and fail on a crashed worker.
+    # The offline fixtures launch many subprocesses. Balance their measured
+    # module times across the existing runners. Keep scientific tests serial.
     - name: Install offline test workers
-      if: matrix.suite != 'package'
       run: python -m pip install pytest-xdist
 
-    - name: Test offline Slurm
-      if: matrix.suite == 'execution'
+    - name: Test offline remote compute
+      shell: bash
       env:
+        SUITE: ${{ matrix.suite }}
         OPENBLAS_NUM_THREADS: "1"
         MKL_NUM_THREADS: "1"
         OMP_NUM_THREADS: "1"
         NUMEXPR_NUM_THREADS: "1"
-      run: >-
-        python -m pytest -p scripts.ci_test_timings -n 2 --max-worker-restart=0
-        particula/remote/tests/slurm_test.py -Werror -m "not slow and not performance"
-        --durations=20 --ci-timings="$RUNNER_TEMP/timings/slurm.json" $COVERAGE_ARGS
-
-    - name: Test offline Colab
-      if: matrix.suite == 'examples-and-scripts'
-      env:
-        OPENBLAS_NUM_THREADS: "1"
-        MKL_NUM_THREADS: "1"
-        OMP_NUM_THREADS: "1"
-        NUMEXPR_NUM_THREADS: "1"
-      run: >-
-        python -m pytest -p scripts.ci_test_timings -n 2 --max-worker-restart=0
-        particula/remote/tests/colab_test.py -Werror -m "not slow and not performance"
-        --durations=20 --ci-timings="$RUNNER_TEMP/timings/colab.json" $COVERAGE_ARGS
+      run: |
+        remote=particula/remote/tests
+        execution=("$remote"/{slurm,recovery,evidence}_test.py)
+        examples=("$remote/colab_test.py")
+        case "$SUITE" in
+          execution) targets=("${execution[@]}") ;;
+          examples-and-scripts) targets=("${examples[@]}") ;;
+          # Include new files by default and exclude exactly the two lists above.
+          package) targets=("$remote" "${execution[@]/#/--ignore=}" "${examples[@]/#/--ignore=}") ;;
+          *) exit 1 ;;
+        esac
+        python -m pytest -p scripts.ci_test_timings -n 2 --max-worker-restart=0 \
+          "${targets[@]}" -Werror -m "not slow and not performance" \
+          --durations=20 --ci-timings="$RUNNER_TEMP/timings/offline-$SUITE.json" $COVERAGE_ARGS
 
     - name: Save test timings
       if: ${{ !cancelled() }}
@@ -244,6 +239,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/ci_test_timings.py
       - uses: actions/download-artifact@v8
         with:
           pattern: timings-*
@@ -265,7 +263,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          # Only pushes compare versions and releases verify tags.
+          fetch-depth: ${{ (github.event_name == 'push' || github.event_name == 'release') && '0' || '1' }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/release.py
+            /particula/__init__.py
+            /packages/particula-aiomfac/src/particula_aiomfac/__init__.py
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
@@ -372,7 +376,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          # Only pushes read the previous plugin version.
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+          filter: blob:none
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'

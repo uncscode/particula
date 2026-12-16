@@ -347,6 +347,70 @@ def test_only_http_404_means_absence(monkeypatch, status, absent):
     assert error.closed
 
 
+def test_offline_workers_partition_all_remote_tests_once():
+    """Expand the actual Bash selectors and catch omissions and overlaps."""
+    workflow = yaml.safe_load(
+        (release.ROOT / ".github/workflows/pypi.yml").read_text()
+    )
+    shards = workflow["jobs"]["source-tests"]
+    steps = {step["name"]: step for step in shards["steps"] if "name" in step}
+    install = steps["Install offline test workers"]
+    assert "if" not in install and "pytest-xdist" in install["run"]
+    offline = steps["Test offline remote compute"]
+    assert "if" not in offline and offline["shell"] == "bash"
+    assert offline["env"]["SUITE"] == "${{ matrix.suite }}"
+    root = Path("particula/remote/tests")
+    files = {
+        path.relative_to(release.ROOT)
+        for path in (release.ROOT / root).rglob("*_test.py")
+    }
+    bash = shutil.which("bash")
+    assert bash
+    seen = set()
+    for suite in shards["strategy"]["matrix"]["suite"]:
+        command = 'python() { printf "%s\\n" "$@"; }\n' + offline["run"]
+        args = subprocess.check_output(  # noqa: S603 - local workflow snippet
+            [bash, "-ec", command],
+            env={
+                "SUITE": suite,
+                "RUNNER_TEMP": "/runner",
+                "COVERAGE_ARGS": "--cov-append",
+            },
+            text=True,
+        ).splitlines()
+        assert args[:7] == [
+            "-m",
+            "pytest",
+            "-p",
+            "scripts.ci_test_timings",
+            "-n",
+            "2",
+            "--max-worker-restart=0",
+        ]
+        assert args[-6:] == [
+            "-Werror",
+            "-m",
+            "not slow and not performance",
+            "--durations=20",
+            f"--ci-timings=/runner/timings/offline-{suite}.json",
+            "--cov-append",
+        ]
+        targets = args[7:-6]
+        if suite == "package":
+            assert targets[0] == str(root)
+            excludes = {
+                Path(arg.removeprefix("--ignore=")) for arg in targets[1:]
+            }
+            assert excludes <= files
+            selected = files - excludes
+        else:
+            selected = set(map(Path, targets))
+            assert len(selected) == len(targets)
+        assert selected and seen.isdisjoint(selected)
+        seen.update(selected)
+    assert seen == files
+
+
 def test_workflow_requires_same_run_tests_and_verified_artifacts():
     """Validate before any writes; run existing PyPI action in the same run."""
     workflow = yaml.safe_load(
@@ -384,12 +448,6 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
     }
     steps = {step["name"]: step for step in shards["steps"] if "name" in step}
     common = '-Werror -m "not slow and not performance"'
-    workers = "-n 2 --max-worker-restart=0"
-    assert (
-        steps["Install offline test workers"]["if"]
-        == "matrix.suite != 'package'"
-    )
-    assert "pytest-xdist" in steps["Install offline test workers"]["run"]
     for name, suite, report, command in (
         (
             "Test remaining package",
@@ -398,8 +456,7 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             f"{common} --ignore=particula/execution --ignore=particula/optics "
             "--ignore=particula/dynamics/tests/parcel_rk23_test.py "
             "--ignore=particula/gpu/kernels/tests/charged_fast_path_test.py "
-            "--ignore=particula/remote/tests/slurm_test.py "
-            "--ignore=particula/remote/tests/colab_test.py "
+            "--ignore=particula/remote/tests "
             "--ignore=particula/integration_tests",
         ),
         (
@@ -416,18 +473,6 @@ def test_workflow_requires_same_run_tests_and_verified_artifacts():
             "examples-and-scripts",
             "examples",
             f"examples_tests particula/integration_tests {common}",
-        ),
-        (
-            "Test offline Slurm",
-            "execution",
-            "slurm",
-            f"{workers} particula/remote/tests/slurm_test.py {common}",
-        ),
-        (
-            "Test offline Colab",
-            "examples-and-scripts",
-            "colab",
-            f"{workers} particula/remote/tests/colab_test.py {common}",
         ),
         (
             "Test repository scripts",

@@ -16,9 +16,9 @@ comparison. Git fetches older initializer contents on demand. The gate sees
 both sides of a rename and evaluates the entire PR on each update.
 Study archives under `website/public/study-data/` trigger builds even
 before registration. Keep new inputs in the Flit sdist allowlist and the
-study registry. The local contract checks the Python minimum, dependencies
-and launchers against `pyproject.toml`, plus both recipes' inputs and ordered
-commands.
+study registry. The local contract checks the Python minimum, Flit pin,
+runtime dependencies and launchers against `pyproject.toml`. It also checks
+the pip install command and both recipes' inputs and ordered test commands.
 
 The targets are 1–2 minutes for contract checks and under 10 minutes end to
 end for a routine build. The 10-minute routine timeout allows for setup and
@@ -34,7 +34,10 @@ reported 55.9 seconds in conda-build, including 10.1 seconds in the build
 script and 4.0 seconds in the test script. Setup took 20 seconds and the
 whole job took 87 seconds. All five installed cases passed in 0.28 seconds.
 The original change gate still spent 133 seconds fetching history. The
-sparse checkout addresses that separate cost.
+[sparse checkout](https://github.com/uncscode/particula/actions/runs/49710819429/job/153130654258)
+cut the fetch to 1.5 seconds. On that revision the contract result arrived
+after 58 seconds and the installed build finished after 3 minutes 2 seconds,
+including runner waits from the start of change detection.
 
 ## Run the installed checks
 
@@ -56,7 +59,8 @@ The tests account for liquid and vapor water separately, compare direct
 stepping and require exact agreement after a disk restart halfway through
 the 20-step calculation. All five cases must run and pass.
 
-Before a release, run the full installed regressions on the candidate.
+Before a release, verify the Warp-free smoke and run the full installed
+regressions on the same candidate.
 Version PRs run only the focused Conda suite automatically. For manual CI,
 select **Actions → conda-feedstock → Run workflow** and choose
 a branch and `feedstock_ref` (external `main` or a candidate such as
@@ -112,15 +116,17 @@ and the external build on the candidate before declaring the release ready.
 ## External feedstock drift gate
 
 The independent `feedstock-contract` job fetches
-`conda-forge/particula-feedstock` and compares its literal `build.entry_points`, `requirements.run`,
+`conda-forge/particula-feedstock` and compares its literal `build.script`,
+`build.entry_points`, `requirements.host`, `requirements.run`,
 `test.requires`, `test.source_files`, and ordered `test.commands` against our
 locally tested recipe. Automatic PR runs compare against external `main` in **advisory drift
 mode**; manual dispatch selects a candidate PR ref and enforces **strict
 parity**. It reads recipe data only and executes no code,
 Jinja, build scripts, or test commands from that checkout. It saves both recipe
 files, their SHA-256 hashes, the external commit, and a JSON comparison report.
-Simple variable references in the build number and install command are
-ignored. Entry points must be literal. Missing data and unsupported
+Build numbers are ignored. The install command retains simple variable
+references such as `{{ PYTHON }}` for comparison. Entry points must be literal.
+Missing data and unsupported
 templates, selectors, or schemas in the checked mappings fail in both modes.
 Advisory mode warns about differences between supported contracts. The JSON
 report keeps
@@ -221,9 +227,9 @@ hardware-free cases.
 CPU condensation, coagulation, nucleation, gas, particle, execution, and
 integration domains must each contribute selected tests.
 
-Review these exclusions for **v0.3**; do not carry them forward as an implicit
-GPU validation policy. Earlier releases required Warp at runtime. The current
-mirror requires Warp for tests and the pip package offers it through `gpu`.
+These exclusions were specific to the older release. Earlier releases
+required Warp at runtime. Today only the manual full regression recipe
+requires Warp for tests. The pip package offers it through `gpu`.
 
 The package release workspace contains test modules and fixtures under
 `particula`, including integration tests, root and package `conftest.py` files,
@@ -241,9 +247,9 @@ The examples workspace contains only these three pairs plus root
 | `nucleation_example_test.py` | `examples/particle-processes/sources-and-dilution/cpu_nucleation.py` |
 | `condensation_latent_heat_example_test.py` | `examples/particle-processes/condensation/condensation_latent_heat.py` |
 
-Each declared example test module must contribute selected tests. The conda
-recipe lists inputs for both suites, but the runner stages them separately;
-it never copies the full documentation tree into either workspace.
+Each declared example test module must contribute selected tests.
+`conda/full-test.yaml` now lists the inputs for both suites. The runner
+stages them separately and omits the full documentation tree.
 
 Documentation wording/link, notebook publication-state, and planning-reference
 assertions were intentionally removed at the maintainer's request, superseding
@@ -255,8 +261,8 @@ notebooks, or planning records.
 
 ## Historical feedstock handoff for 0.2.x
 
-`conda/recipe/meta.yaml` is the local release mirror, derived from the earlier
-conda-forge/particula-feedstock handoff and now using the two-suite contract.
+The 0.2.15 release mirror used the two-suite contract derived from the
+earlier conda-forge/particula-feedstock handoff.
 The staging helper includes the documentation build adapter, lightweight locator,
 and maintained documentation sources used by ordinary wheels. Flit 3.12 or newer
 is required. The installed package therefore includes version-matched local docs;
@@ -311,18 +317,15 @@ The patch preserves the release URL, checksum, dependencies, and maintainer
 metadata. It is a prepared handoff; publishing it and rerunning the external
 build remain required.
 
-### New two-suite contract
+### Historical two-suite contract
 
-Adopting the current mirror requires a **new source archive or a reviewed
-recipe patch** that supplies the runner changes and relocated example tests.
-Version **0.2.15** is the prepared release for this layout. After merging,
-publish its GitHub release and use that archive's URL/checksum in the external
-feedstock; a version commit or merge alone does not publish the release.
-Only then copy the current `conda/recipe/meta.yaml` test inputs and use:
+The 0.2.15 handoff required a matching source archive with the runner and
+relocated example tests. For the current manual equivalent, use the inputs
+and commands together from `conda/full-test.yaml`.
 
 ```yaml
 test:
-  # Keep the source_files and requires from conda/recipe/meta.yaml.
+  # Both suites require the source_files and requires from conda/full-test.yaml.
   commands:
     - python scripts/run_release_tests.py --installed
     - python scripts/run_release_tests.py --installed --suite examples
