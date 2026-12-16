@@ -24,8 +24,11 @@ def read(path):
     opener = gzip.open if path.suffix == ".gz" else open
     records = {}
     with opener(path, "rt") as stream:
-        for line in stream:
-            record = json.loads(line)
+        for number, line in enumerate(stream, 1):
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"Invalid JSON in {path}:{number}") from error
             name = key(Experiment(**record["experiment"]))
             if name in records:
                 raise ValueError(f"Duplicate experiment in {path}: {name}")
@@ -33,24 +36,56 @@ def read(path):
     return records
 
 
-def compare_fields(expected, actual, context):
+def numeric(value, label):
+    """Reject JSON booleans, strings, arrays and nonfinite quantities."""
+    if type(value) not in (int, float):
+        raise AssertionError(f"{label}: expected numeric scalar")
+    if not np.isfinite(value):
+        raise AssertionError(f"{label}: nonfinite value")
+    return value
+
+
+def compare_fields(
+    expected, actual, context, *, required=(), optional_mean=False
+):
     """Match quantities by name, irrespective of JSON member order."""
-    if expected.keys() != actual.keys():
-        changed = sorted(expected.keys() ^ actual.keys())
-        raise AssertionError(f"{context}: different fields {changed}")
-    for field, reference in expected.items():
-        value = actual[field]
+    missing = set(required) - expected.keys()
+    if missing:
+        raise AssertionError(f"{context}: missing {sorted(missing)}")
+    changed = expected.keys() ^ actual.keys()
+    if optional_mean and "mean_LWP" in changed:
+        # Only the absence of this older diagnostic is optional.
+        supplied = expected if "mean_LWP" in expected else actual
+        numeric(supplied["mean_LWP"], f"{context}.mean_LWP")
+        changed.remove("mean_LWP")
+    if changed:
+        raise AssertionError(f"{context}: different fields {sorted(changed)}")
+    common = expected.keys() & actual.keys()
+    if not common:
+        raise AssertionError(f"{context}: no shared measurements")
+    for field in sorted(common):
         label = f"{context}.{field}"
-        if isinstance(reference, str):
-            np.testing.assert_equal(value, reference, err_msg=label)
+        value, reference = actual[field], expected[field]
+        if field == "case":
+            # cloud.snapshot includes the case name alongside numeric outputs.
+            if not isinstance(reference, str) or value != reference:
+                raise AssertionError(f"{label}: different case names")
         else:
-            if any(type(v) not in (int, float) for v in (reference, value)):
-                raise AssertionError(f"{label}: expected numeric scalars")
-            if not (np.isfinite(reference) and np.isfinite(value)):
-                raise AssertionError(f"{label}: nonfinite value")
             np.testing.assert_allclose(
-                value, reference, rtol=3e-10, atol=2e-10, err_msg=label
+                numeric(value, label),
+                numeric(reference, label),
+                rtol=3e-10,
+                atol=2e-10,
+                err_msg=label,
             )
+
+
+def gpu_name(record):
+    """Require the recorded model name, even when both ledgers omit it."""
+    model = record["integrator"].get("GPU")
+    if not isinstance(model, str) or not model.strip():
+        raise AssertionError("Missing GPU model")
+    return model
 
 
 def verify(original, replay):
@@ -59,19 +94,21 @@ def verify(original, replay):
     if len(regenerated) < 6:
         raise AssertionError("Expected at least six replayed experiments")
     for name, actual in regenerated.items():
+        if name not in production:
+            raise AssertionError(f"{name}: experiment not in production")
         expected = production[name]
-        for section in ("values", "diagnostics"):
-            reference = expected[section]
-            observed = actual[section]
-            # Older campaigns did not record the mean liquid water path.
-            if section == "diagnostics" and (
-                "mean_LWP" not in reference or "mean_LWP" not in observed
-            ):
-                reference = reference.copy()
-                observed = observed.copy()
-                reference.pop("mean_LWP", None)
-                observed.pop("mean_LWP", None)
-            compare_fields(reference, observed, f"{name} {section}")
+        compare_fields(
+            expected["values"],
+            actual["values"],
+            f"{name} values",
+            required=HISTORY_FIELDS | {"IWP"},
+        )
+        compare_fields(
+            expected["diagnostics"],
+            actual["diagnostics"],
+            f"{name} diagnostics",
+            optional_mean=True,
+        )
         history = expected["evolution"]
         replayed = actual["evolution"]
         if not history or len(history) != len(replayed):
@@ -79,13 +116,13 @@ def verify(original, replay):
         for index, (source, sample) in enumerate(
             zip(history, replayed, strict=True)
         ):
-            missing = HISTORY_FIELDS - source.keys()
-            if missing:
-                raise AssertionError(
-                    f"{name} evolution[{index}]: missing {sorted(missing)}"
-                )
-            compare_fields(source, sample, f"{name} evolution[{index}]")
-        if expected["integrator"]["GPU"] != actual["integrator"]["GPU"]:
+            compare_fields(
+                source,
+                sample,
+                f"{name} evolution[{index}]",
+                required=HISTORY_FIELDS,
+            )
+        if gpu_name(expected) != gpu_name(actual):
             raise AssertionError(f"{name}: different GPU")
     return len(regenerated)
 
