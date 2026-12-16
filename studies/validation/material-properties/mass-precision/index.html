@@ -33,24 +33,32 @@
 	StarlightThemeProvider.updatePickers();
 </script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div><div id="analytics-settings" data-id="G-L6FHQY4H4D" data-origin="https://particula.science" data-base="/" class="astro-lbiy7gk7"><label title="Visit analytics is off on this site." class="astro-lbiy7gk7"><input type="checkbox" role="switch" disabled aria-describedby="analytics-description" class="astro-lbiy7gk7">Visit analytics</label><span id="analytics-description" hidden class="astro-lbiy7gk7">Visit analytics is off on this site.</span></div><script type="module">function e(e,t,n){try{let r=new URL(e);return[`http:`,`https:`].includes(r.protocol)?r.origin===t.origin&&r.pathname.startsWith(n)?r.origin+r.pathname:r.origin:``}catch{return``}}function t(e,t,n,r){return/^G-[A-Z0-9]+$/.test(e)&&r.origin===t&&r.pathname.startsWith(n)}function n(e,t,n,r){let i=e.history.replaceState.bind(e.history);function a(t){i(null,``,t.page_location),e.document.title=t.page_title}a(r),e.dataLayer=[];function o(){e.dataLayer.push(arguments)}o(`set`,r),o(`config`,t,{...r,cookie_path:n,cookie_domain:`none`,allow_google_signals:!1,allow_ad_personalization_signals:!1}),o(`js`,new Date);let s=e.document.createElement(`script`);return s.async=!0,s.referrerPolicy=`no-referrer`,s.src=`https://www.googletagmanager.com/gtag/js?id=`+t,e.document.head.append(s),(e,n)=>{e===`page_view`&&(a(n),o(`set`,n),r=n),o(`event`,e,{...r,...n,send_to:t})}}function r(t,r,i){let{document:a,location:o}=t,s=a.createElement(`iframe`);s.hidden=!0,s.title=`Documentation analytics`,s.referrerPolicy=`no-referrer`,s.src=i+`analytics-frame.html`;let c={page_location:o.origin+o.pathname,page_referrer:e(a.referrer,o,i),page_title:a.title},l=c.page_location,u=[],d=(e,t)=>u.push([e,t]);s.addEventListener(`load`,()=>{d=n(s.contentWindow,r,i,c);for(let[e,t]of u)d(e,t);u.length=0},{once:!0});let f=new AbortController;return a.addEventListener(`particula:topic-navigation`,()=>{let e=o.origin+o.pathname;e!==l&&(d(`page_view`,{page_location:e,page_referrer:l,page_title:a.title}),l=e)},{signal:f.signal}),a.addEventListener(`particula:share`,({detail:e})=>{(e===`native_share`||e===`copy_link`)&&d(`share`,{method:e,content_type:`page`,item_id:o.pathname})},{signal:f.signal}),a.addEventListener(`click`,e=>{let t=e.target.closest?.(`a[download][data-example-key]`);t&&d(`example_download`,{example_key:t.dataset.exampleKey,file_extension:t.dataset.exampleFormat,file_name:t.download})},{signal:f.signal}),a.body.append(s),()=>{f.abort(),s.contentWindow&&(s.contentWindow[`ga-disable-`+r]=!0),s.remove()}}var i=document.querySelector(`#analytics-settings`);if(i){let{id:e,origin:n,base:a}=i.dataset;if(e&&a&&t(e,n,a,location)){let t=`particula.analytics.consent`,n=i.querySelector(`input`),o;function s(t){n.checked=t,t&&!o?o=r(window,e,a):!t&&o&&(o(),o=void 0)}function c(){try{s(localStorage.getItem(t)!==`decline`)}catch{s(!1)}}n.addEventListener(`change`,()=>{let e=n.checked;try{localStorage.setItem(t,e?`allow`:`decline`)}catch{}s(e)}),window.addEventListener(`storage`,e=>{(e.key===t||e.key===null)&&c()}),window.addEventListener(`pageshow`,e=>{e.persisted&&c()}),c(),n.disabled=!1;let l=`Allow Google Analytics to count visits, shares and example downloads on this browser.`;i.querySelector(`label`).title=l,i.querySelector(`#analytics-description`).textContent=l}}</script></div></nav><div class="main-frame"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="reading-layout has-page-menu"><aside class="page-menu print:hidden"><div class="lg:sl-hidden astro-qok35upx"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-66cqc7ze"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-66cqc7ze"><details id="starlight__mobile-toc" class="astro-66cqc7ze"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-66cqc7ze"><span class="toggle sl-flex astro-66cqc7ze">On this page<svg aria-hidden="true" class="caret astro-66cqc7ze astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-66cqc7ze"></span></summary><div class="dropdown astro-66cqc7ze"><ul class="isMobile astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#deterministic-cases" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Deterministic cases</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#density-assumptions" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Density assumptions</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#volume-fraction-assumptions" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Volume-fraction assumptions</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#construction-rule" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Construction rule</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#shipped-evidence-summary" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Shipped evidence summary</span></a><ul class="isMobile astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#baseline-coverage" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Baseline coverage</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#precision-comparison-executed-candidates" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Precision comparison executed candidates</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-thresholds-and-conservation-sensitive-checks" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation thresholds and conservation-sensitive checks</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-mixed-scale-fidelity-finding" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation mixed-scale fidelity finding</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-zero-mass-and-zero-volume-edge-handling" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation zero-mass and zero-volume edge handling</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-clamp-accounting" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation clamp accounting</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-memory-footprint-examples" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation memory-footprint examples</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-throughput-evidence-availability" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation throughput evidence availability</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#reproducibility" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Reproducibility</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#study-resources" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Study resources</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-qok35upx"><div class="sl-container astro-qok35upx"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#deterministic-cases" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Deterministic cases</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#density-assumptions" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Density assumptions</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#volume-fraction-assumptions" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Volume-fraction assumptions</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#construction-rule" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Construction rule</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#shipped-evidence-summary" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Shipped evidence summary</span></a><ul class="astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#baseline-coverage" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Baseline coverage</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#precision-comparison-executed-candidates" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Precision comparison executed candidates</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-thresholds-and-conservation-sensitive-checks" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation thresholds and conservation-sensitive checks</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-mixed-scale-fidelity-finding" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation mixed-scale fidelity finding</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-zero-mass-and-zero-volume-edge-handling" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation zero-mass and zero-volume edge handling</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-clamp-accounting" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation clamp accounting</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-memory-footprint-examples" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation memory-footprint examples</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#candidate-evaluation-throughput-evidence-availability" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Candidate evaluation throughput evidence availability</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#reproducibility" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Reproducibility</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#study-resources" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Study resources</span></a></li></ul></nav></starlight-toc><script type="module" src="/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></aside><div class="main-pane"><main data-pagefind-body class="astro-g5ptsecz" lang="en" dir="ltr"><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><h1 id="_top" class="astro-bebwqqxs">Particle mass precision across four size scales</h1></div></div><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><div class="sl-markdown-content"><nav class="study-path" aria-label="Study path"><a href="/studies/">Studies</a> <span aria-hidden="true">/</span> <a href="/studies/validation/">Validation studies</a> <span aria-hidden="true">/</span> <a href="/studies/validation/material-properties/">Material properties and reference checks</a></nav>
 <p><a id="particle-mass-precision-across-four-size-scales"></a></p>
-<p>See the <a href="/studies/validation/material-properties/mass-precision/decisions/">qualification record</a> for the associated implementation decision and reproduction gates.</p>
+<p>How closely can you recover a particle’s size after rounding its component
+masses? The tests compare three storage formats with double precision for
+particles ranging from nanometre clusters to cloud droplets. Start with the
+<a href="#construction-rule">150 nm particle</a> to check the mass calculation before
+attributing a difference in radius to rounding. The
+<a href="/studies/validation/material-properties/mass-precision/decisions/">qualification record</a> explains why production
+storage retains double precision.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="deterministic-cases">Deterministic cases</h2><a class="sl-anchor-link" href="#deterministic-cases"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Deterministic cases”</span></a></div>
-<p>The test fixture in
-<code dir="auto">particula/gpu/tests/mass_precision_cases_test.py</code> defines the following cases
-in ascending radius order:</p>
+<p>In <code dir="auto">particula/gpu/tests/mass_precision_study_support.py</code>,
+<code dir="auto">_build_mass_precision_cases</code> sets the radius of the first particle in
+the first box for each case. The other five particles have scaled masses.</p>
 <ol>
 <li><code dir="auto">npf_cluster</code> — new-particle-formation cluster, target radius <code dir="auto">1.5e-9 m</code></li>
 <li><code dir="auto">five_to_ten_nm</code> — 5-10 nm particle, target radius <code dir="auto">7.0e-9 m</code></li>
 <li><code dir="auto">accumulation_mode</code> — accumulation mode, target radius <code dir="auto">1.5e-7 m</code></li>
 <li><code dir="auto">cloud_droplet</code> — cloud droplet, target radius <code dir="auto">1.0e-5 m</code></li>
 </ol>
-<p>Each case uses deterministic <code dir="auto">np.float64</code> arrays with the canonical particle
-storage shapes:</p>
+<p>The tests in <code dir="auto">particula/gpu/tests/mass_precision_cases_test.py</code> pass the
+fixture’s <code dir="auto">concentration</code> array to <code dir="auto">ParticleData</code> as <code dir="auto">population</code>. Its
+entries are represented counts. The arrays use <code dir="auto">np.float64</code> and the
+following shapes:</p>
 <ul>
 <li><code dir="auto">masses -> (n_boxes, n_particles, n_species)</code></li>
 <li><code dir="auto">concentration -> (n_boxes, n_particles)</code></li>
 <li><code dir="auto">charge -> (n_boxes, n_particles)</code></li>
-<li><code dir="auto">density -> (n_species,)</code></li>
+<li><code dir="auto">density_kg_m3 -> (n_species,)</code>, passed as <code dir="auto">density</code></li>
 <li><code dir="auto">volume -> (n_boxes,)</code></li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="density-assumptions">Density assumptions</h2><a class="sl-anchor-link" href="#density-assumptions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Density assumptions”</span></a></div>
@@ -68,19 +76,47 @@ storage shapes:</p>
 <li><code dir="auto">cloud_droplet</code>: <code dir="auto">[0.92, 0.08]</code></li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="construction-rule">Construction rule</h2><a class="sl-anchor-link" href="#construction-rule"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Construction rule”</span></a></div>
-<p>All baseline masses use the same spherical mass formula inverted by
-<code dir="auto">ParticleData.radii</code>:</p>
-<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.xxb0k.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#d6deeb;--1:#403f53">mass = (4.0 / 3.0) * π * radius^3 * density</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="mass = (4.0 / 3.0) * π * radius^3 * density"><div></div></button></div></figure></div>
-<p>Mixed-species cases split the implied total particle volume across fixed species
-volume fractions before converting each species volume to mass.</p>
-<p>The regression suite reconstructs the expected radii for every deterministic
-case, including the mixed-species <code dir="auto">accumulation_mode</code> and <code dir="auto">cloud_droplet</code>
-baselines, from the authored total particle volume implied by those masses and
-densities.</p>
-<p>All reported radii use meters, densities use <code dir="auto">kg/m^3</code>, and volume fractions are
-unitless fractions.</p>
+<p>For the first <code dir="auto">accumulation_mode</code> particle, a radius of 150 nm gives a
+sphere volume of <mjx-container class="MathJax" jax="SVG"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="11.448ex" height="2.451ex" role="img" focusable="false" viewBox="0 -833.2 5060.1 1083.2" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><path id="MJX-1-TEX-I-1D449" d="M52 648Q52 670 65 683H76Q118 680 181 680Q299 680 320 683H330Q336 677 336 674T334 656Q329 641 325 637H304Q282 635 274 635Q245 630 242 620Q242 618 271 369T301 118L374 235Q447 352 520 471T595 594Q599 601 599 609Q599 633 555 637Q537 637 537 648Q537 649 539 661Q542 675 545 679T558 683Q560 683 570 683T604 682T668 681Q737 681 755 683H762Q769 676 769 672Q769 655 760 640Q757 637 743 637Q730 636 719 635T698 630T682 623T670 615T660 608T652 599T645 592L452 282Q272 -9 266 -16Q263 -18 259 -21L241 -22H234Q216 -22 216 -15Q213 -9 177 305Q139 623 138 626Q133 637 76 637H59Q52 642 52 648Z"></path><path id="MJX-1-TEX-N-3D" d="M56 347Q56 360 70 367H707Q722 359 722 347Q722 336 708 328L390 327H72Q56 332 56 347ZM56 153Q56 168 72 173H708Q722 163 722 153Q722 140 707 133H70Q56 140 56 153Z"></path><path id="MJX-1-TEX-N-34" d="M462 0Q444 3 333 3Q217 3 199 0H190V46H221Q241 46 248 46T265 48T279 53T286 61Q287 63 287 115V165H28V211L179 442Q332 674 334 675Q336 677 355 677H373L379 671V211H471V165H379V114Q379 73 379 66T385 54Q393 47 442 46H471V0H462ZM293 211V545L74 212L183 211H293Z"></path><path id="MJX-1-TEX-I-1D70B" d="M132 -11Q98 -11 98 22V33L111 61Q186 219 220 334L228 358H196Q158 358 142 355T103 336Q92 329 81 318T62 297T53 285Q51 284 38 284Q19 284 19 294Q19 300 38 329T93 391T164 429Q171 431 389 431Q549 431 553 430Q573 423 573 402Q573 371 541 360Q535 358 472 358H408L405 341Q393 269 393 222Q393 170 402 129T421 65T431 37Q431 20 417 5T381 -10Q370 -10 363 -7T347 17T331 77Q330 86 330 121Q330 170 339 226T357 318T367 358H269L268 354Q268 351 249 275T206 114T175 17Q164 -11 132 -11Z"></path><path id="MJX-1-TEX-I-1D45F" d="M21 287Q22 290 23 295T28 317T38 348T53 381T73 411T99 433T132 442Q161 442 183 430T214 408T225 388Q227 382 228 382T236 389Q284 441 347 441H350Q398 441 422 400Q430 381 430 363Q430 333 417 315T391 292T366 288Q346 288 334 299T322 328Q322 376 378 392Q356 405 342 405Q286 405 239 331Q229 315 224 298T190 165Q156 25 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 114 189T154 366Q154 405 128 405Q107 405 92 377T68 316T57 280Q55 278 41 278H27Q21 284 21 287Z"></path><path id="MJX-1-TEX-N-33" d="M127 463Q100 463 85 480T69 524Q69 579 117 622T233 665Q268 665 277 664Q351 652 390 611T430 522Q430 470 396 421T302 350L299 348Q299 347 308 345T337 336T375 315Q457 262 457 175Q457 96 395 37T238 -22Q158 -22 100 21T42 130Q42 158 60 175T105 193Q133 193 151 175T169 130Q169 119 166 110T159 94T148 82T136 74T126 70T118 67L114 66Q165 21 238 21Q293 21 321 74Q338 107 338 175V195Q338 290 274 322Q259 328 213 329L171 330L168 332Q166 335 166 348Q166 366 174 366Q202 366 232 371Q266 376 294 413T322 525V533Q322 590 287 612Q265 626 240 626Q208 626 181 615T143 592T132 580H135Q138 579 143 578T153 573T165 566T175 555T183 540T186 520Q186 498 172 481T127 463Z"></path><path id="MJX-1-TEX-N-2F" d="M423 750Q432 750 438 744T444 730Q444 725 271 248T92 -240Q85 -250 75 -250Q68 -250 62 -245T56 -231Q56 -221 230 257T407 740Q411 750 423 750Z"></path></defs><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D449" xlink:href="#MJX-1-TEX-I-1D449"></use></g><g data-mml-node="mo" transform="translate(1046.8,0)"><use data-c="3D" xlink:href="#MJX-1-TEX-N-3D"></use></g><g data-mml-node="mn" transform="translate(2102.6,0)"><use data-c="34" xlink:href="#MJX-1-TEX-N-34"></use></g><g data-mml-node="mi" transform="translate(2602.6,0)"><use data-c="1D70B" xlink:href="#MJX-1-TEX-I-1D70B"></use></g><g data-mml-node="msup" transform="translate(3172.6,0)"><g data-mml-node="mi"><use data-c="1D45F" xlink:href="#MJX-1-TEX-I-1D45F"></use></g><g data-mml-node="mn" transform="translate(484,363) scale(0.707)"><use data-c="33" xlink:href="#MJX-1-TEX-N-33"></use></g></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(4060.1,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-1-TEX-N-2F"></use></g></g><g data-mml-node="mn" transform="translate(4560.1,0)"><use data-c="33" xlink:href="#MJX-1-TEX-N-33"></use></g></g></g></svg></mjx-container> or about 1.41372 × 10⁻²⁰ m³. Split
+that volume between the materials and multiply each share by its density.</p>
+<table>
+<thead>
+<tr>
+<th>Material</th>
+<th align="right">Volume fraction</th>
+<th align="right">Density (kg/m³)</th>
+<th align="right">Mass per particle (kg)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First</td>
+<td align="right">0.65</td>
+<td align="right">1,200</td>
+<td align="right">1.10270 × 10⁻¹⁷</td>
+</tr>
+<tr>
+<td>Second</td>
+<td align="right">0.35</td>
+<td align="right">1,800</td>
+<td align="right">8.90642 × 10⁻¹⁸</td>
+</tr>
+</tbody>
+</table>
+<p>The first material occupies 65% of the volume but contributes only 55.3%
+of the mass. To recover the radius as <code dir="auto">ParticleData.radii</code> does, divide
+each mass by its own density, add the two volumes and take
+<mjx-container class="MathJax" jax="SVG"><svg style="vertical-align: -0.566ex;" xmlns="http://www.w3.org/2000/svg" width="16.568ex" height="2.587ex" role="img" focusable="false" viewBox="0 -893.3 7323.2 1143.3" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><path id="MJX-2-TEX-I-1D45F" d="M21 287Q22 290 23 295T28 317T38 348T53 381T73 411T99 433T132 442Q161 442 183 430T214 408T225 388Q227 382 228 382T236 389Q284 441 347 441H350Q398 441 422 400Q430 381 430 363Q430 333 417 315T391 292T366 288Q346 288 334 299T322 328Q322 376 378 392Q356 405 342 405Q286 405 239 331Q229 315 224 298T190 165Q156 25 151 16Q138 -11 108 -11Q95 -11 87 -5T76 7T74 17Q74 30 114 189T154 366Q154 405 128 405Q107 405 92 377T68 316T57 280Q55 278 41 278H27Q21 284 21 287Z"></path><path id="MJX-2-TEX-N-3D" d="M56 347Q56 360 70 367H707Q722 359 722 347Q722 336 708 328L390 327H72Q56 332 56 347ZM56 153Q56 168 72 173H708Q722 163 722 153Q722 140 707 133H70Q56 140 56 153Z"></path><path id="MJX-2-TEX-N-28" d="M94 250Q94 319 104 381T127 488T164 576T202 643T244 695T277 729T302 750H315H319Q333 750 333 741Q333 738 316 720T275 667T226 581T184 443T167 250T184 58T225 -81T274 -167T316 -220T333 -241Q333 -250 318 -250H315H302L274 -226Q180 -141 137 -14T94 250Z"></path><path id="MJX-2-TEX-N-33" d="M127 463Q100 463 85 480T69 524Q69 579 117 622T233 665Q268 665 277 664Q351 652 390 611T430 522Q430 470 396 421T302 350L299 348Q299 347 308 345T337 336T375 315Q457 262 457 175Q457 96 395 37T238 -22Q158 -22 100 21T42 130Q42 158 60 175T105 193Q133 193 151 175T169 130Q169 119 166 110T159 94T148 82T136 74T126 70T118 67L114 66Q165 21 238 21Q293 21 321 74Q338 107 338 175V195Q338 290 274 322Q259 328 213 329L171 330L168 332Q166 335 166 348Q166 366 174 366Q202 366 232 371Q266 376 294 413T322 525V533Q322 590 287 612Q265 626 240 626Q208 626 181 615T143 592T132 580H135Q138 579 143 578T153 573T165 566T175 555T183 540T186 520Q186 498 172 481T127 463Z"></path><path id="MJX-2-TEX-I-1D449" d="M52 648Q52 670 65 683H76Q118 680 181 680Q299 680 320 683H330Q336 677 336 674T334 656Q329 641 325 637H304Q282 635 274 635Q245 630 242 620Q242 618 271 369T301 118L374 235Q447 352 520 471T595 594Q599 601 599 609Q599 633 555 637Q537 637 537 648Q537 649 539 661Q542 675 545 679T558 683Q560 683 570 683T604 682T668 681Q737 681 755 683H762Q769 676 769 672Q769 655 760 640Q757 637 743 637Q730 636 719 635T698 630T682 623T670 615T660 608T652 599T645 592L452 282Q272 -9 266 -16Q263 -18 259 -21L241 -22H234Q216 -22 216 -15Q213 -9 177 305Q139 623 138 626Q133 637 76 637H59Q52 642 52 648Z"></path><path id="MJX-2-TEX-N-2F" d="M423 750Q432 750 438 744T444 730Q444 725 271 248T92 -240Q85 -250 75 -250Q68 -250 62 -245T56 -231Q56 -221 230 257T407 740Q411 750 423 750Z"></path><path id="MJX-2-TEX-N-34" d="M462 0Q444 3 333 3Q217 3 199 0H190V46H221Q241 46 248 46T265 48T279 53T286 61Q287 63 287 115V165H28V211L179 442Q332 674 334 675Q336 677 355 677H373L379 671V211H471V165H379V114Q379 73 379 66T385 54Q393 47 442 46H471V0H462ZM293 211V545L74 212L183 211H293Z"></path><path id="MJX-2-TEX-I-1D70B" d="M132 -11Q98 -11 98 22V33L111 61Q186 219 220 334L228 358H196Q158 358 142 355T103 336Q92 329 81 318T62 297T53 285Q51 284 38 284Q19 284 19 294Q19 300 38 329T93 391T164 429Q171 431 389 431Q549 431 553 430Q573 423 573 402Q573 371 541 360Q535 358 472 358H408L405 341Q393 269 393 222Q393 170 402 129T421 65T431 37Q431 20 417 5T381 -10Q370 -10 363 -7T347 17T331 77Q330 86 330 121Q330 170 339 226T357 318T367 358H269L268 354Q268 351 249 275T206 114T175 17Q164 -11 132 -11Z"></path><path id="MJX-2-TEX-N-29" d="M60 749L64 750Q69 750 74 750H86L114 726Q208 641 251 514T294 250Q294 182 284 119T261 12T224 -76T186 -143T145 -194T113 -227T90 -246Q87 -249 86 -250H74Q66 -250 63 -250T58 -247T55 -238Q56 -237 66 -225Q221 -64 221 250T66 725Q56 737 55 738Q55 746 60 749Z"></path><path id="MJX-2-TEX-N-31" d="M213 578L200 573Q186 568 160 563T102 556H83V602H102Q149 604 189 617T245 641T273 663Q275 666 285 666Q294 666 302 660V361L303 61Q310 54 315 52T339 48T401 46H427V0H416Q395 3 257 3Q121 3 100 0H88V46H114Q136 46 152 46T177 47T193 50T201 52T207 57T213 61V578Z"></path></defs><g stroke="currentColor" fill="currentColor" stroke-width="0" transform="scale(1,-1)"><g data-mml-node="math"><g data-mml-node="mi"><use data-c="1D45F" xlink:href="#MJX-2-TEX-I-1D45F"></use></g><g data-mml-node="mo" transform="translate(728.8,0)"><use data-c="3D" xlink:href="#MJX-2-TEX-N-3D"></use></g><g data-mml-node="mo" transform="translate(1784.6,0)"><use data-c="28" xlink:href="#MJX-2-TEX-N-28"></use></g><g data-mml-node="mn" transform="translate(2173.6,0)"><use data-c="33" xlink:href="#MJX-2-TEX-N-33"></use></g><g data-mml-node="mi" transform="translate(2673.6,0)"><use data-c="1D449" xlink:href="#MJX-2-TEX-I-1D449"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(3442.6,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-2-TEX-N-2F"></use></g></g><g data-mml-node="mo" transform="translate(3942.6,0)"><use data-c="28" xlink:href="#MJX-2-TEX-N-28"></use></g><g data-mml-node="mn" transform="translate(4331.6,0)"><use data-c="34" xlink:href="#MJX-2-TEX-N-34"></use></g><g data-mml-node="mi" transform="translate(4831.6,0)"><use data-c="1D70B" xlink:href="#MJX-2-TEX-I-1D70B"></use></g><g data-mml-node="mo" transform="translate(5401.6,0)"><use data-c="29" xlink:href="#MJX-2-TEX-N-29"></use></g><g data-mml-node="msup" transform="translate(5790.6,0)"><g data-mml-node="mo"><use data-c="29" xlink:href="#MJX-2-TEX-N-29"></use></g><g data-mml-node="TeXAtom" transform="translate(422,363) scale(0.707)" data-mjx-texclass="ORD"><g data-mml-node="mn"><use data-c="31" xlink:href="#MJX-2-TEX-N-31"></use></g><g data-mml-node="TeXAtom" data-mjx-texclass="ORD" transform="translate(500,0)"><g data-mml-node="mo"><use data-c="2F" xlink:href="#MJX-2-TEX-N-2F"></use></g></g><g data-mml-node="mn" transform="translate(1000,0)"><use data-c="33" xlink:href="#MJX-2-TEX-N-33"></use></g></g></g></g></g></svg></mjx-container>. Use the unrounded masses in the test. Rounding
+to the digits shown here can exceed the precision thresholds below.</p>
+<p>The three particles in each box have mass multipliers of 1, 1.5 and 2.
+The second box applies a further factor of 1.25 to both species. Radius
+scales with the cube root of the combined multiplier. For example,
+<code dir="auto">masses[1, 2]</code> has 2.5 times the reference mass and gives a radius of
+203.58 nm. To obtain a <a href="/guide/data-model/construction/#check-the-mass-of-a-mixture">box inventory</a>,
+weight each particle’s mass by its represented count and sum across
+particles. Divide by the air volume only for mass per cubic metre.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="shipped-evidence-summary">Shipped evidence summary</h2><a class="sl-anchor-link" href="#shipped-evidence-summary"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Shipped evidence summary”</span></a></div>
-<p>The shipped evidence comes from the deterministic baseline fixture in
+<p>The evidence comes from the baseline tests in
 <code dir="auto">particula/gpu/tests/mass_precision_cases_test.py</code>, the comparison suite in
 <code dir="auto">particula/gpu/tests/mass_precision_metrics_test.py</code>, and the fast benchmark
 helper coverage in <code dir="auto">particula/gpu/tests/benchmark_helpers_test.py</code>.</p>
@@ -127,7 +163,7 @@ than relying on divide-by-zero warnings.</li>
 and derived radii against the baseline <code dir="auto">np.float64</code> fixture values with bounded
 <code dir="auto">numpy.testing.assert_allclose</code> tolerances.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="candidate-evaluation-thresholds-and-conservation-sensitive-checks">Candidate evaluation thresholds and conservation-sensitive checks</h3><a class="sl-anchor-link" href="#candidate-evaluation-thresholds-and-conservation-sensitive-checks"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Candidate evaluation thresholds and conservation-sensitive checks”</span></a></div>
-<p>Candidate evaluation extends the same case-candidate matrix with cached executable metrics:</p>
+<p>The tests check each candidate against the same four baseline cases.</p>
 <ul>
 <li>pure reconstruction error:
 <ul>
@@ -144,12 +180,12 @@ and derived radii against the baseline <code dir="auto">np.float64</code> fixtur
 <li>CPU-reference mass-transfer comparison:
 <ul>
 <li>use <code dir="auto">particula.dynamics.condensation.mass_transfer.get_mass_transfer</code></li>
-<li>build deterministic <code dir="auto">mass_rate</code>, <code dir="auto">time_step</code>, <code dir="auto">gas_mass</code>,
-<code dir="auto">particle_mass</code>, and <code dir="auto">particle_concentration</code> directly from the cached
-baseline and reconstructed arrays</li>
+<li>compare transfer over a 0.75 s step using the baseline and reconstructed
+masses with the same gas supply</li>
 <li>report both per-particle deltas and aggregate species-total deltas</li>
-<li>enforce aggregate species-total relative tolerance
-<code dir="auto">_AGGREGATE_DELTA_RTOL = 5e-7</code> separately from per-particle checks</li>
+<li>compare each species-total difference with an absolute limit of
+<code dir="auto">5e-7</code> times the largest absolute baseline species transfer total
+plus <code dir="auto">1e-30</code> kg</li>
 </ul>
 </li>
 </ul>
@@ -158,15 +194,12 @@ deterministic cases plus one mixed-scale stress case where nanometer particles
 and droplet-scale particles coexist in the same
 <code dir="auto">(n_boxes, n_particles, n_species)</code> array.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="candidate-evaluation-mixed-scale-fidelity-finding">Candidate evaluation mixed-scale fidelity finding</h3><a class="sl-anchor-link" href="#candidate-evaluation-mixed-scale-fidelity-finding"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Candidate evaluation mixed-scale fidelity finding”</span></a></div>
-<p>The mixed-scale stress case uses a single-species deterministic array that puts
-<code dir="auto">1.5e-9 m</code> particles in the same boxes as <code dir="auto">8.0e-6 m</code> to <code dir="auto">1.5e-5 m</code> droplets.
-The executable review threshold is intentionally focused on the smallest
-particle slice so whole-array aggregates cannot hide fragile small-particle
-loss.</p>
-<p>Aggregate mixed-scale checks are tracked separately from the smallest-particle
-slice checks. The aggregate assertion applies to species totals over the full
-array, while the mixed-scale smallest-particle assertions remain the guardrail
-for nanometer-scale fidelity.</p>
+<p>The first box contains a 1.5 nm particle and droplets of 10 and 12 µm
+radius. The second contains a 2 nm particle and droplets of 8 and 15 µm
+radius. All have a density of 1,000 kg/m³. Check the first particle in
+each box separately because the droplets dominate the mass sum. The
+aggregate test adds the six per-particle masses without population
+weights and limits the relative error in that sum to <code dir="auto">5e-7</code>.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="candidate-evaluation-zero-mass-and-zero-volume-edge-handling">Candidate evaluation zero-mass and zero-volume edge handling</h3><a class="sl-anchor-link" href="#candidate-evaluation-zero-mass-and-zero-volume-edge-handling"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Candidate evaluation zero-mass and zero-volume edge handling”</span></a></div>
 <ul>
 <li>Zero-total-mass reconstruction remains deterministic for
@@ -252,8 +285,9 @@ fast metric suite remains runnable.</li>
 <ul>
 <li>No random draws are used.</li>
 <li>Arrays are rebuilt from fixed constants.</li>
-<li>Case-candidate projections and CPU-reference mass-transfer comparisons are
-cached once per deterministic input pair and then reused across assertions.</li>
+<li>Each baseline comparison uses the same projected values for reconstruction
+and CPU mass transfer. The mixed-scale tests cache one result per
+candidate for the size, aggregate and clamp checks.</li>
 <li>Tests assert exact rerun stability and exact Warp CPU-device round trips for
 representative single-species and mixed-species cases.</li>
 <li>Tests also assert finiteness, nonnegative masses, and malformed-input
@@ -263,4 +297,120 @@ rejection.</li>
 <ul>
 <li><a href="/studies/validation/material-properties/mass-precision/decisions/">Mass Precision Recommendation Report</a></li>
 </ul>
-<p>Explore this topic: <a href="/guide/topics/verification-scientific/">Scientific and numerical correctness</a></p></div><footer class="sl-flex astro-ddtxxk7k"><div class="meta sl-flex astro-ddtxxk7k"><a href="https://github.com/uncscode/particula/edit/main/docs/studies/validation/material-properties/mass-precision.md" class="sl-flex print:hidden astro-qlekgd3o"><svg aria-hidden="true" class="astro-qlekgd3o astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-b5raizh3" dir="ltr"><a href="/studies/validation/material-properties/process-references/" rel="prev" class="astro-b5raizh3"><svg aria-hidden="true" class="astro-b5raizh3 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-b5raizh3">Previous<br class="astro-b5raizh3"><span class="link-title astro-b5raizh3">Independent process reference equations</span></span></a><a href="/studies/validation/material-properties/sphere-optics/" rel="next" class="astro-b5raizh3"><svg aria-hidden="true" class="astro-b5raizh3 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-b5raizh3">Next<br class="astro-b5raizh3"><span class="link-title astro-b5raizh3">PyMieScatt reference corpus</span></span></a></div></footer></div></div></main></div></div></div></div><script type="module">function e(){let e=document.querySelector(`.navigation-drawer`),t=document.querySelector(`.navigation-toggle`);if(!e||!t||e.dataset.ready)return;e.dataset.ready=`true`;let n=matchMedia(`(min-width: 50rem)`),r=e.dataset.documentation===`true`;function i(){let t=e.querySelector(`a[aria-current="page"]`);if(!t)e.scrollTop=0;else{for(let n=t.parentElement;n&&n!==e;n=n.parentElement)n instanceof HTMLDetailsElement&&(n.open=!0);requestAnimationFrame(()=>{let n=e.getBoundingClientRect(),r=t.getBoundingClientRect();e.scrollTop+=r.top+r.height/2-n.top-n.height/2})}}if(e.addEventListener(`toggle`,()=>{let a=e.matches(`:popover-open`);if(t.setAttribute(`aria-expanded`,String(a)),t.setAttribute(`aria-label`,a?`Close navigation menu`:`Open navigation menu`),a&&i(),r&&n.matches)try{localStorage.setItem(`particula:sidebar-collapsed`,String(!a))}catch{}}),r&&n.matches)try{localStorage.getItem(`particula:sidebar-collapsed`)===`false`&&e.showPopover()}catch{}}function t(){let e=document.querySelector(`.page-header`);if(!e||e.dataset.scroll)return;let t=Math.max(0,window.scrollY),n=t,r=!1;e.dataset.scroll=n<=24?`top`:`shown`;let i=()=>{let i=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(i===n)return;let a=i>n;a!==r&&(t=n),i<=24?e.dataset.scroll=`top`:a&&i>e.offsetHeight&&i-t>=32?e.dataset.scroll=`hidden`:(!a&&t-i>=12||e.dataset.scroll===`top`)&&(e.dataset.scroll=`shown`),r=a,n=i};window.addEventListener(`scroll`,i,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>{window.removeEventListener(`scroll`,i)},{once:!0})}t(),document.addEventListener(`astro:page-load`,t),e(),document.addEventListener(`astro:page-load`,e);</script></body></html>
+<p>Explore this topic: <a href="/guide/topics/verification-scientific/">Scientific and numerical correctness</a></p><style>
+mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+  min-height: 1px;
+  min-width: 1px;
+}
+
+mjx-container[jax="SVG"] > svg a {
+  fill: blue;
+  stroke: blue;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][display="true"][width="full"] {
+  display: flex;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line], svg[data-table] > g > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame], svg[data-table] > g > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed, svg[data-table] > g > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted, svg[data-table] > g > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > g > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
+  stroke-width: 3;
+}
+</style></div><footer class="sl-flex astro-ddtxxk7k"><div class="meta sl-flex astro-ddtxxk7k"><a href="https://github.com/uncscode/particula/edit/main/docs/studies/validation/material-properties/mass-precision.md" class="sl-flex print:hidden astro-qlekgd3o"><svg aria-hidden="true" class="astro-qlekgd3o astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-b5raizh3" dir="ltr"><a href="/studies/validation/material-properties/process-references/" rel="prev" class="astro-b5raizh3"><svg aria-hidden="true" class="astro-b5raizh3 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-b5raizh3">Previous<br class="astro-b5raizh3"><span class="link-title astro-b5raizh3">Independent process reference equations</span></span></a><a href="/studies/validation/material-properties/sphere-optics/" rel="next" class="astro-b5raizh3"><svg aria-hidden="true" class="astro-b5raizh3 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-b5raizh3">Next<br class="astro-b5raizh3"><span class="link-title astro-b5raizh3">PyMieScatt reference corpus</span></span></a></div></footer></div></div></main></div></div></div></div><script type="module">function e(){let e=document.querySelector(`.navigation-drawer`),t=document.querySelector(`.navigation-toggle`);if(!e||!t||e.dataset.ready)return;e.dataset.ready=`true`;let n=matchMedia(`(min-width: 50rem)`),r=e.dataset.documentation===`true`;function i(){let t=e.querySelector(`a[aria-current="page"]`);if(!t)e.scrollTop=0;else{for(let n=t.parentElement;n&&n!==e;n=n.parentElement)n instanceof HTMLDetailsElement&&(n.open=!0);requestAnimationFrame(()=>{let n=e.getBoundingClientRect(),r=t.getBoundingClientRect();e.scrollTop+=r.top+r.height/2-n.top-n.height/2})}}if(e.addEventListener(`toggle`,()=>{let a=e.matches(`:popover-open`);if(t.setAttribute(`aria-expanded`,String(a)),t.setAttribute(`aria-label`,a?`Close navigation menu`:`Open navigation menu`),a&&i(),r&&n.matches)try{localStorage.setItem(`particula:sidebar-collapsed`,String(!a))}catch{}}),r&&n.matches)try{localStorage.getItem(`particula:sidebar-collapsed`)===`false`&&e.showPopover()}catch{}}function t(){let e=document.querySelector(`.page-header`);if(!e||e.dataset.scroll)return;let t=Math.max(0,window.scrollY),n=t,r=!1;e.dataset.scroll=n<=24?`top`:`shown`;let i=()=>{let i=Math.max(0,Math.min(window.scrollY,document.documentElement.scrollHeight-window.innerHeight));if(i===n)return;let a=i>n;a!==r&&(t=n),i<=24?e.dataset.scroll=`top`:a&&i>e.offsetHeight&&i-t>=32?e.dataset.scroll=`hidden`:(!a&&t-i>=12||e.dataset.scroll===`top`)&&(e.dataset.scroll=`shown`),r=a,n=i};window.addEventListener(`scroll`,i,{passive:!0}),document.addEventListener(`astro:before-swap`,()=>{window.removeEventListener(`scroll`,i)},{once:!0})}t(),document.addEventListener(`astro:page-load`,t),e(),document.addEventListener(`astro:page-load`,e);</script></body></html>
