@@ -36,6 +36,24 @@ def test_study_table_links_to_the_published_csv():
     assert result == "[Spectra](/study-data/demo/spectra.csv)"
 
 
+def test_archived_protocol_links_to_its_own_study(tmp_path, monkeypatch):
+    """Direct visits must show the correction and the CPU report breadcrumb."""
+    catalog = site.docs_studies.StudyCatalog.load(
+        site.ROOT, site.docs_topics.load()
+    )
+    folder = "studies/validation/coagulation/native-sampling"
+    page = f"{folder}/super-droplet-protocol.md"
+    monkeypatch.setattr(site, "CONTENT", tmp_path)
+    site.prepare_article(page, catalog)
+    text = (tmp_path / page).read_text()
+    assert "title: Archived super-droplet comparison protocol" in text
+    assert "The Brownian design is superseded" in text
+    assert f"(/{folder}/super-droplet/#brownian-correction)" in text
+    path = text.split("</nav>", 1)[0]
+    assert f'href="/{folder}/super-droplet/"' in path
+    assert "scalable_coagulation" not in path
+
+
 def test_figures_are_visible_and_stdout_is_escaped():
     """Figures are visible and stdout is escaped."""
     result = site.output_markdown(

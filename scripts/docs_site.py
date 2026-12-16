@@ -454,6 +454,17 @@ def prepare_article(page, catalog):
             + text[heading.end() :]
         )
     key = "docs/" + page
+    # Present the correction without changing the frozen protocol bytes.
+    if key == (
+        "docs/studies/validation/coagulation/native-sampling/"
+        "super-droplet-protocol.md"
+    ):
+        title = catalog.title(key)
+        text = (
+            "> **Archived protocol.** The Brownian design is superseded. "
+            "Read the [pairing and scoring correction]"
+            "(super-droplet.md#brownian-correction) before using it.\n\n" + text
+        )
     if key in catalog.collections.values() or key == docs_studies.SCRIPT_INDEX:
         text = re.sub(
             r"<!-- STUDY_LIST_START -->.*?<!-- STUDY_LIST_END -->",

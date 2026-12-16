@@ -2,8 +2,9 @@
 
 **None of the four probability ceilings passed both analytical cases.**
 With a constant kernel, the private CPU sampler lost too many particles
-at every proposed starting step. With the Golovin kernel, three
-trajectories outgrew their admission bounds. Refinement reduced the
+at every proposed starting step. Only the ceiling of 1 passed for
+Golovin. Three trajectories exceeded the bounds at 0.1 and 0.25, and
+the water-tail comparison at 0.5 was inconclusive. Refinement reduced the
 large number errors, but even the finest constant-kernel estimate had
 a simultaneous interval extending beyond the 1% limit. The Brownian
 comparison remains on hold pending an amended study with the same
@@ -68,7 +69,8 @@ That result does not transfer to the constant grid.
 In 1152 attempted trajectories there were 37585 completed passes, three
 ceiling rejections, zero ticket-floor or work-cap failures and zero
 conservation or deficit failures. The largest cumulative relative
-material drift was 2.23 × 10⁻¹⁶ or less. No rejection was redrawn.
+material drift was 2.22 × 10⁻¹⁶ to three significant figures. No rejection
+was redrawn.
 
 ## What a single pass can represent
 
@@ -160,6 +162,8 @@ At these steps the second moment errors were +0.246 ± 1.501% and
 detect doubling the clock, using the even-slot factor on odd populations,
 and exchanging two material labels while keeping bulk inventories fixed.
 
+<a id="brownian-correction"></a>
+
 ## Correction to the reserved Brownian design, 16 December 2026
 
 The [original protocol](super-droplet-protocol.md) and its
@@ -233,17 +237,31 @@ applicable time contrast.
 The frozen selector alone can overlook missing time contrasts. Also,
 centering an exactly repeated value such as 0.1 can produce a spurious
 positive standard error. Use the post-freeze table audit for this
-historical run. It requires every design and seed, matches failures
-and pass counts, checks all required bands and verifies the reported
+historical run. It requires every design and seed, checks the two
+analytical targets and reconciles the recorded diagnostics. It computes
+means and standard errors from normalized seed outcomes and their
+within-seed differences. Both must match the archive to relative
+tolerance 2 × 10⁻¹³ and absolute tolerance 2 × 10⁻¹⁴. It checks each
+required band with the stored multiplier and verifies the reported
 selection. It rejects exactly constant endpoint or paired-difference
 columns before trusting the archived intervals. None were found.
 The smallest recorded standard error was 0.00094313 in tolerance units.
 The audit reproduced the published table without refitting intervals
 or repeating trajectories.
 
-For an independent replay use Bash on Linux from the checkout root,
-with the versions in the protocol. The subshell stops on failure and
-creates a fresh output directory. The worker has 1800 seconds and 2 GiB
+The protocol pins the Particula runtime at
+`83c5b5898062ad429fc71856d9c76a292b0f751b`. That revision predates
+the study scripts. For the study checkout, use the first commit printed
+by `git log --reverse --format=%H -S 'def verify_inventories()' -- scripts/super_droplet_study/audit.py`
+in a full history containing this report. The replay checks the package
+against the runtime revision, excluding tests.
+
+For an independent replay use Bash from that checkout root on Linux
+x86-64 with Python 3.12.12, NumPy 2.3.4 and SciPy 1.16.2. The subshell
+stops on failure and creates a fresh output directory. Before any
+trajectory runs, the audit generates the 512-, 2048- and 4096-record
+inputs and checks all three hashes against the protocol.
+The worker has 1800 seconds and 2 GiB
 of address space. The per-file limit of 349525 KiB keeps the three
 output files together below 1 GiB.
 
@@ -256,12 +274,14 @@ output files together below 1 GiB.
   digest=78edb3f00aa07b296af2996f0f230f5856487fb45dfca9e1119cbe9480a18a2e
   printf '%s  %s\n' "$digest" "$manifest" | sha256sum --check -
   sha256sum --check "$manifest"
+  git diff --exit-code 83c5b5898062ad429fc71856d9c76a292b0f751b -- particula ':(exclude,glob)particula/**/tests/**'
   python -m pytest -Werror -q --no-cov scripts/tests/super_droplet_study_test.py
   mkdir -p .artifacts
   out=$(mktemp -d .artifacts/replay.XXXXXXXX)
   printf 'Replay directory %s\n' "$out"
   ulimit -v 2097152
   ulimit -f 349525
+  python -Werror -m scripts.super_droplet_study.audit
   timeout --signal=KILL 1800s python -Werror -m scripts.super_droplet_study.development "$out"
   python -m scripts.super_droplet_study.table "$out/results.json" > "$out/table.csv"
   diff docs/data/coagulation/super-droplet.csv "$out/table.csv"

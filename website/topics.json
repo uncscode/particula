@@ -5059,9 +5059,7 @@
           "scalable-coagulation"
         ],
         "companions": [
-          "docs/studies/validation/coagulation/native-sampling/convergence.md",
-          "docs/studies/validation/coagulation/native-sampling/super-droplet.md",
-          "docs/studies/validation/coagulation/native-sampling/super-droplet-protocol.md"
+          "docs/studies/validation/coagulation/native-sampling/convergence.md"
         ],
         "relations": [
           {
@@ -5370,7 +5368,7 @@
     },
     {
       "source": "docs/studies/validation/coagulation/native-sampling/super-droplet-protocol.md",
-      "title": "Super-droplet comparison protocol",
+      "title": "Archived super-droplet comparison protocol",
       "topic": "verification-scientific",
       "also": [],
       "role": "Studies",
@@ -5382,7 +5380,15 @@
       "topic": "verification-scientific",
       "also": [],
       "role": "Studies",
-      "start_here": false
+      "start_here": false,
+      "study": {
+        "id": "super-droplet-timestep-refinement",
+        "runs": [],
+        "companions": [
+          "docs/studies/validation/coagulation/native-sampling/super-droplet-protocol.md"
+        ],
+        "relations": []
+      }
     },
     {
       "source": "docs/studies/validation/coagulation/native-sampling/convergence.md",
@@ -9574,6 +9580,10 @@
     },
     {
       "source": "docs/studies/validation/condensation/index.md",
+      "reason": "Browsing directory for the published studies."
+    },
+    {
+      "source": "docs/studies/validation/coagulation/native-sampling/index.md",
       "reason": "Browsing directory for the published studies."
     },
     {
