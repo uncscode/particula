@@ -1,0 +1,189 @@
+# Super-droplet timestep refinement
+
+**None of the four probability ceilings passed both analytical cases.**
+With a constant kernel, the private CPU sampler lost too many particles
+at every proposed starting step. With the Golovin kernel, three
+trajectories outgrew their admission bounds. Refinement reduced the
+large number errors, but even the finest constant-kernel estimate had
+a simultaneous interval extending beyond the 1% limit. The Brownian
+comparison remains on hold pending an amended study with the same
+accuracy requirements. There is no recommended ceiling or physical
+validity claim.
+
+This development experiment used the
+[protocol frozen before the runs](super-droplet-protocol.md) on
+16 December 2026. Each of 32 collision streams started from the same
+finite inventory. The study tests a numerical method against two
+solvable equations. It does not measure physical fluctuations, prove
+a convergence order or use qualification populations.
+
+## Admission did not control number error
+
+Read each row from left to right as three successive halvings of h.
+Entries are signed percentage errors in mean number relative to the
+continuum at 666.6642 s for the constant law and 66.6664 s for Golovin.
+The initial h is the endpoint divided by the starting pass count.
+Repeated step sizes share random inputs and are not extra replicates.
+
+| Law | Ceiling | Starting passes | h | h/2 | h/4 | h/8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Constant | 0.1 | 10 | −1.346 | −0.809 | −0.368 | −0.426 |
+| Constant | 0.25 | 4 | −3.341 | −1.750 | −0.890 | −0.349 |
+| Constant | 0.5 | 2 | −8.355 | −3.341 | −1.750 | −0.890 |
+| Constant | 1 | 1 | −24.961 | −8.355 | −3.341 | −1.750 |
+| Golovin | 0.1 | 32 | 2 rejected | +0.003 | −0.100 | −0.005 |
+| Golovin | 0.25 | 13 | 1 rejected | −0.166 | −0.075 | −0.093 |
+| Golovin | 0.5 | 7 | −0.082 | −0.104 | −0.155 | −0.118 |
+| Golovin | 1 | 4 | −0.070 | −0.050 | −0.258 | −0.101 |
+
+The 95% simultaneous multiplier from complete seed blocks was 3.8515.
+At 10 passes the constant number error was −1.346 ± 0.819 percentage
+points. At 80 passes it was −0.426 ± 0.837 points. The last interval
+includes both zero and errors below −1%. Resolving this uncertainty
+would require more information. It cannot rescue the starting grid.
+
+**Post hoc explanation.** With a constant rate, a frozen pass uses the
+larger population at entry throughout the interval. To quantify the
+resulting bias in ideal arithmetic, let z = W/W₀ and take m equal
+passes to KN₀t = 1. Since the largest weight cannot grow above W₀/2048,
+Σwᵢ² ≤ W₀W/2048. The conditional mean next z is at most
+f(z) = z − z(z−1/2048)/(2m). This function is increasing and concave on
+[0,1], so Jensen's inequality lets us iterate f from 1 to bound the
+unconditional mean. For 1, 2, 4 and 10 passes the upper bounds are
+0.500244, 0.609543, 0.641690 and 0.65741418. Even the last is at least
+1.3878% below the continuum 2/3. This is a bound on the expected value,
+not on an individual pilot mean. It does not rule on finer grids.
+
+Golovin's maximum pair volume can increase during a trajectory. At
+h = 2.083326 s and ceiling 0.1, seeds 121612 and 121628 failed after
+30 and 25 completed passes, with new limits 1.970473 and 1.948483 s.
+At h = 5.128186 s and ceiling 0.25, seed 121620 failed after seven
+passes with limit 5.126864 s. Each failure invalidated its entire cohort.
+All finer cohorts ran from the initial state. At 0.5 the 14 versus 56
+pass water-tail difference was −0.201 ± 0.891 percentage points,
+unresolved against ±1 point. The ceiling-1 Golovin grid met the
+development bands, reaching a maximum admission bound of only 0.6834.
+That result does not transfer to the constant grid.
+
+In 1152 attempted trajectories there were 37585 completed passes, three
+ceiling rejections, zero ticket-floor or work-cap failures and zero
+conservation or deficit failures. The largest cumulative relative
+material drift was 2.23 × 10⁻¹⁶ or less. No rejection was redrawn.
+
+## What a single pass can represent
+
+For slot counts wᵢ, total W and air volume V, the constant-kernel
+expected loss per frozen pass is Kh(W²−Σwᵢ²)/(2V). The full finite
+system has instantaneous rate KW(W−1)/(2V). At counts 7 and 3,
+Kh/V = 0.01 gives probability 0.07 and three mergers on success,
+hence 0.21 expected loss. The full rate times h is 0.45. The other
+24 of 45 pairs are within slots. This comparison concerns instantaneous
+rates, before any rate change following an event.
+
+A second control expands every individual pair for weights (6,6,3)
+and volumes (1,2,4) in mean-volume units. Integrating the native pass
+over all six permutations gives losses 0.072 and 0.306 for constant
+and additive kernels at bX₀h/V = 0.001. Hidden rate shares are 33/105
+and 114/420. Collecting the first two slots splits the products into
+two groups of three. Both hidden shares become 1/4. A single occupied
+slot hides the entire rate when it contains multiple members.
+
+For comparison, in an ideal finite Golovin box every individual volume
+occurs in W−1 unordered pair sums. The total rate is therefore bL(W−1)
+by volume conservation. W−1 follows a linear death process and has a
+binomial distribution with W₀−1 trials and survival probability exp(−u).
+At u = 0.1 the physical number fraction has mean 0.90483743 and standard
+deviation 0.00010131. This finite-box calculation is a separate diagnostic.
+The pilot intervals measure sampling error of the weighted means.
+
+At fixed inventory, splitting the 512 initial groups across more records
+reduced the final mean omitted rate, but did not reliably reduce number
+error. These controls use exactly the same h within each row group.
+
+| Law and passes | Records | Omitted rate | Number error |
+| --- | ---: | ---: | ---: |
+| Constant, 8 | 512 | 0.2256% | −1.299% |
+| Constant, 8 | 2048 | 0.0564% | −1.750% |
+| Constant, 8 | 4096 | 0.0282% | −1.828% |
+| Golovin, 32 | 512 | 0.1875% | +0.138% |
+| Golovin, 32 | 2048 | 0.0467% | −0.101% |
+| Golovin, 32 | 4096 | 0.0234% | −0.060% |
+
+## Spectrum and normalization
+
+[Shima et al. (2009), §§5.1.3–4 and Fig. 2a](https://doi.org/10.1002/qj.441)
+give the matching scheme and exponential-volume Golovin benchmark.
+Their plot smooths mass per log radius, 3ρx²n(x). We integrate on fixed
+volume bins, use a smaller box and restrict each pair to one collection.
+[Wang, Yu and Peng (2020), equations 20, 21 and 23](https://doi.org/10.1080/02786826.2019.1711358)
+give the two analytical densities. With N₀ = 2²³ m⁻³ and R₀ = 30.531 µm,
+L = 1.0000036778918512 × 10⁻⁶, corresponding to about 1 g/m³.
+We use this unrounded volume fraction and b = 1500 s⁻¹ for volumes,
+equivalent to 1.5 m³ kg⁻¹ s⁻¹ for water masses.
+
+The normalized reference moments (number, area, material volume, second
+volume moment) are (1, 0.902745, 1, 2) at entry, (2/3, 0.788621, 1, 3)
+for constant and (0.904837, 0.863324, 1, 2.442806) for Golovin at their
+endpoints. Independent transform inversion and density integration agreed
+within 1.2 × 10⁻¹⁵ per bin. Quadrature refinement changed a bin by at
+most 6.5 × 10⁻¹⁴. Conditional-mean initialization preserved number and
+mass, with +0.00198% area and −0.1055% second moment errors. Its largest
+mass CDF error was 0.00302 because no initial group mean exceeded 8X₀.
+
+Compare fractions of initial water mass in each bin below, including
+overflow. The simulations use 2048 records at the smallest tested h for
+each law (80 and 256 passes). Each row ends at the stated x/X₀ inclusive.
+The 40 µm row ends at (40/30.531)³. The sum of the next three rows
+gives water above the threshold.
+
+| Upper edge | Constant exact | Constant mean | Golovin exact | Golovin mean |
+| --- | ---: | ---: | ---: | ---: |
+| 0.125 | 0.003285 | 0.003221 | 0.006458 | 0.006427 |
+| 0.25 | 0.009153 | 0.009086 | 0.017184 | 0.017091 |
+| 0.5 | 0.032187 | 0.031999 | 0.055980 | 0.055843 |
+| 1 | 0.099680 | 0.099434 | 0.150704 | 0.152240 |
+| 2 | 0.240635 | 0.239332 | 0.288101 | 0.286124 |
+| 40 µm radius | 0.056974 | 0.055490 | 0.057476 | 0.056919 |
+| 4 | 0.303314 | 0.304324 | 0.256346 | 0.257986 |
+| 8 | 0.224196 | 0.228271 | 0.147544 | 0.147132 |
+| Overflow | 0.030577 | 0.028844 | 0.020207 | 0.020241 |
+
+At these steps the second moment errors were +0.246 ± 1.501% and
++0.191 ± 1.348%, respectively. Discarding overflow would fail the
+3% second moment check on both reference spectra. Other fast controls
+detect doubling the clock, using the even-slot factor on odd populations,
+and exchanging two material labels while keeping bulk inventories fixed.
+
+## Reproduction
+
+The [36-row table](https://github.com/uncscode/particula/blob/main/docs/data/coagulation/super-droplet.csv)
+reports relative errors in percent, water-tail differences in percentage
+points, absolute CDF distances and omitted rate fractions. The final
+columns give the largest absolute interval endpoint in tolerance units
+against the continuum and against the matching finest step. Values above
+one fail the decision rule. A blank indicates a rejected cohort or no
+applicable time contrast.
+
+Run from the source checkout using the versions in the protocol, one
+CPU worker and an unused output directory. The digest list records the
+original executable inputs. The table extractor only formats saved results.
+
+```bash
+sha256sum -c scripts/super_droplet_study/freeze.sha256
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m pytest -Werror -q scripts/tests/super_droplet_study_test.py
+python -Werror -m scripts.super_droplet_study.development .artifacts/replay
+python -m scripts.super_droplet_study.table .artifacts/replay/results.json > .artifacts/replay/table.csv
+diff docs/data/coagulation/super-droplet.csv .artifacts/replay/table.csv
+```
+
+The original CPU run took about 33 seconds. SHA-256 identifies the exact
+outputs on that installation. Last-bit differences on other platforms
+can change hashes.
+
+| File | SHA-256 |
+| --- | --- |
+| Protocol | `d75667d3fd19186c7a0d8c8ffadeef9e9ec456c2b0c9e7d8a07ab5ea891a83b0` |
+| freeze.sha256 | `78edb3f00aa07b296af2996f0f230f5856487fb45dfca9e1119cbe9480a18a2e` |
+| trajectories.jsonl | `a5e0f21d1196460af6e55e887464e2c8645d8375588e77f8e6a0115d717f1270` |
+| results.json | `3f9c20d05c171f70dfc95448fdcb6a04673cbc847be0b6a0b3e999cfbb975b2a` |

@@ -274,11 +274,28 @@ def test_inactive_and_zero_work(monkeypatch):
         _step(box, rng, h=0)
 
 
+class _TracedGenerator(_FirstTicket):
+    """Record the order of random draws, including any premature tickets."""
+
+    def __init__(self, bit_generator):
+        super().__init__(bit_generator)
+        self.calls = []
+
+    def permutation(self, values):
+        result = super().permutation(values)
+        self.calls.append("permutation")
+        return result
+
+    def random(self, size):
+        self.calls.append("tickets")
+        return super().random(size)
+
+
 @pytest.mark.parametrize("fault", ["count", "probability", "kernel", "charge"])
 def test_late_fault_rolls_back(monkeypatch, fault):
-    """Reject even a raw kernel within range if its weighted rate is too high."""
+    """Roll back faults after permutation and replay the unmodified stream."""
     box = _box([7, 0, 3])
-    rng = _FirstTicket(np.random.PCG64(42))
+    rng = _TracedGenerator(np.random.PCG64(42))
     clean = _FirstTicket(np.random.PCG64(42))
     if fault == "charge":
         box.charge[0] = [2**53, 0, 1]
@@ -299,14 +316,22 @@ def test_late_fault_rolls_back(monkeypatch, fault):
             )
             reason = "outside certified bound"
         elif fault == "kernel":
-            patch.setattr(
-                brownian, "_get_pair_kernel", lambda *_: np.array([0.0])
-            )
+            pair_kernel = brownian._get_pair_kernel
+
+            def fail_selected(*args):
+                if not rng.calls:
+                    return pair_kernel(*args)
+                rng.calls.append("selected")
+                return np.array([0.0])
+
+            patch.setattr(brownian, "_get_pair_kernel", fail_selected)
             reason = "Brownian kernel"
         else:
             reason = "product charge"
         with pytest.raises(ValueError, match=reason):
             _step(box, rng, allow_passive_charge=True)
+    if fault == "kernel":
+        assert rng.calls == ["permutation", "selected"]
     assert rng.bit_generator.state == clean.bit_generator.state
     for name in ("masses", "population", "charge"):
         np.testing.assert_array_equal(getattr(box, name), getattr(old, name))
