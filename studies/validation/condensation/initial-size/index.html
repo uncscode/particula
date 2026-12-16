@@ -54,8 +54,11 @@ time as a function of radius by quadrature. Ordinary native CPU stepping uses
 the mapped vapor in the second gas lane, an inert gas, an inactive particle slot
 and a 0.37 m³ box. Radius and vapor agreed with the optimization path at the same
 Euler timestep to relative tolerance 10⁻¹¹. The inert lane and inactive slot
-retained their initial values. Against the continuous reference the maxima over
-initial radii of 0.8, 1.0 and 1.2 µm and both backends were:</p>
+retained their initial values.</p>
+<p>The two implementations agree at a shared timestep even when both miss
+the continuous solution. Refining the timestep reduced the errors in
+radius, vapor and sensitivity. Each entry below rounds up the largest
+error across both backends and initial radii of 0.8, 1.0 and 1.2 µm.</p>
 <table>
 <thead>
 <tr>
@@ -86,13 +89,19 @@ initial radii of 0.8, 1.0 and 1.2 µm and both backends were:</p>
 </tr>
 </tbody>
 </table>
+<p>For example, suppose the forward calculation must predict radius within
+0.1 nm and vapor concentration within 2 µg/m³. At 64 steps the maximum
+vapor error is 6.90 µg/m³ (multiply kg/m³ by 10⁹), and the radius error
+is 0.293 nm. At 256 steps both meet those illustrative requirements.
+These limits apply to the forward calculation. Recovering the starting
+size also depends on how strongly the final radius responds to it.</p>
 <p>The discrete gradient regression perturbs each initial radius by 10⁻³ and
 10⁻⁴ µm. It checks both a terminal radius and a nonzero squared-error loss.
 It detects the negative cross sensitivity of two modes sharing vapor and the
 zero sensitivity between boxes. The discrete comparison uses relative tolerance
 10⁻⁴ and absolute tolerance 10⁻⁹ in the respective derivative units.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="recovery-noise-and-resolution">Recovery, noise and resolution</h2><a class="sl-anchor-link" href="#recovery-noise-and-resolution"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Recovery, noise and resolution”</span></a></div>
-<p>On a 41-point grid the scalar reference had positive slopes from 0.748 to
+<p>On a 41-point grid the scalar reference slopes lay between 0.748 and
 0.857 µm/µm. Bracketing and bounded least squares from three starts recovered
 all five held-out truths to within 2 nm. With 10 nm Gaussian observation noise,
 the middle three cases had 12–13 nm spread in the inferred initial radius.
@@ -100,12 +109,21 @@ In 256 replicates per case, inversion of the nominal 95% observation interval
 covered the true radius 93.8–97.3% of the time. Near the two bounds, 35–39% of
 fits landed on a bound. Bounds and prescribed initial vapor both affect these
 uncertainties.</p>
+<p>To estimate how much observation noise reaches the inferred radius, divide
+the final-radius uncertainty by the local slope. A slope of 0.8 µm/µm
+turns 10 nm of measurement noise into about 12.5 nm of uncertainty in the
+starting radius. This local estimate explains the spread in the middle
+cases. Near a search bound, noise can push many fits to the same endpoint.
+Check the fraction at the bound before reporting a symmetric interval.</p>
 <p>The distribution example fixes two known counts per box and fits their radii
 in ordered intervals, with no smoothness penalty. It uses the sum of squared
 channel residuals scaled by 0.01 of box count. Search bounds and the two-mode
 representation are prior information. At 32 steps all four optimizers reached
 the same noiseless error target. Each counted forward evaluation covers both
 boxes. The global search evaluates its trial population in a single batch.</p>
+<p>The times below come from the <a href="https://github.com/uncscode/particula/blob/4d6fcba740cb9b51b78cfd0dfec61d036a6d37ea/website/results/infer-initial-radius/data.json">original fit records</a>
+for revision <code dir="auto">9fa5880745</code>. The downloadable example was rerun at
+<code dir="auto">9ab2fa66ef</code>. Its evaluation counts match, but its elapsed times differ.</p>
 <table>
 <thead>
 <tr>

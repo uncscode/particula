@@ -323,9 +323,20 @@ Halving the outer step reduces the difference between successive predictions
 from 0.002158 to 0.000540 nm, close to the factor of four expected for Strang
 splitting in this smooth case. At the finest outer step, tightening the
 condensation tolerances tenfold changes the radius by only 0.00000023 nm.
-For a convergence check based on successive radii agreeing within 0.001 nm,
-the last pair passes. Repeat the comparison for any other observable you
-rely on, such as gas concentration or a peak earlier in the trajectory.</p>
+The last pair agrees within 0.001 nm. To estimate how far the finest
+prediction might still be from the limiting radius, assume the leading
+error scales with the square of the outer step. Doubling that step then
+multiplies the error by four, so the gap between the two predictions
+represents three times the finer error. Here the estimate is
+0.000540 / 3 ≈ 0.000180 nm. As a check, <code dir="auto">final_radius_nm(0.0625)</code> gives
+129.129811 nm. The new gap is about 0.000135 nm, a quarter of the last one.</p>
+<p>This estimate depends on the observed factor of four persisting. If the
+ratios change substantially, halve the interval again and check the
+component tolerances before using the estimate. For a
+<a href="/studies/validation/material-properties/process-references/#compare-dilution-before-and-after-growth">sequential dilution and growth calculation</a>,
+the measured errors roughly halve with each refinement. Dividing the gap
+by three would underestimate the remaining error there. Repeat the check
+for each observable you rely on at matching physical times.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="fixed-gpu-events-with-adaptive-condensation">Fixed GPU events with adaptive condensation</h2><a class="sl-anchor-link" href="#fixed-gpu-events-with-adaptive-condensation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Fixed GPU events with adaptive condensation”</span></a></div>
 <p><code dir="auto">GPUCoupledSimulation</code> from <code dir="auto">particula.execution.gpu_coupled</code> composes a fixed
 native event sequence with a supported <code dir="auto">GPUCondensationODE</code> flow. It is useful
