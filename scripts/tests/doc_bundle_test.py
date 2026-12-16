@@ -7,9 +7,9 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
-import tarfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,6 +17,7 @@ from pathlib import Path
 import build
 import pytest
 import yaml
+from flit_core.sdist import SdistBuilder
 from packaging.requirements import Requirement
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,14 +70,20 @@ def snapshot(root):
 def artifacts(tmp_path_factory):
     """Exercise real sources with excluded content and additional valid assets."""
     root = tmp_path_factory.mktemp("doc-bundle")
-    bootstrap = Path(
-        build.ProjectBuilder(ROOT, runner=CHECK.offline_runner).build(
-            "sdist", root / "bootstrap"
+    # Stage Flit's inputs directly. The archive under test is built below,
+    # after adding the inclusion and exclusion probes.
+    source = root / "source"
+    project = SdistBuilder.from_ini_path(ROOT / "pyproject.toml")
+    for relative in project.apply_includes_excludes(project.select_files()):
+        assert (
+            not Path(relative).is_absolute()
+            and ".." not in Path(relative).parts
         )
-    )
-    with tarfile.open(bootstrap) as archive:
-        archive.extractall(root / "source", filter="data")
-    (source,) = (root / "source").iterdir()
+        path = ROOT / relative
+        assert path.resolve().is_relative_to(ROOT)
+        target = source / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target, follow_symlinks=False)
     for relative in EXCLUDED:
         path = source / relative
         path.parent.mkdir(parents=True, exist_ok=True)
