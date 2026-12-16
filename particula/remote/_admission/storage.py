@@ -143,7 +143,29 @@ def begin(db, owner, approved, role, saved):
     return {"upload_id": upload, "offset": 0}
 
 
-def transfer(db, owner, args):
+def inspect_upload(db, owner, args):
+    """Inspect an isolated upload before locking the writer."""
+    identifier(args["upload_id"])
+    row = db.execute(
+        "SELECT * FROM uploads WHERE id=? AND owner=?",
+        (args["upload_id"], owner),
+    ).fetchone()
+    require(
+        row and (row["expires"] is None or row["expires"] > int(time.time())),
+        "Upload unavailable",
+        "expired",
+    )
+    if row["artifact"] is None:
+        require(
+            len(row["data"]) == row["size"] and sha(row["data"]) == row["hash"],
+            "Incomplete or corrupt input",
+            "input_changed",
+        )
+        inspect_bytes(row["type"], row["data"])
+    return row["type"], row["hash"]
+
+
+def transfer(db, owner, args, checked=None):
     """Append one ordered frame or publish a fully verified artifact."""
     upload = args["upload_id"]
     identifier(upload)
@@ -174,7 +196,14 @@ def transfer(db, owner, args):
     )
     artifact = row["artifact"]
     if artifact is None:
-        inspect_bytes(row["type"], data)
+        if checked is None:
+            inspect_bytes(row["type"], data)
+        else:
+            require(
+                checked == (row["type"], row["hash"]),
+                "Upload changed during inspection",
+                "input_changed",
+            )
         artifact = secrets.token_hex(16)
         db.execute(
             "UPDATE uploads SET artifact=?, expires=NULL WHERE id=?",

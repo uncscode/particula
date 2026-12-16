@@ -57,7 +57,32 @@ def _parent(db, scope, job, command, *, replay=False):
     return run
 
 
-def _admit(db, scope, command, op, args, principal, profile):
+def _preflight(db, scope, command, op, args, profile):
+    """Keep parser processes and full parent reads outside the write lock."""
+    if op == "finish":
+        return storage.inspect_upload(db, scope.owner, args)
+    job = args["job"]
+    approved = plan(command.endpoint, scope.owner, job, profile)
+    require(
+        args["plan_sha256"] == approved["plan_sha256"],
+        "Approval changed",
+        "stale_plan",
+    )
+    if db.execute(
+        "SELECT 1 FROM submissions WHERE owner=? AND submission=?",
+        (scope.owner, job["submission_id"]),
+    ).fetchone():
+        return None  # Replay rechecks grants and bindings in the transaction.
+    parent = _parent(db, scope, job, command)
+    data = storage.snapshot(db, scope, job, args["bindings"])
+    if parent:
+        root = command.database.parent
+        history = products.verified(db, root, parent)[0]
+        products.parent_bytes(root, parent, history)
+    return data, estimate(job, data, isolated=True)
+
+
+def _admit(db, scope, command, op, args, principal, profile, checked):
     endpoint = command.endpoint
     job = args["job"]
     approved = plan(endpoint, scope.owner, job, profile)
@@ -97,7 +122,15 @@ def _admit(db, scope, command, op, args, principal, profile):
     parent = _parent(db, scope, job, command, replay=saved is not None)
     data = storage.snapshot(db, scope, job, bindings)
     if not saved:
-        cases = estimate(job, data, command.isolated)
+        if command.isolated:
+            require(
+                checked is not None and checked[0] == data,
+                "Bindings changed during validation",
+                "input_changed",
+            )
+            cases = checked[1]
+        else:
+            cases = estimate(job, data)
         if parent:
             require(
                 cases[0]["parent_sha256"] == job["parent"]["sha256"]
@@ -188,7 +221,7 @@ def _output(run, op, args, files, store):
     return {"offset": offset, "data": base64.b64encode(block).decode()}
 
 
-def _dispatch(db, scope, command, op, args, principal, profile):
+def _dispatch(db, scope, command, op, args, principal, profile, checked):
     if op == "capabilities":
         return {
             "protocol": COMMAND,
@@ -203,9 +236,9 @@ def _dispatch(db, scope, command, op, args, principal, profile):
     if op == "operations":
         return catalog()
     if op in ("validate", "begin", "submit", "analyze"):
-        return _admit(db, scope, command, op, args, principal, profile)
+        return _admit(db, scope, command, op, args, principal, profile, checked)
     if op in ("chunk", "finish"):
-        return storage.transfer(db, scope.owner, args)
+        return storage.transfer(db, scope.owner, args, checked)
     if op in ("runs", "artifacts"):
         return storage.discover(db, scope.owner, op)
     if op == "lookup":
@@ -327,6 +360,14 @@ class RestrictedCommand:
         require(
             scope == self.principals.get(principal), "Scope changed", "denied"
         )
+        checked = None
+        if self.isolated and op in ("submit", "analyze", "finish"):
+            checked = _preflight(db, scope, self, op, args, profile)
+            require(
+                scope == self.principals.get(principal),
+                "Scope changed",
+                "denied",
+            )
         with db:
             reading = self.isolated and op in ("outputs", "fetch")
             db.execute("BEGIN" if reading else "BEGIN IMMEDIATE")
@@ -354,6 +395,7 @@ class RestrictedCommand:
                 args,
                 principal,
                 profile,
+                checked,
             )
             reply = {
                 "schema_version": "1",

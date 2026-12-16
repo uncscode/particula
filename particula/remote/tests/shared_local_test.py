@@ -555,3 +555,32 @@ def test_water_receipt(command, bundle, tmp_path):
             sha256=files[1]["sha256"],
             offset=0,
         )
+
+
+def test_preflight_writer(command, bundle, monkeypatch):
+    """Permit writers during parsing and refuse a changed final binding."""
+    import sqlite3
+    from contextlib import closing
+
+    from particula.remote._admission import service
+
+    inspect = storage.inspect_bytes
+    estimate = service.estimate
+
+    def inspect_free(*args):
+        with closing(sqlite3.connect(command.database, timeout=0)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+        return inspect(*args)
+
+    def changed(*args, **kwargs):
+        cases = estimate(*args, **kwargs)
+        with closing(sqlite3.connect(command.database, timeout=0)) as db, db:
+            db.execute("UPDATE uploads SET data=x'00' WHERE role='recipe'")
+        return cases
+
+    monkeypatch.setattr(storage, "inspect_bytes", inspect_free)
+    monkeypatch.setattr(service, "estimate", changed)
+    call(command, "submit", error="input_changed", **stage(command, bundle))
+    assert not call(command, "runs")["runs"]
+    with storage.connect(command.database) as db:
+        assert not db.execute("SELECT 1 FROM jobs").fetchone()
