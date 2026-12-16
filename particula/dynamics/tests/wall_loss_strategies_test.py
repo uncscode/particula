@@ -18,6 +18,9 @@ from particula.dynamics import (
 from particula.dynamics import (
     get_rectangle_wall_loss_rate,
 )
+from particula.dynamics.properties.wall_loss_coefficient import (
+    get_spherical_wall_loss_coefficient_via_system_state,
+)
 from particula.dynamics.tests.wall_loss_native_helpers import (
     _concentration,
     _particle,
@@ -80,6 +83,18 @@ def test_spherical_wall_loss(kind, volume, seconds):
     coefficient = np.asarray(
         strategy.loss_coefficient(particle, 298.15, 101325.0)
     )
+    # Reconstruct the fixture radii from single-species mass and density.
+    # Check the strategy's wiring separately from the rate and update below.
+    radius = np.cbrt(3 * particle.masses[0, :, 0] / (4 * np.pi * 1000))
+    expected = get_spherical_wall_loss_coefficient_via_system_state(
+        wall_eddy_diffusivity=1e-3,
+        particle_radius=radius,
+        particle_density=1000.0,
+        temperature=298.15,
+        pressure=101325.0,
+        chamber_radius=0.5,
+    )
+    np.testing.assert_allclose(coefficient, expected, rtol=1e-12, atol=0)
     rate = strategy.rate(particle, 298.15, 101325.0)
     assert np.all(np.isfinite(coefficient) & (coefficient > 0))
     assert np.all(np.isfinite(rate) & (rate <= 0))

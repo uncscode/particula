@@ -181,17 +181,8 @@ def test_default_collection_only_skips_benchmark_items_even_with_warp() -> None:
     assert non_benchmark_item.markers == []
 
 
-def test_no_extra_device_policy_option_is_registered() -> None:
-    """The repository keeps benchmark as the only pytest policy option."""
-    parser = _FakeParser()
-
-    particula_conftest.pytest_addoption(cast(Any, parser))
-
-    assert [name for name, _ in parser.options] == ["--benchmark"]
-
-
 def test_registered_option_is_an_opt_in_boolean() -> None:
-    """Benchmark remains a disabled-by-default boolean option with help."""
+    """Benchmark is the only policy option and defaults to disabled."""
     parser = _FakeParser()
 
     particula_conftest.pytest_addoption(cast(Any, parser))

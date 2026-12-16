@@ -501,7 +501,14 @@ def test_friction_factor_matches_numpy(device: str) -> None:
     slip_corrections_wp = wp.array(
         slip_corrections, dtype=wp.float64, device=device
     )
-    result_wp = wp.zeros(len(particle_radii), dtype=wp.float64, device=device)
+    # Stokes drag with slip correction (N s/m).
+    physical = (
+        6 * np.pi * dynamic_viscosities * particle_radii / slip_corrections
+    )
+    npt.assert_allclose(expected, physical, rtol=1e-14, atol=0)
+    result_wp = wp.array(
+        np.full_like(expected, np.nan), dtype=wp.float64, device=device
+    )
 
     wp.launch(
         _friction_factor_kernel,
@@ -516,12 +523,7 @@ def test_friction_factor_matches_numpy(device: str) -> None:
     )
     wp.synchronize()
 
-    npt.assert_allclose(
-        result_wp.numpy(),
-        expected,
-        rtol=1e-10,
-        atol=1e-7,
-    )
+    npt.assert_allclose(result_wp.numpy(), expected, rtol=1e-10, atol=0)
 
 
 def test_vapor_transition_correction_matches_numpy(device: str) -> None:

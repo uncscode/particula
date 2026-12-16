@@ -75,8 +75,8 @@ def test_integral_scales_edge_case():
     rms_velocity = 1e-10
     turbulent_dissipation = 1e-10
 
-    expected_tl = (rms_velocity**2) / turbulent_dissipation
-    expected_le = 0.5 * (rms_velocity**3) / turbulent_dissipation
+    expected_tl = 1e-10  # s
+    expected_le = 5e-21  # m
 
     result_tl = get_lagrangian_integral_time(
         rms_velocity, turbulent_dissipation
@@ -85,5 +85,5 @@ def test_integral_scales_edge_case():
         rms_velocity, turbulent_dissipation
     )
 
-    assert np.isclose(result_tl, expected_tl, atol=1e-10)
-    assert np.isclose(result_le, expected_le, atol=1e-10)
+    assert np.isclose(result_tl, expected_tl, rtol=1e-14, atol=0)
+    assert np.isclose(result_le, expected_le, rtol=1e-14, atol=0)

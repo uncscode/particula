@@ -184,13 +184,13 @@ def test_add_concentration_distribution_error():
     """Test distribution shape validation."""
     distribution = np.array([[1.0, 2.0]], dtype=np.float64)
     concentration = np.array([1.0], dtype=np.float64)
-    with pytest.raises(ValueError):
+    # Equal values broadcast, so only the distribution shape is wrong.
+    with pytest.raises(ValueError, match="distribution and added distribution"):
         speciated_mass_strategy.add_concentration(
-            distribution,
-            concentration,
-            np.array([[1.0, 2.0]], dtype=np.float64),
-            np.array([1.0, 1.0], dtype=np.float64),
+            distribution, concentration, distribution[0], concentration.copy()
         )
+    np.testing.assert_array_equal(distribution, [[1.0, 2.0]])
+    np.testing.assert_array_equal(concentration, [1.0])
 
 
 def test_add_concentration_shape_error():

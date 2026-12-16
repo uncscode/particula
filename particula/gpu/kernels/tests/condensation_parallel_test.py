@@ -111,12 +111,18 @@ def _check_chunk_reduction(
     module._enqueue_prepared_condensation_call(prepared)
     masses = state.p.masses.numpy()
     gas = state.g.concentration.numpy()
+    energy = state.energy.numpy()
+    # Check the per-species heat (J) even if both GPU paths share a defect.
+    # Use the scalar oracle budget from the native four-substep test.
+    np.testing.assert_allclose(
+        energy, oracle[3], rtol=2e-9, atol=1e-23, err_msg=algorithm_mode
+    )
     for observed, expected in (
         (masses, oracle[0]),
         (gas, oracle[1]),
         (masses, serial[0]),
         (gas, serial[1]),
-        (state.energy.numpy(), serial[2]),
+        (energy, serial[2]),
     ):
         np.testing.assert_allclose(
             observed, expected, rtol=2e-12, atol=1e-30, err_msg=algorithm_mode

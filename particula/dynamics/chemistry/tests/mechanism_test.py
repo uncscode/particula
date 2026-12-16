@@ -108,8 +108,14 @@ def test_invalid_chemistry():
 def test_format_and_reference_errors(tmp_path):
     """Identify invalid versions, reaction fields and unknown identifiers."""
     record = conversion()
+    for invalid in (3, True):
+        record["version"] = invalid
+        with pytest.raises(
+            ValueError, match="^unsupported native mechanism version$"
+        ):
+            ReactionMechanism(record)
     record["version"] = 2
-    with pytest.raises(ValueError, match="version"):
+    with pytest.raises(ValueError, match="^version 2 basis must be"):
         ReactionMechanism(record)
     record = conversion()
     record["reactions"][0]["undeclared"] = 1

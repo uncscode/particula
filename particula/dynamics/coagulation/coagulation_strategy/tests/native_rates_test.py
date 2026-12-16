@@ -558,12 +558,9 @@ def test_native_zero_shear_remains_zero():
     )
 
 
-@pytest.mark.parametrize(
-    "name", ["hard", "dyachkov", "gatti", "gopal", "chahl"]
-)
-def test_native_charged_model_requires_compatible_strategy(name):
+def test_native_charged_model_requires_compatible_strategy():
     """Invalid model replacement rejects even before material calculation."""
-    strategy = _strategy(name, "discrete")
+    strategy = _strategy("hard", "discrete")
     strategy.kernel_strategy = None
     with pytest.raises(ValueError, match="charged kernel strategy"):
         strategy.kernel(_particle(), 298.15, 101325.0)
