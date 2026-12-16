@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "figure_dpi": 300,
+  "elapsed_seconds": 1.697243410977535,
+  "package_source_sha256": "5e11d1cd6f8acaa905eb34533ce0bc73cb28cd37047161100812d7a406f3f842",
+  "scientific_source_sha256": "2fea0e9b8b80629012e2a24f7e3f3cb6773d54124fbdf66e599584d7a4ba360d",
+  "input_sha256": {
+    "website/public/study-data/rosati-salt/figure-data.zip": "0c8676dccd9d11242401faaf7d77295f618fc49f0b981cff016b495f2e212391"
+  },
+  "example": "rosati-chloride-budget",
+  "fingerprint": "4a0403a40ed215c838f80af71d479a68fcebbe31f58251a14d10c780715465d2",
+  "source": "docs/studies/literature/rosati-salt/chloride_budget.py",
+  "revision": "c1c0e0c5b93ac110080b53862f563f0afcbd3071",
+  "package_dirty": false,
+  "executed_at": "2026-12-16T01:52:45.198419+00:00",
+  "device": "CPU",
+  "python": "3.12.12",
+  "versions": {
+    "particula": "0.5.0",
+    "numpy": "2.3.4",
+    "polars": "2.2.0",
+    "scipy": "1.16.2",
+    "matplotlib": "3.10.7",
+    "nbclient": "0.10.2",
+    "jupytext": "1.17.3",
+    "warp-lang": "1.11.1",
+    "particula-distribution": "0.2.14"
+  },
+  "outputs": [
+    [],
+    [
+      {
+        "text": "Chlorides per 100 sodium ions after lamp onset\n 50 nm  rate \u00d70.1  required 30.59  supplied 0.028  share 0.09%\n 50 nm  rate \u00d7  1  required 30.59  supplied 0.277  share 0.91%\n 50 nm  rate \u00d7 10  required 30.59  supplied 2.590  share 8.47%\n200 nm  rate \u00d70.1  required 18.29  supplied 0.004  share 0.02%\n200 nm  rate \u00d7  1  required 18.29  supplied 0.042  share 0.23%\n200 nm  rate \u00d7 10  required 18.29  supplied 0.353  share 1.93%\n"
+      }
+    ]
+  ],
+  "files": {
+    "source.py": "e511ce4d4813a23c6f60d7783279d77a0c01a92a4448f61d2fa7157e897613fb"
+  }
+}
