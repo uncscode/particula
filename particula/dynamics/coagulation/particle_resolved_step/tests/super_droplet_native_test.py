@@ -399,6 +399,24 @@ def test_dominant_weight_and_large_ledger():
     _check_transfer(box, result, 2)
 
 
+def test_passive_charge_above_consecutive_fp64_range():
+    """One accepted transfer leaves the integer ledger at 3 * maximum - 1."""
+    maximum = 2**53 - 1
+    box = _box([maximum, 1])
+    box.charge[0] = [3, -1]
+    result = _pass(box, 2.0**-53, allow_passive_charge=True)
+    after = result.particle
+    assert result.diagnostics.accepted == 1
+    np.testing.assert_array_equal(after.population, [[maximum - 1, 1]])
+    np.testing.assert_array_equal(after.charge, [[3, 2]])
+    # Rounding each product before summing would falsely report a debit.
+    assert (box.population * box.charge).sum() != (
+        after.population * after.charge
+    ).sum()
+    assert _inventories(after)[3] == 3 * maximum - 1
+    _check_transfer(box, result, 1)
+
+
 def test_disjoint_events_with_large_combined_loss():
     """Two exact debits exceeding the consecutive fp64 range stay integral."""
     count = 2**53 - 1
