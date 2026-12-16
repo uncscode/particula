@@ -119,11 +119,21 @@ pilot, reserved stream or physical score was generated.
 
 ## Reproduction and evidence
 
-Use the study checkout containing this report and the
-[study scripts](https://github.com/uncscode/particula/tree/main/scripts/super_droplet_study).
-The launcher compares the runtime to the full Git history at
-`7af2bab8e29e195ca34908c927687a78e7657bfe`. For independent reproduction,
-use Bash on Linux x86-64 with Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2
+The launcher checks the package against
+`7af2bab8e29e195ca34908c927687a78e7657bfe`, which predates the study.
+In a full Git history containing this report, locate the first revision
+with the retry-safe exporter. This finds the report, launcher, exporter
+and matching package together even if the commits were rebased or
+squashed. Run from the repository root and use the printed revision in
+a clean checkout for both commands below.
+
+```bash
+git log --reverse --format=%H -S 'def publish_refinement_tables(' -- scripts/super_droplet_study/refinement_table.py | sed -n '1p'
+```
+
+For independent reproduction, use the
+[study scripts](https://github.com/uncscode/particula/tree/main/scripts/super_droplet_study)
+with Bash on Linux x86-64, Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2
 and the project test dependencies. The launcher requires the verified
 manifest and a new directory. The timeout covers controls, trajectories,
 one simultaneous bootstrap and the archive check.
@@ -141,7 +151,10 @@ one simultaneous bootstrap and the archive check.
 To check the saved archive alone, use the same environment and
 single-threaded reductions. The exporter rebuilds the paired statistics
 and the decision from the raw rows and stored bootstrap maxima.
-It creates two new files and refuses to overwrite existing ones.
+The exporter verifies and renders both tables in memory before creating
+either file. If a write fails or a destination already exists, it removes
+only files created by that attempt. Preserve any existing tables elsewhere
+before retrying in the same directory.
 
 ```bash
 (
