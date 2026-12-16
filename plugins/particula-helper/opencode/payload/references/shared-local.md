@@ -17,6 +17,9 @@ standalone CPython 3.12 (`cpython-3.12.*/bin/python3.12`), a noneditable
 Particula wheel, NumPy and SciPy with `numpy.libs` and `scipy.libs`,
 `yaml`, `typing_extensions.py` and system libraries under `/usr/lib`.
 Check the [required layout and tested versions](https://particula.science/guide/getting-started/shared-local/).
+Only that combination was verified. The runtime checks the required layout
+and probes actual capabilities. Matching the listed processor or versions
+does not qualify another host.
 If qualification fails, verify the active environment, user session,
 private root and supported local disk. Stop and report the error code.
 Do not elevate privileges, alter host policy or guess unit names.
@@ -154,10 +157,16 @@ science checks separately from process completion.
 
 ## Replay from an installed wheel
 
-Outside the checkout, use the qualified environment with pytest and
-pytest-cov. Set `REPO` to the absolute path of the matching checkout.
-This opt-in replay uses the installed CLI and disposable test stores.
+Start in a writable directory outside the checkout on supported local
+disk. Inside `dev-run`, use `cd "$TMPDIR"` to stay in the job's scratch.
+Use the qualified environment with pytest and pytest-cov. Set `REPO` to
+the absolute path of the matching checkout. This replay uses the installed
+CLI and disposable test stores. Give pytest fresh private disk space
+because its default temporary directory can be memory-backed even when
+the working directory is on disk. Never reuse an existing directory as
+`--basetemp` because pytest clears it.
 
 ```sh
-PARTICULA_SHARED_QUALIFY=1 python -I -m pytest -Werror --no-cov --import-mode=importlib "$REPO/scripts/tests/shared_local_skill_test.py"
+TEST_TMP=$(mktemp -d "$PWD/particula-test.XXXXXXXX") &&
+TMPDIR="$TEST_TMP" PARTICULA_SHARED_QUALIFY=1 python -I -m pytest -Werror --no-cov --import-mode=importlib "$REPO/scripts/tests/shared_local_skill_test.py"
 ```

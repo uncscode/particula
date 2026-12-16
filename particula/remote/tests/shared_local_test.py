@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import os
+import signal
 import time
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -384,8 +385,20 @@ def test_water_matrix(command, bundle, tmp_path):
     assert gains[0] > gains[1] > 0
 
 
-def test_deadline_and_following_case(command, bundle, tmp_path):
+def test_deadline_and_following_case(command, bundle, tmp_path, monkeypatch):
     """Exhaust a one-second attempt without losing the following reservation."""
+    collect = isolation._collect
+    failures = []
+
+    def observe(child, deadline, cancel, release):
+        try:
+            return collect(child, deadline, cancel, release)
+        except ComputeError as exc:
+            if release is not None:
+                failures.append((exc.code, time.monotonic() >= deadline))
+            raise
+
+    monkeypatch.setattr(isolation, "_collect", observe)
     job, data = bundle
     source = tmp_path / "large"
     raw.save_aerosol(_initial(0.25, 990), source)
@@ -402,12 +415,16 @@ def test_deadline_and_following_case(command, bundle, tmp_path):
     ]
     assert scheduler.drain(command) == {"processed": 2, "uncertain": 0}
     status = call(command, "status", **_ref(first))
-    assert status["state"] == "failed" and status["failure"] in {
-        "timeout",
-        "unavailable",
-    }
+    assert status["state"] == "failed"
+    assert failures == [(status["failure"], True)]
     assert isinstance(status["exit_status"], int)
     assert status["exit_status"] != 0
+    # A launcher already terminated at the deadline retains its own status.
+    # The signal alone establishes neither a timeout nor memory exhaustion.
+    if status["failure"] == "runner_exit":
+        assert status["exit_status"] == -signal.SIGTERM
+    else:
+        assert status["failure"] in {"timeout", "unavailable"}
     log = call(command, "logs", **_ref(first), limit=128)["text"]
     assert str(status["exit_status"]) in log and status["failure"] in log
     call(command, "outputs", error="unavailable", **_ref(first))

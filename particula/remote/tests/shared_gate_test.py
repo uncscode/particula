@@ -466,8 +466,9 @@ def test_readiness_race(monkeypatch, event, cancelled, expected, calls):
         assert caught.value.exit_status == 23
 
 
-def test_after_grant_drains_exited_runner(monkeypatch):
-    """A late stop and deadline cannot erase a released child's final reply."""
+@pytest.mark.parametrize("status", [0, -15])
+def test_after_grant_drains_exited_runner(monkeypatch, status):
+    """Preserve a released child's reply or exit at a late stop and deadline."""
     import io
     import os
     from types import SimpleNamespace
@@ -491,8 +492,8 @@ def test_after_grant_drains_exited_runner(monkeypatch):
         child = SimpleNamespace(
             stdin=io.BytesIO(),
             stdout=output,
-            poll=lambda: 0 if source.closed else None,
-            wait=lambda timeout: 0,
+            poll=lambda: status if source.closed else None,
+            wait=lambda timeout: status,
         )
 
         def cancel():
@@ -501,11 +502,19 @@ def test_after_grant_drains_exited_runner(monkeypatch):
                 return False
             assert child.stdin.getvalue() == b"G"
             if not source.closed:
-                source.write(b"verified reply")
+                if status == 0:
+                    source.write(b"verified reply")
                 source.close()
                 now = 10.1
             return True
 
-        assert (
-            isolation._collect(child, 10, cancel, release) == b"verified reply"
-        )
+        if status == 0:
+            assert (
+                isolation._collect(child, 10, cancel, release)
+                == b"verified reply"
+            )
+        else:
+            with pytest.raises(isolation.RunnerError) as caught:
+                isolation._collect(child, 10, cancel, release)
+            assert caught.value.code == "runner_exit"
+            assert caught.value.exit_status == status

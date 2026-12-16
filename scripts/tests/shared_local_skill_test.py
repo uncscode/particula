@@ -58,6 +58,24 @@ def test_shared_procedure():
     )
 
 
+def test_replay_scratch():
+    """Both installed examples must direct pytest to fresh disk scratch."""
+    page = PLUGIN.parents[1] / "docs/guide/getting-started/shared-local.md"
+    setup = 'TEST_TMP=$(mktemp -d "$PWD/particula-test.XXXXXXXX") &&'
+    prefix = (
+        'TMPDIR="$TEST_TMP" PARTICULA_SHARED_QUALIFY=1 python -I -m pytest '
+    )
+    for path, count in ((page, 2), (GUIDE, 1)):
+        lines = path.read_text().splitlines()
+        start = lines.index(setup) + 1
+        commands = lines[start : start + count]
+        assert all(line.startswith(prefix) for line in commands)
+        assert all("--basetemp" not in line for line in commands)
+        assert commands[-1].endswith(
+            '"$REPO/scripts/tests/shared_local_skill_test.py"'
+        )
+
+
 @pytest.mark.skipif(
     os.environ.get("PARTICULA_SHARED_QUALIFY") != "1",
     reason="Installed Linux qualification",

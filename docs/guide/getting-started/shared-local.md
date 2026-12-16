@@ -36,8 +36,10 @@ endpoint.
 
 ### Tested configuration
 
-These versions describe one successful qualification. A matching version
-number alone cannot establish support.
+This table records one successful qualification. The runtime checks the
+required layout and probes isolation capabilities on the active host.
+The processor model and exact builds below record what was tested.
+Other combinations need their own qualification.
 
 | Component | Local qualification |
 | --- | --- |
@@ -245,14 +247,22 @@ histogram alone cannot establish mass conservation or exact restart.
 
 ## Replay the installed workflow
 
-Run outside the source checkout on supported local disk with the matching
-wheel, pytest and pytest-cov in the dedicated environment. Set `REPO` to
-the absolute path of the matching source checkout for the Helper replay.
-Explicit opt-in runs the real enclosure, denial cases and two-user
+Start in a writable directory outside the checkout on
+[supported local disk](worker-compute.md#choose-the-host-and-budget).
+Inside `dev-run`, use `cd "$TMPDIR"` to stay in the job's disk scratch.
+Install the matching wheel, pytest and pytest-cov in the dedicated
+environment. Set `REPO` to the absolute path of the matching checkout.
+
+Pytest creates the service stores under its temporary directory, which
+can default to a memory-backed `/tmp` even when the working directory is
+on disk. Give both commands a fresh private directory under `$PWD`.
+Keep it separate from persistent stores. Pytest clears an explicit
+`--basetemp` directory, so never point it at an existing directory.
+The opt-in tests exercise the real enclosure, refusals and two-user
 recovery. Skips provide no isolation evidence.
 
 ```bash
-export PARTICULA_SHARED_QUALIFY=1
-python -I -m pytest -Werror --no-cov --pyargs particula.remote.tests.shared_local_test particula.remote.tests.shared_gate_test particula.remote.tests.shared_admission_test
-python -I -m pytest -Werror --no-cov --import-mode=importlib "$REPO/scripts/tests/shared_local_skill_test.py"
+TEST_TMP=$(mktemp -d "$PWD/particula-test.XXXXXXXX") &&
+TMPDIR="$TEST_TMP" PARTICULA_SHARED_QUALIFY=1 python -I -m pytest -Werror --no-cov --pyargs particula.remote.tests.shared_local_test particula.remote.tests.shared_gate_test particula.remote.tests.shared_admission_test &&
+TMPDIR="$TEST_TMP" PARTICULA_SHARED_QUALIFY=1 python -I -m pytest -Werror --no-cov --import-mode=importlib "$REPO/scripts/tests/shared_local_skill_test.py"
 ```
