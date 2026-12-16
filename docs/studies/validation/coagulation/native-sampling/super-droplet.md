@@ -109,6 +109,12 @@ error. These controls use exactly the same h within each row group.
 | Golovin, 32 | 2048 | 0.0467% | −0.101% |
 | Golovin, 32 | 4096 | 0.0234% | −0.060% |
 
+At 512 records, 2 of 32 constant-kernel trajectories and 7 of 32
+Golovin trajectories ended with no water above 8X₀. Every completed
+trajectory at 2048 and 4096 records populated that overflow bin.
+All completed trajectories contained water above the lower 40 µm
+radius threshold.
+
 ## Spectrum and normalization
 
 [Shima et al. (2009), §§5.1.3–4 and Fig. 2a](https://doi.org/10.1002/qj.441)
@@ -138,7 +144,7 @@ gives water above the threshold.
 
 | Upper edge | Constant exact | Constant mean | Golovin exact | Golovin mean |
 | --- | ---: | ---: | ---: | ---: |
-| 0.125 | 0.003285 | 0.003221 | 0.006458 | 0.006427 |
+| 0.125 | 0.003285 | 0.003220 | 0.006458 | 0.006427 |
 | 0.25 | 0.009153 | 0.009086 | 0.017184 | 0.017091 |
 | 0.5 | 0.032187 | 0.031999 | 0.055980 | 0.055843 |
 | 1 | 0.099680 | 0.099434 | 0.150704 | 0.152240 |
@@ -154,6 +160,66 @@ At these steps the second moment errors were +0.246 ± 1.501% and
 detect doubling the clock, using the even-slot factor on odd populations,
 and exchanging two material labels while keeping bulk inventories fixed.
 
+## Correction to the reserved Brownian design, 16 December 2026
+
+The [original protocol](super-droplet-protocol.md) and its
+`protocol.py` stream function are historical. **Do not use the original
+Brownian instructions for qualification.** They included record count
+and allocation in the population and bootstrap keys. That would change
+the physical inventory across variants and break the intended pairing.
+This correction supersedes those instructions. It specifies requirements
+for a future freeze, without authorizing a score.
+
+The [pairing coordinates](https://github.com/uncscode/particula/blob/main/scripts/super_droplet_study/pairing.py)
+describe identities only. For both pilot and scoring phases, group
+variants by distribution shape and initial physical count W. Within each
+group the same replicate ID identifies one physical inventory, shared
+across every resolution, allocation, step and reference. Generate it
+once, verify its hash before splitting and preserve integer group totals.
+For the separate fixed-population pilot use inventory 0 throughout and
+vary only the collision replicate. Use disjoint phase labels. A change
+of shape or W starts an independent block.
+
+- Use distinct race, thinning and proposal labels. Share each labeled
+  reference trajectory across variants with the same inventory. Include
+  slots and allocation only in the proposal key and restart that proposal
+  stream for each step size. Pair comparisons by inventory and replicate,
+  never by positions within independently generated lists.
+- Use the same 32 pilot IDs for all variants in a block. Compute one
+  scoring size from the largest pilot requirement across the block,
+  including paired contrasts. Use the same fresh IDs from zero through
+  that size minus one throughout. Keep the 128 minimum, 1024 maximum
+  and all resource stops. If a requirement exceeds budget or any variant
+  is incomplete, leave that block unqualified. Never cap a sample size
+  to fit, replace a seed or average survivors.
+- Use one balanced bootstrap per scoring block. For B = 16384 draws,
+  shuffle B copies of each replicate ID together once and reshape into
+  B rows of the common cohort size. Each row selects whole paired
+  trajectories, including references, identically across all variants
+  and endpoints. Shuffle independently across blocks and align draw
+  indices for the simultaneous maximum. Test exact equality before
+  centering. Give a known deterministic constant zero width and exclude
+  it from standardization. Zero spread on a stochastic endpoint leaves
+  that comparison unqualified.
+
+Before any scoring, require independent sign-off on a fresh, versioned
+`brownian-v2` protocol and separate candidate and reference manifests.
+Use the original sorted path and SHA-256 manifest convention. Bind the
+correction, pairing source, full enumerated blocks, distributions, pilot
+procedure and balanced resampling rule in the new protocol digest.
+Bind the realized pilot sizes, schedules, executable sources, environment
+and scoring implementation in the signed manifests. Use a separate
+public pilot root fixed before pilots. Only after the final freeze may
+a non-author draw and log a fresh scoring nonce. For each phase bind its
+root, protocol digest, candidate and reference digests and the ordered
+coordinate tuple as the five elements of a compact UTF-8 JSON array.
+Use lowercase hex strings for the 32-byte root and digests, and a
+nested array with integer indices for the tuple. Interpret SHA-256 of
+those bytes as a big-endian unsigned PCG64 seed. All variants share
+one set of digests per phase. Use the pilot manifests for pilots and
+the final manifests for scoring. Exclude roots, outputs and self-digests
+from manifest inputs. No reserved streams were generated here.
+
 ## Reproduction
 
 The [36-row table](https://github.com/uncscode/particula/blob/main/docs/data/coagulation/super-droplet.csv)
@@ -164,17 +230,42 @@ against the continuum and against the matching finest step. Values above
 one fail the decision rule. A blank indicates a rejected cohort or no
 applicable time contrast.
 
-Run from the source checkout using the versions in the protocol, one
-CPU worker and an unused output directory. The digest list records the
-original executable inputs. The table extractor only formats saved results.
+The frozen selector alone can overlook missing time contrasts. Also,
+centering an exactly repeated value such as 0.1 can produce a spurious
+positive standard error. Use the post-freeze table audit for this
+historical run. It requires every design and seed, matches failures
+and pass counts, checks all required bands and verifies the reported
+selection. It rejects exactly constant endpoint or paired-difference
+columns before trusting the archived intervals. None were found.
+The smallest recorded standard error was 0.00094313 in tolerance units.
+The audit reproduced the published table without refitting intervals
+or repeating trajectories.
+
+For an independent replay use Bash on Linux from the checkout root,
+with the versions in the protocol. The subshell stops on failure and
+creates a fresh output directory. The worker has 1800 seconds and 2 GiB
+of address space. The per-file limit of 349525 KiB keeps the three
+output files together below 1 GiB.
 
 ```bash
-sha256sum -c scripts/super_droplet_study/freeze.sha256
-export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
-python -m pytest -Werror -q scripts/tests/super_droplet_study_test.py
-python -Werror -m scripts.super_droplet_study.development .artifacts/replay
-python -m scripts.super_droplet_study.table .artifacts/replay/results.json > .artifacts/replay/table.csv
-diff docs/data/coagulation/super-droplet.csv .artifacts/replay/table.csv
+(
+  set -euo pipefail
+  set -C
+  export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+  manifest=scripts/super_droplet_study/freeze.sha256
+  digest=78edb3f00aa07b296af2996f0f230f5856487fb45dfca9e1119cbe9480a18a2e
+  printf '%s  %s\n' "$digest" "$manifest" | sha256sum --check -
+  sha256sum --check "$manifest"
+  python -m pytest -Werror -q --no-cov scripts/tests/super_droplet_study_test.py
+  mkdir -p .artifacts
+  out=$(mktemp -d .artifacts/replay.XXXXXXXX)
+  printf 'Replay directory %s\n' "$out"
+  ulimit -v 2097152
+  ulimit -f 349525
+  timeout --signal=KILL 1800s python -Werror -m scripts.super_droplet_study.development "$out"
+  python -m scripts.super_droplet_study.table "$out/results.json" > "$out/table.csv"
+  diff docs/data/coagulation/super-droplet.csv "$out/table.csv"
+)
 ```
 
 The original CPU run took about 33 seconds. SHA-256 identifies the exact

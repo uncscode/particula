@@ -5,9 +5,12 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.super_droplet_study.audit import audit
 
-def write_table(report, output):
+
+def write_table(report, rows, output):
     """Retain rejected cells without reporting survivor statistics."""
+    audit(report, rows)
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(
         [
@@ -60,4 +63,8 @@ def write_table(report, output):
 
 
 if __name__ == "__main__":
-    write_table(json.loads(Path(sys.argv[1]).read_text()), sys.stdout)
+    path = Path(sys.argv[1])
+    with path.with_name("trajectories.jsonl").open() as rows:
+        write_table(
+            json.loads(path.read_text()), map(json.loads, rows), sys.stdout
+        )
