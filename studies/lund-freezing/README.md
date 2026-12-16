@@ -73,7 +73,8 @@ published endpoint CSV alone cannot supply the intermediate samples.
   "$run/cloud-sources/results/runs.jsonl" "$run/selected/runs.jsonl"
 ```
 
-Use completed JSONL or gzipped JSONL files with unique experiment settings.
+Use completed JSONL or gzipped JSONL files from the same campaign revision
+with unique experiment settings and matching field names.
 At least six distinct replay cases must match production on the same GPU
 model. The check matches quantities by name at each saved time in order,
 including liquid water path (g/m²) and resident and fresh primary ice events

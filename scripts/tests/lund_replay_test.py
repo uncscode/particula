@@ -4,6 +4,7 @@ import gzip
 import json
 import runpy
 import sys
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,7 +16,7 @@ SOURCE = (
 
 
 @pytest.fixture
-def replay(tmp_path, monkeypatch, request):
+def replay(tmp_path, monkeypatch):
     """Use complete published case settings and synthetic histories."""
     # Campaign imports the historical model. These complete experiment
     # dictionaries need no constructor defaults to build their sorted keys.
@@ -28,33 +29,31 @@ def replay(tmp_path, monkeypatch, request):
     )
     verify = runpy.run_path(str(SOURCE / "replay_check.py"))["verify"]
     cases = json.loads((SOURCE / "replay-cases.json").read_text())
+    sample = {
+        "t_h": 1.0,
+        "primary": 3.0,
+        "suspended": 0.5,
+        "LWP": 21.0,
+        "resident_primary": 2.0,
+        "fresh_primary": 1.0,
+    }
     rows = [
         {
             "experiment": case,
             "integrator": {"GPU": "fixture"},
-            "values": {"primary": 3.0},
+            "values": {**sample, "t_h": 6.0, "IWP": 0.2, "case": case["donor"]},
             "diagnostics": {"mean_LWP": 21.0, "resident_wet_h": 0.5},
-            "evolution": [
-                {
-                    "t_h": 1.0,
-                    "primary": 3.0,
-                    "suspended": 0.5,
-                    "LWP": 21.0,
-                    "resident_primary": 2.0,
-                    "fresh_primary": 1.0,
-                }
-            ],
+            "evolution": [sample.copy(), {**sample, "t_h": 6.0}],
         }
         for case in cases[:6]
     ]
-    if "omit_field" in getattr(request, "param", {}):
-        del rows[0]["evolution"][0][request.param["omit_field"]]
     production = tmp_path / "production.jsonl.gz"
-    with gzip.open(production, "wt") as stream:
-        for row in rows:
-            stream.write(json.dumps(row) + "\n")
+    original = deepcopy(rows)
 
-    def compare():
+    def compare(reference=None):
+        with gzip.open(production, "wt") as stream:
+            for row in original if reference is None else reference:
+                stream.write(json.dumps(row) + "\n")
         path = tmp_path / "replay.jsonl"
         path.write_text("".join(json.dumps(row) + "\n" for row in rows))
         return verify(production, path)
@@ -95,6 +94,7 @@ def test_changed_history(replay, field):
     "section,field,value",
     [
         ("values", "primary", 2.0),
+        ("values", "case", "wrong"),
         ("diagnostics", "resident_wet_h", 0.6),
         ("integrator", "GPU", "other"),
     ],
@@ -110,7 +110,7 @@ def test_changed_run(replay, section, field, value):
 def test_duplicate_experiment(replay):
     """A matching later entry must not hide an earlier mismatch."""
     rows, compare = replay
-    rows.append({**rows[0], "values": {"primary": 3.0}})
+    rows.append(deepcopy(rows[0]))
     rows[0]["values"]["primary"] = 9.0
     with pytest.raises(ValueError, match="Duplicate experiment"):
         compare()
@@ -127,7 +127,7 @@ def test_short_subset(replay):
 def test_missing_history(replay):
     """A truncated trajectory cannot pass on its shared prefix."""
     rows, compare = replay
-    rows[1]["evolution"].clear()
+    rows[1]["evolution"].pop()
     with pytest.raises(AssertionError, match="history"):
         compare()
 
@@ -149,9 +149,63 @@ def test_history_requires_scalars(replay, value):
         compare()
 
 
-@pytest.mark.parametrize("replay", [{"omit_field": "LWP"}], indirect=True)
 def test_incomplete_reference(replay):
     """Even matching records must contain the saved water path."""
-    _, compare = replay
+    rows, compare = replay
+    del rows[0]["evolution"][0]["LWP"]
     with pytest.raises(AssertionError, match="missing.*LWP"):
+        compare(rows)
+
+
+def test_matching_text_is_not_a_measurement(replay):
+    """Reject the same invalid water path in both ledgers."""
+    rows, compare = replay
+    rows[0]["evolution"][0]["LWP"] = "NaN"
+    with pytest.raises(AssertionError, match="LWP: expected numeric"):
+        compare(rows)
+
+
+@pytest.mark.parametrize("missing", ["original", "replay"])
+def test_invalid_optional_mean(replay, missing):
+    """Omitting the mean on one side cannot hide a bad value on the other."""
+    rows, compare = replay
+    original = deepcopy(rows)
+    old, new = (original, rows) if missing == "original" else (rows, original)
+    del old[0]["diagnostics"]["mean_LWP"]
+    new[0]["diagnostics"]["mean_LWP"] = float("nan")
+    with pytest.raises(AssertionError, match="mean_LWP: nonfinite"):
+        compare(original)
+
+
+@pytest.mark.parametrize("gpu", [None, "", "  "])
+def test_matching_missing_device(replay, gpu):
+    """GPU parity needs an actual device name in each record."""
+    rows, compare = replay
+    rows[0]["integrator"]["GPU"] = gpu
+    with pytest.raises(AssertionError, match="GPU"):
+        compare(rows)
+
+
+def test_unknown_experiment(replay):
+    """A replay must belong to the supplied set of production runs."""
+    rows, compare = replay
+    rows[0]["experiment"]["seed"] = -1
+    with pytest.raises(AssertionError, match="not in production"):
+        compare()
+
+
+@pytest.mark.parametrize("section", ["values", "diagnostics"])
+def test_empty_section(replay, section):
+    """Equal empty objects provide no endpoint or diagnostic evidence."""
+    rows, compare = replay
+    rows[0][section].clear()
+    with pytest.raises(AssertionError, match=section):
+        compare(rows)
+
+
+def test_reordered_samples(replay):
+    """Only the order of fields within a sample is immaterial."""
+    rows, compare = replay
+    rows[1]["evolution"].reverse()
+    with pytest.raises(AssertionError, match="t_h"):
         compare()
