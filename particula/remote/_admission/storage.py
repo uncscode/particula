@@ -70,6 +70,16 @@ def connect(path: Path):
         yield db
 
 
+def is_queue(db):
+    """Recognize the isolated ledger independently of an endpoint alias."""
+    return (
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='channels'"
+        ).fetchone()
+        is not None
+    )
+
+
 def quota(db, owner, specs, cases):
     """Charge declared sizes, including partial uploads, and every case."""
     used, size = db.execute(
@@ -271,6 +281,11 @@ def manifest(run):
 
 def record_double(db, approved, request, bindings, cases):
     """Reserve one attempt per case atomically, with synthetic products only."""
+    reserve(db, approved, request, bindings, cases)
+
+
+def reserve(db, approved, request, bindings, cases, enqueue=None):
+    """Commit bindings, quota and all attempts in the caller's transaction."""
     job = approved["job"]
     owner = approved["owner"]
     key = job["submission_id"]
@@ -303,10 +318,17 @@ def record_double(db, approved, request, bindings, cases):
             "run_id": secrets.token_hex(16),
             "attempt": secrets.token_hex(16),
             "outputs": job["outputs"],
-            "synthetic": True,
-            "execution": False,
+            "synthetic": enqueue is None,
+            "execution": enqueue is not None,
         }
-        run["manifest_sha256"] = sha(_json_bytes(manifest(run)))
+        if enqueue is None:
+            run["manifest_sha256"] = sha(_json_bytes(manifest(run)))
+        else:
+            run.update(
+                resources=job["resources"], versions=approved["versions"]
+            )
+            if "parent" in job:
+                run["parent"] = job["parent"]
         db.execute(
             "INSERT INTO runs VALUES (?,?,?,?,?,?)",
             (
@@ -315,6 +337,8 @@ def record_double(db, approved, request, bindings, cases):
                 key,
                 run["attempt"],
                 _json_bytes(run),
-                "admitted",
+                "admitted" if enqueue is None else "queued",
             ),
         )
+        if enqueue is not None:
+            enqueue(run)

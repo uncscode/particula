@@ -1,1 +1,1 @@
-"""Offline restricted-command protocol. There is no execution adapter."""
+"""Offline restricted-command double and isolated local CPU queue."""

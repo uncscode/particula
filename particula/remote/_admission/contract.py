@@ -152,7 +152,7 @@ def _code_identity():
     )
 
 
-def plan(endpoint, owner, job):
+def plan(endpoint, owner, job, profile=None):
     """Bind content and policy independently of staging locations."""
     validate(job)
     terms = {
@@ -164,7 +164,8 @@ def plan(endpoint, owner, job):
         "registry_sha256": digest(catalog()),
         "code_sha256": _code_identity(),
         "limits": LIMITS.copy(),
-        "execution": False,
+        "execution": profile is not None,
+        **({"profile": profile} if profile is not None else {}),
         "cost": 0,
         "export": None,
         "retention": "until fixture store removed",

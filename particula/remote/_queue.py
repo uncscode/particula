@@ -271,10 +271,8 @@ def admit(
     """Reserve a key once. Each predecessor can have only one successor."""
     job = plan["job"]
     key = name(job["submission_id"] if key is None else key)
-    identity = plan["identity"]
     predecessor = previous["attempt"] if previous else None
     run_id = previous["run_id"] if previous else digest(job["submission_id"])
-    r = job["resources"]
     if previous:
         # Replays and exhausted budgets precede input inspection. Never
         # hold the writer across file reads, and repeat all predicates at
@@ -289,32 +287,39 @@ def admit(
         found = _check_admission(db, plan, key, previous)
         if found:
             return found
-        db.execute(
-            """INSERT INTO jobs
-          (endpoint, owner, submission_id, run_id, attempt, predecessor,
-           scientific_sha256,request_sha256,plan_sha256,case_id,sweep_id,
-           cpus,memory_mib,walltime_s,backend,state,submitted)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'queued',?)""",
-            (
-                identity["endpoint"],
-                identity["owner"],
-                key,
-                run_id,
-                uuid4().hex,
-                predecessor,
-                plan["scientific_sha256"],
-                plan["request_sha256"],
-                plan["plan_sha256"],
-                plan.get("case_id"),
-                plan.get("sweep_id"),
-                r["cpus"],
-                r["memory_mib"],
-                r["walltime_s"],
-                r["backend"],
-                time.time(),
-            ),
-        )
+        enqueue(db, plan, key, run_id, uuid4().hex, predecessor)
         return lookup(db, key)
+
+
+def enqueue(db, plan, key, run_id, attempt, predecessor=None):
+    """Insert a verified reservation inside its owning admission transaction."""
+    identity = plan["identity"]
+    r = plan["job"]["resources"]
+    db.execute(
+        """INSERT INTO jobs
+      (endpoint, owner, submission_id, run_id, attempt, predecessor,
+       scientific_sha256,request_sha256,plan_sha256,case_id,sweep_id,
+       cpus,memory_mib,walltime_s,backend,state,submitted)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'queued',?)""",
+        (
+            identity["endpoint"],
+            identity["owner"],
+            key,
+            run_id,
+            attempt,
+            predecessor,
+            plan["scientific_sha256"],
+            plan["request_sha256"],
+            plan["plan_sha256"],
+            plan.get("case_id"),
+            plan.get("sweep_id"),
+            r["cpus"],
+            r["memory_mib"],
+            r["walltime_s"],
+            r["backend"],
+            time.time(),
+        ),
+    )
 
 
 @contextmanager
@@ -374,17 +379,22 @@ def claim(db, profile: dict) -> dict | None:
 def cancel(db, row: dict) -> dict:
     """Linearize cancellation against claim and terminal publication."""
     with transaction(db):
-        now = time.time()
-        db.execute(
-            """UPDATE jobs SET cancel_requested=?,
-            finished=CASE WHEN state='queued' THEN ? ELSE finished END,
-            state=CASE WHEN state='queued' THEN 'cancelled' ELSE state END
-            WHERE attempt=?
-            AND state IN ('queued','claimed','running','unknown')
-            AND cancel_requested IS NULL""",
-            (now, now, row["attempt"]),
-        )
-        return get(db, row["run_id"], row["attempt"])
+        return request_cancel(db, row)
+
+
+def request_cancel(db, row):
+    """Record an exact cancellation within an existing writer transaction."""
+    now = time.time()
+    db.execute(
+        """UPDATE jobs SET cancel_requested=?,
+        finished=CASE WHEN state='queued' THEN ? ELSE finished END,
+        state=CASE WHEN state='queued' THEN 'cancelled' ELSE state END
+        WHERE attempt=?
+        AND state IN ('queued','claimed','running','unknown')
+        AND cancel_requested IS NULL""",
+        (now, now, row["attempt"]),
+    )
+    return get(db, row["run_id"], row["attempt"])
 
 
 def describe(db, row: dict, profile: dict) -> dict:

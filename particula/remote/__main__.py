@@ -49,7 +49,8 @@ def main() -> int:
     parser.add_argument(
         "--target",
         default="local",
-        help="local, worker, ssh, slurm, colab or shared-test (offline double)",
+        help="local, worker, ssh, slurm, colab, shared-test (offline double) "
+        "or shared-local (isolated CPU)",
     )
     parser.add_argument(
         "--profile", help="Worker, personal SSH, Slurm or Colab profile JSON"

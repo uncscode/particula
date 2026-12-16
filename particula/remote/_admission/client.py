@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 
 from particula.execution.archive import _json_bytes, _json_load
+from particula.remote._admission import isolation, products, scheduler
 from particula.remote._admission.contract import (
     APPROVAL,
     ATTEMPT,
@@ -21,7 +22,7 @@ from particula.remote._admission.contract import (
 from particula.remote._admission.parser import estimate
 from particula.remote._admission.service import RestrictedCommand
 from particula.remote._admission.storage import Scope
-from particula.remote._plan import check_store
+from particula.remote._plan import check_store, identity
 from particula.remote._records import (
     ComputeError,
     digest,
@@ -81,7 +82,7 @@ def _read(path, limit):
     return data
 
 
-def _bundle(root, endpoint, path):
+def _bundle(root, endpoint, path, profile=None):
     job = _json_load(_read(path, LIMITS["document_bytes"]).decode("utf8"))
     folder = directory(path.parent / "files")
     check_store(root, folder)
@@ -95,7 +96,7 @@ def _bundle(root, endpoint, path):
         )
         paths[role] = folder / filename
     require(set(folder.iterdir()) == set(paths.values()), "Unexpected files")
-    approved = plan(endpoint, _OWNER, job)
+    approved = plan(endpoint, _OWNER, job, profile)
     content = {}
     for role, spec in sources(job).items():
         data = _read(paths[role], spec["bytes"])
@@ -262,8 +263,12 @@ def _check_runs(result, approved, saved):
 def _download(command, ref, item, scientific):
     exact(item, "artifact_id", "name", "type", "sha256", "bytes")
     identifier(item["artifact_id"])
-    require(item["type"] == "synthetic-json-v1", "Unexpected output type")
-    integer(item["bytes"], LIMITS["document_bytes"])
+    if command.isolated:
+        require(item["type"] == products.TYPES[item["name"]], "Unexpected type")
+        integer(item["bytes"], isolation.SCRATCH)
+    else:
+        require(item["type"] == "synthetic-json-v1", "Unexpected output type")
+        integer(item["bytes"], LIMITS["document_bytes"])
     data = bytearray()
     while len(data) < item["bytes"]:
         part = _request(
@@ -281,6 +286,8 @@ def _download(command, ref, item, scientific):
         require(part["offset"] == len(data), "Download offset changed")
         data.extend(frame)
     require(sha(data) == item["sha256"], "Corrupt download", "input_changed")
+    if command.isolated:
+        return {**item, "data": base64.b64encode(data).decode()}
     marker = _json_load(data)
     require(
         marker
@@ -299,12 +306,21 @@ def _download(command, ref, item, scientific):
 def _fetch(command, run_id, attempt, only):
     ref = {"run_id": run_id, "attempt": attempt}
     status = _request(command, "status", **ref)
-    products = _request(command, "outputs", **ref)
-    files = products["files"]
+    report = _request(command, "outputs", **ref)
+    files = report["files"]
+    if command.isolated:
+        require(
+            status["state"] == "succeeded"
+            and status["endpoint"] == command.endpoint
+            and status["owner"] == _OWNER
+            and all(status[k] == v for k, v in ref.items())
+            and digest(status["receipt"])
+            == digest(products.receipt(status, files)),
+            "Invalid receipt",
+            "integrity",
+        )
     require(
-        digest(files)
-        == products["manifest_sha256"]
-        == status["manifest_sha256"]
+        digest(files) == report["manifest_sha256"] == status["manifest_sha256"]
         and [f["name"] for f in files] == status["outputs"],
         "Corrupt manifest",
         "input_changed",
@@ -324,25 +340,41 @@ def _fetch(command, run_id, attempt, only):
     }
 
 
-def dispatch(root: Path, op: str, args: dict):
+def dispatch(root: Path, op: str, args: dict, *, isolated=False):
     """Use a single synthetic identity and local store, never a host profile."""
-    require(op in _OPTIONS, "Unavailable on the offline fixture", "unsupported")
+    options = {**_OPTIONS, "drain": ()} if isolated else _OPTIONS
+    require(op in options, "Unavailable on the offline fixture", "unsupported")
     if op == "logs":
         args.setdefault("limit", LIMITS["log_bytes"])
-    exact(args, *_OPTIONS[op])
+    exact(args, *options[op])
     check_store(root)
-    endpoint = "fixture-" + digest(str(root))
+    target = "shared-local" if isolated else "shared-test"
+    endpoint = (
+        "isolated-" + digest(identity(root))
+        if isolated
+        else "fixture-" + digest(str(root))
+    )
     if "job" in args:
-        approved, content = _bundle(root, endpoint, Path(args["job"]))
+        approved, content = _bundle(
+            root,
+            endpoint,
+            Path(args["job"]),
+            isolation.policy() if isolated else None,
+        )
         if op in ("plan", "estimate"):
             return {**approved, "cases": estimate(approved["job"], content)}
-    folder = root / "shared-test"
+    folder = root / target
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     directory(folder)
-    command = RestrictedCommand(
-        folder / "service.sqlite", endpoint, {"fixture-channel": Scope(_OWNER)}
-    )
     try:
+        command = RestrictedCommand(
+            folder / "service.sqlite",
+            endpoint,
+            {"fixture-channel": Scope(_OWNER)},
+            isolated=isolated,
+        )
+        if op == "drain":
+            return scheduler.drain(command)
         if "job" in args:
             return _job(
                 command, folder / "client.sqlite", op, approved, content, args
@@ -361,8 +393,8 @@ def dispatch(root: Path, op: str, args: dict):
             return {
                 **result,
                 "wire": result["supported"],
-                "supported": list(_OPTIONS),
-                "target": "shared-test",
+                "supported": list(options),
+                "target": target,
                 "network_transfer": False,
                 "unsupported": [
                     "retry",
@@ -372,7 +404,7 @@ def dispatch(root: Path, op: str, args: dict):
                     "persist",
                     "release",
                     "serve",
-                    "drain",
+                    *([] if isolated else ["drain"]),
                     "pilot",
                     "extend",
                 ],
