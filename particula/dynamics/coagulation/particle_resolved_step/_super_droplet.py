@@ -26,6 +26,7 @@ from particula.particles.slot_management import get_slot_diagnostics
 _Indices = NDArray[np.intp]
 _Values = NDArray[np.float64]
 _PairKernel = Callable[[_Indices, _Indices], _Values]
+_TINY = np.finfo(np.float64).tiny
 
 
 @dataclass(frozen=True)
@@ -115,7 +116,8 @@ def _preflight(
     extension_fields: ExtensionFields | None,
 ) -> _Inventory:
     """Admit only independent destinations with supported transport laws."""
-    before = _inventory(particle)
+    if not isinstance(particle, ParticleData):
+        raise TypeError("coagulation requires ParticleData")
     arrays = {
         "masses": particle.masses,
         "population": particle.population,
@@ -123,6 +125,10 @@ def _preflight(
         "density": particle.density,
         "volume": particle.volume,
     }
+    # Masked reductions can hide invalid values that np.copy would expose.
+    if any(np.ma.isMaskedArray(value) for value in arrays.values()):
+        raise ValueError("masked particle arrays are unsupported")
+    before = _inventory(particle)
     if extension_fields is not None:
         if extension_fields.particle_names():
             raise ValueError("particle extension fields are unsupported")
@@ -148,12 +154,16 @@ def _matching(permutation: _Indices) -> _Indices:
 def _rates(
     kernel: _Values, counts: _Values, factor: int, volume: float
 ) -> _Values:
-    """Convert pair kernels and larger counts to selected rates [1/s]."""
-    with np.errstate(over="raise", invalid="raise", divide="raise"):
-        rates = factor * kernel * counts / volume
-    if np.any((kernel > 0) & (rates == 0)):
-        raise ValueError("positive collection rate underflowed")
-    return rates
+    """Compute vector rates [1/s], with subnormal results handled separately."""
+    with np.errstate(over="raise", invalid="raise", under="ignore"):
+        return factor * kernel * counts / volume
+
+
+def _exact_rate(
+    kernel: float, count: int, factor: int, volume: float
+) -> Fraction:
+    """Evaluate the rate [1/s] for the represented binary64 inputs."""
+    return Fraction(kernel) * count * factor / Fraction(volume)
 
 
 def _admit(
@@ -167,17 +177,29 @@ def _admit(
     """Bound every possible pairing before permuting any slots."""
     if not factor or not h or not bound:
         return 0.0
-    maximum = np.array([weights.max()])
-    rate = float(_rates(np.array([bound]), maximum, factor, volume)[0])
-    probability = rate * h
-    if probability > ceiling:
-        limit = ceiling / rate
-        if limit * rate > ceiling:
+    maximum = weights.max()
+    rate = _exact_rate(bound, int(maximum), factor, volume)
+    # The vector expression is monotone but intermediate rounding can
+    # exceed the exact rate. Bound both paths. Subnormal rates use the
+    # exact expression through the final multiplication by h.
+    rounded = float(
+        _rates(np.array([bound]), np.array([maximum]), factor, volume)[0]
+    )
+    if rounded >= _TINY:
+        rate = max(rate, Fraction(rounded))
+    probability = rate * Fraction(h)
+    if probability > Fraction(ceiling):
+        safe = Fraction(ceiling) / rate
+        limit = float(safe)
+        if Fraction(limit) > safe:
             limit = float(np.nextafter(limit, 0.0))
         raise ValueError(f"probability exceeds ceiling, maximum h = {limit} s")
-    if probability == 0:
+    upper = float(probability)
+    if upper == 0:
         raise ValueError("positive probability bound underflowed")
-    return probability
+    if Fraction(upper) < probability:
+        upper = float(np.nextafter(upper, np.inf))
+    return upper
 
 
 def _selected_probabilities(
@@ -194,6 +216,7 @@ def _selected_probabilities(
     values = kernel(left, right)
     if (
         not isinstance(values, np.ndarray)
+        or np.ma.isMaskedArray(values)
         or values.dtype != np.float64
         or values.shape != left.shape
         or not np.isfinite(values).all()
@@ -202,7 +225,14 @@ def _selected_probabilities(
     ):
         raise ValueError("expected one bounded finite float64 kernel per pair")
     counts = np.maximum(weights[left], weights[right])
-    probabilities = _rates(values, counts, factor, volume) * h
+    rates = _rates(values, counts, factor, volume)
+    with np.errstate(under="ignore"):
+        probabilities = rates * h
+    # A long step can amplify the rounding error in a subnormal rate.
+    # Round only the final probability for these exceptional pairs.
+    for i in np.flatnonzero((values > 0) & (rates < _TINY)):
+        rate = _exact_rate(float(values[i]), int(counts[i]), factor, volume)
+        probabilities[i] = float(rate * Fraction(h))
     if np.any((values > 0) & (probabilities == 0)):
         raise ValueError("positive collection probability underflowed")
     return probabilities

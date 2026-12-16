@@ -257,6 +257,27 @@ def test_strict_ticket_boundary():
     assert summary.max_probability * 3 == pytest.approx(0.21)
 
 
+def test_independent_tickets_decide_each_pair():
+    """At p = 3/8 the first pair merges and the second stays untouched."""
+    box = _box([1, 0, 1, 1, 1])
+    reference = np.random.default_rng(1)
+    np.testing.assert_array_equal(
+        reference.permutation([0, 2, 3, 4]), [0, 2, 3, 4]
+    )
+    first, second = reference.random(2)
+    assert first < 3 / 8 < second
+    rng = np.random.default_rng(1)
+    result = _pass(box, 1 / 8, rng=rng)
+    expected_mass = box.masses.copy()
+    expected_mass[0, 2] += expected_mass[0, 0]
+    expected_mass[0, 0] = 0
+    np.testing.assert_array_equal(result.particle.population, [[0, 0, 1, 1, 1]])
+    np.testing.assert_array_equal(result.particle.masses, expected_mass)
+    assert result.diagnostics.accepted == 1
+    _check_transfer(box, result, 1)
+    assert rng.bit_generator.state == reference.bit_generator.state
+
+
 @pytest.mark.parametrize("volume", [0.25, 4.0])
 def test_volume_and_count_scaling(volume):
     """A larger mixing volume dilutes a fixed count exactly once."""
@@ -314,7 +335,7 @@ def test_tie_by_slot_and_exhaustion(count, seed):
     box.charge[0] = [2, 0, -1]
     result = _pass(
         box,
-        1 / count,
+        np.nextafter(1 / count, 0.0),
         rng=np.random.default_rng(seed),
         allow_passive_charge=True,
     )
@@ -336,7 +357,7 @@ def test_dominant_weight_and_large_ledger():
     """One debit remains visible when total count exceeds 2**53."""
     maximum = 2**53 - 1
     box = _box([maximum, 2])
-    result = _pass(box, 1 / maximum)
+    result = _pass(box, 2.0**-53)
     assert result.diagnostics.members == 2**53 + 1
     np.testing.assert_array_equal(
         result.particle.population, [[maximum - 2, 2]]
@@ -371,7 +392,13 @@ def _shima(a, b, p, ticket):
     )
     if remaining:
         return gamma, deficit, (remaining, donor), (b, product)
-    return gamma, deficit, (b // 2, product), (b - b // 2, product)
+    lower = b // 2
+    return (
+        gamma,
+        deficit,
+        (lower, product if lower else (0, 0, 0)),
+        (b - lower, product),
+    )
 
 
 def test_multiple_rounds_and_deficit_control():
@@ -382,11 +409,12 @@ def test_multiple_rounds_and_deficit_control():
     assert outcomes.count((1, 0, (4, (2, 0, 1)), (3, (2, 3, -1)))) == 3
     assert outcomes.count((2, 0, (1, (2, 0, 1)), (3, (4, 3, 0)))) == 1
     assert _shima(6, 3, 2, 0) == (2, 0, (1, (4, 3, 0)), (2, (4, 3, 0)))
+    assert _shima(2, 1, 2, 0) == (2, 0, (0, (0, 0, 0)), (1, (4, 3, 0)))
     assert _shima(5, 3, 2, 0) == (2, 3, (2, (2, 0, 1)), (3, (2, 3, -1)))
     assert _shima(7, 3, 0.25, 0.25)[0] == 0
 
 
-@pytest.mark.parametrize("a,b", [(7, 3), (3, 3), (2, 2)])
+@pytest.mark.parametrize("a,b", [(7, 3), (3, 3), (2, 2), (1, 1)])
 def test_single_round_agrees_with_literal_reference(a, b):
     """Compare the bounded p = 1 pass with the independent round rule."""
     box = _box([a, b])
@@ -469,6 +497,42 @@ def test_suggested_duration_is_admissible():
     assert result.diagnostics.probability_bound <= 0.23
 
 
+_MIN_POSITIVE = float(np.nextafter(0.0, 1.0))
+
+
+@pytest.mark.parametrize(
+    "count,volume,k,h,ceiling",
+    [
+        (20, 1.0, 0.05, 1.0, 1.0),  # exact probability 1 + 2**-54
+        (1, 1.5, 2 * _MIN_POSITIVE, 1e308, _MIN_POSITIVE * 1e308),
+        (3, 1.5, 0.1, 1.0, 0.2),  # exact equality, rounded rate above ceiling
+    ],
+)
+def test_certified_bound_and_safe_retry(count, volume, k, h, ceiling):
+    """Enforce the ceiling for both exact input values and machine arithmetic."""
+    box = _box([count, 1], volume)
+    exact_rate = Fraction(k) * count / Fraction(volume)
+    assert exact_rate * Fraction(h) >= Fraction(ceiling)
+    with pytest.raises(ValueError, match="maximum h") as exc:
+        _pass(box, k, h=h, ceiling=ceiling, rng=_NoDraw(np.random.PCG64(9)))
+    safe = float(str(exc.value).split()[-2])
+    assert 0 < safe < h
+    exact = exact_rate * Fraction(safe)
+    d = _pass(box, k, h=safe, ceiling=ceiling).diagnostics
+    assert exact <= Fraction(d.probability_bound) <= Fraction(ceiling)
+    assert 0 < d.max_probability <= d.probability_bound
+    assert d.max_probability == pytest.approx(float(exact), rel=1e-15, abs=0)
+
+
+def test_subnormal_selected_rate_with_normal_bound():
+    """A long step must not amplify the rounding of a subnormal rate."""
+    k = 2 * _MIN_POSITIVE
+    h = 1e307
+    result = _pass(_box([1, 1], 1.5), k, h=h, kernel_bound=6e-308)
+    expected = Fraction(k) * Fraction(h) / Fraction(1.5)
+    assert result.diagnostics.max_probability == float(expected)
+
+
 @pytest.mark.parametrize(
     "options",
     [
@@ -524,9 +588,44 @@ def test_invalid_even_at_zero_duration(field, value):
         _pass(box, h=0.0, rng=_NoDraw(np.random.PCG64(4)))
 
 
+@pytest.mark.parametrize("h", [0.0, 1.0])
+@pytest.mark.parametrize(
+    "field", ["population", "masses", "charge", "density", "volume"]
+)
+def test_masked_buffers_are_rejected_before_inventory(field, h):
+    """Hidden payloads must never become visible in a detached copy."""
+    box = _box([1, 1])
+    values = np.ma.array(getattr(box, field), mask=False)
+    values.data.flat[0] = 17.0 if field == "charge" else np.nan
+    values.mask.flat[0] = True
+    setattr(box, field, values)
+    with pytest.raises(ValueError, match="masked"):
+        _pass(box, h=h, rng=_NoDraw(np.random.PCG64(18)))
+    assert values.mask.flat[0]
+
+
+def test_memmap_buffers_and_lookup(tmp_path):
+    """Ordinary disk-backed arrays retain the same native contract."""
+    box = _box([1, 1])
+    for field in ("population", "masses", "charge", "density", "volume"):
+        original = getattr(box, field)
+        data = np.memmap(
+            tmp_path / field, dtype=float, mode="w+", shape=original.shape
+        )
+        data[:] = original
+        setattr(box, field, data)
+    rates = np.memmap(tmp_path / "rates", dtype=float, mode="w+", shape=(1,))
+    rates[:] = 1.0
+    result = _pass(box, kernel=lambda *_: rates)
+    _check_transfer(box, result, 1)
+    np.testing.assert_array_equal(box.population, [[1, 1]])
+
+
 def test_box_and_extension_boundaries():
     """Do not discard stale charge, cross boxes or ignore a tracer."""
     rng = _NoDraw(np.random.PCG64(5))
+    with pytest.raises(TypeError, match="ParticleData"):
+        _pass(None, rng=rng)
     box = _box([0, 1])
     box.charge[0, 0] = -1.0
     with pytest.raises(ValueError, match="slot"):
@@ -595,6 +694,8 @@ def test_unsafe_destinations(case):
         np.array([1], dtype=np.int64),
         np.ones((1, 1)),
         np.ones(2),
+        np.ma.array([np.nan], mask=[True]),
+        np.ma.array([1.0], mask=[False]),
     ],
 )
 def test_invalid_selected_kernel_restores_rng(values):
