@@ -4,8 +4,9 @@ Two particles can collide only if the sampler makes them available to
 each other. Choose the comparison that matches what a record represents.
 
 For **one particle per record**, the [work budget study](scalable_coagulation.py)
-counts passes and events on CUDA. The [Gillespie comparison](convergence.md)
-tests the sampled trajectories against a continuous-time reference.
+reports scheduled trials, attempted trials and accepted collisions on Warp CPU.
+The [Gillespie comparison](convergence.md) tests CUDA trajectories against
+a continuous-time CPU reference.
 
 For **many identical particles per record**, the
 [CPU timestep study](super-droplet.md) separates the effect of missing
