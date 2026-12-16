@@ -325,6 +325,58 @@ def __init__(members: int, species: _Values, volume: float, charge: Fraction) ->
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L0-L0)
 
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw
+
+*class* · *dataclass*
+
+```python
+class _PairLaw
+```
+
+Selected lookup and aligned (K, count) maxima for feasible pairs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L228-L234)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.counts
+
+*attribute* · *instance attribute*
+
+```python
+counts: _Values
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L234-L234)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.kernel
+
+*attribute* · *instance attribute*
+
+```python
+kernel: _PairKernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L232-L232)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.kernels
+
+*attribute* · *instance attribute*
+
+```python
+kernels: _Values
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L233-L233)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.__init__
+
+*method*
+
+```python
+def __init__(kernel: _PairKernel, kernels: _Values, counts: _Values) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L0-L0)
+
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._Proposal
 
 *class* · *dataclass*
@@ -377,19 +429,19 @@ def _accepted(probabilities: _Values, tickets: _Values) -> NDArray[np.bool_]
 
 Use one independent uniform [0, 1) ticket per candidate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L314-L316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L333-L335)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._admit
 
 *function*
 
 ```python
-def _admit(weights: _Values, factor: int, bound: float, h: float, volume: float, ceiling: float) -> float
+def _admit(law: _PairLaw, factor: int, h: float, volume: float, ceiling: float) -> float
 ```
 
 Bound every possible pairing before permuting any slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L228-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L237-L283)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._check_conservation
 
@@ -401,7 +453,7 @@ def _check_conservation(before: _Inventory, after: _Inventory, loss: int) -> Non
 
 Require exact debits and charge, with one-pass fp64 mass roundoff.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L356-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L375-L386)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._collect
 
@@ -413,7 +465,7 @@ def _collect(particle: ParticleData, pairs: _Indices) -> tuple[int, int]
 
 Apply accepted pairs to detached storage and return loss and splits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L319-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L338-L372)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._exact_rate
 
@@ -502,8 +554,9 @@ maps with stable paths. Views backed by opaque owners such as DLPack
 capsules and ctypes proxies are unsupported.
 Each mapped destination must use a separate file from all other state,
 even for disjoint offsets. Read-only kernel results are independent
-of this destination check. The intermediate products in F * K * a / V
-must fit float64 before division, even if the final p would be finite.
+of this destination check. Both intermediate products and the final
+rate F * K * a / V must fit float64, even for finite p. A maximum h
+bounds the certificate only. Selected pairs can still fail resolution.
 A positive selected p below 2**-53 aborts the pass without resampling.
 
 **Parameters**
@@ -529,7 +582,7 @@ A positive selected p below 2**-53 aborts the pass without resampling.
 - `ValueError` — Invalid state, kernel, controls, bound or ticket resolution.
 - `ArithmeticError` — Overflow or an inconsistent inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L370-L478)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L389-L459)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._rates
 
@@ -543,6 +596,18 @@ Compute vector rates [1/s], with subnormal results handled separately.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L208-L218)
 
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet._run_pass
+
+*function*
+
+```python
+def _run_pass(particle: ParticleData, temperature: float, pressure: float, h: float, rng: np.random.Generator, prepare: Callable[[ParticleData, _Indices, float, float], _PairLaw], ceiling: float, allow_passive_charge: bool, extension_fields: ExtensionFields | None) -> _Proposal
+```
+
+Admit a frozen law on detached state before drawing a whole-box match.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L462-L546)
+
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._selected_probabilities
 
 *function*
@@ -553,4 +618,4 @@ def _selected_probabilities(pairs: _Indices, weights: _Values, kernel: _PairKern
 
 Check selected kernels and return ticket-resolvable probabilities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L267-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L286-L330)

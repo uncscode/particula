@@ -44161,6 +44161,7 @@ Particle-resolved coagulation step sub-package.
 **Modules**
 
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet`
+- `particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian`
 - `particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method`
 - `particula.dynamics.coagulation.particle_resolved_step.super_droplet_method`
 
@@ -44493,6 +44494,58 @@ def __init__(members: int, species: _Values, volume: float, charge: Fraction) ->
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L0-L0)
 
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw
+
+*class* · *dataclass*
+
+```python
+class _PairLaw
+```
+
+Selected lookup and aligned (K, count) maxima for feasible pairs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L228-L234)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.counts
+
+*attribute* · *instance attribute*
+
+```python
+counts: _Values
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L234-L234)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.kernel
+
+*attribute* · *instance attribute*
+
+```python
+kernel: _PairKernel
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L232-L232)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.kernels
+
+*attribute* · *instance attribute*
+
+```python
+kernels: _Values
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L233-L233)
+
+### particula.dynamics.coagulation.particle_resolved_step._super_droplet._PairLaw.__init__
+
+*method*
+
+```python
+def __init__(kernel: _PairKernel, kernels: _Values, counts: _Values) -> None
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L0-L0)
+
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._Proposal
 
 *class* · *dataclass*
@@ -44545,19 +44598,19 @@ def _accepted(probabilities: _Values, tickets: _Values) -> NDArray[np.bool_]
 
 Use one independent uniform [0, 1) ticket per candidate.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L314-L316)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L333-L335)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._admit
 
 *function*
 
 ```python
-def _admit(weights: _Values, factor: int, bound: float, h: float, volume: float, ceiling: float) -> float
+def _admit(law: _PairLaw, factor: int, h: float, volume: float, ceiling: float) -> float
 ```
 
 Bound every possible pairing before permuting any slots.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L228-L264)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L237-L283)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._check_conservation
 
@@ -44569,7 +44622,7 @@ def _check_conservation(before: _Inventory, after: _Inventory, loss: int) -> Non
 
 Require exact debits and charge, with one-pass fp64 mass roundoff.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L356-L367)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L375-L386)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._collect
 
@@ -44581,7 +44634,7 @@ def _collect(particle: ParticleData, pairs: _Indices) -> tuple[int, int]
 
 Apply accepted pairs to detached storage and return loss and splits.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L319-L353)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L338-L372)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._exact_rate
 
@@ -44670,8 +44723,9 @@ maps with stable paths. Views backed by opaque owners such as DLPack
 capsules and ctypes proxies are unsupported.
 Each mapped destination must use a separate file from all other state,
 even for disjoint offsets. Read-only kernel results are independent
-of this destination check. The intermediate products in F * K * a / V
-must fit float64 before division, even if the final p would be finite.
+of this destination check. Both intermediate products and the final
+rate F * K * a / V must fit float64, even for finite p. A maximum h
+bounds the certificate only. Selected pairs can still fail resolution.
 A positive selected p below 2**-53 aborts the pass without resampling.
 
 **Parameters**
@@ -44697,7 +44751,7 @@ A positive selected p below 2**-53 aborts the pass without resampling.
 - `ValueError` — Invalid state, kernel, controls, bound or ticket resolution.
 - `ArithmeticError` — Overflow or an inconsistent inventory.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L370-L478)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L389-L459)
 
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._rates
 
@@ -44711,6 +44765,18 @@ Compute vector rates [1/s], with subnormal results handled separately.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L208-L218)
 
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet._run_pass
+
+*function*
+
+```python
+def _run_pass(particle: ParticleData, temperature: float, pressure: float, h: float, rng: np.random.Generator, prepare: Callable[[ParticleData, _Indices, float, float], _PairLaw], ceiling: float, allow_passive_charge: bool, extension_fields: ExtensionFields | None) -> _Proposal
+```
+
+Admit a frozen law on detached state before drawing a whole-box match.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L462-L546)
+
 ## particula.dynamics.coagulation.particle_resolved_step._super_droplet._selected_probabilities
 
 *function*
@@ -44721,7 +44787,135 @@ def _selected_probabilities(pairs: _Indices, weights: _Values, kernel: _PairKern
 
 Check selected kernels and return ticket-resolvable probabilities.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L267-L311)
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet.py#L286-L330)
+
+---
+
+# particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian
+
+*module*
+
+Private unit-efficiency Brownian law for a single resolved box.
+
+The reciprocal Fuchs kernel is the sum of reciprocal diffusion and
+ballistic limits (Seinfeld and Pandis, 2016, Table 13.1). Both limits
+increase with the relevant positive transport properties. Substituting
+group maxima therefore bounds every cross-slot kernel in that group pair.
+Only admission uses groups. Sampling always permutes the entire box.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L1-L1)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._Certificate
+
+*attribute* · *module attribute*
+
+```python
+_Certificate = Literal['global', 'grouped']
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L27-L27)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._GROUPS
+
+*attribute* · *module attribute*
+
+```python
+_GROUPS = 16
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L26-L26)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._Properties
+
+*attribute* · *module attribute*
+
+```python
+_Properties = tuple[sd._Values, sd._Values, sd._Values, sd._Values]
+```
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L28-L28)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._bounds
+
+*function*
+
+```python
+def _bounds(properties: _Properties, weights: sd._Values, certificate: _Certificate) -> tuple[sd._Values, sd._Values]
+```
+
+Return paired kernel and count maxima, excluding impossible matches.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L52-L85)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._kernel
+
+*function*
+
+```python
+def _kernel(properties: _Properties, left: sd._Indices, right: sd._Indices) -> sd._Values
+```
+
+Evaluate the Fuchs kernel [m³/s] only at the requested indices.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L41-L49)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._prepare
+
+*function*
+
+```python
+def _prepare(particle: ParticleData, active: sd._Indices, temperature: float, pressure: float, certificate: _Certificate) -> sd._PairLaw
+```
+
+Freeze active transport once for both admission and selected pairs.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L88-L121)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._propose_brownian
+
+*function*
+
+```python
+def _propose_brownian(particle: ParticleData, *, temperature: float, pressure: float, h: float, rng: np.random.Generator, certificate: _Certificate, ceiling: float, allow_passive_charge: bool = False, extension_fields: ExtensionFields | None = None) -> sd._Proposal
+```
+
+Propose one detached Brownian pass using the private matching law.
+
+**Parameters**
+
+- `particle` (`ParticleData`) — One resolved box with integral counts and kg per member.
+- `temperature` (`float`) — Air temperature [K].
+- `pressure` (`float`) — Air pressure [Pa].
+- `h` (`float`) — Fixed nonnegative duration [s].
+- `rng` (`np.random.Generator`) — Generator advanced only on successful nonzero work.
+- `certificate` (`_Certificate`) — Global maxima ("global") or log-radius groups ("grouped").
+- `ceiling` (`float`) — Probability upper limit in (0, 1] for this experiment.
+- `allow_passive_charge` (`bool`) (default: `False`) — Permit signed charge without electrostatics.
+- `extension_fields` (`ExtensionFields | None`) (default: `None`) — Owning box extension fields, if present.
+
+**Returns**
+
+- (`sd._Proposal`) — Detached proposed state and diagnostics for the same frozen pass.
+
+**Raises**
+
+- `TypeError` — Unsupported state, controls or generator.
+- `ValueError` — Invalid state, certificate, probability or resolution.
+- `ArithmeticError` — Unrepresentable arithmetic or failed conservation.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L124-L176)
+
+## particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian._radius_groups
+
+*function*
+
+```python
+def _radius_groups(radius: sd._Values) -> sd._Indices
+```
+
+Partition active radii [m] on a log scale, including the right edge.
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/dynamics/coagulation/particle_resolved_step/_super_droplet_brownian.py#L31-L38)
 
 ---
 
