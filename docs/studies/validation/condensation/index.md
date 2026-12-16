@@ -10,9 +10,20 @@ Suppose two calculations conserve total material but predict different particle 
 
 | Question | Comparison to run |
 | --- | --- |
+| How long should idealized growth take on the CPU? | The [independent radius calculation](../material-properties/process-references.md#compare-dilution-before-and-after-growth) fixes the target at 1.2 µm. Choose the row matching your vapor supply and dilution, then compare radii at that row’s duration. |
 | Does the direct GPU step implement its specified update? | Start with the [independent four-substep calculation](direct-kernel/gpu_condensation_parity_walkthrough.py). Use the same initial inventories and step duration, then inspect the particle and gas changes together. |
 | Does a fixed step resolve the growth or evaporation? | Use the [condensation timestep study](stiffness.md). Hold the initial state and physical duration fixed and compare the endpoint at smaller steps. Two implementations can agree while sharing the same timestep error. |
 | Can the interval between coupled process updates explain the difference? | Follow the [split-step refinement procedure](../../../guide/processes/numerical-integration.md#check-the-split-interval-against-the-accuracy-you-need). Reduce the outer interval with fixed component tolerances, then check the component tolerances separately. |
+
+## When the starting size is the unknown
+
+If a fit returns an unexpected starting radius, first run the growth model
+from a known radius and refine the timestep. Check both the final radius
+and its sensitivity to the starting size. The [initial-size study](initial-size/index.md#what-the-optimizer-differentiates)
+reports both errors at 1.4 s. Once those errors are small enough for your
+measurement, [check the channel widths](initial-size/index.md#recovery-noise-and-resolution).
+Broad channels can give a close fit while placing particles in a size
+range that was empty in the synthetic sample.
 
 <!-- STUDY_LIST_START -->
 - [Adaptive integration and splitting assessment](adaptive/index.md)

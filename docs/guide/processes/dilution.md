@@ -67,6 +67,22 @@ the unified `GasData.concentration` (kg/m³) decay, regardless of partitioning.
 The native runnable applies the coefficient independently to every box.
 There is no cross-box transport.
 
+### Check a flush while particles grow
+
+During condensation the vapor can fall faster than an inert tracer.
+For a species that only exchanges between gas and particles, add its
+`gas.concentration` to the corresponding `particles.species_mass_density`
+in kg/m³ of air. If the flush removes both phases at the same rate, their
+sum follows the tracer decay even while mass moves between phases.
+
+For example, start with 10 µg/m³ in vapor and 4 µg/m³ in particles.
+After one residence time the combined concentration should be
+14 × exp(−1) ≈ 5.15 µg/m³. If the vapor has fallen to 3 µg/m³, expect
+about 2.15 µg/m³ in particles. The particle count still falls to 36.8%
+provided growth preserves every particle and dilution is the only loss.
+Check the [growth trajectory](../../studies/validation/material-properties/process-references.md#compare-dilution-before-and-after-growth)
+separately from this mass balance.
+
 ## Compare a flush with physical expansion
 
 A clean-air flush replaces sampled air while the sample volume stays fixed.

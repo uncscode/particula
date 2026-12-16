@@ -24,14 +24,25 @@ time as a function of radius by quadrature. Ordinary native CPU stepping uses
 the mapped vapor in the second gas lane, an inert gas, an inactive particle slot
 and a 0.37 m³ box. Radius and vapor agreed with the optimization path at the same
 Euler timestep to relative tolerance 10⁻¹¹. The inert lane and inactive slot
-retained their initial values. Against the continuous reference the maxima over
-initial radii of 0.8, 1.0 and 1.2 µm and both backends were:
+retained their initial values.
+
+The two implementations agree at a shared timestep even when both miss
+the continuous solution. Refining the timestep reduced the errors in
+radius, vapor and sensitivity. Each entry below rounds up the largest
+error across both backends and initial radii of 0.8, 1.0 and 1.2 µm.
 
 | Steps to 1.4 s | Radius error (nm) | Vapor error (kg/m³) | Relative slope error |
 | ---: | ---: | ---: | ---: |
 | 16 | 1.176 | 2.78 × 10⁻⁸ | 0.00693 |
 | 64 | 0.293 | 6.90 × 10⁻⁹ | 0.00171 |
 | 256 | 0.074 | 1.73 × 10⁻⁹ | 0.000426 |
+
+For example, suppose the forward calculation must predict radius within
+0.1 nm and vapor concentration within 2 µg/m³. At 64 steps the maximum
+vapor error is 6.90 µg/m³ (multiply kg/m³ by 10⁹), and the radius error
+is 0.293 nm. At 256 steps both meet those illustrative requirements.
+These limits apply to the forward calculation. Recovering the starting
+size also depends on how strongly the final radius responds to it.
 
 The discrete gradient regression perturbs each initial radius by 10⁻³ and
 10⁻⁴ µm. It checks both a terminal radius and a nonzero squared-error loss.
@@ -41,7 +52,7 @@ zero sensitivity between boxes. The discrete comparison uses relative tolerance
 
 ## Recovery, noise and resolution
 
-On a 41-point grid the scalar reference had positive slopes from 0.748 to
+On a 41-point grid the scalar reference slopes lay between 0.748 and
 0.857 µm/µm. Bracketing and bounded least squares from three starts recovered
 all five held-out truths to within 2 nm. With 10 nm Gaussian observation noise,
 the middle three cases had 12–13 nm spread in the inferred initial radius.
@@ -50,12 +61,23 @@ covered the true radius 93.8–97.3% of the time. Near the two bounds, 35–39% 
 fits landed on a bound. Bounds and prescribed initial vapor both affect these
 uncertainties.
 
+To estimate how much observation noise reaches the inferred radius, divide
+the final-radius uncertainty by the local slope. A slope of 0.8 µm/µm
+turns 10 nm of measurement noise into about 12.5 nm of uncertainty in the
+starting radius. This local estimate explains the spread in the middle
+cases. Near a search bound, noise can push many fits to the same endpoint.
+Check the fraction at the bound before reporting a symmetric interval.
+
 The distribution example fixes two known counts per box and fits their radii
 in ordered intervals, with no smoothness penalty. It uses the sum of squared
 channel residuals scaled by 0.01 of box count. Search bounds and the two-mode
 representation are prior information. At 32 steps all four optimizers reached
 the same noiseless error target. Each counted forward evaluation covers both
 boxes. The global search evaluates its trial population in a single batch.
+
+The times below come from the [original fit records](https://github.com/uncscode/particula/blob/4d6fcba740cb9b51b78cfd0dfec61d036a6d37ea/website/results/infer-initial-radius/data.json)
+for revision `9fa5880745`. The downloadable example was rerun at
+`9ab2fa66ef`. Its evaluation counts match, but its elapsed times differ.
 
 | Optimizer | Forward evaluations | Reverse evaluations | Seconds |
 | --- | ---: | ---: | ---: |
