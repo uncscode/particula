@@ -43,30 +43,37 @@ class Scope:
         )
 
 
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS endpoint (name TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS uploads (
+  id TEXT PRIMARY KEY, owner TEXT, plan TEXT, role TEXT,
+  type TEXT, size INTEGER, hash TEXT, expires INTEGER, data BLOB,
+  artifact TEXT UNIQUE, UNIQUE(owner,plan,role));
+CREATE TABLE IF NOT EXISTS upload_submissions (
+  upload TEXT PRIMARY KEY REFERENCES uploads(id) ON DELETE CASCADE,
+  submission TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS submissions (
+  owner TEXT, submission TEXT, request TEXT, body BLOB,
+  PRIMARY KEY(owner,submission));
+CREATE TABLE IF NOT EXISTS runs (
+  id TEXT PRIMARY KEY, owner TEXT, submission TEXT, attempt TEXT,
+  record BLOB, state TEXT);
+CREATE TABLE IF NOT EXISTS audit (
+  timestamp INTEGER, owner TEXT, operation TEXT, outcome TEXT);
+"""
+
+
 @contextmanager
 def connect(path: Path):
     """Open a private fixture store. Its identity outlives each SSH command."""
     with closing(sqlite3.connect(path, timeout=30)) as db:
         db.row_factory = sqlite3.Row
-        db.executescript("""
-        PRAGMA foreign_keys=ON;
-        CREATE TABLE IF NOT EXISTS endpoint (name TEXT PRIMARY KEY);
-        CREATE TABLE IF NOT EXISTS uploads (
-          id TEXT PRIMARY KEY, owner TEXT, plan TEXT, role TEXT,
-          type TEXT, size INTEGER, hash TEXT, expires INTEGER, data BLOB,
-          artifact TEXT UNIQUE, UNIQUE(owner,plan,role));
-        CREATE TABLE IF NOT EXISTS upload_submissions (
-          upload TEXT PRIMARY KEY REFERENCES uploads(id) ON DELETE CASCADE,
-          submission TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS submissions (
-          owner TEXT, submission TEXT, request TEXT, body BLOB,
-          PRIMARY KEY(owner,submission));
-        CREATE TABLE IF NOT EXISTS runs (
-          id TEXT PRIMARY KEY, owner TEXT, submission TEXT, attempt TEXT,
-          record BLOB, state TEXT);
-        CREATE TABLE IF NOT EXISTS audit (
-          timestamp INTEGER, owner TEXT, operation TEXT, outcome TEXT);
-        """)
+        db.execute("PRAGMA foreign_keys=ON")
+        if not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='endpoint'"
+        ).fetchone():
+            with db:
+                db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
         yield db
 
 

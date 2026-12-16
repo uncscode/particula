@@ -361,3 +361,39 @@ def test_binding_refusals(command, bundle, monkeypatch):
         db.execute("DELETE FROM uploads WHERE role='recipe'")
     call(command, "submit", error="denied", **request)
     assert not call(command, "runs")["runs"]
+
+
+def test_recover_without_qualification(command, bundle, monkeypatch):
+    """Retire confirmed stops before a failed probe, never claim new work."""
+    (first,) = call(command, "submit", **stage(command, bundle))["runs"]
+    (other,) = call(command, "submit", "two", **stage(command, bundle, "two"))[
+        "runs"
+    ]
+    with storage.connect(command.database) as db:
+        row = _queue.claim(db, scheduler._POOL)
+    call(command, "cancel", **_ref(first))
+
+    def unavailable():
+        raise ComputeError("unavailable", "Probe failed")
+
+    def forbidden(*args):
+        pytest.fail("Admission after a failed probe")
+
+    monkeypatch.setattr(isolation, "qualify", unavailable)
+    monkeypatch.setattr(_queue, "claim", forbidden)
+    for vacant, expected in ((False, "unknown"), (True, "cancelled")):
+        seen = []
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                isolation,
+                "vacant",
+                lambda t, log=seen, empty=vacant: log.append(t) or empty,
+            )
+            with pytest.raises(ComputeError, match="Probe failed"):
+                scheduler.drain(command)
+        assert seen == [row["supervisor"]]
+        status = call(command, "status", **_ref(first))
+        assert status["state"] == expected and status["cancel_requested"]
+        assert (
+            call(command, "status", "two", **_ref(other))["state"] == "queued"
+        )

@@ -38,34 +38,60 @@ def initialize(path, endpoint):
     )
     if path.exists() or path.is_symlink():
         require(regular(path).stat().st_nlink == 1, "Linked store", "identity")
-        # Reject a personal queue before creating any protocol tables there.
-        with closing(sqlite3.connect(path)) as existing:
-            jobs = existing.execute(
-                "SELECT 1 FROM sqlite_master WHERE name='jobs'"
-            ).fetchone()
-            require(
-                not jobs or storage.is_queue(existing),
-                "Private worker store",
-                "identity",
-            )
-    with storage.connect(path) as db:
-        saved = db.execute("SELECT name FROM endpoint").fetchone()
-        if saved:
-            require(
-                saved[0] == endpoint and storage.is_queue(db),
-                "Use a separate queue for each endpoint",
-                "identity",
-            )
+    with closing(sqlite3.connect(path, timeout=5)) as db:
+        # Refuse personal and rehearsal stores before changing journal mode.
+        _check_store(db, endpoint)
         _queue._wal(db, True)
-        db.executescript(_queue._SCHEMA)
-        db.executescript("""
-        CREATE TABLE IF NOT EXISTS channels (
-          attempt TEXT PRIMARY KEY, principal TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS products (
-          attempt TEXT, name TEXT, data BLOB, PRIMARY KEY(attempt,name));
-        CREATE TRIGGER IF NOT EXISTS mirror AFTER UPDATE OF state ON jobs
-          BEGIN UPDATE runs SET state=NEW.state WHERE attempt=NEW.attempt; END;
-        """)
+        with _queue.transaction(db):
+            if not _check_store(db, endpoint):
+                _create(db, storage.SCHEMA)
+                _create(db, _queue._SCHEMA)
+                _create(db, _SHARED)
+                db.execute("INSERT INTO endpoint VALUES (?)", (endpoint,))
+
+
+_SHARED = """
+CREATE TABLE channels (attempt TEXT PRIMARY KEY, principal TEXT NOT NULL);
+CREATE TABLE products (
+  attempt TEXT, name TEXT, data BLOB, PRIMARY KEY(attempt,name));
+CREATE TRIGGER mirror AFTER UPDATE OF state ON jobs
+  BEGIN UPDATE runs SET state=NEW.state WHERE attempt=NEW.attempt; END;
+"""
+
+
+def _check_store(db, endpoint):
+    tables = {
+        row[0]
+        for row in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )
+    }
+    if not tables:
+        return False
+    require(
+        "jobs" not in tables or "channels" in tables,
+        "Private worker store",
+        "identity",
+    )
+    require(
+        {"jobs", "channels", "endpoint", "products"} <= tables
+        and db.execute("SELECT name FROM endpoint").fetchall() == [(endpoint,)],
+        "Use a separate queue for each endpoint",
+        "identity",
+    )
+    return True
+
+
+def _create(db, schema):
+    # executescript implicitly commits an existing transaction. Execute
+    # complete statements individually so even the trigger rolls back.
+    statement = ""
+    for line in schema.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            db.execute(statement)
+            statement = ""
+    require(not statement.strip(), "Incomplete schema")
 
 
 def reserve(db, approved, request, bindings, cases, principal):
@@ -265,7 +291,6 @@ def drain(command):
     """Process a single local pool. Never replay an interrupted launch."""
     require(command.isolated, "No scheduler for shared-test", "unsupported")
     path = command.database
-    profile = isolation.qualify()
     with _dispatcher._lock(path.parent / "dispatcher.lock") as lease:
         require(lease is not None, "Dispatcher busy", "busy")
         with storage.connect(path) as db:
@@ -286,6 +311,7 @@ def drain(command):
                     if isolation.vacant(row["supervisor"])
                     else "unknown",
                 )
+            profile = isolation.qualify()
             count = 0
             while row := _queue.claim(db, _POOL):
                 _perform(db, command, row, profile)

@@ -123,3 +123,58 @@ def test_receipt_mismatch(field):
             run,
             encode({"receipt": proof, "products": {"summary.json": "e30="}}),
         )
+
+
+def test_atomic_initialization(tmp_path, monkeypatch):
+    """Interrupted DDL leaves an empty, reusable database for first clients."""
+    import sqlite3
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import closing
+    from threading import Barrier
+
+    from particula.remote._admission.service import RestrictedCommand
+
+    path = tmp_path / "service.sqlite"
+    monkeypatch.setattr(scheduler._queue, "_filesystem", lambda _: "ext4")
+    create = scheduler._create
+
+    def interrupt(db, schema):
+        create(db, schema)
+        if schema == scheduler._queue._SCHEMA:
+            raise RuntimeError("Interrupted")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(scheduler, "_create", interrupt)
+        with pytest.raises(RuntimeError, match="Interrupted"):
+            scheduler.initialize(path, "lab")
+    with closing(sqlite3.connect(path)) as db:
+        assert not db.execute("SELECT name FROM sqlite_master").fetchall()
+
+    barrier = Barrier(4)
+
+    def first_client(_):
+        barrier.wait(timeout=5)
+        return RestrictedCommand(path, "lab", {}, isolated=True)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert len(list(pool.map(first_client, range(4)))) == 4
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT name FROM endpoint").fetchall() == [("lab",)]
+        assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='mirror'"
+        ).fetchone()
+    with pytest.raises(ComputeError, match="separate queue"):
+        scheduler.initialize(path, "other")
+
+
+def test_rehearsal_store_is_separate(tmp_path, monkeypatch):
+    """Even an empty initialized shared-test store stays a rehearsal."""
+    path = tmp_path / "service.sqlite"
+    monkeypatch.setattr(scheduler._queue, "_filesystem", lambda _: "ext4")
+    with scheduler.storage.connect(path):
+        pass
+    before = path.read_bytes()
+    with pytest.raises(ComputeError, match="separate queue"):
+        scheduler.initialize(path, "lab")
+    assert path.read_bytes() == before
