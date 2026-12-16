@@ -1,5 +1,8 @@
 # Study tables and reproduction environments
 
+See the [standalone validation inventory](standalone-validation.md) for
+script inputs, failure conditions and CI coverage.
+
 Use Polars for new study tables and NumPy for scientific arrays. To run the
 literature gallery and the table checks from the repository root, start in a
 fresh Python 3.12 environment.
