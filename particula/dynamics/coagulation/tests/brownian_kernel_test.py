@@ -20,7 +20,7 @@ def test_mean_free_path_l_single_value():
     value = brownian_kernel._mean_free_path_l(
         diffusivity_particle, mean_thermal_speed_particle
     )
-    assert np.isclose(value, expected_path)
+    assert np.isclose(value, expected_path, rtol=1e-14, atol=0)
 
 
 def test_mean_free_path_l_array_input():
@@ -59,7 +59,7 @@ def test_g_collection_term_single_value():
     value = brownian_kernel._g_collection_term(
         mean_free_path_particle, particle_radius
     )
-    assert np.isclose(value, expected_value)
+    assert np.isclose(value, expected_value, rtol=1e-9, atol=0)
 
 
 def test_g_collection_term_array_input():
@@ -103,14 +103,14 @@ def test_brownian_diffusivity_single_value():
     aerodynamic mobility.
     """
     temperature = 298  # example temperature in Kelvin
-    aerodynamic_mobility = 1.5e-9  # example mobility in m^2/s
+    aerodynamic_mobility = 1.5e-9  # mobility in s/kg
     expected_diffusivity = (
         float(BOLTZMANN_CONSTANT) * temperature * aerodynamic_mobility
     )
     value = brownian_kernel._brownian_diffusivity(
         temperature, aerodynamic_mobility
     )
-    assert np.isclose(value, expected_diffusivity)
+    assert np.isclose(value, expected_diffusivity, rtol=1e-14, atol=0)
 
 
 def test_brownian_diffusivity_array_input():
@@ -132,7 +132,7 @@ def test_brownian_coagulation_kernel_basic():
     """Test brownian_coagulation_kernel with basic input values."""
     particle_radius = np.array([1e-9, 2e-9])  # radii in meters
     diffusivity_particle = np.array([1e-12, 1e-12])  # diffusivity in m^2/s
-    g_collection_term_particle = np.array([0.5, 0.5])  # dimensionless
+    g_collection_term_particle = np.array([0.5, 0.5])  # m
     mean_thermal_speed_particle = np.array([100, 100])  # speed in m/s
     alpha_collision_efficiency = np.array([1.0, 1.0])  # dimensionless
 
@@ -160,7 +160,7 @@ def test_brownian_coagulation_kernel_with_defaults():
     mean_thermal_speed_particle = np.array([100])  # single speed
 
     # expected result for a single input with default alpha
-    expected_kernel = np.array([1.77697548e-15])
+    expected_kernel = np.array([[1.77697548e-15]])
 
     result_kernel = brownian_kernel.get_brownian_kernel(
         particle_radius,
@@ -168,7 +168,9 @@ def test_brownian_coagulation_kernel_with_defaults():
         g_collection_term_particle,
         mean_thermal_speed_particle,
     )
-    assert np.isclose(result_kernel, expected_kernel)
+    np.testing.assert_allclose(
+        result_kernel, expected_kernel, rtol=1e-8, atol=0
+    )
 
 
 def test_brownian_coagulation_kernel_input_validation():

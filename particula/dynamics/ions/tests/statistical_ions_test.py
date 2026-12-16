@@ -181,7 +181,8 @@ def test_failed_ion_interval_is_atomic(device):
     np.testing.assert_array_equal(ions.counts, 0)
 
 
-def test_independent_waiting_time(device):
+@pytest.mark.parametrize("pool", [1.0, 0.25])
+def test_independent_waiting_time(device, pool):
     """Bracket the first attachment with the analytic exponential waiting law."""
     from particula.dynamics.coagulation.statistical_coagulation import (
         get_statistical_ticket,
@@ -189,12 +190,14 @@ def test_independent_waiting_time(device):
     from particula.dynamics.ions.attachment import attachment_coefficient
 
     state = _parcel(count=2.5)
-    ions = _inventory(state, [1, 0, 0])
+    ions = _inventory(state, [pool, 0, 0])
     box = state.particles.boxes[0]
     seed = np.random.SeedSequence([int(box.rng[0]), state.particles.box_ids[0]])
     ticket = get_statistical_ticket(
         seed.generate_state(1, dtype=np.uint64)[0], int(box.rng[1])
     )
+    # For pool <= 1 the pair rate scales with pool, but so does the
+    # packet transferred per event. The first-event frequency is unchanged.
     frequency = float(attachment_coefficient(50e-9, 0, 1)) * 2.5 / 1e-12
     wait = -np.log1p(-ticket) / frequency
     before = advance_statistical_ions(
@@ -204,8 +207,10 @@ def test_independent_waiting_time(device):
         state, ions, wait * (1 + 1e-7), device=device
     )
     np.testing.assert_array_equal(before.attached, [[0, 0]])
-    np.testing.assert_array_equal(after.attached, [[1, 0]])
-    assert _charge_summary(state.particles) == {0: 1.5, 1: 1}
+    np.testing.assert_array_equal(after.attached, [[pool, 0]])
+    np.testing.assert_array_equal(before.inventory.counts, [[pool, 0, 0]])
+    np.testing.assert_array_equal(after.inventory.counts, [[0, 0, 0]])
+    assert _charge_summary(state.particles) == {0: 2.5 - pool, 1: pool}
 
 
 def test_growth_between_ion_steps(device):
@@ -295,12 +300,11 @@ def test_recombination_roundoff_is_depleted(device):
     np.testing.assert_array_equal(result.recombined, [1])
 
 
+@pytest.mark.parametrize("device", ["cpu", "cuda:0"], indirect=True)
 def test_last_ion_attachment_zero_duration_and_reactivation_match_reference(
     device,
 ):
     """Optimized LF2013 matches reference on empty pools and zero duration."""
-    if device == "numpy":
-        pytest.skip("algorithm_mode applies to Warp ion kernels")
 
     def make_3nm(charge):
         state = _parcel()

@@ -112,10 +112,10 @@ class ResidentCaptureBenchmarkBinding:
             *(id(array) for array in arrays),
         )
         if (
-            binding.request is not self.loop.request
-            or binding.session is not self.loop.session
-            or binding.registry is not self.loop.registry
-            or binding.guard is not self.loop.guard
+            binding._request is not self.loop.request
+            or binding._session is not self.loop.session
+            or binding._registry is not self.loop.registry
+            or binding._guard is not self.loop.guard
             or self.loop.request.capture_resource_requirements is None
             or self.capture_set is None
             or current_snapshot != self._identity_snapshot

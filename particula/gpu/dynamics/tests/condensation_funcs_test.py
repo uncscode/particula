@@ -561,7 +561,12 @@ def test_diffusion_coefficient_matches_numpy(device: str) -> None:
 
     temperatures_wp = wp.array(temperatures, dtype=wp.float64, device=device)
     mobilities_wp = wp.array(mobilities, dtype=wp.float64, device=device)
-    result_wp = wp.zeros(len(temperatures), dtype=wp.float64, device=device)
+    # Einstein relation with exact SI k_B (J/K), giving m²/s.
+    physical = 1.380649e-23 * temperatures * mobilities
+    npt.assert_allclose(expected, physical, rtol=1e-14, atol=0)
+    result_wp = wp.array(
+        np.full_like(expected, np.nan), dtype=wp.float64, device=device
+    )
 
     wp.launch(
         _diffusion_coefficient_kernel,
@@ -576,7 +581,7 @@ def test_diffusion_coefficient_matches_numpy(device: str) -> None:
     )
     wp.synchronize()
 
-    npt.assert_allclose(result_wp.numpy(), expected, rtol=1e-10, atol=1e-20)
+    npt.assert_allclose(result_wp.numpy(), expected, rtol=1e-10, atol=0)
 
 
 def test_first_order_mass_transport_k_matches_numpy(device: str) -> None:

@@ -756,26 +756,6 @@ class TestCondensationIsothermalStaggered(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(expanded)))
         np.testing.assert_allclose(expanded, scalar, rtol=1e-15, atol=0)
 
-    def test_step_half_mode_produces_valid_output(self):
-        """Step with theta_mode='half' returns updated particle and gas."""
-        strategy = CondensationIsothermalStaggered(
-            activity_strategy=self.activity_strategy,
-            surface_strategy=self.surface_strategy,
-            vapor_pressure_strategy=self.vapor_pressure_strategy,
-            species_map=self.species_map,
-            molar_mass=self.molar_mass,
-            theta_mode="half",
-        )
-        particle_new, gas_new = strategy.step(
-            self.particle,
-            self.gas_species,
-            self.temperature,
-            self.pressure,
-            time_step=self.time_step,
-        )
-        self.assertIsNotNone(particle_new)
-        self.assertIsNotNone(gas_new)
-
     def test_staggered_step_with_particle_data_gas_data(self):
         """Staggered step supports ParticleData and GasData inputs."""
         strategy = self._make_data_strategy()

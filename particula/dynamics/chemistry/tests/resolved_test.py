@@ -640,12 +640,21 @@ def test_multiblock_cuda_uptake_is_bitwise_deterministic():
     state.particles.population = 1e9 * rng.lognormal(0.0, 1.0, (2, n_slots))
     state.particles.charge = np.zeros((2, n_slots))
 
+    duration = 0.2
+    expected_gas, expected_particle = reference(state, "uptake", duration)
     snapshots = []
     for _ in range(4):
-        owner, _ = owner_for(state, proc, "cuda:0", 0.2)
+        owner, _ = owner_for(state, proc, "cuda:0", duration)
         with owner as sim:
             sim.step()
             snapshots.append(sim.snapshot())
+    # Use the same independent ODE reference and budgets as the restart case.
+    np.testing.assert_allclose(
+        snapshots[0].gas.concentration, expected_gas, rtol=5e-8, atol=1e-16
+    )
+    np.testing.assert_allclose(
+        snapshots[0].particles.masses, expected_particle, rtol=4e-8, atol=1e-32
+    )
     for snap in snapshots[1:]:
         np.testing.assert_array_equal(
             snap.gas.concentration, snapshots[0].gas.concentration

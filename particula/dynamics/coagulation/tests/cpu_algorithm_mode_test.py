@@ -694,6 +694,8 @@ def test_particle_resolved_independent_seed_stochastic_equivalence():
 
     ref_samples = sample_counts("reference", range(100, 125))
     opt_samples = sample_counts("optimized", range(200, 225))
+    # Identical no-op trajectories would also agree on the mean.
+    assert np.any(ref_samples < n) and np.any(opt_samples < n)
     mean_diff = abs(float(np.mean(opt_samples) - np.mean(ref_samples)))
     se_diff = math.sqrt(
         float(np.var(ref_samples, ddof=1)) / ref_samples.size

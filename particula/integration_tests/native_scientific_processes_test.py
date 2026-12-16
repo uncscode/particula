@@ -17,6 +17,9 @@ from particula.dynamics import (
 from particula.dynamics.condensation.species_mapping import (
     CondensationSpeciesMap,
 )
+from particula.dynamics.properties.wall_loss_coefficient import (
+    get_spherical_wall_loss_coefficient_via_system_state,
+)
 from particula.gas import EnvironmentData, GasDataBuilder
 from particula.gas.latent_heat_strategies import ConstantLatentHeat
 from particula.gas.vapor_pressure_strategies import (
@@ -269,7 +272,22 @@ def test_density_native_aggregate_through_three_processes(kind, strategy_type):
     old_count = particle.population.copy()
     old_mass = particle.masses.copy()
     wall = SphericalWallLossStrategy(1e-3, 0.5, kind)
+    # Use the post-condensation material state, not the original grid radii.
+    coefficient = get_spherical_wall_loss_coefficient_via_system_state(
+        1e-3,
+        particle.radii[0],
+        particle.effective_density[0],
+        298.15,
+        101325.0,
+        0.5,
+    )
     assert wall.step(particle, 298.15, 101325.0, 0.1) is particle
+    npt.assert_allclose(
+        particle.population,
+        old_count * (1 - 0.1 * coefficient),
+        rtol=2e-15,
+        atol=0,
+    )
     sink = _integrate(
         particle,
         old_mass[0] * (old_count[0] - particle.population[0])[:, None],
