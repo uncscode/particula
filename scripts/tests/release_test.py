@@ -348,7 +348,7 @@ def test_only_http_404_means_absence(monkeypatch, status, absent):
 
 
 def test_remote_suite_uses_core_install_and_contributes_coverage():
-    """Exercise the offline interface with only base runtime dependencies."""
+    """Check the workflow selects base dependencies and combines coverage."""
     jobs = yaml.safe_load(
         (release.ROOT / ".github/workflows/pypi.yml").read_text()
     )["jobs"]

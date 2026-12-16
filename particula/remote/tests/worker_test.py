@@ -317,9 +317,17 @@ def _check_sync_before_commit(monkeypatch, path):
     monkeypatch.setattr(_dispatcher, "_finish", finish)
 
 
-@pytest.mark.remote_integration
 @pytest.mark.parametrize(
-    "when", ["before", "after", "complete", "full", "sync", "barrier", "intent"]
+    "when",
+    [
+        pytest.param("before", marks=pytest.mark.remote_integration),
+        "after",
+        pytest.param("complete", marks=pytest.mark.remote_integration),
+        pytest.param("full", marks=pytest.mark.remote_integration),
+        pytest.param("sync", marks=pytest.mark.remote_integration),
+        pytest.param("barrier", marks=pytest.mark.remote_integration),
+        pytest.param("intent", marks=pytest.mark.remote_integration),
+    ],
 )
 def test_publication_crash(request_worker, client, script, monkeypatch, when):
     """Interrupt a real supervisor around publication. A receipt alone cannot qualify."""
@@ -1184,17 +1192,18 @@ def test_cancel_unknown_resolution(request_worker, script, client):
     assert api("retry", **retry)["state"] == "queued"
 
 
-@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "fault",
     [
         "unbound",
-        "manifest_only",
-        "missing_manifest",
-        "contradictory_intent",
-        "damaged",
-        "unreadable",
-        "resealed",
+        pytest.param("manifest_only", marks=pytest.mark.remote_integration),
+        pytest.param("missing_manifest", marks=pytest.mark.remote_integration),
+        pytest.param(
+            "contradictory_intent", marks=pytest.mark.remote_integration
+        ),
+        pytest.param("damaged", marks=pytest.mark.remote_integration),
+        pytest.param("unreadable", marks=pytest.mark.remote_integration),
+        pytest.param("resealed", marks=pytest.mark.remote_integration),
     ],
 )
 def test_partial_publication(

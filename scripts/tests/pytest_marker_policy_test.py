@@ -334,6 +334,11 @@ def test_remote_smoke_and_local_stress_selection(tmp_path):
     for node in (
         "ensemble_test.py::test_sweep_submission",
         "colab_test.py::test_recipe_plan",
+        "colab_test.py::test_transient_completion_access[resume]",
+        "results_test.py::test_selective_endpoint_lost",
+        "results_test.py::test_absent_parent_unknown_child",
+        "worker_test.py::test_publication_crash[after]",
+        "worker_test.py::test_partial_publication[unbound]",
         "local_test.py::test_timeout_status",
         "remote_skill_test.py::test_offline_discovery",
         "slurm_test.py::test_cancel",
@@ -352,6 +357,9 @@ def test_remote_smoke_and_local_stress_selection(tmp_path):
     for node in (
         "ensemble_test.py::test_sweep_recovery[3]",
         "colab_test.py::test_recipe",
+        "colab_test.py::test_transient_completion_access[cutoff]",
+        "worker_test.py::test_publication_crash[before]",
+        "worker_test.py::test_partial_publication[manifest_only]",
         "local_test.py::test_replay_lost_response",
         "remote_skill_test.py::test_personal_slurm",
         "results_test.py::test_analyses",

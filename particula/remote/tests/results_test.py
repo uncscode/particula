@@ -20,8 +20,6 @@ from particula.remote.tests.colab_test import (  # noqa: F401
 from particula.remote.tests.conftest import FIXTURES, spec
 from particula.remote.tests.local_test import _cli
 
-pytestmark = pytest.mark.remote_integration
-
 
 def _job(client, job, target="local", profile=None, parent=None, **options):
     args = dict(job=job, target=target, **options)
@@ -77,6 +75,7 @@ def _simulation(script):
     _edit(script, entry_point=spec(entry, "python"))
 
 
+@pytest.mark.remote_integration
 def test_analyses(client, script):
     """Bind both resolutions to a single attempt. Detect snapshot mutation."""
     _simulation(script)
@@ -171,6 +170,7 @@ def ssh_profile(provider, monkeypatch):  # noqa: F811
     return profile
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux foreground worker")
 def test_foreground(client, script, ssh_profile, monkeypatch):
     """Recover only by evidence. Never rerun or terminate on disconnect."""
@@ -237,6 +237,7 @@ def test_foreground(client, script, ssh_profile, monkeypatch):
     assert Path(parent["remote"]).is_dir()
 
 
+@pytest.mark.remote_integration
 @pytest.mark.skipif(os.name != "posix", reason="Private Colab test double")
 def test_colab_selective(client, script, provider, monkeypatch):  # noqa: F811
     """Borrow one kept VM and fetch previously unselected bytes after release."""
@@ -439,6 +440,7 @@ ComputeClient(root).request("fetch", **json.loads(ids), only=["bins.json"])
     assert process.returncode == 72
 
 
+@pytest.mark.remote_integration
 def test_selective_then_full_after_exit(client, script, monkeypatch):
     """Retry one analysis at each exit point without repeating its work."""
     from particula.remote import _local, _results
@@ -504,6 +506,7 @@ def test_selective_then_full_after_exit(client, script, monkeypatch):
         copies.parent.rename(run / point)
 
 
+@pytest.mark.remote_integration
 def test_parent_metadata_change(client, script):
     """A child must never succeed after modifying only the parent job."""
     _simulation(script)
@@ -630,6 +633,7 @@ def _reject_invalid_store_proof(client, args, attempt, store):
     assert not (run / "copies" / attempt.name / "result.txt").exists()
 
 
+@pytest.mark.remote_integration
 @pytest.mark.parametrize("target", ["local", "colab"])
 def test_persisted_after_output_loss(client, script, target, request):
     """Retrieve from a verified store without certifying or repairing work."""
@@ -688,6 +692,7 @@ def test_persisted_after_output_loss(client, script, target, request):
     assert (copies / "other.txt").read_bytes() == b"second"
 
 
+@pytest.mark.remote_integration
 def test_pending_archive_recheck(client, script, monkeypatch):
     """Verify the explicit archive before reusing a staged download."""
     from particula.remote import _results

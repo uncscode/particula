@@ -43,10 +43,13 @@ combine Python 3.14 coverage without rerunning pytest.
 Compute checks planning, approval, queueing, cancellation, provider errors,
 and transfer integrity with local fixtures. One real CPU recipe goes through
 the worker from submission to verified fetch. The sweep check queues only
-the pilot and rejects premature extension. Script fixtures exercise process
-and result handling. Synthetic GPU identities provide no CUDA evidence.
+the pilot and rejects premature extension. Script fixtures check recovery
+after interrupted worker publication, lost Colab access, and a missing
+parent result. Synthetic GPU identities provide no CUDA evidence.
 
-Run the deeper offline tests locally on Linux when changing those paths.
+Repeated studies and the full recovery and timing matrices run outside
+automated PR and publication checks. Run them locally on Linux when changing
+Compute, archive handling or recipe execution.
 
 ```bash
 # End-to-end studies, provider recovery and repeated calculations

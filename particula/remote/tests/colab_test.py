@@ -2194,10 +2194,16 @@ def _deny_completion_access(client, script, provider, monkeypatch, case):
     return ids
 
 
-@pytest.mark.remote_integration
 @pytest.mark.parametrize(
     "case",
-    ["resume", "release", "cutoff", "still_denied", "post_receipt", "invalid"],
+    [
+        "resume",
+        pytest.param("release", marks=pytest.mark.remote_integration),
+        pytest.param("cutoff", marks=pytest.mark.remote_integration),
+        pytest.param("still_denied", marks=pytest.mark.remote_integration),
+        pytest.param("post_receipt", marks=pytest.mark.remote_integration),
+        pytest.param("invalid", marks=pytest.mark.remote_integration),
+    ],
 )
 def test_transient_completion_access(
     client, script, provider, monkeypatch, case
