@@ -300,6 +300,7 @@ def test_final_pass_rejection(evidence):
     cell = report["cells"][15]
     failed = rows[15 * len(dev.SEEDS)]
     failed["failure"] = "inventory or deficit"
+    failed["peak_drift"] = cell["drift"] = 0.001
     failed.pop("bins")
     cell["failures"] = {"inventory or deficit": 1}
     for name in ("mean_bins", "min_effective", "omitted", "absolute"):
@@ -317,9 +318,21 @@ def test_final_pass_rejection(evidence):
     with pytest.raises(ValueError, match="max_bound"):
         audit(report, rows)
     cell["max_bound"] = 1.0
+    failed["peak_drift"] = cell["drift"] = 0.0
     failed["failure"] = "work cap"
     cell["failures"] = {"work cap": 1}
     with pytest.raises(ValueError, match="failure position"):
+        audit(report, rows)
+
+
+def test_success_requires_conservation_throughout(evidence):
+    """A matching summary cannot excuse excessive drift on an earlier pass."""
+    report, rows = evidence
+    cell = report["cells"][0]
+    rows[0]["peak_drift"] = cell["drift"] = 2e-12
+    audit(report, rows)
+    rows[0]["peak_drift"] = cell["drift"] = np.nextafter(2e-12, np.inf)
+    with pytest.raises(ValueError, match="peak drift"):
         audit(report, rows)
 
 

@@ -86,6 +86,11 @@ def _failure(row, steps):
     done = row["done"]
     if type(done) is not int or not 0 <= done <= steps:
         raise ValueError("invalid pass count")
+    drift = row["peak_drift"]
+    if not isfinite(drift) or drift < 0:
+        raise ValueError("invalid peak drift")
+    if drift > 2e-12 and row.get("failure") != "inventory or deficit":
+        raise ValueError("peak drift exceeds the conservation limit")
     if "failure" not in row:
         if done != steps:
             raise ValueError("incomplete trajectory")
@@ -119,8 +124,6 @@ def _samples(cell, block, reference):
                 raise ValueError("invalid omitted share")
         if not 0 <= row["max_bound"] <= cell["ceiling"]:
             raise ValueError("invalid admission bound")
-        if not 0 <= row["peak_drift"] < float("inf"):
-            raise ValueError("invalid peak drift")
     if dict(failures) != cell["failures"] or cell["passes"] != sum(
         row["done"] for row in rows
     ):
