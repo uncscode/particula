@@ -119,6 +119,71 @@ your fork. Adapt the message to describe what you changed.</p>
 <code dir="auto">uncscode/particula</code> on <code dir="auto">main</code>. Compare <strong>Files changed</strong> with your local
 <code dir="auto">git diff upstream/main...HEAD</code>. Describe the problem, the result and
 the checks you ran. Push review fixes to the same branch to update the PR.</p>
+<div class="sl-heading-wrapper level-h4"><h4 id="reading-the-ci-checks">Reading the CI checks</h4><a class="sl-anchor-link" href="#reading-the-ci-checks"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Reading the CI checks”</span></a></div>
+<p>On pull requests to <code dir="auto">main</code> and in the merge queue, five checks summarize
+existing jobs. Open the detailed jobs to see which Python version, suite or
+build failed. Documentation-only changes run the same checks.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Jobs that must succeed</th>
+<th>Original required checks covered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">ci-tests</code></td>
+<td>All <code dir="auto">source-tests</code> shards and the <code dir="auto">testing</code> matrix, including combined coverage reporting</td>
+<td><code dir="auto">testing (3.12)</code>, <code dir="auto">testing (3.13)</code>, <code dir="auto">testing (3.14)</code></td>
+</tr>
+<tr>
+<td><code dir="auto">ci-lint</code></td>
+<td>Both legs of <code dir="auto">lint</code></td>
+<td><code dir="auto">lint (ruff)</code>, <code dir="auto">lint (mypy)</code></td>
+</tr>
+<tr>
+<td><code dir="auto">ci-packaging</code></td>
+<td><code dir="auto">release-plan</code>, <code dir="auto">pyping</code> archive build and audit, <code dir="auto">qualify-candidates</code> and Linux <code dir="auto">cpu-wheel</code> installs</td>
+<td><code dir="auto">pyping</code></td>
+</tr>
+<tr>
+<td><code dir="auto">ci-docs</code></td>
+<td>Full site <code dir="auto">build</code> and <code dir="auto">study-tables</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td><code dir="auto">ci-plugins</code></td>
+<td>Plugin packaging and installation in <code dir="auto">validate</code></td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<p>Each summary uses <a href="https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks">GitHub’s dependent job guidance</a>
+to check results even when a prerequisite fails. A cancellation or skip
+also blocks success. For example, a failed release plan can skip both the
+archive build and candidate qualification. The packaging check still fails.</p>
+<p>The summaries skip other events, including pushes and releases. They exclude
+macOS and Windows wheel probes, timing reports, path-filtered workflows,
+external CLI discovery, deployment and release-only jobs. Those jobs keep
+their own triggers and conditions.</p>
+<p><strong>Maintainer rollout.</strong> Keep the six original requirements in place while
+the five summaries run alongside them. Compare the results on a docs-only
+PR, a code PR and a merge group. Confirm a failed matrix leg and a failed
+release plan block their summaries. Review the expanded coverage before
+changing the <a href="https://github.com/uncscode/particula/rules/2301095">Main CI ruleset</a>.</p>
+<p>Update older PR branches from <code dir="auto">main</code> once it contains the new workflows.
+Use <strong>Update branch</strong> where available or push an updated branch. Re-running
+an old workflow uses its original commit. Verify all five summaries on each
+current PR head before switching requirements.</p>
+<p>When the switch is approved, select <strong>GitHub Actions</strong> as the required
+source for each new check, just as for the original six. Preserve the
+separate review rules and existing bypass policy.</p>
+<p><strong>Rollback.</strong> First restore the six original checks listed above in the
+<strong>Main — CI</strong> ruleset, with GitHub Actions as their source. Verify that
+they report on open PRs and the merge queue before removing the summary
+requirements or jobs. Keep the original jobs available throughout the
+transition.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="4-coding-standards--review-expectations">4. Coding Standards &#x26; Review Expectations</h3><a class="sl-anchor-link" href="#4-coding-standards--review-expectations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “4. Coding Standards &#x26; Review Expectations”</span></a></div>
 <table>
 <thead>
