@@ -236,6 +236,50 @@ def test_warp_mass_and_diffusion_recipes(tmp_path, monkeypatch):
             namespace["test_diffusion_matches_numpy"]()
 
 
+def test_warp_brownian_motion_at_chamber_scale(tmp_path, monkeypatch):
+    """Resolve nanometre steps at a nonzero position in the published loop."""
+    import runpy
+
+    import pytest
+    from particula.util.constants import BOLTZMANN_CONSTANT
+
+    wp = pytest.importorskip("warp")
+    require_explicit_launch_device(monkeypatch, wp)
+    page = ROOT / "docs/contribute/architecture/warp/teaching/fluids.md"
+    lesson = page.read_text().split("## Size Distribution Moment")[0]
+    blocks = re.findall(r"```python\n(.*?)\n```", lesson, re.DOTALL)
+    source = tmp_path / "brownian_loop.py"
+    source.write_text("\n\n".join(blocks))
+    simulate = runpy.run_path(str(source), run_name="brownian_loop")[
+        "simulate_aerosol"
+    ]
+
+    # At 0.375 m a float32 coordinate would lose all three increments.
+    start = np.full((1, 3), 0.375)
+    draws = np.array([[1.0, -2.0, 0.5]])
+    monkeypatch.setattr(
+        np.random, "normal", lambda mean, std, n: np.full(n, mean)
+    )
+    monkeypatch.setattr(np.random, "uniform", lambda *args: start.copy())
+    monkeypatch.setattr(np.random, "randn", lambda *args: draws.copy())
+    for dt in (1e-9, 5e-10):
+        result = simulate(n_particles=1, n_steps=1, dt=dt, device="cpu")
+        # Growth precedes diffusion. Use the updated diameter in metres.
+        diameter = float(result["diameters"][0])
+        kn = 2 * 6.8e-8 / diameter
+        slip = 1 + kn * (1.257 + 0.4 * np.exp(-0.55 / kn))
+        diffusion = (
+            BOLTZMANN_CONSTANT
+            * 298.15
+            * slip
+            / (3 * np.pi * 1.81e-5 * diameter)
+        )
+        expected = draws * np.sqrt(2 * diffusion * dt)
+        np.testing.assert_allclose(
+            result["positions"] - start, expected, rtol=1e-6, atol=0
+        )
+
+
 def test_warp_theory_native_environment_round_trip():
     """The actual native helper example preserves all thermodynamic lanes."""
     import pytest

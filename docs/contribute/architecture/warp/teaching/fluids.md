@@ -298,6 +298,13 @@ and this block in one Python file. The function `brownian_step` also
 accepts fixed inputs, so you can check the scale and sign before
 drawing random vectors.
 
+For a 100 nm particle in the air conditions below, the standard deviation
+of each displacement component is about 1.2 nm over 1 ns. Near 0.3 m, adjacent
+float32 positions are about 30 nm apart. Adding a typical displacement
+there would leave the stored coordinate unchanged. Store positions in
+`wp.vec3d` and convert the displacement to double precision before
+adding it. The random draws can stay in `wp.vec3`.
+
 ```python
 @wp.func
 def brownian_step(
@@ -319,7 +326,7 @@ def brownian_step(
 
 @wp.kernel
 def apply_brownian_motion(
-    positions: wp.array(dtype=wp.vec3),
+    positions: wp.array(dtype=wp.vec3d),
     diameters: wp.array(dtype=float),
     random_vectors: wp.array(dtype=wp.vec3),
     temperature: float,
@@ -337,7 +344,7 @@ def apply_brownian_motion(
     rand = random_vectors[tid]
     displacement = brownian_step(D, dt, rand[0], rand[1], rand[2])
     
-    positions[tid] = positions[tid] + displacement
+    positions[tid] = positions[tid] + wp.vec3d(displacement)
 ```
 
 For `D = 5e-10` m²/s and `dt = 0.001` s, inputs `(1, 0, -2)` should
@@ -356,9 +363,16 @@ blocks above in order, followed by this loop. On CUDA, call
 `simulate_aerosol()` for two 1 ns steps. To check time resolution,
 reset the NumPy random seed to the same value before each run and
 compare the final diameters with `simulate_aerosol(n_steps=4, dt=5e-10)`.
-Both runs cover 2 ns. Reducing the step changes the number of random
-draws, so individual positions need not agree. The dry core sets a
-lower bound on diameter, but that bound alone cannot establish accuracy.
+Both runs cover 2 ns. The dry core sets a lower bound on diameter, but
+that bound alone cannot establish accuracy.
+
+To measure motion, also run
+`simulate_aerosol(n_steps=0)` with the same seed. Subtract those starting
+positions from each run's final positions in double precision, then
+multiply by `1e9` to read the displacements in nanometres. Reducing the
+step changes the number of random draws, so individual paths need not
+agree. The loop defaults to CUDA. Use `device="cpu"` for a Warp CPU
+check and keep the device the same across runs.
 
 The CUDA loop below updates diameter and position. It computes a
 coagulation loss rate but never applies it to `concentrations`, so the
@@ -372,6 +386,7 @@ def simulate_aerosol(
     n_particles: int = 4,
     n_steps: int = 2,
     dt: float = 1e-9,
+    device: str = "cuda",
 ):
     """Illustrate growth and diffusion with prescribed humidity."""
     wp.init()
@@ -402,18 +417,18 @@ def simulate_aerosol(
     initial_diameters = np.exp(log_diameters)
     
     # Warp arrays
-    diameters = wp.array(initial_diameters, dtype=float, device="cuda")
-    dry_diameters = wp.array(initial_diameters, dtype=float, device="cuda")
+    diameters = wp.array(initial_diameters, dtype=float, device=device)
+    dry_diameters = wp.array(initial_diameters, dtype=float, device=device)
     positions = wp.array(
         np.random.uniform(-0.5, 0.5, (n_particles, 3)),
-        dtype=wp.vec3, device="cuda"
+        dtype=wp.vec3d, device=device
     )
     concentrations = wp.array(
         np.ones(n_particles) * 1e6,  # #/m³
-        dtype=float, device="cuda"
+        dtype=float, device=device
     )
-    growth_rates = wp.zeros(n_particles, dtype=float, device="cuda")
-    coag_rates = wp.zeros(n_particles, dtype=float, device="cuda")
+    growth_rates = wp.zeros(n_particles, dtype=float, device=device)
+    coag_rates = wp.zeros(n_particles, dtype=float, device=device)
     
     # Saturation ratio from relative humidity
     saturation_ratio = relative_humidity
@@ -456,7 +471,7 @@ def simulate_aerosol(
         # 3. Apply Brownian diffusion
         random_vecs = wp.array(
             np.random.randn(n_particles, 3),
-            dtype=wp.vec3, device="cuda"
+            dtype=wp.vec3, device=device
         )
         wp.launch(
             apply_brownian_motion,
