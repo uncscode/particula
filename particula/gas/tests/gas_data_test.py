@@ -6,12 +6,15 @@ import pytest
 from particula.gas.gas_data import GasData
 
 
-@pytest.mark.parametrize("boxes", [1, 3, 5])
+# Scaling by the box index leaves a single box unchanged.
+@pytest.mark.parametrize(
+    "boxes,distinct_boxes",
+    [(1, False), (3, False), (3, True), (5, False), (5, True)],
+)
 @pytest.mark.parametrize(
     "partitioning",
     [[True], [False], [True, True], [False, False], [True, False]],
 )
-@pytest.mark.parametrize("distinct_boxes", [False, True])
 def test_native_storage_preserves_bridge_fields(
     boxes, partitioning, distinct_boxes
 ):

@@ -5,6 +5,7 @@ import email
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -326,6 +327,8 @@ for name,wanted in zip(("particula","particula_aiomfac"),sys.argv[1:],strict=Tru
                 cwd=work,
                 check=True,
             )
+            # Keep the shared archives and probes, but only one installation.
+            shutil.rmtree(env)
         print(
             "Verified both archive pairs and all requested isolated installs."
         )

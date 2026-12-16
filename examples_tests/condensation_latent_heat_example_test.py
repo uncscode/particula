@@ -59,20 +59,6 @@ def example_result(example_namespace: ExampleNamespace) -> ExampleResult:
     return run_example()
 
 
-def test_condensation_latent_heat_example_runs_as_main_entrypoint(
-    capsys,
-) -> None:
-    """Published example path runs as ``__main__`` and prints labels."""
-    runpy.run_path(str(EXAMPLE_PATH), run_name="__main__")
-
-    output = capsys.readouterr().out
-
-    assert "Gas concentration [kg/m^3]" in output
-    assert "Particle mass change [kg/m^3]" in output
-    assert "Per-call latent heat energy density [J/m^3]" in output
-    assert "Cumulative latent heat energy density [J/m^3]" in output
-
-
 def test_condensation_latent_heat_run_example_returns_finite_structured_results(
     example_result: ExampleResult,
 ) -> None:
@@ -157,6 +143,10 @@ def test_condensation_latent_heat_main_path_matches_run_example_contract(
     runpy.run_path(str(EXAMPLE_PATH), run_name="__main__")
 
     output = capsys.readouterr().out
+    assert "Gas concentration [kg/m^3]" in output
+    assert "Particle mass change [kg/m^3]" in output
+    assert "Per-call latent heat energy density [J/m^3]" in output
+    assert "Cumulative latent heat energy density [J/m^3]" in output
     assert example_result["cpu_only_note"] in output
     assert example_result["bookkeeping_only_note"] in output
     if "zero_transfer_explanation" in example_result:

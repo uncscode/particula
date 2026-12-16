@@ -103,6 +103,8 @@ jobs:
       if: matrix.python-version == '3.14'
       run: python -m pip install pytest-cov
 
+    # The offline provider tests launch many processes. Spread them across
+    # existing runners and collect each file once per Python version.
     - name: Test remaining package
       if: matrix.suite == 'package'
       run: >-
@@ -110,6 +112,8 @@ jobs:
         --ignore=particula/execution --ignore=particula/optics
         --ignore=particula/dynamics/tests/parcel_rk23_test.py
         --ignore=particula/gpu/kernels/tests/charged_fast_path_test.py
+        --ignore=particula/remote/tests/slurm_test.py
+        --ignore=particula/remote/tests/colab_test.py
         --ignore=particula/integration_tests --durations=20
         --ci-timings="$RUNNER_TEMP/timings/package.json" $COVERAGE_ARGS
 
@@ -135,6 +139,36 @@ jobs:
       run: >-
         python -m pytest -p scripts.ci_test_timings scripts/tests -Werror --durations=20
         --ci-timings="$RUNNER_TEMP/timings/scripts.json" $COVERAGE_ARGS
+
+    # Only parallelize the offline provider fixtures. Keep Warp compilation
+    # and the rest of the suite serial, and fail on a crashed worker.
+    - name: Install offline test workers
+      if: matrix.suite != 'package'
+      run: python -m pip install pytest-xdist
+
+    - name: Test offline Slurm
+      if: matrix.suite == 'execution'
+      env:
+        OPENBLAS_NUM_THREADS: "1"
+        MKL_NUM_THREADS: "1"
+        OMP_NUM_THREADS: "1"
+        NUMEXPR_NUM_THREADS: "1"
+      run: >-
+        python -m pytest -p scripts.ci_test_timings -n 2 --max-worker-restart=0
+        particula/remote/tests/slurm_test.py -Werror -m "not slow and not performance"
+        --durations=20 --ci-timings="$RUNNER_TEMP/timings/slurm.json" $COVERAGE_ARGS
+
+    - name: Test offline Colab
+      if: matrix.suite == 'examples-and-scripts'
+      env:
+        OPENBLAS_NUM_THREADS: "1"
+        MKL_NUM_THREADS: "1"
+        OMP_NUM_THREADS: "1"
+        NUMEXPR_NUM_THREADS: "1"
+      run: >-
+        python -m pytest -p scripts.ci_test_timings -n 2 --max-worker-restart=0
+        particula/remote/tests/colab_test.py -Werror -m "not slow and not performance"
+        --durations=20 --ci-timings="$RUNNER_TEMP/timings/colab.json" $COVERAGE_ARGS
 
     - name: Save test timings
       if: ${{ !cancelled() }}

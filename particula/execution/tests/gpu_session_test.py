@@ -3,7 +3,6 @@
 import os
 import subprocess
 import sys
-import textwrap
 from dataclasses import FrozenInstanceError
 from fractions import Fraction
 from numbers import Real
@@ -1542,135 +1541,111 @@ def test_setup_resident_session_rejects_device_subclass_before_upload() -> None:
         )
 
 
-@pytest.mark.parametrize(
-    ("mutation", "error", "message"),
-    [
-        ("device = object()", "TypeError", "exact Device"),
+def _check_preflight_without_gpu() -> None:
+    """Run all local rejections under one continuous optional-import guard."""
+    import builtins
+
+    original_import = builtins.__import__
+
+    def guarded_import(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "warp" or name.startswith(("warp.", "particula.gpu")):
+            raise AssertionError(f"Unexpected optional import: {name}")
+        return original_import(name, *args, **kwargs)
+
+    cases: list[tuple[str, object, type[Exception], str]] = [
+        ("device", object(), TypeError, "exact Device"),
         (
-            "device = type('DeviceSubclass', (Device,), {})(Backend.WARP, 'cpu')",
-            "TypeError",
+            "device",
+            type("DeviceSubclass", (Device,), {})(Backend.WARP, "cpu"),
+            TypeError,
             "exact Device",
         ),
-        ("device = Device(Backend.CPU, 'cpu')", "ValueError", "Backend.WARP"),
-        ("particles = object()", "TypeError", "ParticleData"),
-        ("gas = object()", "TypeError", "GasData"),
-        ("environment = object()", "TypeError", "EnvironmentData"),
-        ("particles.masses = np.ones((1, 2))", "ValueError", "rank 3"),
+        ("device", Device(Backend.CPU, "cpu"), ValueError, "Backend.WARP"),
+        ("particles", object(), TypeError, "ParticleData"),
+        ("gas", object(), TypeError, "GasData"),
+        ("environment", object(), TypeError, "EnvironmentData"),
+        ("particles.masses", np.ones((1, 2)), ValueError, "rank 3"),
+        ("particles.population", np.ones((1,)), ValueError, "population"),
+        ("particles.charge", np.ones((1,)), ValueError, "charge"),
+        ("particles.density", np.ones((2,)), ValueError, "density"),
+        ("particles.volume", np.ones((2,)), ValueError, "volume"),
+        ("gas.molar_mass", np.ones((2,)), ValueError, "molar_mass"),
         (
-            "particles.population = np.ones((1,))",
-            "ValueError",
-            "population",
-        ),
-        ("particles.charge = np.ones((1,))", "ValueError", "charge"),
-        ("particles.density = np.ones((2,))", "ValueError", "density"),
-        ("particles.volume = np.ones((2,))", "ValueError", "volume"),
-        ("gas.molar_mass = np.ones((2,))", "ValueError", "molar_mass"),
-        (
-            "gas.partitioning = np.ones((2,), dtype=bool)",
-            "ValueError",
+            "gas.partitioning",
+            np.ones((2,), dtype=bool),
+            ValueError,
             "partitioning",
         ),
-        ("gas.concentration = np.ones((1,))", "ValueError", "concentration"),
-        ("gas.name = ['species_0', 'extra']", "ValueError", "name length"),
-        ("gas.name = [object()]", "TypeError", "exact str instances"),
+        ("gas.concentration", np.ones((1,)), ValueError, "concentration"),
+        ("gas.name", ["species_0", "extra"], ValueError, "name length"),
+        ("gas.name", [object()], TypeError, "exact str instances"),
+        ("gas.name", "ab", TypeError, "ordered collection of strings"),
+        ("environment.temperature", np.ones((2,)), ValueError, "temperature"),
+        ("environment.pressure", np.ones((2,)), ValueError, "pressure"),
         (
-            "gas.name = 'ab'",
-            "TypeError",
-            "ordered collection of strings",
-        ),
-        (
-            "environment.temperature = np.ones((2,))",
-            "ValueError",
-            "temperature",
-        ),
-        ("environment.pressure = np.ones((2,))", "ValueError", "pressure"),
-        (
-            "environment.saturation_ratio = np.ones((1,))",
-            "ValueError",
+            "environment.saturation_ratio",
+            np.ones((1,)),
+            ValueError,
             "saturation_ratio",
         ),
-    ],
-)
-def test_setup_resident_session_local_preflight_never_imports_gpu_subprocess(
-    mutation: str, error: str, message: str
-) -> None:
-    """Test every local rejection precedes optional GPU and Warp imports."""
-    root = Path(__file__).parents[3]
-    environment = os.environ | {"PYTHONPATH": str(root)}
-    script = f"""
-import builtins
-import numpy as np
-import sys
-from particula.execution import Backend, Device
-from particula.execution.gpu_session import setup_resident_session
-from particula.gas import EnvironmentData, GasData
-from particula.particles import ParticleData
+    ]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(builtins, "__import__", guarded_import)
+        for field, invalid, error, message in cases:
+            particles, gas, environment = _cpu_resources()
+            environment.temperature[:] = 1.0
+            environment.pressure[:] = 1.0
+            inputs: dict[str, Any] = {
+                "particles": particles,
+                "gas": gas,
+                "environment": environment,
+                "device": Device(Backend.WARP, "cpu"),
+            }
+            owner, _, attribute = field.partition(".")
+            if attribute:
+                setattr(inputs[owner], attribute, invalid)
+            else:
+                inputs[owner] = invalid
 
-particles = ParticleData(
-    masses=np.ones((1, 2, 1)), concentration=np.ones((1, 2)),
-    charge=np.zeros((1, 2)), density=np.ones((1,)), volume=np.ones((1,)),
-    distribution_type="particle_resolved",
-)
-gas = GasData(
-    name=['species_0'], molar_mass=np.ones((1,)),
-    concentration=np.ones((1, 1)), partitioning=np.ones((1,), dtype=bool),
-)
-environment = EnvironmentData(
-    temperature=np.ones((1,)), pressure=np.ones((1,)),
-    saturation_ratio=np.ones((1, 1)),
-)
-device = Device(Backend.WARP, 'cpu')
-{mutation}
-empty = np.array([])
-before = (
-    tuple((id(value), value.shape, tuple(value.flat)) for value in (
-        getattr(particles, 'masses', empty),
-        getattr(particles, 'population', empty),
-        getattr(particles, 'charge', empty),
-        getattr(particles, 'density', empty),
-        getattr(particles, 'volume', empty),
-        getattr(gas, 'molar_mass', empty),
-        getattr(gas, 'concentration', empty),
-        getattr(gas, 'partitioning', empty),
-        getattr(environment, 'temperature', empty),
-        getattr(environment, 'pressure', empty),
-        getattr(environment, 'saturation_ratio', empty),
-    )),
-    tuple(getattr(gas, 'name', [])),
-)
-original_import = builtins.__import__
-builtins.__import__ = lambda name, *args, **kwargs: (_ for _ in ()).throw(AssertionError(f'unexpected optional import: {{name}}')) if (name == 'warp' or name.startswith('warp.') or name.startswith('particula.gpu')) else original_import(name, *args, **kwargs)
-try:
-    setup_resident_session(particles, gas, environment, device)
-except {error} as caught:
-    assert {message!r} in str(caught)
-else:
-    raise AssertionError('local preflight unexpectedly succeeded')
-assert not any(name == 'warp' or name.startswith('particula.gpu') for name in sys.modules)
-after = (
-    tuple((id(value), value.shape, tuple(value.flat)) for value in (
-        getattr(particles, 'masses', empty),
-        getattr(particles, 'population', empty),
-        getattr(particles, 'charge', empty),
-        getattr(particles, 'density', empty),
-        getattr(particles, 'volume', empty),
-        getattr(gas, 'molar_mass', empty),
-        getattr(gas, 'concentration', empty),
-        getattr(gas, 'partitioning', empty),
-        getattr(environment, 'temperature', empty),
-        getattr(environment, 'pressure', empty),
-        getattr(environment, 'saturation_ratio', empty),
-    )),
-    tuple(getattr(gas, 'name', [])),
-)
-assert after == before
-"""
+            before = _snapshot_cpu_resources(particles, gas, environment)
+            try:
+                setup_resident_session(
+                    inputs["particles"],
+                    inputs["gas"],
+                    inputs["environment"],
+                    inputs["device"],
+                )
+            except error as caught:
+                assert message in str(caught), (field, caught)
+            else:
+                raise AssertionError(
+                    f"Unexpected preflight success for {field}"
+                )
+            assert not any(
+                module == "warp"
+                or module.startswith(("warp.", "particula.gpu"))
+                for module in sys.modules
+            ), field
+            assert (
+                _snapshot_cpu_resources(particles, gas, environment) == before
+            ), field
+
+
+def test_setup_resident_session_local_preflight_never_imports_gpu_subprocess() -> (
+    None
+):
+    """Start with a clean import cache and rebuild CPU inputs for every case."""
+    root = Path(__file__).parents[3]
+    script = (
+        "from particula.execution.tests.gpu_session_test import "
+        "_check_preflight_without_gpu; _check_preflight_without_gpu()"
+    )
     completed = subprocess.run(  # noqa: S603 -- fixed interpreter and script
-        [sys.executable, "-c", textwrap.dedent(script)],
+        [sys.executable, "-c", script],
         cwd=root,
         capture_output=True,
         check=False,
-        env=environment,
+        env=os.environ | {"PYTHONPATH": str(root)},
         text=True,
     )
     assert completed.returncode == 0, completed.stderr

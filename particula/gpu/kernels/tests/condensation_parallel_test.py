@@ -56,17 +56,47 @@ def population(device, slots, kind, scenario):
 @pytest.mark.parametrize("slots", [257, 513, 4097])
 @pytest.mark.parametrize("kind", ["discrete", "particle_resolved"])
 @pytest.mark.parametrize("scenario", ["mixed", "uptake", "evaporation"])
-@pytest.mark.parametrize("algorithm_mode", ["reference", "optimized"])
 def test_chunk_reduction_matches_independent_physics_and_legacy(
-    device, slots, kind, scenario, algorithm_mode
+    device, slots, kind, scenario
 ):
     """Different summation grouping retains mapped mass and latent energy."""
+    from particula.gpu.kernels import condensation as module
+
+    legacy = population(device, slots, kind, scenario)
+    oracle = _oracle(legacy)
+    old = replace(
+        module._prepare_condensation_step_gpu(
+            legacy.p, legacy.g, **legacy.kwargs
+        ),
+        parallel_reductions=None,
+    )
+    module._enqueue_prepared_condensation_call(old)
+    serial = (
+        legacy.p.masses.numpy(),
+        legacy.g.concentration.numpy(),
+        legacy.energy.numpy(),
+    )
+    del old, legacy  # Release device scratch before allocating the next run.
+    # Only the chunked kernel depends on the mode. Each run mutates its own
+    # buffers and compares against the same independent and serial results.
+    for mode in ("reference", "optimized"):
+        _check_chunk_reduction(
+            population(device, slots, kind, scenario),
+            device,
+            slots,
+            mode,
+            oracle,
+            serial,
+        )
+
+
+def _check_chunk_reduction(
+    state, device, slots, algorithm_mode, oracle, serial
+):
+    """Check one mode against both references and the starting inventory."""
     from particula.gpu.kernels import _condensation_parallel as parallel
     from particula.gpu.kernels import condensation as module
 
-    state = population(device, slots, kind, scenario)
-    legacy = population(device, slots, kind, scenario)
-    oracle = _oracle(state)
     prepared = module._prepare_condensation_step_gpu(
         state.p, state.g, algorithm_mode=algorithm_mode, **state.kwargs
     )
@@ -78,24 +108,19 @@ def test_chunk_reduction_matches_independent_physics_and_legacy(
             prepared,
             parallel_reductions=parallel.prepare(2, slots, 4, device),
         )
-    old = replace(
-        module._prepare_condensation_step_gpu(
-            legacy.p, legacy.g, **legacy.kwargs
-        ),
-        parallel_reductions=None,
-    )
     module._enqueue_prepared_condensation_call(prepared)
-    module._enqueue_prepared_condensation_call(old)
     masses = state.p.masses.numpy()
     gas = state.g.concentration.numpy()
     for observed, expected in (
         (masses, oracle[0]),
         (gas, oracle[1]),
-        (masses, legacy.p.masses.numpy()),
-        (gas, legacy.g.concentration.numpy()),
-        (state.energy.numpy(), legacy.energy.numpy()),
+        (masses, serial[0]),
+        (gas, serial[1]),
+        (state.energy.numpy(), serial[2]),
     ):
-        np.testing.assert_allclose(observed, expected, rtol=2e-12, atol=1e-30)
+        np.testing.assert_allclose(
+            observed, expected, rtol=2e-12, atol=1e-30, err_msg=algorithm_mode
+        )
     weights = state.cpu_p.population / state.cpu_p.volume[:, None]
     for source, material in state.pairs:
         before = np.sum(state.cpu_p.masses[..., material] * weights, axis=1)

@@ -2,11 +2,48 @@
 
 import json
 import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 from scripts import check_install_profiles as profiles
+
+
+def test_extended_install_lifetime(monkeypatch, tmp_path):
+    """Retain comparison data but only one disposable environment at a time."""
+    wheel = tmp_path / "candidate.whl"
+    wheel.touch()
+    scenarios = []
+    workspaces = []
+
+    def check(work, candidate, steps):
+        assert candidate == wheel
+        assert not any(old.exists() for old in workspaces)
+        comparison = work.parent / "comparison"
+        if not scenarios:
+            comparison.mkdir()
+        assert comparison.is_dir()
+        (work / "env").mkdir()
+        workspaces.append(work)
+        scenarios.append(steps)
+
+    monkeypatch.setattr(sys, "argv", ["check", str(wheel), "--extended"])
+    monkeypatch.setattr(profiles, "check_install", check)
+    profiles.main()
+    assert scenarios == [
+        ("gpu",),
+        ("core", "gpu"),
+        ("standard", "standard,thermo"),
+        ("standard,gpu",),
+        ("full",),
+        ("full,gpu",),
+        ("thermo",),
+        ("extra",),
+        ("all",),
+        ("previous", "standard,gpu"),
+    ]
+    assert not workspaces[-1].parent.exists()
 
 
 @pytest.mark.parametrize(

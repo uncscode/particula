@@ -46,7 +46,7 @@ _CASE_CANDIDATE_IDS = [
 
 @dataclass(frozen=True)
 class _CandidateStudyResult:
-    """Cached reconstruction metrics for one study case and candidate."""
+    """Reconstruction metrics for one study case and candidate."""
 
     case: _MassPrecisionCase
     candidate_id: str
@@ -63,7 +63,7 @@ class _CandidateStudyResult:
 
 @dataclass(frozen=True)
 class _MassTransferReferenceResult:
-    """Cached CPU-reference mass-transfer comparison for one candidate."""
+    """CPU-reference mass-transfer comparison for one candidate."""
 
     case: _MassPrecisionCase
     candidate_id: str
@@ -82,13 +82,6 @@ class _ClampMetrics:
     clamp_delta: np.ndarray
     clamp_frequency: int
     aggregate_clamp_delta: np.ndarray
-
-
-_candidate_result_cache: dict[tuple[str, str], _CandidateStudyResult] = {}
-_mass_transfer_reference_cache: dict[
-    tuple[str, str],
-    _MassTransferReferenceResult,
-] = {}
 
 
 def _assert_projected_schema(
@@ -215,9 +208,9 @@ def _build_mixed_scale_case() -> _MassPrecisionCase:
 def _build_candidate_study_result(
     case: _MassPrecisionCase,
     candidate_id: str,
+    candidate: dict[str, Any],
 ) -> _CandidateStudyResult:
-    """Build cached reconstruction metrics for one case-candidate pair."""
-    candidate = _project_candidate(case, candidate_id)
+    """Build reconstruction metrics for one projection."""
     reconstructed_masses = candidate["reconstructed_masses"]
     baseline_radii = _reconstruct_radii(case.masses, case.density_kg_m3)
     reconstructed_radii = _reconstruct_radii(
@@ -259,7 +252,7 @@ def _build_mass_transfer_reference_result(
     candidate_id: str,
     candidate: dict[str, Any] | None = None,
 ) -> _MassTransferReferenceResult:
-    """Build cached CPU-reference mass-transfer deltas for one candidate."""
+    """Build CPU-reference mass-transfer deltas for one candidate."""
     if candidate is None:
         candidate = _project_candidate(case, candidate_id)
     candidate_projected = candidate["projected"]
@@ -372,31 +365,13 @@ def _get_mixed_scale_case() -> _MassPrecisionCase:
     return _build_mixed_scale_case()
 
 
-def _get_candidate_result(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> _CandidateStudyResult:
-    """Return cached candidate reconstruction metrics."""
-    cache_key = (case.case_name, candidate_id)
-    if cache_key not in _candidate_result_cache:
-        _candidate_result_cache[cache_key] = _build_candidate_study_result(
-            case,
-            candidate_id,
-        )
-    return _candidate_result_cache[cache_key]
-
-
-def _get_mass_transfer_reference_result(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> _MassTransferReferenceResult:
-    """Return cached CPU-reference mass-transfer comparison metrics."""
-    cache_key = (case.case_name, candidate_id)
-    if cache_key not in _mass_transfer_reference_cache:
-        _mass_transfer_reference_cache[cache_key] = (
-            _build_mass_transfer_reference_result(case, candidate_id)
-        )
-    return _mass_transfer_reference_cache[cache_key]
+@lru_cache(maxsize=len(_SUPPORTED_CANDIDATES))
+def _mixed_scale_result(candidate_id: str) -> _CandidateStudyResult:
+    """Share just the mixed-scale projections with the clamp checks."""
+    case = _get_mixed_scale_case()
+    return _build_candidate_study_result(
+        case, candidate_id, _project_candidate(case, candidate_id)
+    )
 
 
 @pytest.mark.parametrize(
@@ -404,12 +379,24 @@ def _get_mass_transfer_reference_result(
     _CASE_CANDIDATE_PARAMS,
     ids=_CASE_CANDIDATE_IDS,
 )
-def test_candidate_reconstructed_masses_match_fp64_baseline(
+def test_candidate_precision(
     case: _MassPrecisionCase,
     candidate_id: str,
 ) -> None:
-    """Each candidate reconstructs masses close to the baseline."""
-    result = _get_candidate_result(case, candidate_id)
+    """Compare reconstruction and transfer for the same projected particles."""
+    candidate = _project_candidate(case, candidate_id)
+    _assert_reconstruction(
+        _build_candidate_study_result(case, candidate_id, candidate)
+    )
+    _assert_transfer(
+        _build_mass_transfer_reference_result(case, candidate_id, candidate)
+    )
+
+
+def _assert_reconstruction(result: _CandidateStudyResult) -> None:
+    """Check the schema, per-particle values and species totals separately."""
+    case, candidate_id = result.case, result.candidate_id
+    _assert_projected_schema(result.projected, case, candidate_id)
 
     npt.assert_allclose(
         result.reconstructed_masses,
@@ -422,19 +409,6 @@ def test_candidate_reconstructed_masses_match_fp64_baseline(
         ),
     )
 
-
-@pytest.mark.parametrize(
-    ("case", "candidate_id"),
-    _CASE_CANDIDATE_PARAMS,
-    ids=_CASE_CANDIDATE_IDS,
-)
-def test_candidate_reconstructed_radii_match_fp64_baseline(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> None:
-    """Each candidate reconstructs radii close to the baseline."""
-    result = _get_candidate_result(case, candidate_id)
-
     npt.assert_allclose(
         result.reconstructed_radii,
         result.baseline_radii,
@@ -446,34 +420,6 @@ def test_candidate_reconstructed_radii_match_fp64_baseline(
         ),
     )
 
-
-@pytest.mark.parametrize(
-    ("case", "candidate_id"),
-    _CASE_CANDIDATE_PARAMS,
-    ids=_CASE_CANDIDATE_IDS,
-)
-def test_candidate_projected_payload_matches_documented_schema(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> None:
-    """Each candidate exposes the documented projected payload schema."""
-    result = _get_candidate_result(case, candidate_id)
-
-    _assert_projected_schema(result.projected, case, candidate_id)
-
-
-@pytest.mark.parametrize(
-    ("case", "candidate_id"),
-    _CASE_CANDIDATE_PARAMS,
-    ids=_CASE_CANDIDATE_IDS,
-)
-def test_candidate_absolute_and_relative_mass_error_metrics_are_bounded(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> None:
-    """Pure reconstruction error metrics stay within documented bounds."""
-    result = _get_candidate_result(case, candidate_id)
-
     assert np.max(result.relative_mass_error) <= _MASS_RTOL, (
         "pure reconstruction error exceeded relative mass threshold for "
         f"case={case.case_name}, candidate={candidate_id}"
@@ -482,17 +428,9 @@ def test_candidate_absolute_and_relative_mass_error_metrics_are_bounded(
     assert result.aggregate_mass_delta.shape == case.density_kg_m3.shape
 
 
-@pytest.mark.parametrize(
-    ("case", "candidate_id"),
-    _CASE_CANDIDATE_PARAMS,
-    ids=_CASE_CANDIDATE_IDS,
-)
-def test_cpu_reference_mass_transfer_error_is_bounded_by_case_and_candidate(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> None:
-    """CPU-reference mass-transfer error remains bounded per case."""
-    result = _get_mass_transfer_reference_result(case, candidate_id)
+def _assert_transfer(result: _MassTransferReferenceResult) -> None:
+    """Check per-particle transfer and aggregate species errors separately."""
+    case, candidate_id = result.case, result.candidate_id
 
     npt.assert_allclose(
         result.candidate_mass_transfer,
@@ -506,18 +444,6 @@ def test_cpu_reference_mass_transfer_error_is_bounded_by_case_and_candidate(
     )
     assert result.aggregate_species_delta.shape == case.density_kg_m3.shape
 
-
-@pytest.mark.parametrize(
-    ("case", "candidate_id"),
-    _CASE_CANDIDATE_PARAMS,
-    ids=_CASE_CANDIDATE_IDS,
-)
-def test_cpu_reference_mass_transfer_delta_metrics_remain_visible_and_bounded(
-    case: _MassPrecisionCase,
-    candidate_id: str,
-) -> None:
-    """Per-particle and aggregate CPU-reference deltas stay explicit."""
-    result = _get_mass_transfer_reference_result(case, candidate_id)
     per_particle_atol = (
         np.max(np.abs(result.baseline_mass_transfer)) * _MASS_RTOL + _MASS_ATOL
     )
@@ -557,7 +483,7 @@ def test_mixed_scale_smallest_particle_mass_error_is_bounded(
     candidate_id: str,
 ) -> None:
     """Smallest-particle in mixed box keeps bounded mass error."""
-    result = _get_candidate_result(_get_mixed_scale_case(), candidate_id)
+    result = _mixed_scale_result(candidate_id)
     smallest_particle_error = result.relative_mass_error[:, 0, :]
 
     assert np.max(smallest_particle_error) <= _MIXED_SCALE_MASS_RTOL, (
@@ -575,7 +501,7 @@ def test_mixed_scale_aggregate_mass_error_is_bounded_separately(
 ) -> None:
     """Whole-array mixed-scale totals stay bounded apart from smallest slices."""
     mixed_scale_case = _get_mixed_scale_case()
-    result = _get_candidate_result(mixed_scale_case, candidate_id)
+    result = _mixed_scale_result(candidate_id)
     baseline_species_total = np.asarray(
         np.sum(
             mixed_scale_case.masses,
@@ -606,7 +532,7 @@ def test_mixed_scale_smallest_particle_radius_error_is_bounded(
     candidate_id: str,
 ) -> None:
     """Smallest-particle in mixed box keeps bounded radius error."""
-    result = _get_candidate_result(_get_mixed_scale_case(), candidate_id)
+    result = _mixed_scale_result(candidate_id)
     smallest_particle_error = result.relative_radius_error[:, 0]
 
     assert np.max(smallest_particle_error) <= _MIXED_SCALE_RADIUS_RTOL, (
@@ -660,6 +586,7 @@ def test_total_mass_fraction_candidate_handles_zero_total_mass_without_warnings(
         result = _build_candidate_study_result(
             zero_mass_case,
             "fp32_total_mass_fp32_mass_fraction",
+            candidate,
         )
 
     assert not caught, "zero-total-mass handling emitted an unexpected warning"
@@ -760,7 +687,7 @@ def test_clamp_accounting_distinguishes_raw_transfer_from_clamp_delta(
 ) -> None:
     """Clamp metrics separate raw transfer error from clamp-induced change."""
     baseline_case = _get_mixed_scale_case()
-    candidate_result = _get_candidate_result(baseline_case, candidate_id)
+    candidate_result = _mixed_scale_result(candidate_id)
     scale = np.array(
         [[1.4, 0.25, 1.2], [0.9, 1.3, 0.2]],
         dtype=np.float64,

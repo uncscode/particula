@@ -233,7 +233,7 @@ def test_cli_failure_and_evidence(tmp_path, use_failed_recipe):
     ],
 )
 def test_cli_policy_keeps_parity_distinct_from_advisory_success(
-    tmp_path, monkeypatch, allow_drift, case
+    tmp_path, monkeypatch, checker, capsys, allow_drift, case
 ):
     """Only valid drift may pass advisory checks; invalid evidence never does."""
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
@@ -261,9 +261,11 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
     if case != "missing":
         external.write_text(recipe)
     artifacts = tmp_path / "evidence"
-    result = subprocess.run(  # noqa: S603 - fixed repository CLI
+    # The workflow and exit-code tests exercise the executable separately.
+    monkeypatch.setattr(
+        sys,
+        "argv",
         [
-            sys.executable,
             str(SCRIPT),
             "--mirror",
             str(mirror),
@@ -273,14 +275,13 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
             str(artifacts),
             *(["--allow-drift"] if allow_drift else []),
         ],
-        capture_output=True,
-        text=True,
-        check=False,
     )
+    exit_code = checker.main()
+    output = capsys.readouterr()
     matching = case == "matching"
     drift = case in {"old_recipe", "legacy"}
     accepted = matching or (drift and allow_drift)
-    assert result.returncode == (0 if accepted else 1), result.stderr
+    assert exit_code == (0 if accepted else 1), output.err
     report = json.loads((artifacts / "contract.json").read_text())
     assert report["passed"] is matching
     assert report["check_passed"] is accepted
@@ -292,7 +293,7 @@ def test_cli_policy_keeps_parity_distinct_from_advisory_success(
     if case == "old_recipe":
         expected_differences.update(("requirements.run", "test.requires"))
     assert set(report["differences"]) == expected_differences
-    assert ("::warning::" in result.stdout) is (drift and allow_drift)
+    assert ("::warning::" in output.out) is (drift and allow_drift)
     if external.exists():
         assert (
             artifacts / "external-meta.yaml"

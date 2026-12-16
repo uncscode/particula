@@ -35,7 +35,9 @@ def _install_cli(tmp_path, monkeypatch):
     """Keep the selected interpreter out of the kernel's short shebang."""
     script = tmp_path / "fake_colab.py"
     script.write_bytes((FIXTURES / script.name).read_bytes())
-    command = shlex.join([sys.executable, str(script)])
+    # The CLI double uses only the standard library. Avoid loading site
+    # packages on every poll. The supervisor still uses its own environment.
+    command = shlex.join([sys.executable, "-I", "-S", str(script)])
     cli = tmp_path / "colab"
     cli.write_text(f'#!/bin/sh\nexec {command} "$@"\n')
     cli.chmod(0o700)
