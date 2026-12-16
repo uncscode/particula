@@ -5391,6 +5391,30 @@
       }
     },
     {
+      "source": "docs/studies/validation/coagulation/native-sampling/super-droplet-refinement-protocol.md",
+      "title": "Fixed-step super-droplet protocol",
+      "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/validation/coagulation/native-sampling/super-droplet-refinement.md",
+      "title": "Fixed steps for super-droplet coagulation",
+      "topic": "verification-scientific",
+      "also": [],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "super-droplet-fixed-steps",
+        "runs": [],
+        "companions": [
+          "docs/studies/validation/coagulation/native-sampling/super-droplet-refinement-protocol.md"
+        ],
+        "relations": []
+      }
+    },
+    {
       "source": "docs/studies/validation/coagulation/native-sampling/convergence.md",
       "title": "Coagulation convergence against a Gillespie reference",
       "topic": "verification-scientific",
