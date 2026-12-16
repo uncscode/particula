@@ -706,7 +706,7 @@ def test_runner_diagnostics(command, bundle, monkeypatch, reason, exit_code):
     def outcome(token, mode, *args, **kwargs):
         if mode == "probe":
             return invoke(token, mode, *args, **kwargs)
-        kwargs["release"]()
+        kwargs["release"](lambda: None)
         raise isolation.RunnerError(reason, exit_code)
 
     monkeypatch.setattr(isolation, "invoke", outcome)
@@ -718,3 +718,36 @@ def test_runner_diagnostics(command, bundle, monkeypatch, reason, exit_code):
     assert call(command, "logs", **ref, limit=128)["text"] == (
         f"CPU attempt failed. Exit {exit_code}. {reason}"
     )
+
+
+def test_release_rechecks_before_commit(command, bundle, monkeypatch):
+    """Late expiry or launcher exit must roll back the real running transition."""
+    from types import SimpleNamespace
+
+    (run,) = call(command, "submit", **stage(command, bundle))["runs"]
+    profile = isolation.qualify()
+    with storage.connect(command.database) as db:
+        row = _queue.claim(db, scheduler._POOL)
+        snapshot = scheduler._prepare(db, command, row, profile)
+        for code, error in ((None, "timeout"), (23, "unavailable")):
+            child = SimpleNamespace(poll=lambda status=code: status)
+
+            def check(launcher=child):
+                assert db.in_transaction
+                assert (
+                    db.execute("SELECT state FROM jobs").fetchone()[0]
+                    == "running"
+                )
+                isolation._check_grant(launcher, 10)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(
+                    isolation, "time", SimpleNamespace(monotonic=lambda: 10.1)
+                )
+                with pytest.raises(ComputeError) as caught:
+                    scheduler._release(
+                        db, command, row, profile, snapshot, check
+                    )
+            assert caught.value.code == error
+            status = call(command, "status", **_ref(run))
+            assert status["state"] == "claimed" and status["device"] is None

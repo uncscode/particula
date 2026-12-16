@@ -204,6 +204,32 @@ class RunnerError(ComputeError):
         self.exit_status = exit_status
 
 
+def _check_grant(child, deadline):
+    # A buffered readiness byte can outlive the launcher. Never classify
+    # a known setup exit as a timeout or cancellation.
+    status = child.poll()
+    if status is not None:
+        raise RunnerError("unavailable", status)
+    require(time.monotonic() < deadline, "Wall time exceeded", "timeout")
+
+
+def _grant(child, deadline, release):
+    _check_grant(child, deadline)
+    if release is not None:
+        try:
+            release()
+        except ComputeError as exc:
+            if exc.code == "cancelled":
+                status = child.poll()
+                if status is not None:
+                    raise RunnerError("unavailable", status) from exc
+            raise
+        # Committing the durable transition can itself consume the budget.
+        _check_grant(child, deadline)
+    child.stdin.write(b"G")
+    child.stdin.flush()
+
+
 def _collect(child, deadline, cancel, release):
     # Do not release the runner until it has entered the scope. If a
     # dispatcher disappears before launch, EOF cannot authorize execution.
@@ -225,10 +251,7 @@ def _collect(child, deadline, cancel, release):
                     break
                 if not ready:
                     require(block == b"R", "Runner not ready", "unavailable")
-                    if release is not None:
-                        release()
-                    child.stdin.write(b"G")
-                    child.stdin.flush()
+                    _grant(child, deadline, release)
                     ready = True
                     continue
                 output.extend(block)
@@ -271,10 +294,19 @@ def invoke(
         except (OSError, subprocess.SubprocessError) as exc:
             # No launcher was created, so there is no scope to reconcile.
             raise ComputeError("unavailable", "Isolation unavailable") from exc
+
+        def authorize():
+            release(lambda: _check_grant(child, deadline))
+
         try:
             with child:
                 try:
-                    return _collect(child, deadline, cancel, release)
+                    return _collect(
+                        child,
+                        deadline,
+                        cancel,
+                        authorize if release is not None else None,
+                    )
                 finally:
                     if child.poll() is None:
                         child.kill()

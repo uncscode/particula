@@ -314,7 +314,10 @@ def test_launcher_exit(ready, code, expected):
             source.write(b"R")
     with os.fdopen(read, "rb") as output:
         child = SimpleNamespace(
-            stdin=io.BytesIO(), stdout=output, wait=lambda timeout: code
+            stdin=io.BytesIO(),
+            stdout=output,
+            wait=lambda timeout: code,
+            poll=lambda: code if not ready or child.stdin.getvalue() else None,
         )
         with pytest.raises(isolation.RunnerError) as caught:
             isolation._collect(child, time.monotonic() + 5, lambda: False, None)
@@ -393,3 +396,116 @@ def test_extended_contention_codes(code):
     error = sqlite3.OperationalError("busy")
     error.sqlite_errorcode = code
     assert scheduler.storage.busy(error)
+
+
+@pytest.mark.parametrize(
+    ("event", "cancelled", "expected", "calls"),
+    [
+        ("expired_at_read", False, "timeout", 0),
+        ("expired_in_release", False, "timeout", 1),
+        ("exited_before", False, "unavailable", 0),
+        ("exited_before", True, "unavailable", 0),
+        ("exited_in_release", False, "unavailable", 1),
+        ("exited_in_release", True, "unavailable", 1),
+        ("live", True, "cancelled", 0),
+        ("cancel_in_release", False, "cancelled", 1),
+    ],
+)
+def test_readiness_race(monkeypatch, event, cancelled, expected, calls):
+    """Use a buffered readiness byte and a controlled clock around release."""
+    import io
+    import os
+    from types import SimpleNamespace
+
+    now = 9.8
+    status = 23 if event == "exited_before" else None
+    releases = []
+
+    def read(fd, size):
+        nonlocal now
+        block = os.read(fd, size)
+        if event == "expired_at_read":
+            now = 10.0
+        return block
+
+    def release():
+        nonlocal now, status
+        releases.append(now)
+        if event == "expired_in_release":
+            now = 10.1
+        if event == "exited_in_release":
+            status = 23
+        if cancelled or event == "cancel_in_release":
+            raise ComputeError("cancelled", "Cancellation requested")
+
+    monkeypatch.setattr(
+        isolation, "time", SimpleNamespace(monotonic=lambda: now)
+    )
+    monkeypatch.setattr(isolation, "os", SimpleNamespace(read=read))
+    reader, writer = os.pipe()
+    with os.fdopen(writer, "wb") as source:
+        source.write(b"R")
+    with os.fdopen(reader, "rb") as output:
+        child = SimpleNamespace(
+            stdout=output,
+            stdin=io.BytesIO(),
+            poll=lambda: status,
+            wait=lambda timeout: status,
+        )
+        with pytest.raises(ComputeError) as caught:
+            isolation._collect(
+                child,
+                10,
+                lambda: cancelled and event != "exited_in_release",
+                release,
+            )
+    assert releases == [9.8] * calls
+    assert child.stdin.getvalue() == b""
+    assert caught.value.code == expected
+    if expected == "unavailable":
+        assert caught.value.exit_status == 23
+
+
+def test_after_grant_drains_exited_runner(monkeypatch):
+    """A late stop and deadline cannot erase a released child's final reply."""
+    import io
+    import os
+    from types import SimpleNamespace
+
+    now = 9.8
+    committed = False
+    monkeypatch.setattr(
+        isolation, "time", SimpleNamespace(monotonic=lambda: now)
+    )
+
+    def release():
+        nonlocal committed
+        committed = True
+
+    reader, writer = os.pipe()
+    with (
+        os.fdopen(reader, "rb") as output,
+        os.fdopen(writer, "wb", buffering=0) as source,
+    ):
+        source.write(b"R")
+        child = SimpleNamespace(
+            stdin=io.BytesIO(),
+            stdout=output,
+            poll=lambda: 0 if source.closed else None,
+            wait=lambda timeout: 0,
+        )
+
+        def cancel():
+            nonlocal now
+            if not committed:
+                return False
+            assert child.stdin.getvalue() == b"G"
+            if not source.closed:
+                source.write(b"verified reply")
+                source.close()
+                now = 10.1
+            return True
+
+        assert (
+            isolation._collect(child, 10, cancel, release) == b"verified reply"
+        )

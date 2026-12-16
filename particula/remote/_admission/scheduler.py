@@ -213,7 +213,7 @@ def _prepare(db, command, row, profile):
     return run, job, data, history
 
 
-def _release(db, command, row, profile, snapshot):
+def _release(db, command, row, profile, snapshot, check_grant):
     # Recheck grants, bindings and cancellation when the isolated runner
     # is ready. The first byte of approval follows this durable transition.
     require(profile == isolation.policy(), "Runtime changed", "stale_plan")
@@ -230,6 +230,9 @@ def _release(db, command, row, profile, snapshot):
             (time.time(), row["attempt"], row["supervisor"]),
         )
         require(started.rowcount == 1, "Cancelled", "cancelled")
+        # Roll back running if waiting for the writer or revalidating the
+        # snapshot outlasted the budget or the waiting launcher.
+        check_grant()
 
 
 def _finish(db, row, result, failure, exit_status=None):
@@ -299,7 +302,9 @@ def _perform(db, command, row, profile):
             row["memory_mib"],
             row["walltime_s"],
             cancelled,
-            release=lambda: _release(db, command, row, profile, snapshot),
+            release=lambda check: _release(
+                db, command, row, profile, snapshot, check
+            ),
         )
         exit_status = 0
         files, proof = products.decode(run, response)
