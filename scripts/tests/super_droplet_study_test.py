@@ -490,8 +490,9 @@ def test_pairing_coordinates(phase):
         pairing.coordinates(phase, cell, 32 if phase == "pilot" else 1024)
 
 
-def test_inventory_mismatch(monkeypatch):
+def test_inventory_mismatch(monkeypatch, tmp_path):
     """A change in the initialized arrays stops replay before collisions."""
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(dev, "inventory", lambda _: "0" * 64)
     with pytest.raises(ValueError, match="inventory mismatch for 512"):
         verify_inventories()

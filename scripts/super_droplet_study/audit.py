@@ -9,15 +9,19 @@ import numpy as np
 from scripts.super_droplet_study import development as dev
 from scripts.super_droplet_study import reference as ref
 
+FROZEN_PROTOCOL = (
+    Path(__file__).resolve().parents[2]
+    / "docs/studies/validation/coagulation/native-sampling"
+    / "super-droplet-protocol.md"
+)
+
 
 def verify_inventories():
     """Check the generated binary64 inputs against the frozen protocol."""
-    protocol = Path(
-        "docs/studies/validation/coagulation/native-sampling/"
-        "super-droplet-protocol.md"
-    )
     expected = re.findall(
-        r"^\| (\d+) \| `([0-9a-f]{64})` \|$", protocol.read_text(), re.M
+        r"^\| (\d+) \| `([0-9a-f]{64})` \|$",
+        FROZEN_PROTOCOL.read_text(encoding="utf-8"),
+        re.M,
     )
     if [int(n) for n, _ in expected] != [512, 2048, 4096]:
         raise ValueError("missing frozen inventory hashes")

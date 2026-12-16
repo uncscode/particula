@@ -252,7 +252,7 @@ or repeating trajectories.
 The protocol pins the Particula runtime at
 `83c5b5898062ad429fc71856d9c76a292b0f751b`. That revision predates
 the study scripts. For the study checkout, use the first commit printed
-by `git log --reverse --format=%H -S 'def verify_inventories()' -- scripts/super_droplet_study/audit.py`
+by `git log --reverse --format=%H -S 'FROZEN_PROTOCOL' -- scripts/super_droplet_study/audit.py`
 in a full history containing this report. The replay checks the package
 against the runtime revision, excluding tests.
 
