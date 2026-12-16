@@ -2,6 +2,7 @@
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -118,21 +119,30 @@ def test_retired_target_rejected_before_store_creation(client):
 
 def test_cli_error_protocol(client, script, monkeypatch):
     """Freeze error envelopes from real invocations, including a lost launch."""
-    responses = {}
 
     def reject(code, *args):
         process = _cli(client.root, *args, "--target", "local")
         assert process.returncode == 1 and not process.stderr
         reply = json.loads(process.stdout)
         assert not reply["ok"] and reply["error"]["code"] == code
-        responses[code] = _snapshot(reply)
         return reply
 
-    reject("not_found", "lookup", "--submission-id", "private-001")
     approved = _plan(client, script)
     submit = ("submit", str(script), "--plan-sha256")
-    reject("trust_required", *submit, approved)
-    reject("stale_plan", *submit, "0" * 64, "--trust-script")
+    assert not client.root.exists()
+    # These independent preflight errors must leave the store absent.
+    # Finish every subprocess before simulating the interrupted launch.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        missing = pool.submit(
+            reject, "not_found", "lookup", "--submission-id", "private-001"
+        )
+        untrusted = pool.submit(reject, "trust_required", *submit, approved)
+        stale = reject("stale_plan", *submit, "0" * 64, "--trust-script")
+        responses = {
+            "not_found": _snapshot(missing.result()),
+            "trust_required": _snapshot(untrusted.result()),
+            "stale_plan": _snapshot(stale),
+        }
     assert not client.root.exists()
 
     def interrupt(*args):
@@ -150,7 +160,11 @@ def test_cli_error_protocol(client, script, monkeypatch):
     changed = json.loads(script.read_bytes())
     changed["resources"]["memory_mib"] += 1
     script.write_text(json.dumps(changed))
-    reject("conflict", *submit, _plan(client, script), "--trust-script")
+    conflict = reject(
+        "conflict", *submit, _plan(client, script), "--trust-script"
+    )
+    responses["unknown"] = _snapshot(unknown)
+    responses["conflict"] = _snapshot(conflict)
     assert client.request("runs")["result"]["runs"] == [ref]
     assert responses == json.loads((FIXTURES / "errors.json").read_bytes())
 

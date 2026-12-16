@@ -600,7 +600,8 @@ def test_relocated_archives_smoke(tmp_path):
             assert retry.returncode != 0
             assert "already exists" in retry.stderr
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    # OpenCode has two extracted roots. Start it alongside two single roots.
+    with ThreadPoolExecutor(max_workers=3) as pool:
         list(
-            pool.map(check_host, ("codex", "claude", "opencode", "antigravity"))
+            pool.map(check_host, ("opencode", "codex", "claude", "antigravity"))
         )

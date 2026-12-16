@@ -105,6 +105,7 @@ jobs:
         key: warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-${{ hashFiles('particula/**/*.py', 'docs/**/*.py', 'examples_tests/**/*.py') }}
         restore-keys: |
           warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-
+          warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-
 
     - name: Install coverage measurement
       if: matrix.python-version == '3.14'

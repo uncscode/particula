@@ -217,3 +217,23 @@ def test_validation_preserves_mixed_and_keyword_call_signatures():
         restricted(x=-1, y=2)
     with pytest.raises(TypeError):
         restricted(-1, 2)
+
+
+@pytest.mark.parametrize(
+    "wrap", [float, np.float64, np.asarray, lambda x: np.array([[x]])]
+)
+def test_singleton_double_validation(wrap):
+    """Preserve the original argument, sign errors and finite checks."""
+
+    @validate_inputs({"value": "positive"})
+    def positive(value):
+        return value
+
+    smallest = wrap(np.nextafter(0.0, 1.0))
+    assert positive(smallest) is smallest
+    for value in (-np.inf, -0.0, 0.0):
+        with pytest.raises(ValueError, match="must be positive"):
+            positive(wrap(value))
+    for value in (np.inf, np.nan):
+        with pytest.raises(ValueError, match="must be finite"):
+            positive(wrap(value))

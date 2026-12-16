@@ -35,8 +35,11 @@ def _angular_basis(x):
     n = np.arange(1, int(np.ceil(x + 4.05 * np.cbrt(x) + 2)) + 11)
     mu = np.cos(ANGLES)[None, :]
     order = n[:, None]
-    pi = (order + 1) / 2 * eval_jacobi(order - 1, 1, 1, mu)
-    tau = order * (order + 1) * eval_legendre(order, mu) - mu * pi
+    # The two independent SciPy ufuncs release the GIL on these arrays.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        legendre = pool.submit(eval_legendre, order, mu)
+        pi = (order + 1) / 2 * eval_jacobi(order - 1, 1, 1, mu)
+        tau = order * (order + 1) * legendre.result() - mu * pi
     return n, pi, tau
 
 

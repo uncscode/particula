@@ -14,6 +14,7 @@ Examples:
 """
 
 import inspect
+import math
 from functools import wraps
 
 import numpy as np
@@ -21,7 +22,9 @@ import numpy as np
 
 def _reduce_mask(mask, reduction):
     """A single comparison already determines the reduction of a singleton."""
-    if type(mask) is np.bool_ or (type(mask) is np.ndarray and mask.size == 1):
+    if type(mask) is bool or type(mask) is np.bool_:
+        return bool(mask)
+    if type(mask) is np.ndarray and mask.size == 1:
         return bool(mask)
     if type(mask) is np.ndarray:
         return mask.any() if reduction is np.any else mask.all()
@@ -108,8 +111,22 @@ def validate_finite(value, name):
     Raises:
         ValueError: If any element is inf or NaN.
     """
-    if not _reduce_mask(np.isfinite(value), np.all):
+    if type(value) is float:
+        finite = math.isfinite(value)
+    else:
+        finite = _reduce_mask(np.isfinite(value), np.all)
+    if not finite:
         raise ValueError(f"Argument '{name}' must be finite (no inf or NaN).")
+
+
+def _validation_value(value):
+    """Check singleton doubles without allocating array comparison masks."""
+    if type(value) is float:
+        return value
+    array = np.asarray(value)
+    if array.size == 1 and array.dtype == np.float64:
+        return array.item()
+    return array
 
 
 def validate_inputs(dict_args):  # noqa: C901
@@ -176,7 +193,7 @@ def validate_inputs(dict_args):  # noqa: C901
                     )
                 if arguments[name] is None:
                     continue
-                value = np.asarray(arguments[name])
+                value = _validation_value(arguments[name])
                 if comp == "positive":
                     validate_positive(value, name)
                     validate_finite(value, name)

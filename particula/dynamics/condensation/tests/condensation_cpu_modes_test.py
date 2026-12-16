@@ -1041,3 +1041,40 @@ def test_zero_volume_trial_uses_clamped_radius_derivative():
         solve, matvec = owner.problem.linear_solver(0, values, 1e-3, 0.5)
         rhs = np.ones_like(values)
         np.testing.assert_allclose(matvec(solve(rhs)), rhs)
+
+
+@pytest.mark.parametrize(
+    "field, value, message",
+    [
+        ("kappa", [0.0, -0.1], "nonnegative"),
+        ("kappa", [np.nan], "finite"),
+        ("density", [1000.0, 0.0], "positive"),
+        ("molar_mass", [0.018, 0.14, 0.20], "length 2"),
+        ("water_index", 2, "out of range"),
+    ],
+)
+def test_invalid_kappa_plan_preserves_multibox_inventory(field, value, message):
+    """Reject malformed material properties before transferring any vapor."""
+    state, strategy = _multivapor_fixture(
+        boxes=4, slots=4, n_mat=2, n_vol=1, activity_kind="kappa"
+    )
+    setattr(
+        strategy.activity_strategy,
+        field,
+        np.asarray(value) if isinstance(value, list) else value,
+    )
+    before = detached(state)
+    process = par.dynamics.MassCondensation(
+        strategy, algorithm_mode="optimized"
+    )
+    with pytest.raises(ValueError, match=message):
+        process.execute(state, 1e-4)
+    np.testing.assert_array_equal(
+        state.particles.masses, before.particles.masses
+    )
+    np.testing.assert_array_equal(
+        state.particles.population, before.particles.population
+    )
+    np.testing.assert_array_equal(
+        state.gas.concentration, before.gas.concentration
+    )
