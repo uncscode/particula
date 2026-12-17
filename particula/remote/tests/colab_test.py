@@ -345,24 +345,63 @@ def test_recipe(client, recipe, provider):
 
 
 @pytest.mark.parametrize(
-    "failure",
-    ["runner_failed", pytest.param("timeout", marks=pytest.mark.slow)],
+    "scenario,exit_status,walltime_s",
+    [
+        pytest.param("runner_failed", 17, 2, id="runner_failed"),
+        pytest.param("missing_logs", 7, 60, id="missing_logs"),
+        pytest.param("timeout", 124, 2, id="timeout", marks=pytest.mark.slow),
+    ],
 )
-def test_study_failure(client, script, provider, failure):
-    """A foreground error or timeout has a separate completion record."""
+def test_study_failure(
+    client, script, provider, monkeypatch, scenario, exit_status, walltime_s
+):
+    """Keep study failure and cleanup independent of private log delivery."""
+    if scenario == "missing_logs":
+        monkeypatch.setenv("SCENARIO", "missing_logs")
     entry = script.parent / "files/scale.py"
     entry.write_text(
-        "raise SystemExit(17)"
-        if failure == "runner_failed"
-        else "import time\ntime.sleep(30)"
+        "import time\ntime.sleep(30)"
+        if scenario == "timeout"
+        else (
+            "import sys\nprint('a'*10000+'private-output')\n"
+            "print('private-error',file=sys.stderr)\n"
+            f"raise SystemExit({exit_status})"
+        )
     )
     job = json.loads(script.read_bytes())
-    job["resources"]["walltime_s"] = 2
+    job["resources"]["walltime_s"] = walltime_s
     _edit(script, entry_point=spec(entry, "python"), resources=job["resources"])
     reply = _submit(client, script, provider)
-    assert reply["error"]["code"] == failure, reply
-    assert reply["result"]["state"] == "failed"
-    assert reply["result"]["cleanup"] == "released"
+    status = reply["result"]
+    expected = "timeout" if scenario == "timeout" else "runner_failed"
+    assert reply["error"]["code"] == expected, reply
+    assert status["exit_status"] == exit_status
+    assert status["state"] == "failed" and status["cleanup"] == "released"
+    assert "private-output" not in str(reply) and "private-error" not in str(
+        reply
+    )
+    attempt = (
+        client.root
+        / "colab"
+        / status["run_id"]
+        / "attempts"
+        / status["attempt"]
+    )
+    path = attempt / "diagnostics.json"
+    if scenario == "missing_logs":
+        assert status["diagnostics"] == "unavailable"
+        assert not path.exists()
+        return
+
+    assert status["diagnostics"] == "saved"
+    assert path.stat().st_mode & 0o777 == 0o600
+    logs = json.loads(path.read_bytes())
+    if scenario == "timeout":
+        assert logs["stdout"] == logs["stderr"] == ""
+    else:
+        # The final newline occupies one byte of the raw 8 KiB tail.
+        assert logs["stdout"] == ("a" * 10000 + "private-output\n")[-8192:-1]
+        assert logs["stderr"] == "private-error"
 
 
 def test_cli_fixtures(client, provider, script, monkeypatch, capsys):
@@ -627,39 +666,6 @@ def test_readback_damage(client, script, provider, monkeypatch, release_error):
     )
     assert len(_events(provider, "new")) == 1
     assert _events(provider, "stop") == ["stop -s original"]
-
-
-@pytest.mark.parametrize("missing", [True, False])
-def test_private_diagnostics(client, script, provider, monkeypatch, missing):
-    """Keep the last bytes of each stream private even on failed studies."""
-    if missing:
-        monkeypatch.setenv("SCENARIO", "missing_logs")
-    source = script.parent / "files/scale.py"
-    source.write_text(
-        "import sys\nprint('a'*10000+'private-output')\n"
-        "print('private-error',file=sys.stderr)\nraise SystemExit(7)"
-    )
-    _edit(script, entry_point=spec(source, "python"))
-    reply = _submit(client, script, provider)
-    status = reply["result"]
-    assert status["cleanup"] == "released" and status["state"] == "failed"
-    assert "private-output" not in str(reply) and "private-error" not in str(
-        reply
-    )
-    assert status["diagnostics"] == ("unavailable" if missing else "saved")
-    if not missing:
-        attempt = (
-            client.root
-            / "colab"
-            / status["run_id"]
-            / "attempts"
-            / status["attempt"]
-        )
-        logs = json.loads((attempt / "diagnostics.json").read_bytes())
-        assert len(logs["stdout"]) <= 8192 and logs["stdout"].endswith(
-            "private-output"
-        )
-        assert logs["stderr"] == "private-error"
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux Colab probe")
@@ -2383,6 +2389,7 @@ def test_worker_tail_limits(tmp_path):
         plan_sha256="b" * 64,
     )
     path = tmp_path / "diagnostics.json"
+    assert _tail(BytesIO(b"")) == ""
     split = _tail(BytesIO(("€" + "a" * 8191).encode("utf-8")))
     redacted = _tail(BytesIO(b"://\n" * 2048))
     trailing = _tail(BytesIO(b"://\n" * 2047 + b"\n" * 4))
