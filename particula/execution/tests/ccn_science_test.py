@@ -22,6 +22,8 @@ _NUMBER = "equilibrium_ccn_number_concentration"
 @pytest.fixture(params=["cpu", "cuda:0"])
 def device(request):
     """Exercise the resident implementation on each available backend."""
+    if request.param == "numpy":
+        return request.param
     wp = pytest.importorskip("warp")
     if request.param != "cpu" and not cuda_available(wp):
         pytest.skip("CUDA unavailable")
@@ -30,6 +32,12 @@ def device(request):
 
 def _sample(state, device, config):
     process = Dilution(DilutionStrategy(0.2))
+    if device == "numpy":
+        observer = CCNObserver(
+            CPUSimulation(state, process, time_step=1.0), config
+        )
+        observer.record()
+        return observer.latest()
     with process.prepare(state, device=device, time_step=1.0) as owner:
         observer = CCNObserver(owner, config)
         observer.record()
@@ -44,18 +52,13 @@ def test_fixed_observer_grid_keeps_box_lengths_and_setting_order():
     0.02, 0.01 and 0.025 divide each box's A independently. Only the
     99 nm cutoff splits the 98, 100 and 102 nm seeds.
     """
-    owner = CPUSimulation(
-        seed_boxes("discrete"), Dilution(DilutionStrategy(0.2)), time_step=1.0
-    )
     config = CCNConfig(
         saturation_ratios=tuple(np.exp([0.02, 0.01, 0.025])),
         kappa=0.0,
         water_index=0,
         kelvin_diameter=(1.98e-9, 2.2e-9),
     )
-    observer = CCNObserver(owner, config)
-    observer.record()
-    row = observer.latest()
+    row = _sample(seed_boxes("discrete"), "numpy", config)
     assert_allclose(
         row["critical_dry_diameter"],
         1e-9 * np.array([[99, 198, 79.2], [110, 220, 88]]),
@@ -63,6 +66,41 @@ def test_fixed_observer_grid_keeps_box_lengths_and_setting_order():
         atol=0,
     )
     assert_array_equal(row[_NUMBER], [[9, 0, 10.5], [0, 0, 218]])
+
+
+@pytest.mark.parametrize(
+    "device",
+    [
+        "numpy",
+        pytest.param("cpu", marks=pytest.mark.warp),
+        pytest.param("cuda:0", marks=pytest.mark.warp),
+    ],
+    indirect=True,
+)
+def test_common_kappa_is_local_to_each_box(device):
+    """Distinguish synthetic insoluble and soluble boxes at fixed A.
+
+    Petters and Kreidenweis (2007), Eq. 6,
+    https://doi.org/10.5194/acp-7-1961-2007. For κ=1 and dry volume
+    fraction q=0.001 at the peak, stationarity gives A/D=3q/(1-q).
+    Hence the dry cutoff is D/10=33.3A, below all three dry sizes.
+    For κ=0, A/ln(S) exceeds all three. Allow rounding of S near unity.
+    """
+    ratio = 0.999 * np.exp(3 / 999)
+    config = CCNConfig(
+        saturation_ratios=(ratio,),
+        kappa=(0.0, 1.0),
+        water_index=0,
+        kelvin_diameter=2.1e-9,
+    )
+    row = _sample(seed_boxes("discrete"), device, config)
+    assert_allclose(
+        row["critical_dry_diameter"],
+        [[2.1e-9 / np.log(ratio)], [69.93e-9]],
+        rtol=3e-13,
+        atol=0,
+    )
+    assert_array_equal(row[_NUMBER], [[0], [218]])
 
 
 @pytest.mark.warp
@@ -175,15 +213,14 @@ def test_count_includes_ties_with_fractional_weights(device):
 
     Petters and Kreidenweis (2007), Eq. 6, κ=0,
     https://doi.org/10.5194/acp-7-1961-2007. At A/ln(S)=100 nm,
-    the nominal 100 nm tie and the 102 nm seed qualify. In box two,
-    shift the tie down by 16 float64 epsilons, halfway inside the
-    observer's 32-epsilon rounding allowance. The first seed in each
-    box is 1e-10 below threshold, well outside that allowance.
+    the 100 nm tie and the 102 nm seed qualify. Split a sphere of
+    diameter A/ln(S) equally by dry volume. A second seed smaller
+    by 1e-10 relative lies well beyond cube-root rounding error.
     """
     state = seed_boxes("discrete")
     p = state.particles
+    p.masses[:, 1, 1:] = np.pi / 12 * (100e-9) ** 3 * p.density[1:]
     p.masses[:, 0, 1:] = p.masses[:, 1, 1:] * (1 - 1e-10) ** 3
-    p.masses[1, 1, 1:] *= (1 - 16 * np.finfo(float).eps) ** 3
     p.population[:, :3] = [[100.0, 0.25, 1.5], [200.0, 2.5, 0.75]]
     config = CCNConfig(
         saturation_ratios=(1.02,),

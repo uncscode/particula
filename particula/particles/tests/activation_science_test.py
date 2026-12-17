@@ -93,33 +93,35 @@ def test_kelvin_product_balances_capillary_work():
 
 
 def test_equal_dry_sizes_straddle_the_composition_barrier():
-    """Separate soluble and insoluble synthetic seeds of identical dry size.
+    """Separate mixed and insoluble synthetic seeds of identical dry size.
 
     Petters and Kreidenweis (2007), Eqs. 6–7,
     https://doi.org/10.5194/acp-7-1961-2007. For κ=1 write q=(Dd/D)^3.
     Setting d ln(S)/dD to zero gives A/D = 3q/(1-q). At q=0.001 and
     A=2.1 nm this gives D=699.3 nm and Dd=69.93 nm. For κ=0 the barrier
-    is at Dd=A/ln(S). Only the soluble seed exceeds its own threshold.
+    is at Dd=A/ln(S). Both diameters scale with A. Only the middle
+    seed activates, with κ=1 from 80% soluble dry volume at κ=1.25.
+    Its soluble mass fraction would instead be 16/19.
     """
     state = seed_boxes("discrete")
     p = state.particles
     dry = np.pi / 6 * (100e-9) ** 3
-    p.masses[:, :3, 1:] = dry * p.density[1:] * [[1, 0], [0, 1], [1, 0]]
+    p.masses[:, :3, 1:] = dry * p.density[1:] * [[1, 0], [0.2, 0.8], [1, 0]]
     ratio = 0.999 * np.exp(3 / 999)
     result = evaluate_ccn(
         state,
         CCNConfig(
             saturation_ratios=(ratio,),
             water_index=0,
-            kelvin_diameter=2.1e-9,
-            material_kappa=(0.0, 0.0, 1.0),
+            kelvin_diameter=(2.1e-9, 2.4e-9),
+            material_kappa=(0.0, 0.0, 1.25),
         ),
     )
-    insoluble = 2.1e-9 / np.log(ratio)
+    first, second = np.array([2.1e-9, 2.4e-9]) / np.log(ratio)
     # Allow amplification of rounding in S through the small ln(S).
     assert_allclose(
         result.critical_dry_diameter[:, :3, 0],
-        [[insoluble, 69.93e-9, insoluble]] * 2,
+        [[first, 69.93e-9, first], [second, 79.92e-9, second]],
         rtol=3e-13,
         atol=0,
     )
