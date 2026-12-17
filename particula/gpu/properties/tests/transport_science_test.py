@@ -186,9 +186,9 @@ def test_transition_resistance_tracks_accommodation(device):
     """Separate gas transport and interfacial resistance for synthetic vapor.
 
     Shiraiwa and Pöschl (2021), Eq. (2), https://doi.org/10.5194/acp-21-1565-2021
-    Inverse Fuchs-Sutugin correction at Kn = 1 and alpha = 1 is
-    3.033/1.5. Lowering alpha from 1 to 1/4 adds (4/3) Kn (4 - 1)
-    to the inverse correction at any fixed Kn.
+    At unit accommodation the inverse Fuchs-Sutugin correction is
+    3.033/1.5 at Kn = 1 and 1.13325/0.9375 at Kn = 1/4. Lowering
+    alpha from 1 to 1/4 adds (4/3) Kn (4 - 1) at each fixed Kn.
     """
     beta = _evaluate(
         device,
@@ -197,7 +197,9 @@ def test_transition_resistance_tracks_accommodation(device):
         [1, 0.25, 1, 0.25],
     )
     resistance = 1 / beta
-    np.testing.assert_allclose(resistance[0], 3.033 / 1.5, rtol=_RTOL, atol=0)
+    np.testing.assert_allclose(
+        resistance[::2], [2.022, 1.2088], rtol=_RTOL, atol=0
+    )
     np.testing.assert_allclose(
         resistance[1::2] - resistance[::2], [4, 1], rtol=_RTOL, atol=0
     )
