@@ -16,19 +16,20 @@
 # %% [markdown]
 # # A compact PDF coagulation calculation
 #
-# How do you connect a stored size distribution to a physical collision process?
-# This small example isolates the construction and execution choices for Brownian
-# coagulation. Its 200 s horizon is intended to make the workflow easy to inspect;
-# a subtle before/after difference is not evidence that coagulation is absent.
+# Brownian coagulation lowers the number concentration by about 73,700
+# particles per m³ in 200 s. To see that small loss, integrate the radius
+# density in metres, even though the plot uses a logarithmic axis.
 #
 # Read [distribution measures](../../../../tutorials/building-an-aerosol/particles/aerosol_distributions.py)
 # to connect these concentrations with measurements. The companion
 # [alternative representation](coagulation_basic_1_pmf.py) uses different initial parameters,
 # so the two pages are not a controlled solver comparison.
+#
+# Run this CPU example with Particula and Matplotlib. From a checkout,
+# install both with `python -m pip install -e ".[plot]"` in your active
+# environment. The imports below also load the Particula plotting style.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
 import matplotlib.pyplot as plt
 import numpy as np
 import particula as par
@@ -129,10 +130,11 @@ pdf_after = aerosol_pdf_after.particles.slot_concentration_density[0].copy()
 # %% [markdown]
 # ## Read a small change in the correct units
 #
-# The overlay compares number per volume per metre of radius (m⁻⁴). Nearly overlapping curves
-# can hide small changes in total number or mass; peak height alone is not either
-# quantity. For an abundance diagnostic, integrate over radius. To assess material,
-# weight by single-particle mass before applying the same operation.
+# Integrate the difference with
+# `np.trapezoid(pdf_before - pdf_after, x=radii)`. The result is about
+# 73,671 m⁻³, or 0.00921% of the initial 8 × 10⁸ m⁻³. The unequal spacing
+# matters. Summing the heights gives a quantity in m⁻⁴, and integrating
+# against the logarithm of radius would require changing the density too.
 
 # %%
 fig, ax = plotting.subplots(size="wide")
@@ -150,16 +152,11 @@ plt.show()
 # %% [markdown]
 # ## Make the next comparison controlled
 #
-# This example supplies a runnable collision calculation and a visual comparison,
-# not a convergence result. The [compact PMF/PDF comparison](coagulation_basic_3_compared.py)
-# holds initial physical inputs fixed and converts measures before plotting.
+# The peak also depends on how you express the distribution. Check
+# `radii[pdf_before.argmax()] * 1e9` against the plot. The largest density
+# per metre occurs near 102 nm on this grid. The 120 nm input is the
+# lognormal scale. To plot number per natural logarithmic interval,
+# multiply the density by radius and look for the peak near 120 nm.
 #
-# For a research adaptation, vary initial abundance while keeping the size law
-# fixed and measure fractional number loss at 200 s. Add mass-drift diagnostics
-# and refine substeps to separate physical concentration sensitivity from
-# numerical error.
-
-# %% [markdown]
-# The native container retains the generated distribution. Finite-grid
-# coagulation can introduce material drift, and the displayed overlay alone
-# neither measures that drift nor establishes exact conservation.
+# Use the [matched comparison](coagulation_basic_3_compared.py) to change
+# representation while holding the initial size law and abundance fixed.

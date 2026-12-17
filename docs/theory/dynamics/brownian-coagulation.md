@@ -160,6 +160,26 @@ the coefficient of $-n^2$.
 [Fuchs (1955), §49, Eqs. 49.10–49.12](https://djvu.online/jpg2/q/K/2/qK2qDndiAAjHI/136.webp) ·
 [Riemer et al. (2009), §4](https://doi.org/10.1029/2008JD011073)
 
+### How long does it take to halve the number concentration?
+
+For a constant pair kernel in a closed, well-mixed population, the
+reciprocal concentration grows linearly. Integrating the macroscopic
+balance from $n(0)=n_0$ gives
+
+$$
+\frac{1}{n(t)}-\frac{1}{n_0}=\frac{Kt}{2},\qquad
+n(t)=\frac{n_0}{1+K n_0 t/2}.
+$$
+
+The first halving takes $2/(K n_0)$ seconds. The next takes twice as long
+because each remaining particle has fewer potential partners. With
+$K=10^{-15}$ m³/s and $n_0=10^9$ m⁻³, the first halving takes 2 million
+seconds. The [constant-kernel study](../../studies/validation/material-properties/process-references.md#constant-kernel-coagulation)
+stops one tenth of the way there, when $10/11$ of the initial number
+remains. For a size-dependent Brownian kernel, the mix of pairs changes
+as particles grow. Use the evolving size distribution to calculate the
+loss rate in that case.
+
 ### Counting encounters between two size bins
 
 Suppose one bin holds three unit-weight particles of radius $r_i$ and a
