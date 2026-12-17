@@ -116,15 +116,16 @@ def test_knudsen_transition_uses_radius(device):
 
     Ku and Maynard (2005), below Eq. (1), https://doi.org/10.1016/j.jaerosci.2004.12.003
     Kn = 2 lambda/d. At fixed path, doubling diameter halves Kn.
-    Halving pressure at fixed gas temperature then restores Kn = 1.
+    Doubling the path then restores Kn = 1. At 90 nm radius a 60 nm
+    path gives 2/3, which also probes non-binary ratios.
     """
     kn = _evaluate(
         device,
         particle._knudsen_number_kernel,
-        [60e-9, 60e-9, 120e-9],
-        [60e-9, 120e-9, 120e-9],
+        [60e-9, 60e-9, 120e-9, 60e-9],
+        [60e-9, 120e-9, 120e-9, 90e-9],
     )
-    np.testing.assert_allclose(kn, [1, 0.5, 1], rtol=_RTOL, atol=0)
+    np.testing.assert_allclose(kn, [1, 0.5, 1, 2 / 3], rtol=_RTOL, atol=0)
 
 
 def test_slip_at_half_and_quarter_exponential_weight(device):
@@ -247,15 +248,20 @@ def test_pressure_driving_force_straddles_curved_equilibrium(device):
 
     Petters and Kreidenweis (2007), Eq. (1), https://doi.org/10.5194/acp-7-1961-2007
     A planar equilibrium pressure of 800 Pa with factor 9/8 balances
-    900 Pa in the gas. Binary-exact offsets in Pa isolate the sign of
-    gas minus surface pressure even below the float32 spacing at 900 Pa.
+    900 Pa in the gas. Perturb each input separately below its float32
+    spacing. A rise in planar pressure adds 9/8 times that rise to the
+    surface pressure. A fall in the factor lowers it by 800 Pa times
+    the factor change. All products and residuals are binary-exact.
     """
     step = 2.0**-20
+    factor_step = 2.0**-30
     delta = _evaluate(
         device,
         particle._partial_pressure_delta_kernel,
-        [900 - step, 900, 900 + step],
-        [800] * 3,
-        [1.125] * 3,
+        [900 - step, 900, 900 + step, 900, 900],
+        [800, 800, 800, 800 + step, 800],
+        [1.125, 1.125, 1.125, 1.125, 1.125 - factor_step],
     )
-    np.testing.assert_array_equal(delta, [-step, 0, step])
+    np.testing.assert_array_equal(
+        delta, [-step, 0, step, -9 * step / 8, 800 * factor_step]
+    )
