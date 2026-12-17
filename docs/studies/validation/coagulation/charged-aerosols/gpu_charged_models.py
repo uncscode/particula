@@ -13,9 +13,10 @@
 # Coulomb potential. Positive potential means attraction; negative means
 # repulsion. Dimensional rates also include Coulomb enhancement factors.
 #
-# We evaluate the dimensionless fits on CUDA and compare every point with
-# the NumPy implementation. Agreement establishes numerical implementation
-# parity, not atmospheric accuracy or interchangeability of the fits.
+# NumPy computes the hard-sphere baseline once and passes it to CUDA.
+# The comparison tests how the device selects a fit and applies its
+# corrections. It cannot independently check the hard-sphere calculation
+# or establish which fit best represents atmospheric collisions.
 # Ions require separate attachment and recombination validation.
 
 # %%
@@ -47,10 +48,17 @@ def evaluate(
 # %% [markdown]
 # ## Compare the fitted transition regimes
 #
-# The panels hold potential fixed and sweep the diffusive Knudsen number.
-# All calculations use double precision. The non-attractive branches follow
-# each published implementation's convention; the dimensionless curves alone
-# must not be interpreted as physical repulsive collision rates.
+# Read across the panels at the same diffusive Knudsen number. In the
+# middle panel, even at zero potential, the Gatti curve separates from
+# the hard-sphere curve at the left edge. At a diffusive Knudsen number
+# of 0.01 the two dimensionless values are about 0.050 and 0.00124.
+# This difference comes from comparing two fits.
+#
+# The printed error answers a different question. For each fit, compare
+# CUDA with NumPy at the same 160 points and three potentials. The largest
+# relative difference in the saved run was 1.26 × 10⁻¹³ across those 2,400
+# comparisons. Each curve shows one model, so the distance between curves
+# cannot tell you the CPU/CUDA error.
 #
 # Dyachkov's nearly neutral expression is evaluated with cancellation-resistant
 # differences. Its analytic limit is tested independently in the package.
@@ -138,8 +146,8 @@ def run_example():
 #   high-potential, near-free-molecular Coulombic collision modeling.
 #
 # These sources distinguish model assumptions and regimes. CPU/CUDA parity
-# verifies the port of Particula's formulas, including their existing branch
-# conventions; it does not validate all five fits for atmospheric small ions.
+# checks the charged corrections and branch choices for a shared baseline.
+# It does not validate all five fits for atmospheric small ions.
 
 # %%
 if __name__ == "__main__":
@@ -156,5 +164,7 @@ if __name__ == "__main__":
 # For a charged-aerosol study, map the actual size, charge, temperature, and pressure
 # range into these coordinates before choosing a fit. Compare dimensional kernels
 # and population evolution for plausible alternatives, respecting each source's
-# regime. Use [ion balance](gpu_ion_balance.py) if charges must evolve through
-# attachment, rather than assuming that a collision fit also models charging.
+# regime. The [ion balance](gpu_ion_balance.py) checks
+# production and recombination in boxes without aerosols. To follow charge
+# changes through attachment, see the
+# [seed survival calculation](../../../examples/coupled-populations/charged-aerosols/gpu_lucky_few.py).

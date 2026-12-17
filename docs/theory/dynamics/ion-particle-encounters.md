@@ -13,8 +13,19 @@ $$
 K = H \frac{f_r R^3}{m_r} \frac{\Gamma_k^2}{\Gamma_c}.
 $$
 
-The choice of $H$ specifies the transition between limiting regimes and the
-range of electrostatic interactions that the fit represents.
+At fixed radii, masses, gas conditions and charges, every fit uses the
+same conversion factor. Divide two coefficients for the same pair and
+that factor cancels. For example, in the
+[ion comparison](../../studies/examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation.py#dimensional-kernel)
+at particle charge +1, Chahl gives $H \approx 844$ and Dyachkov gives
+$H \approx 211$. Their coefficients have the same fourfold ratio.
+
+Changing the particle charge changes the conversion itself. Particula
+uses a positive potential ratio for attraction and a negative one for
+repulsion. With a neutral partner, both enhancement factors are one.
+For a charged pair, even a hard-sphere fit for $H$ receives a
+charge-dependent diffusive Knudsen number. Compare $K$ across charge
+states to include both effects.
 
 ## From a pair coefficient to encounters in a sample
 

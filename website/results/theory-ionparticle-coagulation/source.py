@@ -15,27 +15,26 @@
 # %% [markdown]
 # # Ion–Particle Coagulation
 #
-# This notebook investigates the coagulation of positively charged aerosol particles (0 to 11 elementary charges) with negatively charged ions. Specifically, we analyze collisions between a **3 nm radius particle** and a **0.45 nm radius ion** under various coagulation models.
+# How much does the choice of collision model matter for a negative ion
+# approaching a positive particle? At a particle charge of +1, the Chahl
+# fit gives about four times the collision coefficient of the Dyachkov fit.
+# At +11 the two predictions are much closer. Here we vary charge while
+# keeping both radii fixed, so we can compare the fits at each charge.
 #
-# ### **Coagulation Kernels**
-# To model ion–particle interactions, we compare several coagulation kernels, each incorporating different physical effects:
+# ### Coagulation Kernels
 #
-# - **Hard Sphere Kernel:** Assumes Brownian collisions with idealized electrostatic interactions.
-# - **Dyachkov et al. (2007) Kernel** – [Physics of Plasmas, 14, 042102](https://doi.org/10.1063/1.2713719)
-# - **Gatti & Kortshagen (2008) Kernel** – [Phys. Rev. E, 78, 046402](https://journals.aps.org/pre/abstract/10.1103/PhysRevE.78.046402)
-# - **Gopalakrishnan et al. (2012) Kernel** – [Phys. Rev. E, 85, 026410](https://journals.aps.org/pre/abstract/10.1103/PhysRevE.85.026410)
-# - **Chahl et al. (2019) Kernel** – [Aerosol Sci. Technol., 53(8), 933-957](https://www.tandfonline.com/doi/full/10.1080/02786826.2019.1614522)
-#
-# Each kernel accounts for charge-dependent coagulation efficiencies. This study aims to compare these models to evaluate how charge influences ion–particle collision rates.
+# We compare a hard-sphere fit with four Coulomb models from
+# [Dyachkov et al. (2007)](https://doi.org/10.1063/1.2713719),
+# [Gatti and Kortshagen (2008)](https://doi.org/10.1103/PhysRevE.78.046402),
+# [Gopalakrishnan and Hogan (2012)](https://doi.org/10.1103/PhysRevE.85.026410)
+# and [Chahl and Gopalakrishnan (2019)](https://doi.org/10.1080/02786826.2019.1614522).
+# Run the script on CPU with `particula[plot]`. Both figures use the same
+# model labels and the same twelve charge states.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# #!pip install particula[extra] --quiet
+import matplotlib.pyplot as plt
 import numpy as np
-
-# from particula.util.lf2013_coagulation import lf2013_coag_full
 import particula as par
-from matplotlib import pyplot as plt
 from particula import plotting
 
 plt.style.use("particula.default")
@@ -43,97 +42,28 @@ plt.style.use("particula.default")
 # %% [markdown]
 # ## Setup
 #
-# This block is setting up the properties of a set of aerosol particles, calculating key parameters related to their movement and interaction within a gaseous environment, and determining their diffusion behavior.
+# The first entry represents one ion with radius 0.45 nm, density
+# 1860 kg/m³ and charge −1. The remaining entries represent alternatives
+# for the same 3 nm radius particle of density 1700 kg/m³. Its charge
+# ranges from 0 to +11 in units of the elementary charge. Column 1 is
+# the neutral particle, so the +1 case is in column 2.
 #
-# ### **1. Environmental Setup**
-# - The temperature is set to **278.0 K**, which will be used for further calculations.
-#
-# ### **2. Particle Properties**
-# - **Particle Radius:** A set of particles is defined with radii ranging from **0.45 nm to 3 nm**.
-# - **Charge:** The particles have a range of electric charges from **-1 to +12**.
-# - **Density:** The particle density is primarily set to **1700 kg/m³**, with one particle (ion) at **1860 kg/m³**.
-#
-# ### **3. Mass Calculation**
-# - Using the formula for the volume of a sphere and the given densities, the **mass of each particle** is computed.
-#
-# ### **4. Gas Properties**
-# - The **dynamic viscosity** of the surrounding gas is obtained using the `par.gas.get_dynamic_viscosity()` function.
-#
-# ### **5. Knudsen Number Calculation**
-# - The **Knudsen number**, which determines whether the particle behavior is in the free molecular, transition, or continuum regime, is computed using:
-#   - The **mean free path** of gas molecules (from `par.gas.get_molecule_mean_free_path()`).
-#   - The particle radius.
-#
-# ### **6. Friction Factor**
-# - The **friction factor**, which influences the motion and diffusion of the particles, is calculated using:
-#   - Particle radius
-#   - Dynamic viscosity
-#   - Slip correction factor (using `par.particles.get_cunningham_slip_correction()`).
-#
-# ### **7. Coulomb Enhancement Ratio**
-# - The **Coulomb potential ratio**, which determines how electrostatic forces influence particle interactions, is computed using:
-#   - Particle radius
-#   - Charge
-#   - Temperature
-#
-# ### **8. Diffusive Knudsen Number**
-# - Finally, the **diffusive Knudsen number**, which governs diffusion behavior, is computed using:
-#   - Particle radius
-#   - Particle mass
-#   - Friction factor
-#   - Coulomb potential ratio
-#   - Temperature
-#
+# At 278 K and 101325 Pa, use the gas mean free path and slip correction
+# to find the drag on each sphere. The diffusive Knudsen number then
+# combines the two spheres' transport properties and Coulomb interaction.
+# Select row 0, columns 1 onward, to evaluate only ion–particle encounters.
 
 # %%
-# environment
-temperature = 278.0
-pressure = 101325.0
-
-# get each particle properties
-particle_radius = np.array(
-    [
-        0.45e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-        3e-9,
-    ]
-)
-charge = np.array([-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
-particle_density = np.array(
-    [
-        1860,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-        1700,
-    ]
-)
-
-# calculate mass
+temperature = 278.0  # K
+pressure = 101325.0  # Pa
+charge = np.arange(-1, 12)
+particle_radius = np.full(charge.size, 3e-9)
+particle_radius[0] = 0.45e-9
+particle_density = np.full(charge.size, 1700.0)
+particle_density[0] = 1860.0
 particle_mass = 4 / 3 * np.pi * particle_radius**3 * particle_density
 
-# get properties
 dynamic_viscosity = par.gas.get_dynamic_viscosity(temperature=temperature)
-
-# get knudsen number
 knudsen_number = par.particles.get_knudsen_number(
     mean_free_path=par.gas.get_molecule_mean_free_path(
         temperature=temperature,
@@ -142,23 +72,18 @@ knudsen_number = par.particles.get_knudsen_number(
     ),
     particle_radius=particle_radius,
 )
-# get friction factor
 friction_factor = par.particles.get_friction_factor(
     particle_radius=particle_radius,
-    dynamic_viscosity=par.gas.get_dynamic_viscosity(temperature=temperature),
+    dynamic_viscosity=dynamic_viscosity,
     slip_correction=par.particles.get_cunningham_slip_correction(
         knudsen_number=knudsen_number
     ),
 )
-
-# get coulomb potential ratio
 coulomb_potential_ratio = par.particles.get_coulomb_enhancement_ratio(
     particle_radius=particle_radius,
     charge=charge,
     temperature=temperature,
 )
-
-# get diffusive knudsen number
 diffusive_knudsen = par.particles.get_diffusive_knudsen_number(
     particle_radius=particle_radius,
     particle_mass=particle_mass,
@@ -166,263 +91,93 @@ diffusive_knudsen = par.particles.get_diffusive_knudsen_number(
     coulomb_potential_ratio=coulomb_potential_ratio,
     temperature=temperature,
 )
+kn = diffusive_knudsen[0, 1:]
+phi = coulomb_potential_ratio[0, 1:]
 
 # %% [markdown]
 # ## Dimensionless Kernel
 #
-# These kernels are used in aerosol dynamics to quantify the frequency at which particles of different sizes collide and coagulate.
+# The curves nearly coincide for the neutral particle and separate when
+# the particle attracts the ion. At +1, Gatti gives the largest value of
+# the dimensionless kernel H. By +11, Chahl gives the largest.
 #
-# ### **Types of Kernels**
-# 1. **Hard-Sphere Dimensionless Kernel (`get_hard_sphere_kernel`)**
-#    - Represents the baseline collision frequency assuming hard-sphere interactions.
-#    - Accounts for the Brownian motion of particles and their idealized electrostatic interactions.
-#
-# 2. **Coulomb Dimensionless Kernels**
-#    - These extend the hard-sphere kernel by incorporating parameterized (non-ideal) electrostatic interactions.
-#    - Used to model particle coagulation in charged aerosol systems.
-#
-#    The different Coulomb kernels included are:
-#    - `get_coulomb_kernel_dyachkov2007`: Based on Dyachkov et al. (2007), suitable for small Knudsen number scenarios.
-#    - `get_coulomb_kernel_gatti2008`: Developed by Gatti et al. (2008), useful for intermediate Knudsen regimes.
-#    - `get_coulomb_kernel_gopalakrishnan2012`: From Gopalakrishnan et al. (2012), used for describing charge-dominated coagulation.
-#    - `get_coulomb_kernel_chahl2019`: Derived from Chahl et al. (2019), relevant for advanced charge-driven aggregation modeling.
-#
-# #### **Parameters Used**
-# - `diffusive_knudsen`: The **diffusive Knudsen number**, which defines whether the particles are in the free molecular or continuum regime, accounting for electrostatic interactions.
-# - `coulomb_potential_ratio`: A dimensionless parameter describing the ratio of Coulombic forces to thermal energy, determining the effect of electrostatic interactions.
-#
+# The hard-sphere function takes only the diffusive Knudsen number.
+# That input already depends on charge. Use the point at zero charge
+# on each curve as its own neutral reference.
 
 # %%
-# hard sphere dimensionless kernel
-hard_sphere_dimensionless_kernel = par.dynamics.get_hard_sphere_kernel(
-    diffusive_knudsen=diffusive_knudsen,
-)
-# coulomb dimensionless kernel for Dyachkov et al. (2007)
-coulomb_dyachkov2007_dimensionless_kernel = (
-    par.dynamics.get_coulomb_kernel_dyachkov2007(
-        diffusive_knudsen=diffusive_knudsen,
-        coulomb_potential_ratio=coulomb_potential_ratio,
-    )
-)
+dimensionless = {
+    "Hard sphere": par.dynamics.get_hard_sphere_kernel(kn),
+    "Dyachkov 2007": par.dynamics.get_coulomb_kernel_dyachkov2007(kn, phi),
+    "Gatti 2008": par.dynamics.get_coulomb_kernel_gatti2008(kn, phi),
+    "Gopalakrishnan 2012": par.dynamics.get_coulomb_kernel_gopalakrishnan2012(
+        kn, phi
+    ),
+    "Chahl 2019": par.dynamics.get_coulomb_kernel_chahl2019(kn, phi),
+}
 
-# coulomb dimensionless kernel for Gatti et al. (2008)
-coulomb_gatti2008_dimensionless_kernel = (
-    par.dynamics.get_coulomb_kernel_gatti2008(
-        diffusive_knudsen=diffusive_knudsen,
-        coulomb_potential_ratio=coulomb_potential_ratio,
-    )
-)
 
-# coulomb dimensionless kernel for Gopalakrishnan et al. (2012)
-coulomb_g2012_dimensionless_kernel = (
-    par.dynamics.get_coulomb_kernel_gopalakrishnan2012(
-        diffusive_knudsen=diffusive_knudsen,
-        coulomb_potential_ratio=coulomb_potential_ratio,
-    )
-)
+def plot_kernels(curves, ylabel):
+    """Compare the five models at identical aerosol charges."""
+    fig, ax = plotting.subplots()
+    for (label, values), marker in zip(
+        curves.items(), ("o", "s", "^", "v", "D"), strict=True
+    ):
+        ax.semilogy(charge[1:], values, marker=marker, label=label)
+    ax.set_xlabel("Particle charge (elementary charges)")
+    ax.set_ylabel(ylabel)
+    ax.set_xticks(charge[1:])
+    plotting.legend(ax)
+    plotting.fit(fig)
+    plt.show()
 
-# coulomb dimensionless kernel for Chahl et al. (2019)
-coulomb_chahl20019_dimensionless_kernel = (
-    par.dynamics.get_coulomb_kernel_chahl2019(
-        diffusive_knudsen=diffusive_knudsen,
-        coulomb_potential_ratio=coulomb_potential_ratio,
-    )
-)
 
-# plot the first index ion attachment to the other particles
-fig, ax = plotting.subplots()
-ax.plot(
-    charge[1:], hard_sphere_dimensionless_kernel[0, 1:], label="Hard Sphere"
-)
-ax.plot(
-    charge[1:],
-    coulomb_dyachkov2007_dimensionless_kernel[0, 1:],
-    label="Coulomb Dyachkov 2007",
-)
-ax.plot(
-    charge[1:],
-    coulomb_gatti2008_dimensionless_kernel[0, 1:],
-    label="Coulomb Gatti 2008",
-)
-ax.plot(
-    charge[1:],
-    coulomb_g2012_dimensionless_kernel[0, 1:],
-    label="Coulomb Gopalakrishnan 2012",
-)
-ax.plot(
-    charge[1:],
-    coulomb_chahl20019_dimensionless_kernel[0, 1:],
-    label="Coulomb Chahl 2019",
-    color="0.3",
-    linestyle="-",
-    marker="o",
-    markersize=3,
-)
-ax.set_yscale("log")
-ax.set_xlim(-1, 12)
-ax.set_xlabel("Charge")
-ax.set_ylabel("Dimensionless Kernel (unitless)")
-ax.set_title("Dimensionless Kernel for Ion Attachment")
-plotting.legend(ax)
-plotting.fit(fig)
-plt.show()
+plot_kernels(dimensionless, "Dimensionless kernel H")
 
 # %% [markdown]
 # ## Dimensional Kernel
 #
-# The code below transforms **dimensionless coagulation kernels** into **dimensional kernels** using the `get_dimensional_kernel` function from the `Particula` library. This transformation is necessary because dimensionless kernels provide normalized interaction rates that need to be rescaled to physical units for real-world applications.
+# At +1 the Chahl and Dyachkov curves give 6.13 × 10⁻¹³ and
+# 1.54 × 10⁻¹³ m³/s, respectively. By +11 their ratio falls from about
+# 4 to 1.21. At each charge, the same
+# [dimensional conversion](../../../../../theory/dynamics/ion-particle-encounters.md#dimensional-collision-kernel)
+# multiplies every model's H. The conversion preserves ratios between
+# fits at that charge, but changes along the horizontal axis.
 #
-# The function `get_dimensional_kernel` requires several physical parameters to properly scale the dimensionless kernel:
-#
-# 1. **Sum of Particle Radii (`sum_of_radii`)**
-#    ```python
-#    sum_of_radii = particle_radius[:, np.newaxis] + particle_radius[np.newaxis, :]
-#    ```
-#    - This computes a 2D array where each entry represents the sum of the radii of two interacting particles.
-#    - The broadcasting ensures that each pairwise combination of particle sizes is considered.
-#
-# 2. **Reduced Mass (`reduced_mass`)**
-#    - The **reduced mass** is a standard concept in two-body problems, defined as:
-#      μ = {m_1 m_2}/{m_1 + m_2}
-#    - This accounts for how mass differences influence the dynamics of collisions.
-#
-# 3. **Reduced Friction Factor (`reduced_friction_factor`)**
-#    ```python
-#    reduced_friction_factor = par.util.get_reduced_self_broadcast(friction_factor)
-#    ```
-#    - The **friction factor** relates to the drag experienced by particles in a medium.
-#    - Using a reduced version ensures that the calculation remains valid for all possible particle pairings.
-#
-# 4. **Applying Scaling to Compute Dimensional Kernel**
-#    Each dimensional kernel is computed by combining:
-#    - The precomputed **dimensionless kernel**
-#    - The **coulomb potential ratio**, which determines the electrostatic influence.
-#    - The **sum of radii, reduced mass, and reduced friction factor**, which introduce physical units.
-#
-# The transition from dimensionless to dimensional kernels is required to:
-# - Convert relative interaction rates into absolute coagulation frequencies (e.g., collisions per second per cubic meter).
-#
-#
-# ## Kernel via System State
-#
-# The shortest method to get the kernel is via `par.dynamics.get_coulomb_kernel_dyachkov2007_via_system_state`. This function combines the steps above into a single call, allowing for a more streamlined approach to obtaining the kernel.
-#
-# However, depending on you program the properties calculated above may already be available. In this case, you can use the `par.dynamics.get_coulomb_kernel_dyachkov2007` function to reduce duplicate calculations.
-#
+# Use the same ion row for the contact distance, reduced mass and reduced
+# friction. Keeping each label with its H ensures the second figure uses
+# the same fit as the first.
 
 # %%
-sum_of_radii = particle_radius[:, np.newaxis] + particle_radius[np.newaxis, :]
-reduced_mass = par.util.get_reduced_self_broadcast(particle_mass)
-reduced_friction_factor = par.util.get_reduced_self_broadcast(friction_factor)
-
-# hard sphere dimensional kernel
-hard_sphere_dimensional_kernel = par.dynamics.get_dimensional_kernel(
-    dimensionless_kernel=hard_sphere_dimensionless_kernel,
-    coulomb_potential_ratio=coulomb_potential_ratio,
-    sum_of_radii=sum_of_radii,
-    reduced_mass=reduced_mass,
-    reduced_friction_factor=reduced_friction_factor,
-)
-
-# coulomb dimensional kernel for Dyachkov et al. (2007)
-coulomb_dyachkov2007_dimensional_kernel = par.dynamics.get_dimensional_kernel(
-    dimensionless_kernel=coulomb_dyachkov2007_dimensionless_kernel,
-    coulomb_potential_ratio=coulomb_potential_ratio,
-    sum_of_radii=sum_of_radii,
-    reduced_mass=reduced_mass,
-    reduced_friction_factor=reduced_friction_factor,
-)
-
-# coulomb dimensional kernel for Gatti et al. (2008)
-coulomb_gatti2008_dimensional_kernel = par.dynamics.get_dimensional_kernel(
-    dimensionless_kernel=coulomb_gatti2008_dimensionless_kernel,
-    coulomb_potential_ratio=coulomb_potential_ratio,
-    sum_of_radii=sum_of_radii,
-    reduced_mass=reduced_mass,
-    reduced_friction_factor=reduced_friction_factor,
-)
-
-# coulomb dimensional kernel for Gopalakrishnan et al. (2012)
-coulomb_g2012_dimensional_kernel = par.dynamics.get_dimensional_kernel(
-    dimensionless_kernel=coulomb_g2012_dimensionless_kernel,
-    coulomb_potential_ratio=coulomb_potential_ratio,
-    sum_of_radii=sum_of_radii,
-    reduced_mass=reduced_mass,
-    reduced_friction_factor=reduced_friction_factor,
-)
-
-# coulomb dimensional kernel for Chahl et al. (2019) via system state
-coulomb_chahl20019_dimensional_kernel = (
-    par.dynamics.get_coulomb_kernel_dyachkov2007_via_system_state(
-        particle_radius=particle_radius,
-        particle_mass=particle_mass,
-        particle_charge=charge,
-        temperature=temperature,
-        pressure=pressure,
+sum_of_radii = particle_radius[0] + particle_radius[1:]
+reduced_mass = par.util.get_reduced_self_broadcast(particle_mass)[0, 1:]
+reduced_friction = par.util.get_reduced_self_broadcast(friction_factor)[0, 1:]
+dimensional = {
+    name: par.dynamics.get_dimensional_kernel(
+        dimensionless_kernel=values,
+        coulomb_potential_ratio=phi,
+        sum_of_radii=sum_of_radii,
+        reduced_mass=reduced_mass,
+        reduced_friction_factor=reduced_friction,
     )
-)
-
-# plot the first index ion attachment to the other particles
-fig, ax = plotting.subplots()
-ax.plot(charge[1:], hard_sphere_dimensional_kernel[0, 1:], label="Hard Sphere")
-ax.plot(
-    charge[1:],
-    coulomb_dyachkov2007_dimensional_kernel[0, 1:],
-    label="Coulomb Dyachkov 2007",
-)
-ax.plot(
-    charge[1:],
-    coulomb_gatti2008_dimensional_kernel[0, 1:],
-    label="Coulomb Gatti 2008",
-)
-ax.plot(
-    charge[1:],
-    coulomb_g2012_dimensional_kernel[0, 1:],
-    label="Coulomb Gopalakrishnan 2012",
-)
-ax.plot(
-    charge[1:],
-    coulomb_chahl20019_dimensional_kernel[0, 1:],
-    label="Coulomb Chahl 2019",
-    color="0.3",
-    linestyle="-",
-    marker="o",
-    markersize=3,
-)
-ax.set_yscale("log")
-ax.set_xlim(-1, 12)
-ax.set_xlabel("Charge (integer count)")
-ax.set_ylabel(r"Dimensional Kernel $m^3/s$")
-ax.set_title("Dimensional Kernel for Ion Attachment")
-plotting.legend(ax, loc="lower right")
-plotting.fit(fig)
-plt.show()
+    for name, values in dimensionless.items()
+}
+plot_kernels(dimensional, "Collision coefficient K (m³/s)")
 
 # %% [markdown]
+# ## Kernel via System State
+#
+# For a single fit, you can check the +1 point with
+# `par.dynamics.get_coulomb_kernel_chahl2019_via_system_state`. Pass the
+# radii, masses and charges at indices `[0, 2]`, followed by temperature
+# and pressure. Entry `[0, 1]` of that two-particle matrix should match
+# `dimensional["Chahl 2019"][1]`.
+#
 # ## Conclusion
 #
-# In this notebook, we explored the ion-particle coagulation process by calculating various dimensionless and dimensional kernels for different coagulation approximations. The key steps and findings are summarized below:
-#
-# 1. **Environmental and Particle Properties Setup:**
-#     - Temperature: 278.0 K
-#     - Particle radii ranged from 0.45 nm to 3 nm.
-#     - Charges ranged from -1 to +12.
-#     - Particle densities were set to 1700 kg/m³ and 1860 kg/m³.
-#
-# 2. **Key Calculations:**
-#     - **Mass Calculation:** Using the volume of a sphere and given densities.
-#     - **Dynamic Viscosity:** Obtained using the `par.gas.get_dynamic_viscosity()` function.
-#     - **Knudsen Number:** Calculated using the mean free path and particle radius.
-#     - **Friction Factor:** Influences the motion and diffusion of particles.
-#     - **Coulomb Potential Ratio:** Determines the effect of electrostatic interactions.
-#     - **Diffusive Knudsen Number:** Governs diffusion behavior.
-#
-# 3. **Dimensionless Kernels:**
-#     - Hard-Sphere Kernel: Represents baseline collision frequency with idealized electrostatic interactions.
-#     - Coulomb Kernels: Incorporate electrostatic interactions for different parameterization (Dyachkov 2007, Gatti 2008, Gopalakrishnan 2012, Chahl 2019).
-#
-# 4. **Dimensional Kernels:**
-#     - Transformed dimensionless kernels into dimensional kernels using physical parameters.
-#     - Plotted the dimensional kernels for ion attachment to other particles.
-#
-# The analysis provided insights into how different coagulation approximations affect the collision frequencies and coagulation rates of charged particles. The results can be used to better understand and model aerosol dynamics in various environmental and industrial applications.
+# The charge state changes how strongly these fits disagree. Choosing
+# between them would require independent attachment data at the sizes,
+# charges and gas conditions of interest. To estimate
+# [encounters per second](../../../../../theory/dynamics/ion-particle-encounters.md#from-a-pair-coefficient-to-encounters-in-a-sample),
+# supply the ion concentration and the concentration in each particle
+# charge state. The twelve alternatives here have no assigned abundances.

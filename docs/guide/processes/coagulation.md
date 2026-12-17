@@ -616,32 +616,33 @@ resolved_particles = particle_resolved.step(
 
 ### Builder and factory workflow
 
-Builders provide validated, unit-aware construction; the factory selects a strategy by name using those builders under the hood:
+Choose one thermal collision model. Ordinary Brownian and charged Brownian
+strategies each supply a complete coefficient. Combining them adds both
+rates and counts thermal encounters twice. To compare them, evaluate each
+on the same population separately.
+
+These two configurations select the same charged model. The builder
+accepts the fit through a setter. The factory takes the same object under
+`charged_kernel_strategy`. Compare the
+[builder map](../../studies/examples/particle-processes/coagulation/charged-particles/coagulation_with_charge_objects.py)
+with the [factory map](../../studies/examples/particle-processes/coagulation/charged-particles/coagulation_with_charge_functional.py)
+to check a pair of entries before advancing a distribution.
 
 ```python
 import particula as par
 
-# Brownian via builder
-brownian = (
-    par.dynamics.BrownianCoagulationBuilder()
-    .set_distribution_type("continuous_pdf")
-    .build()
-)
-
-# Charged via builder with kernel strategy
+fit = par.dynamics.CoulombGatti2008KernelStrategy()
 charged = (
     par.dynamics.ChargedCoagulationBuilder()
-    .set_distribution_type("continuous_pdf")
-    .set_charged_kernel_strategy(par.dynamics.HardSphereKernelStrategy())
+    .set_distribution_type("discrete")
+    .set_charged_kernel_strategy(fit)
     .build()
 )
-
-# Factory selection (combine)
-factory = par.dynamics.CoagulationFactory()
-combined = factory.get_strategy(
-    strategy_type="combine",
+from_factory = par.dynamics.CoagulationFactory().get_strategy(
+    "charged",
     parameters={
-        "strategies": [brownian, charged],
+        "distribution_type": "discrete",
+        "charged_kernel_strategy": fit,
     },
 )
 ```
@@ -820,9 +821,14 @@ resolved_particles = particle_resolved.step(
 
 ### Use case 2: Charged aerosol aging
 
-**Scenario:** You are studying charge-enhanced coagulation (e.g., ion-induced charging or corona discharge) and want to compare kernel strategies.
+To isolate the effect of charge, hold radii, masses and gas conditions
+fixed. Compare the same pair with one neutral partner, then with like
+and opposite signs. Supply signed counts of elementary charges. Converting
+an applied voltage into a charge distribution requires a separate model.
 
-**Solution:** Instantiate `ChargedCoagulationStrategy` with `HardSphereKernelStrategy` (or other Coulomb models) and sweep voltages/charges externally while keeping the same runnable pipeline.
+If free ions must change the aerosol charge over time, see
+[atmospheric ion collisions](../gpu/prepared.md#atmospheric-ion-collisions)
+for the attachment law and its restrictions.
 
 ### Use case 3: Turbulent industrial flow
 

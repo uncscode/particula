@@ -1,6 +1,23 @@
 # Charged coagulation and atmospheric ion validation
 
-For a measured chamber comparison, see how the same ion processes reconstruct the humidity response in the CERN CLOUD experiment. [CLOUD humidity study](../../../literature/cloud-ion-humidity/index.md)
+The [Lucky Few study](../../../examples/coupled-populations/charged-aerosols/gpu_lucky_few.py)
+found no clear effect of ion production on the chance that a seed would grow
+from 3 to 50 nm in diameter before capture. Of 8,192 seeds per case,
+163 succeeded without ions, 152 at 2 ion pairs cm⁻³ s⁻¹ and 170 at
+10 ion pairs cm⁻³ s⁻¹.
+Both 95% intervals for the difference from the control included zero
+under either assumption about missing attachment rates.
+
+Use the [qualification results](#current-corrected-model-qualification)
+to check sensitivity to timestep, process order, cleanup frequency and
+slot capacity. Those runs used random seed 320. The
+[publication comparison](#completed-corrected-model-publication) used
+seed 321 and added the no-ion control. Keep the
+[earlier checkpoints](#historical-development-checkpoints) separate
+because they predate the correction to the charged Knudsen number.
+
+For a comparison with chamber measurements, see the
+[CLOUD humidity study](../../../literature/cloud-ion-humidity/index.md).
 
 ## Current corrected-model qualification
 
@@ -25,8 +42,8 @@ residual over the campaign was 3.109e-15, and every box conserved exact net
 charge. Each doubled-capacity case preserved the entire recorded time/outcome
 series exactly, checked independently after execution. Maximum observed
 occupancy was 37 slots; diagnostic samples do not bound occupancy between
-observations. The complete specification, twenty comparisons, case summaries
-and capacity checks are saved in
+observations. The specification, four baseline precision checks, sixteen
+variant comparisons, case summaries and capacity checks are saved in
 `docs/data/gpu/charged-survival-corrected-qualification.json`.
 
 The current package regression and environmental qualification are recorded in
@@ -35,10 +52,13 @@ campaign timings are not standalone performance measurements.
 
 ## Completed corrected-model publication
 
-The five-case CUDA publication used the separate root seed 321 and 8192 boxes
-per case. Its final generation is `run-20261114T203855083494Z`, with revision
-`799e75d92` and source/helper hashes in the manifest. The previous generation
-was removed after this successful refresh; only the final output remains.
+The November 14 CUDA run used 8,192 boxes per case and root seed 321
+at revision `799e75d92` (generation `run-20261114T203855083494Z`).
+The [example](../../../examples/coupled-populations/charged-aerosols/gpu_lucky_few.py)
+displays a November 19 CUDA run at `9f408350e`. Its final counts match
+all five rows below. The intervals in the table describe individual
+success fractions. Use the differences below the table to assess the
+effect of adding ions.
 
 | Ion source [pairs cm^-3 s^-1] | Omitted coefficient assumption | Reached | Captured | Success fraction | Exact 95% interval |
 | --- | --- | ---: | ---: | ---: | --- |
@@ -59,12 +79,12 @@ under both coefficient assumptions do not establish identical probabilities or
 turn those assumptions into guaranteed survival bounds. The one-percentage-point
 numerical criterion does not establish smaller effects.
 
-Every box conserved exact net charge; maximum species-mass residuals were
-about 2.89e-15. Observed peak occupancy was 33, 35 and 37 slots for q=0, 2 and
-10, respectively, against capacity 128. The final three-panel figure was
-visually inspected; source/helper/figure hashes match, with one generation
-retained. The complete refresh took 2030.59 s while the humidity study also ran
-on the GPU; this is execution provenance, not a throughput comparison.
+In the November 14 run, every box conserved exact net charge. Maximum
+species-mass residuals were about 2.89e-15. Observed peak occupancy was
+33, 35 and 37 slots for q=0, 2 and 10, respectively, against capacity 128.
+The November 14 refresh took
+2030.59 s while the humidity study also ran on the GPU. Concurrent use
+precludes a throughput comparison.
 
 The independently extracted download passed all five small CUDA smoke cases
 with eight boxes and a 100 s horizon; Python source and helper bytes match.
