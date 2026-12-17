@@ -5,7 +5,8 @@ queued. Keep the deterministic controls and small comparison. Drop 2M
 and defer optimization. Allow one optional 1M size if the 20k one-step
 median time for a complete replicate times 50 times four is under 60
 seconds and at least 120 seconds remain. Otherwise skip it. Retain the
-four seeds if admitted. No tuning or speed gate. All other gates stand.
+four seeds if admitted. No tuning or speed gate. No expanded CPU campaign.
+All other gates stand.
 
 For native unit records use the actual Brownian strategy via `step_native`,
 one equal-density material with two additive kg tags. This preserves both

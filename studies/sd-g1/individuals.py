@@ -1,12 +1,13 @@
 """Two independent unit-record arms. Only one uses disjoint random pairs."""
 # ruff: noqa: S101  -- opt-in pytest assertions
 
+from copy import deepcopy
 from math import ceil
 from unittest.mock import patch
 
 import numpy as np
 from controls import fuchs, scalar
-from matched import P, T
+from matched import P, T, sd, validate
 from particula.dynamics import BrownianCoagulationStrategy
 from particula.dynamics.coagulation.coagulation_strategy import _native_step
 from particula.dynamics.coagulation.particle_resolved_step import (
@@ -125,7 +126,31 @@ class Observed(np.random.Generator):
 
 
 def native(x, h, rng):
-    """Use additive species tags on equal-density native material."""
+    """Publish the unit-record step only after checking both material tags."""
+    before = validate(x)
+    if x.density[0] != x.density[1] or np.any(x.population > 1):
+        raise ValueError("native arm needs equal density and unit counts")
+    candidate = x.copy()
+    staged = Observed(deepcopy(rng.bit_generator))
+    info = _native_candidate(candidate, h, staged)
+    after = validate(candidate)
+    # Recipient reuse and chain resolution can reduce the donor count.
+    # The debit here is measured from state, not an independent donor tally.
+    loss = before.members - after.members
+    if not 0 <= loss <= info["accepted"] or np.any(candidate.population > 1):
+        raise ArithmeticError("invalid native unit-record loss")
+    sd._check_conservation(before, after, loss)
+
+    # Preflight checked the owned, writable destinations before any draws.
+    np.copyto(x.masses, candidate.masses)
+    np.copyto(x.population, candidate.population)
+    np.copyto(x.charge, candidate.charge)
+    rng.bit_generator.state = staged.bit_generator.state
+    return info
+
+
+def _native_candidate(x, h, rng):
+    """Collapse equal-density material on scratch storage and restore tags."""
     strategy = BrownianCoagulationStrategy("particle_resolved")
     strategy.random_generator = rng
     tags = ExtensionFields(dict(box=1, particle=x.population.size))
