@@ -164,9 +164,14 @@ to check results even when a prerequisite fails. A cancellation or skip
 also blocks success. For example, a failed release plan can skip both the
 archive build and candidate qualification. The packaging check still fails.</p>
 <p>The summaries skip other events, including pushes and releases. They exclude
-macOS and Windows wheel probes, timing reports, path-filtered workflows,
-external CLI discovery, deployment and release-only jobs. Those jobs keep
-their own triggers and conditions.</p>
+timing reports, path-filtered workflows, external CLI discovery, deployment
+and release-only jobs.</p>
+<p>Pull requests and the merge queue check wheel installations on Ubuntu with
+Python 3.12, 3.13 and 3.14. To check a platform-specific installation change,
+open <strong>Actions → Cross-platform wheel checks → Run workflow</strong>. Select the
+branch and choose <strong>macOS</strong>, <strong>Windows</strong> or <strong>both</strong>. Each selected runner
+builds and tests a wheel on Python 3.12. These manual checks do not publish
+packages or block merges.</p>
 <p><strong>Maintainer rollout.</strong> Keep the six original requirements in place while
 the five summaries run alongside them. Compare the results on a docs-only
 PR, a code PR and a merge group. Confirm a failed matrix leg and a failed
