@@ -3,7 +3,7 @@
 import os
 import subprocess
 import sys
-from dataclasses import FrozenInstanceError, fields
+from dataclasses import FrozenInstanceError, fields, replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -2759,3 +2759,61 @@ def test_diagnostic_accounting_aliases_reject_before_mutation(
     np.testing.assert_array_equal(
         cast(Any, session.particles).masses.numpy(), masses_before
     )
+
+
+@pytest.mark.warp
+def test_diagnostic_output_views_cannot_overlap_resident_or_peer_storage():
+    """Reject distinct array views of the same bytes before any writes."""
+    wp = pytest.importorskip("warp")
+    session = _session(boxes=2)
+    registry = GPUResourceRegistry(session)
+    gas = cast(Any, session.gas).concentration
+    before = gas.numpy().copy()
+    # Neighbouring ranges in a single allocation are valid. Shifting by
+    # one box instead of two would overwrite the preceding result.
+    storage = wp.zeros((4, 1), dtype=wp.float64, device="cpu")
+    left, right = storage[:2], storage[2:]
+    registry.validate_diagnostic_outputs(session, (left, right))
+    with pytest.raises(ValueError, match="alias resident"):
+        registry.validate_diagnostic_outputs(session, (gas,))
+    with pytest.raises(ValueError, match="byte ranges"):
+        registry.validate_diagnostic_outputs(session, (gas[:],))
+    with pytest.raises(ValueError, match="overlap each other"):
+        registry.validate_diagnostic_outputs(session, (left, storage[1:3]))
+    np.testing.assert_array_equal(gas.numpy(), before)
+    np.testing.assert_array_equal(storage.numpy(), np.zeros((4, 1)))
+    assert not registry._bindings
+
+
+@pytest.mark.warp
+def test_capture_request_rejects_inconsistent_families_before_publication():
+    """Rejected metadata must leave the original request usable."""
+    session = _session()
+    registry = GPUResourceRegistry(session)
+    inventory = registry.register_capture_resources(session, None, ())
+    request = CaptureResourceRequirements(
+        session,
+        ResourceInventoryCapacities(1, 0, 0),
+        inventory,
+        PreparedResourceViews(),
+        None,
+        ("coagulation", "wall_loss"),
+    )
+    with pytest.raises(ValueError, match="family order"):
+        replace(request, family_order=request.family_order[::-1])
+    for families in (("wall_loss", "coagulation"), ("wall_loss", "wall_loss")):
+        with pytest.raises(ValueError, match="ordered subset"):
+            replace(request, enabled_process_families=families)
+    with pytest.raises(ValueError, match="disabled dilution"):
+        replace(
+            request,
+            prepared_views=PreparedResourceViews(
+                dilution=DilutionResources(object(), object())
+            ),
+        )
+    assert not registry._bindings
+    prepared = registry.prepare_capture_resources(request)
+    assert prepared.inventory is inventory
+    assert prepared.coagulation is not None
+    assert prepared.wall_loss is not None
+    assert prepared.dilution is None

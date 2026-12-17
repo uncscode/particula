@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import tarfile
 import tempfile
 from contextlib import contextmanager
@@ -51,10 +52,27 @@ def staged_source(config_settings):
     original = Path.cwd()
     with tempfile.TemporaryDirectory(prefix="particula-docs-build-") as temp:
         root = Path(temp)
-        archive = root / build_sdist(str(root), config_settings)
-        with tarfile.open(archive) as source:
-            source.extractall(root, filter="data")
-        (staging,) = (p for p in root.iterdir() if p.is_dir())
+        project = DocumentationSdist.from_ini_path(original / "pyproject.toml")
+        files = project.apply_includes_excludes(project.select_files())
+        # Avoid a gzip round trip for ordinary files. Leave links, special
+        # files and paths outside the source tree to Flit and tar's filter.
+        if all(
+            not Path(name).is_absolute()
+            and ".." not in Path(name).parts
+            and (original / name).is_file()
+            and (original / name).resolve() == original / name
+            for name in files
+        ):
+            staging = root / "source"
+            for name in files:
+                target = staging / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(original / name, target)
+        else:
+            archive = root / build_sdist(str(root), config_settings)
+            with tarfile.open(archive) as source:
+                source.extractall(root, filter="data")
+            (staging,) = (p for p in root.iterdir() if p.is_dir())
         try:
             os.chdir(staging)
             yield staging

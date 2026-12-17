@@ -7,7 +7,6 @@ index when that package is unavailable.
 
 from difflib import get_close_matches
 from threading import Lock
-from typing import List
 
 from particula.util.chemical.thermo_import import (
     CHEMICALS_AVAILABLE,
@@ -78,7 +77,16 @@ def get_chemical_search(identifier: str) -> str:
 
     # 2. Fuzzy match
     if database is not None:
-        candidate_names: List[str] = list(database.name_index)
+        # SequenceMatcher can match at most the shorter length. To reach
+        # 0.6, 2 * min(m, n) / (m + n) >= 3/5, so 3m/7 <= n <= 7m/3.
+        # Keep both endpoints and let difflib score and break ties as usual.
+        size = len(identifier)
+        shortest, longest = (3 * size + 6) // 7, 7 * size // 3
+        candidate_names = [
+            name
+            for name in database.name_index
+            if shortest <= len(name) <= longest
+        ]
         matches = get_close_matches(
             identifier, candidate_names, n=1, cutoff=0.6
         )

@@ -27,7 +27,8 @@ def _reduce_mask(mask, reduction):
     if type(mask) is np.ndarray and mask.size == 1:
         return bool(mask)
     if type(mask) is np.ndarray:
-        return mask.any() if reduction is np.any else mask.all()
+        operation = np.logical_or if reduction is np.any else np.logical_and
+        return operation.reduce(mask, axis=None, dtype=bool)
     return reduction(mask)
 
 
@@ -123,6 +124,8 @@ def _validation_value(value):
     """Check singleton doubles without allocating array comparison masks."""
     if type(value) is float:
         return value
+    if type(value) is np.float64:
+        return float(value)
     array = np.asarray(value)
     if array.size == 1 and array.dtype == np.float64:
         return array.item()
