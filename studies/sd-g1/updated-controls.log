@@ -1,0 +1,26 @@
+Warp 1.11.1 initialized:
+   CUDA Toolkit 12.9, Driver 13.5
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060" (8 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     <scratch>/warp
+G1 {"init": 0.13602951203938574, "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44", "python": "3.12.12 (main, Oct 14 2025, 21:25:31) [Clang 20.1.4 ]", "numpy": "2.3.4", "warp": "1.11.1", "package": "particula/__init__.py", "cpu": "x86_64", "gpu": "NVIDIA GeForce RTX 5060"}
+G1 {"N": 10, "free": 7851016192, "device_bound": 536873472, "host_bound": 536886272, "rss_KiB": 410020, "cpu": 0.791316434, "wall": 385946.796014996}
+G1 {"enumerated": [3, 5], "detected": ["replay", "fixed_idle", "modulo"]}
+G1 {"native_rollback": true, "additive_tags": true}
+G1 {"cold": "numpy", "seconds": {"preflight": 0.000443262979388237, "generation": 1.6160018276423216e-05, "kernel": 6.13739830441773e-05, "checks": 0.00022965599782764912}, "input": "08127369193ae766bc0f5c97fce50864756ef02d02458a35e749007caaa61fb4", "K_relative": 2.220446049250313e-16}
+G1 {"controls": "numpy", "ownership": "owned pairs and tickets, source view, mutual isolation", "admission": "scalar, underflow, generator and no-draw checks", "schedules": ["0fc7da08ea73d2a77a1b76febe30bc2a64b605d94b8424a21ddffedba53fb400", "0ee792e8f53aff464bc71645093c1fab5897169097a019ee2a224d25c20bcccc", "cb3ad124912413f66151db641b4b444546a87709a9437fd44bc0de64b7c953e8", "41bcff181ae6eb6f59845e5776e7581e411e2a9fbb2670e17b1d0de1eb404332"], "chained": [[2.055858383320226e-15, 0.07195504341620793, 3.0], [2.180962245670615e-15, 0.0436192449134123, 3.0]], "detected": ["min", "odd", "volume", "suppressed", "split", "bulk", "events", "trace_only", "max_transfer"], "guard": "probability exceeds ceiling (selected ticket resolution still required), maximum h = 0.24999999999999817 s", "sub_ticket": "unsupported probability", "charge": "product charge is not exactly representable", "threshold": 0.125, "K": 2.055858383320226e-15}
+Module matched 6576631 load on device 'cpu' took 859.53 ms  (compiled)
+G1 {"cold": "cpu", "seconds": {"preflight": 0.00033438997343182564, "generation": 1.1311029084026814e-05, "upload": 0.00018154701683670282, "kernel": 0.8605937989777885, "readback": 6.530201062560081e-05, "checks": 0.000562082976102829}, "input": "08127369193ae766bc0f5c97fce50864756ef02d02458a35e749007caaa61fb4", "K_relative": 2.220446049250313e-16}
+G1 {"controls": "cpu", "ownership": "owned pairs and tickets, source view, mutual isolation", "admission": "scalar, underflow, generator and no-draw checks", "schedules": ["0fc7da08ea73d2a77a1b76febe30bc2a64b605d94b8424a21ddffedba53fb400", "0ee792e8f53aff464bc71645093c1fab5897169097a019ee2a224d25c20bcccc", "cb3ad124912413f66151db641b4b444546a87709a9437fd44bc0de64b7c953e8", "41bcff181ae6eb6f59845e5776e7581e411e2a9fbb2670e17b1d0de1eb404332"], "chained": [[2.055858383320226e-15, 0.07195504341620793, 3.0], [2.180962245670615e-15, 0.0436192449134123, 3.0]], "detected": ["min", "odd", "volume", "suppressed", "split", "bulk", "events", "trace_only", "max_transfer"], "guard": "probability exceeds ceiling (selected ticket resolution still required), maximum h = 0.24999999999999817 s", "sub_ticket": "unsupported probability or charge", "charge": "unsupported probability or charge", "threshold": 0.125, "K": 2.055858383320226e-15}
+Module matched 5214b97 load on device 'cuda:0' took 211.02 ms  (compiled)
+G1 {"cold": "cuda:0", "seconds": {"preflight": 0.00034828699426725507, "generation": 1.1470983736217022e-05, "upload": 0.06441540102241561, "kernel": 0.21201839501736686, "readback": 0.0002412179601378739, "checks": 0.0027372909826226532}, "input": "08127369193ae766bc0f5c97fce50864756ef02d02458a35e749007caaa61fb4", "K_relative": 2.220446049250313e-16}
+G1 {"controls": "cuda:0", "ownership": "owned pairs and tickets, source view, mutual isolation", "admission": "scalar, underflow, generator and no-draw checks", "schedules": ["0fc7da08ea73d2a77a1b76febe30bc2a64b605d94b8424a21ddffedba53fb400", "0ee792e8f53aff464bc71645093c1fab5897169097a019ee2a224d25c20bcccc", "cb3ad124912413f66151db641b4b444546a87709a9437fd44bc0de64b7c953e8", "41bcff181ae6eb6f59845e5776e7581e411e2a9fbb2670e17b1d0de1eb404332"], "chained": [[2.055858383320226e-15, 0.07195504341620793, 3.0], [2.180962245670615e-15, 0.0436192449134123, 3.0]], "detected": ["min", "odd", "volume", "suppressed", "split", "bulk", "events", "trace_only", "max_transfer"], "guard": "probability exceeds ceiling (selected ticket resolution still required), maximum h = 0.24999999999999817 s", "sub_ticket": "unsupported probability or charge", "charge": "unsupported probability or charge", "threshold": 0.125, "K": 2.055858383320226e-15}
+G1 {"N": 10, "free": 7848919040, "device_bound": 536873472, "host_bound": 536886272, "rss_KiB": 550152, "cpu": 2.045828625, "wall": 385948.062635076}
+.
+1 passed in 1.97s
+
+real	0m2.573s
+user	0m2.105s
+sys	0m0.439s

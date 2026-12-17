@@ -10,9 +10,9 @@ payloads, counts and recorded K and p agreed exactly on those inputs.
 
 Each invocation handled one box. A separate ten-slot control varied radii,
 weights, densities and passive charges. The exact p=0.125 fixture checks
-strict acceptance. For a heterogeneous
-pair, a ticket between differently rounded probabilities could still yield
-different decisions. These are engineering and inventory checks only.
+strict acceptance. For a heterogeneous pair, a ticket between differently
+rounded probabilities could still yield different decisions. These are
+engineering and inventory checks only.
 At 1M the study represented the same million physical members with
 100,000 weight-ten records or one million unit records. The native CPU
 strategy also used one million individual records.
@@ -30,11 +30,18 @@ bash studies/sd-g1/run.sh
 ```
 
 Expect one passing test with a controls record for each of `numpy`,
-`cpu` and `cuda:0`. The test is outside normal package discovery and
-requires explicit opt-in. A skip supplies no GPU evidence. The
-[portable controls run](portable-controls.log) used the RTX 5060 with
-the same host and kernel as job 4. The current harness checks for CUDA
-without restricting the model. Only this GPU was exercised.
+`cpu` and `cuda:0`. The study runs outside CI and normal package test
+discovery. A skip supplies no GPU evidence. The launcher uses private
+helpers from the current checkout, which can drift from the pinned
+package below. The tested stack included Python 3.12.12, NumPy 2.3.4,
+Warp 1.11.1 and a GeForce RTX 5060. The current harness accepts other
+CUDA models. Only this GPU was exercised.
+
+Direct pytest invocation skips unless `G1_RUN=yes`. In the current
+harness, setting `G1_CONTROLS_ONLY=no` as well requests the matrix
+after the controls, including the conditional 1M tier. The launcher
+always sets `G1_CONTROLS_ONLY=yes`. Neither the launcher nor the tier’s
+400 s budget calculation enforces a wall-clock timeout.
 
 ## Inspect saved results without a GPU
 
@@ -68,18 +75,18 @@ including cross-arm checks.
 | Evidence | Python source checksums | What ran |
 |---|---|---|
 | [Job 2](job-2.log) | [Measured sources](history/job-2.sha256) | Full comparison once, before host repairs |
-| [Job 3](job-3.log) | [Follow-up sources](history/job-3.sha256) | Controls only, including new trace-only loss, matching and schedule checks |
+| [Job 3](job-3.log) | [Follow-up sources](history/job-3.sha256) | Controls only, including trace removal, matching and schedule checks |
 | [Job 4](job-4.log) | [Repaired sources](history/job-4.sha256) | Controls only, repaired host path in the original checkout |
 
-Job 2 lacked the additional job 3 controls. Job 4’s controls also
-passed in a separate archive replay on the same host. Neither that
-replay nor the portable controls run repeated the matrix. All baseline
-costs and scale results below describe job 2 alone. There is no full
-independent reproduction or measured cost for the repaired host copies.
-The same Warp modules compiled across runs (CPU 6576631, CUDA 5214b97).
-The retained source, timestamps, hashes and observations are consistent
-with this attribution. The original logs did not attest a clean Git
-checkout or record the exact source revision at execution.
+Job 2 lacked the additional job 3 controls. Job 4’s controls also passed
+in a separate archive replay on the same host, outside the manifest.
+The [earlier portable run](portable-controls.log) used the same host and
+kernel with a portable launcher. It predates the additional controls
+below. Only job 2 ran the matrix. All baseline costs and scale results
+describe that run alone. The matrix has neither been independently
+reproduced nor timed after repair. The same Warp modules compiled across runs
+(CPU 6576631, CUDA 5214b97). The original logs did not attest a clean
+Git checkout or record the exact source revision at execution.
 
 ### Evidence preparation
 
@@ -87,30 +94,54 @@ The logs preserve all numerical observations, seeds, schedule and
 final-state hashes and timing records. In jobs 1 and 2 the resource
 wrapper prefix was replaced with `queue:`. In jobs 2–4 the absolute
 package path was shortened to `particula/__init__.py`. The kernel-cache
-directory in each Warp log, including the portable run, was replaced
-with `<scratch>/warp`. No numerical fields were edited. The protocol
-and amendment retain the experimental criteria and chronology with
-administrative details removed. [SHA256SUMS](SHA256SUMS) covers the
+directory in each Warp log was replaced with `<scratch>/warp`. No
+numerical fields were edited. [SHA256SUMS](SHA256SUMS) covers the
 distributed files.
+
+The original records had the following SHA-256 digests before editing
+for publication.
+
+| Record | Original SHA-256 |
+|---|---|
+| Protocol | `fb0c4524d48de3d5e9936cfcfb372538548a77c4c72bd1c498a5495cdd92c87c` |
+| Scope amendment | `c50781e4e7b52fe701271a0ebb635aece80fa30d6238746b326e1bb4e013b117` |
+
+The public protocol introduction was edited. The criteria from the
+first bullet onward are byte-identical to the original. The scope
+amendment’s opening was paraphrased without personal attribution and
+`step_native` was formatted as code. Private Git history records the
+protocol, amendment and measured results in that order. The order and
+hashes document provenance but cannot independently establish
+preregistration or the time of execution.
 
 ### Reconstruct historical Python sources
 
 Use a clone containing the public commit above, Bash, Git, GNU tar,
-GNU patch and sha256sum. Choose an unused destination. The following
-example restores job 2 for inspection without importing Warp or running
-the experiment. Substitute `job-3` or `job-4` to inspect later controls.
+GNU patch and sha256sum. Use a writable scratch location outside the
+checkout. This example creates a fresh directory and restores job 2
+without importing Warp or running the experiment. Substitute `job-3`
+or `job-4` to inspect later controls.
 
 ```bash
-bash studies/sd-g1/reconstruct.sh job-2 ./brownian-job-2
+scratch=$(mktemp -d -t brownian.XXXXXXXX) &&
+  bash studies/sd-g1/reconstruct.sh job-2 "$scratch/job-2"
 ```
 
 The script checks the package tree, extracts the pinned package and
 pytest configuration, then copies the current study Python files.
 It applies the [job 4 patch](history/job-4.patch) to restore the original
-test harness, followed as needed by the [job 3](history/job-3.patch)
-and [job 2](history/job-2.patch) patches. It verifies all six Python
-files after each step. Reconstruction uses file contents and the public
-package revision, so the study’s own commit ID can change.
+test harness, controls and native wrapper. It then applies the
+[job 3](history/job-3.patch) and [job 2](history/job-2.patch) patches
+as needed. It verifies all six Python files after each step.
+Reconstruction uses file contents and the public package revision, so
+the study’s own commit ID can change.
+
+Before editing study Python files, reconstruct and save job 4 in
+scratch. Regenerate the job 4 patch from the changed files back to
+those saved originals, with paths relative to this study and `a/` and
+`b/` prefixes. Keep the historical source hashes and earlier patches
+fixed. Refresh the affected rows of `SHA256SUMS` after any file change
+and verify reconstruction for all three jobs.
 
 **The historical job 2 test always runs the full matrix when enabled.**
 It ignores `G1_CONTROLS_ONLY`. The historical harness requires the original
@@ -148,14 +179,41 @@ between the mode and test harness stops before pytest starts.
 ### What the repair checked
 
 In the earlier host code, returned schedules could share caller storage,
-including a ticket view into source
-charge. Job 4 checked the repair on NumPy, Warp CPU and host CUDA. Each
-backend consumes the checked, owned pairs and tickets. Mutating returned
+including a ticket view into source charge. Job 4 checked the repair
+on NumPy, Warp CPU and host CUDA. Each backend consumes the checked,
+owned pairs and tickets. Mutating returned
 buffers left the source and injected arrays intact, and changing injected
 arrays left the returned draws intact. Original overlapping draws still
 reject. The pinned scalar, underflow and NumPy generator guards now run
 before zero-duration and insufficient-occupancy exits. Invalid controls
 left source and stream intact. Valid no-ops drew nothing.
+
+### Additional controls after job 4
+
+The [updated controls run](updated-controls.log) passed on NumPy, Warp
+CPU and host CUDA at `cuda:0` on the RTX 5060. It used the same package
+tree as job 2 and covered the following cases plus the isolated trace
+loss described under physical and numerical checks.
+
+The original native wrapper collapsed both tags into one mass lane in
+the caller’s box before checking the grid. An unsafe trial bound could
+therefore erase the second tag on failure. The current wrapper stages
+the collapse, native merge and tag restoration in a detached box with
+a separate copy of the random stream. It publishes only after validation.
+A two-record check requires unchanged arrays and stream on both an unsafe
+bound and a forced rejection after a draw. Success must merge A and B
+into a single individual with both tags.
+
+The schedule control in jobs 3 and 4 drew twice per stream on unchanged
+input. Job 2’s warm 2 × 2 s trajectories actually advanced the previous
+state. A new deterministic check chains two passes on each matched
+backend. Starting from monomer weights 7 and 3, the first pass leaves
+four monomers and three dimers. The second checks K and p against an
+independent monomer–dimer calculation and requires a transfer of three.
+Reusing the first rates would give the same decision and transfer, so
+the rates themselves must also agree. On all three backends K changed
+from 2.05585838e-15 to 2.18096225e-15 m³/s and p fell from 0.07195504
+to 0.04361924.
 
 ## Physical and numerical checks
 
@@ -186,7 +244,7 @@ zero absolute tolerance.
   rule. The complete pinned proposal agreed on small final states.
 * Independent checks include unequal 7/3, even and odd splits, unit
   exhaustion, gaps, idle slots, opposite passive charges, distinct boxes,
-  equal volume with different mass, fresh streams and two passes.
+  equal volume with different mass and fresh streams.
   Four forced events lost 13 members. At exactly p=0.125 the predecessor
   accepted, equality and the successor rejected on all backends. Scaling
   air volume from 0.25 to 4 m³ and jointly doubling weight and V passed.
@@ -197,10 +255,15 @@ zero absolute tolerance.
   tickets, aliases, overflow and nonrepresentable charge (2⁵³ + 1)
   rejected without source mutation. No tested boundary decision differed.
 * The measured fault named "trace" actually erased bulk mass. The
-  predeclared trace-only gate was incomplete when 1M ran. Job 3 detected
-  removal of the sole 1e-14 relative trace lane retrospectively, after
-  the measurement. Job 4 repeated this check. Other mutations challenged
-  min vs max, loss, odd factor, double volume division, split and suppressed
+  predeclared trace-only gate was incomplete when 1M ran. Jobs 3 and 4
+  retrospectively rejected removal of a 1e-14 relative trace. This also
+  changed total material volume by about 2.8e-15 relative, above the
+  2e-15 tolerance, so rejection alone did not isolate the species check.
+  The current control removes a 1e-16 relative trace from lane 1 and
+  requires a nonzero initial trace, zero final trace, unchanged bulk
+  mass and volume within tolerance before testing rejection.
+  Other mutations challenged min vs max, loss, odd factor, double
+  volume division, split and suppressed
   probability. Exact n=3 and 5 permutation counts detected replay and
   fixed idle. Eight residues into three outcomes exposed modulo bias.
   These are test-only corruptions of results or schedules.
@@ -208,11 +271,20 @@ zero absolute tolerance.
   events and at least 2.8% depletion observed). All recorded final
   species and volume relative drifts were zero with fsum. Every pass
   passed 2e-15 relative and zero absolute tolerance, cumulative 2e-12,
-  exact integer charge and exact count debit. The study deliberately
-  rejects p≤2⁻⁵², including some values supported by the pinned proposal,
-  and restricts transport magnitudes to (1e-60,1e60) in SI. Final guards
-  also reject totals ≥2⁵³, V outside [1e-100,1e100] m³ and masked draws.
-  Two species, one box per invocation, integral passive charges only.
+  and exact integer charge. Matched and pinned passes checked exact
+  count loss against summed transfers. The sampled arm checked loss
+  against accepted disjoint pairs. Native loss came from the change in
+  population and could not exceed raw accepted tickets. There was no
+  independent count of native donors after chain resolution.
+* The matched study rejects p≤2⁻⁵², including some values supported by
+  the pinned proposal, and restricts transport magnitudes to (1e-60,1e60)
+  in SI. The host uses `np.errstate(all="raise")` during transport and
+  admission. Even within those magnitude bounds, a separate check on
+  this host at 293 K and 101325 Pa rejected a pair of 42 µm radius
+  spheres when the slip correction exponential underflowed. This example
+  establishes no universal radius cutoff. Final guards also reject totals
+  ≥2⁵³, V outside [1e-100,1e100] m³ and masked draws. Two species, one
+  box per invocation, integral passive charges only.
 
 ## Relation to the analytical studies
 
@@ -315,18 +387,19 @@ sm_120, 8151 MiB, driver 620.85.02, Warp toolkit 12.9. Warp init
 CUDA upload 72 ms. Warm wall times below include construction, draws,
 transfers, synchronized execution, retrieval and diagnostics. Only cold
 controls, cross-run comparisons, logging and hashing are outside. The
-native observer and grid audit are charged. Medians [min, max] in ms.
+native observer and grid audit are charged. Medians [min, max] in ms,
+rounded once from the raw job 2 observations.
 
 | Arm | 20k, 4 s | 20k, 2 × 2 s | 1M, 4 s |
 |---|---:|---:|---:|
 | Grouped NumPy | 4.15 [3.70,4.63] | 6.60 [5.59,7.66] | 125.2 [123.9,129.2] |
-| Grouped Warp CPU | 4.35 [3.79,5.39] | 6.90 [6.07,8.25] | 125.3 [121.2,128.7] |
+| Grouped Warp CPU | 4.35 [3.79,5.39] | 6.89 [6.07,8.25] | 125.3 [121.2,128.7] |
 | Grouped CUDA | 5.10 [4.33,5.93] | 8.33 [6.98,9.60] | 126.0 [123.0,128.4] |
 | Grouped pinned | 3.92 [3.51,4.13] | 6.41 [5.69,7.15] | outside matrix |
 | Unit NumPy | 25.94 [24.49,27.46] | 41.97 [39.20,44.79] | 1402 [1282,1556] |
-| Unit Warp CPU | 26.78 [24.69,27.58] | 44.21 [40.47,46.17] | 1379 [1299,1463] |
-| Unit CUDA | 26.81 [25.19,27.71] | 43.73 [40.79,46.87] | 1315 [1268,1447] |
-| Unit pinned | 26.57 [24.82,27.99] | 42.44 [39.34,48.07] | outside matrix |
+| Unit Warp CPU | 26.78 [24.69,27.57] | 44.21 [40.47,46.17] | 1379 [1299,1463] |
+| Unit CUDA | 26.81 [25.18,27.71] | 43.73 [40.79,46.87] | 1315 [1268,1447] |
+| Unit pinned | 26.57 [24.82,27.99] | 42.43 [39.34,48.07] | outside matrix |
 | Sampled | 14.81 [14.36,16.05] | 21.01 [18.66,26.35] | 773 [773,789] |
 | Native | 24.24 [22.96,27.34] | 40.04 [36.10,42.75] | 1208 [1143,1270] |
 
@@ -352,6 +425,10 @@ Peak RSS of 890616 KiB includes the interpreter and runtime.
 At 1M the host working-array reserve
 was 2,072,870,912 bytes (1536 bytes/member for retained matched states,
 schedules, outputs, transport, vector temporaries and copies plus 512 MiB).
+The later native repair adds a detached box (32 bytes per record plus
+24 bytes for density and air volume) and a copy of the random stream.
+The box adds about 30.5 MiB at 1M within the host reserve. The job 2
+times and peak RSS exclude this repair.
 CUDA arrays use 88 bytes/record at full occupancy (32 state, 32 transport,
 12 inputs, 12 results). The device reserve of 792,870,912 bytes includes
 extra copies and 512 MiB scratch/context margin with pooling disabled.

@@ -249,14 +249,18 @@ def controls(device):
     bad.append("events")
     trace = box([7, 3], 1e-12)
     trace.masses[0, :, 0] = MASS
-    trace.masses[0, :, 1] = [0.0, MASS * 1e-14]
+    trace.masses[0, :, 1] = [0.0, MASS * 1e-16]
     product, _, _ = verify(trace, 0.25, (np.arange(2), np.zeros(1)), device)
     assert product.data[0, 2] == 3
     product.state.masses[0, 1, 1] = 0
+    before = sd._inventory(trace)
+    after = sd._inventory(product.state)
+    assert before.species[0] == after.species[0]
+    assert before.species[1] > 0 and after.species[1] == 0
+    assert before.members - after.members == 3 and before.charge == after.charge
+    np.testing.assert_allclose(after.volume, before.volume, rtol=2e-15, atol=0)
     with pytest.raises(ArithmeticError, match="species"):
-        sd._check_conservation(
-            sd._inventory(trace), sd._inventory(product.state), 3
-        )
+        sd._check_conservation(before, after, 3)
     bad.append("trace_only")
     with pytest.raises(ArithmeticError, match="count"):
         sd._check_conservation(sd._inventory(x), sd._inventory(out.state), 17)
@@ -329,6 +333,7 @@ def controls(device):
         ownership="owned pairs and tickets, source view, mutual isolation",
         admission="scalar, underflow, generator and no-draw checks",
         schedules=schedules,
+        chained=_changed_pair(device),
         detected=bad,
         guard=reason,
         sub_ticket=why,
@@ -469,6 +474,32 @@ def matching_checks():
     with pytest.raises(AssertionError):
         np.testing.assert_array_equal(np.bincount(np.arange(8) % 3), 8 / 3)
     emit(enumerated=[3, 5], detected=["replay", "fixed_idle", "modulo"])
+
+
+def _changed_pair(device):
+    """Re-evaluate a monomer and a known dimer on the second pass."""
+    volume = 2e-13
+    source = box([7, 3], volume)
+    draws = np.arange(2), np.array([0.01])
+    first, _, _ = verify(source, 1.0, draws, device)
+    np.testing.assert_array_equal(first.state.population[0], [4, 3])
+    np.testing.assert_array_equal(first.state.masses[0, 1], [MASS, MASS])
+    second, _, _ = verify(first.state, 1.0, draws, device)
+
+    # Derive both inputs from the prescribed spheres, independently of
+    # the returned box and the host transport arrays.
+    monomer = scalar(10e-9, MASS)
+    dimer = scalar(10e-9 * math.cbrt(2), 2 * MASS)
+    k = fuchs(monomer, dimer)
+    p = 4 * k / volume
+    np.testing.assert_allclose(second.data[0, :2], [k, p], rtol=2e-14, atol=0)
+    assert draws[1][0] < p and first.data[0, 2] == second.data[0, 2] == 3
+    np.testing.assert_array_equal(second.state.population[0], [1, 3])
+    np.testing.assert_array_equal(second.state.masses[0, 1], [2 * MASS, MASS])
+    # The stale first-pass rates predict the same acceptance and batch.
+    with pytest.raises(AssertionError):
+        check_rates(first.state, 1.0, first)
+    return [first.data[0].tolist(), second.data[0].tolist()]
 
 
 def _schedules(x, device):
