@@ -1,35 +1,32 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 3.823984780930914,
-  "package_source_sha256": "cdc38cb651641b0a7701c1eab385e2ca9c9db1f45ee0cc6bce0b2da1f0d3c114",
-  "scientific_source_sha256": "9ccd4e777e1987db076b9ac5b19f8cd1c309a0a8e54f496c0a8bbdfe42a87a5d",
+  "elapsed_seconds": 2.629805179021787,
+  "package_source_sha256": "efdeb647a41605ce8104744f39cff09d2bdc6c320b8976e50760c06fed33ce5d",
+  "scientific_source_sha256": "12c5e0b32302afba279428760906b7602ea4a25a11a1c485e5e3e822a5eace09",
   "input_sha256": {},
   "example": "theory-ionparticle-coagulation",
-  "fingerprint": "0392716fd05490e6ec098b7ee79b80a4b2cb77d8a062ce49b409c1a514e70c7e",
-  "source": "docs/theory/dynamics/ionparticle-coagulation.py",
-  "revision": "f5be504b2ecb3d768eb5a41a2be1be19b0d2d96d",
+  "fingerprint": "19cff8417cf9a86d72f1c91b1a55aba14f6f62a1b186413bd8bf2851278fac8d",
+  "source": "docs/studies/examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation.py",
+  "revision": "5e19bccb408ca4f3331fb549dd12d44291c57222",
   "package_dirty": false,
-  "executed_at": "2026-11-19T19:37:16.928355+00:00",
+  "executed_at": "2026-12-17T20:04:05.864293+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1",
-    "particula-distribution": "0.2.14"
+    "warp-lang": "1.11.1"
   },
   "outputs": [
     [],
     [],
     [
-      {
-        "text": "particula/dynamics/coagulation/charged_dimensionless_kernel.py:203: RuntimeWarning: divide by zero encountered in divide\n  factored_term = (pi_sqrt * continuum * coulomb_potential_ratio * 1.22) / (\nparticula/dynamics/coagulation/charged_dimensionless_kernel.py:208: RuntimeWarning: invalid value encountered in multiply\n  term1 = continuum_limit * (1 - (1 + factored_term) * exponential_decay)\nparticula/dynamics/coagulation/charged_dimensionless_kernel.py:214: RuntimeWarning: divide by zero encountered in divide\n  + (\nparticula/dynamics/coagulation/charged_dimensionless_kernel.py:210: RuntimeWarning: invalid value encountered in multiply\n  np.sqrt(8 * np.pi)\nparticula/dynamics/coagulation/charged_dimensionless_kernel.py:313: RuntimeWarning: divide by zero encountered in log\n  diff_knudsen_log = np.log(diffusive_knudsen)\n"
-      },
       {
         "image": "figure-3-1.png"
       }
@@ -41,8 +38,8 @@
     ]
   ],
   "files": {
-    "figure-4-1.png": "acfee3843e10be32995f3e0c2ef244094114dfb20e64aa4dc64ad7d5fe91d9cf",
-    "figure-3-1.png": "4d5024a2e14efd6a20af2f7df40a6bc2b5cc8828cd66359e5649b04ad3e67568",
-    "source.py": "e26616c2bad67ed5b9c5f07783493a8b58f31e9a9521b954c7c1e5270a7ab591"
+    "source.py": "049ab7443a6886b2b433f3d669e4bbe9933e99551314cc6181b8c3e04022a5e6",
+    "figure-3-1.png": "85c7ae1213edd100777055cf0586a68884aab1b3f818c970ffdecdd75703e959",
+    "figure-4-1.png": "9c3dea649d5fcfbb732313fc621f31fbdb2fdd6e594d1397100a297f8a3b35fd"
   }
 }

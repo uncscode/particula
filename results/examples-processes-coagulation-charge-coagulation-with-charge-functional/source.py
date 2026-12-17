@@ -12,33 +12,17 @@
 #     name: python3
 # ---
 
-# %%
-"""Demonstrate the factory-based charged coagulation workflow with particula.
-
-The tutorial constructs a charged particle size distribution, derives supporting
-transport properties, obtains a charged strategy through CoagulationFactory, and
-visualizes the resulting kernel on a log-log grid.
-
-Examples:
-    >>> par.dynamics.CoagulationFactory().get_strategy(
-    ...     "charged",
-    ...     parameters={"distribution_type": "discrete",
-    ...                 "charged_kernel_strategy": par.dynamics.CoulombGatti2008KernelStrategy()},
-    ... )
-"""
-
 # %% [markdown]
 # # Map charged collision rates with a factory
 #
-# Which size pairs can collide readily when their charges differ? This example
-# constructs a two-particle collision-kernel matrix using the Coulomb Gatti 2008
-# strategy. It helps you connect a prescribed size–charge relation to pairwise
-# rates before attempting a population simulation.
+# Choose the factory when your settings come from a dictionary. The key
+# `"charged"` selects the process and `charged_kernel_strategy` selects
+# the Gatti fit. The [builder](coagulation_with_charge_objects.py) passes
+# those settings one at a time. Both routes give the same coefficients.
 #
-# The [companion construction](coagulation_with_charge_objects.py) uses the same physics through another
-# configuration interface. Neither page evolves an aerosol or specifies how many
-# particles occupy each size; a kernel in m³ s⁻¹ is not an event rate until it is
-# combined with population abundance.
+# Run on CPU with `particula[plot]`. Start with the charge plot to find
+# the two radii on either side of the sign change. Then look up their
+# collision coefficient in the second plot.
 
 # %%
 import matplotlib.pyplot as plt
@@ -181,17 +165,22 @@ dimensional_kernel = coagulation_strategy.kernel_strategy.kernel(
 # %% [markdown]
 # ## Read the pair matrix and its numerical boundaries
 #
-# Each location refers to a pair of radii, with charges obtained from the first
-# plot. The color is the base-10 logarithm of the kernel's numerical value in
-# m³ s⁻¹. Like-sign repulsion and unlike-sign attraction influence the structure,
-# but transport and size also vary, so this matrix alone does not isolate the
-# charge effect from those other dependencies.
+# At indices 82 and 83 the prescribed charge jumps from −1 to +1 as the
+# radius increases from 44.3 to 46.4 nm. Inspect the array before taking
+# the logarithm. `dimensional_kernel[82, 83]` is about 2.51 × 10⁻¹⁵ m³/s.
+# Swapping the partners gives the same value. Count this pair only once
+# when summing encounters between the two size classes.
+#
+# Each adjacent diagonal entry is close to 1.08 × 10⁻¹⁵ m³/s. The
+# contrast is hard to see on the broad color scale. Size and charge both
+# change here, so use the [fixed-radius comparison](ionparticle-coagulation.py)
+# to see how a charge sweep works at constant size.
 #
 # The saved run emits divide-by-zero and invalid-operation warnings in intermediate
 # expressions over this broad range. The final assertions require finite,
-# nonnegative, symmetric kernel values. Exact zeros are masked on the logarithmic
-# plot; blank regions must not be interpreted as a measured positive rate.
-# Passing final-array checks does not validate an extreme parameter regime.
+# nonnegative, symmetric kernel values. The color scale shows log₁₀ of the positive
+# coefficients expressed in m³/s. Zeros are masked. Passing the array checks
+# does not validate the fit at extreme charges.
 
 # %%
 assert np.all(np.isfinite(dimensional_kernel))
@@ -230,6 +219,6 @@ plt.show()
 # Compare ratios only where the reference is finite and nonzero, inspect limiting
 # behavior, and document the model's applicable regime. Then use an independently
 # specified size/charge population to compute collision rates. The
-# [Brownian time-evolution example](../coagulation_5_time_evolution.py) provides
+# [Brownian time-evolution example](../../../../tutorials/coagulation-populations/coagulation_5_time_evolution.py) provides
 # a neutral population baseline; coupling charging dynamics would require
 # additional physics and validation.

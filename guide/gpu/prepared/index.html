@@ -209,6 +209,18 @@ finishes, unused passes skip physics and RNG. A recoverable rejection keeps
 the existing owner’s graph valid. The worked example follows two cloud boxes
 through exhaustion and retry. <a href="/studies/validation/coagulation/adaptive/adaptive_coagulation/">Adaptive cloud coagulation</a></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="atmospheric-ion-collisions">Atmospheric ion collisions</h2><a class="sl-anchor-link" href="#atmospheric-ion-collisions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Atmospheric ion collisions”</span></a></div>
+<p>Choose the process by the particles you track. If every slot represents
+an aerosol and you already know its charge, use a charged coagulation
+strategy. If you also track free ions that can attach or recombine, use
+the atmospheric process below. Changing the aerosol fit alone leaves
+the ion attachment law unchanged.</p>
+<p>Check the setup before copying values from the
+<a href="/studies/examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation/">CPU ion comparison</a>.
+That calculation uses a 0.45 nm <strong>radius</strong> at 278 K. The prepared
+<a href="/studies/validation/coagulation/charged-aerosols/gpu_ion_balance/">ion balance</a>
+uses a 0.5 nm <strong>diameter</strong> at 298.15 K. The CPU temperature lies outside
+the LF2013 attachment conditions. The ion-only balance has no aerosol
+partners, so use it to check production and recombination first.</p>
 <p><code dir="auto">AtmosphericCoagulation</code> from <code dir="auto">particula.dynamics.ions.coagulation</code> selects
 one collision law per pair within the existing prepared sampler:</p>
 <ul>
