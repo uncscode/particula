@@ -1,0 +1,37 @@
+name: Cross-platform wheel checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to test on Python 3.12
+        type: choice
+        required: true
+        default: both
+        options: [both, macOS, Windows]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    if: inputs.platform == 'both' || inputs.platform == 'macOS'
+    runs-on: macos-latest
+    steps: &wheel-steps
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Verify isolated installations of this exact wheel
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps -w wheel .
+          python scripts/check_install_profiles.py wheel/*.whl
+
+  windows:
+    if: inputs.platform == 'both' || inputs.platform == 'Windows'
+    runs-on: windows-latest
+    steps: *wheel-steps

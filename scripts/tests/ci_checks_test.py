@@ -105,20 +105,45 @@ def test_failed_plan_skips_build_and_qualification(workflows):
     )
 
 
-def test_optional_wheels_keep_the_same_install_checks(workflows):
-    """Keep the extra platform probes outside the Linux dependency."""
+def test_automatic_wheels_only_run_on_ubuntu(workflows):
+    """Keep all supported Python versions on PRs and merge groups."""
     jobs = workflows["pypi"]["jobs"]
-    linux, optional = jobs["cpu-wheel"], jobs["cpu-wheel-optional"]
-    assert linux["strategy"]["matrix"]["os"] == ["ubuntu-latest"]
-    assert "include" not in linux["strategy"]["matrix"]
-    source = jobs["source-tests"]["strategy"]["matrix"]
-    assert (
-        linux["strategy"]["matrix"]["python-version"]
-        == source["python-version"]
+    assert "cpu-wheel-optional" not in jobs
+    linux = jobs["cpu-wheel"]
+    assert linux["if"] == (
+        "github.event_name == 'pull_request' || github.event_name == 'merge_group'"
     )
-    assert optional["strategy"]["matrix"] == {
-        "os": ["macos-latest", "windows-latest"],
-        "python-version": ["3.12"],
+    assert linux["runs-on"] == "${{ matrix.os }}"
+    assert linux["strategy"]["matrix"] == {
+        "os": ["ubuntu-latest"],
+        "python-version": jobs["source-tests"]["strategy"]["matrix"][
+            "python-version"
+        ],
     }
-    assert optional["if"] == linux["if"]
-    assert optional["steps"] == linux["steps"]
+
+
+def test_cross_platform_wheels_are_manual_only(workflows):
+    """Each platform can run independently or together on manual dispatch."""
+    workflow = workflows["wheel-checks"]
+    triggers = workflow.get("on", workflow.get(True))
+    assert set(triggers) == {"workflow_dispatch"}
+    platform = triggers["workflow_dispatch"]["inputs"]["platform"]
+    assert platform["type"] == "choice"
+    assert set(platform["options"]) == {"both", "macOS", "Windows"}
+    assert workflow["permissions"] == {"contents": "read"}
+    jobs = workflow["jobs"]
+    assert set(jobs) == {"macos", "windows"}
+    for name in ("macOS", "Windows"):
+        job = jobs[name.lower()]
+        assert job["runs-on"] == f"{name.lower()}-latest"
+        assert job["if"] == (
+            f"inputs.platform == 'both' || inputs.platform == '{name}'"
+        )
+        assert "needs" not in job
+        _, setup, check = job["steps"]
+        assert setup["with"]["python-version"] == "3.12"
+        assert check["shell"] == "bash"
+        assert check["run"].splitlines() == [
+            "python -m pip wheel --no-deps -w wheel .",
+            "python scripts/check_install_profiles.py wheel/*.whl",
+        ]
