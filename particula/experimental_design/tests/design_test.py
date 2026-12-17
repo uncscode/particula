@@ -140,13 +140,21 @@ def test_analytical_power_and_separate_validation():
         effect = settings if truth == "alternative" else 0
         return rng.normal(effect, 1, n)
 
-    res = ed.evaluate_designs(
-        {"design": 1.4}, simulate, campaigns=25000, seed=42
-    )["design"]
+    results = ed.evaluate_designs(
+        {"design": 1.4, "null": 0.0}, simulate, campaigns=25000, seed=42
+    )
+    res = results["design"]
     assert abs(res.power - norm.sf(res.threshold - 1.4)) < 0.012
     assert abs(res.false_positive_rate - 0.05) < 0.009
     assert res.table.sum(axis=1).tolist() == [25000, 25000]
     assert res.power_interval[0] < res.power < res.power_interval[1]
+    # With no shift both truths have the same N(0,1) score distribution.
+    # Allow about five standard errors for two independent 25k samples
+    # at a 5% rejection rate, including variation in the calibrated cutoff.
+    null = results["null"]
+    assert abs(null.power - 0.05) < 0.01
+    assert abs(null.false_positive_rate - 0.05) < 0.01
+    assert abs(null.power - norm.sf(null.threshold)) < 0.01
     assert ed.calibrate_test([1, 2, 3], [3], [1e10]).power == 0
     assert ed.monte_carlo_pvalue([1, 2, 3], 3) == 0.5
     assert ed.calibrate_test([1] * 99, [1, 1], [1, 2]).table.tolist() == [

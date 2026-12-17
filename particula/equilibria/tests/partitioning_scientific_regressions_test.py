@@ -1,6 +1,7 @@
 """Analytical limits for liquid–vapor equilibrium and water inventories."""
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 from particula.equilibria import partitioning
 
@@ -43,6 +44,26 @@ def test_partitioning_properties_use_each_species_own_ideal_humidity(
     assert_array_equal(allocation, [[1.0, 0.0], [1.0, 0.0]])
 
 
+def test_bat_preserves_absent_and_occupied_beta_phases_together():
+    """Only the low-O:C species separates at the selected humidities."""
+    gamma, water, allocation = (
+        partitioning.get_properties_for_liquid_vapor_partitioning(
+            water_activity_desired=np.array([0.65, 0.95]),
+            molar_mass=np.array([200.0, 250.0]),
+            oxygen2carbon=np.array([0.85, 0.30]),
+            density=np.array([1300.0, 1500.0]),
+        )
+    )
+    # The first species is miscible. Its unused beta column stays empty.
+    assert_array_equal(allocation[0], [1, 0])
+    assert gamma[0, 1] == water[0, 1] == 0
+    # Both phases participate for the second species. Alpha is water-rich.
+    assert 0 < water[1, 1] < water[1, 0] <= 1
+    assert np.all(gamma[1] > 0)
+    assert np.all(allocation[1] > 0)
+    assert_allclose(allocation[1].sum(), 1, rtol=0, atol=2e-15)
+
+
 def test_partitioning_objective_counts_water_in_both_liquid_phases():
     """Nonvolatile organic inventory stays liquid and hydrates each phase."""
     alpha, beta, system = partitioning.liquid_vapor_obj_function(
@@ -65,6 +86,56 @@ def test_partitioning_objective_counts_water_in_both_liquid_phases():
     assert_allclose(system[:2], [12.0, 10.5], rtol=5e-14, atol=0)
     assert_array_equal(system[2], [1.0, 1.0])
     assert system[3] == 0.0
+
+
+@pytest.mark.parametrize("vapor", [2.49, 2.50, 2.51])
+def test_dry_partition_update_crosses_saturation_at_unit_activity(vapor):
+    """A thin pure beta phase grows only when its vapor exceeds saturation."""
+    liquid = 0.01  # µg/m³
+    total = liquid + vapor
+    alpha, beta, system = partitioning.liquid_vapor_obj_function(
+        e_j_partition_guess=np.array([liquid / total]),
+        c_star_j_dry=np.array([2.5]),
+        concentration_organic_matter=np.array([total]),
+        gamma_organic_ab=np.ones((1, 2)),
+        mass_fraction_water_ab=np.zeros((1, 2)),
+        q_ab=np.array([[0.0, 1.0]]),
+        molar_mass=np.array([150.0]),
+        error_only=False,
+    )
+    assert_array_equal(alpha[0], [0])
+    if vapor == 2.5:
+        # The stabilizing denominator adds 1e-16 to the small liquid pool.
+        assert_allclose(beta[0], [liquid], rtol=2e-14, atol=0)
+        assert system[3] < 1e-28
+    elif vapor < 2.5:
+        assert 0 < beta[0][0] < liquid
+    else:
+        assert liquid < beta[0][0] < total
+
+
+@pytest.mark.parametrize("guess", [[0.3, 0.8], [0.95, 0.1]])
+def test_trace_vapor_partitions_into_nonvolatile_carrier(guess):
+    """A trace solute equilibrates from either side of its ideal dilution limit."""
+    trace = 1e-11  # µg/m³, a trillionth of the carrier mass
+    alpha, beta, system, fit = partitioning.liquid_vapor_partitioning(
+        c_star_j_dry=np.array([0.0, 60.0]),
+        concentration_organic_matter=np.array([10.0, trace]),
+        molar_mass=np.array([100.0, 200.0]),
+        gamma_organic_ab=np.ones((2, 2)),
+        mass_fraction_water_ab=np.zeros((2, 2)),
+        q_ab=np.array([[1.0, 0.0], [1.0, 0.0]]),
+        partition_coefficient_guess=np.array(guess),
+    )
+    # Raoult's law gives vapor = 60 × (liquid / 200) / (10 / 100)
+    # in µg/m³. Neglecting trace moles changes the ratio by < 5e-13.
+    # Allow finite-difference optimizer error on the fitted fractions.
+    assert fit.success
+    assert_allclose(fit.x, [1, 0.25], rtol=0, atol=2e-6)
+    assert_allclose(system[2], [1, 0.25], rtol=0, atol=2e-6)
+    assert_allclose(alpha[0], [10, trace / 4], rtol=8e-6, atol=0)
+    assert_array_equal(beta[0], [0, 0])
+    assert system[1] == 0
 
 
 def test_dry_single_species_partitioning_leaves_saturated_vapor():

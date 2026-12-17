@@ -67,6 +67,47 @@ def test_activity_coefficients_edge_cases():
     assert np.all(activity_coefficients[3] >= 0)
 
 
+def test_bat_preserves_species_order_and_binary_mass_fractions():
+    """Mix one Fig. 2b point and one Fig. 9 point in the same BAT call."""
+    # Use the two archived controls below with their respective precision.
+    water, organic, mass_water, mass_organic, gamma_w, gamma_o = (
+        get_bat_activity_coefficients(
+            molar_mass_ratio=np.array([0.0938, 0.09008]),
+            organic_mole_fraction=np.array([0.1, 0.9]),
+            oxygen2carbon=np.array([1.16667, 0.5]),
+            density=np.array([1469.1849580794367, 1243.4933333333333]),
+        )
+    )
+    np.testing.assert_allclose(
+        [water[0], organic[0]],
+        [0.86813460026711, 0.0200162251692363],
+        rtol=0,
+        atol=2e-14,
+    )
+    np.testing.assert_allclose(water[1], 0.0771364279, rtol=0, atol=3e-6)
+    np.testing.assert_allclose(organic[1], 0.8988582008, rtol=0, atol=2e-6)
+    # Ten moles of each mixture contain nine and one moles of water.
+    water_mass = np.array([9 * 0.0938, 0.09008])
+    organic_mass = np.array([1, 9])
+    total = water_mass + organic_mass
+    np.testing.assert_allclose(mass_water, water_mass / total, rtol=2e-15)
+    np.testing.assert_allclose(mass_organic, organic_mass / total, rtol=2e-15)
+    np.testing.assert_allclose(gamma_w * [0.9, 0.1], water, rtol=2e-15)
+    np.testing.assert_allclose(gamma_o * [0.1, 0.9], organic, rtol=2e-15)
+
+
+def test_bat_pure_component_limits():
+    """Only the present component has unit activity in each pure liquid."""
+    aw, ao, mw, mo, gw, go = get_bat_activity_coefficients(
+        18.016 / 250, np.array([0.0, 1.0]), 0.3, 2500
+    )
+    np.testing.assert_array_equal(aw, [1, 0])
+    np.testing.assert_array_equal(ao, [0, 1])
+    np.testing.assert_array_equal([gw[0], go[1]], [1, 1])
+    # The mass conversion subtracts nearly equal terms at the water endpoint.
+    np.testing.assert_allclose([mw, mo], np.eye(2), rtol=0, atol=2e-15)
+
+
 def test_activity_coefficients_with_arrays():
     """Test for activity_coefficents function with np.array inputs."""
     molar_mass_ratio = np.array([18.016 / 250, 18.016 / 200])

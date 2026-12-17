@@ -113,6 +113,37 @@ def test_fit_observations_uses_known_variances_on_training_rows():
     # weighted mean at t=1 is 28/9, so its extrapolated intercept is 10/9.
     # Tolerance allows the numerical least-squares Jacobian's roundoff.
     assert_allclose(model.parameters, [10 / 9, 2], rtol=1e-7, atol=0)
+    # The independent fourth reading has unit variance and residual -386/9.
+    assert_allclose(model.predicted.values[3, 0], 64 / 9, rtol=1e-7)
+    assert_allclose(model.heldout_score, (386 / 9) ** 2 / 2, rtol=1e-7)
+
+
+def test_training_cannot_resolve_two_constant_offsets():
+    """Only the sum of two offsets is identifiable from repeated readings."""
+    observations = ed.Signals(
+        [0, 1, 2], ("diameter",), ("nm",), [[2], [4], [6]]
+    )
+
+    def constant(parameters):
+        return ed.Signals(
+            observations.schedule,
+            observations.names,
+            observations.units,
+            np.full((3, 1), parameters.sum()),
+        )
+
+    model = ed.fit_observations(
+        observations,
+        {"offsets": constant},
+        covariance=[[4.0]],
+        starts=[[0, 0]],
+    )["offsets"]
+    # The two equal Jacobian columns leave the difference unconstrained.
+    # At the common mean the standardized residuals are +1, 0 and -1.
+    assert model.parameter_covariance is None
+    assert model.heldout_score is None
+    assert_allclose(model.predicted.values, 4.0, rtol=1e-7)
+    assert_allclose(model.train_score, 1.0, rtol=1e-12)
 
 
 def test_calibration_rejects_only_eligible_exchangeable_null_ranks():
