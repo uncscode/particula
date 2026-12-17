@@ -16,18 +16,20 @@
 # %% [markdown]
 # # A compact comparison of bin totals and radius densities
 #
-# Can different-looking concentration arrays describe the same aerosol?
-# This example builds a PMF and a PDF from matching physical inputs, advances
-# each for 200 s, and converts units before comparing. It is a small starting
-# point for learning how representation enters a numerical comparison.
+# Both populations start at 8 × 10⁸ particles per m³. Why do the curves
+# still differ before the first collision? The plotting conversion and the
+# number integral assign different widths to the same radius nodes.
+# Check that difference before measuring the effect of 200 s of coagulation.
 #
 # The [distribution-measure example](../../../../tutorials/building-an-aerosol/particles/aerosol_distributions.py)
 # explains why bin width matters. The [longer coagulation comparison](../../../../tutorials/coagulation-populations/coagulation_4_compared.py)
 # uses a broader grid and a higher abundance to make evolution more visible.
+#
+# Run this CPU example with Particula and Matplotlib. From a checkout,
+# install both with `python -m pip install -e ".[plot]"` in your active
+# environment. The imports below also load the Particula plotting style.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
 import matplotlib.pyplot as plt
 import numpy as np
 import particula as par
@@ -194,11 +196,16 @@ print(f"Total number PDF: {number_pdf:.2e} m^-3 (integrated)")
 # %% [markdown]
 # ## Use both panels to identify a measure mismatch
 #
-# The first panel puts all curves in PMF units; the second puts them in PDF units.
-# Compare initial curves within a panel before assessing the evolved curves.
-# Raw peak heights across panels are not comparable because the vertical units
-# differ. Logarithmic radius spacing does not turn a per-radius PDF into a
-# per-log-radius density.
+# The printed totals agree, but `pdf_as_pmf_before.sum()` gives about
+# 8.133 × 10⁸ m⁻³. The conversion multiplies each density by the distance
+# to the next node and extrapolates the last width. The trapezoidal integral
+# instead averages adjacent densities over each interval. The PMF
+# constructor also rescales its bin totals to the requested abundance.
+#
+# Check bin 75 (counting from zero), near 120 nm. Its forward width is
+# 4.042 nm. Multiplying the PDF value of 6.559 × 10¹⁵ m⁻⁴ by 4.042 × 10⁻⁹ m
+# gives 2.651 × 10⁷ m⁻³. The rescaled PMF gives 2.608 × 10⁷ m⁻³.
+# Near the peak, look for the converted PDF just above the original PMF.
 
 # %%
 fig, ax = plotting.subplots(size="wide")
@@ -230,6 +237,12 @@ plotting.legend(ax)
 ax.grid(alpha=0.3)
 plotting.fit(fig)
 plt.show()
+
+# %% [markdown]
+# In the second plot the conversion divides each PMF bin by its width.
+# Both populations now show density per metre. The peak moves from about
+# 120 nm to 102 nm because the wider bins at large radii contributed more
+# to the bin totals. The same particles appear in both views.
 
 # %%
 fig, ax = plotting.subplots(size="wide")
@@ -271,16 +284,14 @@ plt.show()
 # %% [markdown]
 # ## From matching plots to a scientific test
 #
-# The conversions make the two simulations comparable. They do not prove either
-# method accurate. To test sensitivity, refine grid resolution and extent, then
-# substeps, and track total number and mass alongside the converted spectrum.
+# Measure the loss from each original array. After 200 s,
+# `number_pmf - pmf_after.sum()` gives about 74,871 m⁻³ and
+# `number_pdf - trapezoid(pdf_after, x=radius_bins)` gives about 73,671 m⁻³.
+# The gap between the two losses is about 1,200 m⁻³, much smaller than the
+# initial difference introduced by summing the converted PDF.
 #
-# If your research concerns the survival of a size-selected population, compare
-# integrated number within that radius interval rather than only the total.
-# The [time-evolution example](../../../../tutorials/coagulation-populations/coagulation_5_time_evolution.py) shows how to
-# extend a matched comparison through time.
-
-# %% [markdown]
-# Native construction preserves the generated arrays. Finite-grid coagulation
-# can exhibit mass drift; a successful run and a visual overlay are not
-# conservation or convergence tests.
+# To test accuracy, refine the grid and timestep separately. The
+# [constant-kernel reference](../../../../validation/material-properties/process-references.md#constant-kernel-coagulation)
+# shows how to check number, mass and the size spectrum when an exact
+# solution is available. For a longer Brownian run, follow the
+# [time-evolution example](../../../../tutorials/coagulation-populations/coagulation_5_time_evolution.py).

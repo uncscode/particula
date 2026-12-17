@@ -56,12 +56,40 @@ Repeat the refinement for your conditions before choosing an order.
 
 ### Constant-kernel coagulation
 
-For constant-kernel coagulation, initial mass density is exponential,
-`n(m,0)=N0/m0 exp(-m/m0)`. The exact solution is
-`n(m,t)=N0/[m0(1+tau)^2] exp[-m/(m0(1+tau))]`, with `tau=K*N0*t/2`.
-Transform to radius density with the mass/radius Jacobian. Inputs are
-N0=1e9 m⁻³, K=1e-15 m³/s, characteristic radius 100 nm, radius domain
-1 nm–1 µm, density 1000 kg/m³, duration 2e5 s and 100 time steps.
+The finest grid best reproduces the size spectrum and conserves mass most
+closely. The middle grid comes closest to the exact total number. A check
+of number alone would miss how the particles redistribute across sizes.
+
+Every pair has the same kernel $K=10^{-15}$ m³/s. Starting with
+$N_0=10^9$ m⁻³, the [number balance](../../../theory/dynamics/brownian-coagulation.md#how-long-does-it-take-to-halve-the-number-concentration)
+gives $\tau=K N_0 t/2=0.1$ after 200,000 s. The exact concentration is
+$N(t)=N_0/(1+\tau)\approx 9.09\times10^8$ m⁻³.
+
+The initial number distribution is exponential in particle mass. Let
+$m_0$ be the mass of a sphere of radius $r_0=100$ nm and density
+1,000 kg/m³. The exact number concentration per unit mass evolves as
+
+$$
+n_m(m,0)=\frac{N_0}{m_0}e^{-m/m_0},\qquad
+n_m(m,t)=\frac{N_0}{m_0(1+\tau)^2}
+\exp\left[-\frac{m}{m_0(1+\tau)}\right].
+$$
+
+The solver works in radius. To preserve the number in each interval,
+use $n_r\,dr=n_m\,dm$. Since $m=m_0(r/r_0)^3$, multiply $n_m$ by the
+Jacobian $dm/dr=3m_0r^2/r_0^3$ to obtain $n_r$ in m⁻⁴.
+
+Each grid spans 1 nm to 1 µm and uses 100 equal timesteps. The test
+integrates over radius with the trapezoidal rule.
+
+- The number error is the absolute fractional difference from the full
+  analytic $N(t)$. On the 512-node grid, the discrepancy is
+  $0.000062065\times N(t)$, about 56,400 particles per m³.
+- The mass error measures the absolute fractional change in the integral
+  of $m n_r$ relative to the initial mass concentration on the same grid.
+- The spectrum error integrates the absolute difference between the two
+  radius densities and divides by $N_0$. Excesses at one size cannot
+  cancel deficits at another.
 
 | Radius nodes | Relative number error | Relative mass error | Integrated spectrum error/N0 |
 | ---: | ---: | ---: | ---: |
@@ -69,10 +97,12 @@ N0=1e9 m⁻³, K=1e-15 m³/s, characteristic radius 100 nm, radius domain
 | 256 | 0.000013571 | 0.000021436 | 0.000124353 |
 | 512 | 0.000062065 | 0.000004905 | 0.000117116 |
 
-All finest-grid errors must be below 0.002. The number error is not monotonic:
-spatial refinement alone cannot remove time error. Separate existing PMF/PDF
-refinement tests check uniform-composition mass quadrature and characterize
-persistent variable-composition species defects without relaxing tolerances.
+The [regression test](process-references/qualification.md#reproduction-and-remaining-gates)
+requires all three finest-grid errors to fall below 0.002 and the spectrum
+error to decrease from 128 to 512 nodes. Holding the timestep fixed leaves
+the time integration error unresolved. Separate PMF and PDF tests check
+mass quadrature for uniform composition and track errors in individual
+species when composition varies with size.
 
 ### Removal and pair sampling
 

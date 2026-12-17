@@ -16,19 +16,20 @@
 # %% [markdown]
 # # A compact PMF coagulation calculation
 #
-# How do you connect a stored size distribution to a physical collision process?
-# This small example isolates the construction and execution choices for Brownian
-# coagulation. Its 200 s horizon is intended to make the workflow easy to inspect;
-# a subtle before/after difference is not evidence that coagulation is absent.
+# The before and after curves nearly coincide, yet the population loses
+# about 35,700 particles per m³ in 200 s. You can measure that change
+# directly from the bin totals in this Brownian coagulation example.
 #
 # Read [distribution measures](../../../../tutorials/building-an-aerosol/particles/aerosol_distributions.py)
 # to connect these concentrations with measurements. The companion
 # [alternative representation](coagulation_basic_2_pdf.py) uses different initial parameters,
 # so the two pages are not a controlled solver comparison.
+#
+# Run this CPU example with Particula and Matplotlib. From a checkout,
+# install both with `python -m pip install -e ".[plot]"` in your active
+# environment. The imports below also load the Particula plotting style.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
 import matplotlib.pyplot as plt
 import numpy as np
 import particula as par
@@ -130,10 +131,11 @@ pmf_after = pmf_after_aerosol.particles.slot_concentration_density[0].copy()
 # %% [markdown]
 # ## Read a small change in the correct units
 #
-# The overlay compares number per volume in each bin (m⁻³). Nearly overlapping curves
-# can hide small changes in total number or mass; peak height alone is not either
-# quantity. For an abundance diagnostic, sum. To assess material,
-# weight by single-particle mass before applying the same operation.
+# Sum the bins before and after the step. The expression
+# `pmf_before.sum() - pmf_after.sum()` gives about 35,712 m⁻³. Relative to
+# the initial 5 × 10⁸ m⁻³, the loss is only 0.00714%. That is why the two
+# curves below are hard to distinguish. Each entry already covers a bin,
+# so multiplying by a radius width here would count that width twice.
 
 # %%
 fig, ax = plotting.subplots(size="wide")
@@ -151,16 +153,11 @@ plt.show()
 # %% [markdown]
 # ## Make the next comparison controlled
 #
-# This example supplies a runnable collision calculation and a visual comparison,
-# not a convergence result. The [compact PMF/PDF comparison](coagulation_basic_3_compared.py)
-# holds initial physical inputs fixed and converts measures before plotting.
+# A merger should conserve material even as the number falls. To check
+# this separately, form `mass = (4 * np.pi / 3) * 1000 * radii**3` in kg
+# and evaluate `(pmf_after @ mass) / (pmf_before @ mass) - 1`. The mass
+# concentration falls by about 2.7 parts per million on this grid.
+# Refine the grid and timestep separately to test how that drift changes.
 #
-# For a research adaptation, vary initial abundance while keeping the size law
-# fixed and measure fractional number loss at 200 s. Add mass-drift diagnostics
-# and refine substeps to separate physical concentration sensitivity from
-# numerical error.
-
-# %% [markdown]
-# The native container retains the generated distribution. Finite-grid
-# coagulation can introduce material drift, and the displayed overlay alone
-# neither measures that drift nor establishes exact conservation.
+# Use the [matched comparison](coagulation_basic_3_compared.py) to change
+# representation while holding the initial size law and abundance fixed.

@@ -3,6 +3,17 @@
 Use the studies below to compare activities, particle properties and process
 rates with published calculations or independent equations.
 
+## Which process changed the population?
+
+A drop in number can accompany either collisions or removal. Check what
+happens to the material in the same air volume before choosing a reference.
+
+| Observation | Independent check |
+| --- | --- |
+| Fewer particles with nearly unchanged particle mass concentration | In the [constant-kernel calculation](process-references.md#constant-kernel-coagulation), compare the final number with the analytic solution, then check for errors that cancel across sizes. |
+| Particles and their material leave the box together | In the [removal experiment](process-references.md#removal-and-pair-sampling), compare the mean surviving fraction with the survival probability and add the removed mass back to the retained mass. |
+| The vapor budget closes but the final radius changes with step size | In the [growth comparison](process-references.md#compare-dilution-before-and-after-growth), halve the timestep at fixed duration and compare both update orders with the target radius. |
+
 ## Trace a discrepancy in an optical calculation
 
 Start with one particle and keep the wavelength fixed. The first

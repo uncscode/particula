@@ -49,6 +49,15 @@ The closed box retains all of it. Both diluted cases retain 80%, with a
 relative tolerance of `2e-14` and zero absolute tolerance. Two runs can
 meet this budget while predicting different radii.
 
+For coagulation, find `test_constant_kernel_exponential_solution` in the
+same XML file. Its `number_mass_spectrum_errors_128_256_512` property
+lists three rows in order of increasing grid size. Compare the last row
+with the [constant-kernel table](../process-references.md#constant-kernel-coagulation).
+The number, mass and spectrum errors should round to 0.000062065,
+0.000004905 and 0.000117116. Each must be below 0.002. Only the spectrum
+error must also improve from the first row to the last. A smaller number
+error on the middle grid is consistent with a passing test.
+
 The mixture regression independently checks total mass equals density times
 spherical volume, including an empty slot. Existing mapped-species integration
 checks cover inert lanes, resolved representative volumes and PDF quadrature.
