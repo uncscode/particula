@@ -76,8 +76,10 @@ def test_q_alpha_min_spread_shape_and_finiteness():
     assert np.all(result >= 0)
     assert np.all(result <= 1)
 
-    # At separation one, the minimum width sets the half-allocation point.
+    # A positive width smaller than the floor must also be clamped.
+    separation = 1.0 - activity.MIN_SPREAD_IN_AW / 2
     narrow = activity.get_bat_alpha_phase_fraction(
-        1.0, np.array([1.0 - activity.MIN_SPREAD_IN_AW, 1.0])
+        separation,
+        np.array([separation - activity.MIN_SPREAD_IN_AW, separation]),
     )
     np.testing.assert_allclose(narrow, [0.5, 0.99], rtol=0, atol=1e-9)
