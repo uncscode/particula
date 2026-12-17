@@ -1,0 +1,188 @@
+--- a/controls.py
++++ b/controls.py
+@@ -6,7 +6,6 @@
+ import json
+ import math
+ import resource
+-from fractions import Fraction
+ from time import perf_counter, process_time
+
+ import numpy as np
+@@ -321,13 +320,14 @@
+     overflow.masses[0, 0] = np.finfo(float).max
+     with np.errstate(all="raise"):
+         invalid(overflow, 0.125, (pair, np.zeros(1)), device)
+-    _owned_draws(device)
+-    _pass_controls(device)
++    for source, h in ((box([1, 0], 1.0), 1.0), (x, 0.0)):
++        rng = Fixed(None)
++        no = advance(source, h, rng, device, Clock())
++        assert not rng.calls and not no.data.size
++        same(source, no.state)
+     schedules = _schedules(x, device)
+     emit(
+         controls=device,
+-        ownership="owned pairs and tickets, source view, mutual isolation",
+-        admission="scalar, underflow, generator and no-draw checks",
+         schedules=schedules,
+         detected=bad,
+         guard=reason,
+@@ -336,89 +336,6 @@
+         threshold=0.125,
+         K=k,
+     )
+-
+-
+-def _owned_draws(device):
+-    """Check both directions of mutation, including source-backed tickets."""
+-    source = box([1, 1], 1e-12)
+-    original = source.copy()
+-    for tickets in (source.charge[0, :1], np.zeros(1)):
+-        order = np.arange(2)
+-        inputs = order, tickets
+-        out, _, _ = verify(source, np.float64(0.125), inputs, device)
+-        assert out.data[0, 2] == 1
+-        assert not np.shares_memory(out.pairs, out.tickets)
+-        for returned in (out.pairs, out.tickets):
+-            assert returned.flags.owndata and returned.flags.c_contiguous
+-            for other in (
+-                *inputs,
+-                *state_arrays(source),
+-                *state_arrays(out.state),
+-            ):
+-                assert not np.shares_memory(returned, other)
+-
+-        order[:] = [1, 0]
+-        if not np.shares_memory(tickets, source.charge):
+-            tickets[0] = 0.5
+-        np.testing.assert_array_equal(out.pairs, [[0, 1]])
+-        np.testing.assert_array_equal(out.tickets, [0.0])
+-        saved = digest(*inputs)
+-        out.pairs[0, 0] = 9
+-        out.tickets[0] = 0.75
+-        assert digest(*inputs) == saved
+-        same(source, original)
+-
+-    # Both values look legal if copied separately before checking overlap.
+-    order = np.arange(2)
+-    invalid(source, 0.125, (order, order.view(float)[:1]), device)
+-    invalid(source, 0.125, (np.ma.array(order), np.zeros(1)), device)
+-    same(source, original)
+-
+-
+-def _pass_controls(device):
+-    """Apply the pinned control guards even when there is no work."""
+-    for weights in ([1, 1], [1, 0]):
+-        source = box(weights, 1e-12)
+-        original = source.copy()
+-        rng = Fixed(None)
+-        checkpoint = rng.bit_generator.state
+-        for h in (
+-            True,
+-            False,
+-            np.bool_(True),
+-            np.bool_(False),
+-            np.array(0.0),
+-            np.array([0.0]),
+-            np.array(0.125),
+-            np.array([0.125]),
+-            -1.0,
+-            np.nan,
+-            np.inf,
+-            Fraction(1, 2**1075),
+-        ):
+-            with pytest.raises(ValueError) as expected:
+-                pinned(source, h, rng)
+-            with pytest.raises(ValueError) as actual:
+-                advance(source, h, rng, device, Clock())
+-            assert str(actual.value) == str(expected.value)
+-            same(source, original)
+-            assert not rng.calls and rng.bit_generator.state == checkpoint
+-        for h in (0.0, 0.125):
+-            with pytest.raises(TypeError, match="NumPy generator"):
+-                pinned(source, h, None)
+-            with pytest.raises(TypeError, match="NumPy generator"):
+-                advance(source, h, None, device, Clock())
+-            same(source, original)
+-            if h == 0 or sum(weights) < 2:
+-                no = advance(source, h, rng, device, Clock())
+-                assert (
+-                    not no.data.size
+-                    and not no.pairs.size
+-                    and not no.tickets.size
+-                )
+-                same(source, no.state)
+-                same(source, original)
+-                assert not rng.calls and rng.bit_generator.state == checkpoint
+
+
+ def resources(n):
+--- a/matched.py
++++ b/matched.py
+@@ -8,9 +8,6 @@
+ import warp as wp
+ from particula.dynamics.coagulation.brownian_kernel import (
+     _get_brownian_transport,
+-)
+-from particula.dynamics.coagulation.coagulation_strategy import (
+-    _native_validation as native,
+ )
+ from particula.dynamics.coagulation.particle_resolved_step import (
+     _super_droplet as sd,
+@@ -198,25 +195,20 @@
+
+
+ def check_draw(active, perm, u):
+-    """Validate original storage and return owned pairs and tickets."""
++    """Require a complete permutation and finite half-open tickets."""
+     if (
+         type(perm) is not np.ndarray
+         or type(u) is not np.ndarray
+         or np.shares_memory(perm, u)
+         or perm.dtype != np.int64
+         or perm.shape != active.shape
++        or not np.array_equal(np.sort(perm), active)
+         or u.dtype != np.float64
+         or u.shape != (len(active) // 2,)
++        or not np.all((u >= 0) & (u < 1))
+     ):
+         raise ValueError("invalid schedule")
+-    # Even contiguous draws can be borrowed views into the physical box.
+-    order = perm.copy()
+-    tickets = u.copy()
+-    if not np.array_equal(np.sort(order), active) or not np.all(
+-        (tickets >= 0) & (tickets < 1)
+-    ):
+-        raise ValueError("invalid schedule")
+-    return order[: 2 * len(tickets)].reshape(-1, 2).copy(), tickets
++    return np.ascontiguousarray(perm[: 2 * len(u)].reshape(-1, 2))
+
+
+ def validate(particle):
+@@ -249,15 +241,9 @@
+
+ def advance(source, h, rng, device, clock, injected=None):
+     """Publish only a checked detached result. Restore PCG64 on any error."""
+-    native.positive_scalar(h, "h", zero_allowed=True)
+-    if h and not float(h):
+-        raise ValueError("pass control underflowed")
+-    h = float(h)
+-    if not isinstance(rng, np.random.Generator):
+-        raise TypeError("expected a NumPy generator")
+-    if device not in ("numpy", "cpu", "cuda:0"):
++    before = validate(source)
++    if not np.isfinite(h) or h < 0 or device not in ("numpy", "cpu", "cuda:0"):
+         raise ValueError("invalid controls")
+-    before = validate(source)
+     # Bound the rate chain away from subnormal division and keep the
+     # sum of batch debits in the consecutive integer range of binary64.
+     if before.members >= 2**53 or not 1e-100 <= source.volume[0] <= 1e100:
+@@ -296,7 +282,7 @@
+             if injected is None
+             else injected
+         )
+-        pairs, u = check_draw(active, perm, u)
++        pairs = check_draw(active, perm, u)
+         clock.mark("generation")
+         if device == "numpy":
+             data = numpy_pass(candidate, pairs, u, transport, factor, h, bound)

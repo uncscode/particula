@@ -1,0 +1,49 @@
+--- a/tests/g1_test.py
++++ b/tests/g1_test.py
+@@ -2,6 +2,7 @@
+
+ import os
+ import platform
++import subprocess
+ import sys
+ from pathlib import Path
+ from time import perf_counter
+@@ -27,7 +28,7 @@
+     start = perf_counter()
+     wp.init()
+     gpu = wp.get_device("cuda:0")
+-    assert gpu.is_cuda
++    assert gpu.is_cuda and "RTX 5060" in gpu.name
+     wp.set_mempool_enabled(gpu, False)
+     emit(
+         init=perf_counter() - start,
+@@ -35,14 +36,25 @@
+         python=sys.version,
+         numpy=np.__version__,
+         warp=wp.__version__,
+-        package=Path(particula.__file__).relative_to(Path.cwd()).as_posix(),
+-        cpu=platform.processor() or platform.machine(),
+-        gpu=gpu.name,
++        package=particula.__file__,
++        cpu=next(
++            line.strip()
++            for line in Path("/proc/cpuinfo").read_text().splitlines()
++            if line.startswith("model name")
++        ),
++        gpu=subprocess.check_output(
++            [
++                "/usr/bin/nvidia-smi",
++                "--query-gpu=name,driver_version,memory.total,memory.free",
++                "--format=csv",
++            ],
++            text=True,
++        ),
+     )
+     resources(10)
+     matching_checks()
+     for device in BACKENDS:
+         controls(device)
+     resources(10)
+-    if os.environ.get("G1_CONTROLS_ONLY") == "no":
++    if os.environ.get("G1_CONTROLS_ONLY") != "yes":
+         compare(start)
