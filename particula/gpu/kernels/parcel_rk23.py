@@ -281,7 +281,7 @@ class _ParcelStepper:
     """Shared physical rates and accepted-step reverse replay."""
 
     def __init__(self, initial, wet, speed, device, gradient, exchange):
-        self.device = device
+        self.device = wp.get_device(device)
         self.width = len(wet) + 1
         self.speed = self.array([speed], grad=gradient)
         self.dry = self.array(initial.dry_radius)
@@ -390,6 +390,9 @@ class _TrialBatch:
         self.capacity = _BATCH_CAPACITY
         self.states = [solver.empty(solver.width) for _ in range(self.capacity)]
         self.errors = solver.empty((self.capacity, 1))
+        # The batch owns fixed storage. Keep its views across controller
+        # decisions instead of constructing a new Warp view for each trial.
+        self.error_rows = [self.errors[j] for j in range(self.capacity)]
 
     def evaluate(self, initial, start, target, proposed, count):
         if count <= 0:
@@ -412,7 +415,7 @@ class _TrialBatch:
                 raise ValueError(
                     f"adaptive parcel cannot advance time at {t:g} s"
                 )
-            out, error = self.states[j], self.errors[j]
+            out, error = self.states[j], self.error_rows[j]
             self.trial(state, t, h, out, error)
             steps.append(h)
             if h == remaining:

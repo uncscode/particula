@@ -237,3 +237,22 @@ def test_singleton_double_validation(wrap):
     for value in (np.inf, np.nan):
         with pytest.raises(ValueError, match="must be finite"):
             positive(wrap(value))
+
+
+@pytest.mark.parametrize("shape", [(0, 2), (2, 3)])
+def test_validation_reduces_all_axes_without_replacing_the_input(shape):
+    """Empty arrays satisfy both checks. Bad trailing entries cannot hide."""
+
+    @validate_inputs({"value": "positive"})
+    def positive(value):
+        return value
+
+    values = np.ones(shape)
+    assert positive(values) is values
+    if values.size:
+        values[-1, -1] = 0
+        with pytest.raises(ValueError, match="positive"):
+            positive(values)
+        values[-1, -1] = np.inf
+        with pytest.raises(ValueError, match="finite"):
+            positive(values)

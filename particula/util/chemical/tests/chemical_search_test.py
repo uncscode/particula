@@ -49,3 +49,28 @@ def test_pubchem_index_loads_on_search(monkeypatch):
     lookup.assert_not_called()
     assert search("water") == "water"
     database.finish_loading.assert_called_once_with()
+
+
+@pytest.mark.parametrize(
+    "query, names, expected",
+    [
+        ("abcdefg", ["ab", "abc"], "abc"),
+        ("abc", ["abcdefgh", "abcdefg"], "abcdefg"),
+        ("abc", ["ab", "ac"], "ac"),
+        ("abc", ["abcdefgh", "a"], "No Match"),
+        ("", [""], ""),
+    ],
+)
+def test_fuzzy_search_keeps_cutoff_endpoints_and_ties(
+    monkeypatch, query, names, expected
+):
+    """Retain exact 0.6 matches and difflib's lexicographic tiebreaker."""
+    from types import SimpleNamespace
+
+    from particula.util.chemical import chemical_search
+
+    database = SimpleNamespace(name_index=names, finish_loading=lambda: None)
+    monkeypatch.setattr(chemical_search, "CHEMICALS_AVAILABLE", True)
+    monkeypatch.setattr(chemical_search, "CAS_from_any", None)
+    monkeypatch.setattr(chemical_search, "get_pubchem_db", lambda: database)
+    assert get_chemical_search(query) == expected

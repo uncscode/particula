@@ -29,18 +29,28 @@ ANGLES = np.array(
 
 
 @lru_cache(maxsize=4)
-def _angular_basis(x):
-    """Compute independent polynomial values once per series length."""
+def _sphere_basis(x):
+    """Compute angular and external radial functions once per size."""
     # Extra terms independently check the production truncation as well.
     n = np.arange(1, int(np.ceil(x + 4.05 * np.cbrt(x) + 2)) + 11)
     mu = np.cos(ANGLES)[None, :]
     order = n[:, None]
-    # The two independent SciPy ufuncs release the GIL on these arrays.
+
+    def external_functions():
+        # Neither the real-argument Bessel functions nor the angular
+        # polynomials depend on the sphere's refractive index.
+        j, jp = spherical_jn(n, x), spherical_jn(n, x, True)
+        y, yp = spherical_yn(n, x), spherical_yn(n, x, True)
+        return eval_legendre(order, mu), j, jp, y, yp
+
+    # These SciPy ufuncs release the GIL. Balance the slower Jacobi
+    # evaluation with the other independent functions on a second core.
     with ThreadPoolExecutor(max_workers=1) as pool:
-        legendre = pool.submit(eval_legendre, order, mu)
+        external = pool.submit(external_functions)
         pi = (order + 1) / 2 * eval_jacobi(order - 1, 1, 1, mu)
-        tau = order * (order + 1) * legendre.result() - mu * pi
-    return n, pi, tau
+        legendre, j, jp, y, yp = external.result()
+    tau = order * (order + 1) * legendre - mu * pi
+    return n, pi, tau, j, jp, y, yp
 
 
 @lru_cache(maxsize=12)
@@ -55,12 +65,10 @@ def _amplitudes(m, x):
         np.testing.assert_array_equal(fixture["angles_radians"], ANGLES)
         parts = np.asarray(fixture["amplitudes"])
         return parts[..., 0] + 1j * parts[..., 1]
-    n, pi, tau = _angular_basis(x)
+    n, pi, tau, j, jp, y, yp = _sphere_basis(x)
     z = m * x
     # psi_n'(z)/psi_n(z); the shared exponential scaling cancels.
     derivative = jve(n - 0.5, z) / jve(n + 0.5, z) - n / z
-    j, jp = spherical_jn(n, x), spherical_jn(n, x, True)
-    y, yp = spherical_yn(n, x), spherical_yn(n, x, True)
     psi, psip = x * j, j + x * jp
     xi, xip = x * (j + 1j * y), j + 1j * y + x * (jp + 1j * yp)
     a = (m * psip - derivative * psi) / (m * xip - derivative * xi)
