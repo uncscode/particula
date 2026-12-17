@@ -48,7 +48,7 @@ def test_bat_preserves_absent_and_occupied_beta_phases_together():
     """Only the low-O:C species separates at the selected humidities."""
     gamma, water, allocation = (
         partitioning.get_properties_for_liquid_vapor_partitioning(
-            water_activity_desired=np.array([0.65, 0.95]),
+            water_activity_desired=np.array([0.65, 0.993]),
             molar_mass=np.array([200.0, 250.0]),
             oxygen2carbon=np.array([0.85, 0.30]),
             density=np.array([1300.0, 1500.0]),
@@ -57,8 +57,9 @@ def test_bat_preserves_absent_and_occupied_beta_phases_together():
     # The first species is miscible. Its unused beta column stays empty.
     assert_array_equal(allocation[0], [1, 0])
     assert gamma[0, 1] == water[0, 1] == 0
-    # Both phases participate for the second species. Alpha is water-rich.
-    assert 0 < water[1, 1] < water[1, 0] <= 1
+    # Both branches are interior in the overlap. Require at least 1% of
+    # each component so roundoff at a clamped pure endpoint cannot pass.
+    assert 0.01 < water[1, 1] < water[1, 0] < 0.99
     assert np.all(gamma[1] > 0)
     assert np.all(allocation[1] > 0)
     assert_allclose(allocation[1].sum(), 1, rtol=0, atol=2e-15)
