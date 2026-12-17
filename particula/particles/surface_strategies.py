@@ -8,6 +8,7 @@ may include an organic film strategy.
 # pylint: disable=too-many-arguments, too-many-positional-arguments
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import Optional, Sequence, Union
 
 import numpy as np
@@ -192,6 +193,9 @@ class SurfaceStrategy(ABC):
     - kelvin_term : Calculate the exponential Kelvin term for vapor pressure.
     """
 
+    # Strategies using phase weighting set this map in their constructors.
+    phase_index: NDArray[np.int_] | None
+
     def __init__(
         self,
         surface_tension: Union[float, NDArray[np.float64]] = 0.072,  # water
@@ -226,6 +230,28 @@ class SurfaceStrategy(ABC):
         Returns:
             Effective surface tension in N/m.
         """
+
+    def _phase_weighted_tension(
+        self,
+        temperature: float | None,
+        get_weights: Callable[[], NDArray[np.float64]],
+    ) -> NDArray[np.float64]:
+        """Interpolate species tensions (N/m) before mixing each phase.
+
+        Evaluate the composition weights only when mixing is requested.
+        Without a phase map, the tension is independent of composition.
+        """
+        if temperature is not None:
+            self.update_surface_tension(temperature)
+
+        if isinstance(self.surface_tension, float) or self.phase_index is None:
+            return np.asarray(self.surface_tension, dtype=np.float64)
+
+        weights = get_weights()
+        tensions, weights = np.broadcast_arrays(
+            np.asarray(self.surface_tension, dtype=np.float64), weights
+        )
+        return _weighted_average_by_phase(tensions, weights, self.phase_index)
 
     @abstractmethod
     def get_density(self) -> Union[float, NDArray[np.float64]]:
@@ -373,20 +399,13 @@ class SurfaceStrategyMolar(SurfaceStrategy):
         Returns:
             Effective surface tension in N/m.
         """
-        if temperature is not None:
-            self.update_surface_tension(temperature)
-
-        if isinstance(self.surface_tension, float) or self.phase_index is None:
-            return np.asarray(self.surface_tension, dtype=np.float64)
-
-        mole_frac = get_mole_fraction_from_mass(
-            mass_concentration,
-            self.molar_mass,  # type: ignore
+        return self._phase_weighted_tension(
+            temperature,
+            lambda: get_mole_fraction_from_mass(
+                mass_concentration,
+                self.molar_mass,  # type: ignore
+            ),
         )
-        tensions, weights = np.broadcast_arrays(
-            np.asarray(self.surface_tension, dtype=np.float64), mole_frac
-        )
-        return _weighted_average_by_phase(tensions, weights, self.phase_index)
 
     def get_density(self) -> Union[float, NDArray[np.float64]]:
         """Get density of the species mixture.
@@ -445,17 +464,10 @@ class SurfaceStrategyMass(SurfaceStrategy):
         Returns:
             Effective surface tension in N/m.
         """
-        if temperature is not None:
-            self.update_surface_tension(temperature)
-
-        if isinstance(self.surface_tension, float) or self.phase_index is None:
-            return np.asarray(self.surface_tension, dtype=np.float64)
-
-        mass_fraction = get_mass_fraction_from_mass(mass_concentration)
-        tensions, weights = np.broadcast_arrays(
-            np.asarray(self.surface_tension, dtype=np.float64), mass_fraction
+        return self._phase_weighted_tension(
+            temperature,
+            lambda: get_mass_fraction_from_mass(mass_concentration),
         )
-        return _weighted_average_by_phase(tensions, weights, self.phase_index)
 
     def get_density(self) -> Union[float, NDArray[np.float64]]:
         """Get density of the species mixture.
@@ -514,20 +526,13 @@ class SurfaceStrategyVolume(SurfaceStrategy):
         Returns:
             Effective surface tension in N/m.
         """
-        if temperature is not None:
-            self.update_surface_tension(temperature)
-
-        if isinstance(self.surface_tension, float) or self.phase_index is None:
-            return np.asarray(self.surface_tension, dtype=np.float64)
-
-        vol_frac = get_volume_fraction_from_mass(
-            mass_concentration,
-            self.density,  # type: ignore
+        return self._phase_weighted_tension(
+            temperature,
+            lambda: get_volume_fraction_from_mass(
+                mass_concentration,
+                self.density,  # type: ignore
+            ),
         )
-        tensions, weights = np.broadcast_arrays(
-            np.asarray(self.surface_tension, dtype=np.float64), vol_frac
-        )
-        return _weighted_average_by_phase(tensions, weights, self.phase_index)
 
     def get_density(self) -> Union[float, NDArray[np.float64]]:
         """Get density of the species mixture.

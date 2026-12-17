@@ -13,19 +13,60 @@ from particula.particles.surface_strategies import (
 )
 
 
-# pylint: disable=W0612
-def test_molar_surface_strategy():
-    """Test MolarSurfaceStrategy class."""
-    surface_tension = np.array([0.072, 0.05])  # water, oil
-    density = np.array([1000, 800])  # water, oil
-    molar_mass = np.array([0.01815, 0.03])  # water, oil
+@pytest.mark.parametrize(
+    ("strategy_type", "mixed"),
+    [
+        (SurfaceStrategyMass, 0.055),
+        (SurfaceStrategyMolar, 0.060),
+        (SurfaceStrategyVolume, 0.052),
+    ],
+)
+def test_phase_mixing_uses_interpolated_species_tensions(strategy_type, mixed):
+    """Interpolate before mixing and retain the unmixed table values."""
+    # At 290 K the first phase has tensions 0.070 and 0.050 N/m.
+    # Mass, mole and volume ratios are 1:3, 1:1 and 1:9 respectively.
+    kwargs = {}
+    if strategy_type is SurfaceStrategyMolar:
+        kwargs["molar_mass"] = np.array([0.02, 0.06, 0.04])
+    strategy = strategy_type(
+        density=np.array([1500.0, 500.0, 1000.0]),
+        phase_index=[0, 0, 1],
+        temperature_table=np.array([280.0, 300.0]),
+        surface_tension_table=np.array(
+            [[0.072, 0.054, 0.042], [0.068, 0.046, 0.038]]
+        ),
+        **kwargs,
+    )
+    mass = np.array([[1.0, 3.0, 2.0], [0.0, 0.0, 1.0]])
+    # The empty phase in the second particle uses the arithmetic mean.
+    expected = np.array([[mixed, mixed, 0.040], [0.060, 0.060, 0.040]])
+    actual = strategy.effective_surface_tension(mass, temperature=290.0)
+    np.testing.assert_allclose(actual, expected, rtol=1e-14, atol=0)
+    np.testing.assert_allclose(
+        strategy.surface_tension, [0.070, 0.050, 0.040], rtol=1e-14, atol=0
+    )
 
-    SurfaceStrategyMolar(surface_tension, density, molar_mass)
 
-    # Test effective surface tension
-    np.array([100, 200])  # water, oil
-    expected_st_scalar = surface_tension
-    np.full_like(surface_tension, expected_st_scalar)
+def test_temperature_update_precedes_phase_selection():
+    """A strategy can change phase membership at a transition temperature."""
+
+    class ThermalSurface(SurfaceStrategyMass):
+        def update_surface_tension(self, temperature):
+            super().update_surface_tension(temperature)
+            self.phase_index = np.array([0, 0]) if temperature > 285 else None
+
+    strategy = ThermalSurface(surface_tension=np.array([0.070, 0.050]))
+    mass = np.array([1.0, 3.0])
+    np.testing.assert_allclose(
+        strategy.effective_surface_tension(mass, temperature=290.0),
+        [0.055, 0.055],
+        rtol=1e-14,
+        atol=0,
+    )
+    np.testing.assert_array_equal(
+        strategy.effective_surface_tension(mass, temperature=280.0),
+        [0.070, 0.050],
+    )
 
 
 def test_molar_strategy_update_surface_tension():
