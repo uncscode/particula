@@ -24,10 +24,12 @@
 # Start with [represented counts and volume](../../../../tutorials/building-an-aerosol/particles/distribution_tutorial.py).
 # For a longer trajectory and a larger sample, see the
 # [particle-resolved pattern](../../../../tutorials/coagulation-populations/coagulation_3_particle_resolved_pattern.py).
+#
+# Run this CPU example with Particula and Matplotlib. From a checkout,
+# install both with `python -m pip install -e ".[plot]"` in your active
+# environment. The imports below also load the Particula plotting style.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# Install from the repository root: `python -m pip install -e ".[extra]"`
 import matplotlib.pyplot as plt
 import numpy as np
 import particula as par
@@ -138,6 +140,14 @@ radii_after = radii_after[_aerosol_after.particles.population[0] > 0]
 
 # %% [markdown]
 # ## Interpret the normalized histogram cautiously
+#
+# Did any pairs merge? After filtering, `radii_before.size - radii_after.size`
+# counts mergers because each active slot represents one particle here.
+# Each merger lowers the number concentration by 1 / 0.001 = 1,000 m⁻³.
+# For example, 11,999 survivors would give 11,999,000 m⁻³. If all 12,000
+# survive, the mass assertion can pass without testing a single merger.
+# The [two-particle replay](../../../../validation/coagulation/brownian-kernel/index.md#same-bin-sampling-and-mass-loss)
+# checks what happens when the sampler actually accepts pairs.
 #
 # `density=True` makes each histogram a probability density per metre of radius,
 # with independent area normalization. It cannot show total particle-number loss.
