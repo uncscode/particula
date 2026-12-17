@@ -27,7 +27,7 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         python-version: ["3.12", "3.13", "3.14"]
-    steps: &wheel-steps
+    steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
       with:
@@ -38,17 +38,6 @@ jobs:
       run: |
         python -m pip wheel --no-deps -w wheel .
         python scripts/check_install_profiles.py wheel/*.whl ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && '--extended' || '' }}
-
-  # Keep non-Linux installations visible without gating ci-packaging.
-  cpu-wheel-optional:
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-        python-version: ["3.12"]
-    steps: *wheel-steps
 
   source-tests:
     if: >-

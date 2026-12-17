@@ -118,9 +118,15 @@ also blocks success. For example, a failed release plan can skip both the
 archive build and candidate qualification. The packaging check still fails.
 
 The summaries skip other events, including pushes and releases. They exclude
-macOS and Windows wheel probes, timing reports, path-filtered workflows,
-external CLI discovery, deployment and release-only jobs. Those jobs keep
-their own triggers and conditions.
+timing reports, path-filtered workflows, external CLI discovery, deployment
+and release-only jobs.
+
+Pull requests and the merge queue check wheel installations on Ubuntu with
+Python 3.12, 3.13 and 3.14. To check a platform-specific installation change,
+open **Actions → Cross-platform wheel checks → Run workflow**. Select the
+branch and choose **macOS**, **Windows** or **both**. Each selected runner
+builds and tests a wheel on Python 3.12. These manual checks do not publish
+packages or block merges.
 
 **Maintainer rollout.** Keep the six original requirements in place while
 the five summaries run alongside them. Compare the results on a docs-only
