@@ -191,6 +191,20 @@ through exhaustion and retry. [Adaptive cloud coagulation](../../studies/validat
 
 ## Atmospheric ion collisions
 
+Choose the process by the particles you track. If every slot represents
+an aerosol and you already know its charge, use a charged coagulation
+strategy. If you also track free ions that can attach or recombine, use
+the atmospheric process below. Changing the aerosol fit alone leaves
+the ion attachment law unchanged.
+
+Check the setup before copying values from the
+[CPU ion comparison](../../studies/examples/particle-processes/coagulation/charged-particles/ionparticle-coagulation.py).
+That calculation uses a 0.45 nm **radius** at 278 K. The prepared
+[ion balance](../../studies/validation/coagulation/charged-aerosols/gpu_ion_balance.py)
+uses a 0.5 nm **diameter** at 298.15 K. The CPU temperature lies outside
+the LF2013 attachment conditions. The ion-only balance has no aerosol
+partners, so use it to check production and recombination first.
+
 `AtmosphericCoagulation` from `particula.dynamics.ions.coagulation` selects
 one collision law per pair within the existing prepared sampler:
 

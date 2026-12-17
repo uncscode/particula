@@ -12,31 +12,17 @@
 #     name: python3
 # ---
 
-# %%
-"""Show how to compose a charged coagulation strategy with the builder API.
-
-The script creates a charged log-distributed particle population, calculates
-supporting transport properties, builds the charged strategy via
-ChargedCoagulationBuilder, and visualizes the resulting kernel on a log-log
-grid.
-
-Examples:
-    >>> builder = par.dynamics.ChargedCoagulationBuilder()
-    >>> builder.set_distribution_type("discrete").set_charged_kernel_strategy(kernel_strategy)
-"""
-
 # %% [markdown]
 # # Map charged collision rates with a builder
 #
-# Which size pairs can collide readily when their charges differ? This example
-# constructs a two-particle collision-kernel matrix using the Coulomb Gatti 2008
-# strategy. It helps you connect a prescribed size–charge relation to pairwise
-# rates before attempting a population simulation.
+# Use the builder to choose a distribution type and a collision model
+# separately. The call to `.build()` returns a coagulation strategy.
+# The two calculations here use the kernel object you passed into it.
+# You can inspect a pair coefficient before supplying any bin counts.
 #
-# The [companion construction](coagulation_with_charge_functional.py) uses the same physics through another
-# configuration interface. Neither page evolves an aerosol or specifies how many
-# particles occupy each size; a kernel in m³ s⁻¹ is not an event rate until it is
-# combined with population abundance.
+# Run on CPU with `particula[plot]`. To check a configuration from the
+# [factory](coagulation_with_charge_functional.py), match the radii and
+# charges first, then compare the two `dimensional_kernel` arrays.
 
 # %%
 import matplotlib.pyplot as plt
@@ -178,17 +164,21 @@ dimensional_kernel: np.ndarray = kernel_strategy.kernel(
 # %% [markdown]
 # ## Read the pair matrix and its numerical boundaries
 #
-# Each location refers to a pair of radii, with charges obtained from the first
-# plot. The color is the base-10 logarithm of the kernel's numerical value in
-# m³ s⁻¹. Like-sign repulsion and unlike-sign attraction influence the structure,
-# but transport and size also vary, so this matrix alone does not isolate the
-# charge effect from those other dependencies.
+# The blank corner corresponds to pairs of small, negatively charged
+# particles. Check `np.count_nonzero(dimensional_kernel == 0)` before
+# interpreting the colors. With these inputs the calculation returns
+# 1,281 zeros among 62,500 entries. The logarithm hides those entries.
+# A zero here does not establish that the physical pair can never collide.
+#
+# For a check away from that corner, indices 82 and 83 pair the last
+# negative charge with the first positive one. Both this builder and the
+# factory give about 2.51 × 10⁻¹⁵ m³/s for that pair.
 #
 # The saved run emits divide-by-zero and invalid-operation warnings in intermediate
 # expressions over this broad range. The final assertions require finite,
-# nonnegative, symmetric kernel values. Exact zeros are masked on the logarithmic
-# plot; blank regions must not be interpreted as a measured positive rate.
-# Passing final-array checks does not validate an extreme parameter regime.
+# nonnegative, symmetric kernel values. The color scale shows log₁₀ of the positive
+# coefficients expressed in m³/s. Zeros are masked. Passing the array checks
+# does not validate the fit at extreme charges.
 
 # %%
 assert np.all(np.isfinite(dimensional_kernel))
@@ -227,6 +217,6 @@ plt.show()
 # Compare ratios only where the reference is finite and nonzero, inspect limiting
 # behavior, and document the model's applicable regime. Then use an independently
 # specified size/charge population to compute collision rates. The
-# [Brownian time-evolution example](../coagulation_5_time_evolution.py) provides
+# [Brownian time-evolution example](../../../../tutorials/coagulation-populations/coagulation_5_time_evolution.py) provides
 # a neutral population baseline; coupling charging dynamics would require
 # additional physics and validation.

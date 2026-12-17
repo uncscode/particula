@@ -1,38 +1,34 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 5.5262373860459775,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 5.175490405003075,
+  "package_source_sha256": "efdeb647a41605ce8104744f39cff09d2bdc6c320b8976e50760c06fed33ce5d",
+  "scientific_source_sha256": "12c5e0b32302afba279428760906b7602ea4a25a11a1c485e5e3e822a5eace09",
   "input_sha256": {},
   "example": "examples-processes-coagulation-charge-coagulation-with-charge-functional",
-  "fingerprint": "68ca4f9535ce177da8a89167dd9000a4f4b26983c0e129c82ca2e173d8d70972",
-  "source": "docs/examples/processes/coagulation/charge/coagulation_with_charge_functional.py",
-  "revision": "dd92d3c1ca71f36eacad56b49661b32c0da77ac7",
+  "fingerprint": "191bd2c3f3178c85f746a1562f075771512f5208b2e17ee61ab2e572d56b4c5f",
+  "source": "docs/studies/examples/particle-processes/coagulation/charged-particles/coagulation_with_charge_functional.py",
+  "revision": "5e19bccb408ca4f3331fb549dd12d44291c57222",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:42:30.511137+00:00",
+  "executed_at": "2026-12-17T20:08:16.788494+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1",
-    "particula-distribution": "0.2.14"
+    "warp-lang": "1.11.1"
   },
   "outputs": [
-    [
-      {
-        "text": "'Demonstrate the factory-based charged coagulation workflow with particula.\\n\\nThe tutorial constructs a charged particle size distribution, derives supporting\\ntransport properties, obtains a charged strategy through CoagulationFactory, and\\nvisualizes the resulting kernel on a log-log grid.\\n\\nExamples:\\n    >>> par.dynamics.CoagulationFactory().get_strategy(\\n    ...     \"charged\",\\n    ...     parameters={\"distribution_type\": \"discrete\",\\n    ...                 \"charged_kernel_strategy\": par.dynamics.CoulombGatti2008KernelStrategy()},\\n    ... )\\n'"
-      }
-    ],
     [],
     [],
     [
       {
-        "image": "figure-4-1.png"
+        "image": "figure-3-1.png"
       }
     ],
     [],
@@ -43,13 +39,13 @@
     ],
     [
       {
-        "image": "figure-7-1.png"
+        "image": "figure-6-1.png"
       }
     ]
   ],
   "files": {
-    "figure-7-1.png": "17cdbc2ad566629cd590250bddd3fcc05f0497bf1c151087e2b7d1ab98bd1a33",
-    "figure-4-1.png": "276c3df23f7c35bc01569e61944b76ee976b92a9be44f203f88114040b901e7d",
-    "source.py": "2ec40876e2b5bbe14160fa89fd2cdedeee9142601d7cd445475bc1c614f79504"
+    "source.py": "5959b5fb36a911e070b7bd0ccbc6e933a8f5ea7c9ad62f9dedb2120e09bfd0be",
+    "figure-3-1.png": "276c3df23f7c35bc01569e61944b76ee976b92a9be44f203f88114040b901e7d",
+    "figure-6-1.png": "17cdbc2ad566629cd590250bddd3fcc05f0497bf1c151087e2b7d1ab98bd1a33"
   }
 }

@@ -1,38 +1,34 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 6.094290131004527,
-  "package_source_sha256": "1e49dd9483c562209be46f56e8819d719b9a61ef9293575023e748e935367106",
+  "elapsed_seconds": 2.9698332859552465,
+  "package_source_sha256": "efdeb647a41605ce8104744f39cff09d2bdc6c320b8976e50760c06fed33ce5d",
+  "scientific_source_sha256": "12c5e0b32302afba279428760906b7602ea4a25a11a1c485e5e3e822a5eace09",
   "input_sha256": {},
   "example": "examples-processes-coagulation-charge-coagulation-with-charge-objects",
-  "fingerprint": "795d234a0247145b56d11e78d3192628bf7878615b33670c1257091d28bfcbf1",
-  "source": "docs/examples/processes/coagulation/charge/coagulation_with_charge_objects.py",
-  "revision": "dd92d3c1ca71f36eacad56b49661b32c0da77ac7",
+  "fingerprint": "c9eb74b392d3c98800ca4eb299caaa16d471c2fa2942b96ddcfbb42011a15b00",
+  "source": "docs/studies/examples/particle-processes/coagulation/charged-particles/coagulation_with_charge_objects.py",
+  "revision": "5e19bccb408ca4f3331fb549dd12d44291c57222",
   "package_dirty": false,
-  "executed_at": "2026-11-19T14:42:37.355282+00:00",
+  "executed_at": "2026-12-17T20:08:20.301117+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.3.2",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
     "jupytext": "1.17.3",
-    "warp-lang": "1.11.1",
-    "particula-distribution": "0.2.14"
+    "warp-lang": "1.11.1"
   },
   "outputs": [
-    [
-      {
-        "text": "'Show how to compose a charged coagulation strategy with the builder API.\\n\\nThe script creates a charged log-distributed particle population, calculates\\nsupporting transport properties, builds the charged strategy via\\nChargedCoagulationBuilder, and visualizes the resulting kernel on a log-log\\ngrid.\\n\\nExamples:\\n    >>> builder = par.dynamics.ChargedCoagulationBuilder()\\n    >>> builder.set_distribution_type(\"discrete\").set_charged_kernel_strategy(kernel_strategy)\\n'"
-      }
-    ],
     [],
     [],
     [
       {
-        "image": "figure-4-1.png"
+        "image": "figure-3-1.png"
       }
     ],
     [],
@@ -43,13 +39,13 @@
     ],
     [
       {
-        "image": "figure-7-1.png"
+        "image": "figure-6-1.png"
       }
     ]
   ],
   "files": {
-    "figure-7-1.png": "85379c254d42ab3e443fcef8af23f1eb1e6976e3457d903b0c717750bba89775",
-    "figure-4-1.png": "276c3df23f7c35bc01569e61944b76ee976b92a9be44f203f88114040b901e7d",
-    "source.py": "1047b170a3638d569c9e84fec347871a9f0a4f00ee0e3942bac613c0fa3f64ef"
+    "source.py": "4d772043ef26530b480b443a12140c1b8f4631abfcdda272b16dae4ba39a69a2",
+    "figure-3-1.png": "276c3df23f7c35bc01569e61944b76ee976b92a9be44f203f88114040b901e7d",
+    "figure-6-1.png": "85379c254d42ab3e443fcef8af23f1eb1e6976e3457d903b0c717750bba89775"
   }
 }
