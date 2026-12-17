@@ -24,6 +24,25 @@ def test_fixed_water_activity():
 
     assert isinstance(result, tuple)
     assert len(result) == 3
+    alpha, beta, allocation = result
+    assert beta is not None
+    # Inside the overlap both branches recover the same prescribed humidity
+    # at different compositions. Allow interpolation on the 500-point grid.
+    overlap = (water_activity_desired > 0.99) & (water_activity_desired < 0.995)
+    assert np.all(alpha[2][overlap] > beta[2][overlap])
+    # Linear interpolation error scales as max|a_w''| × dx² / 8. A dense
+    # mole-fraction scan around the two roots gives curvature below 40
+    # (alpha) and 8 (beta) for this mixture.
+    for phase, curvature in ((alpha, 40), (beta, 8)):
+        np.testing.assert_allclose(
+            phase[0][overlap],
+            water_activity_desired[overlap],
+            rtol=0,
+            atol=curvature / (8 * 499**2),
+        )
+        np.testing.assert_allclose(phase[2] + phase[3], 1, rtol=0, atol=2e-15)
+    assert allocation[0] < 0.01 and allocation[-1] > 0.99
+    assert np.all(np.diff(allocation) >= 0)
 
 
 def test_biphasic_water_activity_point():

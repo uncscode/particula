@@ -134,12 +134,61 @@ def test_host_boundary_budget_closes_for_each_species_before_publication():
     exported = np.array([[0, 0], [0, 2]]) * 1e-6
     final = np.array([[4, 3], [4, 2]]) * 1e-6
 
+    before = run.snapshot()
     with pytest.raises(ValueError, match="inventories disagree"):
         run.advance_interval(
             frame, HostTransport(0, 1, final, imported, exported)
         )
     assert run.index == 0
     np.testing.assert_array_equal(run.snapshot()["state"], initial)
+    assert not run.forcing.frames
+    assert run.forcing.times == [0.0]
+    after = run.snapshot()
+    for ledger in ("imports", "exports"):
+        np.testing.assert_array_equal(after[ledger], before[ledger])
+
+    # Retry the same interval with the corrected allocation. Each boundary
+    # transfer must appear exactly once, even after the rejected attempt.
+    corrected = np.array([[5, 2], [4, 2]]) * 1e-6
+    run.advance_interval(
+        frame, HostTransport(0, 1, corrected, imported, exported)
+    )
+    accepted = run.snapshot()
+    np.testing.assert_array_equal(accepted["state"], corrected)
+    np.testing.assert_array_equal(accepted["imports"], imported)
+    np.testing.assert_array_equal(accepted["exports"], exported)
+    assert run.forcing.times == [0.0, 1.0]
+
+
+def test_volume_exchange_precedes_uptake_over_the_full_interval(device):
+    """Mix a gas pulse into a seeded cell before applying its half-life."""
+    grid = FlowGrid((3, 1, 1), ((0, 6), (0, 1), (0, 1)))
+    frame = replace(_still_interval(grid), end=3.0)
+    frame.mixing[:-1, 1] = frame.mixing[1:, 0] = 1.0
+    run = GridRun(
+        LiveGrid(grid, 0, "gas exchange and uptake"),
+        InventoryLayout(("gas",), ("fine",), ("product", "seed")),
+        [[8e-6, 0, 0, 0], [0, 0, 0, 0], [0, 6, 0, 6e-17]],
+        uptake=Uptake("gas", "fine", "product", rate=np.log(2) / 3),
+        device=device,
+    )
+    run.advance_interval(frame)
+
+    # The central cell exchanges its full 2 m³, requiring two substeps.
+    # Each face exchanges 1/4 of a cell per substep. Gas in mg goes from
+    # [8, 0, 0] to [6, 2, 0] to [5, 2.5, 0.5]. Seeds travel in reverse
+    # and reach the left cell only on step two. Then 3 s of uptake halves
+    # the gas in every cell, including the last one to receive seeds.
+    np.testing.assert_allclose(
+        run.snapshot()["state"],
+        [
+            [2.5e-6, 0.375, 2.5e-6, 0.375e-17],
+            [1.25e-6, 1.875, 1.25e-6, 1.875e-17],
+            [0.25e-6, 3.75, 0.25e-6, 3.75e-17],
+        ],
+        rtol=ROUNDOFF,
+        atol=0,
+    )
 
 
 def test_host_grid_transport_balances_advection_mixing_and_open_boundaries():

@@ -65,15 +65,7 @@ def test_activity_convenience_imports():
 
 
 def test_q_alpha_min_spread_shape_and_finiteness():
-    """Check get_bat_alpha_phase_fraction stays finite and preserves shape near MIN_SPREAD.
-
-    Passing the MIN_SPREAD_IN_AW value ensures the transition width stays above
-    the enforced minimum while exercising the logistic curve.
-
-    Raises:
-        AssertionError: If the result contains infinities, changes shape, or
-            leaves the expected bounds.
-    """
+    """Check bounds across a broad transition and the minimum-width limit."""
     activities = np.linspace(0.5, 1.0, 5)
     separation_activity = np.array(activity.MIN_SPREAD_IN_AW, dtype=np.float64)
     result = activity.get_bat_alpha_phase_fraction(
@@ -83,3 +75,9 @@ def test_q_alpha_min_spread_shape_and_finiteness():
     assert np.all(np.isfinite(result))
     assert np.all(result >= 0)
     assert np.all(result <= 1)
+
+    # At separation one, the minimum width sets the half-allocation point.
+    narrow = activity.get_bat_alpha_phase_fraction(
+        1.0, np.array([1.0 - activity.MIN_SPREAD_IN_AW, 1.0])
+    )
+    np.testing.assert_allclose(narrow, [0.5, 0.99], rtol=0, atol=1e-9)
