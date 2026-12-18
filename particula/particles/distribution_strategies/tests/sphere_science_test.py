@@ -29,7 +29,7 @@ def test_radius_bins_preserve_mass_under_density_compensation() -> None:
     assert_allclose(masses, expected, rtol=_RTOL, atol=0)
 
 
-def test_mass_bins_distinguish_equal_mass_and_equal_volume() -> None:
+def test_mass_bins_scale_radius_with_mass_and_density() -> None:
     """Recover synthetic sphere radii from equal masses at two densities.
 
     IUPAC (2025), density, https://doi.org/10.1351/goldbook.D01590.
