@@ -75,14 +75,21 @@ def _trajectory(record):
 def _samples(lines, historical):
     cohorts = _cohorts(historical)
     rows = {arm: {} for arm in cohorts}
-    for line in lines:
-        arm, path, values = _trajectory(
-            json.loads(line, object_pairs_hook=_unique_keys)
-        )
+    for line_no, line in enumerate(lines, start=1):
+        try:
+            arm, path, values = _trajectory(
+                json.loads(line, object_pairs_hook=_unique_keys)
+            )
+        except ValueError as error:
+            raise ValueError(f"journal line {line_no}: {error}") from error
         if arm not in cohorts or path not in cohorts[arm]:
-            raise ValueError(f"unexpected arm or id {arm} {path}")
+            raise ValueError(
+                f"journal line {line_no}: unexpected arm or id {arm} {path}"
+            )
         if path in rows[arm]:
-            raise ValueError(f"duplicate trajectory {arm} {path}")
+            raise ValueError(
+                f"journal line {line_no}: duplicate trajectory {arm} {path}"
+            )
         rows[arm][path] = values
 
     samples = {}
@@ -129,7 +136,7 @@ def main():
         print(json.dumps(analysis, allow_nan=False))
     except (ValueError, ArithmeticError, OSError) as error:
         parser.error(str(error))
-    return 0 if analysis["inside"] else 1
+    return 0 if analysis["inside"] else 3
 
 
 if __name__ == "__main__":

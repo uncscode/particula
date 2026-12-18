@@ -1,6 +1,7 @@
 """Offline controls with exact inventories and no physical simulation."""
 
 import json
+import sys
 from functools import cache
 from types import SimpleNamespace
 
@@ -36,14 +37,13 @@ def _observation(level, *, grouped, bias):
     return observables.grouped(state, 1400 * observables.V0, 8).tolist()
 
 
-def _journal(bias=0):
+def _journal(bias=0, *, historical=False):
     for index, arm in enumerate(inference.FINE):
+        start = 0 if historical else 22000000 + 1000 * index
         for offset in range(256):
-            yield _row(
-                arm, 22000000 + 1000 * index + offset, bias if index == 5 else 0
-            )
+            yield _row(arm, start + offset, bias if index == 5 else 0)
     for offset in range(1024):
-        yield _row((0, 0), 21000000 + offset, 0)
+        yield _row((0, 0), offset if historical else 21000000 + offset, 0)
 
 
 def _row(arm, path, bias):
@@ -59,7 +59,10 @@ def _row(arm, path, bias):
 def test_full_score(bias):
     """A single biased arm at one clock must fail the entire comparison."""
     original = inference.CANDIDATES
-    result = dry_score.score(reversed(list(_journal(bias))))
+    rows = list(_journal(bias))
+    result = dry_score.score(reversed(rows))
+    if not bias:
+        assert result == dry_score.score(rows)
     assert inference.CANDIDATES is original
     assert len(original) == 9
     assert result["inside"] is (bias == 0)
@@ -155,3 +158,44 @@ def test_invalid_support(field, value, match):
         rows[i] = json.dumps(row)
     with pytest.raises(ArithmeticError, match=match):
         dry_score.score(rows)
+
+
+@pytest.mark.parametrize(
+    ("historical", "critical"),
+    [(False, 2.8752363477983605), (True, 2.8742032041607883)],
+)
+def test_bootstrap_streams(historical, critical):
+    """Check both ID conventions and their distinct bootstrap roots."""
+    # Independent calculation using the fraction of odd indices per draw
+    # to mix the two levels, then order statistic 15,975 of 16,384.
+    result = dry_score.score(
+        _journal(historical=historical), historical=historical
+    )
+    assert result["critical"] == pytest.approx(critical, rel=1e-12)
+
+
+@pytest.mark.parametrize("counts", [(7392, 6588.5), (7392, 8000), (8150, 8120)])
+def test_invalid_counts(counts):
+    """Reject fractional counts, increasing counts and insufficient loss."""
+    rows = list(_journal())
+    row = json.loads(rows[0])
+    row["x"][0][0], row["x"][1][0] = counts
+    rows[0] = json.dumps(row)
+    with pytest.raises(ArithmeticError, match="invalid count"):
+        dry_score.score(rows)
+
+
+def test_cli_outcomes(tmp_path, monkeypatch, capsys):
+    """Distinguish a failed comparison from a journal parsing error."""
+    path = tmp_path / "paths.jsonl"
+    monkeypatch.setattr(sys, "argv", ["dry_score.py", str(path)])
+    path.write_text("\n".join(_journal(128)), encoding="utf-8")
+    assert dry_score.main() == 3
+    assert json.loads(capsys.readouterr().out)["inside"] is False
+    path.write_text(next(_journal()) + "\n\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        dry_score.main()
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert "journal line 2" in captured.err
+    assert not captured.out
