@@ -256,3 +256,29 @@ def test_validation_reduces_all_axes_without_replacing_the_input(shape):
         values[-1, -1] = np.inf
         with pytest.raises(ValueError, match="finite"):
             positive(values)
+
+
+@pytest.mark.parametrize(
+    ("rule", "value"),
+    [
+        ("negative", -np.inf),
+        ("nonpositive", -np.inf),
+        ("nonnegative", np.inf),
+        ("nonzero", np.nan),
+    ],
+)
+def test_sign_checks_also_reject_nonfinite_trailing_values(rule, value):
+    """A sign check alone can admit infinity or a nonzero NaN."""
+
+    @validate_inputs({"x": rule})
+    def checked(x):
+        pytest.fail("the invalid input reached the function")
+
+    values = np.full(
+        (2, 3), -1.0 if rule in ("negative", "nonpositive") else 1.0
+    )
+    values[-1, -1] = value
+    before = values.copy()
+    with pytest.raises(ValueError, match="must be finite"):
+        checked(values)
+    np.testing.assert_array_equal(values, before)

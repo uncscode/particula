@@ -16,6 +16,7 @@ from particula.particles.surface_strategies import (
     SurfaceStrategyMolar,
     SurfaceStrategyVolume,
 )
+from particula.util.constants import GAS_CONSTANT
 
 
 def test_surface_molar_with_parameters():
@@ -38,6 +39,29 @@ def test_surface_molar_with_parameters():
     )
     np.testing.assert_allclose(
         strategy.surface_tension, parameters["surface_tension"], atol=1e-4
+    )
+
+
+def test_surface_factory_converts_tensions_before_kelvin_calculation():
+    """Recover capillary work per mole from the Kelvin radii."""
+    pytest.importorskip("pint")
+    strategy = SurfaceFactory().get_strategy(
+        "molar",
+        {
+            "molar_mass": np.array([0.02, 0.06]),
+            "molar_mass_units": "kg/mol",
+            "density": np.array([1000.0, 1500.0]),
+            "density_units": "kg/m^3",
+            "surface_tension": np.array([70.0, 50.0]),
+            "surface_tension_units": "mN/m",
+        },
+    )
+    radius = strategy.kelvin_radius(
+        strategy.molar_mass, np.array([1e-9, 3e-9]), 300.0
+    )
+    # r_K RT = 2 sigma V_m, with molar volumes 2e-5 and 4e-5 m³/mol.
+    np.testing.assert_allclose(
+        radius * (GAS_CONSTANT * 300.0), [2.8e-6, 4e-6], rtol=1e-14, atol=0
     )
 
 

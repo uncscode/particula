@@ -459,36 +459,83 @@ def test_activate_slots_rejects_invalid_data_before_field_access(
         )
 
 
+def test_activate_slots_reuses_cleared_slot_before_unused_tail() -> None:
+    """Discover free slots anew without moving surviving particles."""
+    data = _make_data(np.zeros((1, 4, 1)), np.zeros((1, 4)), np.zeros((1, 4)))
+    activate_slots(
+        data,
+        np.array([[[1.0], [2.0], [3.0]]]),
+        np.array([[4.0, 5.0, 6.0]]),
+        np.array([[-1.0, 2.0, -3.0]]),
+        np.array([3]),
+    )
+    data.masses[0, 1] = 0.0
+    data.population[0, 1] = 0.0
+    data.charge[0, 1] = 0.0
+    npt.assert_array_equal(get_slot_diagnostics(data)[0], [[1, 3, -1, -1]])
+    activate_slots(
+        data,
+        np.array([[[7.0]]]),
+        np.array([[8.0]]),
+        np.array([[9.0]]),
+        np.array([1]),
+    )
+    npt.assert_array_equal(data.masses[:, :, 0], [[1, 7, 3, 0]])
+    npt.assert_array_equal(data.population, [[4, 8, 6, 0]])
+    npt.assert_array_equal(data.charge, [[-1, 9, -3, 0]])
+
+
+def _particle_fields(data: ParticleData) -> tuple[np.ndarray, ...]:
+    """Read the current arrays so even a same-value replacement is visible."""
+    return data.masses, data.population, data.charge, data.density, data.volume
+
+
+def test_activate_slots_rejects_counts_sharing_destination_storage() -> None:
+    """Writing box zero must never change the request for box one."""
+    data = _make_data(
+        np.array([[[1.0], [0.0]], [[0.0], [0.0]]]),
+        np.array([[1.0, 0.0], [0.0, 0.0]]),
+        np.zeros((2, 2)),
+    )
+    # The first slot is active with a tiny finite charge. Its neighbor is
+    # free, but writing its charge would overwrite the next prefix length.
+    counts = data.charge[0].view(np.int64)
+    counts[:] = [1, 0]
+    requests = (np.ones((2, 1, 1)), np.ones((2, 1)), np.ones((2, 1)), counts)
+    fields = _particle_fields(data)
+    snapshots = tuple(field.copy() for field in (*fields, *requests))
+
+    with pytest.raises(ValueError, match="must not share destination storage"):
+        activate_slots(data, *requests)
+
+    current = _particle_fields(data)
+    for original, actual in zip(fields, current, strict=True):
+        assert actual is original
+    _assert_arrays_unchanged((*current, *requests), snapshots)
+
+
 def test_activate_slots_preflight_is_atomic_for_later_box_failure() -> None:
     """Reject a later invalid record before activating an earlier valid box."""
     data = _make_data(np.zeros((2, 1, 1)), np.zeros((2, 1)), np.zeros((2, 1)))
     request_masses = np.array([[[1.0]], [[-1.0]]])
     request_concentration = np.ones((2, 1))
     request_charge = np.zeros((2, 1))
-    fields = (
-        data.masses,
-        data.concentration,
-        data.charge,
-        data.density,
-        data.volume,
+    requests = (
         request_masses,
         request_concentration,
         request_charge,
+        np.ones(2, dtype=np.int64),
     )
-    identities = tuple(id(field) for field in fields)
-    snapshots = tuple(field.copy() for field in fields)
+    fields = _particle_fields(data)
+    snapshots = tuple(field.copy() for field in (*fields, *requests))
 
-    with pytest.raises(ValueError):
-        activate_slots(
-            data,
-            request_masses,
-            request_concentration,
-            request_charge,
-            np.ones(2, dtype=np.int64),
-        )
+    with pytest.raises(ValueError, match="activation record is invalid"):
+        activate_slots(data, *requests)
 
-    assert tuple(id(field) for field in fields) == identities
-    _assert_arrays_unchanged(fields, snapshots)
+    current = _particle_fields(data)
+    for original, actual in zip(fields, current, strict=True):
+        assert actual is original
+    _assert_arrays_unchanged((*current, *requests), snapshots)
 
 
 @pytest.mark.parametrize(

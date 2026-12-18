@@ -227,7 +227,7 @@ def _validate_preflight(
         ValueError: If request storage aliases a destination, a requested
             prefix exceeds free capacity, or a selected record is invalid.
     """
-    for request in request_fields:
+    for request in (*request_fields, requested_counts):
         if any(
             np.shares_memory(request, destination)
             for destination in destination_fields
@@ -285,8 +285,8 @@ def activate_slots(
         A fresh ``np.int32`` array containing the activated count per box.
 
     Raises:
-        ValueError: If an input schema, destination, slot state, requested
-            prefix, or available free capacity is invalid.
+        ValueError: For invalid storage, slots, prefixes or capacity, or if
+            any request array (including counts) overlaps a destination.
     """
     if not isinstance(data, ParticleData):
         raise ValueError("data must be a ParticleData instance.")

@@ -75,9 +75,12 @@ For each box, request rank `r` is copied to the `r`-th ascending free slot from
 `get_slot_diagnostics()`. The function performs global read-only schema,
 storage-isolation, slot-state, capacity, and selected-record preflight before
 any write. A rejected call therefore leaves particle and request storage
-unchanged. Successful calls mutate only caller-owned `masses`, `concentration`,
-and `charge`; `density`, `volume`, unselected slots, and request arrays are
-preserved. It returns a fresh `np.int32` activated-count vector per box.
+unchanged. Keep every request array, including the integer prefix counts,
+separate from the writable `masses`, `population` and `charge` arrays. An
+overlapping view is rejected because writing one box could change a later
+box's request. Successful calls preserve `density`, `volume`, unselected
+slots and request arrays. The function returns a fresh `np.int32` vector
+with the number of slots activated in each box.
 
 ### Direct GPU slot activation
 

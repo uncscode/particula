@@ -19,13 +19,14 @@ def test_safe_exp():
     # Test with negative values
     assert np.allclose(get_safe_exp([-1, -2, -3]), np.exp([-1, -2, -3]))
 
-    # Test with large values
-    with warnings.catch_warnings(record=True) as w:
-        warnings.simplefilter("always")
-        assert not np.allclose(
-            get_safe_exp([1000, 2000, 3000]), np.exp([1000, 2000, 3000])
-        )
-        assert any(item.category == RuntimeWarning for item in w)
+    # A warning from an overflowing reference says nothing about the helper.
+    # Keep a finite lane next to the clipped lanes to catch whole-array caps.
+    with np.errstate(over="raise", invalid="raise"):
+        result = get_safe_exp([0, 1000, 2000, 3000])
+    maximum = np.finfo(np.float64).max
+    np.testing.assert_allclose(
+        result, [1.0, maximum, maximum, maximum], rtol=1e-13, atol=0
+    )
 
 
 def test_safe_log():
