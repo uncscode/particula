@@ -9,7 +9,7 @@ trajectories or simulation dependencies are included.
 ## Prepare one JSON Lines file
 
 Keep one object per trajectory with exactly four keys. Preserve every ID
-and both observations together. File order is arbitrary.
+and both observations together. File order is arbitrary. Omit blank lines.
 
 - `arm` is `[0, 0]` for the shared individual reference or
   `[weight, passes]` for a resident path. In order, the six settings are
@@ -23,8 +23,9 @@ and both observations together. File order is arbitrary.
   A monomer in kg. If already reduced, copy `x` unchanged. Keep the four
   lower B zeros per clock. The scorer derives changes.
 
-For a historical control only, extract the original G2 score journal's
-`G2 ` JSON records with `trajectory` for these seven arms. Use `trajectory`
+For a historical control only, use the original G2 journal at
+`.artifacts/sd-g2/score.log` in the archived run. Extract the `G2 ` JSON
+records with `trajectory` for these seven arms. Use `trajectory`
 as `id` (zero-based within each arm), copy `arm` and `x`, and supply the
 protocol clocks. Pass `--g2-control` to select those IDs and the original
 bootstrap root `0x47324202`. For exact comparison with the recorded
@@ -36,6 +37,7 @@ Use Python 3.12 with NumPy (2.3.4 for replay) and pytest for the tests.
 The module path supplies G2's sibling imports. No GPU is needed.
 
 ```sh
+(cd studies/sd-g2 && sha256sum -c SHA256SUMS) || exit 2
 export PYTHONPATH="$PWD:$PWD/studies/sd-g2:$PWD/studies/sd-resident"
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 python -m pytest -q -Werror studies/sd-resident/tests
@@ -49,5 +51,9 @@ Read `differences` ± `halfwidth` in clock then field order. Signed values
 are candidate minus reference, divided by the reference mean for number,
 area, second volume moment and the four changes. Exit 0 requires all 360
 intervals inside their limits and all 60 reference widths within a quarter
-of their limits. On exit 1 check `reference_precise` and each arm's `worst`
-(ratio of outer interval magnitude to limit). Invalid input stops scoring.
+of their limits.
+
+Exit 3 means scoring completed outside those limits. Inspect the JSON
+fields `reference_precise` and `worst` (the largest interval magnitude
+relative to its limit in each arm). Invalid arguments and journal errors
+exit 2. Treat any other exit status or missing JSON as an execution failure.
