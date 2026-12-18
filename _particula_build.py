@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from flit_core import buildapi as flit
+from flit_core.sdist import SdistBuilder
 from flit_core.wheel import WheelBuilder
 from particula_docs import MANIFEST, source_files, source_version
 from scripts.study_downloads import write_study_zip
@@ -23,9 +24,25 @@ get_requires_for_build_sdist = flit.get_requires_for_build_sdist
 get_requires_for_build_editable = flit.get_requires_for_build_editable
 prepare_metadata_for_build_wheel = flit.prepare_metadata_for_build_wheel
 prepare_metadata_for_build_editable = flit.prepare_metadata_for_build_editable
-build_sdist = flit.build_sdist
 # Flit's editable .pth exposes the source root, including particula_docs.py.
 build_editable = flit.build_editable
+
+
+class DocumentationSdist(SdistBuilder):
+    """Keep nested ZIP directories away from the end of the gzip stream."""
+
+    def apply_includes_excludes(self, files):
+        """Preserve Flit's selection and ordering within each group."""
+        # pip can probe the last 64 KiB for a ZIP before trying tar. Gzip
+        # may store already compressed data verbatim, including ZIP footers.
+        paths = super().apply_includes_excludes(files)
+        return sorted(paths, key=lambda p: not p.endswith((".zip", ".npz")))
+
+
+def build_sdist(sdist_directory, config_settings=None):
+    """Build the source distribution with ZIP-based data first."""
+    builder = DocumentationSdist.from_ini_path(Path("pyproject.toml"))
+    return builder.build(Path(sdist_directory)).name
 
 
 @contextmanager
@@ -34,7 +51,7 @@ def staged_source(config_settings):
     original = Path.cwd()
     with tempfile.TemporaryDirectory(prefix="particula-docs-build-") as temp:
         root = Path(temp)
-        archive = root / flit.build_sdist(str(root), config_settings)
+        archive = root / build_sdist(str(root), config_settings)
         with tarfile.open(archive) as source:
             source.extractall(root, filter="data")
         (staging,) = (p for p in root.iterdir() if p.is_dir())

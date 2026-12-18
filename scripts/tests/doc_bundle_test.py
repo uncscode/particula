@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -118,6 +119,21 @@ def artifacts(tmp_path_factory):
     assert snapshot(source) == before
     assert not (source / "particula/docs").exists()
     return root, source, wheel, sdist
+
+
+def test_source_distribution_is_unambiguous_to_pip(artifacts):
+    """A nested ZIP footer must not make pip ignore the source project."""
+    _, _, _, sdist = artifacts
+    assert not zipfile.is_zipfile(sdist)
+    with tarfile.open(sdist) as archive:
+        names = archive.getnames()
+    # A gzip block boundary can hide the failure on a particular build.
+    # Check the ordering even when the compressed bytes happen to work.
+    project = next(
+        i for i, n in enumerate(names) if n.endswith("/pyproject.toml")
+    )
+    data = [i for i, n in enumerate(names) if n.endswith((".zip", ".npz"))]
+    assert data and max(data) < project
 
 
 def test_wheel_and_offline_sdist_installations(artifacts):
