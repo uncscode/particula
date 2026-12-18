@@ -29,6 +29,22 @@ $$
 
 This expression assumes negligible interaction with boundaries and constant coefficients. The second term persists for pure advection at Courant number below one. Particula bounds the summed outgoing fraction in all directions by 0.8 per substep. Grid refinement at fixed physical time reduces the extra width. Increasing the number of resolved particles reduces sampling uncertainty in the separate particle calculation.
 
+### Predict the extra variance from the actual step
+
+In the [uniform puff experiment](../../studies/examples/gas-transport/turbulent_puff.py),
+the 1 m grid advances 0.5 s between observations. With $u=0.6$ m/s and
+$K=0.25$ m²/s, $a=0.30$ and $d=0.125$. The outgoing fraction
+$a+2d=0.55$ fits in one step. Over 4 s, advection adds
+$0.6\times1\times(1-0.30)\times4=1.68$ m² to the physical variance
+of 2 m². The puff can therefore have the correct center and nearly
+twice the expected variance.
+
+Halving the cell width raises the outgoing fraction for the same 0.5 s
+interval to $0.6+2(0.5)=1.6$. Two equal substeps bring it down to 0.8
+each. Insert $h=0.25$ s in the variance equation and keep the full
+duration at 4 s. The predicted total falls to 2.84 m². Using the output
+interval for $h$ would underestimate the broadening.
+
 ## Bed contact and reflection
 
 On a flat absorbing plane in still air, the diffusion equation has an image solution. Subtract the reflected free-space Gaussian centered at $-z_0$ from the one centered at $z_0>0$. Integrating the surviving density above the bed gives the probability of first contact by time $t$,

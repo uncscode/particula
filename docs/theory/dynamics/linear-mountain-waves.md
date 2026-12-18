@@ -34,6 +34,19 @@ The small parameter conditions are $ka\ll1$ and $a\sqrt{|m^2|}\ll1$.
 The analytical wind is defined for $z\ge0$ above the mean ridge plane.
 [Smith and Barstad, section 2](https://training.weather.gov/wdtd/courses/woc/winter/physiogeographic/cool-season-orographic/story_content/external_files/Smith%20and%20Barstad%202004.pdf)
 
+### Choose a ridge wavelength for a release at 1 km
+
+Setting $m^2=0$ gives a cutoff wavelength $\lambda_c=2\pi U/N$.
+For the [ridge comparison](../../studies/examples/thermodynamics/parcel-experiments/mountain_wave.py),
+$U=10$ m/s and $N=0.01$ s⁻¹ put the cutoff at 6.28 km. The 12 km
+wave propagates. For the 3 km wave, $1/\mu$ is about 543 m. At 1 km
+the factor $e^{-\mu z}$ leaves about 16% of the surface amplitude.
+
+That factor describes the wave at a fixed height. To find how far a
+moving parcel rises from the trough, follow its streamline through
+the crest. Its height changes along the way, so the attenuation
+changes too.
+
 ## A parcel's time above water saturation
 
 For the example's passive moist air with fixed vapor mixing ratio $r_v$,

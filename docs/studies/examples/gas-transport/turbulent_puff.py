@@ -17,6 +17,10 @@
 # inventory in kilograms. The particle radius and density define identical
 # tracer records with zero prescribed slip. Each record's represented count
 # sets its share of the microgram.
+#
+# Run the downloaded Python file with `--cuda` to repeat the saved GPU
+# calculation or omit the flag for CPU. The script uses Matplotlib and
+# Warp, available together with `particula[plot,gpu]`.
 
 # %%
 from math import erfc
@@ -260,8 +264,15 @@ def simulate(device="cpu"):
 
 
 # %% [markdown]
-# The upper panels compare the puff center and variance against time. The
-# shaded variance band spans two sampling standard errors for 4,096 particles.
+# Start with the two K = 0 curves in the upper variance panel. After
+# 4 s the particles are still together, but the 1 m grid has accumulated
+# 1.68 m² of variance. Turning mixing on raises that grid value to
+# 3.68 m². The difference matches the predicted 2.00 m² of turbulent
+# spread here because both runs take the same grid steps. On a finer
+# mesh diffusion can force shorter steps, changing the numerical spread
+# as well. [Check the grid step in the variance equation](../../../theory/dynamics/prescribed-transport.md#numerical-spread-on-a-fixed-grid).
+#
+# The shaded variance band spans two sampling standard errors for 4,096 particles.
 # The lower panels test contact with an absorbing bed and concentration over
 # sloping cells. The bed bars span two binomial standard errors. The dune
 # bars use twice the equilibrium standard error for independent multinomial

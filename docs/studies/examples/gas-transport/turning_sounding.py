@@ -14,10 +14,23 @@
 # are uniform with height here so we can isolate their variation in time.
 # For measured soundings, convert to the same vertical datum and time
 # origin, resolve wind into east and north components, and restrict the
-# calculation to the height range covered by every profile. Load the measured
-# table with `SoundingSequence.from_csv`, supply its source and time origin,
-# and pass it to `simulate(sequence=profiles, height=...)`. The downloaded
-# example includes the same CSV in its repository-relative location.
+# calculation to the height range covered by every profile.
+#
+# Extract the ZIP and run `python example.py` from its top directory.
+# The script reads `docs/data/prescribed-flow/turning-soundings.csv`
+# relative to the working directory. The Python file alone lacks that
+# input. The script imports Warp even on CPU. Install `particula[plot,gpu]`
+# for Warp and Matplotlib.
+#
+# Choose a release strictly inside the height range common to all
+# profiles. The layer extends equally far above and below the release,
+# so either endpoint would give zero thickness. With the supplied
+# 0–10 m profiles, `simulate(device="cpu", height=2.0)` uses a layer
+# from 0 to 4 m.
+#
+# For your own table, call `SoundingSequence.from_csv` with its path,
+# `time_origin` and `provenance`. Assign the result to `profiles` and
+# pass `sequence=profiles` to `simulate` along with your release height.
 
 # %%
 from pathlib import Path
@@ -190,11 +203,12 @@ def plot_results(report):
 
 
 # %% [markdown]
-# With zero initial offset both representations should finish 20 m north
-# of the release. Dry mass closes even as the fixed-grid puff broadens.
-# Wet radius responds to the imposed humidity maximum near the wind turn.
-# Run the downloaded script from the extracted directory. Use `--cuda` to
-# reproduce the published GPU run or omit the flag for CPU.
+# The parcel and dry-mass centroid finish 20 m north of the release.
+# At the 10 s turn, the sampled wet radius peaks at 102.3 nm while the
+# dry radius stays at 70 nm. Only the parcel calculation follows water
+# uptake. The grid tracks dry mass and number, so agreement of the paths
+# checks transport alone. Use `python example.py --cuda` to repeat the
+# published GPU run.
 
 
 # %%

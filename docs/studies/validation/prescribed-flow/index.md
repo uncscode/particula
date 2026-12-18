@@ -1,9 +1,23 @@
 # Prescribed flow and CFD replay
 
-Use the cavity replay to compare Particula with a passive tracer transported by
-OpenFOAM on the same geometry and at matched times. The periodic
-stratocumulus case adds a complementary check using an analytical
-dry-air mass streamfunction.
+Choose a check by what looks wrong in the transport calculation.
+
+- If a puff travels the right distance but spreads too far, start with
+  the [uniform wind control](../../examples/gas-transport/turbulent_puff.py).
+  At zero diffusivity the particles stay together while the 1 m grid
+  adds 1.68 m² of variance in 4 s. In the eddy below, even the air
+  markers spread as they follow different streamlines.
+- If a track misses a change in wind direction, use the
+  [turning soundings](../../examples/gas-transport/turning_sounding.py).
+  Compare the parcel and grid centroid at the turn, 10 m east and 10 m
+  north of release, before checking the endpoint 20 m north.
+- If two solvers conserve mass but put it in different cells, compare
+  the [OpenFOAM cavity fields](cavity_replay.py) at matching times.
+  The largest integrated absolute difference was 3.91% of the initial
+  tracer mass. Positive and negative differences cancel in a total
+  mass check. The field comparison counts both.
+
+## Reference results and their limits
 
 | Case and forcing | Reference and result | Tested path and limits |
 | --- | --- | --- |
