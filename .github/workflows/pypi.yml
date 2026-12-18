@@ -84,7 +84,8 @@ jobs:
         python -m pip install "${install_args[@]}" ".[$extras]"
 
     # Warp validates individual modules by content hash. Keep native objects
-    # specific to the runner image, CPU features, Python and compiler version.
+    # specific to the runner image, CPU features and Warp build. Prefer the
+    # same suite on another compatible Python over a different suite.
     - name: Identify Warp CPU compiler and target
       if: matrix.suite != 'remote'
       id: warp
@@ -93,15 +94,20 @@ jobs:
         version=$(python -c 'from importlib.metadata import version; print(version("warp-lang"))')
         echo "WARP_CACHE_PATH=$RUNNER_TEMP/warp-cache" >> "$GITHUB_ENV"
         echo "target=$ImageOS-$ImageVersion-$cpu-$version" >> "$GITHUB_OUTPUT"
+        build=$(python scripts/warp_cache.py)
+        echo "build=$build" >> "$GITHUB_OUTPUT"
 
     - name: Cache compiled Warp CPU kernels
       if: matrix.suite != 'remote'
       uses: actions/cache@v5
       with:
         path: ${{ runner.temp }}/warp-cache
-        key: warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-${{ hashFiles('particula/**/*.py', 'docs/**/*.py', 'examples_tests/**/*.py') }}
+        key: warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-${{ matrix.suite }}-${{ matrix.python-version }}-${{ hashFiles('particula/**/*.py', 'docs/**/*.py', 'examples_tests/**/*.py') }}
         restore-keys: |
+          warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-${{ matrix.suite }}-${{ matrix.python-version }}-
+          warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-${{ matrix.suite }}-
           warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-${{ matrix.suite }}-
+          warp-cpu-v2-${{ steps.warp.outputs.target }}-${{ steps.warp.outputs.build }}-
           warp-cpu-v1-${{ steps.warp.outputs.target }}-${{ matrix.python-version }}-
 
     - name: Install coverage measurement
