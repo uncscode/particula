@@ -737,7 +737,9 @@ test_representative_volume_scaling_selected_unity_scale_is_exact_noop
 ```
 
 Keep scaling rejection for a bad later volume or loss of an active weight.
-Byte snapshots of all fields catch partial commits.
+Both cases compare bytes for the five particle arrays, demand and resolved
+scale to catch partial writes. The invalid-volume case also checks flags,
+requested scale and both lower bounds.
 
 ```text
 test_representative_volume_scaling_rejects_invalid_volume_atomically
@@ -881,8 +883,9 @@ test_activate_slots_ignores_invalid_request_tail
 test_activate_slots_ignores_invalid_tail_for_zero_prefix
 ```
 
-Keep overlap rejection for each request and destination pair, including
-partial views. Identity checks alone miss shared storage.
+Keep representative request and destination pairs, including partial views.
+Identity checks alone miss shared storage. The cases cover each field but
+do not exercise every pairing.
 
 ```text
 test_activate_slots_rejects_aliases_and_preserves_destinations
