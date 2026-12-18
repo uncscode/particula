@@ -83,11 +83,17 @@ def test_fluid_rms_velocity_recovers_one_component():
     Ayala et al. (2008), Part 1, §2.1 after Eq. (1),
     https://doi.org/10.1088/1367-2630/10/7/075015. Combining Rλ = u'λ/ν
     and λ = u'√(15ν/ε) gives Rλ/√15 = (u'/v_k)². Choose u' five
-    and ten times the reference row's 0.02 and 0.01 m/s eddy speeds.
+    and ten times the eddy speed. The second viscosity increases both
+    reference speeds (0.02 and 0.01 m/s) by a factor of 6/5.
     """
-    reynolds = np.sqrt(15.0) * np.array([[25.0], [100.0]])
-    speeds = gas.get_fluid_rms_velocity(reynolds, 1.25e-5, _DISSIPATION)
-    assert_allclose(speeds, [[0.1, 0.05], [0.2, 0.1]], rtol=_RTOL, atol=0)
+    reynolds = np.sqrt(15.0) * np.array([[[25.0]], [[100.0]]])
+    speeds = gas.get_fluid_rms_velocity(reynolds, _VISCOSITY, _DISSIPATION)
+    assert_allclose(
+        speeds,
+        [[[0.1, 0.05], [0.12, 0.06]], [[0.2, 0.1], [0.24, 0.12]]],
+        rtol=_RTOL,
+        atol=0,
+    )
 
 
 def test_lagrangian_time_sets_two_thirds_energy_scale():
@@ -101,7 +107,12 @@ def test_lagrangian_time_sets_two_thirds_energy_scale():
     speeds = np.array([[0.123], [0.369]])
     times = gas.get_lagrangian_integral_time(speeds, _DISSIPATION)
     energy = np.array([[0.0226935], [0.2042415]])
-    assert_allclose(times * _DISSIPATION / energy, 2 / 3, rtol=_RTOL, atol=0)
+    assert_allclose(
+        times * _DISSIPATION / energy,
+        np.full((2, 2), 2 / 3),
+        rtol=_RTOL,
+        atol=0,
+    )
 
 
 def test_eulerian_length_is_half_the_integral_travel_distance():
@@ -139,21 +150,25 @@ def test_acceleration_variance_resolves_gap_to_asymptote():
 def test_lagrangian_taylor_time_matches_acceleration_variance():
     """Recover velocity variance from the Lagrangian curvature time.
 
-    Ayala et al. (2008), Part 2, Eq. (26) and Table 2,
-    https://doi.org/10.1088/1367-2630/10/7/075016. Eliminating Rλ gives
-    τ_T² <a²> = 2u'². Synthetic eddies have v_k = 0.02 m/s, τ_k =
-    0.03125 s and u'/v_k = 5 or 10. Vary the supplied dimensionless
-    acceleration coefficient independently of Rλ.
+    Ayala et al. (2008), Part 2, Eqs. (26) and (59),
+    https://doi.org/10.1088/1367-2630/10/7/075016. The positive time
+    satisfies τ_T² <a²> = 2u'². Synthetic eddies with speeds 0.02 and
+    0.03 m/s turn over in 0.03125 and 0.02 s, giving acceleration
+    scales of 0.64 and 1.5 m/s². Set u'/v_k to 5 or 10 and vary the
+    dimensionless acceleration coefficient independently of Rλ.
     """
+    turnover = np.array([0.03125, 0.02])[:, None, None]
     reynolds = np.sqrt(15.0) * np.array([[25.0], [100.0]])
     coefficients = np.array([3.0, 4.5])
     times = gas.get_lagrangian_taylor_microscale_time(
-        0.03125, reynolds, coefficients
+        turnover, reynolds, coefficients
     )
-    acceleration_variance = coefficients * 0.64**2  # (m/s²)²
+    assert np.all(times > 0)
+    acceleration = np.array([0.64, 1.5])[:, None, None]
+    acceleration_variance = coefficients * acceleration**2
     assert_allclose(
         times**2 * acceleration_variance,
-        [[0.02, 0.02], [0.08, 0.08]],
+        [[[0.02, 0.02], [0.08, 0.08]], [[0.045, 0.045], [0.18, 0.18]]],
         rtol=_RTOL,
         atol=0,
     )
