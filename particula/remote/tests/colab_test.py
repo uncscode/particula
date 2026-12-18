@@ -1323,22 +1323,23 @@ def test_publication_recovery(
     assert json.loads((attempt / "status.json").read_bytes()) == status
     assert record_path.read_bytes() == record
 
-    if at_cutoff:
-        # Even a successful final release can mask a late start to cleanup.
-        verify = _colab._colab_transfer.verify_local
+    # A successful final release can mask late cleanup or skipped verification.
+    verify = _colab._colab_transfer.verify_local
+    active_at_verification = set()
 
-        def verify_after_stop(*args, **kwargs):
-            assert not (provider.parent / "active").exists()
-            return verify(*args, **kwargs)
+    def observe_verification(*args, **kwargs):
+        active_at_verification.add((provider.parent / "active").exists())
+        return verify(*args, **kwargs)
 
-        monkeypatch.setattr(
-            _colab._colab_transfer, "verify_local", verify_after_stop
-        )
-
+    monkeypatch.setattr(
+        _colab._colab_transfer, "verify_local", observe_verification
+    )
     kept = keep and not at_cutoff
     for _ in range(2):
+        active_at_verification.clear()
         reply = _call(client, "reconcile", **ids)
         assert reply["ok"], reply
+        assert active_at_verification == {kept}
         ref = reply["result"]
         assert _ids(ref) == ids and ref["retention"] == "verified_local"
         assert ref["cleanup"] == ("kept" if kept else "released")
