@@ -97,9 +97,14 @@ before calling activation again.</p>
 <code dir="auto">get_slot_diagnostics()</code>. The function performs global read-only schema,
 storage-isolation, slot-state, capacity, and selected-record preflight before
 any write. A rejected call therefore leaves particle and request storage
-unchanged. Successful calls mutate only caller-owned <code dir="auto">masses</code>, <code dir="auto">concentration</code>,
-and <code dir="auto">charge</code>; <code dir="auto">density</code>, <code dir="auto">volume</code>, unselected slots, and request arrays are
-preserved. It returns a fresh <code dir="auto">np.int32</code> activated-count vector per box.</p>
+unchanged. Keep every request array, including the integer prefix counts,
+separate from the writable <code dir="auto">masses</code>, <code dir="auto">population</code> and <code dir="auto">charge</code> arrays. An
+overlapping view is rejected because writing one box could change a later
+box’s request.</p>
+<p>On success, only the selected entries of <code dir="auto">masses</code>, <code dir="auto">population</code> and <code dir="auto">charge</code>
+change. The function preserves <code dir="auto">density</code>, <code dir="auto">volume</code> and all request arrays.
+It returns a fresh <code dir="auto">np.int32</code> vector with the number of slots activated in
+each box.</p>
 <div class="sl-heading-wrapper level-h3"><h3 id="direct-gpu-slot-activation">Direct GPU slot activation</h3><a class="sl-anchor-link" href="#direct-gpu-slot-activation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Direct GPU slot activation”</span></a></div>
 <p>Use the package-exported direct boundary when a caller-managed
 <code dir="auto">WarpParticleData</code> must fill fixed-capacity free slots without moving state to
@@ -152,7 +157,7 @@ activation returns its caller-owned diagnostic sidecars in the documented
 order. On success, activated counts equal requested counts, and the other
 diagnostics describe post-activation state. Only records within each requested
 prefix are validated or read. Both preserve <code dir="auto">density</code>, <code dir="auto">volume</code>, unselected
-slots, and request arrays, and mutate only <code dir="auto">masses</code>, <code dir="auto">concentration</code>, and
+slots, and request arrays, and mutate only <code dir="auto">masses</code>, <code dir="auto">population</code>, and
 <code dir="auto">charge</code> in particle storage. CPU preflight additionally reads <code dir="auto">density</code> and
 <code dir="auto">volume</code> to reject protected-field storage aliasing; direct-Warp activation
 does not observe those fields.</p>
@@ -160,7 +165,7 @@ does not observe those fields.</p>
 <p>This is a low-level direct-kernel operation. Callers own CPU↔Warp transfer,
 device placement, synchronization, and all particle, request, and output
 buffers; there is no hidden transfer, CPU fallback, or storage resizing.
-Direct-Warp activation reads and writes only <code dir="auto">masses</code>, <code dir="auto">concentration</code>, and
+Direct-Warp activation reads and writes only <code dir="auto">masses</code>, <code dir="auto">population</code>, and
 <code dir="auto">charge</code>; <code dir="auto">density</code> and <code dir="auto">volume</code> are unobserved and preserved.</p>
 <p>Before its writer launches, GPU activation validates metadata/schema/device,
 sidecar ownership and aliasing, existing slot state, requested counts, free

@@ -215485,8 +215485,8 @@ is returned.
 
 **Raises**
 
-- `ValueError` — If an input schema, destination, slot state, requested
-prefix, or available free capacity is invalid.
+- `ValueError` — For invalid storage, slots, prefixes or capacity, or if
+any request array (including counts) overlaps a destination.
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/particles/slot_management.py#L258-L325)
 
