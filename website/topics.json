@@ -8942,6 +8942,55 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/zhu-drizzle/index.md",
+      "title": "With 100 m cells and ten-minute steps, drizzle collected nearly as much water inside a cloud as above it",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "turbulent"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "zhu-drizzle",
+        "runs": [],
+        "companions": [
+          "docs/studies/literature/zhu-drizzle/methods.md",
+          "docs/studies/literature/zhu-drizzle/timing.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/studies/literature/drizzle-settling/index.md",
+            "label": "Compare modeled fall speeds with measurements of water drops"
+          }
+        ]
+      },
+      "tocFigure": "zhu-drizzle/toc.svg",
+      "tocSource": "docs/studies/literature/zhu-drizzle/toc.svg.in"
+    },
+    {
+      "source": "docs/studies/literature/zhu-drizzle/methods.md",
+      "title": "What the two drizzle calculations measure",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "turbulent"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/zhu-drizzle/timing.md",
+      "title": "CARMA ran faster for two estimates of collected water",
+      "topic": "collisions",
+      "also": [
+        "transport",
+        "turbulent"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/wuhan-ice/index.md",
       "title": "How much ice reached the lower cloud over Wuhan?",
       "topic": "transport",
