@@ -1,0 +1,101 @@
+{
+  "python": "3.12.12",
+  "warp": "1.11.1",
+  "numpy": "2.3.4",
+  "arch": 120,
+  "device": "NVIDIA GeForce RTX 5060",
+  "base": "7f42fb97be5f95475838896c985c14348a95779f",
+  "algorithm": "numpy-2.3.4/Generator.permutation(active),random(n//2)/PCG64",
+  "vectors": [
+    {
+      "arm": [
+        1,
+        32
+      ],
+      "seed": [
+        1194476033,
+        2,
+        1,
+        32,
+        0
+      ],
+      "rate": "90d1f94730cc636b9acdbc3c6d4c0c835dfa82282864e02ce9202dfde79881ca",
+      "numpy_rate": "7a85ddb2aa6e0cb7120fe4458dfaf549b9c35909ef7592ea94cd1f38cc8ca64f"
+    },
+    {
+      "arm": [
+        1,
+        64
+      ],
+      "seed": [
+        1194476033,
+        2,
+        1,
+        64,
+        0
+      ],
+      "rate": "79865b0f04bdd3c70a0e35f05a6ddf40356540a94588e144c4e3dcfdc0bb3703",
+      "numpy_rate": "968de475ba81d292d92422a32c2c819593bc9139e3982661d91ab7d833008b6f"
+    },
+    {
+      "arm": [
+        2,
+        32
+      ],
+      "seed": [
+        1194476033,
+        2,
+        2,
+        32,
+        0
+      ],
+      "rate": "70e01333f4b988b3c1df067b43aebfd9ccdc1c549a5a7a18e9d9ab19fbc93e4d",
+      "numpy_rate": "43ae8705887793e6805224ef91dcb52781f48e40544c35833bfce9e767919c75"
+    },
+    {
+      "arm": [
+        2,
+        64
+      ],
+      "seed": [
+        1194476033,
+        2,
+        2,
+        64,
+        0
+      ],
+      "rate": "ff6bf5d29680aeb5ef29941191be6772681ba06cc047d4b60c62f71b159b8814",
+      "numpy_rate": "7d38ccddebeb82085ff632d0c89eaa47fd34dcac0367ef59ef16926ca10ab562"
+    },
+    {
+      "arm": [
+        4,
+        32
+      ],
+      "seed": [
+        1194476033,
+        2,
+        4,
+        32,
+        0
+      ],
+      "rate": "3b2c0b0d6bfcd9f05cc4cf728e8eafd3e095c4ac36dd6102a7a710fab4963f04",
+      "numpy_rate": "15b06b53a7bbd34baf6dbeb8466247aac151da6e1f68ac4f24184d75276aa265"
+    },
+    {
+      "arm": [
+        4,
+        64
+      ],
+      "seed": [
+        1194476033,
+        2,
+        4,
+        64,
+        0
+      ],
+      "rate": "4eccddd1d9c7fb837b4c2dd9d4e8a503750f1ea7c2d5a06a4d7b6b5b8381549e",
+      "numpy_rate": "f6d2be544f9975e230242b637680232496d1de98abececd21d87c6473d653d95"
+    }
+  ]
+}
