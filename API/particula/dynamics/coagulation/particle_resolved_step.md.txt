@@ -8,6 +8,7 @@ Particle-resolved coagulation step sub-package.
 
 **Modules**
 
+- `particula.dynamics.coagulation.particle_resolved_step._brownian_window`
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet`
 - `particula.dynamics.coagulation.particle_resolved_step._super_droplet_brownian`
 - `particula.dynamics.coagulation.particle_resolved_step.particle_resolved_method`

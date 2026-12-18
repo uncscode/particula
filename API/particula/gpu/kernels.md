@@ -65,6 +65,7 @@ Lazily resolve a supported public direct-kernel entry point.
 - `particula.gpu.kernels._statistical_loss_opt`
 - `particula.gpu.kernels._statistical_pipeline`
 - `particula.gpu.kernels._statistical_size_first`
+- `particula.gpu.kernels._super_droplet_window`
 - `particula.gpu.kernels._tiled_status`
 - `particula.gpu.kernels._wall_loss_native`
 - `particula.gpu.kernels.activity_guard`
