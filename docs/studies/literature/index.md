@@ -133,6 +133,9 @@ How do particle size, mixing state and surface composition change which particle
 
 <div class="study-figures">
 
+[![Two ragweed fragment populations with the same dry sizes raise the modeled droplet count by 2.9% and 6.2% in clean air.](../../images/ragweed-ccn/toc.svg)\
+How many cloud droplets could ragweed fragments add?](ragweed-ccn/index.md)
+
 [![The sulfate-rich fit matches Puijo visibility and activated number but gives equal activation at 120 and 150 nm. The inlet estimates rise by eight percentage points.](../../images/puijo-activation/puijo-toc.svg)\
 Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
 
@@ -290,6 +293,7 @@ Adding settling and diffusion lowers predicted one-hour survival of 1 µm partic
   - [BAT reverses the measured ordering of pinic and phthalic acid hygroscopicity at cloud activation](particle-water-uptake/bat-ccn.md)
   - [A cloud activation fit predicts 49% more water than BAT at 95% humidity for one organic](particle-water-uptake/ccn-retrieval/index.md)
 - **Cloud droplet activation in aerosol populations**
+  - [How many cloud droplets could ragweed fragments add?](ragweed-ccn/index.md)
   - [Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo](puijo-activation/index.md)
   - [In Saharan air near Barbados, the same sulfate removal can cost 6 or 74 cloud nuclei per cubic centimetre](walser-saharan-sulfate/index.md)
   - [Which particles carry the salt? What the Pallas activation curves reveal beyond their midpoints](pallas-activation/index.md)

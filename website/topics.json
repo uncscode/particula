@@ -9417,6 +9417,88 @@
       "start_here": false
     },
     {
+      "source": "docs/studies/literature/ragweed-ccn/index.md",
+      "title": "How many cloud droplets could ragweed fragments add?",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false,
+      "study": {
+        "id": "ragweed-ccn",
+        "runs": [
+          "ragweed-ccn-activation"
+        ],
+        "companions": [
+          "docs/studies/literature/ragweed-ccn/methods.md",
+          "docs/studies/literature/ragweed-ccn/ascent.md",
+          "docs/studies/literature/ragweed-ccn/data.md"
+        ],
+        "relations": [
+          {
+            "target": "docs/guide/processes/ccn-retrieval.md",
+            "label": "Relate activation counts to a dry particle distribution"
+          },
+          {
+            "target": "docs/guide/processes/parcels.md",
+            "label": "Follow water uptake in an ascending air parcel"
+          },
+          {
+            "target": "docs/studies/literature/puijo-activation/index.md",
+            "label": "Compare size-dependent cloud activation at Puijo"
+          }
+        ]
+      },
+      "tocFigure": "ragweed-ccn/toc.svg",
+      "tocSource": "studies/ragweed-ccn/replot.py"
+    },
+    {
+      "source": "docs/studies/literature/ragweed-ccn/methods.md",
+      "title": "From chamber counts to two fragment populations",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/ragweed-ccn/ascent.md",
+      "title": "When does the speed of ascent change the droplet gain?",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/ragweed-ccn/data.md",
+      "title": "Reproduce the ragweed study",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
+      "source": "docs/studies/literature/ragweed-ccn/activation.py",
+      "title": "Count the droplets added by ragweed fragments",
+      "topic": "activity-kappa",
+      "also": [
+        "parcels",
+        "condensation"
+      ],
+      "role": "Studies",
+      "start_here": false
+    },
+    {
       "source": "docs/studies/literature/puijo-activation/index.md",
       "title": "Matching cloud visibility and droplet number can mask size-dependent activation errors at Puijo",
       "topic": "activity-kappa",
