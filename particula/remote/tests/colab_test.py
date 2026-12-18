@@ -1277,11 +1277,19 @@ def _interrupt_publication(
 
 
 @pytest.mark.remote_integration
-@pytest.mark.parametrize("pending", [True, False])
-@pytest.mark.parametrize("keep", [True, False])
-@pytest.mark.parametrize("reserve", [True, False])
+@pytest.mark.parametrize("pending", [True, False], ids=["staged", "published"])
+@pytest.mark.parametrize(
+    "keep,at_cutoff",
+    [
+        # Without a keep request, release has the same full cleanup window
+        # before and at the cutoff. Only a requested keep depends on it.
+        pytest.param(False, False, id="release"),
+        pytest.param(True, False, id="keep"),
+        pytest.param(True, True, id="cutoff"),
+    ],
+)
 def test_publication_recovery(
-    client, script, provider, monkeypatch, pending, keep, reserve
+    client, script, provider, monkeypatch, pending, keep, at_cutoff
 ):
     """A verified export can justify a keep only inside the study window."""
     status, attempt = _interrupt_publication(
@@ -1291,19 +1299,43 @@ def test_publication_recovery(
     call_counts = {
         op: _events(provider, op) for op in ("new", "upload", "ssh", "download")
     }
-    if reserve:
+    if at_cutoff:
+        cleanup_s = json.loads(provider.read_bytes())["cleanup_s"]
         monkeypatch.setattr(
-            _colab.time, "time", lambda: status["deadline"] - 60
+            _colab.time, "time", lambda: status["deadline"] - cleanup_s
         )
     client = ComputeClient(client.root)
     final = attempt.parents[1] / "copies.json"
     staged = attempt / "copies.pending.json"
+    record_path = staged if pending else final
+    record = record_path.read_bytes()
+    assert hashlib.sha256(record).hexdigest() == status["copies_sha256"]
     for op in ("status", "outputs"):
         assert _call(client, op, **ids)["ok"] == (not pending)
-    _submit(client, script, provider, keep_session=keep)
+    retry = _submit(client, script, provider, keep_session=keep)
+    assert retry["ok"] == (not pending), retry
+    if pending:
+        assert retry["error"]["code"] == "integrity"
+    assert _ids(retry["result"]) == ids
+    assert retry["result"]["cleanup"] == "pending"
+    assert not _events(provider, "stop")
     assert staged.exists() == pending and final.exists() != pending
     assert json.loads((attempt / "status.json").read_bytes()) == status
-    kept = keep and not reserve
+    assert record_path.read_bytes() == record
+
+    if at_cutoff:
+        # Even a successful final release can mask a late start to cleanup.
+        verify = _colab._colab_transfer.verify_local
+
+        def verify_after_stop(*args, **kwargs):
+            assert not (provider.parent / "active").exists()
+            return verify(*args, **kwargs)
+
+        monkeypatch.setattr(
+            _colab._colab_transfer, "verify_local", verify_after_stop
+        )
+
+    kept = keep and not at_cutoff
     for _ in range(2):
         reply = _call(client, "reconcile", **ids)
         assert reply["ok"], reply
@@ -1313,10 +1345,7 @@ def test_publication_recovery(
         assert ref["state"] == "succeeded" and ref["possible_charges"] == kept
         assert _call(client, "outputs", **ids)["ok"]
         assert not staged.exists()
-        assert (
-            hashlib.sha256(final.read_bytes()).hexdigest()
-            == status["copies_sha256"]
-        )
+        assert final.read_bytes() == record
     if kept:
         assert not _events(provider, "stop")
         assert (
