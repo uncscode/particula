@@ -18,7 +18,7 @@ index when that package is unavailable.
 _db_lock = Lock()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L19-L19)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L18-L18)
 
 ## particula.util.chemical.chemical_search.get_chemical_search
 
@@ -63,4 +63,4 @@ hit = get_chemical_search("soodim chlorid")             # typo
 > - "Chemical identifier,"
 >   [Wikipedia](https://en.wikipedia.org/wiki/Chemical_identifier).
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L22-L86)
+[View source](https://github.com/uncscode/particula/blob/main/particula/util/chemical/chemical_search.py#L21-L94)

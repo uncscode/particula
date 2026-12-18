@@ -170,7 +170,7 @@ Three solves with one parcel linearization per trial or replay.
 *attribute* · *instance attribute*
 
 ```python
-device = device
+device = wp.get_device(device)
 ```
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._ParcelStepper`
@@ -433,6 +433,18 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 [View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L390-L390)
 
+### particula.gpu.kernels.parcel_ros3._ROS3Trials.error_rows
+
+*attribute* · *instance attribute*
+
+```python
+error_rows = [self.errors[j] for j in range(self.capacity)]
+```
+
+Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
+
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L395-L395)
+
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.errors
 
 *attribute* · *instance attribute*
@@ -511,7 +523,7 @@ def evaluate(initial, start, target, proposed, count)
 
 Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L394-L422)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L397-L425)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.reuse_endpoint
 
@@ -525,7 +537,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 Carry endpoint derivatives into the next candidate if available.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L430-L431)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L433-L434)
 
 ### particula.gpu.kernels.parcel_ros3._ROS3Trials.start
 
@@ -539,7 +551,7 @@ Inherited from: `particula.gpu.kernels.parcel_rk23._TrialBatch`
 
 Prepare any reusable first-stage derivative.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L424-L425)
+[View source](https://github.com/uncscode/particula/blob/main/particula/gpu/kernels/parcel_rk23.py#L427-L428)
 
 ## particula.gpu.kernels.parcel_ros3._back_substitute
 
