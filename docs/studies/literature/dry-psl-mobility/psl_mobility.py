@@ -11,6 +11,10 @@
 # %% [markdown]
 # ## Keep the gas and charge conventions fixed
 #
+# For a CPU run outside the checkout, install `particula[plot]` and extract
+# the full example ZIP. Keep `docs/data/transport/kim2005-psl-slip.csv`
+# relative to `example.py`. The Python file alone lacks the measurements.
+#
 # Use all 49 rows of Tables 7a–c. The diameter is in nm, pressure in kPa,
 # and temperature in K. Kim's reference air has a mean free path of 67.3 nm
 # at 296.15 K and 101.3 kPa. Particula's mechanical mobility takes radius
@@ -69,8 +73,14 @@ def fitted_diameter(target, path_nm, viscosity, charges, solver=brentq):
 #
 # The printed Knudsen number gives the mean free path through λ = Kn D/2.
 # Hold this path fixed while solving for diameter. Independently compute
-# Kn from temperature and pressure using the paper's Eq. 11. A 1% mismatch
-# flags rows for the comparison that uses Particula's default gas properties.
+# Kn from temperature and pressure using the paper's Eq. 11. Flag a row
+# when the two paths differ by more than 1% of the Kn-derived path.
+#
+# In the saved `measured` array, identify observations by `table` and `row`
+# together. All 49 have a matched-gas diameter in `recovered_nm`. For the
+# pressure-based comparison, select the 47 with `pressure_consistent` set
+# to true and read `native_gas_nm`. That field is null for Table 7b,
+# rows 3 and 4. Treating those entries as zero would bias the mean.
 
 
 # %%
@@ -162,9 +172,14 @@ def simulate():
 #
 # ## The measurements test sizing and the synthetic scan tests calibration transfer
 #
-# Each point on the left compares one published observation with Particula.
-# On the right the calibration curve crosses zero by construction at 100 nm.
-# The shaded interval extends below the smallest measured Knudsen number.
+# Matching the mobility scale at 100 nm reverses the sign of the sizing
+# error at 20 nm, from +0.45% to −0.46%. Compare the two curves at the
+# left edge of the right panel. The zero at 100 nm follows from the fit.
+# The shaded region covers sizes whose Kn falls below the measured range.
+#
+# The left panel shows slip differences for individual measurements.
+# The synthetic calibration uses the authors’ fitted law at 100 nm. It
+# does not force either 100.7 nm observation to match.
 
 
 # %%

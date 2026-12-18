@@ -8,6 +8,12 @@
 # of an initially narrow release, counting a surface hit at first contact.
 # [Stratocumulus circulation](../../../theory/dynamics/stratocumulus-eddy.md)
 #
+# With resolved wind alone, only the larger spheres reach the surface in
+# ten minutes. Adding diffusion brings some air markers to the ground and
+# leaves some large spheres aloft. The saved run used `cuda:0`. To repeat
+# it, install `particula[gpu,plot]` and pass `--cuda` to the downloaded
+# Python script. Omitting the flag selects CPU.
+#
 # ## Define the settling and spread controls
 #
 # Calculate a constant terminal slip for each sphere from drag at a
@@ -155,6 +161,13 @@ def simulate(device="cpu", n=256):
 # can reflect descent in the air as well as settling. Compare the
 # zero-slip markers in that column to isolate what the wind and stochastic
 # trajectories contribute.
+#
+# With diffusion, 240 of 256 large spheres have landed by ten minutes.
+# The top right panel averages their zero heights together with the
+# heights of the 16 survivors. To recover the mean height of just the
+# airborne spheres, divide the plotted mean (1.68 m) by the airborne
+# fraction (16/256). The survivors average about 27 m above the surface.
+# This calculation is undefined once the whole group has landed.
 
 
 # %%
@@ -199,8 +212,10 @@ if __name__ == "__main__":
     run_example("cuda:0" if parser.parse_args().cuda else "cpu")
 
 # %% [markdown]
-# The surface fraction distinguishes permanent removal from reversible
-# descent in the eddy. Increase the number of records to tighten the
+# In the diffusive run, 59 of 256 markers and 54 of 256 small spheres
+# reached the surface. A single seed leaves the small difference between
+# those groups uncertain. Repeat with independent seeds before attributing
+# the ordering to particle size. Increase the number of records to tighten the
 # sampling uncertainty, and reduce the walk timestep to check sensitivity
-# of first contacts. The separate gas-tracer example follows a conserved
-# mixing ratio and provides the Eulerian comparison.
+# of first contacts. The [gas tracer example](stratocumulus_eddy.py)
+# follows a patch on a grid and checks its total mass.

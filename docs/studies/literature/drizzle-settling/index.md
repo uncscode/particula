@@ -56,6 +56,40 @@ To test the small-drop result, track individual 0.20 mm drops through two optica
 
 ## Reproduce the comparison
 
-This comparison used Particula 0.3.3 at revision `75ea3a3aff` with an NVIDIA GeForce RTX 5060. A one-box pilot preceded a grid of 33 starting diameters from 0.20 to 1.00 mm and five initial relative humidities from 30% to 99%. Each 1 m³ box held one drop, with temperature fixed at 293.15 K and pressure at 101325 Pa. We ran all 165 cases at outer steps of 0.025 and 0.0125 s with observations every 0.10 and 0.05 s, respectively. Six seconds of native evaporation bracketed the endpoints after the ventilation adjustment. The largest relative change in total liquid plus vapor mass was 1.3 × 10⁻¹³.
+The original comparison used Particula 0.3.3 at revision `75ea3a3aff`.
+The [saved example](drizzle_settling.py) records a later run with Particula
+0.4.0 at `bba19575e4`. Both used an NVIDIA GeForce RTX 5060 and produced
+identical numerical plot data.
 
-Halving the native step and observation interval changed the calculated speed decrease by at most 0.000027 percentage points across 990 paired endpoints. Replacing linear interpolation with a shape-preserving cubic changed the one-second ventilated result by at most 0.015 percentage points. The CPU drag solver changed by less than 0.0000002 m/s when its tolerance tightened from 10⁻⁶ to 10⁻¹⁰. The runnable study provides the reference data, calculations and saved figure. From a checkout, use `python scripts/docs_examples.py refresh drizzle-settling` for a new CUDA run or `python scripts/docs_examples.py replot drizzle-settling` to redraw the saved results on CPU.
+A one-box pilot preceded a grid of 33 starting diameters from 0.20 to 1.00 mm and five initial relative humidities from 30% to 99%. Each 1 m³ box held one drop, with temperature fixed at 293.15 K and pressure at 101325 Pa. We ran all 165 cases at outer steps of 0.025 and 0.0125 s with observations every 0.10 and 0.05 s, respectively. Six seconds of native evaporation bracketed the endpoints after the ventilation adjustment. The largest relative change in total liquid plus vapor mass was 1.3 × 10⁻¹³.
+
+Halving the native step and observation interval changed the calculated speed decrease by at most 0.000027 percentage points across 990 paired endpoints. Replacing linear interpolation with a shape-preserving cubic changed the one-second ventilated result by at most 0.015 percentage points. The CPU drag solver changed by less than 0.0000002 m/s when its tolerance tightened from 10⁻⁶ to 10⁻¹⁰.
+
+### Check the published decrease without a GPU
+
+Save **Numerical plot data** from the [example](drizzle_settling.py) as
+`data.json`. In the same directory, use Python’s standard library to select
+the 0.20 mm drop at 50% RH and compare its assigned speeds one second apart.
+
+```python
+import json
+from pathlib import Path
+
+data = json.loads(Path("data.json").read_text())
+cases = list(zip(data["initial_mm"], data["humidity_fraction"], strict=True))
+row = cases.index((0.20, 0.50))
+column = data["exposures_s"].index(1.0)
+start = data["initial_speed_m_s"][row]
+end = data["fine"]["ventilated"]["final_speed_m_s"][row][column]
+print(f"{100 * (1 - end / start):.2f}%")
+```
+
+Expect 1.24%. Using the rounded speeds in the table gives 1.25%.
+The saved numbers preserve the interpolation precision.
+
+For a new CUDA calculation in the checkout’s
+[documentation environment](../../../contribute/documentation.md#publish-a-figure-from-a-python-example),
+run `python scripts/docs_examples.py refresh drizzle-settling`. This replaces
+the local result bundle. The CPU `replot` command requires matching
+simulation inputs and library source. A newer checkout can reject the
+archived run even when the downloaded data are intact.

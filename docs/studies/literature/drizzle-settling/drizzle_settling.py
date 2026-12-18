@@ -21,7 +21,15 @@
 # The [original experiment](https://journals.ametsoc.org/view/journals/atsc/6/4/1520-0469_1949_006_0243_ttvoff_2_0_co_2.xml)
 # reported better than 0.7% overall measurement accuracy. Each tabulated
 # speed is rounded to 0.01 m/s. Use both scales when interpreting a residual.
-# The CUDA run requires Particula with Warp, SciPy, NumPy and Matplotlib.
+# To run the full example, extract the ZIP with its reference CSV and run
+# `python example.py --cuda` with `particula[gpu,plot]` and a CUDA-capable
+# NVIDIA GPU. The script always selects `cuda:0`. Without CUDA, use the
+# [saved speed calculation](index.md#check-the-published-decrease-without-a-gpu).
+#
+# The drag functions take radius in metres. Convert each diameter in mm
+# by multiplying by 0.0005, so the 0.20 mm row uses a radius of 0.0001 m.
+# Passing the diameter in metres as the radius would quadruple the
+# Stokes speed because that speed scales with radius squared.
 #
 # Evaluate Stokes drag and finite-Reynolds-number sphere drag at exactly
 # the tabulated diameters. Both use the same water density, moist-air density,
@@ -220,6 +228,12 @@ def evaporate_on_cuda(diameter_mm, humidity, step_s):
 # all humidity scenarios. Retain both unventilated and ventilated endpoints
 # at each exposure time. Each table has one row per box and one column per
 # exposure time.
+#
+# For the 0.20 mm drop at 50% RH, the ventilated estimate grows from a
+# 0.31% decrease at 0.25 s to 0.62% at 0.50 s and 1.24% at 1 s. These
+# are cumulative changes from the same initial speed of 0.72 m/s. Read
+# across one row of `fine` → `ventilated` → `decrease_pct` in the saved
+# data. Adding the columns would count the early shrinkage repeatedly.
 
 
 # %%
@@ -434,6 +448,12 @@ def simulate():
 
 # %% [markdown]
 # ## Compare a fixed-size drag error with a possible sizing-delay shift
+#
+# At 0.20 mm, sphere drag predicts a speed 1.89% below the measurement.
+# The 1.24% decrease on the right compares two points on the measured
+# speed curve as a modeled drop shrinks. Applying that decrease as a
+# correction to the drag residual would assume a delay the historical
+# experiment has not established.
 #
 # In the left panel, the circles are tabulated observations and the lines
 # show the two calculations at fixed diameter. The right panel isolates the
