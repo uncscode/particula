@@ -1,20 +1,22 @@
 {
   "schema": 1,
   "figure_dpi": 300,
-  "elapsed_seconds": 2.8883989240275696,
-  "package_source_sha256": "4d0e6a1f95c63fcc96efe0f89fe07c34608c7e29d6ebfe8b54c383353b832cfe",
+  "elapsed_seconds": 1.6239856280153617,
+  "package_source_sha256": "0834ba0f3f7b08683571b983d03e372de00375675c010c789f116fe0c2458150",
+  "scientific_source_sha256": "4ff709d82c28de955ebdcf3e68ace2787cdb8cfc459d24d4cac8be15590a4a3d",
   "input_sha256": {},
   "example": "theory-dynamic-viscosity",
-  "fingerprint": "ea142faa134ff5fc8edb84fd3546262d25d87ec0eed687e5b964507bd013c352",
-  "source": "docs/theory/properties/dynamic-viscosity.py",
-  "revision": "4dbaa05af3fdc8a6ae3dc32cbec5f3bd2d167ece",
+  "fingerprint": "bf4ab5d9fa1d0a07e65ed01e582a7466d84793a3d25c59a1bb88642a97e26438",
+  "source": "docs/studies/examples/gas-transport/dynamic-viscosity.py",
+  "revision": "1aa1934dfad3fe472174403a8a34e1f80e0adf86",
   "package_dirty": false,
-  "executed_at": "2026-11-13T14:59:38.428732+00:00",
+  "executed_at": "2026-12-18T09:02:56.528400+00:00",
   "device": "CPU",
   "python": "3.12.12",
   "versions": {
-    "particula": "0.2.14",
+    "particula": "0.5.0",
     "numpy": "2.3.4",
+    "polars": "2.2.0",
     "scipy": "1.16.2",
     "matplotlib": "3.10.7",
     "nbclient": "0.10.2",
@@ -24,11 +26,11 @@
   "outputs": [
     [
       {
-        "text": "Air dynamic viscosity at 298.15 K is 1.84e-05 kg/m/s\n"
+        "text": "273.15 K: 1.71600e-05 Pa s\n298.15 K: 1.83715e-05 Pa s\n"
       }
     ]
   ],
   "files": {
-    "source.py": "df45c43e0dc6f898ad5074f115145218cda796a838a8b9e179314803d908de27"
+    "source.py": "4d4df488582a38b7035ec22dc1f28a19f09861cb87ab6d989b964dd8fee53f04"
   }
 }

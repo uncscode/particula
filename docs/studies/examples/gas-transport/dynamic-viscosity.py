@@ -29,7 +29,7 @@
 #
 # Here $\mu$ and $\mu_0$ have units Pa s (kg m⁻¹ s⁻¹), and $T$, $T_0$, and $C$
 # are in kelvin. At $T=T_0$ the expression returns $\mu_0$. The public function
-# accepts temperature, reference viscosity, and reference temperature; the
+# accepts temperature, reference viscosity, and reference temperature. The
 # Sutherland constant is supplied by the implementation, not a keyword argument.
 #
 # This is a temperature-dependent air correlation. Pressure is not an input,
@@ -38,27 +38,27 @@
 # for the gas-transport context and [Sutherland's formula](https://resources.wolframcloud.com/FormulaRepository/resources/Sutherlands-Formula)
 # for the relation.
 #
-# The following call evaluates air at 298.15 K with the default reference values.
+# ## Check the reference temperature first
+#
+# With the base Particula installation, run both temperatures on CPU.
+# The first call should recover the default reference viscosity at 0 °C.
+# For the second, convert 25 °C to 298.15 K. Passing 25 directly would
+# request air at 25 K and still pass the positive-temperature check.
 
 # %%
-# In Colab uncomment the following command to install particula:
-# #!pip install particula[extra] --quiet
 import particula as par
 
-air_dynamic_viscosity = par.gas.get_dynamic_viscosity(
-    temperature=298.15
-)  # will produce approx 1.84e-5 kg/m/s
-
-print(
-    f"Air dynamic viscosity at 298.15 K is {air_dynamic_viscosity:.2e} kg/m/s"
-)
+for temperature_k in (273.15, 298.15):
+    viscosity = par.gas.get_dynamic_viscosity(temperature=temperature_k)
+    print(f"{temperature_k:.2f} K: {viscosity:.5e} Pa s")
 
 # %% [markdown]
 # ## Use the number in a physical model
 #
-# The printed value is approximately 1.84 × 10⁻⁵ Pa s. This is dynamic viscosity;
-# kinematic viscosity would also require gas density. The result is a property
-# calculation, not a validation against measurements.
+# Warming the air from 0 to 25 °C raises its dynamic viscosity by about
+# 7.1%. To obtain kinematic viscosity in m²/s, divide by the air density
+# in kg/m³ at the same conditions. Use the undivided value in Pa s for
+# the mean free path calculation.
 #
 # At fixed particle size, increasing viscosity reduces continuum Stokes mobility.
 # A Brownian diffusion calculation also depends on temperature and, for small
@@ -70,7 +70,7 @@ print(
 # correlation over the experimental range with an appropriate reference dataset,
 # then propagate the property change into the chosen transport calculation.
 # Keep other changing gas properties explicit and establish the correlation's
-# validity for the gas and conditions; that comparison is not performed here.
+# validity for the gas and conditions.
 
 # %% [markdown]
 # [Return to the equation and its assumptions](../../../theory/properties/air-transport.md#air-viscosity).

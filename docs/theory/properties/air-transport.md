@@ -29,6 +29,25 @@ $$
 The result is a length in meters. At a fixed temperature and composition the mean free path varies inversely with pressure. [Calculate it for air at one atmosphere](../../studies/examples/gas-transport/mean-free-path.py).
 
 
+### Separate warming from a pressure change
+
+For the same gas at two temperatures and absolute pressures, the molar
+mass cancels. Taking the ratio makes the two temperature effects explicit.
+
+$$
+\frac{\lambda_2}{\lambda_1}
+= \frac{\mu(T_2)}{\mu(T_1)}\frac{p_1}{p_2}\sqrt{\frac{T_2}{T_1}}.
+$$
+
+At 101,325 Pa, warming air from 273.15 to 298.15 K increases the mean
+free path from 59.43 to 66.47 nm, about 11.9%. Holding viscosity at its
+cold value would give only the 4.5% increase from the square root.
+To recover these rounded values with `get_molecule_mean_free_path`, pass
+`molar_mass=0.02897` in kg/mol as in the example. The default air molar
+mass differs slightly. Omit `dynamic_viscosity` to let Particula recompute
+it from each temperature.
+If you supply your own viscosity, update it along with the temperature.
+
 ### Check the pressure and length scales
 
 At 298.15 K the air correlation gives a dynamic viscosity of about

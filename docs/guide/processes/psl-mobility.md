@@ -6,6 +6,21 @@ Kim, Mulholland, Kukuck and Pui measured the electrical mobility of dry polystyr
 
 A differential mobility analyzer selects electrical mobility. To assign a diameter to that selection, the inversion assumes a charge, a gas viscosity and a slip correction. The particle Knudsen number, Kn = 2λ/D, compares the gas mean free path λ with the particle radius D/2. In the first near-atmospheric 100.7 nm run the measured slip factor was 2.897, so the sphere was nearly three times as mobile as the no-slip Stokes expression predicts at the same diameter and charge. Slip increases as the gas mean free path becomes large relative to the particle radius, for example at smaller size or lower pressure. Two slip laws can nevertheless give similar diameters in this regime. In that same run Particula's law gave 102.02 nm for the 100.7 nm reference at matched gas properties, a +1.31% diameter shift. A large slip factor by itself does not imply a large disagreement between slip laws. [Kim et al., Table 7a](https://nvlpubs.nist.gov/nistpubs/jres/110/1/j110-1kim.pdf)
 
+### Why a 2.27% slip difference gives a 1.31% diameter shift
+
+At the 100.7 nm reference diameter in Table 7a, row 1, Particula gives
+a slip factor of 2.963, about 2.27% above the measured 2.897. To recover
+the measured mobility, increase the trial diameter while keeping the
+[gas mean free path](../../theory/properties/air-transport.md#molecular-mean-free-path)
+fixed. A larger sphere experiences more drag and has a smaller Knudsen
+number, so its slip factor also falls. Both effects lower mobility.
+At 102.02 nm they close the gap, even though the diameter has increased
+by only 1.31%.
+
+When checking an inversion, recalculate the slip factor at the retrieved
+diameter. Reusing 2.963 throughout the search would make the diameter
+shift equal the full slip difference.
+
 The [runnable example](../../studies/literature/dry-psl-mobility/psl_mobility.py) reconstructs the mobility of each published sphere and solves for its diameter.
 
 ## Particula assigned 102 nm to a 100.7 nm reference near atmospheric pressure

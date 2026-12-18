@@ -18,6 +18,25 @@ The CSV records pressure in kPa, temperature in K, sheath and aerosol flows in L
 
 For each row we reconstruct the electrical mobility magnitude as $Z=|q|C/(3\pi\mu D)$. Use the paper’s viscosity and set the mean free path to $\lambda=\mathrm{Kn}D/2$. With the gas state fixed, solve for the diameter that gives the same mobility with Particula’s slip law. The full study used Brent and bisection on a 1–2,000 nm bracket. The maximum difference between the roots was below 7 × 10⁻¹¹ nm, and the largest forward mobility round-trip error was below 2 × 10⁻¹⁰% relative. Relative slip differences use the measured C as denominator.
 
+#### Reconstruct the first mobility
+
+For Table 7a, row 1, both gas models use the same target mobility but
+return different diameters. Start with the paper’s gas properties at
+295.5 K and 98.8 kPa.
+
+1. Multiply the radius of 50.35 nm by the reported Kn of 1.367 to
+   recover a mean free path of 68.83 nm.
+2. Use one elementary charge, the measured slip factor 2.897, viscosity
+   1.82935 × 10⁻⁵ Pa s and diameter 100.7 × 10⁻⁹ m in the mobility
+   equation above. The target is 2.6734 × 10⁻⁸ m²/(V s).
+3. Hold the path and viscosity fixed. At each trial diameter, recompute
+   Kn and the Particula slip factor. The mobility matches at 102.02 nm.
+
+Switching to Particula’s air viscosity and mean free path at the same
+temperature and pressure gives 101.28 nm for that target. Use the first
+result to isolate the slip law and the second to check the combined
+effect of the gas properties and slip law.
+
 <a id="two-pressure-entries-change-the-269-nm-comparison"></a>
 
 ### Two inconsistent pressure entries limit the 269 nm comparison
@@ -38,7 +57,11 @@ The two near-atmospheric observations constrain the inversion at one size. The s
 
 ## Reproduce the diameter inversions
 
-The study used Particula source 0.3.2 at revision `2303121c905aabdd99da6ec7e398bba89633891c` on CPU, Python 3.12.12, NumPy 2.3.4, SciPy 1.16.2 and Matplotlib 3.10.7. From a checkout with the Particula environment active, use the following command.
+The original CPU calculation used Particula 0.3.2 at revision
+`2303121c905aabdd99da6ec7e398bba89633891c`, Python 3.12.12, NumPy 2.3.4,
+SciPy 1.16.2 and Matplotlib 3.10.7. The saved run at `b860b8be12`
+retains the same numerical results. From the current checkout root,
+with Particula and Matplotlib installed, run the following command.
 
 ```bash
 python docs/studies/literature/dry-psl-mobility/psl_mobility.py

@@ -75,6 +75,22 @@ slip in m/s. The worked example holds the slip fixed at its reference
 air properties. A depositing floor retains the count and material mass
 of each collected record. [Compare two sizes with air markers](../../studies/examples/gas-transport/cloud_particle_settling.py).
 
+### Check settling against a still-air reference
+
+With upward velocity positive, a sphere moves vertically at $w-v_s$,
+where $v_s$ is its positive settling speed relative to the air. Without
+wind or diffusion, a sphere released at height $z_0$ reaches the floor
+after $z_0/v_s$. For the example’s 50 µm radius spheres, $v_s$ is about
+0.2493 m/s. A 150 m descent in still air would take about 602 s.
+
+In the descending branch with mixing switched off, the saved population
+is still aloft at 360 s and has landed by 390 s. The downdraft shortens
+the descent even though the settling speed relative to the air stays
+fixed. The 30 s output interval brackets first contact. It does not
+locate the exact crossing within that interval.
+
+### Compare mixing of gas and particles
+
 For a cell with dry-air mass $M_i$ and tracer inventory $m_i$, the ratio
 $q_i=m_i/M_i$ drives diffusive exchange. Across a shared face of area
 $A$, center separation $d$, and dry-air density $\rho_f$, the exchange
