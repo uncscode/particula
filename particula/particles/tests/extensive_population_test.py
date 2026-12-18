@@ -72,6 +72,34 @@ def test_equal_densities_across_volumes(kind):
         )
 
 
+@pytest.mark.parametrize("kind", ["discrete", "particle_resolved"])
+def test_sparse_boxes_keep_separate_species_inventories(kind):
+    """Count each active slot once, even when the two boxes have different holes."""
+    data = ParticleData(
+        masses=1e-18
+        * np.array([[[1, 3], [0, 0], [5, 0]], [[0, 0], [2, 1], [0, 4]]]),
+        population=np.array([[2.0, 0.0, 1.0], [0.0, 3.0, 5.0]]),
+        charge=np.array([[1.0, 0.0, -1.0], [0.0, -2.0, 1.0]]),
+        density=np.array([1000.0, 1500.0]),
+        volume=np.array([0.25, 4.0]),
+        distribution_type=kind,
+    )
+    # Per box, 2(1, 3) + (5, 0) and 3(2, 1) + 5(0, 4) in 1e-18 kg.
+    npt.assert_array_equal(data.number_density, [12.0, 2.0])
+    npt.assert_allclose(
+        data.species_mass_inventory,
+        [[7e-18, 6e-18], [6e-18, 23e-18]],
+        rtol=1e-14,
+        atol=0,
+    )
+    npt.assert_allclose(
+        data.species_mass_density,
+        [[28e-18, 24e-18], [1.5e-18, 5.75e-18]],
+        rtol=1e-14,
+        atol=0,
+    )
+
+
 def test_legacy_constructor_and_writable_alias():
     """Legacy writes retain buffer identity in compatible boxes."""
     raw = np.array([[2.0]])

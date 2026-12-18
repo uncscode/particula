@@ -35,7 +35,7 @@ def test_antoine_vapor_pressure_strategy():
 
 def test_clausius_clapeyron_strategy():
     """Test the Clausius-Clapeyron vapor pressure strategy."""
-    latent_heat = 2260000  # J/kg for water
+    latent_heat = 2260000  # Synthetic high exponent stress case, J/mol
     temp_initial = 373.15  # K, boiling point of water
     pressure_initial = 101325  # Pa, standard atmospheric pressure
     strategy = ClausiusClapeyronStrategy(
@@ -50,6 +50,22 @@ def test_clausius_clapeyron_strategy():
     )
     assert strategy.pure_vapor_pressure(temperature_final) == pytest.approx(
         expected_pressure
+    )
+
+
+def test_clausius_clapeyron_trace_pressure_doubling():
+    """A synthetic molar heat sets a factor of two per 1/1200 K⁻¹ step."""
+    strategy = ClausiusClapeyronStrategy(
+        latent_heat=1200 * GAS_CONSTANT * np.log(2),  # J/mol
+        temperature_initial=300.0,
+        pressure_initial=2e-12,
+    )
+    # Inverse temperatures are 5/1200, 4/1200 and 3/1200 K⁻¹.
+    np.testing.assert_allclose(
+        strategy.pure_vapor_pressure(np.array([240.0, 300.0, 400.0])),
+        [1e-12, 2e-12, 4e-12],
+        rtol=1e-14,
+        atol=0,
     )
 
 

@@ -115,3 +115,18 @@ def test_reduced_self_broadcast_negative_elements():
     assert np.allclose(result, expected_result), (
         "Test failed for negative elements input"
     )
+
+
+def test_cancelling_pair_does_not_mask_neighboring_trace_values():
+    """Opposite signs cancel only off the diagonal. Equal inputs halve."""
+    values = np.array([2e-18, -2e-18])
+    expected = np.array([[1e-18, 0.0], [0.0, -1e-18]])
+    np.testing.assert_allclose(
+        get_reduced_self_broadcast(values), expected, rtol=1e-14, atol=0
+    )
+    np.testing.assert_allclose(
+        get_reduced_value(values, np.full(2, 2e-18)),
+        expected[0],
+        rtol=1e-14,
+        atol=0,
+    )

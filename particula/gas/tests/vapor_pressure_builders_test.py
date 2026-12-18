@@ -10,6 +10,7 @@ from particula.gas.vapor_pressure_builders import (
     WaterBuckVaporPressureBuilder,
 )
 from particula.gas.vapor_pressure_strategies import TableVaporPressureStrategy
+from particula.util.constants import GAS_CONSTANT
 
 
 def test_antoine_set_positive_a():
@@ -109,7 +110,7 @@ def test_clausius_build_success():
         .set_temperature_initial(373, "K")
         .set_pressure_initial(101325, "Pa")
     )
-    builder.build()
+    assert builder.build().pure_vapor_pressure(373) == pytest.approx(101325)
 
 
 def test_clausius_build_failure():
@@ -149,7 +150,7 @@ def test_constant_build_success():
     """Test building the strategy successfully."""
     builder = ConstantVaporPressureBuilder()
     builder.set_vapor_pressure(101325, "Pa")
-    builder.build()
+    assert builder.build().pure_vapor_pressure(250) == pytest.approx(101325)
 
 
 def test_constant_build_failure():
@@ -163,7 +164,7 @@ def test_constant_build_failure():
 def test_build_water_buck():
     """Test building the WaterBuck strategy."""
     builder = WaterBuckVaporPressureBuilder()
-    builder.build()
+    assert builder.build().pure_vapor_pressure(273.15) == pytest.approx(611.21)
 
 
 # ----------------------------------------------------------------------
@@ -186,7 +187,10 @@ def test_saturation_build_success():
         .set_molar_mass(0.018, "kg/mol")
         .set_temperature(298.15, "K")
     )
-    builder.build()  # Should not raise
+    # The supplied 1e-6 kg/m³ corresponds to 1/18000 mol/m³.
+    assert builder.build().pure_vapor_pressure(298.15) == pytest.approx(
+        GAS_CONSTANT * 298.15 / 18000, rel=1e-14, abs=0
+    )
 
 
 def test_saturation_build_failure_missing_param():
@@ -210,6 +214,7 @@ def test_table_builder_set_table_and_build():
     )
     strategy = builder.build()
     assert isinstance(strategy, TableVaporPressureStrategy)
+    assert strategy.pure_vapor_pressure(310) == pytest.approx(1200)
 
 
 def test_table_builder_missing_temperature_table():

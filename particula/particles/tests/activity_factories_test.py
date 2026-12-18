@@ -40,6 +40,24 @@ def test_molar_ideal_strategy_with_parameters():
     )
 
 
+def test_molar_factory_resolves_trace_and_absent_materials():
+    """Mole ratios are 2:1:0 and 0:1:3 despite unequal molar masses."""
+    strategy = ActivityFactory().get_strategy(
+        "molar_ideal",
+        {
+            "molar_mass": np.array([0.02, 0.05, 0.1]),
+            "molar_mass_units": "kg/mol",
+        },
+    )
+    masses = 1e-18 * np.array([[4, 5, 0], [0, 5, 30]])
+    np.testing.assert_allclose(
+        strategy.activity(masses),
+        [[2 / 3, 1 / 3, 0], [0, 0.25, 0.75]],
+        rtol=1e-14,
+        atol=0,
+    )
+
+
 def test_kappa_parameter_strategy_with_parameters():
     """Test factory function for kappa_parameter strategy with parameters."""
     parameters = {

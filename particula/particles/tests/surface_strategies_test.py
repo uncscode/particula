@@ -11,6 +11,7 @@ from particula.particles.surface_strategies import (
     _interp_surface_tension,  # NEW
     _weighted_average_by_phase,
 )
+from particula.util.constants import GAS_CONSTANT
 
 
 @pytest.mark.parametrize(
@@ -110,11 +111,6 @@ def test_molar_strategy_update_surface_tension():
     # Expect last row: [0.068, 0.058]
     np.testing.assert_allclose(st_313, [0.068, 0.058], rtol=1e-5)
 
-    expected_density = np.array([1000, 800])  # Expected density
-
-    expected_kelvin_radius = (
-        2 * expected_surface_tension * molar_mass_water
-    ) / (8.314 * 298 * expected_density)
     radius = 1e-7
     kelvin_val = strategy.kelvin_term(radius, 0.01815, mass_concentration, 293)
     assert kelvin_val.squeeze().shape == (2,), (
@@ -129,15 +125,15 @@ def test_molar_strategy_update_surface_tension():
     expected_density = np.array([1000, 800])  # Expected density
     np.testing.assert_allclose(strategy.get_density(), expected_density)
 
-    # Test kelvin_radius
-    molar_mass_water = np.array([0.01815, 0.03])[0]  # Molar mass of water
+    # At 298 K each tension lies halfway between its 293 and 303 K values.
     expected_kelvin_radius = (
-        2 * expected_surface_tension * molar_mass_water
-    ) / (8.314 * 298 * expected_density)
+        2 * np.array([0.0695, 0.0625]) * molar_mass_water
+    ) / (GAS_CONSTANT * 298 * expected_density)
     np.testing.assert_allclose(
         strategy.kelvin_radius(molar_mass_water, mass_concentration, 298),
         expected_kelvin_radius,
-        rtol=5e-2,
+        rtol=1e-14,
+        atol=0,
     )
 
     # Test kelvin_term
@@ -148,7 +144,8 @@ def test_molar_strategy_update_surface_tension():
             radius, molar_mass_water, mass_concentration, 298
         ).squeeze(),
         expected_kelvin_term,
-        rtol=1e-4,
+        rtol=1e-14,
+        atol=0,
     )
 
 
@@ -174,12 +171,13 @@ def test_mass_surface_strategy():
 
     # Test kelvin_radius
     expected_kelvin_radius = (2 * expected_surface_tension * 0.01815) / (
-        8.314 * 298 * expected_density
+        GAS_CONSTANT * 298 * expected_density
     )
     np.testing.assert_allclose(
         strategy.kelvin_radius(0.01815, mass_concentration, 298),
         expected_kelvin_radius,
-        rtol=1e-4,
+        rtol=1e-14,
+        atol=0,
     )
 
     # Test kelvin_term
@@ -190,7 +188,8 @@ def test_mass_surface_strategy():
             radius, 0.01815, mass_concentration, 298
         ).squeeze(),
         expected_kelvin_term,
-        rtol=1e-4,
+        rtol=1e-14,
+        atol=0,
     )
 
 
@@ -216,12 +215,13 @@ def test_volume_surface_strategy():
 
     # Test kelvin_radius
     expected_kelvin_radius = (2 * expected_surface_tension * 0.01815) / (
-        8.314 * 298 * expected_density
+        GAS_CONSTANT * 298 * expected_density
     )
     np.testing.assert_allclose(
         strategy.kelvin_radius(0.01815, mass_concentration, 298),
         expected_kelvin_radius,
-        rtol=1e-4,
+        rtol=1e-14,
+        atol=0,
     )
 
     # Test kelvin_term
@@ -232,7 +232,8 @@ def test_volume_surface_strategy():
             radius, 0.01815, mass_concentration, 298
         ).squeeze(),
         expected_kelvin_term,
-        rtol=1e-4,
+        rtol=1e-14,
+        atol=0,
     )
 
 

@@ -11,9 +11,6 @@ from particula.particles.particle_data_builder import (
     ParticleDataBuilder as _ParticleDataBuilder,
 )
 
-# pint is optional; skip tests that require it if not installed
-pint = pytest.importorskip("pint")
-
 
 class ParticleDataBuilder(_ParticleDataBuilder):
     """Give legacy fixture cases an explicit kind without changing their units."""
@@ -82,6 +79,8 @@ class TestParticleDataBuilderUnits:
     def test_mass_units(
         self, value: np.ndarray, units: str, expected: float
     ) -> None:
+        if units != "kg":
+            pytest.importorskip("pint")
         data = (
             ParticleDataBuilder()
             .set_masses(value, units=units)
@@ -100,6 +99,8 @@ class TestParticleDataBuilderUnits:
     def test_density_units(
         self, value: np.ndarray, units: str, expected: float
     ) -> None:
+        if units != "kg/m^3":
+            pytest.importorskip("pint")
         data = (
             ParticleDataBuilder()
             .set_masses(np.array([[1e-18]]), units="kg")
@@ -119,6 +120,8 @@ class TestParticleDataBuilderUnits:
     def test_volume_units(
         self, value: np.ndarray, units: str, expected: float
     ) -> None:
+        if units != "m^3":
+            pytest.importorskip("pint")
         data = (
             ParticleDataBuilder()
             .set_masses(np.array([[1e-18]]), units="kg")
@@ -138,6 +141,8 @@ class TestParticleDataBuilderUnits:
     def test_concentration_units(
         self, value: np.ndarray, units: str, expected: float
     ) -> None:
+        if units != "1/m^3":
+            pytest.importorskip("pint")
         data = (
             ParticleDataBuilder()
             .set_masses(np.array([[1e-18]]), units="kg")
@@ -262,6 +267,7 @@ class TestParticleDataBuilderValidation:
 
     def test_invalid_unit_raises(self) -> None:
         builder = ParticleDataBuilder()
+        pint = pytest.importorskip("pint")
         with pytest.raises(pint.errors.UndefinedUnitError):
             builder.set_masses(np.array([[1.0]]), units="invalid")
 

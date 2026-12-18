@@ -127,6 +127,26 @@ def test_policy_precedence_and_exact_diagnostics(
     assert box_plan.activation_indices == expected_indices
 
 
+def test_exhaustion_policies_are_local_to_each_box() -> None:
+    """Reuse a sparse prefix, resample exactly enough, then defer to scaling."""
+    inputs = _inputs(
+        [1, 3, 4],
+        [2, 1, 1],
+        [0, 2, 2],
+        [[1, 3, -1, -1], [2, -1, -1, -1], [0, -1, -1, -1]],
+    )
+    before = _sidecar_snapshots(inputs)
+    plans = resolve_exhaustion(inputs, ExhaustionControls(True, True)).box_plans
+    assert _sidecar_snapshots(inputs) == before
+    assert [plan.policy_code for plan in plans] == [
+        POLICY_ACTIVATE,
+        POLICY_RESAMPLE_DEFERRED,
+        POLICY_SCALE_DEFERRED,
+    ]
+    assert [plan.activation_indices for plan in plans] == [(1,), (), ()]
+    assert [plan.required_release_count for plan in plans] == [0, 2, 3]
+
+
 def test_both_disabled_exhaustion_fails_without_mutating_inputs() -> None:
     """Unrepresentable capacity fails closed without partial plans or writes."""
     inputs = _inputs([4], [1], [2], [[0, -1, -1, -1]])
@@ -1453,28 +1473,16 @@ def test_representative_volume_scaling_rejects_zero_capacity(
 
 def _direct_ledger(
     masses: np.ndarray,
-    concentration: np.ndarray,
+    population: np.ndarray,
     charge: np.ndarray,
-    volume: np.ndarray,
-    *,
-    include_volume: bool,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Reduce represented number, species mass, and signed charge directly."""
-    number = np.asarray(
-        np.sum(concentration, axis=1, dtype=np.float64), dtype=np.float64
-    )
+    """Sum represented counts, species mass (kg) and signed charge per box."""
+    number = np.sum(population, axis=1, dtype=np.float64)
     mass = np.einsum(
-        "bn,bns->bs", concentration, masses, dtype=np.float64, optimize=True
+        "bn,bns->bs", population, masses, dtype=np.float64, optimize=True
     )
-    signed_charge = np.asarray(
-        np.sum(concentration * charge, axis=1, dtype=np.float64),
-        dtype=np.float64,
-    )
-    if include_volume:
-        number *= volume
-        mass *= volume[:, None]
-        signed_charge *= volume
-    return number, mass, signed_charge
+    signed_charge = np.sum(population * charge, axis=1, dtype=np.float64)
+    return np.asarray(number), mass, np.asarray(signed_charge)
 
 
 def _commit_admitted_source(
@@ -1511,8 +1519,6 @@ def _commit_admitted_source(
         source_mass_state,
         source_concentration_state,
         source_charge_state,
-        np.ones(boxes, dtype=np.float64),
-        include_volume=False,
     )
 
 
@@ -1538,8 +1544,6 @@ def test_resampling_sparse_source_fixture_and_highest_release_conserve() -> (
         particles.masses,
         particles.population,
         particles.charge,
-        particles.volume,
-        include_volume=False,
     )
     p1 = _resampling_p1(2)
     zero = ExhaustionBoxPlan(
@@ -1559,8 +1563,6 @@ def test_resampling_sparse_source_fixture_and_highest_release_conserve() -> (
             particles.masses,
             particles.population,
             particles.charge,
-            particles.volume,
-            include_volume=False,
         ),
         tuple(pre + added for pre, added in zip(before, source, strict=True)),
     )
@@ -1573,8 +1575,6 @@ def test_resampling_sparse_source_fixture_and_highest_release_conserve() -> (
         highest.masses,
         highest.population,
         highest.charge,
-        highest.volume,
-        include_volume=False,
     )
     highest_p1 = resolve_exhaustion(
         ExhaustionInputs(
@@ -1592,8 +1592,6 @@ def test_resampling_sparse_source_fixture_and_highest_release_conserve() -> (
             highest.masses,
             highest.population,
             highest.charge,
-            highest.volume,
-            include_volume=False,
         ),
         highest_before,
     )
@@ -1663,8 +1661,6 @@ def test_resampling_full_capacity_and_over_capacity_plan_rejection() -> None:
         particles.masses,
         particles.population,
         particles.charge,
-        particles.volume,
-        include_volume=False,
     )
     valid = ExhaustionPlan(
         (
@@ -1679,8 +1675,6 @@ def test_resampling_full_capacity_and_over_capacity_plan_rejection() -> None:
             particles.masses,
             particles.population,
             particles.charge,
-            particles.volume,
-            include_volume=False,
         ),
         before,
     )
@@ -1718,18 +1712,9 @@ def test_resampling_full_capacity_and_over_capacity_plan_rejection() -> None:
 
 
 def test_representative_scaling_source_fixture_uses_volume_ledger() -> None:
-    """Volume scaling accounting is scaled particle inventory plus fixed
-    external source.
-    """
+    """Scale counts and volume once, then add a fixed source to box zero."""
     particles = _resampling_particles(2)
     particles.volume[:] = [4.0, 9.0]
-    before = _direct_ledger(
-        particles.masses,
-        particles.population,
-        particles.charge,
-        particles.volume,
-        include_volume=True,
-    )
     unselected = tuple(
         value[1].tobytes()
         for value in (
@@ -1751,41 +1736,35 @@ def test_representative_scaling_source_fixture_uses_volume_ledger() -> None:
         np.array([1.0, 1.0]),
         resolved,
     )
-    source = _commit_admitted_source(
+    _commit_admitted_source(
         particles,
         np.array([4, 4], dtype=np.intp),
         np.array([[1e-18, 2e-12], [0.0, 0.0]], dtype=np.float64),
         np.array([6.0, 0.0], dtype=np.float64),
         np.array([2.0, 0.0], dtype=np.float64),
     )
-    source_number, source_mass, source_charge = source
-    source_with_volume: tuple[np.ndarray, np.ndarray, np.ndarray] = (
-        source_number * particles.volume,
-        source_mass * particles.volume[:, None],
-        source_charge * particles.volume,
-    )
-    # P4 scales both concentration and representative volume, so this
-    # volume-inclusive ledger carries both selected-row factors.
-    scale = np.array([0.25, 1.0], dtype=np.float64)
-    expected_number, expected_mass, expected_charge = before
-    expected: tuple[np.ndarray, np.ndarray, np.ndarray] = (
-        expected_number * scale,
-        expected_mass * scale[:, None],
-        expected_charge * scale,
-    )
-    expected_ledger: tuple[np.ndarray, np.ndarray, np.ndarray] = tuple(
-        base + added
-        for base, added in zip(expected, source_with_volume, strict=True)
-    )
+    # Initial totals are 10 particles, (10, 20) kg and -10 charges per box.
+    # The selected box retains half, then gains 6 particles and 12 charges.
+    npt.assert_array_equal(particles.volume, [2.0, 9.0])
     _assert_ledger_equal(
         _direct_ledger(
-            particles.masses,
-            particles.population,
-            particles.charge,
-            particles.volume,
-            include_volume=True,
+            particles.masses, particles.population, particles.charge
         ),
-        expected_ledger,
+        (
+            np.array([11.0, 10.0]),
+            np.array([[5.0 + 6e-18, 10.0 + 12e-12], [10.0, 20.0]]),
+            np.array([7.0, -10.0]),
+        ),
+    )
+    # Compare the source separately so the much larger background cannot
+    # hide the first species below floating-point resolution.
+    npt.assert_allclose(
+        particles.masses[0, 4]
+        * particles.population[0, 4]
+        / particles.volume[0],
+        [3e-18, 6e-12],
+        rtol=1e-14,
+        atol=0,
     )
     npt.assert_allclose(demand, [1.5, 2.0])
     npt.assert_allclose(resolved, [0.5, 1.0])

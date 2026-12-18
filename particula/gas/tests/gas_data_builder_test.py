@@ -7,9 +7,48 @@ import numpy.testing as npt
 import pytest
 from particula.gas.gas_data import GasData
 from particula.gas.gas_data_builder import GasDataBuilder
+from particula.gas.vapor_pressure_strategies import (
+    ConstantVaporPressureStrategy,
+)
+from particula.util.constants import GAS_CONSTANT
 
-# pint is optional; skip tests that require it if not installed
-pint = pytest.importorskip("pint")
+
+def test_trace_gas_units_and_saturation_follow_species_order() -> None:
+    """Convert two boxes to SI and resolve pressure in each named gas lane."""
+    pytest.importorskip("pint")
+    source = np.array([[0.02, 0.8, 0.0], [0.06, 0.4, 0.25]])  # µg/m³
+    original = source.copy()
+    gas = (
+        GasDataBuilder()
+        .set_names(["light", "carrier", "heavy"])
+        .set_molar_mass([20.0, 40.0, 50.0], units="g/mol")
+        .set_concentration(source, units="ug/m^3")
+        .set_partitioning([True, False, True])
+        .build()
+    )
+    npt.assert_array_equal(source, original)
+    assert gas.name == ["light", "carrier", "heavy"]
+    npt.assert_array_equal(gas.partitioning, [True, False, True])
+    npt.assert_allclose(gas.molar_mass, [0.02, 0.04, 0.05], rtol=1e-14, atol=0)
+    npt.assert_allclose(
+        gas.concentration,
+        [[2e-11, 8e-10, 0], [6e-11, 4e-10, 2.5e-10]],
+        rtol=1e-14,
+        atol=0,
+    )
+    # Each row gives [1, 20, 0] or [3, 10, 5] nmol/m³. By p = nRT/V,
+    # the inert carrier still contributes its own partial pressure.
+    temperature = np.array([[250.0], [300.0]])
+    pressure = (
+        GAS_CONSTANT * 1e-9 * np.array([[250, 5000, 0], [900, 3000, 1500]])
+    )
+    model = ConstantVaporPressureStrategy(np.array([2.0, 5.0, 10.0]))
+    npt.assert_allclose(
+        model.saturation_ratio(gas.concentration, gas.molar_mass, temperature),
+        pressure / [2.0, 5.0, 10.0],
+        rtol=1e-14,
+        atol=0,
+    )
 
 
 class TestGasDataBuilderBasics:
@@ -77,6 +116,8 @@ class TestGasDataBuilderUnits:
         self, value: np.ndarray, units: str, expected: float
     ) -> None:
         """Molar mass conversion from g/mol to kg/mol."""
+        if units != "kg/mol":
+            pytest.importorskip("pint")
         data = (
             GasDataBuilder()
             .set_names(["H2O"])
@@ -99,6 +140,8 @@ class TestGasDataBuilderUnits:
         self, value: np.ndarray, units: str, expected: float
     ) -> None:
         """Concentration conversion from g/m^3 to kg/m^3."""
+        if units != "kg/m^3":
+            pytest.importorskip("pint")
         data = (
             GasDataBuilder()
             .set_names(["H2O"])
@@ -240,6 +283,7 @@ class TestGasDataBuilderValidation:
     def test_invalid_unit_raises(self) -> None:
         """UndefinedUnitError for unknown units."""
         builder = GasDataBuilder()
+        pint = pytest.importorskip("pint")
         with pytest.raises(pint.errors.UndefinedUnitError):
             builder.set_molar_mass([18.0], units="invalid_unit")
 
@@ -274,6 +318,7 @@ class TestGasDataBuilderDtype:
 
     def test_int_input_converted_to_float(self) -> None:
         """Integer arrays should be converted to float64."""
+        pytest.importorskip("pint")
         data = (
             GasDataBuilder()
             .set_names(["H2O"])
