@@ -21,7 +21,7 @@ These names are concrete implementation APIs, not package-root exports.
 Array = np.ndarray
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L20-L20)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L21-L21)
 
 ## particula.execution.ode.Jacobian
 
@@ -31,7 +31,7 @@ Array = np.ndarray
 Jacobian = Callable[[float, Array], Array | spmatrix | sparray]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L22-L22)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L23-L23)
 
 ## particula.execution.ode.Rate
 
@@ -41,7 +41,7 @@ Jacobian = Callable[[float, Array], Array | spmatrix | sparray]
 Rate = Callable[[float, Array], Array]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L21-L21)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L22-L22)
 
 ## particula.execution.ode.AdaptiveSolver
 
@@ -60,7 +60,7 @@ A failed call preserves the last accepted state/time, but retains work
 counters. Earlier accepted steps are never rolled back. Output/restart
 orchestration observes this owner only between successful step() calls.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L73-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L74-L423)
 
 ### particula.execution.ode.AdaptiveSolver._fsal
 
@@ -70,7 +70,7 @@ orchestration observes this owner only between successful step() calls.
 _fsal = bool(fsal)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L135-L135)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L136-L136)
 
 ### particula.execution.ode.AdaptiveSolver._fsal_k1
 
@@ -80,7 +80,7 @@ _fsal = bool(fsal)
 _fsal_k1: Array | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L136-L136)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L137-L137)
 
 ### particula.execution.ode.AdaptiveSolver._state
 
@@ -90,7 +90,7 @@ _fsal_k1: Array | None = None
 _state = value
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L116-L116)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L117-L117)
 
 ### particula.execution.ode.AdaptiveSolver._time
 
@@ -100,7 +100,7 @@ _state = value
 _time = self._scalar(time, 'time', positive=False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L117-L117)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L118-L118)
 
 ### particula.execution.ode.AdaptiveSolver._trial_k4
 
@@ -110,7 +110,7 @@ _time = self._scalar(time, 'time', positive=False)
 _trial_k4: Array | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L137-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L138-L138)
 
 ### particula.execution.ode.AdaptiveSolver.atol
 
@@ -120,7 +120,7 @@ _trial_k4: Array | None = None
 atol = self._tolerance(atol, value.shape, 'atol', True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L131-L131)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L132-L132)
 
 ### particula.execution.ode.AdaptiveSolver.last_error
 
@@ -130,7 +130,7 @@ atol = self._tolerance(atol, value.shape, 'atol', True)
 last_error = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L134-L134)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L135-L135)
 
 ### particula.execution.ode.AdaptiveSolver.max_step
 
@@ -140,7 +140,7 @@ last_error = None
 max_step = self._scalar(max_step, 'max_step')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L119-L119)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L120-L120)
 
 ### particula.execution.ode.AdaptiveSolver.max_trials
 
@@ -150,7 +150,7 @@ max_step = self._scalar(max_step, 'max_step')
 max_trials = max_trials
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L129-L129)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L130-L130)
 
 ### particula.execution.ode.AdaptiveSolver.method
 
@@ -160,7 +160,7 @@ max_trials = max_trials
 method = method
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L114-L114)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L115-L115)
 
 ### particula.execution.ode.AdaptiveSolver.min_step
 
@@ -170,7 +170,7 @@ method = method
 min_step = self._scalar(min_step, 'min_step')
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L118-L118)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L119-L119)
 
 ### particula.execution.ode.AdaptiveSolver.next_step
 
@@ -180,7 +180,7 @@ min_step = self._scalar(min_step, 'min_step')
 next_step = first_step
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L132-L132)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L133-L133)
 
 ### particula.execution.ode.AdaptiveSolver.problem
 
@@ -190,7 +190,7 @@ next_step = first_step
 problem = problem
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L113-L113)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L114-L114)
 
 ### particula.execution.ode.AdaptiveSolver.rtol
 
@@ -200,7 +200,7 @@ problem = problem
 rtol = self._tolerance(rtol, value.shape, 'rtol', False)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L130-L130)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L131-L131)
 
 ### particula.execution.ode.AdaptiveSolver.statistics
 
@@ -210,7 +210,7 @@ rtol = self._tolerance(rtol, value.shape, 'rtol', False)
 statistics = StepStatistics()
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L133-L133)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L134-L134)
 
 ### particula.execution.ode.AdaptiveSolver.state
 
@@ -222,7 +222,7 @@ state
 
 Return detached accepted state in the caller's declared units.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L160-L162)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L161-L163)
 
 ### particula.execution.ode.AdaptiveSolver.time
 
@@ -234,7 +234,7 @@ time
 
 Return accepted absolute time in seconds.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L165-L167)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L166-L168)
 
 ### particula.execution.ode.AdaptiveSolver.__init__
 
@@ -246,7 +246,7 @@ def __init__(problem, state, *, time=0.0, method='rk23', rtol=1e-05, atol=1e-12,
 
 Validate configuration and detach initial state before any rates.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L84-L137)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L85-L138)
 
 ### particula.execution.ode.AdaptiveSolver._check
 
@@ -256,7 +256,7 @@ Validate configuration and detach initial state before any rates.
 def _check(state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L169-L173)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L170-L174)
 
 ### particula.execution.ode.AdaptiveSolver._linearize
 
@@ -268,7 +268,7 @@ def _linearize(t, y, h, gamma)
 
 Factor the Rosenbrock matrix once for all stages of one trial.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L202-L279)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L203-L287)
 
 ### particula.execution.ode.AdaptiveSolver._rate
 
@@ -278,7 +278,7 @@ Factor the Rosenbrock matrix once for all stages of one trial.
 def _rate(time, state)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L175-L185)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L176-L186)
 
 ### particula.execution.ode.AdaptiveSolver._rk23
 
@@ -288,7 +288,7 @@ def _rate(time, state)
 def _rk23(t, y, h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L187-L200)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L188-L201)
 
 ### particula.execution.ode.AdaptiveSolver._ros2
 
@@ -298,7 +298,7 @@ def _rk23(t, y, h)
 def _ros2(t, y, h)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L281-L289)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L289-L297)
 
 ### particula.execution.ode.AdaptiveSolver._ros3
 
@@ -316,7 +316,7 @@ Coefficients: KineticPreProcessor/KPP int/rosenbrock.f90, Ros3,
 Git blob baf1ef64538a5128db5e1154ac7fd1b39c41f665. The Jacobian
 convention here is df_i/dy_j, without KPP's storage transpose.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L291-L330)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L299-L338)
 
 ### particula.execution.ode.AdaptiveSolver._scalar
 
@@ -326,7 +326,7 @@ convention here is df_i/dy_j, without KPP's storage transpose.
 def _scalar(value, name, positive=True)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L139-L146)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L140-L147)
 
 ### particula.execution.ode.AdaptiveSolver._tolerance
 
@@ -336,7 +336,7 @@ def _scalar(value, name, positive=True)
 def _tolerance(value, shape, name, positive)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L148-L157)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L149-L158)
 
 ### particula.execution.ode.AdaptiveSolver.step
 
@@ -352,7 +352,7 @@ At an already reached bound this is a no-op. Only explicit domain
 failures are retried; configuration errors and callback bugs propagate.
 Repeated rejection or unrepresentable time advance raises RuntimeError.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L332-L415)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L340-L423)
 
 ## particula.execution.ode.ODEProblem
 
@@ -369,7 +369,7 @@ time_derivative (partial f/partial t at fixed state); autonomous problems
 explicitly supply zeros for the latter. admissible checks all internal
 stages and the accepted candidate, without changing either.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L29-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L30-L51)
 
 ### particula.execution.ode.ODEProblem.admissible
 
@@ -379,7 +379,7 @@ stages and the accepted candidate, without changing either.
 admissible: Callable[[Array], bool]
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L40-L40)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L41-L41)
 
 ### particula.execution.ode.ODEProblem.jacobian
 
@@ -389,7 +389,7 @@ admissible: Callable[[Array], bool]
 jacobian: Jacobian | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L41-L41)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L42-L42)
 
 ### particula.execution.ode.ODEProblem.linear_solver
 
@@ -399,7 +399,7 @@ jacobian: Jacobian | None = None
 linear_solver: Callable[[float, Array, float, float], tuple[Callable[[Array], Array], Callable[[Array], Array]]] | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L44-L50)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L45-L51)
 
 ### particula.execution.ode.ODEProblem.rate
 
@@ -409,7 +409,7 @@ linear_solver: Callable[[float, Array, float, float], tuple[Callable[[Array], Ar
 rate: Rate
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L39-L39)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L40-L40)
 
 ### particula.execution.ode.ODEProblem.time_derivative
 
@@ -419,7 +419,7 @@ rate: Rate
 time_derivative: Rate | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L42-L42)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L43-L43)
 
 ### particula.execution.ode.ODEProblem.validate_candidate
 
@@ -429,7 +429,7 @@ time_derivative: Rate | None = None
 validate_candidate: Rate | None = None
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L43-L43)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L44-L44)
 
 ### particula.execution.ode.ODEProblem.__init__
 
@@ -451,7 +451,7 @@ class StepStatistics
 
 Count trial work separately from accepted steps.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L53-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L54-L65)
 
 ### particula.execution.ode.StepStatistics.accepted
 
@@ -461,7 +461,7 @@ Count trial work separately from accepted steps.
 accepted: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L57-L57)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L58-L58)
 
 ### particula.execution.ode.StepStatistics.domain_rejected
 
@@ -471,7 +471,7 @@ accepted: int = 0
 domain_rejected: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L59-L59)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L60-L60)
 
 ### particula.execution.ode.StepStatistics.factorizations
 
@@ -481,7 +481,7 @@ domain_rejected: int = 0
 factorizations: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L63-L63)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L64-L64)
 
 ### particula.execution.ode.StepStatistics.jacobian_calls
 
@@ -491,7 +491,7 @@ factorizations: int = 0
 jacobian_calls: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L61-L61)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L62-L62)
 
 ### particula.execution.ode.StepStatistics.linear_solves
 
@@ -501,7 +501,7 @@ jacobian_calls: int = 0
 linear_solves: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L64-L64)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L65-L65)
 
 ### particula.execution.ode.StepStatistics.rate_calls
 
@@ -511,7 +511,7 @@ linear_solves: int = 0
 rate_calls: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L60-L60)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L61-L61)
 
 ### particula.execution.ode.StepStatistics.rejected
 
@@ -521,7 +521,7 @@ rate_calls: int = 0
 rejected: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L58-L58)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L59-L59)
 
 ### particula.execution.ode.StepStatistics.time_derivative_calls
 
@@ -531,7 +531,7 @@ rejected: int = 0
 time_derivative_calls: int = 0
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L62-L62)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L63-L63)
 
 ### particula.execution.ode.StepStatistics.__init__
 
@@ -555,7 +555,7 @@ Bases: `ValueError`
 
 A proposed intermediate state is outside the model's physical domain.
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L25-L26)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L26-L27)
 
 ## particula.execution.ode._readonly
 
@@ -565,4 +565,4 @@ A proposed intermediate state is outside the model's physical domain.
 def _readonly(value)
 ```
 
-[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L67-L70)
+[View source](https://github.com/uncscode/particula/blob/main/particula/execution/ode.py#L68-L71)
