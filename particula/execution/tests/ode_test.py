@@ -264,3 +264,28 @@ def test_ros3_domain_failure_does_not_publish_trial():
     npt.assert_array_equal(solver.state, [1.0])
     assert solver.time == 0
     assert solver.statistics.domain_rejected == 1
+
+
+@pytest.mark.parametrize("component", ["rate", "jacobian", "time_derivative"])
+@pytest.mark.parametrize("fault", ["shape", "nonfinite"])
+def test_dense_ros3_rejects_invalid_callbacks(component, fault):
+    """Invalid derivatives must never reach LAPACK or publish a trial."""
+    from dataclasses import replace
+
+    problem = linear_problem(-np.eye(2))
+    shape = (2, 2) if component == "jacobian" else (2,)
+    value = np.zeros(1) if fault == "shape" else np.full(shape, np.nan)
+    problem = replace(problem, **{component: lambda t, y: value})
+    initial = np.array([1.0, 2.0])
+    solver = AdaptiveSolver(problem, initial, method="ros3", max_trials=1)
+    if fault == "shape":
+        with pytest.raises(ValueError, match="shape"):
+            solver.step(1.0)
+        assert solver.statistics.rejected == 0
+    else:
+        with pytest.raises(RuntimeError, match="trial count"):
+            solver.step(1.0)
+        assert solver.statistics.domain_rejected == 1
+    assert solver.statistics.linear_solves == 0
+    assert solver.time == 0
+    npt.assert_array_equal(solver.state, initial)

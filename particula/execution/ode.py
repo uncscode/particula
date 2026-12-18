@@ -12,7 +12,8 @@ from dataclasses import dataclass
 from typing import Any, Callable, cast
 
 import numpy as np
-from scipy.linalg import lu_factor, lu_solve
+from scipy.linalg import lu_factor
+from scipy.linalg.lapack import dgetrs
 from scipy.sparse import eye as sparse_eye
 from scipy.sparse import issparse, sparray, spmatrix
 from scipy.sparse.linalg import splu
@@ -167,7 +168,7 @@ class AdaptiveSolver:
         return self._time
 
     def _check(self, state):
-        if not np.all(np.isfinite(state)) or not self.problem.admissible(
+        if not np.isfinite(state).all() or not self.problem.admissible(
             _readonly(state)
         ):
             raise TrialDomainError("trial state is outside the physical domain")
@@ -180,7 +181,7 @@ class AdaptiveSolver:
         )
         if result.shape != state.shape:
             raise ValueError("rate must have exactly the state shape")
-        if not np.all(np.isfinite(result)):
+        if not np.isfinite(result).all():
             raise TrialDomainError("trial derivative is nonfinite")
         return result.copy()
 
@@ -221,7 +222,7 @@ class AdaptiveSolver:
                 raise ValueError(
                     "Jacobian or time derivative has incorrect shape"
                 )
-            if not np.all(np.isfinite(partial)):
+            if not np.isfinite(partial).all():
                 raise TrialDomainError("nonfinite linearization")
             self.statistics.factorizations += 1
 
@@ -248,8 +249,9 @@ class AdaptiveSolver:
         partial = np.asarray(time_derivative(t, _readonly(y)), dtype=np.float64)
         if jac.shape != (y.size, y.size) or partial.shape != y.shape:
             raise ValueError("Jacobian or time derivative has incorrect shape")
-        if not np.all(np.isfinite(jac.data if sparse else jac)) or not np.all(
-            np.isfinite(partial)
+        if (
+            not np.isfinite(jac.data if sparse else jac).all()
+            or not np.isfinite(partial).all()
         ):
             raise TrialDomainError("nonfinite linearization")
         if sparse:
@@ -258,10 +260,16 @@ class AdaptiveSolver:
             raw_solve = factor.solve
         else:
             matrix = np.eye(y.size) / (h * gamma) - jac
-            dense_factor = lu_factor(matrix)
+            lu, pivots = lu_factor(matrix)
 
             def raw_solve(rhs):
-                return lu_solve(dense_factor, rhs)
+                # Dense trials always have a single float64 RHS. Use the
+                # same LAPACK solve without dispatching on dtype and batch
+                # shape again for each stage and residual correction.
+                result, info = dgetrs(lu, pivots, np.asarray_chkfinite(rhs))
+                if info:
+                    raise ValueError(f"GETRS rejected argument {-info}")
+                return result
 
         self.statistics.factorizations += 1
 
