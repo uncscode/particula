@@ -18,6 +18,13 @@ from time_paths import ARMS, G2, ROOT, check_pair, schedule
 
 HERE = Path(__file__).resolve().parent
 TREE = "11af9bdeabb26a95dcfeb1dae0b117e74cc3cfc8"
+# Only this recorded run predates worker failure receipts.
+RECORDED_RUN = (
+    "16ff152d685dca8245622e558b98382293dce49d49b341d7594b424aa6642ff8"
+)
+RECORDED_LAUNCHER = (
+    "995369809817d3466a13cecd40e8108aa3b2c4c5b7007a2e19bc877ac4f125c8"
+)
 MODES = ("individual", "numpy", "cuda:0", "warm")
 INPUTS = {
     "finite_box.py": (
@@ -159,41 +166,57 @@ def run(folder):
                     CUDA_CACHE_DISABLE="1",
                 )
                 begin = perf_counter()
-                # Use this interpreter and the adjacent worker, without a shell.
-                subprocess.run(  # noqa: S603
-                    [
-                        sys.executable,
-                        "-B",
-                        "-Werror",
-                        HERE / "time_paths.py",
-                        mode,
-                        file_for(folder, mode),
-                    ],
-                    cwd=ROOT,
-                    check=True,
-                    stdout=sys.stderr,
-                    env=env,
-                )
-                elapsed = perf_counter() - begin
+                try:
+                    # This interpreter and the adjacent worker, no shell.
+                    subprocess.run(  # noqa: S603
+                        [
+                            sys.executable,
+                            "-B",
+                            "-Werror",
+                            HERE / "time_paths.py",
+                            mode,
+                            file_for(folder, mode),
+                        ],
+                        cwd=ROOT,
+                        check=True,
+                        stdout=sys.stderr,
+                        env=env,
+                    )
+                    elapsed = perf_counter() - begin
+                    rows = read_run(folder, mode)
+                    if mode == "cuda:0":
+                        check_pair(read_run(folder, "numpy")[0], rows[0])
+                except BaseException as error:
+                    end = perf_counter()
+                    failure = dict(
+                        failed=True,
+                        mode=mode,
+                        error=type(error).__name__,
+                        returncode=getattr(error, "returncode", None),
+                        process_s=end - begin,
+                        total_s=end - start,
+                    )
+                    print(json.dumps(failure), file=log, flush=True)
+                    raise
                 print(
                     json.dumps(dict(mode=mode, process_s=elapsed)),
                     file=log,
                     flush=True,
                 )
-            rows = read_run(folder, mode)
-            if mode == "cuda:0":
-                check_pair(read_run(folder, "numpy")[0], rows[0])
         print(json.dumps(dict(total_s=perf_counter() - start)), file=log)
 
 
 def reduce_cost(folder):
     """Reduce exactly six repeats per arm using historical number scatter."""
-    info, *jobs, final = [
-        json.loads(line)
-        for line in (folder / "run.jsonl").read_text().splitlines()
-    ]
+    journal = (folder / "run.jsonl").read_bytes()
+    info, *jobs, final = [json.loads(line) for line in journal.splitlines()]
+    if final.get("failed") or len(jobs) != len(MODES):
+        raise ValueError("incomplete or failed run")
+    expected = sources()
+    if hashlib.sha256(journal).hexdigest() == RECORDED_RUN:
+        expected["cost.py"] = RECORDED_LAUNCHER
     if (
-        info["sources"] != sources()
+        info["sources"] != expected
         or info["package"] != TREE
         or info["python"] != "3.12.12"
     ):
