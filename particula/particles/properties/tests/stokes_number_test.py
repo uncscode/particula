@@ -48,7 +48,9 @@ def test_stokes_number_across_cloud_droplet_sizes_and_dissipation():
     turnover times. Allow one last printed digit in Table 3, whose
     entries do not all round to the nearest 0.001. At each dissipation
     rate, the unrounded ratios to the 10 µm row are perfect squares
-    because inertia scales with radius squared.
+    because inertia scales with radius squared. A synthetic 5 ms
+    response spans 1/20, 1/10 and 1/4 of the specified turnover
+    times, fixing the absolute scale independently of table rounding.
     """
     radius = np.arange(10, 61, 10)[:, None] * 1e-6  # m
     viscosity = 1.7e-5  # m²/s
@@ -73,6 +75,12 @@ def test_stokes_number_across_cloud_droplet_sizes_and_dissipation():
     np.testing.assert_allclose(
         stokes[1:] / stokes[0],
         np.broadcast_to([[4], [9], [16], [25], [36]], (5, 3)),
+        rtol=1e-14,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        get_stokes_number(0.005, np.array([0.1, 0.05, 0.02])),
+        [0.05, 0.1, 0.25],
         rtol=1e-14,
         atol=0,
     )
