@@ -242,6 +242,45 @@ def test_schedule_rejection():
     assert initial == _start(_box(), sampler="supplied")
 
 
+def test_inventory_bound_to_each_checkpoint(monkeypatch):
+    """Preserve validated totals, even when the next step or a copy fails."""
+    start = _start(_box(), sampler="supplied")
+    order = np.arange(2048, dtype=np.intp)
+    tickets = np.full(1024, 0.99)
+    tickets[0] = 0
+    first = window._step(start, (order, tickets)).window
+    assert start.totals.members == 8192
+    assert first.totals.members == 8188
+    totals = first.totals
+    detached = totals.inventory()
+    detached.species.fill(0)
+    for change in (
+        totals._replace(members=8192),
+        totals._replace(species=(0.0, totals.species[1])),
+        totals._replace(volume=0.0),
+    ):
+        with pytest.raises(ValueError, match="checkpoint"):
+            window._step(replace(first, totals=change), (order, tickets))
+
+    apply = window._numpy_pass
+
+    def corrupt(state, *args):
+        data = apply(state, *args)
+        # A small species gain passes the looser cumulative tolerance.
+        state.masses[0, :, 0] *= 1 + 1e-13
+        return data
+
+    with monkeypatch.context() as patch:
+        patch.setattr(window, "_numpy_pass", corrupt)
+        with pytest.raises(ArithmeticError, match="species"):
+            window._step(first, (order, tickets))
+    retry = window._step(first, (order, tickets)).window
+    assert retry.totals.members == 8186
+    for current in (start, first, retry):
+        expected = window.sd._preflight(current.snapshot(), False, None)
+        assert current.totals == window._Totals.freeze(expected)
+
+
 def test_reject_mixed_laws_before_draw(monkeypatch):
     """An incompatible second box must prevent the first draw."""
     monkeypatch.setattr(window, "_runtime", lambda backend: None)
