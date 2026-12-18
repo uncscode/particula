@@ -1,0 +1,3 @@
+{"mode": "numpy", "numpy": "2.3.4", "imports_s": 0.3561386439250782, "init_s": 0.00011443300172686577}
+{"index": 1099, "method": "numpy", "weight": 1, "passes": 32, "seconds": 0.12360153289046139, "events": 2803, "loss": 2803, "trajectory": "43d8b366eabbae84cb1d3242dbd61e3ceaa60940cf337d36efb8ffa80c81dd65", "observations": "ffec7b8503a6b8dc3bc22c2a82a40c10ae4d4df870c2883ec8420f8734aa56c9"}
+{"peak_rss_kib": 108928}
