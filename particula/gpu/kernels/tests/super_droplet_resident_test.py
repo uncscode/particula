@@ -1069,15 +1069,19 @@ def test_resident_batch_equivalence_reordering_and_sizes():
     ("box_ids", "weight"),
     [((3050, 3051, 3052, 3053), 2), ((3054, 3055, 3056), 4)],
 )
+@pytest.mark.parametrize(
+    ("mode", "expected_launches"),
+    [("reference", 16 * 8), ("optimized", 2 + 16 * 9)],
+)
 def test_resident_batch_true_residency_and_fixed_launches(
-    monkeypatch, box_ids, weight
+    monkeypatch, box_ids, weight, mode, expected_launches
 ):
     """Prove zero per-pass host work and batch-size-independent launch count."""
     wp, gpu_res, device = _require_verified_cuda()
     boxes = [_g2_box(weight=weight) for _ in box_ids]
 
     with resident.open_resident_batch(
-        boxes, box_ids=box_ids, time_step=1.25
+        boxes, box_ids=box_ids, time_step=1.25, algorithm_mode=mode
     ) as batch:
         free_bytes = int(device.free_memory)
         assert batch.allocated_bytes + gpu_res._CUDA_CONTEXT_RESERVE_BYTES < (
@@ -1115,11 +1119,7 @@ def test_resident_batch_true_residency_and_fixed_launches(
         assert counts["sync"] == 2
         assert counts["d2h"] == 4
         assert counts["d2d"] == 8
-        assert (
-            counts["launch"]
-            == gpu_res._PREFLIGHT_KERNELS_PER_SEGMENT
-            + 16 * gpu_res._KERNELS_PER_PASS
-        )
+        assert counts["launch"] == expected_launches
 
         for k in counts:
             counts[k] = 0
@@ -1451,6 +1451,7 @@ def test_segment_preflight_carried_scan_and_rollover(monkeypatch):
         dev.w.assign(bad_w)
         with pytest.raises(ValueError, match="invalid resident slot state"):
             win.advance_passes(2)
+        assert not dev._preflight_ready
         assert win.completed == 1
         assert win.pcg64_state() == rng1
         assert _device_bytes(dev) == before

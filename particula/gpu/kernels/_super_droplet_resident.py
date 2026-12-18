@@ -128,6 +128,7 @@ _PASS_F64_LEN: int = 5
 # Context reserve aligned with studies/sd-g6/time_paths.py (514 MiB).
 _CUDA_CONTEXT_RESERVE_BYTES: int = 514 * 2**20
 _MAX_VRAM_CAP_BYTES: int = 4 * 2**30
+# Optimized mode reuses the entry scan. Reference mode runs 8 kernels per pass.
 _PREFLIGHT_KERNELS_PER_SEGMENT: int = 2
 _KERNELS_PER_PASS: int = 9
 # Layout fixed by the four-bit chunk indices in the permutation kernels.
@@ -1756,6 +1757,7 @@ class _ResidentBatchDeviceState:
 
     def restore_backup(self) -> None:
         """Restore committed device state for all boxes after any error."""
+        self.reset_segment_preflight()
         wp.copy(self._batch_w, self._batch_backup_w)
         wp.copy(self._batch_mass, self._batch_backup_mass)
         wp.copy(self._batch_vol_idx, self._batch_backup_vol_idx)
